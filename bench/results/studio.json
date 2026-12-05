@@ -1,0 +1,323 @@
+{
+  "background": {
+    "first_edit_status": 202,
+    "draft_ready_ms": 223,
+    "diff_ms": 264,
+    "validation_ok": true,
+    "validate_ms": 110,
+    "publish_status": 202,
+    "publish_ms": 225,
+    "published_name_live": "Studio clearing",
+    "revision_diff_ms": 252,
+    "rollback_status": 202,
+    "rollback_ms": 385,
+    "rolled_back_name_live": "Mountain"
+  },
+  "version": "0.10.0",
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "world": {
+    "rooms": 25689,
+    "npcs": 10000,
+    "minds": 4000
+  },
+  "requests": [
+    {
+      "request": "login",
+      "n": 1,
+      "status": [
+        200
+      ],
+      "ms_p50": 4.9,
+      "ms_max": 4.9,
+      "kb": 0.1
+    },
+    {
+      "request": "tree",
+      "n": 5,
+      "status": [
+        200
+      ],
+      "ms_p50": 0.5,
+      "ms_max": 5.3,
+      "kb": 1.0
+    },
+    {
+      "request": "search rooms (full scan, 25k)",
+      "n": 5,
+      "status": [
+        200
+      ],
+      "ms_p50": 11.0,
+      "ms_max": 17.5,
+      "kb": 0.1
+    },
+    {
+      "request": "search rooms (match)",
+      "n": 5,
+      "status": [
+        200
+      ],
+      "ms_p50": 6.5,
+      "ms_max": 9.4,
+      "kb": 2.7
+    },
+    {
+      "request": "search prototypes",
+      "n": 5,
+      "status": [
+        200
+      ],
+      "ms_p50": 0.9,
+      "ms_max": 9.2,
+      "kb": 1.1
+    },
+    {
+      "request": "area info (4,900 rooms)",
+      "n": 5,
+      "status": [
+        200
+      ],
+      "ms_p50": 0.8,
+      "ms_max": 5.3,
+      "kb": 1.7
+    },
+    {
+      "request": "rooms page (100)",
+      "n": 5,
+      "status": [
+        200
+      ],
+      "ms_p50": 2.9,
+      "ms_max": 6.5,
+      "kb": 7.5
+    },
+    {
+      "request": "map window 40x30",
+      "n": 5,
+      "status": [
+        200
+      ],
+      "ms_p50": 10.7,
+      "ms_max": 17.5,
+      "kb": 326.5
+    },
+    {
+      "request": "map window max (3,000 rooms)",
+      "n": 5,
+      "status": [
+        200
+      ],
+      "ms_p50": 17.4,
+      "ms_max": 24.8,
+      "kb": 761.0
+    },
+    {
+      "request": "room info",
+      "n": 5,
+      "status": [
+        200
+      ],
+      "ms_p50": 6.3,
+      "ms_max": 32.6,
+      "kb": 6.4
+    },
+    {
+      "request": "npcs page (50)",
+      "n": 6,
+      "status": [
+        200
+      ],
+      "ms_p50": 5.8,
+      "ms_max": 12.4,
+      "kb": 5.8
+    },
+    {
+      "request": "economy (shops page)",
+      "n": 5,
+      "status": [
+        200
+      ],
+      "ms_p50": 3.9,
+      "ms_max": 13.5,
+      "kb": 0.5
+    },
+    {
+      "request": "economy activity",
+      "n": 5,
+      "status": [
+        200
+      ],
+      "ms_p50": 0.7,
+      "ms_max": 5.3,
+      "kb": 0.0
+    },
+    {
+      "request": "environment",
+      "n": 5,
+      "status": [
+        200
+      ],
+      "ms_p50": 0.8,
+      "ms_max": 6.5,
+      "kb": 5.0
+    },
+    {
+      "request": "quests check",
+      "n": 5,
+      "status": [
+        200
+      ],
+      "ms_p50": 0.6,
+      "ms_max": 5.8,
+      "kb": 0.0
+    },
+    {
+      "request": "mechanisms (city)",
+      "n": 5,
+      "status": [
+        200
+      ],
+      "ms_p50": 6.0,
+      "ms_max": 13.5,
+      "kb": 258.3
+    },
+    {
+      "request": "drafts",
+      "n": 5,
+      "status": [
+        200
+      ],
+      "ms_p50": 0.8,
+      "ms_max": 73.4,
+      "kb": 0.0
+    },
+    {
+      "request": "npc inspect",
+      "n": 5,
+      "status": [
+        200
+      ],
+      "ms_p50": 1.3,
+      "ms_max": 2.1,
+      "kb": 1.7
+    },
+    {
+      "request": "first edit (starts a background draft)",
+      "n": 1,
+      "status": [
+        202
+      ],
+      "ms_p50": 16.1,
+      "ms_max": 16.1,
+      "kb": 0.1
+    },
+    {
+      "request": "room edit in draft",
+      "n": 6,
+      "status": [
+        200
+      ],
+      "ms_p50": 6.2,
+      "ms_max": 27.5,
+      "kb": 6.5
+    },
+    {
+      "request": "room create in draft",
+      "n": 1,
+      "status": [
+        200
+      ],
+      "ms_p50": 14.4,
+      "ms_max": 14.4,
+      "kb": 1.6
+    },
+    {
+      "request": "bulk edit 50 rooms",
+      "n": 1,
+      "status": [
+        200
+      ],
+      "ms_p50": 6.5,
+      "ms_max": 6.5,
+      "kb": 0.0
+    },
+    {
+      "request": "undo",
+      "n": 1,
+      "status": [
+        200
+      ],
+      "ms_p50": 14.1,
+      "ms_max": 14.1,
+      "kb": 0.7
+    },
+    {
+      "request": "redo",
+      "n": 1,
+      "status": [
+        200
+      ],
+      "ms_p50": 4.6,
+      "ms_max": 4.6,
+      "kb": 0.7
+    },
+    {
+      "request": "map window in draft",
+      "n": 1,
+      "status": [
+        200
+      ],
+      "ms_p50": 17.8,
+      "ms_max": 17.8,
+      "kb": 320.5
+    },
+    {
+      "request": "publication preview",
+      "n": 1,
+      "status": [
+        200
+      ],
+      "ms_p50": 1.1,
+      "ms_max": 1.1,
+      "kb": 1.7
+    },
+    {
+      "request": "publish (background)",
+      "n": 1,
+      "status": [
+        202
+      ],
+      "ms_p50": 0.9,
+      "ms_max": 0.9,
+      "kb": 0.1
+    },
+    {
+      "request": "revisions",
+      "n": 1,
+      "status": [
+        200
+      ],
+      "ms_p50": 0.4,
+      "ms_max": 0.4,
+      "kb": 0.3
+    },
+    {
+      "request": "rollback (4,900 rooms)",
+      "n": 1,
+      "status": [
+        202
+      ],
+      "ms_p50": 0.5,
+      "ms_max": 0.5,
+      "kb": 0.1
+    }
+  ],
+  "loop_probe_ms": {
+    "n": 33,
+    "p50": 4.48,
+    "p99": 32.37,
+    "max": 32.37
+  },
+  "slow_requests_over_100ms": 0
+}

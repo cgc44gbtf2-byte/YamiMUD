@@ -1,0 +1,80 @@
+# systemd unit for YamiMUD.
+#
+#   sudo useradd --system --home /opt/yamimud --shell /usr/sbin/nologin yamimud
+#   sudo cp contrib/yamimud.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now yamimud
+#
+# Processes in this unit:
+#   yamimud              the engine (game loop, writer thread, watchdog)
+#   yamimud (hash worker) forked password hashers
+#   yamimud-tls-front    TLS termination (only with tls.enabled and tls.front)
+#
+# Copyover is an exec() in the main process: the PID does not change, so
+# systemd keeps tracking it and nothing here needs to know about it.
+#
+# Stopping: KillMode=mixed sends SIGTERM to the engine only. The engine saves,
+# says goodbye and exits; the TLS front and hash workers exit by themselves
+# when their control sockets close. Anything still running after
+# TimeoutStopSec gets SIGKILL. Do not use KillMode=process (helpers could
+# outlive a stop) or control-group (the front would be killed before the
+# engine has said goodbye over it).
+#
+# `systemctl reload yamimud` sends SIGHUP: a full save plus a TLS certificate
+# reload from disk, without disconnecting anyone. Use it as the certbot
+# deploy hook:  certbot ... --deploy-hook "systemctl reload yamimud"
+
+[Unit]
+Description=YamiMUD game server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=yamimud
+Group=yamimud
+WorkingDirectory=/opt/yamimud
+# Large worlds (thousands of autonomous NPCs): a roomier heap avoids most
+# major garbage collections, at some memory cost (docs/AUTONOMY.md section 11).
+Environment=RUBY_GC_HEAP_FREE_SLOTS_MIN_RATIO=0.40
+Environment=RUBY_GC_HEAP_FREE_SLOTS_GOAL_RATIO=0.65
+ExecStart=/usr/bin/ruby /opt/yamimud/bin/yamimud --config /opt/yamimud/config/yamimud.yml
+ExecReload=/bin/kill -HUP $MAINPID
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65536
+UMask=0077
+
+# Filesystem: read-only system, writable only where the server writes.
+# (The engine also applies its own Landlock sandbox; this is an outer layer.)
+ProtectSystem=strict
+ReadWritePaths=/opt/yamimud/data /opt/yamimud/log /opt/yamimud/backups /var/lib/yamimud-fallback
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+
+# Privileges and kernel surface.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+# For ports below 1024 instead:
+#   CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+#   AmbientCapabilities=CAP_NET_BIND_SERVICE
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+# Not set: MemoryDenyWriteExecute (Ruby's YJIT needs writable+executable memory).
+
+[Install]
+WantedBy=multi-user.target

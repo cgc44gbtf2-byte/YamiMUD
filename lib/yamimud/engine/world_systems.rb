@@ -1,0 +1,80 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  class Engine
+    # Wiring of the 0.7.0 world-building systems: content-defined world data
+    # (terrains, record types, calendars, climates), the environment
+    # simulation, world events and NPC routines.
+    module WorldSystems
+      # Called after any content pack is applied or unloaded.
+      # The Universal RPG Library (statistics); dormant without definitions.
+      def rpg = (@rpg ||= RPG::Library.new(self))
+
+      def content_changed
+        Records.custom = @content.all(:record_type).to_h { |d| [d.id, record_fields(d)] }
+        rpg.rebuild!
+        @world&.geo_changed! # terrain definitions may have changed
+        @gameplay&.records_changed! # record types may have changed
+        @world_systems_ready && restart_world_systems
+      end
+
+      def record_fields(defn)
+        fields = defn[:fields] || {}
+        fields = fields.to_h { |k, v| [k.to_s, v.to_sym] }
+        bad = fields.reject { |_, t| (Records::FIELD_TYPES + [:list_text]).include?(t) }
+        Log.warn("record_type #{defn.id}: unknown field types #{bad.inspect}") unless bad.empty?
+        fields.except(*bad.keys)
+      end
+
+      attr_reader :environment, :world_events, :routines, :workspace, :gameplay, :brain, :interactions, :dynamics
+
+      # Started once the world is loaded (boot) and after content changes.
+      def start_world_systems
+        @environment = Environment.new(self)
+        @world.environment = @environment
+        @world.script_api = api
+        @world.role_of = ->(char) { @accounts.find(char.account_name)&.role }
+        @world.schedule_all_exit_expiries
+        @world.jobs = @jobs
+        @workspace = Building::Workspace.new(self).load!
+        @workspace.note_geo_baseline!
+        @world_events = WorldEvents.new(self)
+        @routines = RoutineRunner.new(self)
+        @gameplay = config["world.gameplay"] == false ? nil : Gameplay::System.new(self)
+        @interactions = Interact::System.new(self)
+        @world.interactions = @interactions
+        @dynamics = Interact::Dynamics.new(self)
+        @brain = config["ai.enabled"] == false ? nil : AI::Brain.new(self)
+        @world.brain = @brain
+        rpg.start
+        @world_systems_ready = true
+        restart_world_systems
+        @world.routine_runner = @routines if config["world.routines"] != false
+      end
+
+      # (Re)reads calendars and climates from content and restarts the
+      # environment timers. State (weather, conditions, time offsets) is kept.
+      def restart_world_systems
+        @environment.start
+        @world_events.start
+        @routines.start if config["world.routines"] != false
+        @interactions.start
+        @dynamics.start
+        @brain&.start
+      end
+
+      # After builders publish or edit records/prototypes.
+      def world_definitions_changed
+        @gameplay&.records_changed!
+        @rpg&.definitions_changed!
+        return unless @world_systems_ready
+
+        @world_events.start
+        @routines.refresh if config["world.routines"] != false
+        @interactions&.definitions_changed!
+        @dynamics&.load_types
+        @brain && @world.npcs.each { |n| @brain.attach(n) }
+      end
+    end
+  end
+end

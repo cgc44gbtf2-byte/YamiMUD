@@ -1,0 +1,100 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  # Versioned, transactional upgrades of the data directory layout.
+  #
+  # data/meta.json records {"schema": N, "snapshot_seq": S}. A data directory
+  # without meta.json but with game data is schema 1 (YamiMUD 0.1/0.2). On
+  # boot every pending step runs in order, each as one journalled transaction,
+  # after a "pre-migration" backup. Data written by a newer engine (schema
+  # higher than CURRENT) is refused, so a downgrade can never corrupt it.
+  #
+  # Adding a migration: register `MIGRATIONS[n] = ->(store, tx, meta) { ... }`
+  # upgrading schema n to n+1, bump CURRENT, and add a test.
+  class Migrator
+    CURRENT = 5
+    META = "meta.json"
+
+    MIGRATIONS = {
+      # 1 -> 2: world/state.json split into world/state/<area>.json with
+      # snapshot sequence numbers (consistent-snapshot persistence).
+      1 => lambda do |store, tx, meta|
+        legacy = store.read_json("world/state.json") || {}
+        by_area = Hash.new { |h, k| h[k] = {} }
+        (legacy["rooms"] || {}).each { |room_id, items| by_area[room_id.split(":", 2).first][room_id] = items }
+        by_area.each do |area, rooms|
+          tx.write_json("world/state/#{area}.json",
+                        { "format" => 2, "area" => area, "snapshot" => meta["snapshot_seq"], "rooms" => rooms })
+        end
+        tx.delete("world/state.json") if store.exist?("world/state.json")
+      end,
+      # 2 -> 3: area state rooms hold {"items", "npcs"} objects (persistent
+      # NPCs). The reader accepts both shapes, so no data is rewritten; the
+      # version bump stops older engines from misreading new files.
+      2 => ->(_store, _tx, _meta) {},
+      # 3 -> 4: world building (0.7.0). Area files gain optional format-2
+      # fields (parent zone, environment, rules, records, ...) and rooms
+      # gain attributes and coordinates; all are optional, so old area files
+      # load unchanged. Adds an empty world/geography.json. The bump stops
+      # older engines from loading (and silently dropping) the new fields.
+      3 => lambda do |store, tx, _meta|
+        unless store.exist?("world/geography.json")
+          tx.write_json("world/geography.json", { "format" => 1, "levels" => %w[universe world continent region],
+                                                  "zones" => [], "terrains" => {}, "records" => {} })
+        end
+      end,
+      # 4 -> 5: statistics (0.11.0). Characters and NPCs may carry an optional
+      # "stats" object and prototypes a "stats" field; nothing is rewritten
+      # (entities without statistics stay as they are, and each block carries
+      # its own format version "v" for later per-entity migrations). The bump
+      # stops older engines from loading the files and dropping statistics
+      # when they save.
+      4 => ->(_store, _tx, _meta) {}
+    }.freeze
+
+    def initialize(store, backups: nil)
+      @store = store
+      @backups = backups
+    end
+
+    def meta = @store.read_json(META) || {}
+
+    def schema
+      m = meta
+      return m["schema"].to_i if m["schema"]
+
+      legacy_data? ? 1 : CURRENT
+    end
+
+    def legacy_data?
+      @store.exist?("world/state.json") || !@store.list("world/areas").empty? ||
+        !@store.list("players").empty? || !@store.list("accounts").empty?
+    end
+
+    # Returns the list of steps applied.
+    def migrate!
+      current = schema
+      raise StorageError, "data directory uses schema #{current}, newer than this engine supports (#{CURRENT}); refusing to start" if current > CURRENT
+
+      steps = []
+      if current < CURRENT && @backups
+        path = @backups.snapshot!("pre-migration-v#{current}")
+        Log.warn("schema migration #{current} -> #{CURRENT}; backup at #{path}")
+      end
+      while current < CURRENT
+        step = MIGRATIONS.fetch(current) { raise StorageError, "no migration from schema #{current}" }
+        m = meta
+        m["snapshot_seq"] ||= 1
+        @store.transaction do |tx|
+          step.call(@store, tx, m)
+          tx.write_json(META, m.merge("schema" => current + 1, "migrated_at" => Time.now.utc.iso8601))
+        end
+        Log.info("migrated data schema #{current} -> #{current + 1}")
+        steps << current
+        current += 1
+      end
+      @store.write_json(META, { "schema" => CURRENT, "snapshot_seq" => 0 }) unless @store.exist?(META)
+      steps
+    end
+  end
+end

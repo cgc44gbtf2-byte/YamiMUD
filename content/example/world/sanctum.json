@@ -1,0 +1,85 @@
+{
+  "format": 1,
+  "key": "sanctum",
+  "name": "The Quiet Sanctum",
+  "builders": [],
+  "reset_interval": 300,
+  "flags": [],
+  "props": {},
+  "rooms": [
+    {
+      "kind": "room",
+      "id": "sanctum:hall",
+      "name": "Hall of Arrival",
+      "description": "A round hall of pale stone. Soft light falls from somewhere far above.\nA heavy oak door leads north; an archway opens to the east.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        { "direction": "north", "to": "sanctum:library", "flags": ["door", "closed"], "door_name": "oak door" },
+        { "direction": "east", "to": "sanctum:garden", "flags": [] }
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "sanctum:library",
+      "name": "Silent Library",
+      "description": "Shelves of blank books rise into darkness, waiting to be written.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        { "direction": "south", "to": "sanctum:hall", "flags": ["door", "closed"], "door_name": "oak door" }
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "sanctum:garden",
+      "name": "Walled Garden",
+      "description": "Moss and quiet ferns. A stone chest sits beside a dry fountain.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        { "direction": "west", "to": "sanctum:hall", "flags": [] }
+      ]
+    }
+  ],
+  "prototypes": [
+    {
+      "id": "sanctum:keeper",
+      "kind": "npc",
+      "data": {
+        "name": "the keeper",
+        "keywords": ["keeper", "old"],
+        "description": "An old keeper in grey robes, patient as the stones.",
+        "behaviors": ["greeter"]
+      }
+    },
+    {
+      "id": "sanctum:chest",
+      "kind": "item",
+      "data": {
+        "name": "a stone chest",
+        "keywords": ["chest", "stone"],
+        "description": "A squat chest carved from a single block of stone.",
+        "flags": ["container", "closed", "no_take"],
+        "capacity": 10
+      }
+    },
+    {
+      "id": "sanctum:lantern",
+      "kind": "item",
+      "data": {
+        "name": "a brass lantern",
+        "keywords": ["lantern", "brass"],
+        "description": "A dented brass lantern. It is cold."
+      }
+    }
+  ],
+  "resets": [
+    { "id": "keeper1", "type": "npc", "proto": "sanctum:keeper", "room": "sanctum:hall", "limit": 1 },
+    { "id": "chest1", "type": "item", "proto": "sanctum:chest", "room": "sanctum:garden", "limit": 1 },
+    { "id": "lantern1", "type": "item", "proto": "sanctum:lantern", "room": "sanctum:garden", "limit": 1 }
+  ]
+}

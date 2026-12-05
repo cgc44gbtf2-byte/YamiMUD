@@ -1,0 +1,335 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  # YAML configuration with defaults, dotted-key access and validation.
+  #
+  # Only plain YAML scalars, lists and maps are accepted (YAML.safe_load with
+  # no permitted classes and no aliases), so a config file can never
+  # instantiate Ruby objects.
+  class Config
+    DEFAULTS = {
+      "server" => {
+        "name" => "YamiMUD",
+        "pulse" => 0.1,
+        "banner_file" => nil,
+        "motd_file" => nil
+      },
+      "network" => {
+        "host" => "0.0.0.0",
+        "port" => 4000,
+        "selector" => "auto",            # auto (epoll on Linux) | epoll | select
+        "max_connections" => 256,
+        "max_per_host" => 16,
+        "max_input_line" => 1024,
+        "max_output_buffer" => 524_288,
+        "max_queued_lines" => 64,
+        "commands_per_second" => 8,
+        "command_burst" => 16,
+        "login_timeout" => 120,
+        "idle_timeout" => 3600,
+        "linkdead_timeout" => 300
+      },
+      "storage" => {
+        "data_dir" => "data",
+        "backup_dir" => "backups",
+        "fsync" => true,
+        "autosave_interval" => 300,
+        # Cached item/NPC JSON re-checked per second (0 = off); see World#audit_fragments.
+        "fragment_audit_per_second" => 250,
+        "backup_interval" => 3600,
+        "backup_retention" => 24,
+        "backup_on_shutdown" => true,
+        "durable_ack" => true,            # hold output until the change it reports is on disk
+        "failure_policy" => "hold",       # hold | release: what to do with held output if saving fails
+        "fallback_dir" => "data-fallback", # second journal location (ideally another disk); null disables
+        "snapshot_delay" => 0.25,         # group-commit delay after transfers (durable_ack off)
+        "pretty_json" => false
+      },
+      "security" => {
+        "password_algorithm" => "scrypt", # scrypt (default) or pbkdf2
+        "scrypt_n" => 32_768,
+        "scrypt_r" => 8,
+        "scrypt_p" => 1,
+        "pbkdf2_iterations" => 600_000,
+        "hash_workers" => 2,              # parallel hashers; 0 = hash inline on the game loop
+        "hash_backend" => "auto",         # auto | fork | ractor | inline
+        "min_password_length" => 8,
+        "max_login_attempts" => 3,        # per connection
+        "account_failure_limit" => 5,     # consecutive failures before a temporary lock
+        "ip_failure_limit" => 10,         # failures per IP per 10 minutes before a block
+        "connections_per_minute" => 30,   # new connections per IP
+        "allow_new_accounts" => true,
+        "allow_plaintext_login" => true,  # false: Telnet/ws users must reconnect via TLS/wss
+        "dev_first_account_owner" => false, # loopback-only development shortcut
+        "first_account_owner" => false,   # deprecated alias of dev_first_account_owner
+        "landlock" => "auto",           # auto | on | off: kernel filesystem sandbox (Linux 5.13+)
+        "restrict_permissions" => true,   # umask 077 and owner-only data files
+        "max_characters_per_account" => 5
+      },
+      "scripts" => {
+        "watchdog_seconds" => 10,         # interrupt content code running longer than this
+        "stall_warning" => 1.0,           # log game-loop stalls longer than this
+        "max_allocations" => 50_000_000,  # objects one script section may allocate
+        "max_memory_mb" => 512,           # RSS growth allowed during one script section
+        "restrict_os" => true             # block shell/process control from content code
+      },
+      "metrics" => {
+        "interval" => 60,                 # seconds between metric dumps
+        "file" => "log/metrics.json",
+        "http" => {
+          "enabled" => false,             # GET /metrics (Prometheus), /metrics.json, /health
+          "host" => "127.0.0.1",
+          "port" => 4090,
+          "allowed" => ["127.0.0.1", "::1"], # client addresses; empty = any
+          "token" => nil                  # optional bearer token
+        }
+      },
+      "game" => {
+        "start_room" => "limbo:void",
+        "content_dir" => "content",
+        "content_packs" => [],
+        "strict_content" => false,
+        "content_pinning" => "auto"     # auto | required | off (see Content::Pinning)
+      },
+      "studio" => {
+        "enabled" => false,             # browser world-building studio (docs/STUDIO.md)
+        "host" => "127.0.0.1",
+        "port" => 4100,
+        "allow_remote" => false,        # non-loopback host only with this (use a TLS reverse proxy)
+        "secure_cookie" => false,       # set when served over HTTPS
+        "allowed_origins" => [],        # extra Origin values accepted (the Host header's own origin always is)
+        "session_idle" => 1800,         # seconds
+        "session_max" => 43_200,
+        "max_body_kb" => 512
+      },
+      "ai" => {
+        "enabled" => true,              # run NPCs whose prototype has a "mind"
+        "tick" => 0.25,                 # seconds between decision batches
+        "decisions_per_tick" => 200,    # most NPC decisions per batch
+        "tick_budget_ms" => 8,          # most loop time per batch (8 ms every 0.25 s: at most 3% of the loop)
+        "catchup_budget_ms" => 20,       # per tick while decisions are over 2 s late (bursts)
+        "detail" => "auto",             # auto: low detail in areas without players; full | low
+        "low_detail_factor" => 4,       # low detail: decide this many times less often, travel without walking
+        "min_busy_seconds" => 5,        # real-time bounds of one activity
+        "max_busy_seconds" => 900,
+        "danger_conditions" => {}       # condition name => danger weight (also condition_type "danger")
+      },
+      "rpg" => {
+        "enabled" => true,              # master switch; the library also needs statistics from a content pack
+        "command" => "stats",           # the players' command (and its aliases)
+        "aliases" => ["statistics"],
+        "show_sources" => true,         # players see where their modifiers come from
+        "show_progression" => true,     # players see permanent progression separately
+        "format" => "table",            # stats command: table | compact
+        "gmcp" => true,                 # Char.Stats to the player's own client
+        "msdp" => true,                 # MSDP variable STATS
+        "expiry_tick" => 0.25,          # seconds between expiry checks (only due modifiers are looked at)
+        "expiry_budget_ms" => 5,        # most loop time per check; the rest waits for the next one
+        "protocol_interval" => 0.5,     # seconds between Char.Stats updates (only changed players)
+        "max_modifiers" => 256          # per entity
+      },
+      "env" => {
+        "dynamics_tick" => 2,           # seconds between environmental simulation batches
+        "max_updates_per_tick" => 500,  # most condition updates per batch
+        "max_active" => 5000            # spreading stops beyond this many simulated conditions
+      },
+      "world" => {
+        "hierarchy" => %w[universe world continent region], # zone levels above areas, outermost first
+        "defaults" => { "lighting" => nil },                 # environment attributes before any zone sets them
+        "time_scale" => 12,             # default calendar: game seconds per real second
+        "weather" => true,              # simulate weather where a climate is set
+        "routines" => true,             # run NPC schedules and routes
+        "max_draft_rooms" => 5000,      # largest draft (and generated area)
+        "revisions_kept" => 50,         # revision history per area/geography
+        "require_review" => false,      # true: builders draft, only admins (or zone owners) publish
+        "background_rooms" => 1000,     # drafts/publishes of areas this large run as sliced background jobs
+        "slice_ms" => 4,                # loop time per iteration given to background jobs
+        "npc_step_seconds" => 3,        # default NPC walking pace (prototype "speed" overrides)
+        "currency" => "coins",          # name of the money unit used by shops and quest rewards
+        "gameplay" => true              # run shops, factions and quests from records (false: data only)
+      },
+      "tls" => {
+        "enabled" => false,
+        "host" => nil,                 # defaults to network.host
+        "port" => 4443,
+        "cert_file" => nil,            # PEM certificate (chain may follow)
+        "key_file" => nil,             # PEM private key
+        "self_signed" => true,         # generate one in data/tls if no files are set
+        "hostname" => "localhost",
+        "min_version" => "TLS1_2",
+        "front" => true                # terminate TLS in a helper process (survives copyover)
+      },
+      "websocket" => {
+        "enabled" => false,
+        "host" => nil,                 # defaults to network.host
+        "port" => 4080,
+        "path" => "/",
+        "tls" => false,                # wss:// using the tls.* certificate
+        "allowed_origins" => [],       # e.g. ["https://play.example.org"]; empty = any
+        "max_frame" => 65_536,
+        "max_message" => 262_144,
+        "serve_client" => true,        # plain GET on `path` serves public/webclient.html
+        "client_file" => nil,
+        "trusted_proxies" => [],       # honour X-Forwarded-For from these addresses
+        "public_url" => nil            # advertised via MSSP WEBSOCKET, e.g. wss://mud.example.org:4080/
+      },
+      "protocols" => {
+        "gmcp" => true, "msdp" => true, "mssp" => true, "mccp" => true, "mxp" => true,
+        "charset" => true, "eor" => true, "mtts" => true, "naws" => true, "new_environ" => true,
+        "gmcp_strict_supports" => false # only send GMCP modules the client declared in Core.Supports
+      },
+      # Extra/override MSSP variables, e.g. GENRE, STATUS, WEBSITE, DISCORD,
+      # CONTACT, CREATED, LANGUAGE, LOCATION, HOSTNAME, ICON, MINIMUM AGE.
+      "mssp" => {},
+      "mudlet" => {
+        "gmcp_login" => true,          # GMCP Char.Login (Mudlet stored credentials)
+        "gui_url" => nil,              # Client.GUI package auto-install
+        "gui_version" => "1",
+        "map_url" => nil,              # Client.Map download
+        "media_url" => nil,            # Client.Media.Default base URL
+        "discord_invite" => nil,       # External.Discord.Info
+        "discord_application_id" => nil,
+        "discord_status" => false      # External.Discord.Status on login
+      },
+      "logging" => {
+        "enabled" => true,
+        "level" => "info",
+        "file" => "log/yamimud.log",
+        "audit_file" => "log/audit.log",
+        "stdout" => true
+      }
+    }.freeze
+
+    LOOPBACK = %w[127.0.0.1 ::1 localhost].freeze
+
+    attr_reader :root, :path, :data
+
+    def self.load(path = nil, root: nil, overrides: {})
+      raw = {}
+      if path
+        raise ConfigError, "config file not found: #{path}" unless File.file?(path)
+
+        begin
+          raw = YAML.safe_load(File.read(path), permitted_classes: [], permitted_symbols: [], aliases: false) || {}
+        rescue Psych::Exception => e
+          raise ConfigError, "invalid YAML in #{path}: #{e.message}"
+        end
+        raise ConfigError, "top level of #{path} must be a mapping" unless raw.is_a?(Hash)
+      end
+      merged = deep_merge(deep_merge(DEFAULTS, raw), stringify(overrides))
+      new(merged, root: root || Dir.pwd, path: path)
+    end
+
+    def self.stringify(obj)
+      case obj
+      when Hash then obj.each_with_object({}) { |(k, v), h| h[k.to_s] = stringify(v) }
+      when Array then obj.map { |v| stringify(v) }
+      else obj
+      end
+    end
+
+    def self.deep_merge(base, other)
+      result = stringify(base)
+      stringify(other).each do |k, v|
+        result[k] = result[k].is_a?(Hash) && v.is_a?(Hash) ? deep_merge(result[k], v) : v
+      end
+      result
+    end
+
+    def initialize(data, root:, path: nil)
+      @data = data
+      @root = File.expand_path(root)
+      @path = path
+      validate!
+    end
+
+    def [](dotted)
+      dotted.to_s.split(".").reduce(@data) { |node, key| node.is_a?(Hash) ? node[key] : nil }
+    end
+
+    def fetch(dotted, default = nil)
+      v = self[dotted]
+      v.nil? ? default : v
+    end
+
+    # Resolves a configured path relative to the configuration root.
+    def path_for(dotted)
+      value = self[dotted]
+      value && File.expand_path(value.to_s, @root)
+    end
+
+    private
+
+    def validate!
+      integer("network.port", 0, 65_535)
+      integer("network.max_connections", 1, 100_000)
+      integer("network.max_per_host", 1, 100_000)
+      integer("network.max_input_line", 64, 65_536)
+      integer("network.max_output_buffer", 4096, 64 * 1024 * 1024)
+      integer("network.max_queued_lines", 1, 10_000)
+      number("network.commands_per_second", 0.1)
+      number("network.command_burst", 1)
+      number("network.login_timeout", 0)
+      number("network.idle_timeout", 0)
+      number("network.linkdead_timeout", 0)
+      number("server.pulse", 0.001)
+      number("storage.autosave_interval", 1)
+      number("storage.fragment_audit_per_second", 0)
+      number("storage.backup_interval", 1)
+      integer("storage.backup_retention", 1, 10_000)
+      integer("security.pbkdf2_iterations", 1, 10_000_000)
+      integer("tls.port", 0, 65_535)
+      integer("websocket.port", 0, 65_535)
+      integer("websocket.max_frame", 125, 16 * 1024 * 1024)
+      integer("websocket.max_message", 125, 64 * 1024 * 1024)
+      unless %w[TLS1 TLS1_1 TLS1_2 TLS1_3].include?(self["tls.min_version"].to_s)
+        raise ConfigError, "tls.min_version must be TLS1_2 or TLS1_3"
+      end
+      raise ConfigError, "mssp must be a mapping" unless self["mssp"].is_a?(Hash)
+      unless %w[scrypt pbkdf2].include?(self["security.password_algorithm"].to_s)
+        raise ConfigError, "security.password_algorithm must be scrypt or pbkdf2"
+      end
+      n = self["security.scrypt_n"]
+      raise ConfigError, "security.scrypt_n must be a power of two >= 1024" unless n.is_a?(Integer) && n >= 1024 && (n & (n - 1)).zero?
+
+      integer("security.hash_workers", 0, 64)
+      raise ConfigError, "security.hash_backend must be auto, fork, ractor or inline" unless %w[auto fork ractor inline].include?(self["security.hash_backend"].to_s)
+      number("storage.snapshot_delay", 0)
+      raise ConfigError, "security.landlock must be auto, on or off" unless %w[auto on off].include?(self["security.landlock"].to_s)
+      raise ConfigError, "storage.failure_policy must be hold or release" unless %w[hold release].include?(self["storage.failure_policy"].to_s)
+      number("scripts.watchdog_seconds", 0.1)
+      number("rpg.expiry_tick", 0.1)
+      number("rpg.protocol_interval", 0.1)
+      integer("rpg.max_modifiers", 1, 100_000)
+      raise ConfigError, "rpg.command must be a command name" unless self["rpg.command"].to_s.match?(/\A[a-z][a-z0-9_-]{0,23}\z/)
+      raise ConfigError, "rpg.format must be table or compact" unless %w[table compact].include?(self["rpg.format"].to_s)
+      if self["security.dev_first_account_owner"] || self["security.first_account_owner"]
+        hosts = [self["network.host"], self["tls.host"], self["websocket.host"]].compact
+        unless hosts.all? { |h| LOOPBACK.include?(h.to_s) }
+          raise ConfigError, "security.dev_first_account_owner is a development shortcut and is only allowed when " \
+                             "every listener binds to a loopback address; use the bootstrap token instead"
+        end
+      end
+      integer("security.min_password_length", 1, 128)
+      integer("security.max_login_attempts", 1, 100)
+      integer("security.max_characters_per_account", 1, 1000)
+      raise ConfigError, "game.content_packs must be a list" unless self["game.content_packs"].is_a?(Array)
+      raise ConfigError, "game.start_room must look like 'area:room'" unless ID.ref?(self["game.start_room"])
+      raise ConfigError, "storage.data_dir is required" if self["storage.data_dir"].to_s.empty?
+    end
+
+    def integer(key, min, max)
+      v = self[key]
+      return if v.is_a?(Integer) && v.between?(min, max)
+
+      raise ConfigError, "#{key} must be an integer between #{min} and #{max} (got #{v.inspect})"
+    end
+
+    def number(key, min)
+      v = self[key]
+      return if v.is_a?(Numeric) && v >= min
+
+      raise ConfigError, "#{key} must be a number >= #{min} (got #{v.inspect})"
+    end
+  end
+end

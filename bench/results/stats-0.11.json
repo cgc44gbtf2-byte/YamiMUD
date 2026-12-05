@@ -1,0 +1,101 @@
+{
+  "version": "0.10.0",
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "baseline": false,
+  "boot_ms": 2159,
+  "rss_mb_loaded": 207.4,
+  "entities": {
+    "players": 1000,
+    "npcs": 10000
+  },
+  "statistics": 8,
+  "init": {
+    "entities": 11000,
+    "seconds": 0.68,
+    "us_per_entity": 62.0
+  },
+  "modifiers": {
+    "count": 264000,
+    "seconds": 4.27,
+    "us_per_modifier": 16.16,
+    "queued_expiries": 88000
+  },
+  "memory": {
+    "rss_mb_before_stats": 210.4,
+    "rss_mb_with_stats": 272.2,
+    "allocated_objects_for_stats": 8340763,
+    "rss_mb_delta": 61.8,
+    "bytes_per_entity": 5891
+  },
+  "micro": {
+    "calculation_cold_us": 13.3,
+    "cached_retrieval_us": 1.468,
+    "api_value_cached_us": 1.539,
+    "sheet_8_stats_us": 173.82,
+    "apply_us": {
+      "n": 3000,
+      "p50": 38.406,
+      "p99": 147.503,
+      "max": 6469.587
+    },
+    "remove_us": {
+      "n": 3000,
+      "p50": 19.716,
+      "p99": 97.616,
+      "max": 8500.227
+    },
+    "apply_us_with_listeners": {
+      "n": 3000,
+      "p50": 56.055,
+      "p99": 223.863,
+      "max": 9120.293
+    },
+    "remove_us_with_listeners": {
+      "n": 3000,
+      "p50": 36.229,
+      "p99": 160.667,
+      "max": 7490.066
+    },
+    "progress_with_rank_events_us": 60.36,
+    "rank_transitions": 5591,
+    "rebuild_definitions_ms": 0.75,
+    "expire_5000": {
+      "removed": 5000,
+      "ms": 174.7,
+      "us_each": 34.95
+    }
+  },
+  "concurrent": {
+    "threads": 8,
+    "transactions": 8000,
+    "seconds": 1.06,
+    "per_second": 7579
+  },
+  "steady": {
+    "seconds": 60,
+    "process_cpu_pct": 28.9,
+    "loop_probe_ms": {
+      "n": 1134,
+      "p50": 0.271,
+      "p99": 26.12,
+      "max": 134.805
+    },
+    "gc_count": 52,
+    "gc_major": 4,
+    "gc_time_ms": 3359,
+    "heap_live_objects": 2414670,
+    "stat_changes_per_s": 494,
+    "expired_per_s": 416.3,
+    "rss_mb": 324.5
+  },
+  "persistence": {
+    "full_serialise_ms": 2444,
+    "bytes": 42933958,
+    "full_save_until_durable_ms": 3344,
+    "data_mb": 62.3,
+    "restart_boot_ms": 3136,
+    "first_read_after_restart_ms": 0.6,
+    "restored_values_match": true
+  }
+}

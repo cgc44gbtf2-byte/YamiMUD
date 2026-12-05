@@ -1,0 +1,366 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  module Studio
+    class NotFound < Error; end
+    class Conflict < Error
+      attr_reader :current
+
+      def initialize(message, current = nil)
+        super(message)
+        @current = current
+      end
+    end
+
+    class BadRequest < Error; end
+
+    # Raised when the request was accepted but its result comes later
+    # (a large area being copied into a draft in the background).
+    class Accepted < Error
+      attr_reader :payload
+
+      def initialize(payload)
+        super("accepted")
+        @payload = payload
+      end
+    end
+
+    # What the shared building helpers (Commands::Builtin::WorldBuilding)
+    # expect from a command context, for a studio request: the account, its
+    # role and permission checks, and a session holding the draft state.
+    class Ctx
+      attr_reader :engine, :session, :account
+
+      def initialize(engine, session, account)
+        @engine = engine
+        @session = session
+        @account = account
+      end
+
+      def world = engine.world
+      def role = account&.role || "player"
+      def can?(cap) = Permissions.allowed?(role, cap)
+      def builder? = can?("build")
+      def actor = nil
+      def room = nil
+      def verb = "studio"
+      def args = ""
+      def argv = []
+      def reply(_message) = nil
+      def fail!(message) = raise(CommandError, message)
+      def usage! = raise(BadRequest, "bad request")
+
+      def require!(cap)
+        raise PermissionDenied, cap unless can?(cap)
+      end
+    end
+
+    # The JSON API (docs/STUDIO.md lists every route). Each route is a
+    # method taking (ctx, params) and returning a payload, or [status,
+    # payload]. Edits go through the same scopes, field validators,
+    # workspace, publishing and permission checks as the building commands.
+    class API
+      include Endpoints::World
+      include Endpoints::Content
+      include Endpoints::Live
+      include Endpoints::Drafts
+      include Endpoints::Stats
+
+      WB = Commands::Builtin::WorldBuilding
+      ROUTES = {}
+
+      def self.route(verb, path, method, write: false)
+        ROUTES["#{verb} #{path}"] = [method, write]
+      end
+
+      [Endpoints::World, Endpoints::Content, Endpoints::Live, Endpoints::Drafts, Endpoints::Stats].each do |m|
+        m::ROUTES.each { |verb, path, method, write| route(verb, path, method, write: write ? true : false) }
+      end
+
+      attr_reader :engine
+
+      def initialize(engine, sessions)
+        @engine = engine
+        @sessions = sessions
+        @activity = []
+        subscribe_activity
+      end
+
+      def world = @engine.world
+      def ws = @engine.workspace
+      def cfg(key, default) = @engine.config["studio.#{key}"].nil? ? default : @engine.config["studio.#{key}"]
+
+      # -- request handling -------------------------------------------------------------
+
+      def handle(req, conn, respond)
+        if req.method == "POST" && req.path == "/api/login"
+          return login(req, conn, respond)
+        end
+
+        entry = ROUTES["#{req.method} #{req.path}"]
+        return respond.(404, { "error" => "no such endpoint" }) unless entry
+
+        session = @sessions.find(req.cookies[Sessions::COOKIE])
+        return respond.(401, { "error" => "not logged in" }) unless session
+
+        account = @engine.accounts.find(session.account_name)
+        unless account&.allowed?("build")
+          @sessions.delete(session.token)
+          return respond.(403, { "error" => "builders only" })
+        end
+        method, write = entry
+        if req.method == "POST"
+          problem = post_problem(req, session)
+          return respond.(403, { "error" => problem }) if problem
+        end
+        params = params_for(req)
+        ctx = Ctx.new(@engine, session, account)
+        session.draft_area = nil
+        session.draft_geo = nil
+        result = send(method, ctx, params)
+        status, payload = result.is_a?(Array) ? result : [200, result]
+        Log.audit("STUDIO #{account.name} #{req.path} #{audit_summary(params)}") if write
+        respond.(status, payload)
+      rescue Accepted => e
+        respond.(202, e.payload)
+      rescue PermissionDenied => e
+        respond.(403, { "error" => "not permitted#{e.message.empty? ? '' : " (#{e.message})"}" })
+      rescue NotFound => e
+        respond.(404, { "error" => e.message })
+      rescue Conflict => e
+        respond.(409, { "error" => e.message, "current" => e.current }.compact)
+      rescue BadRequest, JSON::ParserError, KeyError, ArgumentError, TypeError => e
+        respond.(400, { "error" => e.message[0, 300] })
+      rescue CommandError, ValidationError => e
+        respond.(422, { "error" => e.message[0, 2000] })
+      end
+
+      # Same-origin JSON with the session's CSRF token, or nothing.
+      def post_problem(req, session)
+        return "JSON body required" unless req.header("content-type").to_s.start_with?("application/json")
+        return "missing or wrong CSRF token" unless @sessions.csrf_ok?(session, req.header("x-csrf-token"))
+
+        origin_problem(req)
+      end
+
+      def origin_problem(req)
+        origin = req.header("origin") or return nil
+        host = req.header("host").to_s
+        allowed = Array(cfg("allowed_origins", [])) + ["http://#{host}", "https://#{host}"]
+        allowed.include?(origin) ? nil : "cross-origin request refused"
+      end
+
+      def params_for(req)
+        params = req.query.dup
+        if req.method == "POST" && !req.body.to_s.empty?
+          body = JSON.parse(req.body, max_nesting: 32)
+          raise BadRequest, "body must be a JSON object" unless body.is_a?(Hash)
+
+          params.merge!(body)
+        end
+        params
+      end
+
+      def audit_summary(params)
+        params.except("password", "value", "data", "nodes").map { |k, v| "#{k}=#{v.to_s[0, 60]}" }.join(" ")[0, 300]
+      end
+
+      # -- login --------------------------------------------------------------------------
+
+      FakeConn = Struct.new(:host, :busy, :conn) do
+        def closed? = conn.closed?
+      end
+
+      def login(req, conn, respond)
+        return respond.(403, { "error" => "JSON body required" }) unless req.header("content-type").to_s.start_with?("application/json")
+        if (problem = origin_problem(req))
+          return respond.(403, { "error" => problem })
+        end
+
+        body = JSON.parse(req.body.to_s, max_nesting: 4)
+        name = body["account"].to_s[0, 32]
+        password = body["password"].to_s[0, 256]
+        return respond.(400, { "error" => "account and password required" }) if name.empty? || password.empty?
+
+        @engine.authenticate(FakeConn.new(req.host, false, conn), name, password) do |account, why|
+          if account.nil?
+            respond.(why == :blocked ? 429 : 401, { "error" => why == :blocked ? "too many attempts; wait" : "wrong account or password" })
+          elsif !account.allowed?("build")
+            respond.(403, { "error" => "the studio is for builders" })
+          else
+            s = @sessions.create(account, req.host)
+            Log.audit("STUDIO LOGIN #{account.name} from #{req.host}")
+            secure = cfg("secure_cookie", false) ? "; Secure" : ""
+            respond.(200, session_payload(account, s),
+                     "Set-Cookie: #{Sessions::COOKIE}=#{s.token}; Path=/; HttpOnly; SameSite=Strict#{secure}\r\n")
+          end
+        end
+      rescue JSON::ParserError
+        respond.(400, { "error" => "bad JSON" })
+      end
+
+      def session_payload(account, s)
+        { "account" => account.name, "role" => account.role, "csrf" => s.csrf, "version" => VERSION,
+          "admin" => account.allowed?("admin"), "currency" => @engine.gameplay&.default_currency }
+      end
+
+      route "GET", "/api/session", :get_session
+      def get_session(ctx, _p) = session_payload(ctx.account, ctx.session)
+
+      route "POST", "/api/logout", :logout
+      def logout(ctx, _p)
+        @sessions.delete(ctx.session.token)
+        { "ok" => true }
+      end
+
+      # -- helpers ---------------------------------------------------------------------------
+
+      def str(p, key, required: true)
+        v = p[key]
+        raise BadRequest, "#{key} is required" if required && (v.nil? || v.to_s.empty?)
+
+        v&.to_s
+      end
+
+      def key!(p, name = "area")
+        k = str(p, name).downcase
+        raise BadRequest, "#{name}: not a valid key" unless ID.key?(k) || k == YamiMUD::World::GEO_KEY
+
+        k
+      end
+
+      def ref!(p, name = "id")
+        r = str(p, name).downcase
+        raise BadRequest, "#{name}: not a valid id (area:key)" unless ID.ref?(r)
+
+        r
+      end
+
+      def page(p, list, default: 100, max: 500)
+        offset = p["offset"].to_i.clamp(0, 10_000_000)
+        limit = (p["limit"] || default).to_i.clamp(1, max)
+        { "total" => list.size, "offset" => offset, "limit" => limit, "items" => list[offset, limit] || [] }
+      end
+
+      def etag(json) = Digest::SHA256.hexdigest(json.to_s)[0, 16]
+
+      def fields(target)
+        target.fields.map do |f|
+          { "name" => f.name, "help" => f.help, "value" => plain(f.get.(target.object)) }
+        end
+      end
+
+      # A field value in full, as an editor shows it (the terminal
+      # formatter shortens values and adds colour codes).
+      def plain(v)
+        case v
+        when nil then ""
+        when Array then v.join(" ")
+        when Hash then v.empty? ? "" : JSON.generate(v)
+        when Set then v.to_a.join(" ")
+        else v.to_s
+        end
+      end
+
+      # Sets one field through the editor's own validator.
+      def set_field(ctx, target, field_name, value)
+        f = target.fields.find { |x| x.name == field_name.to_s } or raise BadRequest, "no field #{field_name}"
+        value = value.is_a?(String) ? value : JSON.generate(value)
+        # An emptied list, set or optional value means "unset" (the editors
+        # treat a blank list edit as "no change").
+        if value.strip.empty? && !f.get.(target.object).is_a?(String)
+          value = "none"
+        end
+        f.set.(target.object, value, WB::EditContext.new(ctx, target.scope, target.geo))
+        target.on_change.call
+      end
+
+      def area_visible?(ctx, area) = ctx.can?("admin") || ctx.world.can_build?(ctx.account, area)
+
+      # The draft an edit goes to: the studio always edits drafts. Starts
+      # one when needed (a large area in the background: 202 until ready).
+      def draft_scope(ctx, key)
+        live = world.areas[key]
+        d = ws.draft(key)
+        raise NotFound, "no area #{key}" unless d || live
+
+        begin
+          WB.check_build!(ctx, d ? d.area : live)
+        rescue CommandError => e
+          raise PermissionDenied, e.message
+        end
+        unless d
+          raise Accepted, { "preparing" => key } if ws.preparing?(key)
+
+          if live.rooms.size >= (@engine.config["world.background_rooms"] || 1000).to_i
+            ws.start_async(key, by: ctx.account.name.downcase, jobs: @engine.jobs) { |_d, err| err && Log.warn("studio draft #{key}: #{err.message}") }
+            raise Accepted, { "preparing" => key, "message" => "copying #{live.rooms.size} rooms into a draft" }
+          end
+          ws.start(key, by: ctx.account.name.downcase)
+        end
+        ctx.session.draft_area = key
+        WB.scope(ctx, key)
+      end
+
+      def geo_scope(ctx)
+        ws.start_geo(by: ctx.account.name.downcase) unless ws.geo_draft
+        ctx.session.draft_geo = true
+        ws.geo_draft.geo
+      end
+
+      # -- undo / redo -------------------------------------------------------------------
+
+      # Records an edit for undo: snapshots of the parts it touches before
+      # and after. Parts: [:room, id], [:proto, id], [:meta], [:geo].
+      def change(ctx, key, label, parts)
+        holder = key == YamiMUD::World::GEO_KEY ? ws.geo_draft : ws.draft(key)
+        before = parts.map { |part| snapshot(key, part) }
+        result = yield
+        holder ||= key == YamiMUD::World::GEO_KEY ? ws.geo_draft : ws.draft(key)
+        after = parts.map { |part| snapshot(key, part) }
+        if holder && before != after
+          h = History.for(holder)
+          h.push(label: label, by: ctx.account.name.downcase, parts: parts, before: before, after: after)
+          # Who has worked on the draft (shown to other builders).
+          if key == YamiMUD::World::GEO_KEY
+            ws.save_geo(by: ctx.account.name.downcase)
+          elsif !holder.editors.include?(ctx.account.name.downcase)
+            ws.save(holder, by: ctx.account.name.downcase)
+          end
+        end
+        result
+      end
+
+      def snapshot(key, part)
+        return JSON.generate(ws.geo_draft&.geo&.to_h) if part[0] == :geo
+
+        area = ws.draft(key)&.area or return nil
+        case part[0]
+        when :room then (r = area.rooms[part[1]]) && (area.cached_room_json(r.id) || JSON.generate(r.to_h))
+        when :proto then (pr = area.prototypes[part[1]]) && JSON.generate(pr.to_h)
+        when :meta then JSON.generate(area.meta_h.except("rooms", "prototypes", "version"))
+        end
+      end
+
+      # -- live activity (economy inspection) ------------------------------------------------
+
+      def subscribe_activity
+        ev = @engine.events
+        ev.unsubscribe_owner(:studio)
+        %i[bought sold harvested shop_restocked mechanism_changed].each do |name|
+          ev.subscribe(name, owner: :studio) do |e|
+            @activity << activity_entry(name, e)
+            @activity.shift while @activity.size > 500
+          end
+        end
+      end
+
+      def activity_entry(name, e)
+        who = e[:actor].respond_to?(:name) ? e[:actor].name : nil
+        { "at" => Time.now.utc.iso8601, "event" => name.to_s, "who" => who, "shop" => e[:shop_id] || e[:shop],
+          "total" => e[:total] || e[:price], "currency" => e[:currency], "item" => e[:proto] || e[:node]&.proto_id || e[:item]&.proto_id,
+          "to" => e[:to], "area" => (e[:actor].respond_to?(:room) ? e[:actor].room&.area&.key : nil) }.compact
+      end
+    end
+  end
+end

@@ -1,0 +1,296 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  module Building
+    # Checks an area (live or draft) before publishing. Errors block
+    # publishing; warnings are advice. Exit targets may be in the area
+    # itself or anywhere in the live world.
+    class Validator
+      Report = Struct.new(:errors, :warnings) do
+        def ok? = errors.empty?
+
+        def lines
+          errors.map { |e| "{red}error{x}   #{e}" } + warnings.map { |w| "{yellow}warning{x} #{w}" }
+        end
+      end
+
+      BUILTIN_ROOM_FLAGS = %w[dark safe private solitary no_npc no_teleport no_recall no_map no_weather no_build
+                              indoors no_entry].freeze
+
+      def initialize(engine)
+        @engine = engine
+        @world = engine.world
+        @content = engine.content
+      end
+
+      def self.room_flags(content) = BUILTIN_ROOM_FLAGS + content.ids(:room_flag).map(&:to_s)
+
+      def validate(area)
+        @errors = []
+        @warnings = []
+        @area = area
+        limit = (@engine.config["world.max_draft_rooms"] || 5000).to_i
+        @errors << "#{area.rooms.size} rooms exceed world.max_draft_rooms (#{limit})" if area.rooms.size > limit
+        @errors << "parent zone '#{area.parent}' does not exist" if area.parent && !@world.geography.key?(area.parent)
+        @warnings << "area has no rooms" if area.rooms.empty?
+        check_env(area.env, "area")
+        check_rooms
+        check_prototypes
+        check_resets
+        check_records
+        check_reachability
+        Report.new(@errors, @warnings)
+      end
+
+      # A geography (draft or revision) about to become live: the zone tree,
+      # the zones live areas sit in, builder terrains and records.
+      def validate_geography(geo)
+        @errors = []
+        @warnings = []
+        @geo = geo
+        @area = Area.new(key: "geography", name: "geography") # record checks look up prototypes here
+        geo.zones.each_value do |z|
+          @errors << "zone #{z.key}: unknown level '#{z.level}' (levels: #{geo.levels.join(', ')})" unless geo.level_index(z.level)
+          check_env(z.env, "zone #{z.key}")
+          check_records(z.records, "zone #{z.key}: ")
+          next unless z.parent
+
+          pz = geo[z.parent]
+          unless pz
+            @errors << "zone #{z.key}: parent #{z.parent} does not exist"
+            next
+          end
+          li = geo.level_index(z.level)
+          pi = geo.level_index(pz.level)
+          @errors << "zone #{z.key}: a #{z.level} cannot be inside a #{pz.level}" if li && pi && pi >= li
+          seen = { z.key => true }
+          walk = pz
+          while walk
+            if seen[walk.key]
+              @errors << "zone #{z.key}: its parents loop back to #{walk.key}"
+              break
+            end
+            seen[walk.key] = true
+            walk = geo[walk.parent]
+          end
+        end
+        @world.areas.each_value do |a|
+          @errors << "area #{a.key} is in zone #{a.parent}, which would no longer exist" if a.parent && !geo.key?(a.parent)
+        end
+        @engine.workspace&.drafts&.each_value do |d|
+          next unless d.area.parent && !geo.key?(d.area.parent)
+
+          @warnings << "the draft of #{d.key} is in zone #{d.area.parent}, which would no longer exist"
+        end
+        geo.terrains.each do |id, data|
+          Terrain.check_data(id, data)
+          @warnings << "terrain #{id} is also defined by a content pack (the pack's wins)" if @content.get(:terrain, id)
+        rescue ValidationError => e
+          @errors << "terrain #{id}: #{e.message}"
+        end
+        check_records(geo.records, "global ")
+        rpg_types = RPG::RECORD_TYPES.keys
+        if geo.records.any? { |t, recs| rpg_types.include?(t) && recs.is_a?(Hash) && !recs.empty? }
+          @engine.rpg.check_records(geo.records).each { |p| @errors << "statistics: #{p}" }
+          unless @engine.rpg.pack_enabled?
+            @warnings << "statistics records have no effect: no content pack enables the statistics library"
+          end
+        end
+        Report.new(@errors, @warnings)
+      ensure
+        @geo = nil
+      end
+
+      private
+
+      # References inside shop, quest and faction records (Records.check
+      # already validated their form).
+      def check_gameplay(type, id, rec, where)
+        label = "#{where}#{type} #{id}"
+        case type
+        when "shop"
+          Array(rec["sells"]).each do |ref|
+            p = @area.prototypes[ref] || @world.prototype(ref)
+            if p.nil? then @warnings << "#{label}: sells #{ref}, which is not a known prototype"
+            elsif p.kind != "item" then @errors << "#{label}: sells #{ref}, which is not an item"
+            elsif p["value"].to_i.zero? then @warnings << "#{label}: #{ref} has no value (it would be free)"
+            end
+          end
+          @warnings << "#{label}: room #{rec['room']} does not exist" if rec["room"] && !room?(rec["room"])
+          @errors << "#{label}: needs a room or a keeper" unless rec["room"] || rec["keeper"]
+        when "quest"
+          @warnings << "#{label}: has no objectives (it completes at once)" if Array(rec["objectives"]).empty?
+          Array(rec["objectives"]).each do |text|
+            o = Gameplay::Rules.objective(text)
+            case o.kind
+            when "visit" then @warnings << "#{label}: #{text}: no such room" unless room?(o.ref)
+            when "talk", "collect", "deliver" then @warnings << "#{label}: #{text}: no such prototype" unless proto?(o.ref)
+            end
+          end
+          Array(rec.dig("rewards", "items")).each { |r| @warnings << "#{label}: reward #{r} is not a known prototype" unless proto?(r) }
+        end
+      end
+
+      def room?(ref) = @area.rooms.key?(ref) || !@world.room(ref).nil?
+      def proto?(ref) = @area.prototypes.key?(ref) || !@world.prototype(ref).nil?
+
+      def check_env(env, where)
+        if (t = env["terrain"]) && !terrain?(t)
+          @warnings << "#{where}: unknown terrain '#{t}' (behaves as default)"
+        end
+        { "climate" => :climate, "calendar" => :calendar }.each do |key, kind|
+          v = env[key] or next
+          next if v == "default" || @content.get(kind, v)
+
+          @warnings << "#{where}: no #{kind} '#{v}' is defined (#{key == 'calendar' ? 'default calendar used' : 'generic weather used'})"
+        end
+      end
+
+      def terrain?(id) = id == "default" || @content.get(:terrain, id) || (@geo || @world.geography).terrains.key?(id)
+
+      def check_rooms
+        flags = Validator.room_flags(@content)
+        coords = {}
+        @area.rooms.values.each_with_index do |r, i|
+          Jobs.checkpoint if (i & 63).zero?
+          @errors << "#{r.id}: room has no name" if r.name.strip.empty?
+          check_env(r.attrs, r.id)
+          unknown = r.flags.to_a - flags
+          @warnings << "#{r.id}: unknown room flags #{unknown.join(', ')}" unless unknown.empty?
+          if r.coords
+            @warnings << "#{r.id}: same coordinates as #{coords[r.coords]}" if coords[r.coords]
+            coords[r.coords] ||= r.id
+          end
+          r.exits.each_value { |ex| check_exit(r, ex) }
+        end
+      end
+
+      def check_exit(room, ex)
+        where = "#{room.id} #{ex.direction}"
+        @errors << "#{where}: leads to missing room #{ex.to}" unless room?(ex.to)
+        ex.targets.each { |t| @errors << "#{where}: dynamic target #{t} does not exist" unless room?(t) }
+        if ex.mode.to_s.start_with?("resolver:") && !@content.get(:exit_resolver, ex.mode.split(":", 2).last)
+          @warnings << "#{where}: no exit_resolver '#{ex.mode.split(':', 2).last}' is defined"
+        end
+        @warnings << "#{where}: locked but not a closed door" if ex.flag?("locked") && !(ex.door? && ex.flag?("closed"))
+        @warnings << "#{where}: key #{ex.key} is not a known prototype" if ex.key && !proto?(ex.key)
+        @warnings << "#{where}: destructible exits should be doors" if ex.destructible? && !ex.door?
+        @warnings << "#{where}: temporary exit has already expired" if ex.expired?
+        ex.requires.each do |c|
+          kind, value = c.delete_prefix("!").split(":", 2)
+          value = value.delete_prefix("!")
+          case kind
+          when "condition" then @warnings << "#{where}: no exit_condition '#{value}' is defined" unless @content.get(:exit_condition, value)
+          when "item" then @warnings << "#{where}: requires unknown prototype #{value}" unless proto?(value)
+          when "role" then @errors << "#{where}: unknown role #{value}" unless Permissions.valid_role?(value)
+          end
+        end
+        return if ex.one_way? || ex.dynamic?
+
+        target = @area.rooms[ex.to] || @world.room(ex.to)
+        return unless target
+        return if target.exits.each_value.any? { |back| back.to == room.id }
+
+        @warnings << "#{where}: no way back from #{ex.to} (flag the exit one_way if intended)"
+      end
+
+      def check_prototypes
+        @area.prototypes.each_value do |p|
+          Array(p["behaviors"]).each do |b|
+            @warnings << "#{p.id}: unknown behaviour '#{b}'" unless @content.get(:behavior, b)
+          end
+          Array(p["routine"]).each do |step|
+            @errors << "#{p.id}: routine goes to missing room #{step['goto']}" if step["goto"] && !room?(step["goto"])
+          end
+          Array(p.dig("route", "rooms")).each { |r| @errors << "#{p.id}: route room #{r} does not exist" unless room?(r) }
+          check_proto_stats(p) if p["stats"]
+          (p["reactions"] || {}).each_value do |map|
+            map.each_value do |step|
+              @errors << "#{p.id}: reaction goes to missing room #{step['goto']}" if step["goto"] && !room?(step["goto"])
+            end
+          end
+        end
+      end
+
+      # Statistic defaults against the definitions in force (warnings: the
+      # library may simply not be enabled in this game).
+      def check_proto_stats(p)
+        defs = @engine.rpg.defs
+        unless @engine.rpg.enabled?
+          @warnings << "#{p.id}: has statistics, but no content pack enables the statistics library"
+          return
+        end
+        p["stats"].each do |id, v|
+          s = defs.stat(id)
+          if s.nil?
+            @warnings << "#{p.id}: stats: unknown statistic #{id}"
+          elsif v && !v.between?(s.min, s.max)
+            @errors << "#{p.id}: stats: #{s.name} #{v} is outside #{s.min}..#{s.max}"
+          end
+        end
+      end
+
+      def check_resets
+        @area.resets.each do |r|
+          @errors << "reset #{r['id']}: unknown prototype #{r['proto']}" unless proto?(r["proto"].to_s)
+          @errors << "reset #{r['id']}: unknown room #{r['room']}" unless room?(r["room"].to_s)
+        end
+      end
+
+      def check_records(records = @area.records, where = nil)
+        records.each do |type, recs|
+          unless Records.type?(type)
+            @warnings << "#{where}records of unknown type '#{type}' (no content pack defines it)"
+            next
+          end
+          recs.each do |id, rec|
+            Records.check(type, rec)
+            if type == "event"
+              WorldEvents.parse_schedule(rec["schedule"]) if rec["schedule"]
+              @errors << "event #{id}: needs a schedule" unless rec["schedule"]
+              @errors << "event #{id}: action must be one of #{WorldEvents::ACTIONS.join(', ')}" unless WorldEvents::ACTIONS.include?(rec["action"].to_s)
+            end
+            @warnings << "shop #{id}: keeper #{rec['keeper']} is not a known prototype" if type == "shop" && rec["keeper"] && !proto?(rec["keeper"])
+            @warnings << "quest #{id}: giver #{rec['giver']} is not a known prototype" if type == "quest" && rec["giver"] && !proto?(rec["giver"])
+            check_gameplay(type, id, rec, where)
+          rescue ValidationError => e
+            @errors << "#{where}#{type} #{id}: #{e.message}"
+          end
+        end
+      end
+
+      # Rooms nothing leads to (in this area or from the live world), other
+      # than the first room. One pass over exits: only run when validating.
+      def check_reachability
+        return if @area.rooms.size < 2
+
+        incoming = {}
+        @area.rooms.values.each_with_index do |r, i|
+          Jobs.checkpoint if (i & 255).zero?
+          r.exits.each_value { |ex| incoming[ex.to] = true }
+        end
+        first = @area.rooms.keys.min
+        orphans = @area.rooms.keys.reject { |id| id == first || incoming[id] }
+        return if orphans.empty?
+
+        # Only rooms with no way in from their own area need the (larger)
+        # look at exits from other areas.
+        wanted = orphans.to_h { |id| [id, true] }
+        prefix = "#{@area.key}:"
+        @world.areas.values.each do |a|
+          next if a.key == @area.key
+
+          a.rooms.values.each_with_index do |r, i|
+            Jobs.checkpoint if (i & 255).zero?
+            r.exits.each_value { |ex| wanted.delete(ex.to) if ex.to.start_with?(prefix) }
+          end
+          break if wanted.empty?
+        end
+        orphans = orphans.select { |id| wanted.key?(id) }
+        return if orphans.empty?
+
+        @warnings << "#{orphans.size} room(s) nothing leads to: #{orphans.first(8).join(', ')}#{' ...' if orphans.size > 8}"
+      end
+    end
+  end
+end

@@ -1,0 +1,144 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  # A one-way connection from a room to a target room id. Two-way passages
+  # are two exits (unless flagged one_way, which only tells validation that
+  # no way back is intended).
+  #
+  # Kinds of exit, all plain data editable online:
+  #
+  #   door/closed/locked  a door; `key` names the item prototype that locks it
+  #   hidden              not listed, but usable by anyone who knows it
+  #   secret              not listed and not usable until discovered (search)
+  #   one_way             no return exit expected
+  #   conditional         `requires`: conditions, e.g. "time:night",
+  #                       "season:!winter", "item:keep:badge", "flag:flying",
+  #                       "role:builder", "weather:clear", "light:>=30",
+  #                       "condition:<content-defined id>", "state:flooded"
+  #                       (an environmental condition, see Environment)
+  #   temporary           `expires_at` (unix time): removed when it passes
+  #   destructible        `durability`; damage beyond it destroys a door,
+  #                       which then stays open until repaired
+  #   dynamic             `targets` + `mode` (random | hourly | daily |
+  #                       resolver:<content id>) choose the destination
+  #
+  # `cost` and `duration` add to the destination terrain's movement cost and
+  # travel time. `leave_msg` / `arrive_msg` replace the default messages.
+  class Exit
+    FLAGS = %w[door closed locked hidden secret one_way destroyed].freeze
+    MODES = %w[random hourly daily].freeze
+    CONDITION = /\A(?<kind>time|season|weather|item|flag|role|light|condition|terrain|rule|state):(?<neg>!)?(?<value>[a-z0-9_:<>=.]{1,64})\z/
+    MAX_REQUIRES = 8
+    MAX_TARGETS = 16
+
+    attr_accessor :direction, :to, :description, :door_name, :key, :cost, :duration, :expires_at,
+                  :durability, :damage, :mode, :leave_msg, :arrive_msg
+    attr_reader :flags, :requires, :targets
+
+    def self.from_h(h)
+      ex = new(direction: h.fetch("direction"), to: h.fetch("to"), description: h["description"] || "",
+               door_name: h["door_name"], key: h["key"], flags: h["flags"] || [])
+      ex.requires = h["requires"] if h["requires"]
+      ex.cost = h["cost"]
+      ex.duration = h["duration"]
+      ex.expires_at = h["expires_at"]
+      ex.durability = h["durability"]
+      ex.damage = h["damage"].to_i if h["damage"]
+      ex.targets = h["targets"] if h["targets"]
+      ex.mode = h["mode"]
+      ex.leave_msg = h["leave_msg"]
+      ex.arrive_msg = h["arrive_msg"]
+      ex
+    end
+
+    def initialize(direction:, to:, description: "", door_name: nil, key: nil, flags: [])
+      @direction = direction.to_s
+      @to = to.to_s
+      @description = description.to_s
+      @door_name = door_name
+      @key = key
+      @flags = Set.new(Array(flags).map(&:to_s) & FLAGS)
+      @requires = [].freeze
+      @targets = [].freeze
+      @damage = 0
+    end
+
+    def flag?(f) = @flags.include?(f.to_s)
+
+    def set_flag(f)
+      raise ValidationError, "unknown exit flag '#{f}' (valid: #{FLAGS.join(', ')})" unless FLAGS.include?(f.to_s)
+
+      @flags.add(f.to_s)
+    end
+
+    def clear_flag(f) = @flags.delete(f.to_s)
+
+    def requires=(list)
+      list = list.is_a?(Array) ? list : list.to_s.split(/[\s,]+/)
+      list = list.map { |c| c.to_s.downcase }.reject(&:empty?).uniq
+      raise ValidationError, "at most #{MAX_REQUIRES} conditions" if list.size > MAX_REQUIRES
+
+      bad = list.reject { |c| CONDITION.match?(c) }
+      unless bad.empty?
+        raise ValidationError, "bad condition #{bad.join(', ')}: use kind:value with kind one of " \
+                               "time, season, weather, item, flag, role, light, condition, terrain, rule, state (prefix value with ! to negate)"
+      end
+      @requires = list.freeze
+    end
+
+    def targets=(list)
+      list = list.is_a?(Array) ? list : list.to_s.split(/[\s,]+/)
+      list = list.map { |t| t.to_s.downcase }.reject(&:empty?).uniq
+      raise ValidationError, "at most #{MAX_TARGETS} targets" if list.size > MAX_TARGETS
+      raise ValidationError, "targets must be room ids (area:key)" unless list.all? { |t| ID.ref?(t) }
+
+      @targets = list.freeze
+    end
+
+    def self.check_mode(mode)
+      return nil if mode.nil? || mode == ""
+
+      m = mode.to_s.downcase
+      return m if MODES.include?(m) || m.match?(/\Aresolver:[a-z][a-z0-9_]{0,31}\z/)
+
+      raise ValidationError, "mode must be #{MODES.join(', ')} or resolver:<id>"
+    end
+
+    def door? = flag?("door")
+    def destroyed? = flag?("destroyed")
+    def closed? = door? && flag?("closed") && !destroyed?
+    def locked? = door? && flag?("locked") && !destroyed?
+    def hidden? = flag?("hidden")
+    def secret? = flag?("secret")
+    def one_way? = flag?("one_way")
+    def concealed? = hidden? || secret?
+    def destructible? = durability.to_i.positive?
+    def dynamic? = !@targets.empty?
+    def conditional? = !@requires.empty?
+    def temporary? = !expires_at.nil?
+    def expired?(now = Time.now.to_f) = temporary? && now >= expires_at.to_f
+    def name = door_name || "door"
+
+    # Short labels for builders (stat, exit lists).
+    def traits
+      t = flags.to_a.sort
+      t << "conditional" if conditional?
+      t << "temporary" if temporary?
+      t << "destructible" if destructible?
+      t << "dynamic" if dynamic?
+      t
+    end
+
+    def to_h
+      h = { "direction" => direction, "to" => to, "flags" => flags.to_a.sort }
+      h["description"] = description unless description.empty?
+      { "door_name" => door_name, "key" => key, "cost" => cost, "duration" => duration,
+        "expires_at" => expires_at, "durability" => durability, "mode" => mode,
+        "leave_msg" => leave_msg, "arrive_msg" => arrive_msg }.each { |k, v| h[k] = v unless v.nil? }
+      h["damage"] = damage if damage.to_i.positive?
+      h["requires"] = requires unless requires.empty?
+      h["targets"] = targets unless targets.empty?
+      h
+    end
+  end
+end

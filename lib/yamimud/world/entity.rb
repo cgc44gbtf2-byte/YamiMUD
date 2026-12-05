@@ -1,0 +1,175 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  # Base class of every persistent thing in the world.
+  #
+  # Engine-level fields are deliberately minimal (id, name, description,
+  # keywords, flags). All gameplay data belongs in `props`, a JSON-safe hash
+  # owned by content packs.
+  class Entity
+    MAX_NAME = 80
+    MAX_DESCRIPTION = 8000
+    FLAG_PATTERN = /\A[a-z][a-z0-9_]{0,31}\z/
+
+    # Persisted attributes: assigning one marks the owning character or area
+    # state dirty, so direct field edits by content code are always saved.
+    def self.tracked_attr(*names)
+      names.each do |n|
+        attr_reader n
+
+        define_method("#{n}=") do |value|
+          value = value.dup.freeze if value.is_a?(Array)
+          instance_variable_set("@#{n}", value)
+          touch!
+          value
+        end
+      end
+    end
+
+    attr_reader :id
+    attr_accessor :location, :world
+    tracked_attr :name, :description, :keywords
+    # Snapshot sequence of the file this entity was loaded from (nil for
+    # entities created in this process, which are always the newest).
+    attr_accessor :persist_seq
+
+    def self.kind = "entity"
+
+    def self.base_args(h)
+      {
+        id: h.fetch("id"), name: h.fetch("name"), description: h["description"] || "",
+        keywords: h["keywords"], flags: h["flags"] || [], props: h["props"] || {}
+      }
+    end
+
+    def initialize(id:, name:, description: "", keywords: nil, flags: [], props: {})
+      @id = id.to_s
+      @name = name.to_s
+      @description = description.to_s
+      @keywords = Array(keywords || name.to_s.downcase.scan(/[[:alnum:]]+/)).map { |k| k.to_s.downcase }.freeze
+      @flags = Set.new(Array(flags).map(&:to_s))
+      @props = (props || {}).to_h { |k, v| [k.to_s, Props.stored(v)] }
+    end
+
+    def kind = self.class.kind
+
+    def flag?(flag) = @flags.include?(flag.to_s)
+    def set_flag(flag)
+      @flags.add(flag.to_s)
+      touch!
+    end
+
+    def clear_flag(flag)
+      @flags.delete(flag.to_s)
+      touch!
+    end
+
+    # Wholesale replacement (publishing a draft).
+    def replace_flags(list)
+      @flags = Set.new(Array(list).map(&:to_s))
+      touch!
+    end
+
+    def replace_props(hash)
+      @props = (hash || {}).to_h { |k, v| [k.to_s, Props.stored(v)] }
+      touch!
+    end
+
+    # Read-only views; change them with set_flag/clear_flag and []=.
+    def flags = @flags.dup.freeze
+    def props = @props.dup.freeze
+
+    def [](key) = @props[key.to_s]
+
+    def []=(key, value)
+      @props[key.to_s] = Props.stored(value)
+      touch!
+    end
+
+    # Sets a property as a soft change: saved with the next snapshot but not
+    # a reason to make anyone wait for a commit (NPC routine progress).
+    def set_prop_soft(key, value)
+      @props[key.to_s] = Props.stored(value)
+      world&.mark_dirty(self, soft: true)
+    end
+
+    def delete_prop(key)
+      v = @props.delete(key.to_s)
+      touch!
+      v
+    end
+
+    # Marks whatever persists this entity as changed.
+    def touch! = world&.mark_dirty(self)
+
+    def matches?(word)
+      w = word.to_s.downcase
+      return false if w.empty?
+
+      @keywords.any? { |k| k.start_with?(w) } || @name.downcase == w
+    end
+
+    # The room this entity is in, however deeply nested.
+    def room
+      loc = location
+      loc = loc.location while loc && !loc.is_a?(Room)
+      loc
+    end
+
+    # The player or NPC carrying this entity, if any.
+    def carrier
+      loc = location
+      loc = loc.location while loc && !loc.is_a?(Actor) && !loc.is_a?(Room)
+      loc.is_a?(Actor) ? loc : nil
+    end
+
+    def move_to(destination)
+      if destination
+        if destination.equal?(self) || (respond_to?(:contains_recursively?) && contains_recursively?(destination))
+          raise ValidationError, "#{name} cannot be placed inside itself."
+        end
+        raise ValidationError, "#{destination.name} cannot hold #{name}." unless destination.can_hold?(self)
+      end
+      previous = location
+      soft = is_a?(Actor) # a player or NPC changing rooms is not an ownership change
+      world&.mark_dirty(self, soft: soft, moved: true) # the old owner changes
+      begin
+        previous&.remove_entity(self)
+        self.location = destination
+        destination&.add_entity(self)
+      rescue StandardError
+        # Restore the original placement: an entity is never left nowhere.
+        destination&.remove_entity(self)
+        self.location = previous
+        previous&.add_entity(self)
+        raise
+      end
+      world&.mark_dirty(self, soft: soft, moved: true) # and so does the new one
+      previous
+    end
+
+    # Statistics (Universal RPG Library): nil, the saved hash as loaded (kept
+    # as is while the library is not in use), or an RPG::StatBlock.
+    attr_accessor :stats
+
+    def load_stats(h) = (@stats = h["stats"] if h["stats"].is_a?(Hash))
+    def stats_h = @stats.is_a?(Hash) ? @stats : @stats&.to_h
+
+    def reassign_id!(new_id)
+      @id = new_id
+    end
+
+    def to_h
+      h = {
+        "kind" => kind, "id" => id, "name" => name, "description" => description,
+        "keywords" => keywords, "flags" => @flags.to_a.sort, "props" => @props
+      }
+      st = stats_h
+      h["stats"] = st if st
+      h
+    end
+
+    def to_s = name
+    def inspect = "#<#{self.class.name.split('::').last} #{id} #{name.inspect}>"
+  end
+end

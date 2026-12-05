@@ -1,0 +1,73 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  module Commands
+    # Parses a line of player input and executes the matching command inside
+    # an isolation boundary. Whatever a command does wrong, only that player
+    # sees an error message; the server and every other player carry on.
+    class Dispatcher
+      SHORTCUTS = { "'" => "say", '"' => "say", ":" => "emote" }.freeze
+
+      def initialize(engine)
+        @engine = engine
+      end
+
+      def dispatch(session, line)
+        actor = session.character
+        line = line.to_s.strip
+        return if line.empty? || actor.nil?
+
+        verb, args = split(line)
+        role = session.account&.role || "player"
+        cmd = @engine.commands.lookup(verb, role)
+        if cmd.nil? && actor.room&.get_exit(Directions.normalize(verb))
+          cmd = @engine.commands.find("go")
+          args = verb
+        end
+        unless cmd
+          session.send_line("Huh? (Type 'help' for a list of commands.)")
+          return
+        end
+
+        ctx = Context.new(engine: @engine, session: session, actor: actor, command: cmd, verb: verb, args: args)
+        event = @engine.events.publish(:command, ctx: ctx, actor: actor, command: cmd.name, args: ctx.args)
+        if event.cancelled?
+          session.send_line(event.cancel_reason) if event.cancel_reason
+          return
+        end
+        execute(ctx)
+      end
+
+      def execute(ctx)
+        t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        @engine.metrics&.increment("commands.executed")
+        Security::Guard.section("command #{ctx.command.name}") { ctx.command.call(ctx) }
+      rescue ScriptTimeout => e
+        incident = Log.exception(e, "command '#{ctx.command.name}' timed out")
+        ctx.reply("{red}That command took too long and was stopped (incident #{incident}).{x}")
+      rescue CommandError, ValidationError => e
+        @engine.metrics&.increment("commands.failed")
+        ctx.reply("{yellow}#{e.message}{x}")
+      rescue PermissionDenied
+        ctx.reply("{yellow}You are not permitted to do that.{x}")
+      rescue StandardError, ScriptError, SystemStackError, SystemExit, SecurityError => e
+        incident = Log.exception(e, "command '#{ctx.command.name}' (#{ctx.args.inspect}) by #{ctx.actor&.name}")
+        @engine.metrics&.increment("commands.errors")
+        ctx.reply("{red}Something went wrong running that command. It has been logged (incident #{incident}).{x}")
+      ensure
+        @engine.metrics&.observe("command_ms", (Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0) * 1000.0) if t0
+      end
+
+      private
+
+      def split(line)
+        if (target = SHORTCUTS[line[0]])
+          [target, line[1..].to_s.strip]
+        else
+          verb, args = line.split(/\s+/, 2)
+          [verb.downcase, args.to_s]
+        end
+      end
+    end
+  end
+end

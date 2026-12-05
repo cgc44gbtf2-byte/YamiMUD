@@ -1,0 +1,209 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  module Commands
+    module Builtin
+      # 0.9.0: interactive objects, furniture, resources (players) and
+      # inspection tools for autonomous NPCs, mechanisms, shops and the
+      # environmental simulation (builders).
+      module Interaction
+        VERBS = %w[pull push turn press use].freeze
+
+        module_function
+
+        def register(r)
+          opts = { category: "objects" }
+          VERBS.each do |verb|
+            r.register(verb, **opts, usage: "#{verb} <object>", help: "#{verb.capitalize} a lever, switch or other mechanism.") do |ctx|
+              ctx.require_args!
+              operate(ctx, find_thing(ctx, ctx.args), verb)
+            end
+          end
+          r.register("operate", **opts, usage: "operate <object> <action>",
+                                help: "Work a mechanism with any action it supports (operate winch raise).") do |ctx|
+            ctx.require_args!(2)
+            words = ctx.argv
+            operate(ctx, find_thing(ctx, words[0...-1].join(" ")), words.last.downcase)
+          end
+          %w[sit rest].each do |pos|
+            r.register(pos, **opts, usage: "#{pos} [on] <furniture>", help: "#{pos.capitalize} on a bench, bed, chair, ...") do |ctx|
+              ctx.require_args!
+              item = find_thing(ctx, ctx.args.sub(/\A(on|in)\s+/i, ""))
+              begin
+                sys(ctx).use_furniture(ctx.actor, item, pos)
+              rescue ValidationError => e
+                ctx.fail!(e.message)
+              end
+              ctx.reply("You #{pos} on #{item.name}.")
+              ctx.room.broadcast("#{ctx.actor.name} #{pos}s on #{item.name}.", except: ctx.actor)
+            end
+          end
+          r.register("stand", **opts, help: "Get up from furniture.") do |ctx|
+            ctx.fail!("You are already standing.") unless sys(ctx).using(ctx.actor)
+            sys(ctx).stand(ctx.actor)
+            ctx.reply("You stand up.")
+          end
+          r.register("repair", aliases: %w[rebuild], **opts, usage: "repair <object>",
+                               help: "Repair something broken, or rebuild a structure from its remains.") do |ctx|
+            ctx.require_args!
+            item = find_thing(ctx, ctx.args)
+            fixed = sys(ctx).repair(ctx.actor, item)
+            ctx.reply("You repair #{fixed.name}.")
+            ctx.room.broadcast("#{ctx.actor.name} repairs #{fixed.name}.", except: ctx.actor)
+          rescue ValidationError => e
+            ctx.fail!(e.message)
+          end
+          r.register("gather", aliases: %w[harvest], **opts, usage: "gather <resource>",
+                               help: "Gather from a resource: a vein, a bush, a tree, ...") do |ctx|
+            ctx.require_args!
+            node = find_thing(ctx, ctx.args)
+            items = sys(ctx).harvest(ctx.actor, node)
+            ctx.reply(items.empty? ? "You find nothing." : "You gather #{items.size == 1 ? items.first.name : "#{items.size} x #{items.first.name}"}.")
+          rescue ValidationError => e
+            ctx.fail!(e.message)
+          end
+
+          builder = { capability: "build", category: "building" }
+          r.register("mind", **builder, usage: "mind <npc> [think | memory | relations | knowledge]",
+                             help: "Look inside an autonomous NPC: needs, activity, scores, memory, relationships.") do |ctx|
+            mind_command(ctx)
+          end
+          r.register("mech", **builder, usage: "mech <object> [state <s> | damage <n> | repair | signal <channel> <value>]",
+                             help: "Inspect or drive a mechanism or resource node.") do |ctx|
+            mech_command(ctx)
+          rescue ValidationError => e
+            ctx.fail!(e.message)
+          end
+          r.register("shopstate", **builder, usage: "shopstate <shop> [restock]",
+                                  help: "Stock, money and prices of a shop with limited stock.") do |ctx|
+            shop_command(ctx)
+          end
+          r.register("envcond", **builder, usage: "envcond <scope> <name> <intensity 1-100> [seconds] | envcond <scope> <name> clear",
+                                help: "Set a condition with an intensity (simulated if a condition_type exists).") do |ctx|
+            ctx.require_args!(3)
+            scope, name, val = ctx.argv
+            if val.casecmp?("clear")
+              ok = ctx.engine.environment.clear_condition(scope, name.downcase)
+              next ctx.reply(ok ? "Cleared." : "No such condition.")
+            end
+            v = Float(val, exception: false) or ctx.usage!
+            begin
+              ctx.engine.environment.set_condition(scope, name.downcase, v.clamp(1, 100).round(1),
+                                                   seconds: ctx.argv[3] && ctx.argv[3].to_f)
+            rescue ValidationError => e
+              ctx.fail!(e.message)
+            end
+            sim = ctx.engine.dynamics.type(name.downcase) ? " (simulated)" : ""
+            ctx.reply("#{name.downcase} at #{v.clamp(1, 100)} on #{scope}#{sim}.")
+          end
+          r.register("simstat", **builder, help: "Autonomous NPCs, interactions, economy and environmental simulation at a glance.") do |ctx|
+            e = ctx.engine
+            rows = []
+            rows << ["ai", e.brain ? e.brain.stats.map { |k, v| "#{k}=#{v}" }.join(" ") : "off"]
+            rows << ["routines", e.routines.counts.map { |k, v| "#{k}=#{v}" }.join(" ")]
+            rows << ["interactions", e.interactions.stats.map { |k, v| "#{k}=#{v}" }.join(" ")]
+            rows << ["dynamics", e.dynamics.stats.map { |k, v| "#{k}=#{v}" }.join(" ")]
+            rows << ["economy", e.gameplay ? e.gameplay.economy.stats.map { |k, v| "#{k}=#{v}" }.join(" ") : "off"]
+            ctx.reply(Views.table(rows, %w[system state]))
+          end
+        end
+
+        def sys(ctx) = ctx.engine.interactions
+
+        def find_thing(ctx, spec)
+          Targeting.find(ctx.room.items + ctx.actor.items, spec.to_s.strip) or ctx.fail!("You don't see that here.")
+        end
+
+        def operate(ctx, item, verb)
+          ctx.reply(sys(ctx).operate(ctx.actor, item, verb))
+        rescue ValidationError => e
+          ctx.fail!(e.message)
+        end
+
+        def mind_command(ctx)
+          ctx.require_args!
+          brain = ctx.engine.brain or ctx.fail!("Autonomous NPCs are off (ai.enabled).")
+          npc = Targeting.find(ctx.room.actors.grep(Mobile), ctx.arg(0)) || ctx.world.find(ctx.arg(0))
+          ctx.fail!("No such NPC here.") unless npc.is_a?(Mobile)
+          mind = brain.mind(npc) or ctx.fail!("#{npc.name} has no mind (medit <proto> set mind {...}).")
+          case ctx.arg(1)&.downcase
+          when "think"
+            brain.poke(npc, 0)
+            ctx.reply("#{npc.name} will reconsider at the next tick.")
+          when "memory"
+            rows = mind.recall.sort_by { |m| -m["t"].to_f }.map { |m| [m["k"], m["s"], m["r"], m["v"], Time.at(m["t"].to_f).utc.strftime("%H:%M:%S")] }
+            ctx.reply(rows.empty? ? "No memories." : Views.table(rows, %w[kind subject room salience at]))
+          when "relations"
+            rows = mind.state["rel"].sort_by { |_, r| -r["f"].to_i }.map { |id, r| [id, r["a"], r["f"]] }
+            ctx.reply(rows.empty? ? "Knows nobody." : Views.table(rows, %w[who affinity familiarity]))
+          when "knowledge"
+            rows = mind.state["know"].sort.map { |k, v| [k, v["r"]] }
+            ctx.reply(rows.empty? ? "Knows nothing." : Views.table(rows, %w[fact room]))
+          else
+            x = brain.explain(npc)
+            ctx.reply(["{bwhite}#{npc.name}{x} (#{npc.id}) in #{npc.room&.id}#{x['low_detail'] ? ' [low detail]' : ''}",
+                       "activity: #{x['activity'].inspect}  next decision in #{x['due_in'].inspect}s",
+                       "needs:    #{x['needs'].map { |k, v| "#{k} #{v}" }.join(', ')}",
+                       "traits:   #{(AI::BUILTIN_TRAITS | mind.spec.fetch('traits', {}).keys).map { |t| "#{t} #{mind.trait(t).round(2)}" }.join(', ')}",
+                       "options:  #{x['scores'].map { |k, v| "#{k} #{v}" }.join(', ')}",
+                       "memory #{mind.state['mem'].size}, relations #{mind.state['rel'].size}, knowledge #{mind.state['know'].size} " \
+                       "(mind <npc> memory | relations | knowledge)"].join("\n"))
+          end
+        end
+
+        def mech_command(ctx)
+          ctx.require_args!
+          s = sys(ctx)
+          item = Targeting.find(ctx.room.items + ctx.actor.items, ctx.arg(0)) || ctx.world.find(ctx.arg(0))
+          ctx.fail!("No such object.") unless item.is_a?(Item)
+          case ctx.arg(1)&.downcase
+          when "state"
+            spec = s.mech_spec(item) or ctx.fail!("Not a mechanism.")
+            ctx.fail!("States: #{spec['states'].join(', ')}") unless spec["states"].include?(ctx.arg(2).to_s)
+            s.set_state(item, ctx.arg(2), actor: ctx.actor)
+            ctx.reply("#{item.name} is now #{s.state_of(item)}.")
+          when "damage"
+            r = s.damage(item, ctx.arg(2).to_i, actor: ctx.actor)
+            ctx.reply(r["debris"] ? "Destroyed; debris #{r['debris']} left behind." : "State: #{r.inspect}")
+          when "repair"
+            st = s.mech_state(item) or ctx.fail!("Not a mechanism.")
+            s.write_state(item, st.merge("hp" => s.mech_spec(item)["durability"], "broken" => nil))
+            ctx.reply("Repaired.")
+          when "signal"
+            s.run_effect(item, { "signal" => ctx.arg(2).to_s, "value" => ctx.arg(3).to_s }, ctx.actor, 0)
+            ctx.reply("Signal sent.")
+          else
+            lines = []
+            lines << "mechanism: #{s.mech_state(item).inspect} verbs: #{s.verbs(item).join(', ')}" if s.mech_spec(item)
+            lines << "furniture: used by #{s.users_of(item).map(&:name).join(', ').then { |u| u.empty? ? 'nobody' : u }}" if s.furniture(item)
+            if (r = s.res_spec(item))
+              lines << "resource: #{s.quantity(item)}/#{r['max']} of #{r['yields']}#{r['regen'] ? ", +#{r['regen']['amount']} every #{r['regen']['every']}s" : ''}"
+            end
+            lines << "rebuild: #{item['rebuild'].inspect}" if item["rebuild"]
+            ctx.reply(lines.empty? ? "#{item.name} is an ordinary object." : lines.join("\n"))
+          end
+        end
+
+        def shop_command(ctx)
+          ctx.require_args!
+          gp = ctx.engine.gameplay or ctx.fail!("Gameplay is off.")
+          shop = gp.index.get("shop", ctx.arg(0)) or ctx.fail!("No shop '#{ctx.arg(0)}'.")
+          eco = gp.economy
+          ctx.fail!("#{shop.name} has unlimited stock and money.") unless eco.tracked?(shop)
+          if ctx.arg(1)&.casecmp?("restock")
+            eco.restock(shop)
+            next_line = "Restocked. "
+          end
+          st = eco.state(shop)
+          rows = Array(shop["sells"]).map do |ref|
+            p = ctx.world.prototype(ref)
+            [ref, eco.stock(shop, ref) || "unlimited", eco.limited?(shop) ? eco.max_stock(shop, ref) : "-",
+             p ? gp.commerce.buy_price(shop, p, ctx.actor) : "?", eco.supply_factor(shop, ref).round(2)]
+          end
+          ctx.reply("#{next_line}#{shop.name}: wallet #{st['wallet'] || 'unlimited'}, spent #{st['spent']}#{shop['budget'] ? "/#{shop['budget']}" : ''}\n" +
+                    Views.table(rows, %w[item stock max price supply]))
+        end
+      end
+    end
+  end
+end

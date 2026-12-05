@@ -1,0 +1,114 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  module Content
+    # The `self` of a content pack's Ruby files. Everything a pack declares is
+    # staged here first and only registered with the engine once the whole
+    # pack evaluated successfully, so a broken pack (or a broken reload)
+    # never leaves the engine half-configured.
+    #
+    # Content packs are trusted code written by the game's developers and
+    # loaded from disk by the operator. Nothing in-game can create or edit them.
+    class PackContext
+      include RPG::PackDSL
+
+      attr_reader :pack_name, :root, :definitions, :commands, :hooks, :channels, :kinds, :timers, :msdp_variables
+
+      def initialize(pack_name, root)
+        @pack_name = pack_name
+        @root = File.realpath(root)
+        @definitions = []
+        @commands = []
+        @hooks = []
+        @channels = []
+        @kinds = []
+        @timers = []
+        @msdp_variables = []
+        @included = Set.new
+        (Registry::BUILTIN_KINDS - [:help_topic]).each { |k| add_kind_method(k) }
+      end
+
+      # -- definitions -------------------------------------------------------
+
+      def define(kind, id, **attrs, &block)
+        defn = Definition.new(kind: kind, id: id, pack: pack_name)
+        attrs.each { |k, v| defn.attributes[k.to_sym] = v }
+        builder = defn.kind == :behavior ? BehaviorBuilder.new(defn) : DefinitionBuilder.new(defn)
+        builder.instance_eval(&block) if block
+        @definitions << defn
+        defn
+      end
+
+      # Declares a new content kind and a DSL method of the same name, e.g.
+      #   define_kind :spell
+      #   spell :fireball do ... end
+      def define_kind(kind)
+        kind = kind.to_sym
+        @kinds << kind
+        add_kind_method(kind)
+        kind
+      end
+
+      def help_topic(id, text = nil, **attrs, &block)
+        define(:help_topic, id, text: text, **attrs, &block)
+      end
+
+      # -- engine extension points ------------------------------------------
+
+      def command(name, **opts, &block)
+        raise ContentError, "command #{name} needs a block" unless block
+
+        @commands << [name.to_s, opts, block]
+      end
+
+      def on(event, priority: 0, &block)
+        raise ContentError, "on(:#{event}) needs a block" unless block
+
+        @hooks << [event.to_sym, priority, block]
+      end
+
+      def channel(name, **opts)
+        @channels << [name.to_s, opts]
+      end
+
+      # An MSDP variable clients can REPORT/SEND. The block receives the
+      # session and returns a string, number, array or hash:
+      #   msdp_variable "HEALTH" do |session| session.character&.[](:hp) end
+      def msdp_variable(name, &block)
+        raise ContentError, "msdp_variable #{name} needs a block" unless block
+
+        @msdp_variables << [name.to_s.upcase, block]
+      end
+
+      def every(interval, name: nil, &block)
+        raise ContentError, "every needs a block" unless block
+        raise ContentError, "every interval must be >= 0.1 seconds" unless interval.to_f >= 0.1
+
+        @timers << [interval.to_f, name, block]
+      end
+
+      # Evaluates another Ruby file from inside this pack's directory.
+      def include_file(relative)
+        path = File.expand_path(relative, @root)
+        real = File.realpath(path)
+        raise ContentError, "#{relative} is outside the pack directory" unless real.start_with?("#{@root}/")
+        return if @included.include?(real)
+
+        @included << real
+        instance_eval(File.read(real), real, 1)
+      rescue Errno::ENOENT
+        raise ContentError, "#{pack_name}: include_file #{relative} not found"
+      end
+
+      def log(message) = Log.info("[#{pack_name}] #{message}")
+
+      def inspect = "#<PackContext #{pack_name}>"
+
+      private
+
+      def add_kind_method(kind)
+        define_singleton_method(kind) { |id, **attrs, &block| define(kind, id, **attrs, &block) }
+      end
+    end
+  end
+end

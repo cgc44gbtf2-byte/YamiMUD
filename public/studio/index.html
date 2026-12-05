@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YamiMUD Studio</title>
+<link rel="stylesheet" href="/studio.css">
+<script src="/studio.js" defer></script>
+</head>
+<body>
+<div id="login" class="login hidden">
+  <form id="login-form" class="card">
+    <h1>YamiMUD Studio</h1>
+    <p class="muted">Sign in with your builder account.</p>
+    <label>Account <input id="login-account" autocomplete="username" required></label>
+    <label>Password <input id="login-password" type="password" autocomplete="current-password" required></label>
+    <button type="submit">Sign in</button>
+    <p id="login-error" class="error"></p>
+  </form>
+</div>
+<div id="app" class="hidden">
+  <header class="top">
+    <strong>YamiMUD Studio</strong>
+    <span id="who" class="muted"></span>
+    <span id="draft-badge" class="badge hidden"></span>
+    <span class="spacer"></span>
+    <button id="btn-undo" title="Undo (Ctrl+Z)">Undo</button>
+    <button id="btn-redo" title="Redo (Ctrl+Y)">Redo</button>
+    <button id="btn-preview" class="primary">Review &amp; publish</button>
+    <button id="btn-logout">Sign out</button>
+  </header>
+  <div class="main">
+    <aside class="explorer">
+      <div class="row"><input id="search" placeholder="Search rooms, prototypes, areas"><select id="search-kind"><option>room</option><option>proto</option><option>area</option></select></div>
+      <div id="search-results" class="list"></div>
+      <div class="row"><button id="btn-new-zone">+ Zone</button><button id="btn-new-area">+ Area</button><button id="btn-generate">Generate</button></div>
+      <div id="tree" class="tree"></div>
+    </aside>
+    <section class="work">
+      <nav id="tabs" class="tabs"></nav>
+      <div id="view" class="view"></div>
+    </section>
+    <aside id="inspector" class="inspector"></aside>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+  <div id="modal" class="modal hidden"><div class="card" id="modal-body"></div></div>
+</div>
+</body>
+</html>

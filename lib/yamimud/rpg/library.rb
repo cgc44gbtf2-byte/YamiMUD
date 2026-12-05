@@ -1,0 +1,487 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  module RPG
+    # The engine service behind the statistics: definitions (rebuilt when
+    # content packs or builders' records change), each entity's StatBlock,
+    # transactional changes with events, the modifier expiry queue and the
+    # client protocol updates. `engine.rpg`; content packs reach it as
+    # `api.rpg`.
+    #
+    # Dormant unless a content pack declares statistics: then no entity is
+    # given statistics, saved ones are kept untouched, and nothing runs.
+    class Library
+      HOOK_DEPTH = 8
+
+      attr_reader :defs, :lineage, :stats
+
+      def initialize(engine)
+        @engine = engine
+        @pack_ops = {}   # pack => [[kind, verb, id, attrs], ...]
+        @pack_hooks = {} # pack => {progression: [...], starting: [...], migrate: [...]}
+        @defs = Registry.empty
+        @enabled = false
+        @expiry = World::MinHeap.new
+        @changed_players = {}.compare_by_identity
+        @sent = {}.compare_by_identity # session => last Char.Stats payload
+        @depth = 0
+        @lineage = SecureRandom.hex(8)
+        @stats = Hash.new(0)
+        @proto_cache = {}
+      end
+
+      def world = @engine.world
+      def api = @engine.api
+      def config(key, default = nil) = @engine.config["rpg.#{key}"].then { |v| v.nil? ? default : v }
+      # Decided when the definitions are built (every read asks).
+      def enabled? = @enabled
+
+      # Only content packs switch the library on (builders' records refine
+      # what a pack enabled; on their own they do nothing).
+      def pack_enabled? = @pack_ops.any? { |_, ops| !ops.empty? }
+      def now = Time.now.to_f
+
+      # -- definitions -------------------------------------------------------------
+
+      def pack_loaded(pack, ops, hooks)
+        @pack_ops[pack] = ops
+        @pack_hooks[pack] = hooks
+      end
+
+      def pack_unloaded(pack)
+        @pack_ops.delete(pack)
+        @pack_hooks.delete(pack)
+      end
+
+      # Content packs in game.content_packs order, then the rest by name.
+      def ordered_packs(names = @pack_ops.keys)
+        order = Array(@engine.config["game.content_packs"]).map(&:to_s)
+        names.sort_by { |n| [order.index(n) || order.size, n] }
+      end
+
+      def flat_ops(pack_ops = @pack_ops)
+        ordered_packs(pack_ops.keys).flat_map { |p| pack_ops[p].map { |op| [p, op] } }
+      end
+
+      def merged_hooks(pack_hooks = @pack_hooks)
+        ordered_packs(pack_hooks.keys).each_with_object(Hash.new { |h, k| h[k] = [] }) do |p, out|
+          pack_hooks[p].each { |k, list| out[k].concat(list) }
+        end
+      end
+
+      def live_records = world ? world.geography.records : {}
+
+      # Rebuilds the definitions in force (content changed, records published).
+      def rebuild!
+        was = @defs
+        @defs = Registry.build(flat_ops, live_records, hooks: merged_hooks)
+        @enabled = config("enabled", true) != false && pack_enabled? && !@defs.empty?
+        @max_modifiers = config("max_modifiers", 256).to_i
+        @expiry_budget = config("expiry_budget_ms", 5).to_f
+        @defs.problems.each { |p| Log.warn("rpg: #{p}") }
+        @proto_cache.clear
+        Log.info("rpg: #{@defs.stats.size} statistics, #{@defs.ladders.size} rank ladders, " \
+                 "#{@defs.modifiers.size} modifier definitions") unless @defs.empty? && was.empty?
+        mark_all_players if was.version != @defs.version && world
+        @defs
+      end
+
+      # Problems a pack (as staged in ctx) would introduce: loader validation.
+      def check_pack(name, ops, hooks)
+        trial = @pack_ops.merge(name => ops)
+        before = Registry.build(flat_ops(@pack_ops.except(name)), {}).problems
+        after = Registry.build(flat_ops(trial), {}, hooks: merged_hooks(@pack_hooks.merge(name => hooks))).problems
+        after - before
+      end
+
+      # Problems the given global records (a geography draft) would introduce.
+      def check_records(records)
+        base = Registry.build(flat_ops, {}).problems
+        Registry.build(flat_ops, records).problems - base
+      end
+
+      def prototype_stats(proto_id)
+        @proto_cache.fetch(proto_id) do
+          @proto_cache.clear if @proto_cache.size > 50_000
+          @proto_cache[proto_id] = world&.prototype(proto_id)&.data&.[]("stats")
+        end
+      end
+
+      # Builders published prototypes or records.
+      def definitions_changed!
+        @proto_cache.clear
+        rebuild!
+      end
+
+      def start
+        @engine.scheduler.cancel_owner(:rpg)
+        @engine.events.unsubscribe_owner(:rpg)
+        rebuild!
+        return unless world
+
+        @engine.events.subscribe(:character_created, owner: :rpg) { |e| ensure_stats(e[:character]) }
+        @engine.events.subscribe(:character_login, owner: :rpg) do |e|
+          ensure_stats(e[:character])
+          send_gmcp(e[:session], force: true)
+        end
+        @engine.events.subscribe(:character_reconnect, owner: :rpg) { |e| send_gmcp(e[:session], force: true) }
+        @engine.events.subscribe(:character_logout, owner: :rpg) { |e| @changed_players.delete(e[:character]) }
+        @engine.scheduler.every(config("expiry_tick", 0.25).to_f.clamp(0.1, 60), owner: :rpg, name: "stat expiries") do
+          expire_due
+        end
+        @engine.scheduler.every(config("protocol_interval", 0.5).to_f.clamp(0.1, 60), owner: :rpg, name: "stat updates") do
+          flush_protocols
+        end
+        queue_saved_expiries
+      end
+
+      # A copyover hands its lineage to the new process, so "session"
+      # modifiers survive copyover but not a cold start.
+      def adopt_lineage(value) = (@lineage = value.to_s if value.to_s.match?(/\A\h{16}\z/))
+
+      # -- entity access -----------------------------------------------------------
+
+      # The entity's StatBlock, wrapping saved data on first use; nil if it
+      # has no statistics (or the library is dormant).
+      def block(entity)
+        return nil unless enabled? && entity
+        return entity.stats if entity.stats.is_a?(StatBlock)
+
+        data = entity.stats
+        if data.nil?
+          return nil unless entity.respond_to?(:proto_id) && entity.proto_id && prototype_stats(entity.proto_id)
+
+          data = {}
+        end
+        wrap(entity, data)
+      end
+
+      def stats?(entity) = !block(entity).nil?
+
+      # Gives an entity statistics (no-op if it has them). Players get
+      # starting values when they first log in under the library.
+      def ensure_stats(entity, values = nil)
+        return nil unless enabled? && entity
+        b = block(entity)
+        return b if b && !values
+
+        transaction(entity, reason: :initialized) do |tx|
+          start = starting_values(entity)
+          start.merge!(values.transform_keys(&:to_s)) if values
+          start.each { |id, v| tx.set_base(id, v) }
+        end
+        block(entity)
+      end
+
+      def starting_values(entity)
+        out = {}
+        if entity.is_a?(Character)
+          @defs.stats.each_value { |s| out[s.id] = s.start }
+        end
+        @defs.hooks[:starting].each do |hook|
+          extra = guarded("starting_stats") { hook.call(entity, api) }
+          extra.each { |k, v| out[k.to_s] = v if @defs.stat(k) } if extra.is_a?(Hash)
+        end
+        out
+      end
+
+      # Every value of an entity's statistics.
+      def sheet(entity)
+        b = block(entity) or return nil
+        t = now
+        b.ids.map { |id| b.row(id, now: t) }
+      end
+
+      def value(entity, stat, kind = :effective) = block(entity)&.value(stat_id(stat), kind)
+      def rank(entity, stat, kind = :effective) = block(entity)&.rank(stat_id(stat), kind)
+
+      # How the effective value of one statistic comes about (studio, admins).
+      def explain(entity, stat)
+        b = block(entity) or return nil
+        id = stat_id(stat)
+        s = @defs.stat(id) or return nil
+        trace = []
+        live = b.modifiers(id).reject { |m| m.expired?(now) }
+        n = b.natural(id)
+        e = Calculator.effective(s, n, live, @defs, trace: trace)
+        { "stat" => id, "base" => b.base(id), "progression" => b.progression(id), "natural" => n, "effective" => e,
+          "trace" => trace }
+      end
+
+      def stat_id(stat)
+        s = stat.is_a?(Statistic) ? stat : @defs.stat(stat) || @defs.find(stat)
+        s&.id or raise ValidationError, "unknown statistic #{stat.inspect}"
+      end
+
+      # -- changes -----------------------------------------------------------------
+
+      # All changes to one entity's statistics go through a transaction:
+      # every operation is checked, and if any raises, none of them happened.
+      # On success the entity is saved (players: before their command's output
+      # is released), events are published and protocols refreshed.
+      #
+      #   rpg.transaction(npc, by: "admin:alice") do |tx|
+      #     tx.set_base(:strength, 40)
+      #     tx.apply(stat: :speed, op: "percent", value: -20, source: "spell:slow", duration: 30)
+      #   end
+      def transaction(entity, by: nil, reason: :changed, soft: false)
+        raise ValidationError, "the statistics library is not enabled" unless enabled?
+        raise ValidationError, "statistics changes are nested too deeply (a stat hook keeps changing statistics)" if @depth >= HOOK_DEPTH
+
+        fresh = block(entity).nil?
+        b = fresh ? wrap(entity, {}) : block(entity)
+        b.record_undo
+        tx = Transaction.new(self, b, track: tracking?(entity), notes: !by.nil?)
+        @depth += 1 # also while events go out: their handlers may change statistics again
+        begin
+          begin
+            yield tx
+            tx.validate!
+          rescue StandardError
+            b.rollback_undo
+            entity.stats = nil if fresh # a failed first change gives no statistics
+            raise
+          end
+          b.stop_undo
+          commit(entity, b, tx, by: by, reason: reason, soft: soft)
+        ensure
+          @depth -= 1
+        end
+        tx.result
+      end
+
+      def set_base(entity, stat, value, **kw) = transaction(entity, **kw) { |t| t.set_base(stat, value) }
+      def progress(entity, stat, amount, **kw) = transaction(entity, **kw) { |t| t.progress(stat, amount) }
+      # spec as a hash or keywords: apply_modifier(npc, stat: :speed, op: "percent", value: -20, ...)
+      def apply_modifier(entity, spec = nil, by: nil, reason: :changed, soft: false, **attrs)
+        transaction(entity, by: by, reason: reason, soft: soft) { |t| t.apply((spec || {}).to_h.merge(attrs)) }
+      end
+      def remove_modifier(entity, id, **kw) = transaction(entity, **kw) { |t| t.remove(id) }
+      def remove_modifiers(entity, **filter) = transaction(entity) { |t| t.remove_where(**filter) }
+      def reset(entity, what = :all, stat: nil, **kw) = transaction(entity, **kw) { |t| t.reset(what, stat: stat) }
+
+      # The same changes for many entities (e.g. a world-wide blessing):
+      # one transaction each; returns [done, [[entity, error], ...]].
+      def bulk(entities, **kw, &block)
+        done = 0
+        failed = []
+        entities.each do |e|
+          transaction(e, **kw) { |tx| block.call(tx, e) }
+          done += 1
+        rescue ValidationError => err
+          failed << [e, err.message]
+        end
+        [done, failed]
+      end
+
+      # -- internals ------------------------------------------------------------
+
+      def wrap(entity, data)
+        data = migrate(entity, data)
+        b = StatBlock.new(self, entity, data)
+        t = now
+        dropped = b.modifiers.select do |m|
+          m.expired?(t) || (m.persistence == "session" && m.lineage != @lineage)
+        end
+        dropped.each { |m| b.delete_mod!(m.id) }
+        entity.stats = b
+        world&.mark_dirty(entity, soft: true) unless dropped.empty?
+        b.expiries.each { |exp, id| @expiry.push(exp, [exp, entity, id]) }
+        @stats[:wrapped] += 1
+        b
+      end
+
+      # Saved data from older libraries, or legacy content data (via the
+      # packs' migrate_stats hooks), brought to the current format.
+      def migrate(entity, data)
+        data = data.dup
+        v = data["v"].to_i
+        if v < StatBlock::VERSION
+          @defs.hooks[:migrate].each do |hook|
+            out = guarded("migrate_stats") { hook.call(entity, data, v, api) }
+            data = out if out.is_a?(Hash)
+          end
+          data["v"] = StatBlock::VERSION
+          @stats[:migrated] += 1
+        end
+        data
+      end
+
+      def commit(entity, block, tx, by:, reason:, soft:)
+        unless tx.touched.empty?
+          # Players' statistics, and changes someone made (an admin, the
+          # studio), are durable before the change is acknowledged; NPCs'
+          # own changes (content code, expiries) go with the next snapshot.
+          world&.mark_dirty(entity, soft: soft || (by.nil? && !entity.is_a?(Character)))
+          tx.new_expiries.each { |exp, id| @expiry.push(exp, [exp, entity, id]) }
+          @changed_players[entity] = true if entity.is_a?(Character)
+          @stats[:changes] += 1
+          Log.audit("STATS #{entity.is_a?(Character) ? entity.name : entity.id} #{tx.summary} by #{by}") if by
+          publish_changes(entity, block, tx, reason)
+        end
+      end
+
+      # Are before/after values needed (someone listens for changes)?
+      def tracking?(_entity)
+        ev = @engine.events
+        ev.subscribed?(:stat_changed) || ev.subscribed?(:stat_rank_changed)
+      end
+
+      def publish_changes(entity, block, tx, reason)
+        events = @engine.events
+        want_change = events.subscribed?(:stat_changed)
+        want_rank = events.subscribed?(:stat_rank_changed)
+        return unless want_change || want_rank
+
+        tx.touched.each do |id, before|
+          next unless before # a listener subscribed during the transaction
+
+          after = [block.natural(id), block.effective(id)]
+          next if after == before[0, 2]
+
+          if want_change
+            events.publish(:stat_changed, entity: entity, stat: id, natural: after[0], effective: after[1],
+                                          was_natural: before[0], was_effective: before[1], reason: reason)
+          end
+          next unless want_rank
+
+          %i[natural effective].each_with_index do |kind, i|
+            was = before[2 + i]
+            now_rank = block.rank(id, kind)&.name
+            next if was == now_rank
+
+            events.publish(:stat_rank_changed, entity: entity, stat: id, kind: kind, from: was, to: now_rank,
+                                               promoted: rank_index(id, now_rank) > rank_index(id, was))
+          end
+        end
+      end
+
+      def rank_index(stat, name)
+        ladder = @defs.ladder_for(@defs.stat(stat)) or return -1
+        return -1 if name.nil?
+
+        ladder.kind == "levels" ? name[/\d+/].to_i : ladder.ranks.index { |(n, _)| n == name } || -1
+      end
+
+      def progression_hooks = @defs.hooks[:progression]
+
+      def guarded(what)
+        yield
+      rescue StandardError, ScriptError => e
+        Log.exception(e, "rpg #{what} hook")
+        nil
+      end
+
+      # -- expiry --------------------------------------------------------------
+
+      # Saved modifiers with an expiry, queued once at boot without wrapping
+      # every NPC (wrapping happens when one is due or used).
+      def queue_saved_expiries
+        n = 0
+        world.npcs.each do |npc|
+          data = npc.stats
+          next unless data.is_a?(Hash)
+
+          Array(data["mods"]).each do |m|
+            exp = m.is_a?(Hash) && Float(m["exp"], exception: false)
+            next unless exp
+
+            id = m["id"] || "#{m['def'] || m['cat']}:#{m['src']}:#{m['stat']}"
+            @expiry.push(exp, [exp, npc, id.to_s])
+            n += 1
+          end
+        end
+        Log.info("rpg: #{n} saved modifier expiries queued") if n.positive?
+      end
+
+      # Removes modifiers whose time is up: only those due are looked at,
+      # never every entity. At most `budget_ms` per call (many modifiers
+      # expiring together are spread over the next ticks; reads already
+      # ignore them, see StatBlock#entry).
+      attr_reader :max_modifiers
+
+      def expire_due(t = now, budget_ms: @expiry_budget || 5.0)
+        removed = 0
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + (budget_ms / 1000.0)
+        while (top = @expiry.peek) && top[0] <= t
+          break if removed.positive? && (removed & 31).zero? && Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+          @expiry.pop
+          _, entity, id = top
+          next unless entity.world # destroyed, or a player who logged out
+
+          b = block(entity) or next
+          m = b.modifier(id)
+          next unless m&.expires_at && m.expires_at <= t
+
+          transaction(entity, reason: :expired, soft: true) { |tx| tx.remove(id) }
+          removed += 1
+        end
+        @stats[:expired] += removed
+        removed
+      end
+
+      def queued_expiries = @expiry.size
+
+      # -- client protocols ------------------------------------------------------
+
+      def mark_all_players = world.players.each { |c| @changed_players[c] = true }
+
+      # GMCP Char.Stats for a player's own character (never anyone else's).
+      def gmcp_payload(char)
+        rows = sheet(char) or return nil
+        show = config("show_sources", true)
+        { "stats" => rows.map do |r|
+          h = r.slice("id", "name", "abbrev", "category", "natural", "effective", "natural_rank", "effective_rank")
+          h["progression"] = r["progression"] if config("show_progression", true)
+          h["modifiers"] = r["modifiers"].size
+          h["sources"] = r["modifiers"].map { |m| m["source"] }.uniq if show
+          h
+        end, "categories" => @defs.categories.values.map { |c| { "id" => c.id, "name" => c.name } } }
+      end
+
+      def send_gmcp(session, force: false)
+        return unless session && config("gmcp", true) && session.character
+
+        payload = gmcp_payload(session.character) or return
+        return if !force && @sent[session] == payload
+
+        @sent[session] = payload
+        session.gmcp("Char.Stats", payload)
+      end
+
+      # Players whose statistics changed: one Char.Stats each, only if what
+      # they would see differs from what was last sent.
+      def flush_protocols
+        return if @changed_players.empty?
+
+        changed = @changed_players.keys
+        @changed_players.clear
+        @sent.delete_if { |s, _| s.closed? }
+        changed.each do |char|
+          s = char.session or next
+          send_gmcp(s)
+          s.protocols&.msdp_update! if config("msdp", true)
+        end
+      end
+
+      # MSDP "STATS": {ABBREV: {"NAME", "NATURAL", "EFFECTIVE", "RANK", "NATURAL_RANK"}}.
+      def msdp_value(session)
+        rows = sheet(session.character) or return {}
+        rows.to_h do |r|
+          [r["abbrev"], { "NAME" => r["name"], "NATURAL" => r["natural"].to_s, "EFFECTIVE" => r["effective"].to_s,
+                          "RANK" => r["effective_rank"].to_s, "NATURAL_RANK" => r["natural_rank"].to_s }]
+        end
+      end
+
+      def metrics_calculated = @stats[:calculations] += 1
+
+      def summary
+        players = world ? world.players.count { |c| c.stats.is_a?(StatBlock) } : 0
+        { "enabled" => enabled?, "statistics" => @defs.stats.size, "version" => @defs.version,
+          "players_with_stats" => players, "queued_expiries" => @expiry.size, "lineage" => @lineage,
+          "counters" => @stats.dup }
+      end
+    end
+  end
+end

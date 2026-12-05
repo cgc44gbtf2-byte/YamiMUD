@@ -1,0 +1,46 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  # Fault injection points for tests. Production code calls
+  # `Faults.check!(:point, **context)` at places where real-world failures
+  # can happen (disk writes, journal appends, content registration...).
+  # With nothing registered the check is a single hash lookup.
+  #
+  #   YamiMUD::Faults.inject(:journal_append) { raise Errno::ENOSPC }
+  #   ...
+  #   YamiMUD::Faults.clear!
+  module Faults
+    POINTS = %i[atomic_write atomic_rename journal_append apply_op writer_job loader_apply hash_worker].freeze
+
+    @handlers = {}
+    @mutex = Mutex.new
+
+    class << self
+      def inject(point, times: nil, &block)
+        raise ArgumentError, "unknown fault point #{point}" unless POINTS.include?(point)
+
+        @mutex.synchronize { @handlers[point] = { block: block, remaining: times } }
+      end
+
+      def clear!(point = nil)
+        @mutex.synchronize { point ? @handlers.delete(point) : @handlers.clear }
+      end
+
+      def active? = !@handlers.empty?
+
+      def check!(point, **context)
+        return if @handlers.empty?
+
+        handler = @mutex.synchronize do
+          h = @handlers[point]
+          if h && h[:remaining]
+            h[:remaining] -= 1
+            @handlers.delete(point) if h[:remaining] <= 0
+          end
+          h
+        end
+        handler&.dig(:block)&.call(**context)
+      end
+    end
+  end
+end

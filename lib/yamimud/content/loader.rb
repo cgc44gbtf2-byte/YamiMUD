@@ -1,0 +1,232 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  module Content
+    # Finds, evaluates, registers, unloads and hot-reloads content packs.
+    #
+    # Layout of a pack:
+    #   content/<pack>/pack.rb        - entry point (DSL)
+    #   content/<pack>/*.rb           - optional files pulled in with include_file
+    #   content/<pack>/world/*.json   - optional seed areas, copied into the data
+    #                                   directory the first time they are seen
+    class Loader
+      NAME_PATTERN = /\A[a-z][a-z0-9_]{0,31}\z/
+      SEEDED_FILE = "world/seeded.json"
+
+      attr_reader :loaded
+
+      def initialize(engine)
+        @engine = engine
+        @loaded = {}
+      end
+
+      def content_dir = @engine.config.path_for("game.content_dir")
+
+      def pack_dir(name)
+        raise ContentError, "invalid content pack name #{name.inspect}" unless NAME_PATTERN.match?(name.to_s)
+
+        base = File.realpath(content_dir)
+        dir = File.join(base, name)
+        raise ContentError, "content pack #{name} not found in #{base}" unless File.file?(File.join(dir, "pack.rb"))
+
+        real = File.realpath(dir)
+        raise ContentError, "content pack #{name} resolves outside the content directory" unless real.start_with?("#{base}/")
+
+        real
+      rescue Errno::ENOENT
+        raise ContentError, "content directory #{content_dir} does not exist"
+      end
+
+      def load_all(names, strict: false)
+        names.each do |name|
+          load_pack(name)
+        rescue StandardError, ScriptError => e
+          incident = Log.exception(e, "loading content pack #{name}")
+          raise ContentError, "content pack #{name} failed to load: #{e.message} (incident #{incident})" if strict
+
+          Log.error("content pack #{name} skipped")
+        end
+      end
+
+      def load_pack(name)
+        ctx = build(name)
+        validate!(ctx)
+        begin
+          apply(ctx)
+        rescue StandardError, ScriptError
+          unload(name)
+          raise
+        end
+        @loaded[name] = ctx
+        Log.info("content pack #{name} loaded: #{ctx.definitions.size} definitions, #{ctx.commands.size} commands")
+        ctx
+      end
+
+      # Transactional hot reload:
+      #   1. evaluate the new files into a fresh, unregistered PackContext;
+      #   2. validate everything it declares against the live registries
+      #      (ignoring the pack's own current registrations);
+      #   3. swap: unregister the old version, register the new one;
+      #   4. if any registration still fails, unregister the partial new
+      #      version and re-register the previous version, which was valid.
+      # Raises ContentError on failure; the previous version stays active.
+      def reload(name)
+        old = @loaded[name] or raise ContentError, "content pack #{name} is not loaded"
+        ctx = build(name)
+        validate!(ctx)
+        unload(name)
+        begin
+          apply(ctx)
+        rescue StandardError, ScriptError => e
+          unload(name)
+          begin
+            apply(old)
+            @loaded[name] = old
+          rescue StandardError, ScriptError => restore_error
+            Log.exception(restore_error, "restoring previous version of #{name}; the pack is now unloaded")
+          end
+          @engine.behavior_runner.reattach_all
+          raise ContentError, "reload of #{name} failed while registering (#{e.class}: #{e.message}); previous version restored"
+        end
+        @loaded[name] = ctx
+        @engine.behavior_runner.reattach_all
+        missing = @engine.world.npcs.flat_map(&:behaviors).uniq.reject { |b| @engine.content.get(:behavior, b) }
+        Log.warn("after reloading #{name}, NPCs reference missing behaviours: #{missing.join(', ')}") unless missing.empty?
+        ctx
+      end
+
+      # Evaluates and validates a pack without registering anything
+      # (copyover preflight).
+      def check(name)
+        validate!(build(name))
+        true
+      end
+
+      # Dry-run of everything `apply` would register. Raises ContentError
+      # listing every problem found.
+      def validate!(ctx)
+        name = ctx.pack_name
+        owner = owner_for(name)
+        problems = []
+        registry = @engine.content
+        kinds = registry.kinds + ctx.kinds
+        ctx.kinds.each do |k|
+          problems << "kind :#{k} is invalid" unless k.to_s.match?(/\A[a-z][a-z0-9_]{0,31}\z/)
+        end
+        seen = {}
+        ctx.definitions.each do |d|
+          problems << "#{d}: unknown kind :#{d.kind}" unless kinds.include?(d.kind)
+          problems << "#{d}: defined twice in this pack" if seen[[d.kind, d.id]]
+          seen[[d.kind, d.id]] = true
+          other = registry.get(d.kind, d.id)
+          problems << "#{d}: already defined by #{other.pack}" if other && other.pack != name
+          Array(d[:timers]).each do |t|
+            problems << "#{d}: timer interval must be >= 0.1s" unless t[:interval].to_f >= 0.1
+          end
+        end
+        ctx.commands.each do |cname, opts, block|
+          cname = cname.to_s.downcase
+          problems << "command '#{cname}': invalid name" unless Commands::Registry::NAME_PATTERN.match?(cname)
+          problems << "command '#{cname}': no handler" unless block
+          existing = @engine.commands.find(cname)
+          if existing && existing.owner != owner && !opts[:override]
+            problems << "command '#{cname}' already registered by #{existing.owner} (use override: true)"
+          end
+          unknown = opts.keys - %i[aliases capability category usage help priority abbrev hidden override]
+          problems << "command '#{cname}': unknown options #{unknown.join(', ')}" unless unknown.empty?
+          if opts[:capability] && !Permissions::CAPABILITIES.values.flatten.include?(opts[:capability].to_s)
+            problems << "command '#{cname}': unknown capability #{opts[:capability]}"
+          end
+        end
+        ctx.channels.each do |cname, _opts|
+          ch = @engine.channels[cname]
+          problems << "channel '#{cname}' already registered by #{ch.owner}" if ch && ch.owner != owner
+        end
+        ctx.msdp_variables.each do |vname, _|
+          var = @engine.instance_variable_get(:@msdp_variables)[vname.to_s.upcase]
+          problems << "MSDP variable #{vname} already defined by #{var.owner}" if var && var.owner != owner
+        end
+        ctx.hooks.each do |event, priority, _|
+          problems << "hook :#{event}: priority must be an Integer" unless priority.is_a?(Integer)
+        end
+        ctx.timers.each { |interval, _, _| problems << "timer interval must be >= 0.1s" unless interval.to_f >= 0.1 }
+        @engine.rpg.check_pack(name, ctx.rpg_ops, ctx.rpg_hooks).each { |p| problems << "statistics: #{p}" }
+        return true if problems.empty?
+
+        raise ContentError, "content pack #{name} failed validation:\n  #{problems.join("\n  ")}"
+      end
+
+      def unload(name)
+        owner = owner_for(name)
+        @engine.unregister_msdp_owner(owner)
+        @engine.content.remove_pack(name)
+        @engine.commands.unregister_owner(owner)
+        @engine.events.unsubscribe_owner(owner)
+        @engine.channels.unregister_owner(owner)
+        @engine.scheduler.cancel_owner(owner)
+        @engine.rpg.pack_unloaded(name)
+        @loaded.delete(name)
+        @engine.content_changed if @engine.respond_to?(:content_changed)
+      end
+
+      def owner_for(name) = "pack:#{name}"
+
+      # Copies seed area files from packs into the data directory once.
+      def seed_worlds!
+        store = @engine.store
+        seeded = store.read_json(SEEDED_FILE) || {}
+        changed = false
+        @loaded.each_key do |name|
+          dir = File.join(pack_dir(name), "world")
+          next unless File.directory?(dir)
+
+          Dir.glob(File.join(dir, "*.json")).sort.each do |file|
+            doc = JSON.parse(File.read(file), max_nesting: 64)
+            key = doc["key"].to_s
+            next if seeded.key?(key) || !ID.key?(key)
+
+            target = "#{World::AREA_DIR}/#{key}.json"
+            store.write_json(target, doc) unless store.exist?(target)
+            seeded[key] = { "pack" => name, "at" => Time.now.utc.iso8601 }
+            changed = true
+            Log.info("seeded area #{key} from content pack #{name}")
+          rescue JSON::ParserError => e
+            Log.error("content pack #{name}: invalid seed file #{File.basename(file)}: #{e.message}")
+          end
+        end
+        store.write_json(SEEDED_FILE, seeded) if changed
+      end
+
+      private
+
+      def build(name)
+        dir = pack_dir(name)
+        Pinning.verify!(@engine.config, name, dir)
+        ctx = PackContext.new(name, dir)
+        file = File.join(dir, "pack.rb")
+        ctx.instance_eval(File.read(file), file, 1)
+        ctx
+      end
+
+      def apply(ctx)
+        name = ctx.pack_name
+        owner = owner_for(name)
+        Faults.check!(:loader_apply, pack: name)
+        ctx.kinds.each { |k| @engine.content.define_kind(k, owner: name) }
+        ctx.definitions.each do |d|
+          d.finalize!
+          @engine.content.add(d)
+        end
+        ctx.channels.each { |cname, opts| @engine.channels.register(cname, owner: owner, **opts) }
+        ctx.commands.each { |cname, opts, block| @engine.commands.register(cname, owner: owner, **opts, &block) }
+        ctx.hooks.each { |event, priority, block| @engine.events.subscribe(event, priority: priority, owner: owner, &block) }
+        ctx.msdp_variables.each { |vname, block| @engine.register_msdp_variable(vname, owner: owner, &block) }
+        ctx.timers.each do |interval, tname, block|
+          @engine.scheduler.every(interval, owner: owner, name: tname || "#{name} timer") { block.call(@engine.api) }
+        end
+        @engine.rpg.pack_loaded(name, ctx.rpg_ops, ctx.rpg_hooks)
+        @engine.content_changed if @engine.respond_to?(:content_changed)
+      end
+    end
+  end
+end

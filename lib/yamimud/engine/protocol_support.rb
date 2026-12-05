@@ -1,0 +1,219 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  class Engine
+    # Engine-side implementation of client protocols: the data provider for
+    # Protocols::Client (MSSP variables, MSDP variables, inbound GMCP) and the
+    # standard out-of-band messages sent to clients such as Mudlet.
+    #
+    # GMCP sent by the engine (all content-neutral):
+    #   Char.Name, Room.Info, Comm.Channel.List, Comm.Channel.Text, Core.Goodbye,
+    #   Char.Login.Default / Char.Login.Result (Mudlet GMCP authentication),
+    #   Client.GUI, Client.Map, Client.Media.Default, External.Discord.Info/Status
+    # Content packs send their own (e.g. Char.Vitals) with api.gmcp.
+    module ProtocolSupport
+      MsdpVariable = Struct.new(:name, :owner, :block)
+
+      def enabled_protocols
+        Protocols::Client::ALL.select { |p| config["protocols.#{p}"] != false }
+      end
+
+      # Stable positive integer for a room id (GMCP/MSDP room numbers).
+      def room_num(room) = room ? Zlib.crc32(room.id) & 0x7fffffff : 0
+
+      # -- MSSP ---------------------------------------------------------------
+
+      def mssp_variables
+        on = ->(p) { enabled_protocols.include?(p) ? 1 : 0 }
+        world = @world
+        protos = world ? world.areas.values.flat_map { |a| a.prototypes.values } : []
+        tls_port = @server&.port("tls")
+        vars = {
+          "NAME" => config["server.name"],
+          "PLAYERS" => world ? world.players.count(&:online?) : 0,
+          "UPTIME" => (@boot_time || Time.now).to_i,
+          "CODEBASE" => "YamiMUD #{VERSION}",
+          "FAMILY" => "Custom",
+          "CRAWL DELAY" => -1,
+          "PORT" => @server&.port("telnet"),
+          "SSL" => tls_port,
+          "TLS" => tls_port,
+          "AREAS" => world&.areas&.size || 0,
+          "ROOMS" => world ? world.rooms.size : 0,
+          "MOBILES" => protos.count { |p| p.kind == "npc" },
+          "OBJECTS" => protos.count { |p| p.kind == "item" },
+          "HELPFILES" => @content.ids(:help_topic).size + @commands.all.size,
+          "RACES" => @content.all(:race).size,
+          "CLASSES" => @content.all(:character_class).size,
+          "SKILLS" => @content.all(:skill).size,
+          "LEVELS" => 0,
+          "CHARSET" => "UTF-8",
+          "ANSI" => 1, "UTF-8" => 1, "VT100" => 0, "XTERM 256 COLORS" => 1, "XTERM TRUE COLORS" => 1,
+          "GMCP" => on.("gmcp"), "MSDP" => on.("msdp"), "MCCP" => on.("mccp"), "MSSP" => 1, "MXP" => on.("mxp"),
+          "MSP" => 0, "ATCP" => 0, "PUEBLO" => 0, "ZMP" => 0,
+          "PAY TO PLAY" => 0, "PAY FOR PERKS" => 0, "HIRING BUILDERS" => 0, "HIRING CODERS" => 0
+        }
+        if config["websocket.enabled"]
+          url = config["websocket.public_url"]
+          host = config["mssp"].to_h["HOSTNAME"]
+          url ||= "#{config['websocket.tls'] ? 'wss' : 'ws'}://#{host}:#{@server&.port('websocket')}#{config['websocket.path']}" if host
+          vars["WEBSOCKET"] = url if url
+          vars["WEBSOCKET_SUBPROTOCOLS"] = WebSocket::PREFERENCE.join(",")
+        end
+        (config["mssp"] || {}).each { |k, v| vars[k.to_s.upcase] = v }
+        vars.compact
+      end
+
+      # -- MSDP ---------------------------------------------------------------
+
+      def register_msdp_variable(name, owner: :core, &block)
+        name = name.to_s.upcase
+        raise ContentError, "invalid MSDP variable #{name}" unless name.match?(/\A[A-Z][A-Z0-9_]{0,47}\z/)
+        raise ContentError, "MSDP variable #{name} needs a block" unless block
+
+        existing = @msdp_variables[name]
+        raise ContentError, "MSDP variable #{name} already defined by #{existing.owner}" if existing && existing.owner != owner
+
+        @msdp_variables[name] = MsdpVariable.new(name, owner, block)
+      end
+
+      def unregister_msdp_owner(owner) = @msdp_variables.delete_if { |_, v| v.owner == owner }
+
+      def msdp_variable_names = @msdp_variables.keys.sort
+
+      def msdp_value(conn, name)
+        var = @msdp_variables[name] or return nil
+        session = @sessions[conn.id] or return nil
+        var.block.call(session)
+      rescue StandardError, ScriptError => e
+        Log.exception(e, "MSDP variable #{name}")
+        nil
+      end
+
+      def msdp_room(room)
+        return {} unless room
+
+        exits = room.visible_exits.to_h { |ex| [ex.direction, room_num(@world.room(ex.to)).to_s] }
+        { "VNUM" => room_num(room).to_s, "ID" => room.id, "NAME" => ANSI.strip(room.name),
+          "AREA" => room.area&.name.to_s, "EXITS" => exits }
+      end
+
+      def register_core_msdp
+        reg = ->(n, &b) { register_msdp_variable(n, &b) }
+        reg.("SERVER_ID") { |_s| config["server.name"] }
+        reg.("SERVER_TIME") { |_s| Time.now.to_i.to_s }
+        reg.("PLAYERS_ONLINE") { |_s| @world.players.count(&:online?).to_s }
+        reg.("ACCOUNT_NAME") { |s| s.account&.name.to_s }
+        reg.("CHARACTER_NAME") { |s| s.character&.name.to_s }
+        reg.("ROOM") { |s| msdp_room(s.character&.room) }
+        reg.("ROOM_VNUM") { |s| room_num(s.character&.room).to_s }
+        reg.("ROOM_NAME") { |s| ANSI.strip(s.character&.room&.name.to_s) }
+        reg.("AREA_NAME") { |s| s.character&.room&.area&.name.to_s }
+        reg.("ROOM_EXITS") { |s| msdp_room(s.character&.room)["EXITS"] || {} }
+        # The player's own statistics only (empty when the library is off).
+        reg.("STATS") { |s| rpg.config("msdp", true) && s.character ? rpg.msdp_value(s) : {} }
+      end
+
+      # -- callbacks from Protocols::Client -----------------------------------
+
+      def protocol_ready(conn, name)
+        session = @sessions[conn.id] or return
+        send_login_default(session) if name == :gmcp && session.account.nil?
+      end
+
+      def gmcp_received(conn, package, data)
+        session = @sessions[conn.id] or return
+        case package.downcase
+        when "char.login.credentials"
+          if data.is_a?(Hash) && session.handler.is_a?(Session::Handlers::Login) && session.account.nil?
+            name = (data["account"] || data["character"] || data["name"]).to_s.strip
+            password = data["password"].to_s
+            session.handler.gmcp_login(session, name, password) unless name.empty? || password.empty?
+          end
+        when "core.supports.set", "core.supports.add"
+          send_login_default(session) if session.account.nil? && conn.protocols.gmcp_supports.key?("char.login")
+        when "external.discord.hello"
+          discord_info(session)
+        end
+        @events.publish(:gmcp, session: session, character: session.character, package: package, data: data)
+      end
+
+      # -- outbound messages --------------------------------------------------
+
+      def send_login_default(session)
+        return unless config["mudlet.gmcp_login"]
+
+        session.gmcp("Char.Login.Default", { "type" => ["password-credentials"] })
+      end
+
+      def client_entered_game(session)
+        char = session.character
+        session.gmcp("Char.Name", { "name" => char.name, "fullname" => char.name })
+        gmcp_room_info(session, char.room)
+        list = @channels.all.select { |c| @channels.can_hear?(char, c) }
+        session.gmcp("Comm.Channel.List", list.map { |c| { "name" => c.name, "caption" => c.name.capitalize, "command" => c.name } })
+        if (url = config["mudlet.gui_url"])
+          session.gmcp("Client.GUI", { "version" => config["mudlet.gui_version"].to_s, "url" => url })
+        end
+        session.gmcp("Client.Map", { "url" => config["mudlet.map_url"] }) if config["mudlet.map_url"]
+        session.gmcp("Client.Media.Default", { "url" => config["mudlet.media_url"] }) if config["mudlet.media_url"]
+        discord_info(session)
+        discord_status(session)
+        session.protocols&.msdp_update!
+      end
+
+      def gmcp_room_info(session, room)
+        return unless session && room
+
+        viewer = session.character
+        exits = room.exits.each_value.select { |ex| viewer ? @world.exit_visible?(room, ex, viewer) : !ex.concealed? }
+        exits = exits.to_h { |ex| [Directions::ABBREV.key(ex.direction) || ex.direction, room_num(@world.room(ex.to))] }
+        env = @world.env(room)
+        terrain = @world.terrain_of(room)
+        # Mudlet's generic mapper reads num/name/area/environment/exits;
+        # coords, terrain and map space let mappers place rooms exactly.
+        info = { "num" => room_num(room), "id" => room.id, "name" => ANSI.strip(room.name),
+                 "area" => room.area&.name.to_s, "environment" => room["environment"]&.to_s || terrain.name,
+                 "terrain" => env["terrain"], "symbol" => terrain.symbol, "exits" => exits,
+                 "details" => room.flags.to_a.sort, "map" => room.area ? @world.map_space(room.area) : nil }
+        coords = room.coords || room["coords"]
+        info["coords"] = coords if coords
+        info["zone"] = @world.zone_chain(room.area).map(&:key) unless @world.zone_chain(room.area).empty?
+        session.gmcp("Room.Info", info.compact)
+      end
+
+      def gmcp_channel_text(char, channel, talker, text)
+        char&.session&.gmcp("Comm.Channel.Text", { "channel" => channel, "talker" => talker, "text" => ANSI.strip(text) })
+      end
+
+      def discord_info(session)
+        invite = config["mudlet.discord_invite"]
+        app = config["mudlet.discord_application_id"]
+        return unless invite || app
+
+        session.gmcp("External.Discord.Info", { "inviteurl" => invite, "applicationid" => app }.compact)
+      end
+
+      def discord_status(session, extra = {})
+        return unless config["mudlet.discord_status"]
+
+        status = { "game" => config["server.name"], "starttime" => (@boot_time || Time.now).to_i }
+        status["details"] = "Playing as #{session.character.name}" if session.character
+        session.gmcp("External.Discord.Status", status.merge(extra))
+      end
+
+      def install_protocol_hooks
+        @events.subscribe(:actor_entered, owner: :protocols) do |e|
+          actor = e[:actor]
+          next unless actor.is_a?(Character) && actor.session
+
+          gmcp_room_info(actor.session, e[:room])
+          actor.session.protocols&.msdp_update!
+        end
+        @scheduler.every(1, name: "msdp updates") do
+          @sessions.each_value { |s| s.protocols&.msdp_update! unless s.closed? }
+        end
+      end
+    end
+  end
+end

@@ -1,0 +1,185 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# YamiMUD launcher.
+#
+#   bin/yamimud [--config FILE] [--root DIR] [--port N]
+#   bin/yamimud --list-backups
+#   bin/yamimud --restore BACKUP_NAME      (server must be stopped)
+#   bin/yamimud --create-owner NAME        (create an owner account offline)
+#   bin/yamimud --set-role ACCOUNT ROLE    (offline role recovery)
+#   bin/yamimud --pin-content [PACKS]      (approve the current content code)
+#
+# The in-game `copyover` command re-executes this script with the same
+# arguments plus --copyover STATE_FILE, keeping player sockets open.
+
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "optparse"
+require "rbconfig"
+require "yamimud"
+
+original_argv = ARGV.dup
+options = { config: nil, root: nil, overrides: {}, copyover: nil }
+action = :run
+restore_name = nil
+
+OptionParser.new do |o|
+  o.banner = "Usage: yamimud [options]"
+  o.on("-c", "--config FILE", "YAML configuration file (default: config/yamimud.yml)") { |v| options[:config] = v }
+  o.on("-r", "--root DIR", "Root for relative paths (default: directory above the config file's folder)") { |v| options[:root] = v }
+  o.on("-p", "--port N", Integer, "Override network.port") { |v| options[:overrides] = { "network" => { "port" => v } } }
+  o.on("--list-backups", "List data backups and exit") { action = :list_backups }
+  o.on("--restore NAME", "Restore a backup into the data directory and exit") do |v|
+    action = :restore
+    restore_name = v
+  end
+  o.on("--copyover FILE", "(internal) resume after a hot reboot") { |v| options[:copyover] = v }
+  o.on("--fsck", "Check the data directory for inconsistencies (server must be stopped)") { action = :fsck }
+  o.on("--repair", "With --fsck: repair what can be repaired") { options[:repair] = true }
+  o.on("--create-owner NAME", "Create an owner account (prompts for a password; server must be stopped)") do |v|
+    action = :create_owner
+    restore_name = v
+  end
+  o.on("--set-role ACCOUNT=ROLE", "Change an account's role offline, e.g. --set-role Alice=owner") do |v|
+    action = :set_role
+    restore_name = v
+  end
+  o.on("--pin-content [PACKS]", Array, "Record SHA-256 hashes of the content packs (default: configured packs) " \
+                                       "in data/content.lock; changed packs are then refused") do |v|
+    action = :pin_content
+    options[:packs] = v
+  end
+  o.on("-v", "--version", "Print version") do
+    puts "YamiMUD #{YamiMUD::VERSION}"
+    exit
+  end
+end.parse!
+
+default_config = File.expand_path("../config/yamimud.yml", __dir__)
+config_path = options[:config] || (File.file?(default_config) ? default_config : nil)
+root = options[:root] || (config_path ? File.expand_path("..", File.dirname(File.expand_path(config_path))) : Dir.pwd)
+
+begin
+  config = YamiMUD::Config.load(config_path, root: root, overrides: options[:overrides])
+rescue YamiMUD::ConfigError => e
+  warn "Configuration error: #{e.message}"
+  exit 2
+end
+
+backups = lambda do
+  YamiMUD::BackupManager.new(data_dir: config.path_for("storage.data_dir"),
+                             backup_dir: config.path_for("storage.backup_dir"),
+                             retention: config["storage.backup_retention"])
+end
+
+# Offline account tools refuse to run while a server holds the data lock.
+offline_store = lambda do
+  data_dir = config.path_for("storage.data_dir")
+  FileUtils.mkdir_p(data_dir, mode: 0o700)
+  lock = File.open(File.join(data_dir, YamiMUD::Engine::LOCK), File::RDWR | File::CREAT, 0o600)
+  unless lock.flock(File::LOCK_EX | File::LOCK_NB)
+    warn "The server is running; stop it first (or use the in-game bootstrap token)."
+    exit 1
+  end
+  store = YamiMUD::Store.new(data_dir, fsync: config["storage.fsync"])
+  store.recover!
+  YamiMUD::Migrator.new(store).migrate!
+  store
+end
+
+case action
+when :pin_content
+  names = options[:packs] || Array(config["game.content_packs"])
+  base = File.realpath(config.path_for("game.content_dir"))
+  dirs = names.to_h do |n|
+    abort "invalid pack name #{n}" unless YamiMUD::Content::Loader::NAME_PATTERN.match?(n)
+    dir = File.realpath(File.join(base, n))
+    abort "pack #{n} resolves outside #{base}" unless dir.start_with?("#{base}/")
+    [n, dir]
+  end
+  # Keep entries for packs not named this time.
+  previous = YamiMUD::Content::Pinning.read_lock(config)&.dig("packs") || {}
+  lock = YamiMUD::Content::Pinning.pin!(config, names, dirs)
+  merged = previous.merge(lock["packs"])
+  if merged.size > lock["packs"].size
+    lock["packs"] = merged
+    YamiMUD::AtomicFile.write(YamiMUD::Content::Pinning.lock_path(config), JSON.pretty_generate(lock), fsync: true)
+  end
+  lock["packs"].each { |n, e| puts "pinned #{n}: #{e['sha256']} (#{e['files']} files)" }
+  exit 0
+when :fsck
+  fsck = YamiMUD::Fsck.new(offline_store.call).run(repair: options[:repair])
+  puts fsck.report
+  exit(fsck.ok? || options[:repair] ? 0 : 1)
+when :create_owner
+  require "io/console"
+  store = offline_store.call
+  accounts = YamiMUD::AccountManager.new(store: store, config: config)
+  ask = lambda do |prompt|
+    print prompt
+    $stdin.tty? ? $stdin.noecho(&:gets).tap { puts } : $stdin.gets
+  end
+  password = ask.call("Password for #{restore_name}: ").to_s.chomp
+  abort "Passwords did not match." unless ask.call("Repeat password: ").to_s.chomp == password
+  begin
+    accounts.create(restore_name, password, role: "owner")
+  rescue YamiMUD::ValidationError => e
+    abort e.message
+  end
+  YamiMUD::Security::Bootstrap.new(store: store, data_dir: config.path_for("storage.data_dir")).consume!
+  puts "Owner account #{restore_name} created."
+  exit
+when :set_role
+  name, role = restore_name.split("=", 2)
+  abort "Unknown role #{role}; valid: #{YamiMUD::Permissions::ROLES.join(', ')}" unless YamiMUD::Permissions.valid_role?(role)
+  store = offline_store.call
+  accounts = YamiMUD::AccountManager.new(store: store, config: config)
+  account = accounts.find(name.to_s) or abort "No such account: #{name}"
+  account.role = role
+  accounts.save(account)
+  YamiMUD::Log.audit("ROLE (offline tool) #{account.name} -> #{role}")
+  puts "#{account.name} is now #{role}."
+  exit
+when :list_backups
+  puts backups.call.list
+  exit
+when :restore
+  lock_path = File.join(config.path_for("storage.data_dir"), YamiMUD::Engine::LOCK)
+  if File.exist?(lock_path)
+    File.open(lock_path) do |f|
+      unless f.flock(File::LOCK_EX | File::LOCK_NB)
+        warn "The server is running; stop it before restoring."
+        exit 1
+      end
+    end
+  end
+  aside = backups.call.restore!(restore_name)
+  puts "Restored #{restore_name}.#{aside ? " Previous data moved to #{aside}." : ''}"
+  exit
+end
+
+restart_argv = []
+skip = false
+original_argv.each do |arg|
+  if skip
+    skip = false
+  elsif arg == "--copyover"
+    skip = true
+  elsif !arg.start_with?("--copyover=")
+    restart_argv << arg
+  end
+end
+restart_command = [RbConfig.ruby, File.expand_path(__FILE__), *restart_argv]
+
+engine = YamiMUD::Engine.new(config, install_signals: true, restart_command: restart_command,
+                                     copyover_state: options[:copyover])
+begin
+  engine.run
+rescue YamiMUD::Error => e
+  warn "Fatal: #{e.message}"
+  exit 1
+rescue Exception => e # rubocop:disable Lint/RescueException
+  YamiMUD::Log.exception(e, "fatal error escaped the main loop")
+  engine.emergency_save!
+  raise
+end

@@ -1,0 +1,170 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  # Per-connection state: the account/character attached to it, colour
+  # preference, a stack of input handlers (login, menu, playing, editor...)
+  # and a token bucket limiting how fast commands are processed.
+  class Session
+    COLOR_SETTINGS = %w[auto off 16 256 truecolor].freeze
+
+    attr_reader :connection, :engine, :color_setting
+    attr_accessor :account, :character
+    # Area key whose draft this builder is editing (nil = live world).
+    attr_accessor :draft_area
+    # Room id in that draft that "here" means for building commands.
+    attr_accessor :draft_cursor
+    # Geography edits (zones, terrains, global records) go to the geography draft.
+    attr_accessor :draft_geo
+    # While true (waiting for a password hash or a save), further input stays
+    # queued instead of racing the pending result.
+    attr_reader :busy
+
+    def busy=(value)
+      @busy = value
+      needs_prompt! unless value
+    end
+
+    def initialize(engine, connection)
+      @engine = engine
+      @connection = connection
+      @handlers = []
+      @color_setting = "auto"
+      @at_prompt = false
+      @needs_prompt = false
+      # Engine-wide set of sessions that may need a prompt this iteration,
+      # so the loop does not ask every session.
+      @prompt_queue = engine.respond_to?(:prompt_queue) ? engine.prompt_queue : nil
+      @rate = engine.config["network.commands_per_second"].to_f
+      @burst = engine.config["network.command_burst"].to_f
+      @tokens = @burst
+      @last_refill = engine.scheduler.now
+      connection.session = self
+    end
+
+    def id = connection.id
+    def protocols = connection.protocols
+
+    # Colour preference: "auto" (detect from client), "off", "16", "256",
+    # "truecolor". Legacy booleans map to auto/off.
+    def color_setting=(value)
+      value = "auto" if value == true || value.nil?
+      value = "off" if value == false
+      @color_setting = COLOR_SETTINGS.include?(value.to_s) ? value.to_s : "auto"
+    end
+
+    def color = color_mode != :none
+    def color=(bool)
+      self.color_setting = bool
+    end
+
+    def color_mode
+      case @color_setting
+      when "off" then :none
+      when "16" then :ansi
+      when "256" then :xterm256
+      when "truecolor" then :truecolor
+      else protocols ? protocols.color_depth : :ansi
+      end
+    end
+
+    def mxp? = !!protocols&.mxp?
+    def secure? = connection.tls?
+
+    def gmcp(package, data = nil)
+      p = protocols
+      p&.gmcp_send(package, data) if p&.gmcp_supports?(package)
+    end
+
+    def host = connection.remote_host
+    def closed? = connection.closed?
+    def handler = @handlers.last
+    def state_name = handler ? handler.class.name.split("::").last.downcase : "none"
+
+    def push_handler(h)
+      @handlers.push(h)
+      h.enter(self) if h.respond_to?(:enter)
+      needs_prompt!
+    end
+
+    def pop_handler
+      h = @handlers.pop
+      h.leave(self) if h.respond_to?(:leave)
+      handler.resume(self) if handler.respond_to?(:resume)
+      needs_prompt!
+      h
+    end
+
+    def replace_handler(h)
+      @handlers.each { |old| old.leave(self) if old.respond_to?(:leave) }
+      @handlers.clear
+      push_handler(h)
+    end
+
+    # Processes one line of input through the active handler. Failures are
+    # contained here so a broken handler only affects this session.
+    def receive(line)
+      @at_prompt = false
+      needs_prompt!
+      line = ANSI.clean_input(line)
+      # Players may use colour tags but not MXP links (no clickable traps).
+      line = ANSI.escape_links(line) if character && !account&.allowed?("build")
+      Security::Guard.section("input (#{state_name})") { handler&.handle(self, line) }
+    rescue StandardError, ScriptError, SystemStackError, SystemExit, ScriptTimeout => e
+      incident = Log.exception(e, "session ##{id} (#{state_name})")
+      send_line("{red}An internal error occurred (incident #{incident}).{x}")
+    end
+
+    def write(text)
+      return if closed?
+
+      text = text.to_s
+      text = "\n#{text}" if @at_prompt
+      connection.write(ANSI.render(text, mode: color_mode, mxp: mxp?))
+      @at_prompt = false
+      needs_prompt!
+    end
+
+    def send_line(text = "") = write("#{text}\n")
+
+    def needs_prompt!
+      @needs_prompt = true
+      @prompt_queue[self] = true if @prompt_queue
+    end
+
+    def needs_prompt? = @needs_prompt
+
+    def prompt_if_needed
+      return unless @needs_prompt && !closed? && handler && !@busy
+
+      @needs_prompt = false
+      text = handler.respond_to?(:prompt) ? handler.prompt(self) : nil
+      return unless text
+
+      connection.write(ANSI.render(text, mode: color_mode, mxp: mxp?))
+      protocols&.prompt_end
+      @at_prompt = true
+    rescue StandardError => e
+      Log.exception(e, "prompt for session ##{id}")
+    end
+
+    def echo_off! = protocols ? protocols.echo(false) : connection.telnet.echo_off!
+    def echo_on! = protocols ? protocols.echo(true) : connection.telnet.echo_on!
+
+    def close(message = nil)
+      send_line(message) if message
+      connection.close("session closed")
+    end
+
+    # Token bucket: returns true if a command may run now.
+    def take_token(now)
+      @tokens = [@burst, @tokens + ((now - @last_refill) * @rate)].min
+      @last_refill = now
+      return false if @tokens < 1
+
+      @tokens -= 1
+      true
+    end
+
+    def idle_seconds = Time.now - connection.last_input_at
+  end
+end

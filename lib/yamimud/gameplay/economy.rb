@@ -1,0 +1,169 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  module Gameplay
+    # Persistent shop state for shops with limited stock or their own money
+    # (world/economy.json, written in the snapshot transaction).
+    #
+    # Shop record fields (all optional; a shop with none of them keeps
+    # 0.8's unlimited stock and unlimited money):
+    #
+    #   stock           {"town:bread": 10}   starting stock; makes stock limited
+    #   unlimited       yes                  keep unlimited stock even with "stock"
+    #   max_stock       30                   per item (default: twice the start, at least 10)
+    #   restock_every   600                  seconds between restocks
+    #   restock_amount  3                    items added per item each restock
+    #   wallet          500                  the merchant's money; buying from players needs it
+    #   budget          200                  most the merchant spends buying per restock period
+    #   dynamic         yes                  prices follow supply: scarce items cost more
+    #   elasticity      0.5                  how strongly (0-2)
+    #
+    # Restocking is one scheduler task per limited shop. After a restart, the
+    # restocks missed while the server was down are applied at once.
+    class Economy
+      FILE = "world/economy.json"
+
+      def initialize(system)
+        @system = system
+        @engine = system.engine
+        @world = system.engine.world
+        @state = {}
+        @tasks = {}
+        load
+      end
+
+      def load
+        doc = @world.pending_document(FILE)
+        doc = nil if doc == :deleted
+        doc ||= @engine.store.read_json(FILE) || {}
+        @state = (doc["shops"] || {}).select { |_, v| v.is_a?(Hash) }
+      end
+
+      def save! = @world.queue_write(FILE, -> { { "format" => 1, "shops" => @state } })
+
+      def limited?(shop) = shop["stock"].is_a?(Hash) && !shop["unlimited"]
+      def own_money?(shop) = !shop["wallet"].nil?
+      def tracked?(shop) = limited?(shop) || own_money?(shop)
+
+      def max_stock(shop, proto)
+        (shop["max_stock"] || [shop["stock"].to_h[proto].to_i * 2, 10].max).to_i
+      end
+
+      # The shop's state, created from its record on first use.
+      def state(shop)
+        @state[shop.key] ||= begin
+          save!
+          { "stock" => limited?(shop) ? shop["stock"].transform_values(&:to_i) : {},
+            "wallet" => shop["wallet"]&.to_i, "spent" => 0, "restocked" => Time.now.to_f.round(1) }.compact
+        end
+      end
+
+      def stock(shop, proto)
+        return nil unless limited?(shop)
+
+        state(shop)["stock"][proto].to_i
+      end
+
+      def wallet(shop) = own_money?(shop) ? state(shop)["wallet"].to_i : nil
+
+      # Price factor from supply (1.0 without dynamic pricing).
+      def supply_factor(shop, proto)
+        return 1.0 unless shop["dynamic"] && limited?(shop)
+
+        target = [max_stock(shop, proto) / 2.0, 1].max
+        have = stock(shop, proto).to_f
+        e = (shop["elasticity"] || 0.5).to_f.clamp(0, 2)
+        (1.0 + (e * (target - have) / target)).clamp(0.5, 2.0)
+      end
+
+      # -- trades ----------------------------------------------------------------------
+
+      def sold!(shop, proto, qty, total)
+        return unless tracked?(shop)
+
+        st = state(shop)
+        if limited?(shop)
+          raise ValidationError, "#{shop.name} has only #{st['stock'][proto].to_i} left." if st["stock"][proto].to_i < qty
+
+          st["stock"][proto] = st["stock"][proto].to_i - qty
+        end
+        st["wallet"] = st["wallet"].to_i + total if own_money?(shop)
+        save!
+      end
+
+      # Checks the merchant can pay `price` for an item of `proto`.
+      def can_buy!(shop, proto, price)
+        return unless tracked?(shop)
+
+        st = state(shop)
+        if own_money?(shop)
+          raise ValidationError, "#{shop.name} can't afford it right now." if st["wallet"].to_i < price
+          if shop["budget"] && st["spent"].to_i + price > shop["budget"].to_i
+            raise ValidationError, "#{shop.name} isn't buying any more today."
+          end
+        end
+        return unless limited?(shop) && st["stock"].key?(proto) && st["stock"][proto].to_i >= max_stock(shop, proto)
+
+        raise ValidationError, "#{shop.name} has plenty of those already."
+      end
+
+      # The merchant bought an item. Returns true if it joins the stock.
+      def bought!(shop, proto, price)
+        return false unless tracked?(shop)
+
+        st = state(shop)
+        if own_money?(shop)
+          st["wallet"] = st["wallet"].to_i - price
+          st["spent"] = st["spent"].to_i + price
+        end
+        stocked = limited?(shop) && Array(shop["sells"]).include?(proto)
+        st["stock"][proto] = st["stock"][proto].to_i + 1 if stocked
+        save!
+        stocked
+      end
+
+      # -- restocking --------------------------------------------------------------------
+
+      # (Re)creates restock tasks for every shop with restock_every.
+      def schedule_all(shops)
+        @tasks.each_value(&:cancel!)
+        @tasks.clear
+        shops.each do |shop|
+          every = shop["restock_every"].to_f
+          next unless every >= 1 && tracked?(shop)
+
+          st = state(shop)
+          missed = ((Time.now.to_f - st["restocked"].to_f) / every).floor
+          restock(shop, [missed, 50].min) if missed.positive?
+          delay = [st["restocked"].to_f + every - Time.now.to_f, 1].max
+          key = shop.key
+          @tasks[key] = @engine.scheduler.after(delay, owner: self, name: "restock #{key}") { restock_task(key, every) }
+        end
+      end
+
+      def restock_task(key, every)
+        shop = @system.index.get("shop", key)
+        return @tasks.delete(key) unless shop
+
+        restock(shop)
+        @tasks[key] = @engine.scheduler.after(every, owner: self, name: "restock #{key}") { restock_task(key, every) }
+      end
+
+      def restock(shop, times = 1)
+        st = state(shop)
+        if limited?(shop)
+          amount = (shop["restock_amount"] || 1).to_i * times
+          shop["stock"].each_key do |proto|
+            st["stock"][proto] = [st["stock"][proto].to_i + amount, max_stock(shop, proto)].min
+          end
+        end
+        st["spent"] = 0
+        st["restocked"] = Time.now.to_f.round(1)
+        save!
+        @engine.events.publish(:shop_restocked, shop: shop.key)
+      end
+
+      def stats = { "shops" => @state.size, "restock_tasks" => @tasks.size }
+    end
+  end
+end

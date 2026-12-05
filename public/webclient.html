@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YamiMUD web client</title>
+<style>
+  :root { --bg:#0e0f13; --fg:#d7d7d7; --dim:#6b7080; --accent:#b48ead; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+    font: 15px/1.35 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+  #app { display:flex; flex-direction:column; height:100%; max-width:1100px; margin:0 auto; }
+  header { display:flex; gap:12px; align-items:center; padding:8px 12px; border-bottom:1px solid #22252e; color:var(--dim); }
+  header b { color:var(--accent); font-weight:600; }
+  #room { margin-left:auto; color:var(--fg); }
+  #out { flex:1; overflow-y:auto; padding:10px 12px; white-space:pre-wrap; word-break:break-word; }
+  form { display:flex; border-top:1px solid #22252e; }
+  #in { flex:1; background:#15171d; color:var(--fg); border:0; padding:12px; font:inherit; outline:none; }
+  #status.ok { color:#a3be8c; } #status.bad { color:#bf616a; }
+  .b { font-weight:700; } .u { text-decoration:underline; } .i { font-style:italic; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header><b>YamiMUD</b><span id="status">connecting…</span><span id="room"></span></header>
+  <div id="out" role="log" aria-live="polite"></div>
+  <form id="form" autocomplete="off"><input id="in" aria-label="Command" autofocus></form>
+</div>
+<script>
+(() => {
+  const out = document.getElementById("out"), input = document.getElementById("in");
+  const statusEl = document.getElementById("status"), roomEl = document.getElementById("room");
+  const base = ["#000","#cd0000","#00cd00","#cdcd00","#0000ee","#cd00cd","#00cdcd","#e5e5e5",
+                "#7f7f7f","#ff0000","#00ff00","#ffff00","#5c5cff","#ff00ff","#00ffff","#ffffff"];
+  const cube = [0,95,135,175,215,255];
+  const xterm = n => n < 16 ? base[n] : n < 232
+    ? `rgb(${cube[Math.floor((n-16)/36)]},${cube[Math.floor((n-16)/6)%6]},${cube[(n-16)%6]})`
+    : `rgb(${8+(n-232)*10},${8+(n-232)*10},${8+(n-232)*10})`;
+  let sgr = {}, history = [], hpos = 0, ws;
+  const decoder = new TextDecoder("utf-8"), encoder = new TextEncoder();
+
+  function applySGR(codes) {
+    for (let i = 0; i < codes.length; i++) {
+      const c = codes[i];
+      if (c === 0) sgr = {};
+      else if (c === 1) sgr.b = true; else if (c === 3) sgr.i = true; else if (c === 4) sgr.u = true;
+      else if (c === 22) delete sgr.b; else if (c === 39) delete sgr.fg; else if (c === 49) delete sgr.bg;
+      else if (c >= 30 && c <= 37) sgr.fg = base[c-30]; else if (c >= 90 && c <= 97) sgr.fg = base[c-82];
+      else if (c >= 40 && c <= 47) sgr.bg = base[c-40]; else if (c >= 100 && c <= 107) sgr.bg = base[c-92];
+      else if ((c === 38 || c === 48) && codes[i+1] === 5) { sgr[c === 38 ? "fg" : "bg"] = xterm(codes[i+2]); i += 2; }
+      else if ((c === 38 || c === 48) && codes[i+1] === 2) {
+        sgr[c === 38 ? "fg" : "bg"] = `rgb(${codes[i+2]},${codes[i+3]},${codes[i+4]})`; i += 4; }
+    }
+  }
+  function append(text) {
+    const stick = out.scrollHeight - out.scrollTop - out.clientHeight < 40;
+    const frag = document.createDocumentFragment();
+    const re = /\x1b\[([0-9;]*)([a-zA-Z])/g; let last = 0, m;
+    const push = s => { if (!s) return; const span = document.createElement("span");
+      span.textContent = s; // text only: never interpreted as HTML
+      if (sgr.fg) span.style.color = sgr.fg; if (sgr.bg) span.style.background = sgr.bg;
+      span.className = [sgr.b && "b", sgr.u && "u", sgr.i && "i"].filter(Boolean).join(" "); frag.appendChild(span); };
+    while ((m = re.exec(text))) { push(text.slice(last, m.index)); if (m[2] === "m") applySGR((m[1] || "0").split(";").map(Number)); last = re.lastIndex; }
+    push(text.slice(last).replace(/\r/g, ""));
+    out.appendChild(frag);
+    while (out.childNodes.length > 5000) out.removeChild(out.firstChild);
+    if (stick) out.scrollTop = out.scrollHeight;
+  }
+  function gmcp(msg) {
+    const sp = msg.indexOf(" "); const pkg = sp < 0 ? msg : msg.slice(0, sp);
+    let data = null; try { data = sp < 0 ? null : JSON.parse(msg.slice(sp+1)); } catch (e) {}
+    if (pkg === "Yami.Input") input.type = data && data.masked ? "password" : "text";
+    if (pkg === "Room.Info" && data) roomEl.textContent = data.name + (data.area ? " — " + data.area : "");
+  }
+  function connect() {
+    const url = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + location.pathname;
+    ws = new WebSocket(url, ["gmcp.mudstandards.org"]);
+    ws.binaryType = "arraybuffer";
+    ws.onopen = () => { statusEl.textContent = "connected"; statusEl.className = "ok";
+      ws.send('Core.Hello {"client":"YamiMUD Web","version":"1"}'); };
+    ws.onmessage = ev => typeof ev.data === "string" ? gmcp(ev.data) : append(decoder.decode(ev.data, {stream: true}));
+    ws.onclose = () => { statusEl.textContent = "disconnected — reload to reconnect"; statusEl.className = "bad"; };
+  }
+  document.getElementById("form").addEventListener("submit", ev => {
+    ev.preventDefault(); if (!ws || ws.readyState !== 1) return;
+    const line = input.value; ws.send(encoder.encode(line + "\n"));
+    if (input.type !== "password") { if (line) { history.push(line); hpos = history.length; } append(line + "\n"); }
+    input.value = "";
+  });
+  input.addEventListener("keydown", ev => {
+    if (ev.key === "ArrowUp" && hpos > 0) { input.value = history[--hpos]; ev.preventDefault(); }
+    if (ev.key === "ArrowDown") { hpos = Math.min(history.length, hpos + 1); input.value = history[hpos] || ""; ev.preventDefault(); }
+  });
+  connect();
+})();
+</script>
+</body>
+</html>

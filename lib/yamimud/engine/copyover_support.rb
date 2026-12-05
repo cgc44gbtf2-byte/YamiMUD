@@ -1,0 +1,56 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  class Engine
+    # Engine-side hooks for copyover (engine/copyover.rb does the work):
+    # restoring inherited sessions and characters, and the exec hand-off.
+    module CopyoverSupport
+      def perform_copyover(by:) = @copyover.perform!(by: by)
+
+      def attach_restored_connection(conn, protocol_state)
+        session = Session.new(self, conn)
+        @sessions[conn.id] = session
+        @server.activity.input!(conn) if conn.lines_pending? # lines that arrived first
+        conn.protocols = Protocols::Client.new(conn, self, enabled: enabled_protocols,
+                                                           strict_supports: config["protocols.gmcp_strict_supports"])
+        conn.protocols.restore(protocol_state) if protocol_state
+        session
+      end
+
+      def restore_character(session, name)
+        char = @players.load(name) or raise Error, "character #{name} missing after copyover"
+        room = @world.room(char.room_id) || @world.room(config["game.start_room"])
+        @world.place_character(char, room)
+        attach(session, char)
+        session.replace_handler(Session::Handlers::Playing.new(restored: true))
+        char
+      end
+
+      # Called right before exec(): the new process re-creates both.
+      def prepare_for_exec
+        dump_metrics_now
+        @store.write_json(RATE_LIMITS, rate_limit_doc)
+        FileUtils.rm_f(marker_path)
+        release_lock
+      end
+
+      def after_failed_exec
+        acquire_lock!
+        File.write(marker_path, "#{Process.pid} #{Time.now.utc.iso8601}\n")
+      end
+
+      private
+
+      # Boot failed after a copyover: tell the inherited clients and let go.
+      def abandon_copyover_sockets
+        Array(@copyover_state["sessions"]).each do |h|
+          io = IO.for_fd(h["fd"].to_i, autoclose: true)
+          io.write("\r\nThe server failed to restart. Please reconnect shortly.\r\n")
+          io.close
+        rescue StandardError
+          nil
+        end
+      end
+    end
+  end
+end

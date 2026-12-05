@@ -1,0 +1,217 @@
+# YamiMUD configuration. Relative paths resolve against the project root
+# (the directory containing this config/ folder) unless --root is given.
+#
+# To run a different universe, copy this file, point data_dir, backup_dir
+# and content_packs at that universe, and start with --config.
+
+server:
+  name: "YamiMUD"
+  pulse: 0.1                 # max seconds the loop sleeps between wake-ups
+  banner_file: null          # optional text shown before login
+  motd_file: null            # optional text shown after entering the game
+
+network:
+  host: "0.0.0.0"
+  port: 4000
+  selector: "auto"           # auto (epoll on Linux, else IO.select) | epoll | select
+  max_connections: 256
+  max_per_host: 16
+  max_input_line: 1024       # bytes; longer lines are truncated
+  max_output_buffer: 524288  # bytes; stalled clients beyond this are dropped
+  max_queued_lines: 64       # unprocessed lines per connection before flood drop
+  commands_per_second: 8     # sustained per-player command rate
+  command_burst: 16
+  login_timeout: 120         # seconds to finish logging in
+  idle_timeout: 3600         # seconds before idle players are saved and logged out (admins exempt)
+  linkdead_timeout: 300      # seconds a disconnected character stays in the world
+
+storage:
+  data_dir: "data"
+  backup_dir: "backups"
+  fsync: true
+  autosave_interval: 300
+  # Cached JSON of items and NPCs re-checked per second against a fresh
+  # serialisation; a stale entry is fixed and its room saved again. Keeps
+  # autosaves incremental without one save re-serialising everything.
+  fragment_audit_per_second: 250
+  backup_interval: 3600
+  backup_retention: 24
+  backup_on_shutdown: true
+  durable_ack: true          # players only see results that are already on disk
+  failure_policy: "hold"     # if saving fails: hold = never acknowledge unsaved work (players are told);
+                             # release = keep acknowledging (availability first). Admins: `storage release`.
+  fallback_dir: "data-fallback" # second write-ahead journal used when the data directory fails.
+                             # Put it on ANOTHER disk/filesystem (e.g. /var/lib/yamimud-fallback); null disables.
+  snapshot_delay: 0.25       # group-commit delay when durable_ack is off
+  pretty_json: false         # true = indented data files (slower)
+
+security:
+  password_algorithm: "scrypt"   # scrypt (memory-hard) or pbkdf2; old hashes upgrade on login
+  scrypt_n: 32768
+  pbkdf2_iterations: 600000
+  hash_workers: 2                # parallel hashers so logins never stall the game loop
+  hash_backend: "auto"           # auto (fork, else ractor) | fork | ractor | inline
+  min_password_length: 8
+  max_login_attempts: 3          # per connection
+  account_failure_limit: 5       # then a temporary, exponentially growing lock
+  ip_failure_limit: 10           # per IP per 10 minutes, then a 15-minute block
+  connections_per_minute: 30     # new connections per IP
+  allow_new_accounts: true
+  allow_plaintext_login: true    # false: require TLS/wss for logins
+  restrict_permissions: true     # umask 077, owner-only data files
+  landlock: "auto"               # kernel filesystem sandbox (Linux 5.13+): auto | on (refuse to boot without) | off
+  max_characters_per_account: 5
+  # The first owner is created with the one-time bootstrap token printed at
+  # startup ("bootstrap <token>" in game) or with: bin/yamimud --create-owner NAME
+  dev_first_account_owner: false # development only; refused unless all listeners are loopback
+
+scripts:
+  watchdog_seconds: 10           # interrupt content code that runs longer than this
+  stall_warning: 1.0             # log game-loop stalls longer than this (seconds)
+  max_allocations: 50000000      # objects one script section may allocate
+  max_memory_mb: 512             # memory growth allowed during one script section
+  restrict_os: true              # block shell/process control (system, fork, exec...) from content
+
+metrics:
+  interval: 60
+  file: "log/metrics.json"
+  http:
+    enabled: false             # GET /metrics (Prometheus), /metrics.json, /health
+    host: "127.0.0.1"
+    port: 4090
+    allowed: ["127.0.0.1", "::1"]
+    token: null                # optional bearer token
+
+game:
+  start_room: "sanctum:hall"
+  content_dir: "content"
+  content_packs:
+    - example
+    - worldkit               # generic terrains, calendar, climates for world building (see docs/WORLD_BUILDING.md)
+    - rpg                    # the eight default statistics (Universal RPG Library, docs/RPG.md); remove to run without
+  strict_content: false      # true = refuse to boot if any pack fails to load
+  content_pinning: "auto"    # auto: if data/content.lock exists, refuse changed packs (bin/yamimud --pin-content)
+                             # required: refuse any unpinned pack; off: never check
+
+rpg:                         # Universal RPG Library (docs/RPG.md); dormant unless a pack declares statistics
+  enabled: true              # master switch
+  command: stats             # the players' command
+  aliases: [statistics]
+  format: table              # table | compact (players can choose with "stats compact")
+  show_sources: true         # players see where their modifiers come from
+  show_progression: true
+  gmcp: true                 # Char.Stats to the player's own client, only when something visible changed
+  msdp: true                 # MSDP variable STATS
+  expiry_tick: 0.25          # seconds between expiry checks (only modifiers due are looked at)
+  expiry_budget_ms: 5        # most loop time per check
+  protocol_interval: 0.5
+  max_modifiers: 256         # per entity
+
+studio:
+  enabled: false             # browser world-building studio: http://127.0.0.1:4100/ (docs/STUDIO.md)
+  host: "127.0.0.1"
+  port: 4100
+  allow_remote: false        # true only behind a TLS reverse proxy, with secure_cookie: true
+  secure_cookie: false
+  allowed_origins: []
+  session_idle: 1800
+  session_max: 43200
+  max_body_kb: 512
+
+ai:
+  enabled: true              # NPCs whose prototype has a "mind" decide for themselves (docs/AUTONOMY.md)
+  tick: 0.25                 # seconds between decision batches
+  decisions_per_tick: 200    # bounded work: at most this many decisions per batch...
+  tick_budget_ms: 8          # ...and this much loop time (at most ~3% of the loop)
+  catchup_budget_ms: 20      # per batch while decisions are over 2 s late (after a restart, bursts)
+  detail: auto               # auto: NPCs in areas without players decide less often and travel without walking
+  low_detail_factor: 4
+  danger_conditions: {}      # e.g. {fire: 3, flooded: 1}: NPCs flee and avoid these
+
+env:
+  dynamics_tick: 2           # environmental simulation (spreading, decay) batch interval
+  max_updates_per_tick: 500
+  max_active: 5000
+
+world:
+  hierarchy: [universe, world, continent, region]  # zone levels above areas, outermost first
+  defaults: {}               # environment attributes before any zone sets them (e.g. temperature: 15)
+  time_scale: 12             # default calendar: game seconds per real second (12 = a game day every 2 hours)
+  weather: true              # simulate weather where a climate is set
+  routines: true             # NPC schedules, routes and reactions
+  max_draft_rooms: 5000      # largest draft or generated area
+  revisions_kept: 50         # revision history kept per area
+  require_review: false      # true: builders draft; admins or zone owners publish
+  background_rooms: 1000     # copying/publishing areas this large runs in slices; the game never pauses
+  slice_ms: 4                # loop time per iteration given to background jobs
+  npc_step_seconds: 3        # default NPC walking pace; prototype "speed" overrides
+  currency: coins            # name of the money unit for shops and quest rewards
+  gameplay: true             # engine runs shops, factions and quests from records (false: data only)
+
+tls:
+  enabled: true              # second listener for encrypted connections (Mudlet "Secure" checkbox)
+  port: 4443
+  cert_file: null            # PEM certificate (+ chain), e.g. from Let's Encrypt
+  key_file: null             # PEM private key
+  self_signed: true          # without cert/key files, generate a self-signed pair in data/tls
+  hostname: "localhost"      # CN/SAN for the self-signed certificate
+  min_version: "TLS1_2"
+  front: true                # TLS in a helper process, so encrypted players survive copyover
+
+websocket:
+  enabled: true              # browser and web clients (mudstandards.org subprotocols)
+  port: 4080
+  path: "/"
+  tls: false                 # true = wss:// with the tls certificate
+  allowed_origins: []        # e.g. ["https://play.example.org"]; empty allows any origin
+  serve_client: true         # a plain GET on the port serves the built-in web client
+  trusted_proxies: []        # honour X-Forwarded-For from these addresses
+  public_url: null           # advertised to MUD listings via MSSP, e.g. wss://mud.example.org:4080/
+
+# Client protocols offered during Telnet negotiation. Disable any you don't want.
+protocols:
+  gmcp: true                 # JSON out-of-band data (Mudlet, MUSHclient, TinTin++, Blightmud)
+  msdp: true                 # MUD Server Data Protocol
+  mssp: true                 # server status for crawlers and listings (MudVault, TMC, Grapevine)
+  mccp: true                 # MCCP2 compression
+  mxp: true                  # clickable links (exits)
+  charset: true              # UTF-8 negotiation
+  eor: true                  # prompt markers (IAC EOR, else IAC GA)
+  mtts: true                 # TTYPE/MTTS client capability detection
+  naws: true                 # window size
+  new_environ: true          # NEW-ENVIRON / MNES
+  gmcp_strict_supports: false
+
+# Extra MSSP variables reported to directories. Required NAME/PLAYERS/UPTIME
+# and port, protocol and world statistics are filled in automatically.
+mssp:
+  GENRE: "None"
+  STATUS: "Alpha"
+  # HOSTNAME: "mud.example.org"
+  # PORT: 4000               # public port if behind NAT/proxy
+  # WEBSITE: "https://example.org"
+  # DISCORD: "https://discord.gg/xxxx"
+  # CONTACT: "admin@example.org"
+  # CREATED: 2026
+  # LANGUAGE: "English"
+  # LOCATION: "United States"
+  # GAMEPLAY: ["Adventure", "Roleplaying"]
+  # ICON: "https://example.org/icon.png"
+
+# Mudlet-specific GMCP extras.
+mudlet:
+  gmcp_login: true           # Char.Login: log in with Mudlet's stored credentials
+  gui_url: null              # Client.GUI: auto-install a Mudlet package (.mpackage URL)
+  gui_version: "1"           # bump to make Mudlet update the package
+  map_url: null              # Client.Map: map file Mudlet downloads
+  media_url: null            # Client.Media.Default: base URL for sounds/music
+  discord_invite: null       # External.Discord.Info
+  discord_application_id: null
+  discord_status: false      # External.Discord.Status on login
+
+logging:
+  enabled: true
+  level: "info"
+  file: "log/yamimud.log"
+  audit_file: "log/audit.log"  # role changes, bans, kicks, bootstrap, copyover, reload, shutdown
+  stdout: true

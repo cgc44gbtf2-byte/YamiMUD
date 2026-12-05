@@ -1,0 +1,190 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  # A node of the geographical hierarchy above areas: by default a universe,
+  # world, continent or region (configurable with world.hierarchy). Zones
+  # carry inherited environment attributes, world rules, restrictions,
+  # owners (accounts that may build anywhere beneath), and builder-authored
+  # records (factions, world events, ...).
+  class Zone
+    attr_reader :key, :level, :env, :rules, :restrictions, :owners, :records
+    attr_accessor :name, :description, :parent, :props
+
+    def self.from_h(h)
+      zone = new(key: h.fetch("key"), level: h.fetch("level"), name: h["name"] || h["key"], parent: h["parent"])
+      zone.description = h["description"].to_s
+      zone.replace_env(h["env"] || {})
+      zone.replace_rules(h["rules"] || {})
+      zone.replace_restrictions(h["restrictions"] || [])
+      zone.replace_owners(h["owners"] || [])
+      zone.props = Props.check!(h["props"] || {})
+      zone.records.replace(Records.check_all(h["records"] || {}))
+      zone
+    end
+
+    def initialize(key:, level:, name:, parent: nil)
+      raise ValidationError, "invalid zone key #{key.inspect}" unless ID.key?(key.to_s)
+
+      @key = key.to_s
+      @level = level.to_s
+      @name = name.to_s[0, Entity::MAX_NAME]
+      @parent = parent&.to_s
+      @description = ""
+      @env = {}
+      @rules = {}
+      @restrictions = []
+      @owners = []
+      @props = {}
+      @records = {}
+    end
+
+    def replace_env(h) = (@env = Attributes.check_hash(h, inheritable_only: true).freeze)
+    def replace_rules(h) = (@rules = Attributes.check_rules(h).freeze)
+    def replace_restrictions(list) = (@restrictions = Attributes.check_flags(list).freeze)
+    def replace_owners(list) = (@owners = Array(list).map { |o| o.to_s.downcase }.uniq.sort.freeze)
+
+    def to_h
+      { "key" => key, "level" => level, "name" => name, "parent" => parent, "description" => description,
+        "env" => env, "rules" => rules, "restrictions" => restrictions, "owners" => owners, "props" => props,
+        "records" => records }.reject { |_, v| v.nil? || v == "" || (v.respond_to?(:empty?) && v.empty?) }
+    end
+  end
+
+  # The zone tree. Saved as world/geography.json together with builder-made
+  # terrain definitions and global records (templates, ...).
+  class Geography
+    FILE = "world/geography.json"
+    FORMAT = 1
+    DEFAULT_LEVELS = %w[universe world continent region].freeze
+
+    attr_reader :levels, :zones, :terrains, :records, :dirty, :def_version
+
+    # Like Area: setting dirty bumps the definition version that geography
+    # drafts compare against to detect live edits.
+    def dirty=(value)
+      @dirty = value
+      @def_version += 1 if value
+    end
+
+    def mark_unsaved! = (@dirty = true)
+
+    # A detached copy (geography drafts, revisions) with the same levels.
+    def self.detached(doc, levels:)
+      new(levels: levels).load(JSON.parse(JSON.generate(doc)), strict: true)
+    end
+
+    def copy = Geography.detached(to_h, levels: levels)
+
+    # Makes this geography's contents those of `other` (publish, rollback).
+    def replace_with(other)
+      @zones = other.zones
+      @terrains = other.terrains
+      @records = other.records
+      self.dirty = true
+      self
+    end
+
+    def initialize(levels: DEFAULT_LEVELS)
+      @levels = Array(levels).map(&:to_s).freeze
+      raise ConfigError, "world.hierarchy needs at least one level" if @levels.empty?
+
+      @zones = {}
+      @terrains = {} # builder-defined terrain data: id => hash (see Terrain)
+      @records = {}  # global records: type => { id => record }
+      @dirty = false
+      @def_version = 0
+    end
+
+    def level_index(level) = @levels.index(level.to_s)
+    def [](key) = @zones[key.to_s]
+    def key?(key) = @zones.key?(key.to_s)
+
+    def create(key, level:, name:, parent: nil)
+      raise ValidationError, "zone '#{key}' already exists" if key?(key)
+      raise ValidationError, "unknown level '#{level}' (levels: #{@levels.join(', ')})" unless level_index(level)
+
+      check_parent!(level, parent)
+      zone = Zone.new(key: key, level: level, name: name, parent: parent)
+      @zones[zone.key] = zone
+      @dirty = true
+      zone
+    end
+
+    def check_parent!(level, parent)
+      return if parent.nil?
+
+      pz = self[parent] or raise ValidationError, "no zone '#{parent}'"
+      return if level_index(pz.level) < level_index(level)
+
+      raise ValidationError, "a #{level} cannot be inside a #{pz.level} (order: #{@levels.join(' > ')})"
+    end
+
+    # Moves a zone under another parent (nil = top level). Refuses cycles.
+    def reparent(zone, parent)
+      check_parent!(zone.level, parent)
+      walk = parent
+      while walk
+        raise ValidationError, "#{zone.key} cannot be placed inside itself" if walk == zone.key
+
+        walk = self[walk]&.parent
+      end
+      zone.parent = parent
+      @dirty = true
+    end
+
+    def remove(key)
+      raise ValidationError, "zone '#{key}' has child zones" if @zones.each_value.any? { |z| z.parent == key.to_s }
+
+      @dirty = true
+      @zones.delete(key.to_s)
+    end
+
+    def children(key) = @zones.each_value.select { |z| z.parent == key&.to_s }.sort_by(&:key)
+    def roots = children(nil)
+
+    # [zone, parent, grandparent, ...]
+    def ancestors(key)
+      chain = []
+      seen = {}
+      z = self[key]
+      while z && !seen[z.key]
+        seen[z.key] = true
+        chain << z
+        z = self[z.parent]
+      end
+      chain
+    end
+
+    def ancestor_at(key, level) = ancestors(key).find { |z| z.level == level.to_s }
+
+    def to_h
+      { "format" => FORMAT, "version" => def_version, "levels" => levels,
+        "zones" => @zones.values.sort_by(&:key).map(&:to_h), "terrains" => @terrains, "records" => @records }
+    end
+
+    # strict: a document being checked (draft, revision): problems are kept
+    # for the validator instead of being repaired with a warning.
+    def load(h, strict: false)
+      return self unless h.is_a?(Hash)
+
+      @def_version = h["version"].to_i
+
+      Array(h["zones"]).each do |zh|
+        zone = Zone.from_h(zh)
+        unless level_index(zone.level)
+          Log.warn("geography: zone #{zone.key} has unknown level '#{zone.level}'; kept as-is") unless strict
+        end
+        @zones[zone.key] = zone
+      end
+      @zones.each_value do |z|
+        next if strict || z.parent.nil? || key?(z.parent)
+
+        Log.warn("geography: zone #{z.key} has missing parent #{z.parent}; treated as top level")
+        z.parent = nil
+      end
+      (h["terrains"] || {}).each { |id, t| @terrains[id] = Terrain.check_data(id, t) }
+      @records = Records.check_all(h["records"] || {})
+      self
+    end
+  end
+end

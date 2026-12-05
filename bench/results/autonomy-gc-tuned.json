@@ -1,0 +1,132 @@
+{
+  "version": "0.9.0",
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "params": {
+    "minds": 4000,
+    "simple": 6000,
+    "players": 200,
+    "seconds": 60.0,
+    "time_scale": 12,
+    "detail": "auto",
+    "out": "bench/results/autonomy-gc-tuned.json",
+    "fires": 20,
+    "warmup": 90.0
+  },
+  "rooms": 25689,
+  "setup_ms": {
+    "world": 1913.2,
+    "things": 101.6,
+    "npcs": 401.5
+  },
+  "population": {
+    "npcs": 10000,
+    "minds": 4000,
+    "routines": {
+      "scheduled": 5400,
+      "reactive": 0,
+      "routed": 300,
+      "walking": 0,
+      "moves": 0
+    }
+  },
+  "warmup": {
+    "seconds": 90,
+    "decisions": 4299,
+    "undecided": 39
+  },
+  "major_gc_reasons": {
+  },
+  "gc_during_run": {
+    "major_gc_count": 0,
+    "minor_gc_count": 16,
+    "live_slots": 1564648,
+    "old_objects": 1387923
+  },
+  "running": {
+    "seconds": 60.2,
+    "process_cpu_pct": 18.0,
+    "loop_work_ms": {
+      "p50": 0.19,
+      "p99": 7.04,
+      "max": 21.27
+    },
+    "tasks_ms": {
+      "p50": 0.16,
+      "p99": 6.65,
+      "max": 15.12
+    },
+    "gc_ms": {
+      "p50": 1.0,
+      "p99": 17.0,
+      "max": 24.0
+    },
+    "jobs_ms": {
+    },
+    "slow_iterations": 7,
+    "ai_decisions_per_s": 18.0,
+    "ai_lag_ms": {
+      "p50": 214.37,
+      "p99": 252.0,
+      "max": 365.36
+    },
+    "ai_decisions_per_tick": {
+      "p50": 4.0,
+      "p99": 12.0,
+      "max": 13.0
+    },
+    "minds_low_detail": 796,
+    "npc_steps_per_s": 590.7,
+    "env_updates_per_s": 15.4,
+    "fire_spreads": 146,
+    "player_actions_per_s": 166.7,
+    "player_actions": {
+      "moves": 5870,
+      "buys": 1810,
+      "harvests": 1240,
+      "maps": 596,
+      "dialogues": 346,
+      "levers": 164,
+      "refused": 169,
+      "fires": 20
+    },
+    "activities_now": {
+      "gather": 878,
+      "travel": 2656,
+      "wander": 60,
+      "socialize": 142,
+      "sleep": 197,
+      "trade": 1,
+      "": 25,
+      "eat": 26,
+      "work": 8,
+      "flee": 6,
+      "investigate": 1
+    },
+    "interactions": {
+      "channels": 300,
+      "resource_nodes": 2000,
+      "regenerating": 464,
+      "furniture_users": 0
+    },
+    "dynamics": {
+      "types": 1,
+      "active": 282,
+      "updates": 1188,
+      "spreads": 238
+    },
+    "economy": {
+      "shops": 100,
+      "restock_tasks": 100
+    }
+  },
+  "persistence": {
+    "full_save_ms": 849.2,
+    "autosave_serialise_ms": 51.7,
+    "data_mb": 29.6,
+    "boot_ms": 1737.5,
+    "npcs_loaded": 10000,
+    "minds_loaded": 4000,
+    "rss_mb": 578
+  }
+}

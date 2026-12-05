@@ -1,0 +1,67 @@
+# frozen_string_literal: true
+
+# YamiMUD - a modular, content-agnostic MUD engine written in pure Ruby.
+#
+# The engine keeps the live world in memory and persists to flat JSON files
+# through a write-ahead journal. Gameplay content (races, classes, skills,
+# behaviours, quests, ...) lives in trusted content packs written in a Ruby DSL
+# and never inside the engine itself.
+
+require "json"
+require "yaml"
+require "set"
+require "socket"
+require "securerandom"
+require "fileutils"
+require "openssl"
+require "zlib"
+require "logger"
+require "time"
+require "etc"
+require "uri"
+require "digest"
+
+module YamiMUD
+  ROOT = File.expand_path("..", __dir__)
+end
+
+# Load order matters only where a file reopens or includes something defined
+# earlier (modules before the classes that include them).
+LAYERS = {
+  "core" => %w[version errors log faults metrics completions id config ansi props
+               security/guard event_bus scheduler jobs permissions],
+  "storage" => %w[storage/atomic_file storage/journal storage/transaction storage/fallback_journal storage/store
+                  storage/writer storage/migrator storage/fsck storage/backup_manager],
+  "security" => %w[security/hash_pool security/rate_limiter security/bootstrap security/landlock],
+  "world" => %w[world/directions world/container world/purse world/entity world/exit world/room world/item world/mobile
+                world/character world/prototype world/area world/targeting
+                world/attributes world/records world/geography
+                world/dirty_tracking world/persistence world/inheritance world/spatial world/movement world/publishing world/world],
+  "accounts" => %w[accounts/password accounts/account accounts/account_manager accounts/player_store],
+  "net" => %w[net/telnet net/protocols/msdp net/protocols/mssp net/protocols/client net/tls net/websocket
+              net/tls_front net/metrics_http net/selector net/activity net/connection_output net/connection net/server],
+  "building" => %w[building/geography_drafts building/workspace building/validator building/forms mapping generation],
+  "environment" => %w[environment world_events routines],
+  "gameplay" => %w[gameplay/rules gameplay/records_index gameplay/economy gameplay/commerce gameplay/factions gameplay/quests gameplay/dialogue gameplay/system],
+  "ai" => %w[ai/spec ai/mind ai/activities ai/context ai/brain],
+  "interact" => %w[interact/specs interact/system interact/dynamics],
+  "rpg" => %w[rpg/definitions rpg/modifier rpg/calculator rpg/registry rpg/stat_block rpg/transaction rpg/library
+               rpg/dsl],
+  "content" => %w[content/definition content/registry content/pack_context content/pinning content/loader
+                  content/script_api content/behavior_runner],
+  "commands" => %w[commands/command commands/context commands/views commands/dispatcher commands/channels
+                   commands/builtin/general commands/builtin/movement commands/builtin/objects
+                   commands/builtin/communication commands/builtin/building commands/builtin/admin
+                   commands/builtin/world_building commands/builtin/mapping commands/builtin/gameplay
+                   commands/builtin/interaction commands/builtin/statistics],
+  "session" => %w[session/handlers session/handlers/form_editor session/handlers/conversation session/session],
+  "studio" => %w[studio/sessions studio/history studio/preview studio/endpoints/world studio/endpoints/content
+                  studio/endpoints/live studio/endpoints/drafts studio/endpoints/stats studio/api studio/http],
+  "engine" => %w[engine/lifecycle engine/game_loop engine/sessions engine/persistence engine/auth
+                 engine/rate_limit_state engine/networking engine/tls_front_support engine/copyover
+                 engine/copyover_support engine/protocol_support engine/instrumentation engine/world_systems engine],
+  # Last: wraps engine operations defined above with timeout safe points.
+  "hardening" => %w[security/critical_sections]
+}.freeze
+
+LAYERS.each_value { |files| files.each { |file| require_relative "yamimud/#{file}" } }

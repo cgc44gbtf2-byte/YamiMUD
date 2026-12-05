@@ -1,0 +1,428 @@
+# YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
+
+The studio is a browser-based world-building and administration tool built into the server. It edits the same world, through the same code, as the in-game building commands:
+
+- the same field editors and validators (`Building::Forms`);
+- the same permission checks (`WorldBuilding.check_build!`, `can_build?`, `can_build_zone?`);
+- the same drafts, revisions, validation, publishing and rollback (`Building::Workspace`, `GeographyDrafts`);
+- the same flat-file transactional persistence.
+
+Nothing in it replaces the command line; a builder can switch between the two at any time, even on the same draft.
+
+It has no build step and no third-party code: about 750 lines of vanilla JavaScript and a stylesheet, served by the engine from `public/studio/`.
+
+```yaml
+# config/yamimud.yml
+studio:
+  enabled: true          # off by default
+  host: 127.0.0.1        # loopback only unless allow_remote
+  port: 4100
+```
+
+Then open `http://127.0.0.1:4100/` and log in with a builder (or admin/owner) account.
+
+0.11.0 adds a **Statistics** tab (definitions, calculation preview, live inspector) and four routes under `/api/stats/` (73 in all); see [RPG.md](RPG.md#statistics-designer).
+
+## Contents
+
+1. [What it does](#what-it-does)
+2. [Builder workflows](#builder-workflows)
+3. [Architecture](#architecture)
+4. [Security](#security)
+5. [API reference](#api-reference)
+6. [Testing](#testing)
+7. [Measurements](#measurements)
+8. [Other 0.10.0 changes](#other-0100-changes)
+9. [Limitations](#limitations)
+
+## What it does
+
+| Area | What the studio offers |
+| --- | --- |
+| **World explorer** | The geography tree (universe → … → area) as far as the builder may see it: lazily expanded and paginated. Search over rooms, prototypes and areas (bounded scan). Create zones and areas, generate areas procedurally, clone rooms, prototypes and whole areas. |
+| **Map editor** | SVG map of one floor of an area, loaded window by window (at most 3,000 rooms per request), with pan and zoom. Rooms are coloured with their terrain's symbol and colour. **Room positions:** rooms with coordinates sit at them. Rooms without coordinates are placed by following exits, shown dashed, and get coordinates when dragged. **Exit styles:** hidden, secret, conditional, door and cross-area exits are drawn differently; up and down exits are marked. **Tools:** select (click, shift-click for several), drag to move, add room, link exit (draw from one room to another; any exit name, any area), delete, bulk edit of any room field over the selection, and floor up/down. **Placements:** NPCs and objects placed in a room (resets) are shown and edited. Coordinates are optional and only drawn: movement is still room to room through exits. |
+| **Inspector** | Every room, exit, area, zone, prototype and record field, with the same help text and validation as `redit`/`aedit`/`zedit`/`oedit`/`medit`/`recedit`. Saves on Enter or blur. Optimistic concurrency with etags. |
+| **NPC designer** | NPC prototypes with a structured mind editor: personality, occupation, home/work/market, work hours, wage, the six trait sliders, enabled activities, food/gather/sell lists, schedule and need overrides, detail mode. Removing the mind turns it back into a simple routine NPC. |
+| **NPC inspection** | Live NPCs of an area, paginated. For one NPC: current activity and phase, needs as bars, every option's score right now, traits, memories, relationships, knowledge, inventory and wallet. Refreshes every 4 s. "Decide now" makes it think immediately. |
+| **Dialogue designer** | Node graph (drag to arrange; positions are saved in the record as `layout`) with choices, redirects and `next` links drawn as edges. Per-node editor for text, choices (conditions `if`, effects `do`, `once`), redirects and end. **Checks:** unreachable nodes, missing targets, unknown quests, rooms and prototypes referenced in conditions and effects, plus the engine's own dialogue check. **Preview:** runs the conversation against a pretend player state (flags, quests, money, affinity, items, factions…) without touching the world; hidden choices say which condition hid them. |
+| **Quest designer** | Structured editor (objectives, prerequisites, steps, rewards, repeatable, giver) and a chain graph of prerequisites. **Checks:** unknown quests, requirement cycles (Tarjan), impossible faction standings, missing rooms, prototypes, givers and reward items, and quests with no objectives. |
+| **Economy manager** | Every managed shop: stock, maximum, supply multiplier, current price, wallet, budget spent, restock schedule; restock now. Resource nodes grouped by area and yield (quantity/maximum, empty nodes). A live activity feed: purchases, sales, harvests, restocks and mechanism changes, kept as the last 500 events. Shop economics are edited as record fields. |
+| **Mechanism designer** | Mechanisms (prototypes with a `mechanism` spec) as a graph: signal links between them by channel, exit effects, condition effects. JSON spec editor and a behaviour preview. The preview follows an action from a state through its effects and the chain of linked mechanisms, using the definitions only. |
+| **Environment manager** | Calendars (time, date, season, phase, scale) with "set time" (admin); weather regions with "set weather" (admin); active conditions with intensity (set and clear, scoped to what the builder may build); condition-type and world-event records; events with fire counts and "fire now" (admin). |
+| **Drafts and publishing** | Every edit goes to a draft: the area's draft, or the geography draft for zones and global/zone records. The top bar shows the draft, its editors and whether the live area changed since. **Undo/redo** per builder (Ctrl+Z / Ctrl+Y). **Review & publish:** the diff, validation, live-change detection, occupants who would be moved out of removed rooms, then publish (with force if needed) or discard. **Revisions:** list, diff against live, rollback (recorded as a new revision). |
+
+The studio does **not** run Ruby. Content-pack definitions (personalities, needs, activities, terrains…) are listed read-only. Their code hooks appear only as names ("(code)"). Everything a builder can change through the studio is data, checked by the same validators as the command line.
+
+## Builder workflows
+
+**Laying out a new area.**
+1. In the explorer, **+ Area** creates `key` as a draft (in a zone if given).
+2. Open it. With **Add room**, click empty cells to create rooms at those coordinates.
+3. With **Link exit**, drag from one room to another. Neighbouring cells get the compass direction. Otherwise you are asked for a name: `door`, `portal`, `up`… The reverse exit is added when the direction has one.
+4. Select rooms (shift-click), then **Bulk edit selected** → `terrain` `forest`.
+5. **Review & publish** shows the diff and validation; **Publish**.
+
+**Generating and refining.**
+1. **Generate** → type `dungeon`, params `rooms=40`, seed. **Preview** draws floor 0 without creating anything.
+2. **Create as draft**.
+3. Rename rooms, add exits to an existing area: in the room inspector, **+ Exit (any name, any area)** accepts `otherarea:room` (live rooms only).
+4. Publish.
+
+**Placing NPCs and objects.**
+1. **Objects**/**NPCs** → **+ New**.
+2. Edit fields (for NPCs, the Autonomy section).
+3. On the map, select a room → **+ Place NPC/object**, giving the prototype and a limit. Placements appear as a dot on the room.
+
+**Designing a conversation.**
+1. **Dialogue** → **+ New dialogue** (`where` = an area key, `zone:<key>` or `global`).
+2. **+ Node**, drag nodes to arrange them, select one, edit its text and choices, **Apply & save**.
+3. **Check** lists unreachable nodes and bad references.
+4. **Start preview** walks through it as a pretend player.
+5. Attach it to an NPC through the prototype's `dialogue` field.
+
+**Working together.** Two builders can edit the same draft:
+- The top bar lists who has edited it.
+- An edit to a room, prototype or record someone else changed since you loaded it is refused (409). The inspector then reloads the current version.
+- Undo only undoes your own edits. If someone edited the same thing after you, undo asks before overwriting (409, then "undo anyway").
+- Publishing warns when the live area changed since the draft began, and needs **force** to overwrite.
+
+**Recovering.** **Drafts** → **Review** (or "Geography draft / revisions") lists revisions; **diff** compares one with live; **rollback** makes it live again as a new revision. Large areas roll back in the background.
+
+## Architecture
+
+```
+browser ── HTTP/1.1 (loopback) ──> Studio::HTTP    non-blocking listener, polled by the game loop
+                                     │  static files (fixed whitelist) / JSON API
+                                     ▼
+                                   Studio::API      sessions, CSRF, origin, roles, routing, audit
+                                     │
+             ┌───────────────┬───────┴────────┬───────────────┐
+     Endpoints::World  Endpoints::Content  Endpoints::Live  Endpoints::Drafts
+             │               │                │               │
+             └──── WorldBuilding helpers, Forms, Workspace, Validator, Gameplay, Brain ────┘
+                         (the same code the in-game building commands use)
+```
+
+- **One thread, no locks.** The listener is polled from the game loop like the other listeners, so every request runs on the loop with the world consistent.
+- **Bounded requests.**
+  - Lists are paginated (`limit` ≤ 500, `offset`).
+  - Searches stop after 60,000 candidates.
+  - Map windows hold at most 3,000 rooms.
+  - Generation previews hold at most 4,000 rooms.
+  - The world is never sent whole.
+- **Background jobs.** Work that grows with the size of an area runs as a sliced background job (`Jobs`), and the endpoint answers **202** until it is done. This applies to areas of `world.background_rooms` rooms or more (default 1,000):
+  - starting a draft, validation and publishing;
+  - draft and revision diffs, and rollback.
+  The browser (or any client) polls.
+- **Edits go to drafts.** Room, exit, area, prototype, placement and area-record edits go to the area's draft, started on the first edit. Zone and global/zone-record edits go to the geography draft. The live world changes only when a draft is published, and the in-game rules (`world.draft_only`, etc.) apply unchanged.
+- **Undo/redo** (`Studio::History`). Each edit records JSON snapshots of what it touched before and after: a room, a prototype, the area's metadata, or the geography. Undo restores the "before"; it is refused (409) if what it would overwrite changed since, unless forced. Histories are per builder within a draft, live as long as the draft object, hold 100 entries, and are kept in memory.
+- **Concurrency.** Room, prototype and record reads return an `etag` (a hash of the stored JSON). A write that carries an etag fails with 409 and the current etag when the object changed since.
+- **Sessions.** In memory, at most 10 per account. They expire after 30 minutes idle or 12 hours in all; logging out ends them. The account's role is read on every request, so a builder demoted while logged in loses access at once.
+- **Live data.**
+  - **Economy feed:** the studio subscribes to the engine's event bus (`bought`, `sold`, `harvested`, `shop_restocked`, `mechanism_changed`) and keeps the last 500 events.
+  - **NPC inspection:** reads the brain's `explain`, which is also used by the `mind` command.
+
+Files: `lib/yamimud/studio/{http,sessions,api,history,preview}.rb`, `lib/yamimud/studio/endpoints/{world,content,live,drafts}.rb`, `public/studio/{index.html,studio.js,studio.css}`.
+
+## Security
+
+| Threat | Protection |
+| --- | --- |
+| **Unauthenticated access** | Every `/api/` request except `login` needs a session cookie (`yamimud_studio`, HttpOnly, SameSite=Strict, `Secure` with `studio.secure_cookie`). Login goes through `Engine.authenticate`: the same password hashing worker pool, per-host and per-account failure limits and lockouts as Telnet logins (429 when limited). Only accounts with the `build` capability get a session (403 otherwise). |
+| **Authorization** | Enforced on the server for every operation, read or write:<ul><li>Areas: `can_build?` (owner, area builders, zone owners up the tree, or admin). A draft's own editors may see a new area's draft.</li><li>Zones and zone records: `can_build_zone?`.</li><li>Admin only: global records, new universes, areas outside a zone, zone deletion, time, weather and events.</li><li>Conditions: only on scopes the builder can build.</li><li>Live NPCs, prototypes, maps, search results and records are filtered by the same checks.</li></ul>Publishing and rollback use `check_publish!`/`check_geo_publish!` as the commands do. |
+| **Cross-universe access** | A builder sees only the zones they own and the areas they may build. Searches, trees, record lists and mechanism graphs are filtered. A direct request for another universe's room, area, zone, record or NPC returns 403. Exits into other areas must lead to live rooms in areas the builder may build; a refusal does not reveal whether the room exists. The in-game `link`, `dig` and `xedit … create` commands now enforce the same rule through a shared check (`WorldBuilding.check_link_target!`). |
+| **CSRF** | Changes must be POST with `Content-Type: application/json`, which a plain HTML form cannot send. They must also carry the session's CSRF token in `X-CSRF-Token` (compared in constant time) and, when the browser sends an `Origin`, come from the studio's own origin or one in `studio.allowed_origins`. The cookie is SameSite=Strict. |
+| **Malicious input** | Request line and headers: at most 16 KB, GET and POST only. Body: at most `studio.max_body_kb` (512 KB). A request must arrive within 10 s and its response be taken within 30 s. Ids and keys are checked against the identifier grammar (400 otherwise). Field values go through the editors' validators; JSON values are parsed and checked (`Records.check`, `AI::Spec`, `Interact::Specs`…). At most 64 connections at once. |
+| **Cross-site scripting** | The browser code inserts every server value as text (never as HTML), so names and descriptions cannot inject markup. Content Security Policy `default-src 'self'` with no inline script or style; `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `no-referrer`, `no-store`. |
+| **Path traversal** | Static files come from a fixed whitelist (`/`, `/studio.js`, `/studio.css`); no part of a request path ever reaches the filesystem. Data files are named by the workspace from validated keys only. |
+| **Arbitrary Ruby execution** | None through the studio. It edits data; content-pack code (hooks, resolvers, lambdas) is only listed. Dialogue and mechanism previews evaluate the built-in condition and effect grammar on a pretend state; content-defined code is reported as "not previewed". |
+| **Network exposure** | Listens on loopback by default. A non-loopback `studio.host` is refused unless `studio.allow_remote` is set, and should then sit behind TLS (`secure_cookie: true`). |
+| **Accountability** | Every write is logged to the audit log (`STUDIO <account> <path> <summary>`), as are publishes and rollbacks. |
+
+## API reference
+
+All endpoints are under `/api/`. GET parameters go in the query string; POST bodies are JSON objects. Responses are JSON.
+
+| Status | Meaning |
+| --- | --- |
+| 200 | Done. |
+| 202 | Accepted and working in the background; ask again. |
+| 400 | Malformed request (bad JSON, id or parameter). |
+| 401 | Not logged in. |
+| 403 | Not permitted (also wrong CSRF token or origin). |
+| 404 | No such thing. |
+| 409 | Conflict (stale etag, conflicting undo); the body has `current`. |
+| 413 | Body too large. |
+| 422 | Validation failed (the message is the validator's). |
+| 429 | Too many failed logins. |
+
+`where` (records) is `global`, `zone:<key>` or an area key. Pages: `limit` and `offset`, answered with `total`.
+
+### Session
+
+| Method | Path | Parameters | Result |
+| --- | --- | --- | --- |
+| POST | `/api/login` | `account`, `password` | account, role, admin, `csrf`; sets the cookie |
+| GET | `/api/session` | – | the same, for the current session |
+| POST | `/api/logout` | – | ends the session |
+
+### Explorer and map
+
+| Method | Path | Parameters | Result |
+| --- | --- | --- | --- |
+| GET | `/api/tree` | `parent` (zone key; empty = top) | child zones (with level, owners) and a page of areas |
+| GET | `/api/search` | `q`, `kind` (room, proto, area), `limit` | matches the builder may see; `truncated` if the scan stopped |
+| GET | `/api/terrains` | – | terrain ids with symbol, colour, movement cost, travel time |
+| GET | `/api/area` | `area` | the area's fields and counts; `stale` if live changed since its draft |
+| POST | `/api/area/create` | `key`, `name`, `zone` | a new area, as a draft |
+| POST | `/api/area/set` | `area`, `field`, `value` | edits a field in the draft |
+| GET | `/api/rooms` | `area`, `limit`, `offset` | a page of rooms |
+| GET | `/api/map` | `area`, `z`, `x0` `y0` `x1` `y1` | the rooms of one floor in a window, with position, terrain, symbol, colour, flags, placements and exits; `floors`, `bounds`, `truncated` |
+| GET | `/api/room` | `id` | fields, exits (with their fields), placements, live contents, `etag` |
+| POST | `/api/room/set` | `id`, `field`, `value`, `etag` | edits a field |
+| POST | `/api/room/create` | `area`, `name`, `key`, `x` `y` `z`, `from`, `dir`, `back` | a new room, optionally linked from `from` |
+| POST | `/api/room/delete` | `id` | removes it from the draft |
+| POST | `/api/room/move` | `id`, `x` `y` `z` | sets its coordinates |
+| POST | `/api/exit/create` | `room`, `dir`, `to`, `back` | an exit (to any visible live room, or a room of the draft) |
+| POST | `/api/exit/set` | `room`, `dir`, `field`, `value` | edits an exit (flags, requires, cost, duration, door, key, description…) |
+| POST | `/api/exit/delete` | `room`, `dir` | removes it |
+| POST | `/api/bulk` | `area`, `ids` (or `all`), `field`, `value` | one room field over many rooms (one undo step) |
+| POST | `/api/reset/add` | `area`, `room`, `proto`, `limit` | places an NPC or object |
+| POST | `/api/reset/delete` | `area`, `id` | removes a placement |
+
+### Zones
+
+| Method | Path | Parameters | Result |
+| --- | --- | --- | --- |
+| GET | `/api/zone` | `key` | fields, record counts |
+| POST | `/api/zone/create` | `level`, `key`, `name`, `parent` | a zone, in the geography draft |
+| POST | `/api/zone/set` | `key`, `field`, `value` | edits it |
+| POST | `/api/zone/delete` | `key` | removes it (admin) |
+
+### Prototypes, generation and cloning
+
+| Method | Path | Parameters | Result |
+| --- | --- | --- | --- |
+| GET | `/api/protos` | `area`, `kind` (item, npc), page | prototypes |
+| GET | `/api/proto` | `id` | fields, data, `placed` and `live` counts, `etag` |
+| POST | `/api/proto/create` | `area`, `kind`, `key`, `name` | a new prototype |
+| POST | `/api/proto/set` | `id`, `field`, `value`, `etag` | edits it (`mind`, `mechanism`, `resource`… are checked) |
+| POST | `/api/proto/delete` | `id` | removes it |
+| POST | `/api/generate/preview` | `type`, `params`, `seed` | the rooms the generator would make (≤ 4,000), nothing created |
+| POST | `/api/generate/create` | `type`, `params`, `seed`, `area`, `zone` | a generated area, as a draft |
+| POST | `/api/clone` | `kind` (room, proto, area), `source`, `key`, `area` | a copy in the draft (an area: a new draft) |
+
+### Records, quests, dialogue and mechanisms
+
+| Method | Path | Parameters | Result |
+| --- | --- | --- | --- |
+| GET | `/api/records` | `type`, `where`, `q`, page | records the builder may see |
+| GET | `/api/record` | `type`, `id`, `where` | data, fields, `etag` |
+| POST | `/api/record/create` | `type`, `id`, `where`, `data` | a record |
+| POST | `/api/record/set` | `type`, `id`, `where`, `field`+`value` or `data`, `etag` | edits it |
+| POST | `/api/record/delete` | `type`, `id`, `where` | removes it |
+| GET | `/api/quests/check` | – | quests, prerequisite edges, problems (errors and warnings) |
+| GET | `/api/dialogue/check` | `id`, `where` | nodes, edges, problems, saved layout |
+| POST | `/api/dialogue/preview` | `id`, `where`, `state`, `path` (choice numbers) | transcript, choices (with why hidden), resulting pretend state |
+| GET | `/api/mechanisms` | `area` | mechanisms and their links (signals, exits, conditions) |
+| POST | `/api/mechanism/preview` | `id` or `spec`, `state`, `verb` | the resulting state and the chain of effects |
+| GET | `/api/content` | `kind` | content-pack definitions of that kind, read-only |
+
+### Live world
+
+| Method | Path | Parameters | Result |
+| --- | --- | --- | --- |
+| GET | `/api/npcs` | `area`, page | live NPCs with room and activity |
+| GET | `/api/npc` | `id` | explanation (activity, needs, scores, due), memory, relations, knowledge, traits, inventory, wallet |
+| POST | `/api/npc/think` | `id` | makes it decide now |
+| GET | `/api/economy` | page | shops with stock, prices, wallets, budgets; currencies; resources by area |
+| GET | `/api/economy/activity` | `limit` | the latest trade, harvest, restock and mechanism events |
+| POST | `/api/economy/restock` | `shop` | restocks it now |
+| POST | `/api/resource/set` | `room`, `item`, `quantity` | sets a resource node's quantity |
+| GET | `/api/environment` | page | calendars, weather, conditions, condition types, events, regrowth |
+| POST | `/api/environment/condition` | `scope`, `name`, `intensity`, `seconds`, `clear` | sets or clears a condition |
+| POST | `/api/environment/weather` | `region`, `state` | sets the weather (admin) |
+| POST | `/api/environment/time` | `calendar`, `hour`, `day`, `month` | sets the time (admin) |
+| POST | `/api/environment/event` | `id` | fires a world event now (admin) |
+
+### Drafts and revisions
+
+`area` is an area key, or `geography` for the geography draft.
+
+| Method | Path | Parameters | Result |
+| --- | --- | --- | --- |
+| GET | `/api/drafts` | – | drafts the builder may see, with editors, staleness, own undo/redo |
+| GET | `/api/draft` | `area` | draft status (`exists`, `preparing`, `publishing`, `stale`, editors, history) |
+| POST | `/api/draft/start` | `area` | starts a draft (202 for large areas) |
+| POST | `/api/draft/discard` | `area` | discards it |
+| GET | `/api/draft/diff` | `area` | changed, added and removed rooms, prototypes, records (202 for large areas) |
+| GET | `/api/draft/validate` | `area` | errors and warnings (202 for large areas; cached per version) |
+| GET | `/api/draft/preview` | `area` | diff, validation, staleness, evacuated occupants, `can_publish` |
+| POST | `/api/draft/publish` | `area`, `message`, `force` | publishes (202 in the background for large areas) |
+| POST | `/api/draft/undo` | `area`, `force` | undoes your last edit |
+| POST | `/api/draft/redo` | `area`, `force` | redoes it |
+| GET | `/api/revisions` | `area` | revisions, newest first; `rolling_back`, `rollback_error` |
+| GET | `/api/revision/diff` | `area`, `a`, `b` | revision `a` against `b` or live (202 for large areas) |
+| POST | `/api/revision/rollback` | `area`, `n`, `force` | makes revision `n` live as a new revision (202 for large areas) |
+
+## Testing
+
+`test/integration/test_studio.rb` drives a real server over HTTP, with 9 tests and 119 assertions:
+
+- **Static files and headers.** CSP and frame headers are present. Traversal attempts all return 404: `/../config`, encoded `%2e%2e`, `studio.js/../..`, and direct paths under `public/`.
+- **Authentication, sessions and CSRF.**
+  - Anonymous requests return 401, a wrong password 401, and a player account 403.
+  - The cookie is HttpOnly and SameSite=Strict.
+  - Writes are refused without the CSRF token, as form-encoded requests, or from a foreign Origin; a same-origin write succeeds.
+  - Malformed JSON, a non-object body, a traversal-shaped id and an oversized body are rejected (400 or 413).
+  - Logout ends the session; a demoted account gets 403 on its next request.
+- **Rate limiting.** Repeated failed logins return 429.
+- **Authorization across universes.** Builder Bob owns universe `alpha`; `beta` is someone else's:
+  - Bob sees only `alpha` in the tree and searches, and gets 403 when reading or editing a `beta` room or area, its map, or zone `beta`, and when linking an exit into `beta`, whether or not the target room exists.
+  - Admin-only operations return 403 for him.
+  - Builder Carol sees nothing of either.
+- **Editing, draft isolation, undo/redo, publishing, rollback and persistence.**
+  - Room, exit (flags, conditions), coordinate, bulk, prototype, mind and placement edits appear in the draft and the map while the live world is unchanged.
+  - Invalid values return 422. Undo and redo work.
+  - The publication preview shows the diff and validation, and publishing applies everything.
+  - Rollback restores the earlier version as a new revision.
+  - A draft edit survives a server restart.
+- **Concurrent builders.**
+  - A stale etag returns 409 with the current etag.
+  - An undo that would overwrite another builder's later edit returns 409.
+  - The draft's editors list both builders.
+  - A live change after the draft began is detected: publishing returns 422 until forced.
+- **Designers.**
+  - **Dialogue:** a bad reference is rejected; unreachable nodes and unknown quests are found; the preview evaluates conditions and effects on the pretend state ("cannot afford", money spent).
+  - **Quests:** cycles, unknown quests, impossible standings and missing rooms are found.
+  - **Mechanisms:** links and the preview chain work through a channel to an exit effect.
+  - **Economy and environment:** shop stock and restocking, condition intensity, and admin time setting.
+  - **Content definitions:** listed read-only, with an unknown kind refused.
+- **NPCs and generation.** Live NPC inspection (needs, scores) and "decide now"; the generation preview; a generated area is created as a draft.
+- **Background paths.** `world.background_rooms: 1` forces every area onto the background path. Draft start, diff, validation, publish, revision diff and rollback all return 202, then complete correctly.
+
+The front end was also exercised in headless Chrome:
+- login, opening an area, selecting and renaming a room, adding a room on the map, undo;
+- every tab, NPC inspection, creating a dialogue with a node, and the review screen;
+- no page errors and no CSP violations.
+
+The full suite passes on both I/O reactors: 300 runs, 4,341 assertions, 0 failures, 0 warnings (`rake test` and `YAMIMUD_TEST_SELECTOR=select rake test`).
+
+## Measurements
+
+`bench/studio.rb` (results in `bench/results/studio.json`) runs on 2 vCPUs with Ruby 3.3.6. It uses the 0.9.0 benchmark world, still simulating while the studio is used: 25,689 rooms, 10,000 NPCs (4,000 with minds), 100 shops, 2,000 resource nodes and 600 mechanisms.
+
+Requests are timed from an HTTP client on another thread, 5 repetitions each. A probe measures how long the game loop takes to answer, every 50 ms throughout the session.
+
+| Request | p50 | max | Response |
+| --- | --- | --- | --- |
+| tree | 0.5 ms | 5.3 ms | 1.0 KB |
+| search rooms, full scan of 25,689 (no match) | 11.0 ms | 17.5 ms | 0.1 KB |
+| search rooms, matching | 6.5 ms | 9.4 ms | 2.7 KB |
+| area info (4,900 rooms) | 0.8 ms | 5.3 ms | 1.7 KB |
+| rooms page (100) | 2.9 ms | 6.5 ms | 7.5 KB |
+| map window 40×30 (1,271 rooms) | 10.7 ms | 17.5 ms | 327 KB |
+| map window, 3,000 rooms (limit) | 17.4 ms | 24.8 ms | 761 KB |
+| room info | 6.3 ms | 32.6 ms | 6.4 KB |
+| NPCs page (50) | 5.8 ms | 12.4 ms | 5.8 KB |
+| NPC inspection | 1.3 ms | 2.1 ms | 1.7 KB |
+| economy (shops page) | 3.9 ms | 13.5 ms | 0.5 KB |
+| environment | 0.8 ms | 6.5 ms | 5.0 KB |
+| mechanisms (city, 600) | 6.0 ms | 13.5 ms | 258 KB |
+| room edit in a 4,900-room draft | 6.2 ms | 27.5 ms | 6.5 KB |
+| bulk edit (50 rooms) | 6.5 ms | – | – |
+| undo / redo | 14.1 / 4.6 ms | – | – |
+
+Operations on the 4,900-room area that run in the background (time until the result was ready, polling every 100 ms):
+
+| Operation | Time |
+| --- | --- |
+| first edit → draft ready | 223 ms |
+| draft diff | 264 ms |
+| validation | 110 ms |
+| publish (sliced) | 225 ms |
+| revision diff | 252 ms |
+| rollback (sliced) | 385 ms |
+
+**Effect on the game loop.**
+- **During the session:** the probe saw p50 4.5 ms, p99 and max 32 ms. No studio request took over 100 ms.
+- **Before the background diff and rollback paths** (an earlier run of the same benchmark): the loop stalled for up to 344 ms, behind a synchronous 4,900-room rollback (494 ms), a revision diff (243 ms) and a draft diff (166 ms).
+- **Map payloads** were roughly halved (590 KB → 327 KB per 40×30 window) by leaving default values out.
+
+## Other 0.10.0 changes
+
+**Low-detail NPC travel made consistent.** In 0.9.0, an NPC whose area nobody watched "jumped" to its destination after an estimated time. The estimate had three faults:
+
+- With coordinates, it was a straight-line distance, so the NPC could pass through walls, across water it cannot swim, or reach places with no way in.
+- It ignored terrain travel time and exit durations.
+- It was not checked again on arrival, so a door shut meanwhile did not stop the NPC.
+
+A player arriving mid-trip found the NPC still at its start, later "teleporting". Now (`AI::Brain#trip`):
+
+- **Same route.** The trip follows the walker's route (`World#path`). It is checked at departure the way each step would be: closed doors, exit conditions, capacity, `no_npc` rooms. Plain steps are timed from exit and terrain data; gated steps get the walker's own full check.
+- **Same timing.** It is timed as the walk would be: pace per step, plus exit and terrain travel time of half a second or more.
+- **Gates re-checked on arrival.** The doors and conditions met on the way are recorded, and checked again when the trip ends; if one has shut, the trip fails and the NPC decides again.
+- **Watched routes are walked** (in `auto` detail mode). If any area along the route has a player in it, the NPC walks at full detail from the start.
+- **Materialization.** When a player arrives in an area a trip passes through (checked whenever the set of watched areas changes, at most once a second), the NPC is placed where the walk would have taken it by now and walks the rest at full detail.
+- **Fixed detail.** With `ai.detail: low` (or a mind's `detail: low`) trips are always jumps, never materialized.
+
+Tests: in `test/unit/test_world_v09.rb`, `test_low_detail_trip_takes_as_long_as_the_walk`, `test_low_detail_trip_respects_walls_and_doors`, `test_watched_trip_is_walked_and_a_trip_materializes_when_watched` and `test_routes_keep_out_of_terrain_the_npc_cannot_enter`; in `test/unit/test_world_v08.rb`, `test_areas_with_exits_out_use_astar_inside`.
+
+**What making travel real uncovered, and fixed:**
+
+- **Routes through water.** `World#path` ignored terrain an NPC cannot enter, so routes led NPCs into water they cannot swim:
+  - **At full detail** the walker got stuck at the water's edge and gave up after three tries.
+  - **At low detail (0.9.0)** NPCs teleported across.
+  - **The fix.** Routing now takes the terrains the traveller cannot enter (`World#impassable_terrains`, judged by the terrains' movement rules) and keeps out of them, for walkers and trips alike. A route into such a terrain is refused without searching. Cross-area routes try more crossings when the two nearest are unusable.
+  - **In the benchmark,** about half of all low-detail trips had been crossing water. The benchmark world's only link between the wildernesses and the city was itself a water room, so most wilderness NPCs could not really walk home. The benchmark now joins areas through land rooms, as its comment always intended.
+- **Slow paths inside large areas.** Inside an area whose exits lead out of its map space, the space-wide coordinate bound does not hold, so paths fell back to breadth-first search: about 3.8 ms for a 40-step path in a 70×70 wilderness. They now use A* bounded by the area's own span: 0.3–0.4 ms, still shortest within the area.
+- **Area restrictions recomputed on every move.** They are now cached per structure version.
+- **Decision bursts.** After a restart, or when thousands of NPCs decide at once, the AI may now use up to `ai.catchup_budget_ms` (20 ms) per batch while decisions are more than 2 s late, instead of the normal 8 ms.
+
+Measured on 2 vCPUs with `bench/autonomy.rb` (25,689 rooms, 10,000 NPCs, 200 simulated players). Both columns use the corrected benchmark world; the "0.9.0 travel" column patches the old estimate back in:
+
+| | 0.9.0 travel | 0.10.0 travel |
+| --- | --- | --- |
+| auto: process CPU | 25.3% | 26.0% |
+| auto: loop p99 / max | 7.3 / 21.6 ms | 8.2 / 27.0 ms |
+| auto: GC max | 84 ms | 30 ms |
+| auto: AI lag p50 / max | 228 / 409 ms | 166 / 302 ms |
+| forced low: process CPU | 14.1% | 12.8% |
+| forced low: loop p99 / max | 6.1 / 16.4 ms | 6.7 / 17.1 ms |
+| forced low: AI lag p50 / p99 | 250 ms / 14.8 s | 250 ms / 22.9 s |
+
+Results are in `bench/results/autonomy-0.10*.json`.
+
+- **Auto mode.** CPU is higher than the published 0.9.0 figure (19%) because NPCs in the corrected world really travel between the wildernesses and the city: 878 steps a second against 618. The travel change itself costs about the same.
+- **Forced low detail.** All 4,000 minds decide for the first time within about 100 s of boot. Both versions need longer than the 90 s warm-up to absorb that, hence the p99 lag.
+- **Cost per decision.** In forced low detail a decision now costs about 2.5 ms against 1.2 ms with the estimate. The difference is real path searches.
+
+**Autosave latency spikes.** `bench/autosave.rb` times the periodic autosave phase by phase on the benchmark world, with 2,000 NPC moves between saves.
+
+- **The cause.** Nearly all the loop time was `area_state_json`. Every autosave re-sorted and re-joined all 25,689 rooms (30–49 ms). Every sixth autosave re-serialised all 10,000 NPCs and items from scratch as a safety net (265–372 ms), the remaining spike.
+- **Cached area bodies.** Area state bodies are reused when nothing in the area changed, and room ids are sorted once per change to an area's rooms.
+- **The audit replaces the full re-serialisation.** The safety net is now `World#audit_fragments`. Each second it re-serialises 250 cached entities (`storage.fragment_audit_per_second`), round-robin. If one differs from its cached JSON, the audit repairs it and marks its room dirty, so the next autosave writes it.
+- **Results.** On the same world, autosave serialisation now takes 22–55 ms with no periodic spike. The second autosave call of each round (which only reuses cached work) blocks the loop for at most 8 ms, against 268–373 ms before on refresh rounds. An audit slice costs ≤ 7.6 ms a second. The first save after boot (325 ms, every cache cold) is unchanged. Results are in `bench/results/autosave-{before,0.10,0.10-all-at-once}.json`.
+- **Unmarked changes found.** The audit surfaced 29 of 11,369 cached NPCs with stale mind state over 40 s: need decay in a decision that started nothing, a chat changing the other NPC's mind, and "avoid" lists. These are now marked dirty (`Mind#decay!`, `#satisfy!`, `Brain#avoid!`), and a re-run found 0 stale.
+
+**Cross-universe exits.** Fixed: the in-game `link`, `dig` (to an existing room) and `xedit <room>/<dir> create` commands accepted any live room as a target, so a builder could link their area into another universe. Exits into another area now need build rights there (admins keep them everywhere). Test: in `test_builder_permissions_and_zone_ownership`.
+
+**Accounts.** Fixed: `AccountManager#find` cached misses, so after any lookup of a name that did not exist, such as a mistyped login, `exists?` reported that name as taken until restart. Test: `test_looking_up_a_missing_name_does_not_reserve_it`.
+
+## Limitations
+
+- **Live updates.** The studio has no push: other builders' changes appear when a view is reloaded, and conflicts are caught by etags and undo checks. NPC inspection and the economy feed poll every 4 s and 3 s.
+- **Undo/redo history is in memory.** It is cleared by a restart or copyover (the drafts themselves persist) and holds 100 entries per draft. Edits made with in-game commands are not in it.
+- **Sessions are in memory.** A restart or copyover logs studio users out.
+- **Map editing.** The map shows one floor at a time. Rooms without coordinates are placed by following exits, so where two paths disagree, or a spot is taken, a room starts its own cluster to the right. Diagonal and named exits between non-neighbouring cells are drawn as straight lines. A window holds at most 3,000 rooms, about 0.25 KB each.
+- **Structured editors still use JSON in places.**
+  - The dialogue node editor edits choices, redirects and effects as JSON lists, with a syntax hint.
+  - The quest editor edits rewards as JSON.
+  - Mechanism specs are edited as JSON, with the preview to check them.
+  - Shop economics are record fields.
+- **Previews are static.** The dialogue preview cannot run content-defined conditions or effects (they are reported as not previewed). The mechanism preview follows states and signals but does not evaluate action requirements, durability or content hooks.
+- **No HTTPS of its own.** The studio speaks plain HTTP on loopback. For remote use, put it behind a TLS reverse proxy with `allow_remote: true`, `secure_cookie: true` and the proxy's origin in `allowed_origins`.
+- **Requests run on the game loop.** Everything that grows with area size runs in the background, and the rest is bounded (pagination, scan caps, window limits). A full room search still scans up to 60,000 candidates on the loop (11–18 ms at 25,689 rooms).
+- **Low-detail trips after a restart.** NPCs that were travelling at low detail are not re-registered for materialization; they arrive when their trip's time is up.
+- **Area-sized watching.** "Watched" means a player is somewhere in the area. In a large area, one player makes every trip through it a full walk, and a player far from a trip's route still causes it to materialize.
+- **Terrain rules in routing are judged per traveller, not per room.** Content movement rules are asked with no particular room when routes are planned (the room is known when each step is taken).

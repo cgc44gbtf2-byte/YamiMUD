@@ -1,0 +1,62 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  module Content
+    # Stores every content definition by kind and id.
+    #
+    # The built-in kinds are only *names*: the engine has no races, classes,
+    # stats or formulas. Content packs may add new kinds with `define_kind`.
+    class Registry
+      BUILTIN_KINDS = %i[
+        race character_class trait skill ability transformation quest
+        behavior chargen_step help_topic
+        terrain climate calendar room_flag exit_condition exit_resolver movement_rule
+        generator world_action record_type
+        personality need activity occupation dialogue mechanism resource condition_type
+      ].freeze
+
+      def initialize
+        @kinds = {}
+        BUILTIN_KINDS.each { |k| @kinds[k] = :core }
+        @defs = Hash.new { |h, k| h[k] = {} }
+      end
+
+      def kinds = @kinds.keys
+      def kind?(kind) = @kinds.key?(kind.to_sym)
+
+      def define_kind(kind, owner:)
+        kind = kind.to_sym
+        raise ContentError, "invalid kind name #{kind}" unless kind.to_s.match?(/\A[a-z][a-z0-9_]{0,31}\z/)
+        return if @kinds[kind] == owner
+
+        raise ContentError, "kind :#{kind} is already defined by #{@kinds[kind]}" if @kinds.key?(kind)
+
+        @kinds[kind] = owner
+      end
+
+      def add(definition)
+        raise ContentError, "unknown content kind :#{definition.kind}" unless kind?(definition.kind)
+
+        existing = @defs[definition.kind][definition.id]
+        if existing
+          raise ContentError,
+                "#{definition} defined by both #{existing.pack} and #{definition.pack}"
+        end
+
+        @defs[definition.kind][definition.id] = definition
+      end
+
+      def get(kind, id) = @defs[kind.to_sym][id.to_s.to_sym]
+      def fetch(kind, id) = get(kind, id) || raise(ContentError, "no #{kind} named #{id}")
+      def all(kind) = @defs[kind.to_sym].values
+      def ids(kind) = @defs[kind.to_sym].keys
+
+      def remove_pack(pack)
+        @defs.each_value { |h| h.delete_if { |_, d| d.pack == pack } }
+        @kinds.delete_if { |_, owner| owner == pack }
+      end
+
+      def count = @defs.values.sum(&:size)
+    end
+  end
+end

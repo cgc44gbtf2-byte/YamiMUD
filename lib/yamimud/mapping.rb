@@ -1,0 +1,196 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  # ASCII maps from room connections and optional coordinates.
+  #
+  # Layout: when rooms have coordinates they are placed exactly (relative to
+  # the centre room); otherwise positions are derived by walking exits
+  # (north = up, east = right, diagonals, up/down change the floor). Rooms
+  # that would land on an occupied cell are left out rather than drawn on
+  # top of each other.
+  #
+  # Players see rooms they have explored, and "?" for rooms next to them
+  # they have not visited; builders see everything. Terrain symbols and
+  # colours come from terrain definitions.
+  module Mapping
+    DELTA = {
+      "north" => [0, 1, 0], "south" => [0, -1, 0], "east" => [1, 0, 0], "west" => [-1, 0, 0],
+      "northeast" => [1, 1, 0], "northwest" => [-1, 1, 0], "southeast" => [1, -1, 0], "southwest" => [-1, -1, 0],
+      "up" => [0, 0, 1], "down" => [0, 0, -1]
+    }.freeze
+    LINK = { [1, 0] => "-", [0, 1] => "|", [1, 1] => "/", [1, -1] => "\\" }.freeze
+    MAX_RADIUS = 12
+    MAX_ROOMS = 2000
+
+    class Renderer
+      def initialize(world)
+        @world = world
+      end
+
+      # Map around `room` (radius in rooms) on floor `floor` (relative to the
+      # room). `viewer` decides what is known; builder: true shows all.
+      def local_map(room, viewer: nil, radius: 4, floor: 0, builder: false)
+        radius = radius.clamp(1, MAX_RADIUS)
+        placed = layout(room, radius: radius, viewer: viewer, builder: builder)
+        z0 = placed[room.id][2] + floor
+        render(placed, centre: room, z: z0, viewer: viewer, builder: builder, radius: radius,
+                       title: "#{room.area&.name || 'Map'}#{floor.zero? ? '' : " (floor #{floor.positive? ? '+' : ''}#{floor})"}")
+      end
+
+      # Whole area (live or a draft) on one floor (z), for builders.
+      def area_map(area, z: 0)
+        start = area.rooms.values.min_by(&:id) or return "(no rooms)"
+        lookup = ->(id) { area.rooms[id] || @world.room(id) }
+        placed = layout(start, radius: MAX_RADIUS * 4, builder: true, lookup: lookup, only_area: area)
+        unplaced = area.rooms.size - placed.size
+        out = render(placed, centre: nil, z: z, builder: true, radius: nil, title: "#{area.name} (#{area.key}), floor #{z}",
+                             lookup: lookup)
+        unplaced.positive? ? "#{out}\n{dim}#{unplaced} room(s) could not be placed (overlapping layout, or unreachable).{x}" : out
+      end
+
+      # Positions {room_id => [x, y, z]} by breadth-first walk.
+      def layout(start, radius:, viewer: nil, builder: false, lookup: nil, only_area: nil)
+        lookup ||= ->(id) { @world.room(id) }
+        pos = { start.id => [0, 0, 0] }
+        taken = { [0, 0, 0] => start.id }
+        queue = [[start, 0]]
+        origin = start.coords
+        until queue.empty? || pos.size >= MAX_ROOMS
+          room, dist = queue.shift
+          next if dist >= radius
+
+          room.exits.each_value do |ex|
+            next if pos.key?(ex.to)
+            next unless builder || visible?(room, ex, viewer)
+
+            nxt = lookup.(ex.to) or next
+            next if only_area && nxt.area&.key != only_area.key && !only_area.rooms.key?(nxt.id)
+
+            p = if origin && nxt.coords && same_space?(start, nxt)
+                  [nxt.coords[0] - origin[0], nxt.coords[1] - origin[1], nxt.coords[2] - origin[2]]
+                elsif (d = DELTA[ex.direction])
+                  cur = pos[room.id]
+                  [cur[0] + d[0], cur[1] + d[1], cur[2] + d[2]]
+                end
+            next unless p && !taken.key?(p)
+
+            pos[nxt.id] = p
+            taken[p] = nxt.id
+            queue << [nxt, dist + 1]
+          end
+        end
+        pos.transform_values(&:freeze)
+      end
+
+      private
+
+      def same_space?(a, b)
+        return true if a.area.equal?(b.area)
+
+        a.area && b.area && @world.map_space(a.area) == @world.map_space(b.area)
+      end
+
+      def visible?(room, ex, viewer)
+        return !ex.concealed? unless viewer
+
+        @world.exit_visible?(room, ex, viewer)
+      end
+
+      def known?(id, viewer, builder)
+        builder || !viewer.is_a?(Character) || viewer.explored?(id)
+      end
+
+      def render(placed, centre:, z:, viewer: nil, builder: false, radius: nil, title: "Map", lookup: nil)
+        floor = placed.select { |_, p| p[2] == z }
+        return "#{title}\n(nothing mapped on this floor)" if floor.empty?
+
+        # Players: explored rooms, plus unexplored rooms adjacent to explored ones as "?".
+        visible = floor.select do |id, _|
+          known?(id, viewer, builder) || floor_neighbours(id, placed).any? { |n| known?(n, viewer, builder) }
+        end
+        xs = visible.values.map { |p| p[0] }
+        ys = visible.values.map { |p| p[1] }
+        minx, maxx = xs.minmax
+        miny, maxy = ys.minmax
+        if radius
+          minx = [minx, -radius].max
+          maxx = [maxx, radius].min
+          miny = [miny, -radius].max
+          maxy = [maxy, radius].min
+        end
+        w = ((maxx - minx) * 2) + 1
+        h = ((maxy - miny) * 2) + 1
+        return "#{title}\n(map too large; use a smaller radius)" if w * h > 40_000
+
+        grid = Array.new(h) { Array.new(w, " ") }
+        cell = ->(x, y) { [(x - minx) * 2, (maxy - y) * 2] }
+        lookup ||= ->(id) { @world.room(id) }
+        legend = {}
+        visible.each do |id, (x, y, _)|
+          next unless x.between?(minx, maxx) && y.between?(miny, maxy)
+
+          room = lookup.(id)
+          cx, cy = cell.(x, y)
+          known = known?(id, viewer, builder)
+          grid[cy][cx] = if centre && id == centre.id
+                           "{bwhite}@{x}"
+                         elsif !known
+                           "{dim}?{x}"
+                         else
+                           symbol(room, legend)
+                         end
+          next unless known && room
+
+          room.exits.each_value do |ex|
+            tp = placed[ex.to] or next
+            next unless tp[2] == z && (builder || visible?(room, ex, viewer))
+
+            dx = tp[0] - x
+            dy = tp[1] - y
+            next unless dx.abs <= 1 && dy.abs <= 1 && !(dx.zero? && dy.zero?)
+
+            lx = cx + dx
+            ly = cy - dy
+            next unless ly.between?(0, h - 1) && lx.between?(0, w - 1)
+
+            ch = LINK[[dx.abs, dy.abs]] || "/"
+            ch = (dx * dy).positive? ? "/" : "\\" if dx.abs == 1 && dy.abs == 1
+            ch = "{dim}#{ch}{x}" if ex.closed?
+            grid[ly][lx] = ch if grid[ly][lx] == " "
+          end
+        end
+        lines = ["{bwhite}#{title}{x}"] + grid.map { |row| row.join.rstrip }
+        lines << legend_line(legend, centre, placed, builder || viewer.nil?, viewer)
+        lines.join("\n")
+      end
+
+      def floor_neighbours(id, placed)
+        p = placed[id]
+        placed.select { |_, q| q[2] == p[2] && (q[0] - p[0]).abs <= 1 && (q[1] - p[1]).abs <= 1 }.keys - [id]
+      end
+
+      def symbol(room, legend)
+        return "{dim}#{'#'}{x}" unless room
+
+        t = @world.terrain(room.attrs["terrain"] || (room.world ? @world.env(room)["terrain"] : room.area&.env&.[]("terrain")) || "default")
+        legend[t.symbol] ||= t.name
+        vertical = room.exits.key?("up") || room.exits.key?("down")
+        sym = t.symbol
+        color = vertical ? "bwhite" : t.color
+        color ? "{#{color}}#{sym}{x}" : sym
+      end
+
+      def legend_line(legend, centre, _placed, _all, _viewer)
+        parts = []
+        parts << "{bwhite}@{x} you" if centre
+        legend.each { |sym, name| parts << "#{sym} #{name.downcase}" }
+        parts << "? unexplored" if centre
+        if centre
+          vert = %w[up down].select { |d| centre.exits.key?(d) }
+          parts << "exits #{vert.join('/')} here (map floor +1/-1)" unless vert.empty?
+        end
+        "{dim}#{parts.join(', ')}{x}"
+      end
+    end
+  end
+end

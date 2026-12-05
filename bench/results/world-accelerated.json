@@ -1,0 +1,100 @@
+{
+  "version": "0.9.0",
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "params": {
+    "areas": 4,
+    "size": 70,
+    "npcs": 5000,
+    "walkers": 500,
+    "seconds": 15.0,
+    "out": "bench/results/world-accelerated.json",
+    "time_scale": 3600
+  },
+  "generation": {
+    "rooms": 21403,
+    "generate_ms": [
+      226.0,
+      161.4,
+      186.2,
+      206.4,
+      20.6,
+      17.5
+    ],
+    "validate_ms": [
+      81.1,
+      95.1,
+      93.2,
+      115.0,
+      17.2,
+      25.7
+    ],
+    "publish_ms": [
+      152.7,
+      192.3,
+      180.9,
+      214.9,
+      44.9,
+      36.0
+    ]
+  },
+  "npcs": 5501,
+  "rss_mb_world": 119.9,
+  "thread_cpu_pct": {
+    "yamimud-loop/23785": 18.4
+  },
+  "running": {
+    "game_hours": 15,
+    "process_cpu_pct": 18.0,
+    "loop_work_ms": {
+      "count": 2048,
+      "p50": 0.075,
+      "p99": 1.317,
+      "max": 4.449
+    },
+    "tasks_ms": {
+      "p50": 0.06,
+      "p99": 1.092,
+      "max": 3.784
+    },
+    "npcs_with_walk_state": 917,
+    "npc_moves_per_s": 226.5,
+    "cpu_us_per_npc_move": 793.6
+  },
+  "publish_while_running": {
+    "rooms": 4900,
+    "draft_start_ms": 143,
+    "draft_start_worst_gap_ms": 15.2,
+    "publish_one_room_ms": 162,
+    "publish_one_room_worst_gap_ms": 16.9,
+    "publish_all_rooms_ms": 142,
+    "publish_all_rooms_worst_gap_ms": 10.4
+  },
+  "lookups": {
+    "env_uncached_us": 3.33,
+    "env_cached_us": 0.157,
+    "path_steps": 138,
+    "path_bfs_ms": 13.1,
+    "local_map_ms": 0.5,
+    "city_map_ms": 6.4,
+    "path_astar_steps": 138,
+    "path_astar_ms": 1.7,
+    "span": [
+      1,
+      1
+    ]
+  },
+  "snapshot_loop_ms": {
+    "all_definitions_and_states": 524.6,
+    "states_refresh": 174.2,
+    "states_cached_autosave": 6.1
+  },
+  "persistence": {
+    "full_save_ms": 625.4,
+    "data_mb": 9.9,
+    "boot_ms": 1175.3,
+    "rooms_loaded": 21403,
+    "npcs_loaded": 5501,
+    "boot_rss_growth_mb": 77.0
+  }
+}

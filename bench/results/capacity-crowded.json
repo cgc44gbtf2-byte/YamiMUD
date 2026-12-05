@@ -1,0 +1,117 @@
+{
+  "version": "0.5.0",
+  "crowded": true,
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "at": "2026-12-04T14:22:43Z",
+  "interval_s": 10.0,
+  "seconds_per_level": 15.0,
+  "baseline_rss_mb": 34.7,
+  "sandbox": true,
+  "levels": [
+    {
+      "players": 100,
+      "commands": 156,
+      "commands_per_s": 10.4,
+      "rtt_ms": {
+        "0.5": 2.3,
+        "0.95": 6.1,
+        "0.99": 7.3,
+        "max": 13.5
+      },
+      "loop_work_ms": {
+        "p50": 0.718,
+        "p99": 4.896,
+        "max": 7.296,
+        "iterations": 262
+      },
+      "ack_delay_ms": {
+        "count": 0
+      },
+      "server_cpu_pct": 2.4,
+      "driver_cpu_pct": 2.5,
+      "rss_mb": 38.7,
+      "kb_per_player": 40.7,
+      "lost_connections": 0,
+      "logins_p95_s": 0.715
+    },
+    {
+      "players": 250,
+      "commands": 385,
+      "commands_per_s": 25.7,
+      "rtt_ms": {
+        "0.5": 3.2,
+        "0.95": 11.0,
+        "0.99": 13.4,
+        "max": 15.7
+      },
+      "loop_work_ms": {
+        "p50": 1.581,
+        "p99": 7.891,
+        "max": 9.714,
+        "iterations": 427
+      },
+      "ack_delay_ms": {
+        "count": 0
+      },
+      "server_cpu_pct": 6.5,
+      "driver_cpu_pct": 6.4,
+      "rss_mb": 43.3,
+      "kb_per_player": 35.2,
+      "lost_connections": 0,
+      "logins_p95_s": 0.932
+    },
+    {
+      "players": 500,
+      "commands": 763,
+      "commands_per_s": 50.9,
+      "rtt_ms": {
+        "0.5": 5.9,
+        "0.95": 18.9,
+        "0.99": 23.8,
+        "max": 37.1
+      },
+      "loop_work_ms": {
+        "p50": 2.878,
+        "p99": 14.498,
+        "max": 23.426,
+        "iterations": 754
+      },
+      "ack_delay_ms": {
+        "count": 0
+      },
+      "server_cpu_pct": 18.8,
+      "driver_cpu_pct": 18.0,
+      "rss_mb": 46.6,
+      "kb_per_player": 24.3,
+      "lost_connections": 0,
+      "logins_p95_s": 2.005
+    },
+    {
+      "players": 1000,
+      "commands": 1521,
+      "commands_per_s": 101.4,
+      "rtt_ms": {
+        "0.5": 15.1,
+        "0.95": 48.8,
+        "0.99": 65.1,
+        "max": 82.6
+      },
+      "loop_work_ms": {
+        "p50": 4.385,
+        "p99": 30.793,
+        "max": 40.68,
+        "iterations": 1163
+      },
+      "ack_delay_ms": {
+        "count": 0
+      },
+      "server_cpu_pct": 49.1,
+      "driver_cpu_pct": 49.7,
+      "rss_mb": 54.8,
+      "kb_per_player": 20.5,
+      "lost_connections": 0,
+      "logins_p95_s": 4.971
+    }
+  ]
+}
