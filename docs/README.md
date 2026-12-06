@@ -1,0 +1,42 @@
+# Documentation
+
+## Using and running
+
+| Document | |
+|---|---|
+| [COMMANDS.md](COMMANDS.md) | every command, by role and purpose (generated from the code) |
+| [OPERATIONS.md](OPERATIONS.md) | starting, launcher options, configuration, hot reboot, benchmarks |
+| [PROTOCOLS.md](PROTOCOLS.md) | client protocols, Mudlet, MUD directories |
+| [SECURITY.md](SECURITY.md) | the security model in brief |
+| [HARDENING.md](HARDENING.md) | the hardening report: threats, defences, failure handling |
+| [CAPACITY.md](CAPACITY.md) | measured capacity: players, loop latency, memory |
+
+## Building worlds
+
+| Document | |
+|---|---|
+| [WORLD_BUILDING.md](WORLD_BUILDING.md) | geography, terrain, exits, time and weather, routines, drafts and revisions, generation, shops, factions, quests |
+| [AUTONOMY.md](AUTONOMY.md) | autonomous NPCs, dialogue, economy, mechanisms, resources and conditions |
+| [STUDIO.md](STUDIO.md) | the World Building Studio |
+
+## Optional game systems
+
+Each is a content pack; each document covers design, configuration, the DSL, commands, the Studio tab, protocols, persistence, measured performance, tests and limitations.
+
+| Document | Pack | |
+|---|---|---|
+| [RPG.md](RPG.md) | `rpg` | statistics, modifiers, ranks, stat profiles |
+| [RESOURCES.md](RESOURCES.md) | `resources` | Health, Stamina, Energy and others |
+| [EQUIPMENT.md](EQUIPMENT.md) | `equipment` | equipment, crafting, item sets, loot |
+| [COMBAT.md](COMBAT.md) | `combat` | combat and projectiles |
+| [VEHICLES.md](VEHICLES.md) | `vehicles` | mounts, vehicles, mechs, ships, drones |
+
+## Developing
+
+| Document | |
+|---|---|
+| [CONTENT_PACKS.md](CONTENT_PACKS.md) | the bundled packs; writing your own; the DSL |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | source layout, main loop, fault isolation, persistence, world model |
+| [TESTING.md](TESTING.md) | running and what the suite covers |
+| [../CHANGELOG.md](../CHANGELOG.md) | what each version added |
+| [../examples/](../examples/) | `dsl_reference.rb` (the whole DSL and every engine event), `vehicles_dsl.rb` |

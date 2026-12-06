@@ -748,6 +748,22 @@ class TestVehicles < Minitest::Test
     assert_equal @engine.commands.find("shutdown").capability, "admin" if @engine.commands.find("shutdown").respond_to?(:capability)
   end
 
+  def test_in_game_help_topics_and_search
+    vboot
+    a = vchar
+    index = cmd(a, "help")
+    assert_match(/Mounts and vehicles:/, index)
+    assert_match(/Topics:.*mounts.*vehicles/, index)
+    refute_match(/vehicleadmin/, index, "players never see staff commands")
+    assert_match(/vehicles\s+Piloting, driving/, cmd(a, "help topics"))
+    both = cmd(a, "help statistics") # a topic and a command alias
+    assert_match(/STATISTICS/, both)
+    assert_match(/stats \[statistic/, both)
+    assert_match(/pilot <vehicle>/, cmd(a, "help pilot"))
+    assert_match(/Related:.*refuel/, cmd(a, "help fuel"))
+    assert_match(/No help found/, cmd(a, "help qwxz"))
+  end
+
   def test_room_view_lists_vehicles_and_riders
     vboot
     a = vchar("Aria", "yard")

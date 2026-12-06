@@ -17,6 +17,17 @@
 # training NPCs and ranged weapons with ammunition.
 
 # Modifier sources combat applies (injuries, states, death penalties).
+help_topic :fighting, summary: "How fights work: attacking, defending, ranged, fleeing", text: <<~TEXT
+  'attack <who>' starts a fight; your basic attacks then happen on their
+  own. 'consider <who>' sizes someone up first. Defend with 'defend
+  dodge|block|parry', or react to an incoming blow with 'dodge', 'block',
+  'parry', then 'counter'. 'shoot', 'aim', 'throw' and 'fire' work across
+  rooms in sight. 'flee <dir>' runs; 'surrender' gives up. 'combat' shows
+  your fight, 'combat actions' every action ('perform <action>' uses one),
+  'injuries' your wounds. Safe rooms allow no fighting; players fight each
+  other only by consent ('duel', 'spar') or where the room allows it.
+TEXT
+
 modifier_source :injury
 modifier_source :state
 modifier_source :penalty

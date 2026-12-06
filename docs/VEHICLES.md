@@ -297,7 +297,7 @@ Estimates, not measured: a live server with these numbers also spends time on ne
 
 ## Tests
 
-`test/unit/test_vehicles.rb` (43 tests) and `test/integration/test_vehicles.rb` (Telnet/GMCP and Studio over HTTP), on both reactors. The required properties, each a test:
+`test/unit/test_vehicles.rb` (44 tests) and `test/integration/test_vehicles.rb` (Telnet/GMCP and Studio over HTTP), on both reactors. The required properties, each a test:
 
 - independent statistics, upgraded not trained; pilot attributes never modify structural attributes (and combat reads the vehicle's own statistics, with only explicit controller weights); changing pilots doesn't reset vehicle attributes or resources;
 - crew operate separate systems (two gunners, two turrets, two channels, at once); components affect their host independently (and only it); damaged components produce restrictions (disabled hardpoints, lost mobility, immobilized);

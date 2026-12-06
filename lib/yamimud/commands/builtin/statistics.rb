@@ -14,7 +14,7 @@ module YamiMUD
 
         # name/aliases: rpg.command and rpg.aliases (a game may call it "score").
         def register(r, name: "stats", aliases: %w[statistics])
-          r.register(name, aliases: aliases, priority: 20, usage: "#{name} [statistic | compact | table]",
+          r.register(name, aliases: aliases, priority: 20, category: "character", usage: "#{name} [statistic | compact | table]",
                            help: "Show your statistics: natural and effective values, ranks, progression and " \
                                  "modifiers. 'stats compact' or 'stats table' sets how they are shown.") do |ctx|
             own(ctx)

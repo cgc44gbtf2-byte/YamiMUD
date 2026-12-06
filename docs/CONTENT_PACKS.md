@@ -1,0 +1,75 @@
+# Content packs and the DSL
+
+Gameplay lives in content packs: trusted Ruby files on disk, loaded by the operator. Builders never run code; they edit data. [examples/dsl_reference.rb](../examples/dsl_reference.rb) is a complete, loadable tour of the DSL and of every engine event.
+
+## Bundled packs
+
+List them in `game.content_packs` in this order (each builds on the ones before it). All are optional except what your own packs rely on.
+
+| Pack | What it adds | Docs |
+|---|---|---|
+| `example` | a small sanctum, an NPC behaviour, a content command, the basic help topics | this page |
+| `worldkit` | setting-neutral terrains, a calendar, climates, movement rules, room flags | [WORLD_BUILDING.md](WORLD_BUILDING.md) |
+| `rpg` | eight default statistics, rank ladders | [RPG.md](RPG.md) |
+| `resources` | Health, Stamina, Energy | [RESOURCES.md](RESOURCES.md) |
+| `equipment` | slots, layouts, materials, weapon classes, recipes, the `armory` area | [EQUIPMENT.md](EQUIPMENT.md) |
+| `combat` | actions, modes, projectiles, anatomies, injuries, AI, the `arena` area | [COMBAT.md](COMBAT.md) |
+| `vehicles` | mounts, vehicles, mechs, ships, drones, the `motorpool` area | [VEHICLES.md](VEHICLES.md) |
+
+Each pack may ship seed areas in `content/<pack>/world/*.json`, copied into the data directory once; builders then edit them online.
+
+## Writing a pack
+
+Enable packs in config (`game.content_packs`). A pack is `content/<name>/pack.rb`, evaluated with a `PackContext` as `self`. Everything a pack declares is staged and registered only if the whole pack evaluates, so a pack can be hot-reloaded (`reload <pack>`) and unloaded cleanly.
+
+```ruby
+# Generic definitions: the engine stores them, your game gives them meaning.
+race :elf do
+  name "Elf"
+  traits :night_vision
+  modifiers agility: 2
+  on_apply { |character| character[:race] = "elf" }   # hook
+end
+define_kind :spell                                     # invent new kinds
+spell(:spark) { cost 3 }
+
+# NPC behaviour, attached by builders by name.
+behavior :greeter do
+  on(:actor_entered) { |npc, event, api| api.say(npc, "Welcome!") }
+  every(60, jitter: 20) { |npc, api| api.wander(npc) }
+end
+
+# Extra character-creation steps after the name prompt.
+chargen_step :choose_race, order: 10 do
+  prompt { |session, char| "Choose a race: " }
+  handle { |session, char, input| char[:race] = input; true }   # or return an error String
+end
+
+command("score", help: "Your sheet.") { |ctx| ctx.reply("Race: #{ctx.actor[:race]}") }
+on(:before_move) { |e| e.cancel!("Not now.") if e[:actor][:rooted] }
+channel :newbie
+help_topic :rules, "Be kind."
+every(600) { |api| api.announce("The wind howls.") }
+include_file "skills.rb"
+```
+
+Built-in kinds are `race`, `character_class`, `trait`, `skill`, `ability`, `transformation`, `quest`, `behavior`, `chargen_step` and `help_topic`. They are only names. World-building kinds (0.7.0) are `terrain`, `climate`, `calendar`, `room_flag`, `exit_condition`, `exit_resolver`, `movement_rule`, `generator`, `world_action` and `record_type`; 0.9.0 adds `personality`, `need`, `activity`, `occupation`, `dialogue`, `mechanism`, `resource` and `condition_type` ([docs/AUTONOMY.md](AUTONOMY.md#9-content-pack-dsl-and-api)); see [docs/WORLD_BUILDING.md](WORLD_BUILDING.md#11-content-pack-dsl-reference). The bundled `worldkit` pack defines generic, setting-neutral terrains, a calendar and climates. [examples/dsl_reference.rb](../examples/dsl_reference.rb) is a complete, loadable tour, including the full list of engine events. Hooks receive a `ScriptAPI` (`say`, `emote`, `move`, `wander`, `tell`, `broadcast`, `spawn`, `destroy`, `after`, `every`, ...) as a stable facade over engine internals.
+
+Packs may also ship seed areas in `content/<pack>/world/*.json`. These are copied into the data directory once, then builders can edit them online.
+
+## Multiple universes
+
+Since 0.7.0 one server can host several independent universes: each is a top-level zone with its own worlds, calendar, climates, rules and map coordinate space (see [docs/WORLD_BUILDING.md](WORLD_BUILDING.md)). For complete isolation (separate accounts and data) a universe can still be its own config file with its own `data_dir`, `backup_dir`, `content_packs` and `start_room`, run from the same checkout with `--config` on its own port.
+
+## In-game help
+
+`help` lists the commands a player may use by category, then the help topics; `help topics` shows each topic's summary; `help <word>` shows the topic and the command of that name (a topic can share its name with a command or alias), and otherwise the topics and commands that mention the word. Help topics come from packs, so a world shows help only for the systems it runs:
+
+```ruby
+help_topic :fighting, summary: "How fights work", text: <<~TEXT
+  'attack <who>' starts a fight; ...
+TEXT
+```
+
+The bundled packs define `newbie`, `movement`, `communication`, `client`, `shops`, `yamimud` (example), `statistics` (rpg), `vitals` (resources), `equipment` and `crafting` (equipment), `fighting` (combat), `vehicles` and `mounts` (vehicles). The command reference for documentation is generated from the registry: `rake docs:commands` writes [COMMANDS.md](COMMANDS.md).
+

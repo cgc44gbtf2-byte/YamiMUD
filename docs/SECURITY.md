@@ -1,0 +1,15 @@
+# Security model
+
+A summary; the full hardening report is [HARDENING.md](HARDENING.md), and the Studio's own model is in [STUDIO.md](STUDIO.md#security).
+
+- **Hardening:** scrypt hashing in worker processes, rate limits per IP and per account, owner bootstrap token, owner-only files, an audit log (`log/audit.log`), a watchdog, recursion limits and circuit breakers. Details are in [docs/HARDENING.md](HARDENING.md).
+- **Roles:** `player` (play), `builder` (build, only in areas listing them), `admin` (build anywhere, administration), `owner` (also hot-reloads content and grants any role). Admins can only manage roles below their own.
+- **Kernel sandbox:** on Linux 5.13+ the whole server process (and its helpers) runs under a Landlock filesystem sandbox: it can write only its data, log, backup and fallback directories, read only Ruby, system libraries, `/etc` and its own files, and execute nothing but the Ruby interpreter (for copyover). Content code that tries to read keys or other users' files gets `EACCES` (`security.landlock`).
+- **Content pinning:** `bin/yamimud --pin-content` records SHA-256 hashes of the approved content packs; afterwards boot, `reload` and copyover refuse changed code until the operator approves it again (`game.content_pinning`).
+- **No in-game code execution.** There is no `eval` command. Builders work only with data: text, flags, JSON property values and *names* of behaviours that trusted developers defined. Executable Ruby enters only through content pack files on disk, loaded by the operator. Content packs are therefore trusted code: the sandbox limits what they can reach outside the game, not what they can do inside it (Ruby cannot isolate code in-process).
+- **World Building Studio:** off by default and loopback-only unless explicitly allowed. It uses the same login path and rate limits as Telnet, with HttpOnly SameSite=Strict session cookies, a CSRF token and an origin check on every change, and a strict Content Security Policy. Static files come from a fixed whitelist. Every request is authorized on the server with the same per-area and per-zone rules as the commands, so there is no cross-universe access. Every write is audited, and no Ruby is executed. Details are in [docs/STUDIO.md](STUDIO.md#security).
+- Pack names and `include_file` paths are confined to the content directory. Storage paths are confined to the data directory.
+- Config is loaded with `YAML.safe_load` (no objects, no aliases). JSON is parsed without object creation.
+- Passwords use scrypt (memory-hard) with a per-user salt and constant-time comparison, hashed in worker processes; older PBKDF2 hashes are upgraded at the next login. Login responses take similar time whether or not the account exists. Clients hide password input via Telnet ECHO. Login attempts are limited.
+- Player input is stripped of control characters and escape sequences before any handler sees it. Players can use colour tags but not MXP link tags, so they can't plant clickable commands in chat.
+- TLS 1.2 minimum by default. Telnet subnegotiation buffers, GMCP JSON nesting, MSDP nesting and NEW-ENVIRON variable counts are all bounded.

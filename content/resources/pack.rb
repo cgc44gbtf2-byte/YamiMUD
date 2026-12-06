@@ -17,6 +17,14 @@
 # zero only crosses the thresholds below, which restrict a few activities.
 # Builders refine all of this in the World Building Studio (Resources).
 
+help_topic :vitals, summary: "Health, Stamina and Energy, and resting", text: <<~TEXT
+  'resources' (or 'vitals') shows Health, Stamina and Energy. Health is how
+  much harm you can take; Stamina is spent on exertion (walking far,
+  fighting) and comes back quickly when you rest ('sit', 'rest', 'sleep'
+  recover faster); Energy fuels special abilities. Running out of Stamina
+  leaves you exhausted, not dead: rest before going on.
+TEXT
+
 regen_policy :vitality, rate: 0.5, delay: 6, rest: { sit: 2, rest: 3, sleep: 5 }, offline: true,
                         offline_factor: 1
 regen_policy :breath, rate: 2, delay: 2, rest: { sit: 1.5, rest: 2, sleep: 3 }, offline: true,

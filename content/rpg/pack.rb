@@ -17,6 +17,15 @@
 # they are separate systems that may apply modifiers to these statistics.
 # Builders refine all of this in the World Building Studio (Statistics).
 
+help_topic :statistics, summary: "Your eight statistics and what each one means", text: <<~TEXT
+  Your statistics: 'stats' (or 'stats <statistic>' for one in detail).
+  Each is independent: Strength (force), Speed (how fast actions happen),
+  Durability (withstanding harm), Reflexes (how soon you react), Perception
+  (noticing), Energy Control (precision with energy), Ability Output (raw
+  power of abilities) and Intelligence (learning, tactics). Ranks show how
+  they compare; modifiers show where a temporary change comes from.
+TEXT
+
 stat_category :physical, name: "Physical", order: 1,
                          description: "What the body can exert, how fast it moves and how much it withstands."
 stat_category :sensory, name: "Sensory and Reactive", order: 2,

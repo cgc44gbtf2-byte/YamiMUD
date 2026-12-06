@@ -12,6 +12,21 @@
 # the Shadowstalker set, made from these definitions.
 
 # -- slots and bodies --------------------------------------------------------------
+help_topic :equipment, summary: "Wearing, inspecting, repairing and salvaging gear", text: <<~TEXT
+  'equipment' (eq) shows what you wear; 'wear', 'wield', 'hold', 'remove'.
+  'inspect <item>' shows an item's details, 'compare <item>' against what
+  you wear, 'sets' the sets you are collecting. Items wear out: 'repair'
+  them (a smith repairs for a fee), 'salvage' what you no longer need.
+  Heavy loads slow you down. See also: help crafting.
+TEXT
+help_topic :crafting, summary: "Recipes, stations and crafting jobs", text: <<~TEXT
+  'recipes' lists what you can make ('recipes learn <scroll>' to learn one),
+  'craft <recipe> [count]' starts making it (at the right station, with the
+  right tools), 'crafting' shows your jobs, 'craft cancel' stops one (the
+  materials come back). 'enhance', 'socket' and 'detach' improve items;
+  'appraise' tells you what something is worth.
+TEXT
+
 {
   head: "Head", face: "Face", neck: "Neck", shoulders: "Shoulders", chest: "Chest", back: "Back",
   waist: "Waist", arms: "Arms", wrists: "Wrists", hands: "Hands", legs: "Legs", feet: "Feet",

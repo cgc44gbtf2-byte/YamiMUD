@@ -24,3 +24,8 @@ task :run do
 end
 
 task default: :test
+
+desc "Regenerate docs/COMMANDS.md from the command registry"
+task "docs:commands" do
+  ruby "bin/gen-command-docs"
+end

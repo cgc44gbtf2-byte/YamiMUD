@@ -14,6 +14,25 @@
 # patrol drone.
 
 # -- terrains vehicles need ------------------------------------------------------------
+help_topic :vehicles, summary: "Piloting, driving and looking after vehicles", text: <<~TEXT
+  'pilot <vehicle>' takes the controls ('board' gets in as a passenger),
+  'start' powers it up, then a direction drives it one room ('accelerate',
+  'brake' set the throttle; 'navigate <room>' drives a whole route).
+  'vehicle' shows its state, 'crew' who is where, 'cargo' its hold,
+  'components' and 'diagnostics' what is installed and damaged, 'refuel' or
+  'recharge' at a station, 'park' in a garage, 'dismount' to get out.
+  In a fight, 'gun <target>' fires its weapons; 'eject' bails out.
+  'vehicle list' shows yours and what is for sale ('vehicle buy', 'vehicle
+  rent'). See also: help mounts.
+TEXT
+help_topic :mounts, summary: "Taming, riding and feeding mounts", text: <<~TEXT
+  'mount <animal>' to ride (an untamed one must be tamed first: 'tame').
+  Directions move your mount; it may balk if it doesn't trust you yet.
+  'feed <mount> <food>' builds trust and keeps it fed; tired or hungry
+  mounts refuse more often, and frightened ones may throw you. 'dismount'
+  to get off, 'park' in a stable to leave it safely.
+TEXT
+
 terrain(:runway) { name "Runway"; symbol "="; color "bwhite"; movement_cost 1 }
 terrain(:sky) { name "Open sky"; symbol " "; color "bcyan"; movement_cost 1 }
 terrain(:orbit) { name "Orbit"; symbol "."; color "blue"; movement_cost 1; temperature(-100) }

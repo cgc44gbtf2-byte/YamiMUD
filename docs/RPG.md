@@ -413,7 +413,7 @@ Together these halved allocations per change (114 → 54 objects).
 
 ## Tests
 
-The full suite passes on both I/O reactors (`rake test` and `YAMIMUD_TEST_SELECTOR=select rake test`); the counts are in the README. New tests:
+The full suite passes on both I/O reactors (`rake test` and `YAMIMUD_TEST_SELECTOR=select rake test`); the counts are in [TESTING.md](TESTING.md). New tests:
 
 **`test/unit/test_rpg.rb`** (22 tests) covers:
 - the eight defaults; running without the library;

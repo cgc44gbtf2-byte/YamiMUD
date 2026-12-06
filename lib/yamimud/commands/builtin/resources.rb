@@ -15,7 +15,7 @@ module YamiMUD
 
         # name/aliases: rpg.resource_command and rpg.resource_aliases.
         def register(r, name: "resources", aliases: %w[vitals res])
-          r.register(name, aliases: aliases, priority: 20, usage: "#{name} [resource]",
+          r.register(name, aliases: aliases, priority: 20, category: "character", usage: "#{name} [resource]",
                            help: "Show your resources (health, stamina, energy and any others): current and maximum " \
                                  "values, what changes them and how fast they recover.") do |ctx|
             own(ctx)

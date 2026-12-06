@@ -52,7 +52,9 @@ module YamiMUD
         kind
       end
 
+      # help_topic :rules, "Be kind."  or  help_topic :rules, summary: "...", text: "..."
       def help_topic(id, text = nil, **attrs, &block)
+        text = attrs.delete(:text) || text
         define(:help_topic, id, text: text, **attrs, &block)
       end
 
