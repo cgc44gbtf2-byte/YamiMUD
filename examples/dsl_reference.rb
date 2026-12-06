@@ -90,7 +90,7 @@ end
 
 # ------------------------------------------------------------ engine hooks
 # Event names published by the engine include:
-#   :boot :shutdown :account_login :character_created :character_login
+#   :boot :shutdown :saving_all :account_login :character_created :character_login
 #   :character_logout :character_linkdead :character_reconnect
 #   :command (cancellable) :before_move (cancellable) :actor_entered :actor_left
 #   :said :emoted :told :channel_message (cancellable)

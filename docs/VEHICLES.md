@@ -146,6 +146,9 @@ There is no separate vehicle combat engine: vehicles are combatants of the Comba
 - Boarding actions: into an enemy's hatch from alongside.
 - `lockon`: sensors lock a contact; aimed attacks at it get the locked bonus.
 - Component targeting: hits land on anatomy parts (`hit_anatomy :mech` — cockpit, head, torso, reactor, arms, legs), and the components covering that part lose durability.
+- **Enclosed and exposed** (0.15.1): someone at a position that isn't `exposed` is out of reach: they can't strike out (only work the vehicle: drive, gun), can't be targeted (attacking them means attacking the vehicle, and an engagement started against them is with the vehicle), and area attacks hit the vehicle, not them (occupant damage policy only). Riders, gunners on open mounts and anyone walking about an interior are exposed. Climbing inside mid-fight hands the fight to the vehicle.
+- **Breaking off** (0.15.1): a vehicle fighting someone in the same room can't simply drive away; `flee` (combat's flee rules and roll) takes it out through an exit it can actually use, with everyone aboard. Pursuit by an autonomous vehicle moves it the same way.
+- **A pilot knocked out or killed** lets go of the controls (the seat is kept); `pilot` takes them back once able. A dead pilot is moved on by the death policy and leaves the vehicle.
 
 ## Damage and destruction
 
@@ -259,6 +262,8 @@ Routes: `GET /api/vehicles/defs`, `POST /api/vehicles/preview`, `GET /api/vehicl
 ## Persistence and migration
 
 A vehicle is saved once, in its room's area state, with its components and cargo inside it, its statistics, resources, ownership, occupants, history and states. Interiors are areas. Occupants carry `aboard`. Loading registers vehicles with `on_conflict: :dedupe`, so a vehicle written in two places by a crash between two area saves comes back once (tested); the index is rebuilt from what is loaded, and the seats and NPC crews are reconciled. Copyover and restarts resume power ticks, routes, autonomy and state expiries.
+
+Restarts (0.15.1): a step under way when the server stopped is not resumed (the vehicle is where it was, at rest); an autopilot route resumes from where the vehicle is (a step leaves the route only on arrival); movement operation ids are unique across restarts; remote control by a character ends with their session and is not restored (the vehicle returns to its autonomy), an NPC operator resumes. A wrecked carrier puts its docked vehicles outside with their crews still aboard, and moves whatever lay in its rooms out with them.
 
 Schema **7 → 8** (`Migrator::MIGRATIONS[7]`): nothing older is rewritten; the bump stops older engines from loading these files and silently dropping vehicles and everything inside them.
 

@@ -101,6 +101,7 @@ module YamiMUD
         rooms.each do |room, d|
           room.contents.each do |c|
             next unless Combatant.valid?(c) && !c.equal?(attacker) && alive?(c)
+            next if !@extensions.empty? && ext_value(:shielded?, c) # inside a vehicle: it takes the blast
             next if !ff && ally?(attacker, c)
             next if !hostile?(attacker, c) && pat["shape"] != "room" && !ff && Combatant.player?(c)
             next if restriction(a.controller, c, impact: true, act: a, combatant: attacker)

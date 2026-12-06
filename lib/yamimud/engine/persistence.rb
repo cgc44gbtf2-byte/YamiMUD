@@ -187,6 +187,9 @@ module YamiMUD
         safely("finishing background jobs") { @jobs.drain! } if @jobs&.pending?
         @writer&.flush
         @completions&.drain
+        # Systems that batch changes in memory put them into the world first
+        # (combat's pending equipment wear), so a full save misses nothing.
+        safely("before saving") { @events.publish(:saving_all, full: full) }
         count = 0
         info = nil
         begin

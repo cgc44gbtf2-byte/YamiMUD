@@ -94,15 +94,24 @@ module YamiMUD
       def dispose_interior(v, target: nil)
         key = interior_key(v) or return
         target ||= v.room || world.room(@engine.config["game.start_room"].to_s)
-        (interior_of(v)&.rooms&.values || []).each do |room|
+        rooms = interior_of(v)&.rooms&.values || []
+        # Docked vehicles first, with everyone aboard them; then people;
+        # then whatever lies about (nothing is lost with the rooms).
+        rooms.each do |room|
+          room.contents.grep(Vehicle).each do |e|
+            vd(e).delete("dock")
+            stop_route(e)
+            target ? relocate(e, target) : world.destroy(e)
+          end
+        end
+        rooms.each do |room|
           room.contents.dup.each do |e|
             if e.is_a?(Actor)
               leave(e, reason: :evacuated, out: false, silent: true) if @aboard[e]
               world.move_actor(e, target, silent: true) if target
               e.send_text("{yellow}You are put out of #{v.name}.{x}") if e.is_a?(Character)
-            elsif e.is_a?(Vehicle)
-              vd(e).delete("dock")
-              e.move_to(target) if target
+            elsif e.is_a?(Item) && target
+              world.transfer(e, target) rescue e.move_to(target) # rubocop:disable Style/RescueModifier
             end
           end
         end

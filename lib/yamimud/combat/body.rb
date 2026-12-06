@@ -208,17 +208,19 @@ module YamiMUD
         b = rec["bleed"]
         interval = [(b["interval"] || 3).to_f, 0.5].max
         until_t = rec["at"].to_f + (b["seconds"] || 30).to_f
-        n = 0
         tick = lambda do
           next unless entity.world && alive?(entity) && wall_now < until_t
           next unless Array(entity.combat_data["inj"]).any? { |i| i["id"] == rec["id"] }
 
-          n += 1
+          # The tick's number comes from the time since the injury, so a
+          # restart resumes the count (a counter restarting at 1 would
+          # repeat operation ids the entity remembers, and bleed nothing).
+          n = ((wall_now - rec["at"].to_f) / interval).floor
           amount = (b["rate"] || 1).to_f
           begin
             rpg.atomic(reason: :damage, op_id: "bld#{rec['id']}#{n}") { |x| x.on(entity).consume(vital_id(entity), amount, partial: true) }
           rescue ValidationError
-            nil
+            next # this interval's blood is already spilt
           end
           tell(entity, "{red}You bleed.{x}")
           publish(:combat_bleed, entity: entity, injury: rec, amount: amount)

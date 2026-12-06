@@ -107,7 +107,7 @@ module YamiMUD
         return tell(actor, "You are held fast!") if restrained?(actor)
 
         room = actor.room
-        exits = room.exits.values.reject { |ex| ex.closed? || ex.secret? || ex.expired? }
+        exits = room.exits.values.reject { |ex| ex.closed? || ex.secret? || ex.expired? || !exit_usable?(actor, ex) }
         exits = exits.select { |ex| ex.direction == a.dir } if a.dir
         return tell(actor, "There is nowhere to run!") if exits.empty?
 
@@ -128,7 +128,7 @@ module YamiMUD
         dest = @engine.world.room(ex.to) or return
         leave(actor, reason: :fled)
         tell(actor, "You flee #{ex.direction}!")
-        @engine.world.move_actor(actor, dest, direction: ex.direction)
+        move_combatant(actor, dest, direction: ex.direction)
         @stats[:fled] += 1
         publish(:combat_fled, actor: actor, from: room, to: dest, direction: ex.direction)
         chasers.each { |o| (fo = o.fighter) && (fo.last_known[actor.id] = dest.id) }

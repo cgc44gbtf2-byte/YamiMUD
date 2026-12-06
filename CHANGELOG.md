@@ -2,6 +2,38 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 0.15.2 — Equipment stabilization
+
+A third randomized run, for equipment (spawning, giving, dropping, bags, wearing, wear and breakage, repair, enhancement, sockets, crafting and cancelling, stack splitting, salvage, loot, binding, deaths with corpses, logouts and logins, saves and restarts), checking after every step that every item is where its holder says, worn only on a real slot of its holder, never inside itself, in valid stacks, reserved only for a job its owner has, that every crafting job's materials are reserved for it, that worn items' modifiers are present and no modifier outlives its item, that no id is duplicated, and that a restart loses no item and invents none. Fixed:
+
+- **Materials stuck reserved forever**: a crafter killed mid-job left the job's materials in the corpse reserved for a job that no longer existed, so nobody could take, use or sell them. Moving a reserved item by system (death, staff) now cancels its job and releases the rest; an orphaned reservation is cleared.
+- **Combat wear lost at shutdown**: wear below the batching threshold, held in memory, was dropped by a shutdown or copyover. A full save now asks systems to flush batched changes first (event `saving_all`).
+
+Tests: `test_stability.rb` gains the equipment run (`FUZZ_SEEDS=25 FUZZ_OPS=500` passes, 3.8 million assertions) and a regression test for each fix. Full suite 548 runs on both reactors.
+
+## 0.15.1 — Vehicle and combat stabilization
+
+Randomized operation sequences (vehicles, mounts, crews, docking, towing, remote control and fights together; and combat alone), with invariants checked after every step, plus a review of restarts and edge cases. Fixed:
+
+**Combat**
+- After a restart, hits and costs could silently not happen: act numbers restart with the process while entities remember recent resource operation ids (saved with them), so a new act could look like an old one. Operation ids now carry a per-boot prefix.
+- NPCs defeated with a recovery (incapacitated) before a restart stayed helpless forever; timed states and bleeding of NPCs didn't resume either. NPCs now resume at start as players do at login.
+- Bleeding after a restart showed "You bleed." without bleeding (tick numbers restarted at 1). Ticks are numbered from the injury's time.
+- Fleeing and pursuit moved a vehicle combatant without its crew. They now go through an extension (`exit_usable?`, `move_combatant`): the whole vehicle moves, only through exits it can take.
+
+**Vehicles**
+- Occupants: someone enclosed in a vehicle can't strike out or be targeted (fights started against them are with the vehicle; area attacks hit the vehicle); climbing in mid-fight hands the fight to the vehicle. Riders and open positions stay exposed.
+- A vehicle locked in melee can't drive off: it flees (combat's rules).
+- A pilot knocked out or killed lets go of the controls (seat kept); `pilot` takes them back.
+- A destroyed or dead mount (an NPC) stayed in the vehicle index.
+- A wrecked carrier evacuated docked vehicles' crews out of their cockpits; docked vehicles now leave with their crews aboard, and items in its rooms are moved out.
+- Docked mounts could wander off (their AI and routines now hold) and stayed "docked" when moved.
+- Remote control: ends with the operator's session; after a restart a character's lapses (the vehicle returns to its autonomy) and an NPC's resumes.
+- Restarts: a step under way is not resumed and the vehicle isn't left "moving"; autopilot routes resume from where the vehicle is (a step leaves the route on arrival); movement operation ids are unique across restarts (they collided and stopped every resumed route).
+- Client updates were attempted for NPC remote operators (an error every protocol tick).
+
+**Tests**: `test/unit/test_stability.rb` (21 tests: both randomized runs, `FUZZ_SEEDS`/`FUZZ_OPS` to widen them, and a regression test for each fix). Full suite 545 runs on both reactors; 25 seeds × 600 operations each of the randomized runs pass.
+
 ## 0.15.0 — Universal Mount, Vehicle and Mechanical Entity System
 
 New, optional (pack `vehicles`; nothing changes for worlds without it). See [VEHICLES.md](docs/VEHICLES.md).

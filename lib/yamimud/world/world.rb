@@ -92,7 +92,7 @@ module YamiMUD
       elsif entity.is_a?(Item)
         interactions&.attach(entity)
       end
-      vehicle_index&.attach(entity) if entity.vehicle? || entity.vehicle_data? || entity.aboard
+      vehicle_index&.attach(entity) unless entity.is_a?(Item) || entity.is_a?(Room)
       entity
     end
 
@@ -112,7 +112,7 @@ module YamiMUD
       elsif entity.is_a?(Item)
         interactions&.detach(entity)
       end
-      vehicle_index&.detach(entity) if entity.vehicle? || entity.vehicle_data? || entity.aboard
+      vehicle_index&.detach(entity) unless entity.is_a?(Item) || entity.is_a?(Room)
       @scheduler.cancel_owner(entity)
       @entities.delete(entity.id) if @entities[entity.id].equal?(entity)
       release_spawn(entity)

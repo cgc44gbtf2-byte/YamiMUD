@@ -25,6 +25,14 @@ module YamiMUD
       # `who` may be a controller: the combatant it operates engages.
       def engage(who, target, kind: nil, quiet: false)
         attacker = combatant_of(who)
+        unless @extensions.empty?
+          # Someone inside a vehicle is fought through it; from inside, nobody
+          # can start a fight as a person (only by working the vehicle).
+          if (cover = ext_value(:cover_of, target))
+            target = cover
+          end
+          raise ValidationError, "You can't reach anyone from inside #{ext_value(:cover_of, attacker).name}." if ext_value(:cover_of, attacker)
+        end
         raise ValidationError, "You can't fight yourself." if attacker.equal?(target) || who.equal?(target)
 
         if (why = restriction(controller_of(attacker), target, combatant: attacker))

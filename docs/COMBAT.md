@@ -605,6 +605,14 @@ restart or copyover nobody is mid-fight, reserved costs are released and
 nothing is charged twice). Schema 7 (migration 6→7 rewrites nothing; it
 stops older engines from loading these files).
 
+At start, NPCs resume like players at login (0.15.1): a pending defeat
+recovers on time, timed states expire, bleeding goes on (each bleed
+interval is numbered from the injury, so none is skipped or repeated).
+Resource operation ids carry a per-boot prefix: act numbers restart with
+the process, and an entity remembers recent operation ids (saved with
+it), so without the prefix a new act could be taken for an old one and
+its hit or cost silently not happen.
+
 ## Security and exploit prevention
 
 No Ruby from builders or players: everything editable is data, checked
@@ -619,16 +627,20 @@ players' exact numbers.
 
 ## Integration points
 
-Not implemented in full, but designed for:
+**Extensions** (`Combat::System#extend_with`): an engine system answers
+questions combat can't (the vehicle system, [VEHICLES.md](VEHICLES.md#combat)
+is one). Each answer is optional; `nil` means "not mine":
+`authorize?(who, combatant, channel)`, `max_channels`, `vital_for`,
+`stat_map`, `scale_of`, `damage_factor`, `hit_bonus`, `weapon_items`,
+`occupants`, `listeners`, `defeated` (handled its own way, e.g. a wreck),
+`action_restriction`, `injuries?`, `cost_applies?` (a cost in a resource
+the entity lacks), `exit_usable?` and `move_combatant` (fleeing and
+pursuit move the whole vehicle with everyone aboard), `cover_of` and
+`shielded?` (someone enclosed in a vehicle is fought through it, can't
+strike out, and isn't caught by area attacks).
 
-- **Mounted, vehicle and mobile-suit combat**: `control`, separate
-  statistics/resources/equipment per combatant, `combat_scale`,
-  `sensor_rooms`, `combat_occupants` (occupant damage), component damage
-  through anatomies (a mech's parts) and injuries as damage states,
-  `controller.*` weights for pilot skill only where a policy says so.
-- **Multi-crew and remote/autonomous units**: several listeners per
-  combatant (`listeners`), AI-controlled combatants without a body of
-  their own, independent progression (each entity has its own statistics).
+Still open:
+
 - **Skills, spells, classes**: actions are records; `combat_action_check`
   and `combat_formula` hooks; costs in any resource; states and
   injuries for effects.

@@ -61,6 +61,11 @@ module YamiMUD
         @recent = []
         @archive = []
         @eng_seq = @act_seq = @proj_seq = @death_seq = @injury_seq = 0
+        # Act numbers restart with the process, but resource operation ids
+        # are remembered by each entity (saved with it) to refuse a replay:
+        # this boot's own prefix keeps a new "a1" from looking like an old
+        # one (which would make a hit or a cost silently not happen).
+        @op_prefix = Random.new_seed.to_s(36)[0, 5]
         @proto_cache = {}
         @trace_detail = false
         @timeline = Timeline.new(clock: -> { @engine.scheduler.now }, on_change: ->(at) { wake(at) })
@@ -92,6 +97,23 @@ module YamiMUD
       def remove_extension(ext) = @extensions.delete_if { |e| e.equal?(ext) }
 
       # The first non-nil answer from an extension (guarded).
+      # Whether a combatant can take an exit at all, and moving it (fleeing,
+      # pursuing): an extension moves its own entities (a vehicle with
+      # everyone aboard); actors walk.
+      attr_reader :op_prefix
+
+      def exit_usable?(entity, ex)
+        return true if @extensions.empty?
+
+        ext_value(:exit_usable?, entity, ex) != false
+      end
+
+      def move_combatant(entity, dest, direction: nil)
+        return if !@extensions.empty? && ext_value(:move_combatant, entity, dest, direction)
+
+        @engine.world.move_actor(entity, dest, direction: direction)
+      end
+
       def ext_value(name, *args)
         @extensions.each do |e|
           next unless e.respond_to?(name)
@@ -206,6 +228,7 @@ module YamiMUD
           send_combat(e[:session], force: true)
         end
         ev.subscribe(:character_linkdead, owner: :combat) { |e| linkdead(e[:character]) }
+        ev.subscribe(:saving_all, owner: :combat) { |_e| flush_wear }
         ev.subscribe(:before_quit, owner: :combat) do |e|
           e.cancel!("You can't leave in the middle of a fight!") unless quit_allowed?(e[:character])
         end
@@ -218,7 +241,21 @@ module YamiMUD
         end
         @engine.scheduler.every(config("protocol_interval", 0.25).to_f.clamp(0.1, 5), owner: :combat, name: "combat protocols") { flush_protocols }
         reschedule_corpses
+        resume_npcs
         wake(@timeline.next_at) if @timeline.next_at
+      end
+
+      # After a restart, NPCs pick up where they were (players do when they
+      # log in): a defeat that ends recovers, timed states expire, bleeding
+      # goes on. Only NPCs with combat data are looked at, once, at start.
+      def resume_npcs
+        world.each_entity do |e|
+          next unless e.is_a?(Mobile) && e.combat_data?
+
+          logged_in(e, nil)
+        rescue StandardError => err
+          Log.exception(err, "combat: resuming #{e.id}")
+        end
       end
 
       # -- the timeline in the live game -------------------------------------------------

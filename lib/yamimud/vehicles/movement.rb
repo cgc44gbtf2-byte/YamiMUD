@@ -246,6 +246,7 @@ module YamiMUD
       # vehicle arrives after plan.seconds unless something stops it.
       def drive(v, dir, by: nil, quiet: false)
         raise ValidationError, "#{v.name} is already on the move." if moving?(v)
+        raise ValidationError, "#{v.name} is locked in a fight here: flee to break away." if melee_locked?(v)
 
         plan = plan_step(v, dir)
         mount_step!(v, by) if by && biological?(v) && !by.equal?(v)
@@ -253,7 +254,10 @@ module YamiMUD
         raise ValidationError, (ev.cancel_reason || "#{v.name} can't go that way.") if ev.cancelled?
 
         unless plan.cost.empty?
-          op = "mv#{v.id}#{@stats[:steps] += 1}".gsub(/[^a-zA-Z0-9]/, "")[0, 60]
+          # Unique across restarts (a counter alone would repeat after one,
+          # and the resource service refuses an operation id it has seen).
+          @stats[:steps] += 1
+          op = "mv#{YamiMUD::ID.generate('s')}".gsub(/[^a-zA-Z0-9]/, "")[0, 60]
           rpg.atomic(reason: :movement, op_id: op) do |x|
             plan.cost.each { |r, n| x.on(v).consume(r, n) if rpg.block(v).has_resource?(r) }
           end
@@ -286,6 +290,10 @@ module YamiMUD
           return route_blocked(v, e.message)
         end
         relocate(v, again.to, direction: again.exit.direction, mode: again.mode)
+        if (route = vd(v).dig("nav", "route")) && route.first == again.exit.direction
+          route.shift
+          dirty(v, soft: true)
+        end
         @stats[:steps_done] += 1
         publish(:moved, vehicle: v, from: plan.from, to: again.to, direction: again.exit.direction, by: by)
         continue_route(v)
@@ -512,9 +520,9 @@ module YamiMUD
         end
         dir = route.first
         begin
+          # The step leaves the route when it is done (arrive), so a restart
+          # in the middle of it resumes from where the vehicle still is.
           drive(v, dir, quiet: true)
-          route.shift
-          dirty(v, soft: true)
         rescue ValidationError, RPG::InsufficientResource => e
           route_blocked(v, e.message)
         end

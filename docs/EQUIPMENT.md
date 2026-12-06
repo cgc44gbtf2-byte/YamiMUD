@@ -959,7 +959,8 @@ How duplication and loss are prevented:
 |---|---|
 | **Items in two places** | an item is one object with one location; socketed attachments and components are embedded and leave the world; splitting creates a new id and shrinks the old stack in the same step |
 | **Crafting** | a job, the items it reserves and, when it completes, its results are all on the crafter (their file, or the NPC's area fragment), so they are written in one save; completion ends the job first, records its id in `done`, and refuses to run twice; a crash loses at most the last moments, never doubles materials or results |
-| **Reservations** | reserved items cannot move, be worn, sold, salvaged, enhanced or used twice; resources are RPG reservations; money is taken and refunded exactly once |
+| **Reservations** | reserved items cannot move, be worn, sold, salvaged, enhanced or used twice; resources are RPG reservations; money is taken and refunded exactly once. If the system moves one anyway (a crafter's belongings going into their corpse, staff), its job is cancelled and its other materials released, so nothing stays reserved for a job nobody has (0.15.2) |
+| **Pending combat wear** | wear below the batching threshold is held in memory, and put into the items before every full save (shutdown, copyover, `saveall`) (0.15.2) |
 | **Bonuses** | derived, never accumulated (see Architecture); not saved: after a restart or copyover they are re-derived (players at login; NPCs in budgeted background slices after boot, or at once when anything reads their statistics, resources or equipment first) |
 | **Item creation** | only prototypes (recipes, loot tables, shops, staff with audit) create items; World#spawn refuses a second world-unique item (the registry above) |
 | **Currency** | never created (see Economy) |

@@ -16,7 +16,7 @@ module YamiMUD
         if (r = vd(v)["rem"]) && (op = resolve(r))
           list << op
         end
-        list.uniq
+        list.uniq.select { |p| p.is_a?(Character) } # only players have clients
       end
 
       def tell_occupants(v, text, controller_too: false)

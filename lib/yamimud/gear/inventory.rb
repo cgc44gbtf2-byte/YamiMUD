@@ -232,6 +232,7 @@ module YamiMUD
 
         from = Gear.holder?(e[:from]) ? e[:from] : (e[:from] && carrier_of_location(e[:from]))
         to = Gear.holder?(e[:to]) ? e[:to] : carrier_of(ent)
+        release_moved_reservation(ent, from, to)
         inventory_changed(from) if from
         if to
           inventory_changed(to)
@@ -247,6 +248,23 @@ module YamiMUD
           worn_moved ? refresh(from) : encumbrance_check(from)
         end
         encumbrance_check(to) if to
+      end
+
+      # Players can't move a reserved material, but the system can (a body's
+      # belongings going into its corpse, staff): the job it was reserved for
+      # can't go on without it, so it is cancelled (its other materials
+      # come back), and nothing stays reserved for a job nobody has.
+      def release_moved_reservation(item, from, to)
+        job_id = ItemData.reserved(item) or return
+        return if from && from.equal?(to)
+
+        if from && find_job(from, job_id)
+          cancel_job(from, job_id, reason: "#{item.name} was taken away")
+        elsif !(to && find_job(to, job_id))
+          change_item(item) { |g| g.delete("rsv") }
+        end
+      rescue ValidationError => err
+        Log.warn("gear: releasing #{item.id} from #{job_id}: #{err.message}")
       end
 
       def carrier_of_location(loc)

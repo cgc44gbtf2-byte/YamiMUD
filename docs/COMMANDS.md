@@ -150,7 +150,7 @@ Commands resolve by exact name, then alias, then an unambiguous prefix (by prior
 | `navigate` *(full name)* | `autopilot` | `navigate <room> [room...] \| navigate stop \| navigate resume` | Plot a route and let the autopilot drive it. |
 | `order` *(full name)* | `command` | `order <vehicle> <hold\|follow\|escort\|pursue\|patrol\|guard\|return\|wander> [whom \| rooms...]` | Give orders to an autonomous vehicle or drone. |
 | `park` *(full name)* | `stable` `garage` | `park \| park out` | Store the vehicle (garage, stable, hangar) or take it out. |
-| `pilot` *(full name)* | `drive` | `pilot <vehicle> \| pilot` | Take the controls of a vehicle (aboard: move to a free control position). |
+| `pilot` *(full name)* | `drive` | `pilot <vehicle> \| pilot` | Take the controls of a vehicle (aboard: take them back from your own seat, or move to a free control position). |
 | `power` *(full name)* |  | `power [channel percent]` | Power allocation (engines, weapons, shields, sensors...). |
 | `powerdown` *(full name)* | `shutoff` | `powerdown [vehicle]` | Switch a vehicle off. |
 | `ram` *(full name)* |  | `ram <target>` | Ram someone or something with the vehicle you control. |

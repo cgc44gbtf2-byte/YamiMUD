@@ -482,7 +482,7 @@ module YamiMUD
         publish(:combat_damage_calculated, outcome: o)
         publish(:combat_damage_mitigated, outcome: o)
         if total.positive? && (vital = vital_id(defender)) && rpg.resources? && rpg.block(defender)&.has_resource?(vital)
-          op = "hit#{a.id}#{defender.id}#{hit}#{o.projectile ? o.projectile[:id] : ''}".gsub(/[^a-zA-Z0-9]/, "")[0, 60]
+          op = "hit#{@op_prefix}#{a.id}#{defender.id}#{hit}#{o.projectile ? o.projectile[:id] : ''}".gsub(/[^a-zA-Z0-9]/, "")[0, 60]
           rpg.atomic(reason: :damage, op_id: op) do |x|
             x.on(defender).consume(vital, total.to_f, partial: true)
           end

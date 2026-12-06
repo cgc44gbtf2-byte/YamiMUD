@@ -121,6 +121,7 @@ module YamiMUD
           world.move_actor(actor, room, silent: true)
         end
         take_control(actor, v, pos) if controls?(v, pos)
+        fight_follows_into(actor, v)
         unless silent
           verb = verb_for(v, pos)
           actor.send_text("You #{verb[0]} #{v.name}#{" (#{position_name(v, pos)})" if positions(v).size > 1}.") if actor.is_a?(Character)
@@ -131,6 +132,22 @@ module YamiMUD
         publish(:boarded, actor: actor, vehicle: v, position: pos, by: by)
         mark(v)
         pos
+      end
+
+      # Someone in a fight who climbs inside: their opponents now fight
+      # the vehicle (they can't reach the occupant any more), and the
+      # occupant leaves the engagement as a person.
+      def fight_follows_into(actor, v)
+        return unless combat.enabled? && combat.engaged?(actor) && shielded?(actor)
+
+        foes = combat.opponents(actor).select(&:world)
+        combat.leave(actor, reason: :boarded)
+        foes.each do |o|
+          combat.engage(o, v, quiet: true) unless combat.hostile?(o, v)
+          combat.set_target(o, v, quiet: true)
+        rescue ValidationError
+          nil # that foe can't fight the vehicle (a rule of the room, a consent): it just loses its target
+        end
       end
 
       # How a position is taken: ["mount", "mounts"], ["climb into", ...].
@@ -304,6 +321,30 @@ module YamiMUD
         mark(v)
       end
 
+      # Back at the controls from one's own seat (after being knocked out,
+      # or after a link-dead release).
+      def retake_control(actor)
+        v = vehicle_of(actor) or raise ValidationError, "You aren't aboard anything."
+        pos = position_of(actor)
+        raise ValidationError, "You can't control #{v.name} from the #{position_name(v, pos)} position." unless controls?(v, pos)
+        raise ValidationError, "You are in no state to drive." if combat.enabled? && combat.helpless?(actor)
+        return v if controller(v).equal?(actor)
+
+        check_access!(actor, v, "drive")
+        take_control(actor, v, pos)
+        v
+      end
+
+      # A controller knocked out or killed lets go of the controls (keeping
+      # the seat); a dead one is then moved by death's own rules.
+      def occupant_defeated(e)
+        v = vehicle_of(e) or return
+        return unless controller(v).equal?(e)
+
+        release_control(e, v)
+        tell_occupants(v, "{red}#{e.name} slumps at the controls of #{v.name}!{x}")
+      end
+
       def release_control(actor, v)
         return unless vd(v)["ctl"] == ref(actor)
 
@@ -388,6 +429,7 @@ module YamiMUD
       end
 
       def occupant_leaving(char)
+        release_remote(char) # remote control never outlives the session
         v = vehicle_of(char) or return
         if policy("control")["release_on_logout"] || !inside?(char, v)
           leave(char, reason: :logout, out: false, silent: true)
@@ -421,6 +463,11 @@ module YamiMUD
 
       # Moved some other way (teleported, summoned): no longer aboard.
       def entered_room(actor, room)
+        # A docked mount that goes anywhere else is no longer docked.
+        if actor.vehicle_data? && (d = vd(actor)["dock"]) && !(vehicle(d) && vehicle_of_room(room)&.id == d)
+          vd(actor).delete("dock")
+          dirty(actor, soft: true)
+        end
         v = @aboard[actor] or return
         return if room.equal?(v.room) || inside?(actor, v) || @moving_occupants&.include?(actor)
 

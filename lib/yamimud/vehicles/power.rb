@@ -335,6 +335,14 @@ module YamiMUD
             left.positive? ? schedule_state_expiry(v, id, left) : expire_state(v, id)
           end
           schedule_power_tick(v) if vd(v)["on"] && !biological?(v)
+          # A step under way when the server stopped is not resumed (it
+          # was never completed): the vehicle is where it was, at rest,
+          # unless its autopilot drives it on.
+          if !vd(v)["nav"] && (state?(v, "moving") || vd(v)["spd"].to_f.positive?)
+            clear_state(v, "moving", quiet: true)
+            vd(v)["spd"] = 0.0
+            dirty(v, soft: true)
+          end
           resume_route(v) if vd(v)["nav"]
           schedule_think(v) if thinks?(v)
         end

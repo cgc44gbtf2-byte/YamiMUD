@@ -19,7 +19,7 @@ module YamiMUD
           "mount" => [%w[ride], "mount <mount|vehicle> [position]", "Get on a mount (or a vehicle you ride on top of) and take the reins."],
           "dismount" => [%w[disembark exit], "dismount", "Get off or out of what you are on or in."],
           "board" => [%w[embark], "board <vehicle> [position]", "Get aboard a vehicle (as a passenger, or at a named position)."],
-          "pilot" => [%w[drive], "pilot <vehicle> | pilot", "Take the controls of a vehicle (aboard: move to a free control position)."],
+          "pilot" => [%w[drive], "pilot <vehicle> | pilot", "Take the controls of a vehicle (aboard: take them back from your own seat, or move to a free control position)."],
           "start" => [%w[ignition], "start [vehicle]", "Power up a vehicle."],
           "powerdown" => [%w[shutoff], "powerdown [vehicle]", "Switch a vehicle off."],
           "accelerate" => [%w[throttle], "accelerate [percent]", "Open the throttle (or set it: accelerate 80)."],
@@ -157,6 +157,10 @@ module YamiMUD
         def cmd_pilot(ctx, s, me)
           if ctx.argv.empty?
             v = current(ctx, s, me)
+            if s.controls?(v, s.position_of(me).to_s) && !s.controller(v).equal?(me)
+              s.retake_control(me)
+              return ctx.reply("You take the controls of #{v.name}.")
+            end
             pos = s.choose_position(me, v, nil, "control")
             return s.change_position(me, v, pos)
           end

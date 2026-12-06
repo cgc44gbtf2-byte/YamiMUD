@@ -115,6 +115,34 @@ module YamiMUD
       # damage is component condition. Living mounts are.
       def injuries?(e) = controllable?(e) && !biological?(e) ? false : nil
 
+      # Combat extension: can this vehicle take that exit (fleeing,
+      # pursuing)? The same checks as driving, without the cost.
+      def exit_usable?(e, ex)
+        return nil unless controllable?(e) && e.is_a?(Vehicle)
+
+        plan_step(e, ex.direction, check_cost: false, timing: false)
+        true
+      rescue ValidationError
+        false
+      end
+
+      # Combat extension: a vehicle flees or pursues with everyone aboard.
+      def move_combatant(e, dest, direction)
+        return nil unless controllable?(e) && e.is_a?(Vehicle)
+
+        stop_route(e)
+        relocate(e, dest, direction: direction)
+        true
+      end
+
+      # A vehicle fighting someone in the same room breaks away by fleeing
+      # (combat's rules), not by driving off.
+      def melee_locked?(v)
+        return false unless combat.enabled? && combat.engaged?(v)
+
+        combat.opponents(v).any? { |o| o.room.equal?(v.room) && !combat.helpless?(o) }
+      end
+
       # Combat costs of resources a machine doesn't have (stamina) don't
       # apply to it; nothing is taken from its pilot instead.
       def cost_applies?(e, res)
@@ -196,7 +224,9 @@ module YamiMUD
             dmg = formula(:occupant_damage, base, v, person, o).to_f
             next unless dmg >= 0.5
 
-            op = "occ#{e[:act]&.id}#{v.id}#{person.id}#{e[:hit]}".gsub(/[^a-zA-Z0-9]/, "")[0, 60]
+            # Once per hit and person; a hit without an act (a collision) is new each time.
+            key = e[:act] ? "#{combat.op_prefix}#{e[:act].id}#{e[:hit]}" : YamiMUD::ID.generate("x")
+            op = "occ#{key}#{v.id}#{person.id}".gsub(/[^a-zA-Z0-9]/, "")[0, 60]
             rpg.atomic(reason: :damage, op_id: op) { |x| x.on(person).consume(res, dmg.round(1), partial: true) }
             person.send_text("{red}The blow to #{v.name} hurts you (#{dmg.round})!{x}") if person.is_a?(Character)
             @stats[:occupant_hits] += 1

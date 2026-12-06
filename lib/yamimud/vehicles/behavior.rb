@@ -38,7 +38,7 @@ module YamiMUD
         return true if @aboard[npc]
         return false unless npc.vehicle_data?
 
-        !vd(npc)["ctl"].nil? || !(vd(npc)["occ"] || {}).empty?
+        !vd(npc)["ctl"].nil? || !(vd(npc)["occ"] || {}).empty? || !vd(npc)["dock"].nil?
       end
 
       def adjust_mount(v, key, delta)

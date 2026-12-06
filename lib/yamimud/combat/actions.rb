@@ -438,13 +438,13 @@ module YamiMUD
         if a.data[:direct] && a.reservations.empty?
           costs = action_costs(a)
           unless costs.empty?
-            rpg.atomic(reason: :combat, op_id: "cmt#{a.id}".tr("_", "")) do |x|
+            rpg.atomic(reason: :combat, op_id: "cmt#{@op_prefix}#{a.id}".tr("_", "")) do |x|
               costs.each { |(e, r), n| x.on(e).consume(r, n) }
             end
             a.reservations = costs.map { |(e, r), n| [r, nil, n, e] }
           end
         elsif !a.reservations.empty?
-          rpg.atomic(reason: :combat, op_id: "cmt#{a.id}".tr("_", "")) do |x|
+          rpg.atomic(reason: :combat, op_id: "cmt#{@op_prefix}#{a.id}".tr("_", "")) do |x|
             a.reservations.each { |r, tok, _, e| x.on(e).commit_reservation(r, tok) }
           end
         end
@@ -472,7 +472,7 @@ module YamiMUD
         elsif a.committed && a.defn["refund"] == "full" && reason == :interrupted && !a.data[:contacted]
           spent = a.data[:spent] || []
           unless spent.empty?
-            rpg.atomic(reason: :combat, op_id: "rfd#{a.id}".tr("_", "")) do |x|
+            rpg.atomic(reason: :combat, op_id: "rfd#{@op_prefix}#{a.id}".tr("_", "")) do |x|
               spent.each { |r, n, e| x.on(e).restore(r, n) }
             end
           end

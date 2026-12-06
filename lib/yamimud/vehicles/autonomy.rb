@@ -234,13 +234,34 @@ module YamiMUD
         navigate(v, [home]) unless vd(v)["nav"]
       end
 
+      # Inside a vehicle, out of reach: aboard at a position that isn't
+      # exposed, and not walking about in its interior.
+      def shielded?(x)
+        v = @aboard[x] or return false
+        return false if inside?(x, v)
+
+        position(v, position_of(x).to_s)&.[]("exposed") != true
+      end
+
+      # Combat extension: the vehicle that covers someone enclosed in it.
+      def cover_of(x) = shielded?(x) ? @aboard[x] : nil
+
       # Combat extension: whether the vehicle may act at all (powered,
       # weapons not disabled, someone or something at the controls).
       def action_restriction(e, d, act)
+        attack = d["kind"].to_s == "attack" || d["category"].to_s.include?("attack")
+        if attack
+          # Enclosed occupants neither strike out nor can be struck: the
+          # vehicle is between them and the world (gunners fire through it).
+          return "You can't reach anything from inside #{@aboard[e].name}." if shielded?(e)
+
+          Array(act&.targets).each do |t|
+            return "#{t.name} is inside #{@aboard[t].name}." if shielded?(t)
+          end
+        end
         return nil unless controllable?(e)
 
-        kind = d["kind"].to_s
-        if kind == "attack" || d["category"].to_s.include?("attack")
+        if attack
           why = restriction(e, "attack")
           return "#{e.name} can't attack: #{why}." if why
         end

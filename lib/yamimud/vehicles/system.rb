@@ -163,6 +163,7 @@ module YamiMUD
         ev.subscribe(:before_move, owner: :vehicles, priority: -20) { |e| occupant_walks(e) }
         ev.subscribe(:actor_entered, owner: :vehicles) { |e| entered_room(e[:actor], e[:room]) }
         ev.subscribe(:combat_damage_applied, owner: :vehicles) { |e| damage_applied(e) }
+        ev.subscribe(:combat_character_defeated, owner: :vehicles) { |e| occupant_defeated(e[:entity]) }
         %i[before_equip before_unequip].each { |n| ev.subscribe(n, owner: :vehicles) { |e| component_change(e) } }
         %i[item_equipped item_unequipped item_broken item_repaired].each do |n|
           ev.subscribe(n, owner: :vehicles) { |e| components_changed(e[:actor]) if e[:actor] && controllable?(e[:actor]) }
@@ -194,6 +195,22 @@ module YamiMUD
           else
             npc.aboard = nil
             dirty(npc, soft: true)
+          end
+        end
+        # Remote operation: an NPC operator resumes; a character (offline
+        # at start) has let go, and the vehicle falls back to its autonomy.
+        @remote = {}.compare_by_identity
+        @vehicles.each_value do |v|
+          r = vd(v)["rem"] or next
+          op = resolve(r)
+          if op.is_a?(Mobile)
+            @remote[op] = v
+            take_control(op, v) rescue nil # rubocop:disable Style/RescueModifier
+          else
+            vd(v).delete("rem")
+            vd(v).delete("ctl") if vd(v)["ctl"] == r
+            vd(v)["mode"] = autonomy_def(v) && allowed_modes(v).include?("autonomous") ? "autonomous" : "manual"
+            dirty(v, soft: true)
           end
         end
         # Characters are offline at start: their seats wait for them (restore)

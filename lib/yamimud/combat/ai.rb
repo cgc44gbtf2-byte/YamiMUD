@@ -149,10 +149,10 @@ module YamiMUD
         return kick_auto(actor) unless hit
 
         ex = actor.room.get_exit(hit[0])
-        return unless ex && !ex.closed?
+        return unless ex && !ex.closed? && exit_usable?(actor, ex)
 
         dest = @engine.world.room(ex.to) or return
-        @engine.world.move_actor(actor, dest, direction: hit[0])
+        move_combatant(actor, dest, direction: hit[0])
         @stats[:pursuits] += 1
         ai_think_soon(actor, 1.0)
       rescue ValidationError
