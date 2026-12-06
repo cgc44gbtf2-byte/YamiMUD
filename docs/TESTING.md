@@ -3,7 +3,7 @@
 The whole suite runs with the Ruby standard library (`minitest`, `rake`).
 
 ```sh
-rake test               # everything (~270 s): 548 runs, about 300,000 assertions, no warnings (also with RUBYOPT=-W2)
+rake test               # everything (~270 s): 552 runs, about 960,000 assertions, no warnings (also with RUBYOPT=-W2)
 YAMIMUD_TEST_SELECTOR=select rake test   # same suite on the IO.select fallback reactor
 rake test:unit          # subsystems in isolation
 rake test:integration   # real TCP clients against a live engine
@@ -15,4 +15,4 @@ Vehicles (docs/VEHICLES.md#tests) are tested at unit level (every required prope
 
 ## Randomized stability runs
 
-`test/unit/test_stability.rb` drives combat alone; vehicles, mounts, crews, docking, towing, remote control and fights together; and equipment (spawning, giving, dropping, bags, wearing, wear and breakage, repair, enhancement, sockets, crafting and cancelling, splitting stacks, salvage, loot, binding, deaths with corpses, logouts and logins) with item conservation checked across each restart, through random sequences of operations (including saves and restarts), checking invariants after every step: no exception, no reference to anything gone, every occupant listed where its own record says, combat and vehicle control agreeing, engagements consistent, nobody enclosed in a vehicle engaged as a person, resources within bounds, no duplicate entity. On a failure it prints the last operations. Widen the runs with `FUZZ_SEEDS=25 FUZZ_OPS=600 ruby -Ilib -Itest test/unit/test_stability.rb`. The same file holds a regression test for each problem those runs found.
+`test/unit/test_stability.rb` drives combat alone; vehicles, mounts, crews, docking, towing, remote control and fights together; world building through the builders' commands (areas, rooms, exits, doors, exit fields, prototypes, spawning, resets, templates, cloning, generation, bulk edits, zones, area and geography drafts, publishing and rollback, forced and not, in the foreground and as background jobs) with every area and draft compared across each restart and each rollback compared with its revision; and equipment (spawning, giving, dropping, bags, wearing, wear and breakage, repair, enhancement, sockets, crafting and cancelling, splitting stacks, salvage, loot, binding, deaths with corpses, logouts and logins) with item conservation checked across each restart, through random sequences of operations (including saves and restarts), checking invariants after every step: no exception, no reference to anything gone, every occupant listed where its own record says, combat and vehicle control agreeing, engagements consistent, nobody enclosed in a vehicle engaged as a person, resources within bounds, no duplicate entity. On a failure it prints the last operations. Widen the runs with `FUZZ_SEEDS=25 FUZZ_OPS=600 ruby -Ilib -Itest test/unit/test_stability.rb`. The same file holds a regression test for each problem those runs found.

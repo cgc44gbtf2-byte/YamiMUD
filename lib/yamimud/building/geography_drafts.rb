@@ -150,6 +150,7 @@ module YamiMUD
       def install_geo(geo, by:, kind:, message:)
         baseline_geo
         @world.geography.replace_with(geo)
+        @world.rehome_areas!
         @world.geo_changed!
         @world.note_change!
         @engine.world_definitions_changed

@@ -327,6 +327,8 @@ A builder can be in an area draft and the geography draft at once. `zlist` and `
 - A rollback publishes an old revision as a *new* revision, so history is never rewritten.
 - The last `world.revisions_kept` revisions are kept.
 
+**No exit leads nowhere, no area sits in a missing zone** (0.15.3). Deleting a room (live, by publishing a draft without it, or by deleting its area) also drops every exit anywhere in the live world that led into it, in one pass over the world for any number of rooms, and saves those areas. A *forced* publish or rollback that brings back exits to rooms that are gone by now drops them (with a warning in the log), and an area whose zone no longer exists after a forced area or geography rollback becomes top level, as deleting the zone would have made it. A draft started before the room was deleted still holds its exits: its validation reports them, and publishing it with `force` drops them.
+
 ### Workflows
 
 **Shape a new region safely:**

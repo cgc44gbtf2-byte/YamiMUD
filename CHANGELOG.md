@@ -2,6 +2,16 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 0.15.3 — World building stabilization
+
+A fourth randomized run drives world building through the builders' own commands (areas, rooms, `dig`, `link`/`unlink`, doors, exit fields, room fields, deletions, prototypes, spawning, resets, templates, cloning, generation, bulk edits, zones and reparenting, area and geography drafts, publishing and rollback, forced and not, in the foreground and as background jobs, walkers moving about, saves and restarts). After every step: every room registered once and in its area, every exit leading to a room that exists, nobody and nothing in a room that's gone, drafts never registered live, the zone tree acyclic with every parent existing, every area in an existing zone, no duplicate ids; after every restart every area definition and every draft equal to what it was; after every rollback the area equal to its revision. Background and foreground publishing give identical results. Fixed:
+
+- **Exits to nowhere**: deleting a room (live, or by publishing a draft without it) left every exit into it from other rooms and areas in place. Players got "That way leads nowhere", maps drew them, and the next draft of the other area couldn't publish ("leads to missing"). They are now dropped with the room, in one pass over the world however many rooms go, and saved.
+- **Forced publish and rollback** could bring back exits to rooms that had been deleted since, and an area's zone that had been deleted since. Dangling exits are dropped (logged) and such an area becomes top level.
+- **Forced geography rollback** could leave areas inside zones that no longer exist. They become top level.
+
+Tests: `test_stability.rb` gains the world-building run (`FUZZ_SEEDS=25 FUZZ_OPS=500`: 12.6 million assertions; all-background and all-foreground publishing runs too) and a regression test for each fix. Full suite 552 runs on both reactors.
+
 ## 0.15.2 — Equipment stabilization
 
 A third randomized run, for equipment (spawning, giving, dropping, bags, wearing, wear and breakage, repair, enhancement, sockets, crafting and cancelling, stack splitting, salvage, loot, binding, deaths with corpses, logouts and logins, saves and restarts), checking after every step that every item is where its holder says, worn only on a real slot of its holder, never inside itself, in valid stacks, reserved only for a job its owner has, that every crafting job's materials are reserved for it, that worn items' modifiers are present and no modifier outlives its item, that no id is duplicated, and that a restart loses no item and invents none. Fixed:

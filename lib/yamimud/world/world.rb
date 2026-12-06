@@ -188,8 +188,10 @@ module YamiMUD
     # destroyed. Its files are deleted with the next snapshot.
     def delete_area(key, target: nil)
       area = @areas[key.to_s] or return nil
-      area.rooms.values.each { |r| remove_room(area, r, target) }
+      ids = area.rooms.keys
+      area.rooms.values.each { |r| remove_room(area, r, target, unlink: false) }
       @areas.delete(area.key)
+      drop_exits_to(ids)
       @dirty_states.delete(area.key)
       @state_bodies&.delete(area.key)
       @sorted_ids&.delete(area.key)

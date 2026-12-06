@@ -50,6 +50,17 @@ class TestStability < Minitest::Test
     assert_operator crafted, :>, 0, "the runs must finish some crafting"
   end
 
+  def test_world_building_survives_random_operations
+    done = Hash.new(0)
+    SEEDS.each do |seed|
+      run_world_fuzz(seed, STEPS).each { |op, n| done[op] += n }
+      teardown_engine
+    end
+    %i[dig link redit_delete draft_start draft_publish revision_rollback clone generate zdelete area_zone].each do |op|
+      assert_operator done[op], :>, 0, "the runs never managed to #{op}"
+    end
+  end
+
   def teardown_engine
     @engine.shutdown! if @engine && @engine.state != :stopped
     @engine = nil
@@ -823,5 +834,269 @@ class TestStability < Minitest::Test
     a = char("Aria", room_id: "armory:smithy")
     @world.transfer(loot, a, actor: a, reason: :get)
     assert_equal a, loot.location
+  end
+
+  # -- world building at random ------------------------------------------------------
+
+  WPACKS = %w[example worldkit].freeze
+  DIRS = %w[north south east west up down northeast southwest].freeze
+  WOPS = %i[acreate goto goto dig dig dig draft_publish draft_publish revision_rollback link unlink rset_name rset_flag rset_prop eset xedit redit_set redit_delete
+            pcreate pset spawn purge reset_add reset_del reset_run draft_start draft_publish draft_discard draft_stop
+            revision_save revision_rollback clone template generate bulk zcreate aedit walk walk save reload
+            zcreate zreparent zdelete area_zone geo_start geo_publish geo_discard geo_rollback].freeze
+
+  Acct = Struct.new(:name, :role)
+  def wboot
+    cfg = Config.deep_merge({ "game" => { "content_packs" => WPACKS, "start_room" => "sanctum:hall", "strict_content" => true },
+                              "world" => { "background_rooms" => (ENV["BG"] || 4).to_i } }, {})
+    @engine = Engine.new(build_config(@root, cfg))
+    @engine.scheduler.instance_variable_set(:@clock, -> { @t })
+    @engine.boot!
+    @world = @engine.world
+    @ws = @engine.workspace
+  end
+
+  def as(actor, line)
+    out = []
+    acct = Acct.new(actor.account_name.capitalize, "owner")
+    @sess ||= Struct.new(:lines, :account, :character, :draft_area, :draft_cursor, :draft_geo) do
+      def send_line(l) = lines << ANSI.strip(l.to_s)
+      def push_handler(*) = nil
+      def gmcp(*) = nil
+    end.new([], acct, actor)
+    @sess.lines = out
+    @sess.character = actor
+    sess = @sess
+    verb, args = line.split(" ", 2)
+    command = @engine.commands.lookup(verb, "owner") or return "no command #{verb}"
+    ctx = Commands::Context.new(engine: @engine, session: sess, actor: actor, command: command, verb: verb, args: args.to_s)
+    begin
+      command.handler.call(ctx)
+      [:ok, out.join("\n")]
+    rescue CommandError, ValidationError => e
+      [:err, e.message]
+    end
+  end
+
+  def w_invariant!
+    @world.areas.each do |key, area|
+      area.rooms.each do |id, r|
+        assert_equal id, r.id
+        r.exits.each_value do |ex|
+          next if ex.respond_to?(:dynamic?) && ex.dynamic?
+          assert @world.room(ex.to), "#{id} #{ex.direction} leads to #{ex.to}, which doesn't exist"
+        end
+        assert_same r, @world.room(id), "#{id} in area #{key} but the world has #{@world.room(id).inspect}"
+        assert_same area, r.area
+      end
+      assert(area.parent.nil? || @world.geography.key?(area.parent), "#{key}'s parent zone #{area.parent} doesn't exist")
+    end
+    @world.each_entity do |e|
+      next unless e.is_a?(Actor) || (e.is_a?(Item) && e.location.is_a?(Room))
+      r = e.is_a?(Actor) ? e.room : e.location
+      next unless r
+      assert_same r, @world.room(r.id), "#{e.name} is in #{r.id}, a room the world no longer has"
+    end
+    @ws.drafts.each do |key, d|
+      d.area.rooms.each_value do |r|
+        refute_same r, @world.room(r.id), "draft #{key}'s room #{r.id} is registered live" if @world.room(r.id)
+      end
+    end
+    g = @world.geography
+    g.zones.each_value do |z|
+      seen = {}
+      x = z
+      while x&.parent
+        refute seen[x.key], "zone #{z.key} is inside itself"
+        seen[x.key] = true
+        assert g[x.parent], "zone #{x.key}'s parent #{x.parent} doesn't exist"
+        x = g[x.parent]
+      end
+    end
+    ids = @world.each_entity.map(&:id)
+    assert_equal ids.size, ids.uniq.size, "duplicate entity ids"
+  end
+
+  def snapshot_defs = @world.areas.to_h { |k, a| [k, JSON.parse(a.definition_json)] }
+
+  def run_world_fuzz(seed, n)
+    rng = Random.new(seed)
+    wboot
+    mk = lambda do |name|
+      c = Character.new(id: "c-#{name.downcase}", name: name, account_name: name.downcase)
+      @world.place_character(c, @world.room("sanctum:hall")); c
+    end
+    b = mk.("Bea")
+    walkers = [mk.("Wren")]
+    areas = []
+    log = []
+    okc = Hash.new(0)
+    as(b, "acreate fz1 Fuzz One"); as(b, "rcreate fz1:start Start"); as(b, "goto fz1:start"); areas << "fz1"
+    room_refs = -> { @world.areas.values.flat_map { |a| a.rooms.keys } }
+    zones = -> { @world.geography.zones.keys.select { |k| k.start_with?("z") } }
+    n.times do |i|
+      op = WOPS.sample(random: rng)
+      area = (areas.empty? ? "fz1" : areas.sample(random: rng))
+      dir = DIRS.sample(random: rng)
+      have = b.room ? b.room.exits.keys : []
+      dir = have.sample(random: rng) if %i[unlink eset xedit].include?(op) && !have.empty? && rng.rand < 0.8
+      line = case op
+             when :acreate then k = "fz#{areas.size + 1}"; areas << k; "acreate #{k} Fuzz #{k}"
+             when :goto then "goto #{room_refs.call.sample(random: rng)}"
+             when :dig then rng.rand < 0.5 ? "dig #{dir}" : "dig #{dir} #{area}:r#{i} Room #{i}"
+             when :link then "link #{dir} #{room_refs.call.sample(random: rng)}#{rng.rand < 0.3 ? ' oneway' : ''}"
+             when :unlink then "unlink #{dir}#{rng.rand < 0.3 ? ' oneway' : ''}"
+             when :rset_name then "rset name Room #{i}"
+             when :rset_flag then "rset flag #{%w[dark safe indoors no_map].sample(random: rng)}"
+             when :rset_prop then "rset prop x #{i}"
+             when :eset then "eset #{dir} #{%w[door closed open locked unlocked hidden visible nodoor].sample(random: rng)}"
+             when :xedit then "xedit #{dir} set #{['flags +secret', 'flags -secret', 'cost 3', 'expires 20', "targets #{room_refs.call.sample(random: rng)}", 'mode random', 'mode none', 'durability 5', 'requires time:night', 'requires none'].sample(random: rng)}"
+             when :redit_set then "redit set #{['terrain forest', 'size large', 'lighting 30', 'coords 1 2', 'coords none', 'flags +dark'].sample(random: rng)}"
+             when :redit_delete then "redit delete"
+             when :pcreate then "pcreate #{%w[item npc].sample(random: rng)} #{area}:p#{i} thing #{i}"
+             when :pset then "pset #{@world.areas[area]&.prototypes&.keys&.sample(random: rng)} name Thing #{i}"
+             when :spawn then "spawn #{@world.areas.values.flat_map { |a| a.prototypes.keys }.sample(random: rng)}"
+             when :purge then "purge all"
+             when :reset_add then "reset add #{@world.areas[area]&.prototypes&.keys&.sample(random: rng)} #{rng.rand(1..3)}"
+             when :reset_del then "reset del #{rng.rand(1..3)}"
+             when :reset_run then "reset run"
+             when :draft_start then "draft start #{area}"
+             when :draft_publish then "draft publish #{area}#{rng.rand < 0.4 ? ' force' : ''}"
+             when :draft_discard then "draft discard #{area}"
+             when :draft_stop then "draft stop"
+             when :revision_save then "revision save #{area}"
+             when :revision_rollback then "revision rollback #{area} #{rng.rand(1..4)}#{rng.rand < 0.4 ? ' force' : ''}"
+             when :clone then "clone room #{room_refs.call.sample(random: rng)} #{area}:c#{i}#{rng.rand < 0.5 ? ' exits' : ''}"
+             when :template then rng.rand < 0.5 ? "template save t#{i % 3} room" : "template apply t#{rng.rand(3)}"
+             when :generate then "generate #{%w[forest wilderness mountain ocean].sample(random: rng)} gen#{i} Gen #{i}"
+             when :bulk then "bulk #{area} where terrain=forest set lighting 50"
+             when :zcreate then "zcreate #{%w[universe world continent region].sample(random: rng)} z#{i} #{(zones.call + ['-']).sample(random: rng)} Zone #{i}"
+             when :aedit then "aedit #{area} set #{['parent none', 'name Renamed', 'terrain plains'].sample(random: rng)}"
+             when :zreparent then "zedit #{zones.call.sample(random: rng)} set parent #{(zones.call + ['none']).sample(random: rng)}"
+             when :zdelete then "zdelete #{zones.call.sample(random: rng)}"
+             when :area_zone then "aedit #{area} set parent #{(zones.call + ['none']).sample(random: rng)}"
+             when :geo_start then "draft start geography"
+             when :geo_publish then "draft publish geography#{rng.rand < 0.3 ? ' force' : ''}"
+             when :geo_discard then "draft discard geography"
+             when :geo_rollback then "revision rollback geography #{rng.rand(1..4)}"
+             when :walk then nil
+             when :save then nil
+             when :reload then nil
+             end
+      log << "#{i} #{op} #{line}"
+      begin
+        case op
+        when :walk
+          (walkers + [b]).each do |w|
+            ex = w.room&.exits&.values&.sample(random: rng)
+            dest = ex && @world.room(ex.to)
+            @world.move_actor(w, dest, silent: true) if dest
+          end
+        when :save then @engine.save_all!
+        when :reload
+          @engine.save_all!
+          before = snapshot_defs
+          drafts = @ws.drafts.transform_values { |d| JSON.parse(d.area.definition_json) }
+          rb = b.room&.id
+          @engine.shutdown!; wboot
+          @sess = nil
+          after = snapshot_defs
+          assert_equal before.keys.sort, after.keys.sort, "areas differ after a restart"
+          before.each { |k, d| assert_equal d, after[k], "area #{k} differs after a restart" }
+          assert_equal drafts, @ws.drafts.transform_values { |d| JSON.parse(d.area.definition_json) }, "drafts differ after a restart"
+          b = mk.("Bea"); @world.move_actor(b, @world.room(rb.to_s) || @world.room("sanctum:hall"), silent: true)
+          walkers = [mk.("Wren")]
+        else
+          if op == :revision_rollback
+            rev = line.split[3].to_i
+            doc = @ws.revision_doc(area, rev)
+          end
+          st, _out = as(b, line)
+          okc[op] += 1 if st == :ok
+          if op == :revision_rollback && st == :ok && doc && !@ws.draft(area)
+            live = JSON.parse(@world.areas[area].definition_json)
+            # (exits to rooms that no longer exist are dropped by a forced rollback)
+            want = JSON.parse(JSON.generate(doc))
+            Array(want["rooms"]).each { |r| r["exits"] = Array(r["exits"]).select { |e| e["targets"] || @world.room(e["to"]) } }
+            %w[rooms prototypes resets].each { |k| assert_equal want[k], live[k], "rollback of #{area} to #{rev}: #{k} differ" }
+          end
+        end
+      rescue Minitest::Assertion
+        raise
+      rescue StandardError => e
+        flunk "#{e.class}: #{e.message}\n#{e.backtrace.first(10).join("\n")}\n--- last ops:\n#{log.last(8).join("\n")}"
+      end
+      @t += rng.rand * 5
+      @engine.scheduler.run_due
+      @engine.completions.drain
+      @engine.jobs.drain! if @engine.jobs.respond_to?(:drain!) && @engine.jobs.pending?
+      begin
+        w_invariant!
+      rescue Minitest::Assertion => e
+        flunk "#{e.message}\n--- last ops:\n#{log.last(10).join("\n")}"
+      end
+    end
+    okc
+  end
+
+  def test_deleting_a_room_drops_the_exits_into_it_from_everywhere
+    wboot
+    b = Character.new(id: "c-bea", name: "Bea", account_name: "bea")
+    @world.place_character(b, @world.room("sanctum:hall"))
+    as(b, "acreate fz1 One")
+    as(b, "rcreate fz1:a A")
+    as(b, "goto fz1:a")
+    as(b, "link west sanctum:hall") # both ways: sanctum:hall east... gains an exit into fz1:a
+    back = @world.room("sanctum:hall").exits.values.find { |e| e.to == "fz1:a" }
+    assert back, "the link made a way back"
+    as(b, "goto sanctum:hall")
+    assert_equal :ok, as(b, "redit fz1:a delete").first
+    assert_nil @world.room("fz1:a")
+    refute(@world.room("sanctum:hall").exits.values.any? { |e| e.to == "fz1:a" }, "no exit left leading nowhere")
+    @engine.save_all!
+    @engine.shutdown!
+    wboot
+    refute(@world.room("sanctum:hall").exits.values.any? { |e| e.to == "fz1:a" }, "and the change was saved")
+  end
+
+  def test_a_forced_rollback_drops_exits_to_rooms_gone_and_lost_zones
+    wboot
+    b = Character.new(id: "c-bea", name: "Bea", account_name: "bea")
+    @world.place_character(b, @world.room("sanctum:hall"))
+    as(b, "zcreate region zz - Zone")
+    as(b, "acreate fz1 One")
+    as(b, "aedit fz1 set parent zz")
+    as(b, "acreate fz2 Two")
+    as(b, "rcreate fz2:x X")
+    as(b, "rcreate fz1:a A")
+    as(b, "goto fz1:a")
+    as(b, "link east fz2:x oneway")
+    assert_equal :ok, as(b, "revision save fz1").first
+    n = @ws.revisions("fz1").last["n"]
+    as(b, "goto fz2:x")
+    as(b, "redit delete")
+    as(b, "zdelete zz")
+    assert_nil @world.areas["fz1"].parent
+    st, msg = as(b, "revision rollback fz1 #{n}")
+    assert_equal :err, st, "an unforced rollback refuses: #{msg}"
+    assert_equal :ok, as(b, "revision rollback fz1 #{n} force").first
+    a = @world.room("fz1:a")
+    refute(a.exits.values.any? { |e| e.to == "fz2:x" }, "the exit to the deleted room is dropped")
+    assert_nil @world.areas["fz1"].parent, "the deleted zone isn't brought back as a parent"
+  end
+
+  def test_a_forced_geography_rollback_leaves_no_area_in_a_missing_zone
+    wboot
+    b = Character.new(id: "c-bea", name: "Bea", account_name: "bea")
+    @world.place_character(b, @world.room("sanctum:hall"))
+    as(b, "revision save geography")
+    n = @ws.revisions("geography").last["n"]
+    as(b, "zcreate region zz - Zone")
+    as(b, "acreate fz1 One")
+    as(b, "aedit fz1 set parent zz")
+    assert_equal "zz", @world.areas["fz1"].parent
+    as(b, "revision rollback geography #{n} force")
+    refute @world.geography.key?("zz")
+    assert_nil @world.areas["fz1"].parent
   end
 end

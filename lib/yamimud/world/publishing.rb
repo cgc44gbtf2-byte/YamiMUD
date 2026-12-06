@@ -86,7 +86,8 @@ module YamiMUD
           copy_room(lroom, droom)
         end
         target ||= live.rooms.values.find { |r| !removed.include?(r.id) }
-        removed.each { |id| remove_room(live, live.rooms[id], target) }
+        removed.each { |id| remove_room(live, live.rooms[id], target, unlink: false) }
+        drop_exits_to(removed)
 
         live.prototypes.each_key { |id| @prototypes.delete(id) }
         live.prototypes.replace(draft.prototypes)
@@ -95,6 +96,10 @@ module YamiMUD
         live.dirty = true
         # Live room definitions now equal the draft's: reuse its room JSON.
         live.seed_room_json(draft.rooms.keys.filter_map { |id| (j = draft.cached_room_json(id)) && [id, j] }.to_h)
+        # A forced publish or rollback may bring exits to rooms elsewhere
+        # that are gone by now: they are dropped, not kept leading nowhere.
+        drop_dangling_exits(live)
+        rehome_areas!([live])
         @hard_dirty = true
         @mutations += 1
         geo_changed!
@@ -106,7 +111,7 @@ module YamiMUD
       end
 
       # Removes a room, moving everything in it to `target` first.
-      def remove_room(area, room, target)
+      def remove_room(area, room, target, unlink: true)
         room.contents.dup.each do |e|
           if target
             e.is_a?(Actor) ? move_actor(e, target, silent: true) : e.move_to(target)
@@ -119,6 +124,62 @@ module YamiMUD
         area.rooms.delete(room.id)
         unregister(room)
         area.room_changed(room)
+        drop_exits_to([room.id]) if unlink
+      end
+
+      # Areas whose zone no longer exists (a forced rollback of an area, or
+      # of the geography) become top level, as deleting a zone makes them.
+      def rehome_areas!(list = @areas.values)
+        n = 0
+        list.each do |a|
+          next if a.parent.nil? || geography.key?(a.parent)
+
+          Log.warn("world: area #{a.key} was in zone #{a.parent}, which doesn't exist; it is top level now")
+          a.parent = nil
+          a.meta_changed!
+          n += 1
+        end
+        geo_changed! if n.positive?
+        n
+      end
+
+      def drop_dangling_exits(area)
+        n = 0
+        area.rooms.each_value do |r|
+          bad = r.exits.select { |_, ex| !ex.dynamic? && !@entities.key?(ex.to) }
+          next if bad.empty?
+
+          bad.each_key { |d| r.remove_exit(d) }
+          n += bad.size
+          area.room_changed(r)
+        end
+        Log.warn("world: #{area.key}: dropped #{n} exit#{'s' unless n == 1} to rooms that don't exist") if n.positive?
+        n
+      end
+
+      # Exits anywhere in the live world that lead into rooms that no
+      # longer exist go with them (one pass over the world for any number
+      # of removed rooms): otherwise every other area keeps exits to
+      # nowhere, which its next draft can't publish and its map can't
+      # draw. Returns how many were dropped.
+      def drop_exits_to(ids)
+        gone = ids.to_set
+        return 0 if gone.empty?
+
+        n = 0
+        @areas.each_value do |a|
+          a.rooms.each_value do |r|
+            next unless r.exits.any? { |_, ex| gone.include?(ex.to) && !@entities.key?(ex.to) }
+
+            r.exits.reject! { |_, ex| gone.include?(ex.to) && !@entities.key?(ex.to) && (n += 1) }
+            a.room_changed(r)
+          end
+        end
+        if n.positive?
+          Log.info("world: dropped #{n} exit#{'s' unless n == 1} into removed rooms")
+          geo_changed!
+        end
+        n
       end
 
       private
