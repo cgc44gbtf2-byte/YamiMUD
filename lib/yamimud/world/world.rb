@@ -26,7 +26,7 @@ module YamiMUD
     # What a snapshot contained (to re-mark it dirty if the write fails).
     SnapshotInfo = Struct.new(:seq, :characters, :states, :definitions, :geography, :extra, keyword_init: true)
     attr_reader :areas, :events, :scheduler, :store, :duplicates_suppressed
-    attr_accessor :behavior_runner, :snapshot_seq, :on_transfer, :routine_runner, :brain, :interactions
+    attr_accessor :behavior_runner, :snapshot_seq, :on_transfer, :routine_runner, :brain, :interactions, :transfer_guard
 
     include DirtyTracking
     include Persistence
@@ -148,6 +148,7 @@ module YamiMUD
       raise ValidationError, "#{entity.name} no longer exists." unless entity.world.equal?(self)
 
       previous = entity.location
+      @transfer_guard&.call(entity, destination, actor, reason)
       entity.move_to(destination)
       release_spawn(entity)
       @events.publish(:transferred, entity: entity, from: previous, to: destination, actor: actor, reason: reason)
@@ -223,8 +224,28 @@ module YamiMUD
 
     # ---- spawning & movement ---------------------------------------------
 
+    # Asked before an item is made (Gear: world-unique items); raises
+    # ValidationError to refuse.
+    attr_accessor :spawn_guard
+    # (actor, seconds) -> seconds: how long a move takes (Gear: encumbrance).
+    attr_accessor :move_time_hook
+
+    def spawn_allowed!(proto_ref, qty = 1)
+      proto = prototype(proto_ref) or raise ValidationError, "no such prototype '#{proto_ref}'"
+      @spawn_guard&.call(proto, qty)
+      proto
+    end
+
+    def spawn_allowed?(proto_ref, qty = 1)
+      spawn_allowed!(proto_ref, qty)
+      true
+    rescue ValidationError
+      false
+    end
+
     def spawn(proto_ref, into:, spawned_by: nil)
       proto = prototype(proto_ref) or raise ValidationError, "no such prototype '#{proto_ref}'"
+      @spawn_guard&.call(proto, 1)
       entity = proto.instantiate(spawned_by: spawned_by)
       entity.home_id = into.id if entity.is_a?(Mobile) && into.is_a?(Room)
       entity.move_to(into)
@@ -238,6 +259,7 @@ module YamiMUD
       raise ValidationError, "players cannot be destroyed this way" if entity.is_a?(Character)
 
       mark_dirty(entity)
+      @events.publish(:entity_destroying, entity: entity) if entity.location
       entity.move_to(nil) if entity.location
       unregister(entity)
       @events.publish(:entity_destroyed, entity: entity)
@@ -306,7 +328,7 @@ module YamiMUD
           next
         end
         missing = r["limit"].to_i - spawned_count(tag)
-        missing.times { spawn(proto.id, into: room, spawned_by: tag) }
+        missing.times { spawn(proto.id, into: room, spawned_by: tag) if spawn_allowed?(proto.id) }
       rescue StandardError => e
         Log.exception(e, "reset #{r.inspect} in area #{area.key}")
       end

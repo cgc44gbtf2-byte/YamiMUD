@@ -215,6 +215,9 @@ module YamiMUD
       def think(npc, t = now)
         mind = @minds[npc] or return
         room = npc.room or return
+        # In a fight, combat decides (Combat::AI); routines wait.
+        return enqueue(npc, t + 5) if @engine.combat.engaged?(npc)
+
         mind.decay!(game_hours(room, t - mind.state["upd"].to_f), t)
         finish_current(npc, mind, t)
         ctx = Context.new(self, npc, mind, t)

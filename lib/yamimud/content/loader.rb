@@ -151,6 +151,8 @@ module YamiMUD
         end
         ctx.timers.each { |interval, _, _| problems << "timer interval must be >= 0.1s" unless interval.to_f >= 0.1 }
         @engine.rpg.check_pack(name, ctx.rpg_ops, ctx.rpg_hooks).each { |p| problems << "statistics: #{p}" }
+        @engine.gear.check_pack(name, ctx.gear_ops, ctx.gear_hooks).each { |p| problems << "equipment: #{p}" }
+        @engine.combat.check_pack(name, ctx.combat_ops, ctx.combat_hooks).each { |p| problems << "combat: #{p}" }
         return true if problems.empty?
 
         raise ContentError, "content pack #{name} failed validation:\n  #{problems.join("\n  ")}"
@@ -165,6 +167,8 @@ module YamiMUD
         @engine.channels.unregister_owner(owner)
         @engine.scheduler.cancel_owner(owner)
         @engine.rpg.pack_unloaded(name)
+        @engine.gear.pack_unloaded(name)
+        @engine.combat.pack_unloaded(name)
         @loaded.delete(name)
         @engine.content_changed if @engine.respond_to?(:content_changed)
       end
@@ -225,6 +229,8 @@ module YamiMUD
           @engine.scheduler.every(interval, owner: owner, name: tname || "#{name} timer") { block.call(@engine.api) }
         end
         @engine.rpg.pack_loaded(name, ctx.rpg_ops, ctx.rpg_hooks)
+        @engine.gear.pack_loaded(name, ctx.gear_ops, ctx.gear_hooks)
+        @engine.combat.pack_loaded(name, ctx.combat_ops, ctx.combat_hooks)
         @engine.content_changed if @engine.respond_to?(:content_changed)
       end
     end

@@ -169,6 +169,7 @@ module YamiMUD
         room = @engine.world.room(char.room_id) || @engine.world.room(@engine.config["game.start_room"])
         @engine.world.place_character(char, room)
         @engine.schedule_linkdead(char)
+        @engine.events.publish(:character_restored, character: char, session: nil)
       rescue StandardError => e
         Log.exception(e, "restoring link-dead #{name}")
       end

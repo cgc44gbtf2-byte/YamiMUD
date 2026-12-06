@@ -1,0 +1,51 @@
+{
+  "version": "0.14.0",
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "scenario": "equal_duel",
+  "battles": 10000,
+  "procs": 2,
+  "wall_s": 135.88,
+  "battles_per_s": 73.6,
+  "strikes_per_s": 3738,
+  "simulated_combat_seconds": 274800,
+  "speedup_vs_real_time": 2022,
+  "per_process": [
+    {
+      "boot_s": 0.06,
+      "run_s": 135.81,
+      "cpu_s": 135.44,
+      "peak_rss_mb": 64.1
+    },
+    {
+      "boot_s": 0.06,
+      "run_s": 134.58,
+      "cpu_s": 133.66,
+      "peak_rss_mb": 64.2
+    }
+  ],
+  "draws": 297,
+  "draw_rate": 0.0297,
+  "sides": {
+    "A": {
+      "wins": 4822,
+      "win_rate": 0.4822,
+      "win_ci": [
+        0.4724,
+        0.492
+      ],
+      "attacks": 254319,
+      "hit_rate": 0.4445
+    },
+    "B": {
+      "wins": 4881,
+      "win_rate": 0.4881,
+      "win_ci": [
+        0.4783,
+        0.4979
+      ],
+      "attacks": 253636,
+      "hit_rate": 0.4451
+    }
+  }
+}

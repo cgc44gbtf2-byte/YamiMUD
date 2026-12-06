@@ -22,10 +22,16 @@ module YamiMUD
     # Mutators here only change data; RPG::Library wraps them with checks,
     # events, persistence and transactions.
     class StatBlock
-      VERSION = 1
-      KNOWN = %w[v base prog mods omit].freeze
+      include ResourceBlock
+
+      VERSION = 2
+      KNOWN = %w[v base prog mods omit res romit st ops].freeze
+      MAX_OPS = 64 # recent operation ids kept (duplicate-operation protection)
 
       attr_reader :entity
+      # Transient: thresholds the entity was last seen inside, and the
+      # generation of its scheduled threshold check.
+      attr_accessor :thr_state, :thr_gen
 
       def initialize(lib, entity, data)
         @lib = lib
@@ -42,8 +48,38 @@ module YamiMUD
           m = Modifier.from_h(h)
           @mods[m.id] = m if m
         end
+        @stats_flag = data["st"] == 1 || data["v"].to_i < 2 && (data.key?("base") || data.key?("prog") || data.key?("mods") || data.key?("omit"))
+        @ops = Array(data["ops"]).map(&:to_s).last(MAX_OPS)
+        load_resources(data)
         @extra = data.except(*KNOWN) # written by a newer library: kept, not interpreted
+        changed!
         invalidate!
+      end
+
+      # Whether statistics were given to this entity explicitly (an NPC
+      # without prototype statistics that a builder ensured).
+      def stats_flag? = @stats_flag
+
+      def flag_stats!
+        return if @stats_flag
+
+        undo(:flag, nil, nil, false)
+        @stats_flag = true
+        invalidate!
+      end
+
+      def stats_given?
+        @stats_flag || @entity.is_a?(Character) || !proto_stats.nil? || !@base.empty? || !@prog.empty? ||
+          @mods.each_value.any? { |m| m.target == "stat" }
+      end
+
+      # Duplicate-operation protection: an operation id is accepted once.
+      def op_seen?(op_id) = @ops.include?(op_id)
+
+      def note_op!(op_id)
+        undo(:op, op_id, nil, false)
+        @ops << op_id
+        @ops.shift while @ops.size > MAX_OPS
       end
 
       def defs = @lib.defs
@@ -55,6 +91,9 @@ module YamiMUD
         return false unless defs.stat(id) && !@omit.include?(id)
 
         ps = proto_stats
+        # An NPC wrapped only for its resources has no statistics.
+        return false unless ps || stats_given?
+
         !(ps&.key?(id) && ps[id].nil? && !@base.key?(id))
       end
 
@@ -74,7 +113,7 @@ module YamiMUD
       def natural(id) = entry(id)&.[](0)
       def effective(id) = entry(id)&.[](1)
 
-      def value(id, kind = :effective) = kind.to_s == "natural" ? natural(id) : effective(id)
+      def value(id, kind = :effective) = kind == :natural || kind == "natural" ? natural(id) : effective(id)
 
       def rank(id, kind = :effective)
         stat = defs.stat(id) or return nil
@@ -128,10 +167,10 @@ module YamiMUD
       def put_mod!(mod)
         old = @mods.delete(mod.id)
         undo(:mod, mod.id, old, !old.nil?)
-        invalidate!(old.stat) if old
+        invalidate!(old.key) if old
         @mods[mod.id] = mod
         @by_stat = nil
-        invalidate!(mod.stat)
+        invalidate!(mod.key)
         old
       end
 
@@ -139,7 +178,7 @@ module YamiMUD
         m = @mods.delete(mod_id.to_s) or return nil
         undo(:mod, m.id, m, true)
         @by_stat = nil
-        invalidate!(m.stat)
+        invalidate!(m.key)
         m
       end
 
@@ -154,9 +193,12 @@ module YamiMUD
 
       def invalidate!(id = nil)
         if id
-          @cache&.delete(id.to_s)
+          id = id.to_s
+          @cache&.delete(id)
+          @rates&.delete(id.split(":", 2)[1]) if id.include?(":")
         else
           @cache = {}
+          @rates&.clear
           @by_stat = nil
         end
       end
@@ -164,31 +206,59 @@ module YamiMUD
       # -- saving and transactions ----------------------------------------------
 
       # The saved form: transient modifiers are left out. nil when empty.
+      # Built once per change (snapshots and the fragment audit ask for it
+      # far more often than it changes) and frozen, so it can be shared.
       def to_h
+        return @saved if @saved_gen == @gen
+
+        @saved_gen = @gen
+        @saved = deep_freeze(build_h)
+      end
+
+      def build_h
         mods = @mods.values.select(&:saved?).map(&:to_h)
         h = { "v" => VERSION }
         h["base"] = @base.dup unless @base.empty?
         h["prog"] = @prog.dup unless @prog.empty?
         h["mods"] = mods unless mods.empty?
         h["omit"] = @omit.dup unless @omit.empty?
+        h["st"] = 1 if @stats_flag
+        h.merge!(resources_h)
+        h["ops"] = @ops.dup unless @ops.empty?
         h.merge!(@extra) unless @extra.empty?
         h.size == 1 ? nil : h # nothing of its own (an NPC on its prototype's defaults)
       end
 
       # Transaction rollback: while recording, each change notes what it
       # replaced (an undo log of only what changed, not a copy of the block).
-      def record_undo = (@undo = [])
+      def record_undo
+        @undo = []
+        @undo_res = nil # resources whose state is already in the log
+      end
+
       def stop_undo = (@undo = nil)
+
+      # Bumped by every change (see #to_h).
+      def changed! = (@gen = @gen.to_i + 1)
+
+      # The change counter: equal counters (and definitions, and time) mean
+      # equal values, so callers may keep what they read.
+      def generation = @gen.to_i
 
       def rollback_undo
         log = @undo or return
         @undo = nil
+        changed!
         log.reverse_each do |kind, id, old, present|
           case kind
           when :base then present ? @base[id] = old : @base.delete(id)
           when :prog then present ? @prog[id] = old : @prog.delete(id)
           when :mod then present ? @mods[id] = old : @mods.delete(id)
           when :omit then present ? (@omit |= [id]) : @omit.delete(id)
+          when :romit then present ? (@romit |= [id]) : @romit.delete(id)
+          when :res then present ? @res[id] = old : @res.delete(id)
+          when :op then @ops.delete(id)
+          when :flag then @stats_flag = false
           end
         end
         invalidate!
@@ -200,7 +270,16 @@ module YamiMUD
       private
 
       def undo(kind, id, old, present)
+        @gen = @gen.to_i + 1
         @undo << [kind, id, old, present] if @undo
+      end
+
+      def deep_freeze(o)
+        case o
+        when Hash then o.each_value { |v| deep_freeze(v) }.freeze
+        when Array then o.each { |v| deep_freeze(v) }.freeze
+        else o
+        end
       end
 
       def numbers(h)
@@ -218,18 +297,26 @@ module YamiMUD
         @lib.prototype_stats(@entity.proto_id)
       end
 
-      def by_stat = (@by_stat ||= @mods.values.group_by(&:stat))
+      def by_stat = (@by_stat ||= @mods.values.group_by(&:key))
+
+      # Drops cached values when the definitions or the prototype changed.
+      def stamp_check!
+        version = defs.version
+        ps = proto_stats
+        pr = proto_resources
+        return if @stamp_version == version && @stamp_proto.equal?(ps) && @stamp_pres.equal?(pr)
+
+        @stamp_version = version
+        @stamp_proto = ps
+        @stamp_pres = pr
+        @cache = {}
+        @rates&.clear
+      end
 
       # [natural, effective, valid_until] for one statistic, cached.
       def entry(id)
         id = id.to_s
-        version = defs.version
-        ps = proto_stats
-        unless @stamp_version == version && @stamp_proto.equal?(ps)
-          @stamp_version = version
-          @stamp_proto = ps
-          @cache = {}
-        end
+        stamp_check!
         hit = @cache[id]
         # The clock is only read for values that a modifier's expiry will change.
         return hit if hit && (hit[2].nil? || @lib.now < hit[2])

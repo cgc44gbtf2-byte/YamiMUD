@@ -1,0 +1,33 @@
+{
+ "version": "0.13.0",
+ "ruby": "3.3.6",
+ "cpus": 2,
+ "gear": false,
+ "boot_ms": 1794,
+ "rss_mb_loaded": 218.7,
+ "steady": {
+  "seconds": 60,
+  "process_cpu_pct": 17.9,
+  "loop_probe_ms": {
+   "n": 1181,
+   "p50": 0.182,
+   "p99": 2.687,
+   "max": 27.241
+  },
+  "gc_count": 26,
+  "gc_major": 4,
+  "gc_time_ms": 1310,
+  "heap_live_objects": 1842050,
+  "ops_per_s": {},
+  "crafts_completed": 0,
+  "jobs_running": 0,
+  "rss_mb": 258.3
+ },
+ "persistence": {
+  "full_serialise_ms": 449,
+  "bytes": 8314441,
+  "full_save_until_durable_ms": 1510,
+  "data_mb": 29.3,
+  "restart_boot_ms": 1738
+ }
+}

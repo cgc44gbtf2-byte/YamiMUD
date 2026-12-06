@@ -6,7 +6,17 @@ module YamiMUD
     # and applied to the entity's StatBlock at once; if any raises, the
     # library puts the block back as it was.
     class Transaction
-      attr_reader :touched, :new_expiries, :result
+      include ResourceOps
+
+      attr_reader :block
+      attr_accessor :result, :fresh
+
+      NONE_H = {}.freeze
+      NONE_A = [].freeze
+      # Collections made only when needed (most transactions touch one thing).
+      def touched = @touched || NONE_H
+      def rtouched = @rtouched || NONE_H
+      def new_expiries = @new_expiries || NONE_A
 
       # track: keep values before each change (for change events);
       # notes: describe each change (for the audit log).
@@ -15,9 +25,10 @@ module YamiMUD
         @block = block
         @track = track
         @notes = notes
-        @touched = {} # stat id => [natural, effective, natural rank, effective rank] before
-        @new_expiries = []
-        @ops = []
+        @touched = nil # stat id => [natural, effective, natural rank, effective rank] before
+        @rtouched = nil # resource id => value before
+        @new_expiries = nil
+        @ops = nil
         @result = nil
       end
 
@@ -30,6 +41,7 @@ module YamiMUD
         v = RPG.number(value, "#{s.name} base")
         raise ValidationError, "#{s.name} base must be within #{num(s.min)}..#{num(s.max)}" unless v.between?(s.min, s.max)
 
+        @block.flag_stats! unless @block.stats_given?
         touch(id)
         @block.omit!(id, false) if @block.omitted.include?(id)
         @block.set_base!(id, v)
@@ -71,7 +83,7 @@ module YamiMUD
 
       def apply(spec)
         mod = Modifier.build(spec, defs, now: @lib.now, lineage: @lib.lineage)
-        have!(mod.stat)
+        mod.target == "stat" ? have!(mod.stat) : res_have!(mod.stat)
         pol = Calculator.policy_of(mod, defs)
         if pol.mode == "unique"
           key = Calculator.group_key(mod, defs, pol)
@@ -83,16 +95,18 @@ module YamiMUD
           raise ValidationError, "an entity can have at most #{limit} modifiers"
         end
 
-        touch(mod.stat)
+        touch_mod(mod)
+        old = @block.modifier(mod.id)
+        touch_mod(old) if old
         @block.put_mod!(mod)
-        @new_expiries << [mod.expires_at, mod.id] if mod.expires_at
+        (@new_expiries ||= []) << [mod.expires_at, mod.id] if mod.expires_at
         note { "+#{mod.id} #{mod.op} #{num(mod.value)}" }
         @result = mod
       end
 
       def remove(mod_id)
         m = @block.modifier(mod_id) or raise ValidationError, "no modifier #{mod_id}"
-        touch(m.stat)
+        touch_mod(m)
         @block.delete_mod!(m.id)
         note { "-#{m.id}" }
         @result = m
@@ -101,7 +115,7 @@ module YamiMUD
       # Removes every modifier matching all the given attributes
       # (e.g. source: "item:n-12" when an item is taken off).
       def remove_where(source: nil, category: nil, stat: nil, definition: nil)
-        stat = stat && @lib.stat_id(stat)
+        stat = stat && (defs.stat(stat) || defs.resource(stat) ? stat.to_s : @lib.stat_id(stat))
         list = @block.modifiers.select do |m|
           (source.nil? || m.source == source.to_s) && (category.nil? || m.category == category.to_s) &&
             (stat.nil? || m.stat == stat) && (definition.nil? || m.definition == definition.to_s)
@@ -118,7 +132,7 @@ module YamiMUD
         ids = stat ? [@lib.stat_id(stat)] : @block.ids
         ids.each do |id|
           set_progression(id, 0) if %w[progression all].include?(what) && !@block.progression(id).zero?
-          @block.modifiers(id).dup.each { |m| remove(m.id) } if %w[modifiers all].include?(what)
+          @block.modifiers.select { |m| m.stat == id && m.target == "stat" }.each { |m| remove(m.id) } if %w[modifiers all].include?(what)
           next unless %w[base all].include?(what)
 
           if entity.is_a?(Character)
@@ -139,30 +153,47 @@ module YamiMUD
       end
 
       def validate!
-        @touched.each_key do |id|
+        touched.each_key do |id|
           v = @block.effective(id)
           raise ValidationError, "#{id} is not a valid number" if v && !v.to_f.finite?
         end
+        validate_resources!
       end
 
-      def summary = @ops.join("; ")[0, 400]
+      # Statistics given explicitly (an NPC without prototype statistics).
+      def mark_statistics
+        @block.flag_stats!
+      end
+
+      def summary = (@ops || NONE_A).join("; ")[0, 400]
 
       private
 
       def have!(id)
+        # A statistic change gives an NPC without statistics its statistics.
+        @block.flag_stats! unless @block.stats_given?
         raise ValidationError, "#{entity.name} has no #{defs.stat(id).name}" unless @block.has?(id)
+      end
+
+      def touch_mod(m)
+        m.target == "stat" ? touch(m.stat) : rtouch(m.stat)
       end
 
       # Notes a statistic as changed, with its values before (only when
       # someone listens for change events: otherwise they are not needed).
       def touch(id)
-        return if @touched.key?(id)
+        return if @touched&.key?(id)
 
-        @touched[id] = @track ? [@block.natural(id), @block.effective(id), @block.rank(id, :natural)&.name,
+        # A pack's capacity or regeneration rule may read statistics:
+        # resources are brought up to date before a statistic changes.
+        @block.resource_ids.each { |r| rtouch(r) } if @lib.stat_linked_resources?
+
+        (@touched ||= {})[id] = @track ? [@block.natural(id), @block.effective(id), @block.rank(id, :natural)&.name,
                                  @block.rank(id, :effective)&.name] : nil
       end
 
-      def note = (@ops << yield if @notes)
+      def note = ((@ops ||= []) << yield if @notes)
+      public :note
 
       def num(v) = v.to_f == v.to_i ? v.to_i.to_s : v.round(3).to_s
     end

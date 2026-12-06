@@ -1,0 +1,104 @@
+{
+  "version": "0.11.0",
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "baseline": false,
+  "resources": false,
+  "boot_ms": 1909,
+  "rss_mb_loaded": 214.3,
+  "entities": {
+    "players": 1000,
+    "npcs": 10000
+  },
+  "statistics": 8,
+  "init": {
+    "entities": 11000,
+    "seconds": 1.16,
+    "us_per_entity": 105.2
+  },
+  "modifiers": {
+    "count": 264000,
+    "seconds": 5.06,
+    "us_per_modifier": 19.16,
+    "queued_expiries": 88000
+  },
+  "memory": {
+    "rss_mb_before_stats": 214.9,
+    "rss_mb_with_stats": 286.7,
+    "allocated_objects_for_stats": 8070771,
+    "rss_mb_delta": 71.8,
+    "bytes_per_entity": 6844
+  },
+  "micro": {
+    "calculation_cold_us": 17.02,
+    "cached_retrieval_us": 1.258,
+    "api_value_cached_us": 1.632,
+    "sheet_8_stats_us": 188.95,
+    "apply_us": {
+      "n": 3000,
+      "p50": 46.69,
+      "p99": 190.646,
+      "max": 8729.938
+    },
+    "remove_us": {
+      "n": 3000,
+      "p50": 25.247,
+      "p99": 101.99,
+      "max": 7284.478
+    },
+    "apply_us_with_listeners": {
+      "n": 3000,
+      "p50": 65.848,
+      "p99": 276.03,
+      "max": 10283.948
+    },
+    "remove_us_with_listeners": {
+      "n": 3000,
+      "p50": 42.98,
+      "p99": 243.403,
+      "max": 10291.155
+    },
+    "progress_with_rank_events_us": 64.02,
+    "rank_transitions": 5591,
+    "rebuild_definitions_ms": 0.58,
+    "expire_5000": {
+      "removed": 5000,
+      "ms": 308.0,
+      "us_each": 61.6
+    }
+  },
+  "concurrent": {
+    "threads": 8,
+    "transactions": 8000,
+    "seconds": 1.35,
+    "per_second": 5922
+  },
+  "steady": {
+    "seconds": 60,
+    "process_cpu_pct": 28.1,
+    "loop_probe_ms": {
+      "n": 1151,
+      "p50": 0.268,
+      "p99": 10.804,
+      "max": 58.64
+    },
+    "gc_count": 36,
+    "gc_major": 3,
+    "gc_time_ms": 2644,
+    "heap_live_objects": 2647695,
+    "stat_changes_per_s": 494,
+    "expired_per_s": 388.0,
+    "resource_ops_per_s": 0,
+    "rss_mb": 345.2
+  },
+  "persistence": {
+    "full_serialise_ms": 2722,
+    "bytes": 43401392,
+    "full_save_until_durable_ms": 2806,
+    "data_mb": 62.7,
+    "restart_boot_ms": 3204,
+    "first_read_after_restart_ms": 0.67,
+    "restored_values_match": true,
+    "restored_resources_ok": true
+  }
+}

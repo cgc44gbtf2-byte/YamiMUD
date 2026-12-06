@@ -147,7 +147,7 @@ class TestHardeningStorage < Minitest::Test
     backups = BackupManager.new(data_dir: @dir, backup_dir: File.join(tmpdir, "b"))
     m = Migrator.new(@store, backups: backups)
     assert_equal 1, m.schema
-    assert_equal [1, 2, 3, 4], m.migrate!
+    assert_equal (1...Migrator::CURRENT).to_a, m.migrate!
     assert_equal Migrator::CURRENT, m.schema
     assert_equal [], @store.read_json("world/geography.json")["zones"], "3 -> 4 adds an empty geography"
     refute @store.exist?("world/state.json")

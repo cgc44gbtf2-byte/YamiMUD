@@ -59,7 +59,7 @@ module YamiMUD
           @nodes[r["yields"]].delete(item)
           @regen.delete(item)&.cancel!
         end
-        @users.reject! { |_, (it, _)| it.equal?(item) }
+        users_of(item).each { |a| stand(a) }
       end
 
       # -- specs ------------------------------------------------------------------
@@ -289,7 +289,9 @@ module YamiMUD
       end
 
       def stand(actor)
-        @users.delete(actor)
+        was = @users.delete(actor)
+        @engine.events.publish(:furniture_left, actor: actor, item: was[0], position: was[1]) if was
+        was
       end
 
       # -- resources ---------------------------------------------------------------------

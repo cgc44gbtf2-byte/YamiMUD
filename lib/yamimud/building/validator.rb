@@ -96,6 +96,16 @@ module YamiMUD
             @warnings << "statistics records have no effect: no content pack enables the statistics library"
           end
         end
+        gear_types = Gear::RECORD_TYPES.keys
+        if geo.records.any? { |t, recs| gear_types.include?(t) && recs.is_a?(Hash) && !recs.empty? }
+          @engine.gear.check_records(geo.records).each { |p| @errors << "equipment: #{p}" }
+          @warnings << "equipment records have no effect: no content pack declares equipment definitions" unless @engine.gear.pack_enabled?
+        end
+        combat_types = Combat::RECORD_TYPES.keys
+        if geo.records.any? { |t, recs| combat_types.include?(t) && recs.is_a?(Hash) && !recs.empty? }
+          @engine.combat.check_records(geo.records).each { |p| @errors << "combat: #{p}" }
+          @warnings << "combat records have no effect: no content pack declares combat definitions" unless @engine.combat.pack_enabled?
+        end
         Report.new(@errors, @warnings)
       ensure
         @geo = nil
@@ -204,6 +214,8 @@ module YamiMUD
           end
           Array(p.dig("route", "rooms")).each { |r| @errors << "#{p.id}: route room #{r} does not exist" unless room?(r) }
           check_proto_stats(p) if p["stats"]
+          check_proto_resources(p) if p["resources"]
+          check_proto_gear(p) if p["gear"] || p["layout"] || p["loot"] || p["equip"]
           (p["reactions"] || {}).each_value do |map|
             map.each_value do |step|
               @errors << "#{p.id}: reaction goes to missing room #{step['goto']}" if step["goto"] && !room?(step["goto"])
@@ -227,6 +239,51 @@ module YamiMUD
           elsif v && !v.between?(s.min, s.max)
             @errors << "#{p.id}: stats: #{s.name} #{v} is outside #{s.min}..#{s.max}"
           end
+        end
+      end
+
+      # Equipment fields against the definitions in force.
+      def check_proto_gear(p)
+        g = @engine.gear
+        d = g.defs
+        unless g.pack_enabled?
+          @warnings << "#{p.id}: has equipment data, but no content pack declares equipment definitions"
+          return
+        end
+        if (gear = p["gear"])
+          { "category" => :category, "quality" => :quality, "rarity" => :rarity, "teaches" => :recipe, "loot" => :loot }.each do |k, kind|
+            @errors << "#{p.id}: gear.#{k}: unknown #{Gear::KINDS[kind][:record]} #{gear[k]}" if gear[k] && !d.get(kind, gear[k])
+          end
+          mats = gear["material"].is_a?(Hash) ? gear["material"].values : [gear["material"]].compact
+          mats.each { |m| @errors << "#{p.id}: gear.material: unknown material #{m}" unless d.material(m) }
+          Array(gear["slots"]).flatten.each { |s| @errors << "#{p.id}: gear.slots: unknown equip_slot #{s}" unless d.slot(s) }
+          Array(gear["sets"]).each { |s| @errors << "#{p.id}: gear.sets: unknown item_set #{s}" unless d.set(s) }
+          if (wc = gear.dig("weapon", "class")) && !d.weapon_class(wc)
+            @errors << "#{p.id}: gear.weapon.class: unknown weapon_class #{wc}"
+          end
+          (gear.dig("armor", "resist") || {}).each_key { |dt| @warnings << "#{p.id}: gear.armor.resist: unknown damage_type #{dt}" unless d.damage(dt) }
+          (gear["sockets"] || {}).each_key { |t| @warnings << "#{p.id}: gear.sockets: unknown attachment_type #{t}" unless d.attachment(t) }
+          if (st = gear.dig("station", "type")) && !d.station(st)
+            @errors << "#{p.id}: gear.station.type: unknown station_type #{st}"
+          end
+        end
+        @errors << "#{p.id}: layout: unknown body_layout #{p['layout']}" if p["layout"] && !d.layout(p["layout"])
+        @errors << "#{p.id}: loot: unknown loot_table #{p['loot']}" if p["loot"] && !d.loot(p["loot"])
+        Array(p["equip"]).each { |r| @warnings << "#{p.id}: equip: no item prototype #{r}" unless @engine.world.prototype(r) || @area_protos&.key?(r) }
+      end
+
+      def check_proto_resources(p)
+        defs = @engine.rpg.defs
+        unless @engine.rpg.enabled?
+          @warnings << "#{p.id}: has resources, but no content pack enables the RPG library"
+          return
+        end
+        p["resources"].each do |id, v|
+          d = defs.resource(id)
+          next @warnings << "#{p.id}: resources: unknown resource #{id}" if d.nil?
+
+          m = v.is_a?(Hash) ? v["max"] : v
+          @errors << "#{p.id}: resources: #{d.name} maximum #{m} is outside #{d.min}..#{d.limit}" if m.is_a?(Numeric) && !(m > d.min && m <= d.limit)
         end
       end
 

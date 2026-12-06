@@ -18,11 +18,32 @@
   #in { flex:1; background:#15171d; color:var(--fg); border:0; padding:12px; font:inherit; outline:none; }
   #status.ok { color:#a3be8c; } #status.bad { color:#bf616a; }
   .b { font-weight:700; } .u { text-decoration:underline; } .i { font-style:italic; }
+  /* Resource bars (GMCP Char.Resources; hidden until the game sends resources) */
+  #bars { display:flex; flex-wrap:wrap; gap:6px 14px; padding:6px 12px; border-bottom:1px solid #22252e; }
+  #bars:empty { display:none; }
+  /* Equipment, load and crafting (GMCP Char.Equipment / Char.Inventory / Char.Crafting) */
+  #gear { padding:4px 12px; border-bottom:1px solid #22252e; font-size:13px; color:var(--dim); }
+  #gear:empty { display:none; }
+  #gear b { color:var(--fg, #d8dee9); font-weight:600; }
+  /* Combat line (GMCP Char.Combat; hidden out of combat) */
+  #combat { padding:4px 12px; border-bottom:1px solid #22252e; font-size:13px; color:var(--dim); }
+  #combat:empty { display:none; }
+  #combat b { color:#e0a050; font-weight:600; }
+  #combat .warn { color:#e06060; }
+  .bar { display:flex; align-items:center; gap:6px; min-width:180px; flex:1; font-size:13px; }
+  .bar .name { width:3.5em; color:var(--dim); }
+  .bar .track { flex:1; height:10px; background:#22252e; border-radius:5px; overflow:hidden; position:relative; }
+  .bar .fill { position:absolute; inset:0 auto 0 0; border-radius:5px; transition:width .4s ease; }
+  .bar .rsv { position:absolute; inset:0 auto 0 auto; background:repeating-linear-gradient(45deg,#ffffff40 0 3px,transparent 3px 6px); }
+  .bar .num { min-width:7em; text-align:right; font-variant-numeric:tabular-nums; }
 </style>
 </head>
 <body>
 <div id="app">
   <header><b>YamiMUD</b><span id="status">connecting…</span><span id="room"></span></header>
+  <div id="bars" aria-label="Resources"></div>
+  <div id="gear" aria-label="Equipment"></div>
+  <div id="combat" aria-label="Combat" aria-live="polite"></div>
   <div id="out" role="log" aria-live="polite"></div>
   <form id="form" autocomplete="off"><input id="in" aria-label="Command" autofocus></form>
 </div>
@@ -30,6 +51,71 @@
 (() => {
   const out = document.getElementById("out"), input = document.getElementById("in");
   const statusEl = document.getElementById("status"), roomEl = document.getElementById("room");
+  const barsEl = document.getElementById("bars");
+  const COLORS = { red:"#bf616a", green:"#a3be8c", yellow:"#ebcb8b", blue:"#5e81ac", cyan:"#88c0d0", magenta:"#b48ead",
+                   white:"#e5e9f0", orange:"#d08770", purple:"#b48ead", grey:"#7f8796", gray:"#7f8796" };
+  const bars = {}; // resource id => {row, fill, rsv, num}
+  let lastRes = null; // the last Char.Resources list
+  const gearEl = document.getElementById("gear");
+  const gearState = { eq: null, inv: null, craft: null };
+  function drawGear() {
+    const parts = [];
+    if (gearState.eq) {
+      const worn = gearState.eq.slots.filter((s) => s.items.length).map((s) => `${s.name}: ${s.items.map((i) => i.name + (i.active ? "" : " (inactive)")).join(", ")}`);
+      if (worn.length) parts.push("<b>Wearing</b> " + worn.map(esc).join(" · "));
+      const sets = gearState.eq.sets.filter((s) => s.active).map((s) => `${s.name} ${s.count}/${s.max}`);
+      if (sets.length) parts.push("<b>Sets</b> " + sets.map(esc).join(", "));
+    }
+    if (gearState.inv) { const e = gearState.inv.encumbrance; parts.push(`<b>Load</b> ${esc(String(e.weight))}/${esc(String(e.capacity))} ${esc(e.state_name)}`); }
+    if (gearState.craft && gearState.craft.jobs.length) parts.push("<b>Crafting</b> " + gearState.craft.jobs.map((j) => esc(`${j.name} ${j.progress}%${j.paused ? " (paused)" : ""}`)).join(", "));
+    gearEl.innerHTML = parts.join("<br>");
+  }
+  // Char.Combat: one line while engaged (only changes are sent).
+  function drawCombat(c) {
+    const el = document.getElementById("combat");
+    if (!c || !c.engaged) { el.innerHTML = ""; return; }
+    const parts = [];
+    if (c.controlling) parts.push(`<b>Controlling</b> ${esc(c.controlling)}`);
+    if (c.target) {
+      const t = c.target;
+      const where = t.rooms ? `${t.rooms} room${t.rooms > 1 ? "s" : ""} ${esc(t.direction || "away")}` : esc(t.distance || "");
+      parts.push(`<b>Target</b> ${esc(t.name)} (${esc(t.condition || "?")}${where ? ", " + where : ""})`);
+    }
+    if (c.action) parts.push(`<b>Doing</b> ${esc(c.action.name)} (${esc(c.action.phase)} ${c.action.progress}%)${c.queue ? `, then ${c.queue.map(esc).join(", ")}` : ""}`);
+    if (c.stance) parts.push(`<b>Stance</b> ${esc(c.stance)}`);
+    if (c.states && c.states.length) parts.push(`<b>States</b> ${c.states.map(esc).join(", ")}`);
+    if (c.injuries && c.injuries.length) parts.push(`<span class="warn"><b>Injuries</b> ${c.injuries.map((i) => esc(`${i.type} (${i.part})`)).join(", ")}</span>`);
+    if (c.incoming) parts.push(`<span class="warn">${c.incoming} incoming</span>`);
+    if (c.cooldowns) parts.push(`<b>Cooldowns</b> ${Object.entries(c.cooldowns).map(([k, n]) => esc(`${k} ${n}s`)).join(", ")}`);
+    if (c.mode && c.mode !== "realtime") parts.push(`<b>Mode</b> ${esc(c.mode)}`);
+    el.innerHTML = parts.join(" · ");
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+  // Char.Resources: one bar per resource (only changes are sent).
+  function drawResources(list) {
+    const seen = new Set();
+    for (const r of list) {
+      seen.add(r.id);
+      let b = bars[r.id];
+      if (!b) {
+        const row = document.createElement("div"); row.className = "bar";
+        const name = document.createElement("span"); name.className = "name";
+        const track = document.createElement("span"); track.className = "track";
+        const fill = document.createElement("span"); fill.className = "fill";
+        const rsv = document.createElement("span"); rsv.className = "rsv";
+        const num = document.createElement("span"); num.className = "num";
+        track.append(fill, rsv); row.append(name, track, num); barsEl.appendChild(row);
+        b = bars[r.id] = { row, name, fill, rsv, num };
+      }
+      const pct = r.max > 0 ? Math.max(0, Math.min(100, 100 * r.value / r.max)) : 0;
+      const held = r.max > 0 ? Math.min(pct, 100 * (r.reserved || 0) / r.max) : 0;
+      b.name.textContent = r.abbrev; b.row.title = r.name + (r.thresholds && r.thresholds.length ? " (" + r.thresholds.join(", ") + ")" : "");
+      b.fill.style.width = pct + "%"; b.fill.style.background = COLORS[r.color] || "#88c0d0";
+      b.rsv.style.left = (pct - held) + "%"; b.rsv.style.width = held + "%";
+      b.num.textContent = r.value + "/" + r.max + (r.per_second ? (r.per_second > 0 ? " ↑" : " ↓") : "");
+    }
+    for (const id of Object.keys(bars)) if (!seen.has(id)) { bars[id].row.remove(); delete bars[id]; }
+  }
   const base = ["#000","#cd0000","#00cd00","#cdcd00","#0000ee","#cd00cd","#00cdcd","#e5e5e5",
                 "#7f7f7f","#ff0000","#00ff00","#ffff00","#5c5cff","#ff00ff","#00ffff","#ffffff"];
   const cube = [0,95,135,175,215,255];
@@ -71,6 +157,16 @@
     let data = null; try { data = sp < 0 ? null : JSON.parse(msg.slice(sp+1)); } catch (e) {}
     if (pkg === "Yami.Input") input.type = data && data.masked ? "password" : "text";
     if (pkg === "Room.Info" && data) roomEl.textContent = data.name + (data.area ? " — " + data.area : "");
+    if (pkg === "Char.Resources" && data && Array.isArray(data.resources)) { lastRes = data.resources; drawResources(lastRes); }
+    if (pkg === "Char.Equipment" && data) { gearState.eq = data; drawGear(); }
+    if (pkg === "Char.Inventory" && data) { gearState.inv = data; drawGear(); }
+    if (pkg === "Char.Crafting" && data) { gearState.craft = data; drawGear(); }
+    if (pkg === "Char.Combat" && data) drawCombat(data);
+    // Char.Vitals carries just the values (sent while they recover): update the bars in place.
+    if (pkg === "Char.Vitals" && data && lastRes) {
+      for (const r of lastRes) if (data[r.id] !== undefined) { r.value = data[r.id]; if (data[r.id + "_max"] !== undefined) r.max = data[r.id + "_max"]; }
+      drawResources(lastRes);
+    }
   }
   function connect() {
     const url = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + location.pathname;

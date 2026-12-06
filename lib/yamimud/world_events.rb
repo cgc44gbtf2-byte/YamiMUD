@@ -159,7 +159,7 @@ module YamiMUD
         room = @world.room(params["room"]) or raise ValidationError, "no room #{params['room']}"
         tag = "event:#{entry.id}"
         limit = (params["limit"] || 1).to_i
-        @world.spawn(params["proto"], into: room, spawned_by: tag) if @world.spawned_count(tag) < limit
+        @world.spawn(params["proto"], into: room, spawned_by: tag) if @world.spawned_count(tag) < limit && @world.spawn_allowed?(params["proto"])
       when "open_exit", "close_exit"
         room = @world.room(params["room"]) or raise ValidationError, "no room #{params['room']}"
         ex = room.get_exit(params["dir"]) or raise ValidationError, "no exit #{params['dir']} in #{room.id}"

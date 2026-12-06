@@ -1,0 +1,38 @@
+{
+  "version": "0.12.0",
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "baseline": true,
+  "resources": false,
+  "boot_ms": 1777,
+  "rss_mb_loaded": 216.4,
+  "entities": {
+    "players": 1000,
+    "npcs": 10000
+  },
+  "steady": {
+    "seconds": 60,
+    "process_cpu_pct": 22.1,
+    "loop_probe_ms": {
+      "n": 1173,
+      "p50": 0.275,
+      "p99": 3.199,
+      "max": 34.869
+    },
+    "gc_count": 23,
+    "gc_major": 6,
+    "gc_time_ms": 1608,
+    "heap_live_objects": 1846034,
+    "stat_changes_per_s": 0,
+    "expired_per_s": 0.0,
+    "resource_ops_per_s": 0,
+    "rss_mb": 255.9
+  },
+  "persistence": {
+    "full_serialise_ms": 698,
+    "bytes": 7920826,
+    "full_save_until_durable_ms": 1796,
+    "data_mb": 28.9,
+    "restart_boot_ms": 2127
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "version": "0.14.0",
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "combat": true,
+  "boot_ms": 1642,
+  "options": {
+    "seconds": 60,
+    "combat": true,
+    "pairs": 1000,
+    "archers": 200,
+    "area": true
+  },
+  "rss_mb_loaded": 220.4,
+  "setup": {
+    "engagements": 1200,
+    "melee_pairs": 1000,
+    "archers": 200,
+    "seconds": 1.23
+  },
+  "micro": {
+    "strike_us": {
+      "n": 247,
+      "p50": 354.618,
+      "p99": 1530.723,
+      "max": 1767.65
+    },
+    "declare_action_us": {
+      "n": 247,
+      "p50": 109.417,
+      "p99": 312.855,
+      "max": 404.904
+    },
+    "char_combat_payload_us": {
+      "n": 300,
+      "p50": 482.977,
+      "p99": 758.238,
+      "max": 1034.103
+    }
+  },
+  "steady": {
+    "seconds": 60,
+    "process_cpu_pct": 99.8,
+    "loop_probe_ms": {
+      "n": 813,
+      "p50": 16.874,
+      "p99": 70.168,
+      "max": 227.524
+    },
+    "gc_count": 68,
+    "gc_major": 9,
+    "gc_time_ms": 7149,
+    "heap_live_objects": 3341759,
+    "rss_mb": 457.7,
+    "combat_per_s": {
+      "engagements": 1.4,
+      "joined": 3.3,
+      "declared": 994.5,
+      "started": 987.8,
+      "events": 5753.0,
+      "defense_dodge": 557.4,
+      "contact_dodged": 407.9,
+      "strikes": 967.7,
+      "damage": 2738.9,
+      "wear": 572.4,
+      "contact_partial": 122.3,
+      "injuries": 201.8,
+      "contact_hit": 281.6,
+      "contact_missed": 106.1,
+      "contact_glancing": 49.7,
+      "ai_decisions": 815.1,
+      "committed": 990.9,
+      "interrupted": 2.0,
+      "states": 6.3,
+      "ammo_used": 46.1,
+      "completed": 954.6,
+      "projectiles": 44.3,
+      "ammo_recovered": 22.7,
+      "fumbles": 1.7,
+      "defeat_death": 0.2,
+      "corpses": 0.2,
+      "rewards": 0.2,
+      "fled": 0.3
+    },
+    "driver_ops_per_s": {
+      "area_refused_a sparring partner h": 0.0,
+      "area_refused_a grey wolf has no E": 0.0,
+      "area": 5.1,
+      "top_up": 38.4
+    },
+    "projectiles_in_flight": {
+      "avg": 72.1,
+      "max": 120
+    },
+    "combat_timeline_pct_of_wall": 79.1,
+    "combat_wakeups_per_s": 49.6,
+    "engagements_at_end": 1175,
+    "timeline_size_at_end": 7318
+  },
+  "persistence": {
+    "full_serialise_ms": 1507,
+    "bytes": 14374673,
+    "actors_with_combat_data": 1906
+  }
+}

@@ -1,0 +1,1534 @@
+{
+ "equal_duel": {
+  "battles": 500,
+  "draws": 14,
+  "draw_rate": 0.028,
+  "avg_duration": 27.39,
+  "duration_p95": 36.63,
+  "sides": {
+   "A": {
+    "wins": 236,
+    "losses": 250,
+    "win_rate": 0.472,
+    "win_ci": [
+     0.4286,
+     0.5158
+    ],
+    "avg_damage": 80.18,
+    "damage_distribution": {
+     "14-28": 7,
+     "28-42": 14,
+     "42-56": 38,
+     "56-70": 64,
+     "70-84": 92,
+     "84-98": 236,
+     "98-112": 49
+    },
+    "avg_prevented": 26.53,
+    "attacks": 12690,
+    "hit_rate": 0.437,
+    "defense_rate": 0.5986,
+    "defenses": 12551,
+    "crit_rate": 0.0326,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 4.354,
+    "survival_rate": 0.472,
+    "max_hit": 18.0,
+    "resources_per_battle": {
+     "stamina": 25.38
+    },
+    "actions": {
+     "attack": 12690
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 12690,
+      "hit_rate": 0.437
+     }
+    }
+   },
+   "B": {
+    "wins": 250,
+    "losses": 236,
+    "win_rate": 0.5,
+    "win_ci": [
+     0.4563,
+     0.5437
+    ],
+    "avg_damage": 81.35,
+    "damage_distribution": {
+     "14-28": 2,
+     "28-42": 11,
+     "42-56": 39,
+     "56-70": 61,
+     "70-84": 85,
+     "84-98": 262,
+     "98-112": 40
+    },
+    "avg_prevented": 26.93,
+    "attacks": 12658,
+    "hit_rate": 0.4437,
+    "defense_rate": 0.6076,
+    "defenses": 12569,
+    "crit_rate": 0.0312,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 4.468,
+    "survival_rate": 0.5,
+    "max_hit": 18.0,
+    "resources_per_battle": {
+     "stamina": 25.33
+    },
+    "actions": {
+     "attack": 12651,
+     "counter": 7
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 12658,
+      "hit_rate": 0.4437
+     }
+    }
+   }
+  },
+  "flags": [],
+  "scenario": "equal_duel",
+  "seed": 1,
+  "seconds": 14.01,
+  "definitions": 18,
+  "engine": "0.14.0"
+ },
+ "strength_focus": {
+  "battles": 500,
+  "draws": 0,
+  "draw_rate": 0.0,
+  "avg_duration": 24.73,
+  "duration_p95": 34.14,
+  "sides": {
+   "Strength": {
+    "wins": 303,
+    "losses": 197,
+    "win_rate": 0.606,
+    "win_ci": [
+     0.5625,
+     0.6479
+    ],
+    "avg_damage": 84.79,
+    "damage_distribution": {
+     "14-28": 4,
+     "28-42": 10,
+     "42-56": 24,
+     "56-70": 50,
+     "70-84": 65,
+     "84-98": 260,
+     "98-112": 87
+    },
+    "avg_prevented": 28.4,
+    "attacks": 11961,
+    "hit_rate": 0.436,
+    "defense_rate": 0.5982,
+    "defenses": 11401,
+    "crit_rate": 0.0305,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 4.904,
+    "survival_rate": 0.606,
+    "max_hit": 20.0,
+    "resources_per_battle": {
+     "stamina": 24.19
+    },
+    "actions": {
+     "attack": 11829,
+     "counter": 132
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 11961,
+      "hit_rate": 0.436
+     }
+    }
+   },
+   "Equal": {
+    "wins": 197,
+    "losses": 303,
+    "win_rate": 0.394,
+    "win_ci": [
+     0.3521,
+     0.4375
+    ],
+    "avg_damage": 75.48,
+    "damage_distribution": {
+     "14-28": 4,
+     "28-42": 25,
+     "42-56": 62,
+     "56-70": 88,
+     "70-84": 90,
+     "84-98": 197,
+     "98-112": 34
+    },
+    "avg_prevented": 24.98,
+    "attacks": 11501,
+    "hit_rate": 0.4487,
+    "defense_rate": 0.6087,
+    "defenses": 11850,
+    "crit_rate": 0.0326,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 4.144,
+    "survival_rate": 0.394,
+    "max_hit": 18.0,
+    "resources_per_battle": {
+     "stamina": 24.1
+    },
+    "actions": {
+     "attack": 10950,
+     "counter": 551
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 11501,
+      "hit_rate": 0.4487
+     }
+    }
+   }
+  },
+  "flags": [],
+  "scenario": "strength_focus",
+  "seed": 10,
+  "seconds": 12.709,
+  "definitions": 18,
+  "engine": "0.14.0"
+ },
+ "speed_focus": {
+  "battles": 500,
+  "draws": 0,
+  "draw_rate": 0.0,
+  "avg_duration": 24.8,
+  "duration_p95": 33.95,
+  "sides": {
+   "Speed": {
+    "wins": 412,
+    "losses": 88,
+    "win_rate": 0.824,
+    "win_ci": [
+     0.7882,
+     0.8549
+    ],
+    "avg_damage": 92.4,
+    "damage_distribution": {
+     "28-42": 2,
+     "42-56": 5,
+     "56-70": 24,
+     "70-84": 34,
+     "84-98": 292,
+     "98-112": 143
+    },
+    "avg_prevented": 30.57,
+    "attacks": 12706,
+    "hit_rate": 0.4997,
+    "defense_rate": 0.6522,
+    "defenses": 11439,
+    "crit_rate": 0.0309,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 4.99,
+    "survival_rate": 0.824,
+    "max_hit": 20.0,
+    "resources_per_battle": {
+     "stamina": 26.27
+    },
+    "actions": {
+     "attack": 12279,
+     "counter": 427
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 12706,
+      "hit_rate": 0.4997
+     }
+    }
+   },
+   "Equal": {
+    "wins": 88,
+    "losses": 412,
+    "win_rate": 0.176,
+    "win_ci": [
+     0.1451,
+     0.2118
+    ],
+    "avg_damage": 64.05,
+    "damage_distribution": {
+     "0-13": 4,
+     "13-26": 14,
+     "26-39": 39,
+     "39-52": 86,
+     "52-65": 116,
+     "65-78": 87,
+     "78-91": 74,
+     "91-104": 80
+    },
+    "avg_prevented": 21.24,
+    "attacks": 11536,
+    "hit_rate": 0.3845,
+    "defense_rate": 0.5757,
+    "defenses": 12583,
+    "crit_rate": 0.0313,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 3.448,
+    "survival_rate": 0.176,
+    "max_hit": 18.0,
+    "resources_per_battle": {
+     "stamina": 24.45
+    },
+    "actions": {
+     "attack": 10847,
+     "counter": 689
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 11536,
+      "hit_rate": 0.3845
+     }
+    }
+   }
+  },
+  "flags": [
+   "Speed dominates (82% wins)"
+  ],
+  "scenario": "speed_focus",
+  "seed": 11,
+  "seconds": 13.068,
+  "definitions": 18,
+  "engine": "0.14.0"
+ },
+ "durability_focus": {
+  "battles": 500,
+  "draws": 12,
+  "draw_rate": 0.024,
+  "avg_duration": 29.29,
+  "duration_p95": 39.22,
+  "sides": {
+   "Durability": {
+    "wins": 300,
+    "losses": 188,
+    "win_rate": 0.6,
+    "win_ci": [
+     0.5565,
+     0.642
+    ],
+    "avg_damage": 85.6,
+    "damage_distribution": {
+     "14-28": 1,
+     "28-42": 7,
+     "42-56": 22,
+     "56-70": 40,
+     "70-84": 64,
+     "84-98": 302,
+     "98-112": 64
+    },
+    "avg_prevented": 28.36,
+    "attacks": 13483,
+    "hit_rate": 0.439,
+    "defense_rate": 0.5938,
+    "defenses": 13347,
+    "crit_rate": 0.0318,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 4.646,
+    "survival_rate": 0.6,
+    "max_hit": 18.0,
+    "resources_per_battle": {
+     "stamina": 26.97
+    },
+    "actions": {
+     "attack": 13483
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 13483,
+      "hit_rate": 0.439
+     }
+    }
+   },
+   "Equal": {
+    "wins": 188,
+    "losses": 300,
+    "win_rate": 0.376,
+    "win_ci": [
+     0.3346,
+     0.4193
+    ],
+    "avg_damage": 77.19,
+    "damage_distribution": {
+     "13-26": 3,
+     "26-39": 11,
+     "39-52": 50,
+     "52-65": 66,
+     "65-78": 85,
+     "78-91": 111,
+     "91-104": 174
+    },
+    "avg_prevented": 38.5,
+    "attacks": 13461,
+    "hit_rate": 0.4448,
+    "defense_rate": 0.6064,
+    "defenses": 13352,
+    "crit_rate": 0.0316,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 3.678,
+    "survival_rate": 0.376,
+    "max_hit": 16.0,
+    "resources_per_battle": {
+     "stamina": 26.94
+    },
+    "actions": {
+     "attack": 13454,
+     "counter": 7
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 13461,
+      "hit_rate": 0.4448
+     }
+    }
+   }
+  },
+  "flags": [],
+  "scenario": "durability_focus",
+  "seed": 12,
+  "seconds": 13.67,
+  "definitions": 18,
+  "engine": "0.14.0"
+ },
+ "reflexes_focus": {
+  "battles": 500,
+  "draws": 7,
+  "draw_rate": 0.014,
+  "avg_duration": 29.49,
+  "duration_p95": 40.92,
+  "sides": {
+   "Reflexes": {
+    "wins": 385,
+    "losses": 108,
+    "win_rate": 0.77,
+    "win_ci": [
+     0.7311,
+     0.8047
+    ],
+    "avg_damage": 89.84,
+    "damage_distribution": {
+     "28-42": 4,
+     "42-56": 8,
+     "56-70": 23,
+     "70-84": 42,
+     "84-98": 322,
+     "98-112": 101
+    },
+    "avg_prevented": 29.73,
+    "attacks": 13541,
+    "hit_rate": 0.4585,
+    "defense_rate": 0.6715,
+    "defenses": 13361,
+    "crit_rate": 0.0322,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 4.872,
+    "survival_rate": 0.77,
+    "max_hit": 18.0,
+    "resources_per_battle": {
+     "stamina": 27.08
+    },
+    "actions": {
+     "attack": 13541
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 13541,
+      "hit_rate": 0.4585
+     }
+    }
+   },
+   "Equal": {
+    "wins": 108,
+    "losses": 385,
+    "win_rate": 0.216,
+    "win_ci": [
+     0.1822,
+     0.2542
+    ],
+    "avg_damage": 67.06,
+    "damage_distribution": {
+     "0-13": 1,
+     "13-26": 11,
+     "26-39": 41,
+     "39-52": 75,
+     "52-65": 97,
+     "65-78": 88,
+     "78-91": 114,
+     "91-104": 72,
+     "104-117": 1
+    },
+    "avg_prevented": 22.22,
+    "attacks": 13473,
+    "hit_rate": 0.352,
+    "defense_rate": 0.6045,
+    "defenses": 13407,
+    "crit_rate": 0.0255,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 3.558,
+    "survival_rate": 0.216,
+    "max_hit": 18.0,
+    "resources_per_battle": {
+     "stamina": 26.96
+    },
+    "actions": {
+     "attack": 13465,
+     "counter": 8
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 13473,
+      "hit_rate": 0.352
+     }
+    }
+   }
+  },
+  "flags": [],
+  "scenario": "reflexes_focus",
+  "seed": 13,
+  "seconds": 13.378,
+  "definitions": 18,
+  "engine": "0.14.0"
+ },
+ "perception_focus": {
+  "battles": 500,
+  "draws": 13,
+  "draw_rate": 0.026,
+  "avg_duration": 23.26,
+  "duration_p95": 32.25,
+  "sides": {
+   "Perception": {
+    "wins": 400,
+    "losses": 87,
+    "win_rate": 0.8,
+    "win_ci": [
+     0.7627,
+     0.8327
+    ],
+    "avg_damage": 91.02,
+    "damage_distribution": {
+     "14-28": 1,
+     "28-42": 2,
+     "42-56": 6,
+     "56-70": 16,
+     "70-84": 34,
+     "84-98": 348,
+     "98-112": 93
+    },
+    "avg_prevented": 30.11,
+    "attacks": 10847,
+    "hit_rate": 0.5668,
+    "defense_rate": 0.5981,
+    "defenses": 10697,
+    "crit_rate": 0.0389,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 5.07,
+    "survival_rate": 0.8,
+    "max_hit": 18.0,
+    "resources_per_battle": {
+     "stamina": 21.69
+    },
+    "actions": {
+     "attack": 10847
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 10847,
+      "hit_rate": 0.5668
+     }
+    }
+   },
+   "Equal": {
+    "wins": 87,
+    "losses": 400,
+    "win_rate": 0.174,
+    "win_ci": [
+     0.1433,
+     0.2097
+    ],
+    "avg_damage": 65.97,
+    "damage_distribution": {
+     "0-13": 1,
+     "13-26": 13,
+     "26-39": 39,
+     "39-52": 71,
+     "52-65": 109,
+     "65-78": 102,
+     "78-91": 96,
+     "91-104": 68,
+     "104-117": 1
+    },
+    "avg_prevented": 21.88,
+    "attacks": 10792,
+    "hit_rate": 0.4236,
+    "defense_rate": 0.5097,
+    "defenses": 10740,
+    "crit_rate": 0.0282,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 3.61,
+    "survival_rate": 0.174,
+    "max_hit": 18.0,
+    "resources_per_battle": {
+     "stamina": 21.59
+    },
+    "actions": {
+     "attack": 10790,
+     "counter": 2
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 10792,
+      "hit_rate": 0.4236
+     }
+    }
+   }
+  },
+  "flags": [
+   "Perception dominates (80% wins)"
+  ],
+  "scenario": "perception_focus",
+  "seed": 14,
+  "seconds": 10.775,
+  "definitions": 18,
+  "engine": "0.14.0"
+ },
+ "strength_vs_speed": {
+  "battles": 500,
+  "draws": 0,
+  "draw_rate": 0.0,
+  "avg_duration": 25.86,
+  "duration_p95": 34.46,
+  "sides": {
+   "Strong": {
+    "wins": 131,
+    "losses": 369,
+    "win_rate": 0.262,
+    "win_ci": [
+     0.2254,
+     0.3023
+    ],
+    "avg_damage": 69.51,
+    "damage_distribution": {
+     "0-14": 3,
+     "14-28": 14,
+     "28-42": 43,
+     "42-56": 78,
+     "56-70": 99,
+     "70-84": 102,
+     "84-98": 132,
+     "98-112": 29
+    },
+    "avg_prevented": 23.23,
+    "attacks": 11783,
+    "hit_rate": 0.3662,
+    "defense_rate": 0.5444,
+    "defenses": 12970,
+    "crit_rate": 0.0301,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 3.878,
+    "survival_rate": 0.262,
+    "max_hit": 23.0,
+    "resources_per_battle": {
+     "stamina": 24.87
+    },
+    "actions": {
+     "attack": 11131,
+     "counter": 652
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 11783,
+      "hit_rate": 0.3662
+     }
+    }
+   },
+   "Fast": {
+    "wins": 369,
+    "losses": 131,
+    "win_rate": 0.738,
+    "win_ci": [
+     0.6977,
+     0.7746
+    ],
+    "avg_damage": 90.24,
+    "damage_distribution": {
+     "28-42": 1,
+     "42-56": 11,
+     "56-70": 28,
+     "70-84": 49,
+     "84-98": 301,
+     "98-112": 110
+    },
+    "avg_prevented": 30.22,
+    "attacks": 13106,
+    "hit_rate": 0.5373,
+    "defense_rate": 0.6702,
+    "defenses": 11696,
+    "crit_rate": 0.0312,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 4.19,
+    "survival_rate": 0.738,
+    "max_hit": 18.0,
+    "resources_per_battle": {
+     "stamina": 27.36
+    },
+    "actions": {
+     "attack": 12531,
+     "counter": 575
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 13106,
+      "hit_rate": 0.5373
+     }
+    }
+   }
+  },
+  "flags": [],
+  "scenario": "strength_vs_speed",
+  "seed": 2,
+  "seconds": 12.687,
+  "definitions": 18,
+  "engine": "0.14.0"
+ },
+ "weapons": {
+  "battles": 500,
+  "draws": 0,
+  "draw_rate": 0.0,
+  "avg_duration": 28.55,
+  "duration_p95": 40.07,
+  "sides": {
+   "Sword": {
+    "wins": 328,
+    "losses": 172,
+    "win_rate": 0.656,
+    "win_ci": [
+     0.6133,
+     0.6963
+    ],
+    "avg_damage": 84.59,
+    "damage_distribution": {
+     "14-28": 4,
+     "28-42": 10,
+     "42-56": 29,
+     "56-70": 48,
+     "70-84": 53,
+     "84-98": 282,
+     "98-112": 74
+    },
+    "avg_prevented": 28.03,
+    "attacks": 13251,
+    "hit_rate": 0.4382,
+    "defense_rate": 0.6021,
+    "defenses": 7047,
+    "crit_rate": 0.0351,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 4.616,
+    "survival_rate": 0.656,
+    "max_hit": 18.0,
+    "resources_per_battle": {
+     "stamina": 26.9
+    },
+    "actions": {
+     "attack": 13051,
+     "counter": 200
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 13251,
+      "hit_rate": 0.4382
+     }
+    }
+   },
+   "Hammer": {
+    "wins": 172,
+    "losses": 328,
+    "win_rate": 0.344,
+    "win_ci": [
+     0.3037,
+     0.3867
+    ],
+    "avg_damage": 83.02,
+    "damage_distribution": {
+     "0-17": 5,
+     "17-34": 22,
+     "34-51": 39,
+     "51-68": 72,
+     "68-85": 88,
+     "85-102": 109,
+     "102-119": 159,
+     "119-136": 6
+    },
+    "avg_prevented": 27.64,
+    "attacks": 7107,
+    "hit_rate": 0.4452,
+    "defense_rate": 0.6056,
+    "defenses": 13119,
+    "crit_rate": 0.0234,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 5.138,
+    "survival_rate": 0.344,
+    "max_hit": 33.0,
+    "resources_per_battle": {
+     "stamina": 14.91
+    },
+    "actions": {
+     "attack": 6758,
+     "counter": 349
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 7107,
+      "hit_rate": 0.4452
+     }
+    }
+   }
+  },
+  "flags": [],
+  "scenario": "weapons",
+  "seed": 3,
+  "seconds": 11.153,
+  "definitions": 18,
+  "engine": "0.14.0"
+ },
+ "armor": {
+  "battles": 500,
+  "draws": 0,
+  "draw_rate": 0.0,
+  "avg_duration": 36.79,
+  "duration_p95": 52.09,
+  "sides": {
+   "Mail": {
+    "wins": 320,
+    "losses": 180,
+    "win_rate": 0.64,
+    "win_ci": [
+     0.597,
+     0.6809
+    ],
+    "avg_damage": 86.87,
+    "damage_distribution": {
+     "14-28": 1,
+     "28-42": 3,
+     "42-56": 21,
+     "56-70": 37,
+     "70-84": 70,
+     "84-98": 289,
+     "98-112": 79
+    },
+    "avg_prevented": 51.84,
+    "attacks": 15846,
+    "hit_rate": 0.45,
+    "defense_rate": 0.5805,
+    "defenses": 15810,
+    "crit_rate": 0.0318,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 4.196,
+    "survival_rate": 0.64,
+    "max_hit": 17.0,
+    "resources_per_battle": {
+     "stamina": 31.7
+    },
+    "actions": {
+     "attack": 15841,
+     "counter": 5
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 15846,
+      "hit_rate": 0.45
+     }
+    }
+   },
+   "Leather": {
+    "wins": 180,
+    "losses": 320,
+    "win_rate": 0.36,
+    "win_ci": [
+     0.3191,
+     0.403
+    ],
+    "avg_damage": 74.22,
+    "damage_distribution": {
+     "13-26": 5,
+     "26-39": 31,
+     "39-52": 47,
+     "52-65": 78,
+     "65-78": 88,
+     "78-91": 94,
+     "91-104": 155,
+     "104-117": 2
+    },
+    "avg_prevented": 67.38,
+    "attacks": 15959,
+    "hit_rate": 0.4339,
+    "defense_rate": 0.5815,
+    "defenses": 15702,
+    "crit_rate": 0.0355,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 3.22,
+    "survival_rate": 0.36,
+    "max_hit": 18.0,
+    "resources_per_battle": {
+     "stamina": 32.0
+    },
+    "actions": {
+     "attack": 15919,
+     "counter": 40
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 15959,
+      "hit_rate": 0.4339
+     }
+    }
+   }
+  },
+  "flags": [],
+  "scenario": "armor",
+  "seed": 4,
+  "seconds": 20.275,
+  "definitions": 18,
+  "engine": "0.14.0"
+ },
+ "armed_vs_unarmed": {
+  "battles": 500,
+  "draws": 0,
+  "draw_rate": 0.0,
+  "avg_duration": 31.15,
+  "duration_p95": 41.72,
+  "sides": {
+   "Armed": {
+    "wins": 500,
+    "losses": 0,
+    "win_rate": 1.0,
+    "win_ci": [
+     0.9924,
+     1.0
+    ],
+    "avg_damage": 94.74,
+    "damage_distribution": {
+     "84-98": 375,
+     "98-112": 125
+    },
+    "avg_prevented": 31.33,
+    "attacks": 14586,
+    "hit_rate": 0.4471,
+    "defense_rate": 0.6042,
+    "defenses": 10197,
+    "crit_rate": 0.0304,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 5.096,
+    "survival_rate": 1.0,
+    "max_hit": 21.0,
+    "resources_per_battle": {
+     "stamina": 29.84
+    },
+    "actions": {
+     "attack": 14253,
+     "counter": 333
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 14586,
+      "hit_rate": 0.4471
+     }
+    }
+   },
+   "Unarmed": {
+    "wins": 0,
+    "losses": 500,
+    "win_rate": 0.0,
+    "win_ci": [
+     0.0,
+     0.0076
+    ],
+    "avg_damage": 25.2,
+    "damage_distribution": {
+     "0-9": 10,
+     "9-18": 104,
+     "18-27": 170,
+     "27-36": 145,
+     "36-45": 58,
+     "45-54": 9,
+     "54-63": 3,
+     "63-72": 1
+    },
+    "avg_prevented": 8.39,
+    "attacks": 10289,
+    "hit_rate": 0.4412,
+    "defense_rate": 0.5962,
+    "defenses": 14449,
+    "crit_rate": 0.0339,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 0.004,
+    "survival_rate": 0.0,
+    "max_hit": 9.0,
+    "resources_per_battle": {
+     "stamina": 21.75
+    },
+    "actions": {
+     "attack": 9705,
+     "counter": 584
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 10289,
+      "hit_rate": 0.4412
+     }
+    }
+   }
+  },
+  "flags": [
+   "Armed dominates (100% wins)"
+  ],
+  "scenario": "armed_vs_unarmed",
+  "seed": 5,
+  "seconds": 12.241,
+  "definitions": 18,
+  "engine": "0.14.0"
+ },
+ "melee_vs_ranged": {
+  "battles": 500,
+  "draws": 0,
+  "draw_rate": 0.0,
+  "avg_duration": 37.05,
+  "duration_p95": 49.62,
+  "sides": {
+   "Swordsman": {
+    "wins": 404,
+    "losses": 96,
+    "win_rate": 0.808,
+    "win_ci": [
+     0.7712,
+     0.8401
+    ],
+    "avg_damage": 84.15,
+    "damage_distribution": {
+     "14-28": 3,
+     "28-42": 3,
+     "42-56": 22,
+     "56-70": 26,
+     "70-84": 134,
+     "84-98": 264,
+     "98-112": 48
+    },
+    "avg_prevented": 27.91,
+    "attacks": 15251,
+    "hit_rate": 0.3781,
+    "defense_rate": 0.6076,
+    "defenses": 9802,
+    "crit_rate": 0.0323,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 4.7,
+    "survival_rate": 0.808,
+    "max_hit": 18.0,
+    "resources_per_battle": {
+     "stamina": 30.67
+    },
+    "actions": {
+     "attack": 15168,
+     "counter": 83
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 15251,
+      "hit_rate": 0.3781
+     }
+    }
+   },
+   "Archer": {
+    "wins": 96,
+    "losses": 404,
+    "win_rate": 0.192,
+    "win_ci": [
+     0.1599,
+     0.2288
+    ],
+    "avg_damage": 67.63,
+    "damage_distribution": {
+     "0-13": 1,
+     "13-26": 9,
+     "26-39": 42,
+     "39-52": 61,
+     "52-65": 101,
+     "65-78": 104,
+     "78-91": 100,
+     "91-104": 82
+    },
+    "avg_prevented": 22.58,
+    "attacks": 10070,
+    "hit_rate": 0.4472,
+    "defense_rate": 0.586,
+    "defenses": 15107,
+    "crit_rate": 0.0306,
+    "projectile_hit_rate": 0.584,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 3.662,
+    "survival_rate": 0.192,
+    "max_hit": 20.0,
+    "resources_per_battle": {
+     "stamina": 20.4
+    },
+    "actions": {
+     "shoot": 9941,
+     "counter": 129
+    },
+    "by_distance": {
+     "2": {
+      "attacks": 500,
+      "hit_rate": 0.584
+     },
+     "0": {
+      "attacks": 9570,
+      "hit_rate": 0.44
+     }
+    }
+   }
+  },
+  "flags": [
+   "Swordsman dominates (81% wins)"
+  ],
+  "scenario": "melee_vs_ranged",
+  "seed": 6,
+  "seconds": 17.345,
+  "definitions": 18,
+  "engine": "0.14.0"
+ },
+ "full_vs_partial_set": {
+  "battles": 500,
+  "draws": 11,
+  "draw_rate": 0.022,
+  "avg_duration": 25.89,
+  "duration_p95": 35.05,
+  "sides": {
+   "Complete": {
+    "wins": 362,
+    "losses": 127,
+    "win_rate": 0.724,
+    "win_ci": [
+     0.6832,
+     0.7614
+    ],
+    "avg_damage": 89.35,
+    "damage_distribution": {
+     "14-28": 1,
+     "28-42": 6,
+     "42-56": 9,
+     "56-70": 26,
+     "70-84": 49,
+     "84-98": 321,
+     "98-112": 88
+    },
+    "avg_prevented": 29.71,
+    "attacks": 12811,
+    "hit_rate": 0.4893,
+    "defense_rate": 0.6368,
+    "defenses": 12664,
+    "crit_rate": 0.033,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 4.816,
+    "survival_rate": 0.724,
+    "max_hit": 18.0,
+    "resources_per_battle": {
+     "stamina": 25.62
+    },
+    "actions": {
+     "attack": 12810,
+     "counter": 1
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 12811,
+      "hit_rate": 0.4893
+     }
+    }
+   },
+   "Partial": {
+    "wins": 127,
+    "losses": 362,
+    "win_rate": 0.254,
+    "win_ci": [
+     0.2178,
+     0.2939
+    ],
+    "avg_damage": 70.12,
+    "damage_distribution": {
+     "0-13": 1,
+     "13-26": 7,
+     "26-39": 30,
+     "39-52": 70,
+     "52-65": 79,
+     "65-78": 98,
+     "78-91": 112,
+     "91-104": 102,
+     "104-117": 1
+    },
+    "avg_prevented": 23.27,
+    "attacks": 12777,
+    "hit_rate": 0.3912,
+    "defense_rate": 0.5736,
+    "defenses": 12694,
+    "crit_rate": 0.0284,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 3.754,
+    "survival_rate": 0.254,
+    "max_hit": 18.0,
+    "resources_per_battle": {
+     "stamina": 25.6
+    },
+    "actions": {
+     "attack": 12752,
+     "counter": 25
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 12777,
+      "hit_rate": 0.3912
+     }
+    }
+   }
+  },
+  "flags": [],
+  "scenario": "full_vs_partial_set",
+  "seed": 7,
+  "seconds": 13.94,
+  "definitions": 18,
+  "engine": "0.14.0"
+ },
+ "one_vs_group": {
+  "battles": 500,
+  "draws": 0,
+  "draw_rate": 0.0,
+  "avg_duration": 20.1,
+  "duration_p95": 25.68,
+  "sides": {
+   "Champion": {
+    "wins": 0,
+    "losses": 500,
+    "win_rate": 0.0,
+    "win_ci": [
+     0.0,
+     0.0076
+    ],
+    "avg_damage": 117.12,
+    "damage_distribution": {
+     "29-58": 7,
+     "58-87": 69,
+     "87-116": 168,
+     "116-145": 173,
+     "145-174": 61,
+     "174-203": 21,
+     "203-232": 1
+    },
+    "avg_prevented": 39.02,
+    "attacks": 10735,
+    "hit_rate": 0.6514,
+    "defense_rate": 0.5841,
+    "defenses": 14167,
+    "crit_rate": 0.0379,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 6.812,
+    "survival_rate": 0.0,
+    "max_hit": 23.0,
+    "resources_per_battle": {
+     "stamina": 23.79
+    },
+    "actions": {
+     "attack": 9574,
+     "counter": 1161
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 10735,
+      "hit_rate": 0.6514
+     }
+    }
+   },
+   "Group": {
+    "wins": 500,
+    "losses": 0,
+    "win_rate": 1.0,
+    "win_ci": [
+     0.9924,
+     1.0
+    ],
+    "avg_damage": 202.43,
+    "damage_distribution": {
+     "162-189": 14,
+     "189-216": 486
+    },
+    "avg_prevented": 101.36,
+    "attacks": 27537,
+    "hit_rate": 0.5287,
+    "defense_rate": 0.4905,
+    "defenses": 10626,
+    "crit_rate": 0.0298,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 0.01,
+    "survival_rate": 0.9573,
+    "max_hit": 18.0,
+    "resources_per_battle": {
+     "stamina": 55.47
+    },
+    "actions": {
+     "attack": 27340,
+     "counter": 197
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 27537,
+      "hit_rate": 0.5287
+     }
+    }
+   }
+  },
+  "flags": [
+   "Group dominates (100% wins)"
+  ],
+  "scenario": "one_vs_group",
+  "seed": 8,
+  "seconds": 19.948,
+  "definitions": 18,
+  "engine": "0.14.0"
+ },
+ "moving_target": {
+  "battles": 500,
+  "draws": 0,
+  "draw_rate": 0.0,
+  "avg_duration": 44.41,
+  "duration_p95": 60.35,
+  "sides": {
+   "Archer": {
+    "wins": 319,
+    "losses": 181,
+    "win_rate": 0.638,
+    "win_ci": [
+     0.595,
+     0.6789
+    ],
+    "avg_damage": 86.85,
+    "damage_distribution": {
+     "14-28": 1,
+     "28-42": 7,
+     "42-56": 22,
+     "56-70": 33,
+     "70-84": 74,
+     "84-98": 272,
+     "98-112": 91
+    },
+    "avg_prevented": 28.96,
+    "attacks": 9240,
+    "hit_rate": 0.5747,
+    "defense_rate": 0.5992,
+    "defenses": 11757,
+    "crit_rate": 0.0258,
+    "projectile_hit_rate": 0.7418,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 4.692,
+    "survival_rate": 0.638,
+    "max_hit": 22.0,
+    "resources_per_battle": {
+     "stamina": 18.93
+    },
+    "actions": {
+     "shoot": 9013,
+     "counter": 227
+    },
+    "by_distance": {
+     "3": {
+      "attacks": 500,
+      "hit_rate": 0.62
+     },
+     "1": {
+      "attacks": 4016,
+      "hit_rate": 0.757
+     },
+     "0": {
+      "attacks": 4724,
+      "hit_rate": 0.4149
+     }
+    }
+   },
+   "Runner": {
+    "wins": 181,
+    "losses": 319,
+    "win_rate": 0.362,
+    "win_ci": [
+     0.3211,
+     0.405
+    ],
+    "avg_damage": 65.88,
+    "damage_distribution": {
+     "13-26": 8,
+     "26-39": 30,
+     "39-52": 79,
+     "52-65": 106,
+     "65-78": 130,
+     "78-91": 107,
+     "91-104": 38,
+     "104-117": 2
+    },
+    "avg_prevented": 21.87,
+    "attacks": 11930,
+    "hit_rate": 0.3919,
+    "defense_rate": 0.6069,
+    "defenses": 7884,
+    "crit_rate": 0.0319,
+    "projectile_hit_rate": 0.0,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 3.454,
+    "survival_rate": 0.362,
+    "max_hit": 18.0,
+    "resources_per_battle": {
+     "stamina": 24.15
+    },
+    "actions": {
+     "attack": 11786,
+     "counter": 144
+    },
+    "by_distance": {
+     "0": {
+      "attacks": 11930,
+      "hit_rate": 0.3919
+     }
+    }
+   }
+  },
+  "flags": [],
+  "scenario": "moving_target",
+  "seed": 9,
+  "seconds": 33.759,
+  "definitions": 18,
+  "engine": "0.14.0"
+ },
+ "obstructed": {
+  "battles": 500,
+  "draws": 5,
+  "draw_rate": 0.01,
+  "avg_duration": 26.77,
+  "duration_p95": 35.4,
+  "sides": {
+   "Covered": {
+    "wins": 484,
+    "losses": 11,
+    "win_rate": 0.968,
+    "win_ci": [
+     0.9487,
+     0.9802
+    ],
+    "avg_damage": 96.8,
+    "damage_distribution": {
+     "56-70": 1,
+     "70-84": 5,
+     "84-98": 280,
+     "98-112": 214
+    },
+    "avg_prevented": 32.33,
+    "attacks": 9106,
+    "hit_rate": 0.7666,
+    "defense_rate": 0.6056,
+    "defenses": 6635,
+    "crit_rate": 0.0225,
+    "projectile_hit_rate": 0.7666,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 4.57,
+    "survival_rate": 0.968,
+    "max_hit": 20.0,
+    "resources_per_battle": {
+     "stamina": 18.21
+    },
+    "actions": {
+     "shoot": 9106
+    },
+    "by_distance": {
+     "1": {
+      "attacks": 9106,
+      "hit_rate": 0.7666
+     }
+    }
+   },
+   "Open": {
+    "wins": 11,
+    "losses": 484,
+    "win_rate": 0.022,
+    "win_ci": [
+     0.0123,
+     0.039
+    ],
+    "avg_damage": 52.06,
+    "damage_distribution": {
+     "0-13": 9,
+     "13-26": 29,
+     "26-39": 81,
+     "39-52": 136,
+     "52-65": 117,
+     "65-78": 73,
+     "78-91": 37,
+     "91-104": 18
+    },
+    "avg_prevented": 17.36,
+    "attacks": 9106,
+    "hit_rate": 0.4152,
+    "defense_rate": 0.5881,
+    "defenses": 6530,
+    "crit_rate": 0.0235,
+    "projectile_hit_rate": 0.4152,
+    "interception_rate": 0.0,
+    "injuries_per_battle": 2.386,
+    "survival_rate": 0.022,
+    "max_hit": 20.0,
+    "resources_per_battle": {
+     "stamina": 18.21
+    },
+    "actions": {
+     "shoot": 9106
+    },
+    "by_distance": {
+     "1": {
+      "attacks": 9106,
+      "hit_rate": 0.4152
+     }
+    }
+   }
+  },
+  "flags": [
+   "Covered dominates (97% wins)",
+   "Covered: ranged without reply (no damage taken in 97% survival)"
+  ],
+  "scenario": "obstructed",
+  "seed": 15,
+  "seconds": 111.258,
+  "definitions": 18,
+  "engine": "0.14.0"
+ }
+}

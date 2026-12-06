@@ -191,6 +191,7 @@ class TestWorldBuildingIntegration < Minitest::Test
     a.cmd("aedit set climate temperate", "climate = temperate")
     a.cmd("look", "It is ") # sky line once a climate is set
     a.cmd("envset regions", "area:sanctum")
+    a.cmd("envset weather area:sanctum clear", "Weather in area:sanctum is now clear") # the random start may already be a storm
     a.cmd("envset weather area:sanctum storm", "Weather in area:sanctum is now storm")
     assert_includes a.log, "A storm breaks.", "players outdoors in the region are told"
     a.cmd("weather", "A storm rages.")

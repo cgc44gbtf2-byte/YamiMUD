@@ -6,12 +6,14 @@ module YamiMUD
   class Prototype
     KINDS = %w[item npc].freeze
     DATA_KEYS = %w[name description keywords flags props capacity key behaviors contents routine route reactions
-                   speed value faction greeting mind dialogue mechanism resource stats].freeze
+                   speed value faction greeting mind dialogue mechanism resource stats resources gear
+                   layout loot equip combat].freeze
     ROUTINE_KEYS = %w[routine route reactions].freeze
     # Fields with a checked shape (see Prototype.check_field).
-    CHECKED_KEYS = %w[speed value faction greeting mind dialogue mechanism resource stats].freeze
-    NPC_KEYS = (ROUTINE_KEYS + %w[speed faction greeting mind dialogue stats]).freeze
-    ITEM_KEYS = %w[value mechanism resource].freeze
+    CHECKED_KEYS = %w[speed value faction greeting mind dialogue mechanism resource stats resources gear layout loot
+                      equip combat].freeze
+    NPC_KEYS = (ROUTINE_KEYS + %w[speed faction greeting mind dialogue stats resources layout loot equip combat]).freeze
+    ITEM_KEYS = %w[value mechanism resource gear].freeze
 
     # speed:    seconds an NPC takes per step when walking (0.5-60)
     # value:    base price of an item in the world currency (0-1e9)
@@ -58,6 +60,56 @@ module YamiMUD
           raise ValidationError, "stats: #{k} is not a statistic id" unless RPG::ID.match?(k.to_s)
 
           [k.to_s, v.nil? ? nil : RPG.number(v, "stats.#{k}")]
+        end
+      # Equipment (docs/EQUIPMENT.md): an item prototype's equipment and
+      # crafting data; an NPC's body layout, loot table and the items it
+      # is spawned wearing.
+      when "gear" then Gear.check_item!(value)
+      # Combat (docs/COMBAT.md): an NPC's behavior, anatomy, natural
+      # weapons, actions, death and reward policies, protection, scale.
+      when "combat" then Combat.check_proto!(value)
+      when "layout", "loot" then Gear.id!(value, key)
+      when "equip"
+        list = Array(value).map { |r| r.to_s.downcase }
+        bad = list.reject { |r| ID.ref?(r) }
+        raise ValidationError, "equip lists item prototype ids (area:key): #{bad.join(', ')}" unless bad.empty?
+        raise ValidationError, "equip lists at most 32 items" if list.size > 32
+
+        list
+      # Resources of spawned NPCs (Universal Resource System):
+      # {"health": {"max": 200, "start": "full"}, "stamina": 50, "energy": null}
+      # A number is the maximum; null: this kind of NPC lacks the resource.
+      when "resources"
+        raise ValidationError, 'resources is an object like {"health": {"max": 200}}' unless value.is_a?(Hash)
+        raise ValidationError, "resources has more than 64 entries" if value.size > 64
+
+        value.to_h do |k, v|
+          raise ValidationError, "resources: #{k} is not a resource id" unless RPG::ID.match?(k.to_s)
+
+          out = case v
+                when nil then nil
+                when Hash
+                  bad = v.keys.map(&:to_s) - %w[max start]
+                  raise ValidationError, "resources.#{k}: only max and start" unless bad.empty?
+
+                  h = {}
+                  h["max"] = RPG.number(v["max"] || v[:max], "resources.#{k}.max") if v.key?("max") || v.key?(:max)
+                  raise ValidationError, "resources.#{k}.max must be positive" if h["max"] && !h["max"].positive?
+
+                  st = (v["start"] || v[:start])&.to_s
+                  if st
+                    raise ValidationError, "resources.#{k}.start: full, N% or a number" unless st == "full" || st.match?(/\A\d+(\.\d+)?%\z/) || Float(st, exception: false)
+
+                    h["start"] = st
+                  end
+                  h
+                else
+                  m = RPG.number(v, "resources.#{k}")
+                  raise ValidationError, "resources.#{k} must be positive" unless m.positive?
+
+                  m
+                end
+          [k.to_s, out]
         end
       end
     end

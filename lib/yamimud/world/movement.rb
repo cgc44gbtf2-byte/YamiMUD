@@ -54,7 +54,9 @@ module YamiMUD
         terrain = terrain_of(dest)
         check_terrain!(actor, dest, terrain)
         cost = ex.cost.to_f + terrain.movement_cost.to_f
-        duration = (ex.duration.to_f + terrain.travel_time.to_f).clamp(0, MAX_TRAVEL_SECONDS)
+        duration = ex.duration.to_f + terrain.travel_time.to_f
+        duration = @move_time_hook.call(actor, duration).to_f if @move_time_hook # Gear: encumbrance
+        duration = duration.clamp(0, MAX_TRAVEL_SECONDS)
         Plan.new(exit: ex, from: room, to: dest, cost: cost.round(2), duration: duration, terrain: terrain)
       end
 

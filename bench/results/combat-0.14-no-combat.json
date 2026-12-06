@@ -1,0 +1,47 @@
+{
+  "version": "0.14.0",
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "combat": false,
+  "boot_ms": 1749,
+  "options": {
+    "seconds": 60,
+    "combat": false,
+    "pairs": 1000,
+    "archers": 200,
+    "area": true
+  },
+  "rss_mb_loaded": 220.2,
+  "steady": {
+    "seconds": 60,
+    "process_cpu_pct": 18.9,
+    "loop_probe_ms": {
+      "n": 1182,
+      "p50": 0.205,
+      "p99": 2.445,
+      "max": 27.828
+    },
+    "gc_count": 25,
+    "gc_major": 5,
+    "gc_time_ms": 1395,
+    "heap_live_objects": 1905432,
+    "rss_mb": 268.4,
+    "combat_per_s": {
+    },
+    "driver_ops_per_s": {
+    },
+    "projectiles_in_flight": {
+      "avg": 0.0,
+      "max": 0
+    },
+    "combat_timeline_pct_of_wall": 0.0,
+    "combat_wakeups_per_s": 0.0,
+    "engagements_at_end": 0,
+    "timeline_size_at_end": 0
+  },
+  "persistence": {
+    "full_serialise_ms": 610,
+    "bytes": 8528038,
+    "actors_with_combat_data": 0
+  }
+}

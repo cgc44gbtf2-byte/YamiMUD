@@ -25,6 +25,23 @@ module YamiMUD
     #   starting_stats { |entity, api| { strength: 12 } }
     #   migrate_stats { |entity, data, from_version, api| data }  # legacy data into the current shape
     #   on_stat_change { |event| ... }                             # = on(:stat_changed)
+    #
+    # Resources (see docs/RESOURCES.md):
+    #
+    #   regen_policy :natural, rate: 0.5, delay: 5, rest: { sit: 2, sleep: 4 }, offline: true
+    # (`rpg_resource`, since `resource` already declares gathering nodes)
+    #
+    #   rpg_resource :mana do
+    #     name "Mana"; abbrev "MP"; max 100; start "full"; color "blue"
+    #     regen :natural; capacity_policy :percent
+    #     threshold :drained, below: "10%", restrict: %w[cast], message: "You are drained."
+    #     cost :cast, 5
+    #   end
+    #   capacity_rule { |entity, resource, natural_max, api| natural_max }   # optional statistic links
+    #   regen_rule { |entity, resource, per_second, api| per_second }
+    #   cost_rule { |entity, resource, activity, amount, api| amount }
+    #   regen_condition(:in_temple) { |entity, api| ... }                    # "condition:in_temple"
+    #   on_resource_change { |event| ... }; on_resource_threshold { |event| ... }
     module PackDSL
       # Collects `key value` pairs from a block: name "x"; start 10; ...
       class AttrBuilder
@@ -33,6 +50,16 @@ module YamiMUD
         def initialize = @attrs = {}
 
         def rank(name, threshold) = (@attrs["thresholds"] ||= []) << [name.to_s, threshold]
+
+        # Resource blocks: thresholds, activity costs, recovery factors.
+        def threshold(id, **spec)
+          @attrs["thresholds"] = {} unless @attrs["thresholds"].is_a?(Hash)
+          @attrs["thresholds"][id.to_s] = spec.to_h { |k, v| [k.to_s, v.is_a?(Symbol) ? v.to_s : v] }
+        end
+
+        def cost(activity, amount) = (@attrs["costs"] ||= {})[activity.to_s] = amount
+        def rest(position, factor) = (@attrs["rest"] ||= {})[position.to_s] = factor
+        def environment(key, factor) = (@attrs["environment"] ||= {})[key.to_s] = factor
 
         def levels(start: 1, step: 10, max_level: 100, label: "Level %d")
           @attrs.merge!("kind" => "levels", "start" => start, "step" => step, "max_level" => max_level, "label" => label)
@@ -48,10 +75,12 @@ module YamiMUD
       end
 
       def rpg_ops = (@rpg_ops ||= [])
-      def rpg_hooks = (@rpg_hooks ||= { progression: [], starting: [], migrate: [] })
+      HOOK_KINDS = %i[progression starting migrate capacity regen cost].freeze
+
+      def rpg_hooks = (@rpg_hooks ||= HOOK_KINDS.to_h { |k| [k, []] }.merge(conditions: {}))
 
       { statistic: :statistic, stat_category: :category, rank_ladder: :ladder, stat_modifier: :modifier,
-        stacking_policy: :stacking }.each do |name, kind|
+        stacking_policy: :stacking, rpg_resource: :resource, regen_policy: :regen }.each do |name, kind|
         define_method(name) { |id, **attrs, &block| rpg_op(kind, :define, id, attrs, block) }
         define_method(:"configure_#{name}") { |id, **attrs, &block| rpg_op(kind, :configure, id, attrs, block) }
         define_method(:"remove_#{name}") { |id| rpg_op(kind, :remove, id, {}, nil) }
@@ -62,6 +91,26 @@ module YamiMUD
       end
 
       def rename_stat_category(id, name) = rpg_op(:category, :configure, id, { name: name }, nil)
+
+      def rename_rpg_resource(id, name, abbrev: nil, description: nil)
+        rpg_op(:resource, :configure, id, { name: name, abbrev: abbrev, description: description }.compact, nil)
+      end
+
+      # Optional links between statistics and resources. Nothing is derived
+      # unless a pack says so here.
+      def capacity_rule(&block) = rpg_hook(:capacity, block)
+      def regen_rule(&block) = rpg_hook(:regen, block)
+      def cost_rule(&block) = rpg_hook(:cost, block)
+
+      # A named condition for regen policies ("condition:<name>").
+      def regen_condition(name, &block)
+        raise ContentError, "#{pack_name}: regen_condition needs a block" unless block
+
+        rpg_hooks[:conditions][RPG.id!(name, "condition")] = block
+      end
+
+      def on_resource_change(priority: 0, &block) = on(:resource_changed, priority: priority, &block)
+      def on_resource_threshold(priority: 0, &block) = on(:resource_threshold, priority: priority, &block)
 
       def stat_policy(**attrs) = rpg_ops << [:policy, :configure, nil, rpg_attrs(attrs)]
 

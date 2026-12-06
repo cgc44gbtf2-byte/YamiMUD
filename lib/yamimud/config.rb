@@ -114,6 +114,12 @@ module YamiMUD
         "max_busy_seconds" => 900,
         "danger_conditions" => {}       # condition name => danger weight (also condition_type "danger")
       },
+      "gear" => {                        # equipment, crafting and item sets (docs/EQUIPMENT.md)
+        "enabled" => true,               # master switch (dormant unless a pack declares definitions)
+        "protocol_interval" => 0.5,      # seconds between change-only GMCP updates
+        "gmcp" => true,
+        "msdp" => true
+      },
       "rpg" => {
         "enabled" => true,              # master switch; the library also needs statistics from a content pack
         "command" => "stats",           # the players' command (and its aliases)
@@ -126,7 +132,16 @@ module YamiMUD
         "expiry_tick" => 0.25,          # seconds between expiry checks (only due modifiers are looked at)
         "expiry_budget_ms" => 5,        # most loop time per check; the rest waits for the next one
         "protocol_interval" => 0.5,     # seconds between Char.Stats updates (only changed players)
-        "max_modifiers" => 256          # per entity
+        "max_modifiers" => 256,         # per entity
+        "resource_command" => "resources", # players' resources command (docs/RESOURCES.md)
+        "resource_aliases" => %w[vitals res],
+        "vitals" => %w[health stamina energy], # Char.Vitals ids
+        "vitals_all" => true,           # Char.Vitals also carries every other resource
+        "vitals_interval" => 1.0,       # seconds between refreshes of players whose values are moving
+        "prompt" => "numbers",          # off | numbers | bars
+        "prompt_resources" => %w[health stamina energy],
+        "bar_width" => 10,
+        "unrestricted_commands" => %w[look quit help resources stats score who save stand rest sleep sit]
       },
       "env" => {
         "dynamics_tick" => 2,           # seconds between environmental simulation batches
@@ -303,6 +318,9 @@ module YamiMUD
       integer("rpg.max_modifiers", 1, 100_000)
       raise ConfigError, "rpg.command must be a command name" unless self["rpg.command"].to_s.match?(/\A[a-z][a-z0-9_-]{0,23}\z/)
       raise ConfigError, "rpg.format must be table or compact" unless %w[table compact].include?(self["rpg.format"].to_s)
+      number("rpg.vitals_interval", 0.2)
+      raise ConfigError, "rpg.prompt must be off, numbers or bars" unless %w[off numbers bars].include?(self["rpg.prompt"].to_s)
+      raise ConfigError, "rpg.resource_command must be a command name" unless self["rpg.resource_command"].to_s.match?(/\A[a-z][a-z0-9_-]{0,23}\z/)
       if self["security.dev_first_account_owner"] || self["security.first_account_owner"]
         hosts = [self["network.host"], self["tls.host"], self["websocket.host"]].compact
         unless hosts.all? { |h| LOOPBACK.include?(h.to_s) }

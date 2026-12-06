@@ -89,9 +89,16 @@ game:
     - example
     - worldkit               # generic terrains, calendar, climates for world building (see docs/WORLD_BUILDING.md)
     - rpg                    # the eight default statistics (Universal RPG Library, docs/RPG.md); remove to run without
+    - resources              # Health, Stamina, Energy (Universal Resource System, docs/RESOURCES.md)
   strict_content: false      # true = refuse to boot if any pack fails to load
   content_pinning: "auto"    # auto: if data/content.lock exists, refuse changed packs (bin/yamimud --pin-content)
                              # required: refuse any unpinned pack; off: never check
+
+gear:                        # equipment, crafting and item sets (docs/EQUIPMENT.md); dormant unless a pack declares them
+  enabled: true
+  protocol_interval: 0.5     # seconds between change-only GMCP updates (Char.Equipment, Char.Inventory, Char.Crafting)
+  gmcp: true
+  msdp: true
 
 rpg:                         # Universal RPG Library (docs/RPG.md); dormant unless a pack declares statistics
   enabled: true              # master switch
@@ -106,6 +113,16 @@ rpg:                         # Universal RPG Library (docs/RPG.md); dormant unle
   expiry_budget_ms: 5        # most loop time per check
   protocol_interval: 0.5
   max_modifiers: 256         # per entity
+  # Resources (docs/RESOURCES.md)
+  resource_command: resources  # players' command for their resources
+  resource_aliases: [vitals, res]
+  vitals: [health, stamina, energy]   # Char.Vitals ids (others too while vitals_all)
+  vitals_all: true
+  vitals_interval: 1.0       # seconds between refreshes of players whose values are moving (change-only)
+  prompt: numbers            # off | numbers | bars (before the prompt)
+  prompt_resources: [health, stamina, energy]
+  bar_width: 10
+  unrestricted_commands: [look, quit, help, resources, stats, score, who, save, stand, rest, sleep, sit]
 
 studio:
   enabled: false             # browser world-building studio: http://127.0.0.1:4100/ (docs/STUDIO.md)

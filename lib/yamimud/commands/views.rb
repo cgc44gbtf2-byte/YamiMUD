@@ -56,12 +56,23 @@ module YamiMUD
         "{green}Exits: #{names.empty? ? 'none' : names.join(' ')}{x}"
       end
 
-      def grouped(items) = items.group_by(&:name).map { |name, list| [name, list.size] }
+      # [name, count] (stacks count their quantity).
+      def grouped(items) = items.group_by(&:name).map { |name, list| [name, list.sum { |i| Gear::ItemData.qty(i) }] }
 
       def inventory(actor)
-        return "You are carrying nothing." if actor.contents.empty?
-
-        (["You are carrying:"] + grouped(actor.items).map { |n, c| "  #{n}#{c > 1 ? " (x#{c})" : ''}" }).join("\n")
+        gear = actor.world&.script_api && actor.world.script_api.engine.gear
+        gear = nil unless gear&.enabled?
+        items = gear ? gear.loose_items(actor) : actor.items
+        lines = items.empty? ? ["You are carrying nothing#{' else' if gear && !actor.items.empty?}."] : ["You are carrying:"]
+        lines += grouped(items).map { |n, c| "  #{n}#{c > 1 ? " (x#{c})" : ''}" }
+        if gear
+          worn = actor.items.size - items.size
+          enc = gear.encumbrance(actor)
+          f = ->(x) { x.to_f == x.to_f.round ? x.to_f.round.to_s : x.to_f.round(1).to_s }
+          lines << "(and #{worn} item#{'s' unless worn == 1} you are using: see equipment)" if worn.positive?
+          lines << "Weight #{f.(enc['weight'])}/#{f.(enc['capacity'])}: #{enc['state_name']}."
+        end
+        lines.join("\n")
       end
 
       def entity(target, viewer)

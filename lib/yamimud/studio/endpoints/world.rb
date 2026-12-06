@@ -311,7 +311,7 @@ module YamiMUD
         end
 
         def room_move(ctx, p)
-          id = ref!(p)
+          ref!(p) # checked here; room_set reads it again
           coords = [p["x"], p["y"], p["z"] || 0].map { |v| Integer(v.to_s) }
           room_set(ctx, p.merge("field" => "coords", "value" => coords.join(" ")))
         end

@@ -11,6 +11,8 @@ module YamiMUD
     # loaded from disk by the operator. Nothing in-game can create or edit them.
     class PackContext
       include RPG::PackDSL
+      include Gear::PackDSL
+      include Combat::PackDSL
 
       attr_reader :pack_name, :root, :definitions, :commands, :hooks, :channels, :kinds, :timers, :msdp_variables
 

@@ -1,0 +1,362 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  module Gear
+    # Carrying: weight, volume, encumbrance, containers, stacks, ownership
+    # and transfer restrictions (mixed into Gear::System).
+    #
+    # Every move of an item goes through World#transfer, which asks
+    # #transfer_guard first: reserved items, container limits, bound and
+    # restricted items are refused there, for every command and system
+    # alike (staff moves with reason :admin are allowed and audited).
+    module Inventory
+      # -- weight and encumbrance ---------------------------------------------------------
+
+      # Weight of an item with its contents (containers may reduce the
+      # weight of what they hold).
+      def weight_of(item)
+        v = view(item)
+        w = v.total_weight
+        unless item.contents.empty?
+          inner = item.items.sum { |c| weight_of(c) }
+          red = v.container && v.container["reduction"].to_f
+          w += inner * (1 - (red || 0))
+        end
+        w
+      end
+
+      def carried(actor)
+        st = state(actor)
+        return [st.weight, st.equipped_weight, st.volume] if st.weight
+
+        w = 0.0
+        eq = 0.0
+        vol = 0.0
+        actor.items.each do |i|
+          iw = weight_of(i)
+          w += iw
+          eq += iw if ItemData.worn?(i)
+          vol += view(i).total_volume unless ItemData.worn?(i)
+        end
+        st.weight = w.round(3)
+        st.equipped_weight = eq.round(3)
+        st.volume = vol.round(3)
+        [st.weight, st.equipped_weight, st.volume]
+      end
+
+      def carry_capacity(actor)
+        cap = (actor["carry_capacity"] || policy("carry_capacity")).to_f
+        capacity_rules.each do |hook|
+          r = guarded("carry capacity") { hook.call(actor, cap, api) }
+          cap = r.to_f if r.is_a?(Numeric) && r.finite?
+        end
+        [cap, 0].max
+      end
+
+      # Refreshes an actor only if its encumbrance state changed.
+      def encumbrance_check(actor)
+        return unless encumbrance_relevant? && actor.respond_to?(:gear_state)
+
+        st = state(actor)
+        return refresh(actor) unless st.fresh
+
+        now_state, = encumbrance_state(actor)
+        refresh(actor) unless now_state.equal?(st.encumbrance)
+      end
+
+      def inventory_changed(actor)
+        return unless actor.respond_to?(:gear_state)
+
+        st = state(actor)
+        st.weight = nil
+        st.worn = nil
+        mark_inventory(actor)
+      end
+
+      # [state Def or nil, {mod id => spec}]
+      def encumbrance_state(actor)
+        return [nil, {}] unless policy("encumbrance") && !@defs.all(:encumbrance).empty?
+
+        w, = carried(actor)
+        cap = carry_capacity(actor)
+        pct = cap.positive? ? 100.0 * w / cap : (w.positive? ? Float::INFINITY : 0)
+        d = @defs.all(:encumbrance).values.sort_by { |e| e["above"].to_f }.select { |e| pct > e["above"].to_f }.last
+        mods = {}
+        Array(d&.[]("mods")).each_with_index do |m, n|
+          id = "enc:#{d.id}:#{n}"
+          mods[id] = mod_spec(m, "encumbrance", id)
+        end
+        [d, mods]
+      end
+
+      def encumbrance(actor)
+        w, eq, vol = carried(actor)
+        cap = carry_capacity(actor)
+        st = state(actor).encumbrance || encumbrance_state(actor)[0]
+        { "weight" => w, "equipped" => eq, "volume" => vol, "capacity" => cap,
+          "volume_capacity" => policy("carry_volume").to_f, "state" => st&.id, "state_name" => st&.name || "Unencumbered" }
+      end
+
+      # Movement: encumbrance may forbid it, or make it cost more.
+      def check_move(e)
+        return if e.cancelled?
+
+        st = e[:actor].gear_state&.encumbrance or return
+        if Array(st["restrict"]).include?("move")
+          e.cancel!(st["message"] || "You are carrying too much to move.")
+        end
+      end
+
+      # Travel time of a move under the actor's encumbrance: its state's
+      # move_time multiplies the exit's and terrain's time, move_delay adds
+      # seconds to every move.
+      def move_time(actor, seconds)
+        st = actor.respond_to?(:gear_state) && actor.gear_state&.encumbrance or return seconds
+
+        seconds * (st["move_time"] || 1.0).to_f + st["move_delay"].to_f
+      end
+
+      def move_cost_factor(actor)
+        st = actor.respond_to?(:gear_state) && actor.gear_state&.encumbrance
+        st ? (st["move_cost"] || 1.0).to_f : 1.0
+      end
+
+      # -- transfers ---------------------------------------------------------------------
+
+      # Refuses a move that would break a rule (raises ValidationError).
+      def transfer_guard(entity, destination, actor, reason)
+        return unless entity.is_a?(Item)
+
+        admin = reason == :admin
+        if (job = ItemData.reserved(entity)) && !admin
+          raise ValidationError, "#{entity.name} is being used for crafting (#{job})."
+        end
+        holder = carrier_of(entity)
+        if ItemData.worn?(entity) && !(destination.equal?(holder))
+          raise ValidationError, "You must remove #{entity.name} first." unless admin || reason == :system
+
+          unequip(holder, entity, reason: :moved) if holder
+          @last_unequipped = entity
+        end
+        return if admin || !gear?(entity) && !destination.is_a?(Item)
+
+        v = view(entity)
+        new_holder = destination.is_a?(Actor) ? destination : carrier_of(destination)
+        if destination.is_a?(Item)
+          dv = view(destination)
+          if (c = dv.container)
+            if c["accepts"] && (Array(c["accepts"]) & v.categories).empty?
+              raise ValidationError, "#{destination.name} only holds #{Array(c['accepts']).join(', ')}."
+            end
+            if c["volume"]
+              used = destination.items.sum { |i| view(i).total_volume }
+              raise ValidationError, "#{entity.name} won't fit in #{destination.name}." if used + v.total_volume > c["volume"].to_f + 1e-9
+            end
+            if c["weight"]
+              used = destination.items.sum { |i| weight_of(i) }
+              raise ValidationError, "#{destination.name} can't hold that much weight." if used + weight_of(entity) > c["weight"].to_f + 1e-9
+            end
+            if c["items"] && destination.items.size >= c["items"].to_i
+              raise ValidationError, "#{destination.name} is full."
+            end
+          end
+        end
+        if destination.is_a?(Room) && v.no_drop
+          raise ValidationError, "You can't put #{entity.name} down."
+        end
+        own = ItemData.bound(entity)
+        if own && new_holder && !owner?(new_holder, own) && !destination.is_a?(Room)
+          raise ValidationError, "#{entity.name} is bound to #{own['id']}."
+        end
+        if v.no_trade && new_holder && holder && !new_holder.equal?(holder)
+          raise ValidationError, "#{entity.name} cannot be given away."
+        end
+        if v.unique == "owner" && new_holder && !new_holder.equal?(holder) && owns_proto?(new_holder, entity)
+          raise ValidationError, "You can only have one #{entity.name}."
+        end
+        if (cap_vol = policy("carry_volume").to_f).positive? && destination.is_a?(Actor) && !destination.equal?(holder)
+          _, _, vol = carried(destination)
+          raise ValidationError, "#{destination.is_a?(Character) ? 'You have' : "#{destination.name} has"} no room for #{entity.name}." if vol + v.total_volume > cap_vol + 1e-9
+        end
+        _ = actor
+      end
+
+      def owns_proto?(actor, item)
+        found = false
+        actor.each_descendant { |d| found ||= d.is_a?(Item) && !d.equal?(item) && d.proto_id == item.proto_id }
+        found
+      end
+
+      def owner?(actor, own)
+        case own["mode"]
+        when "character" then actor.is_a?(Character) && actor.name.casecmp?(own["id"].to_s)
+        when "account" then actor.is_a?(Character) && actor.account_name.to_s.casecmp?(own["id"].to_s)
+        when "faction" then actor.respond_to?(:standing) && actor.standing(own["id"]).positive? ||
+                            actor.respond_to?(:proto_id) && actor.proto_id && world.prototype(actor.proto_id)&.[]("faction") == own["id"]
+        when "quest" then actor.respond_to?(:quest_log) && actor.quest_log["active"].key?(own["id"].to_s)
+        else true
+        end
+      end
+
+      def bound_ok?(actor, item, _v = nil)
+        own = ItemData.bound(item)
+        own.nil? || owner?(actor, own)
+      end
+
+      # Binds an item to an actor (in a change_item block).
+      def bind!(actor, _item, v, g)
+        return if g["own"]
+
+        mode = v.bind["mode"]
+        id = case mode
+             when "character" then actor.name
+             when "account" then actor.is_a?(Character) ? actor.account_name : nil
+             when "faction" then actor.respond_to?(:proto_id) && actor.proto_id ? world.prototype(actor.proto_id)&.[]("faction") : actor.reputation.max_by { |_, s| s }&.first
+             when "quest" then v.bind["quest"]
+             end
+        g["own"] = { "mode" => mode, "id" => id } if id
+      end
+
+      # Staff: binds, unbinds or rebinds (administrative recovery).
+      def rebind(item, mode: nil, to: nil, by:)
+        change_item(item, history: ["rebound", "#{mode}:#{to} by #{by}"]) do |g|
+          mode ? g["own"] = { "mode" => mode.to_s, "id" => to.to_s } : g.delete("own")
+        end
+        Log.audit("GEAR rebind #{item.id} #{mode}:#{to} by #{by}")
+        item
+      end
+
+      def transferred(e)
+        ent = e[:entity]
+        return unless ent.is_a?(Item)
+
+        from = e[:from].is_a?(Actor) ? e[:from] : (e[:from] && carrier_of_location(e[:from]))
+        to = e[:to].is_a?(Actor) ? e[:to] : carrier_of(ent)
+        inventory_changed(from) if from
+        if to
+          inventory_changed(to)
+          v = gear?(ent) ? view(ent) : nil
+          if v&.bind && v.bind["on"] == "acquire" && !ItemData.bound(ent)
+            change_item(ent, history: ["bound", to.name]) { |g| bind!(to, ent, v, g) }
+          end
+          merge_stack(to, ent) if v&.stackable && e[:to].equal?(to)
+        end
+        worn_moved = @last_unequipped.equal?(ent)
+        @last_unequipped = nil
+        if from && !from.equal?(to)
+          worn_moved ? refresh(from) : encumbrance_check(from)
+        end
+        encumbrance_check(to) if to
+      end
+
+      def carrier_of_location(loc)
+        return loc if loc.is_a?(Actor)
+
+        node = loc
+        while node
+          return node if node.is_a?(Actor)
+
+          node = node.respond_to?(:location) ? node.location : nil
+        end
+        nil
+      end
+
+      def spawned(e)
+        ent = e[:entity]
+        if ent.is_a?(Mobile) && ent.proto_id && (list = world.prototype(ent.proto_id)&.[]("equip"))
+          list.each do |ref|
+            item = world.spawn(ref, into: ent, spawned_by: "equip:#{ent.id}")
+            v = view(item)
+            equip(ent, item, force: true) if v.equippable?
+          rescue ValidationError => err
+            Log.debug("gear: #{ent.id} could not wear #{ref}: #{err.message}")
+          end
+        end
+        return unless ent.is_a?(Item) && (holder = carrier_of(ent))
+
+        inventory_changed(holder)
+        merge_stack(holder, ent) if ent.location.equal?(holder) && gear?(ent) && view(ent).stackable
+        encumbrance_check(holder)
+      end
+
+      def encumbrance_relevant? = policy("encumbrance") && !@defs.all(:encumbrance).empty?
+
+      def destroying(ent)
+        return unless ent.is_a?(Item)
+
+        holder = carrier_of(ent)
+        return unless holder
+
+        if ItemData.worn?(ent)
+          ItemData.change(ent) { |g| g.delete("worn") }
+          state(holder).worn = nil
+          events.publish(:item_unequipped, actor: holder, item: ent, slots: [], reason: :destroyed)
+        end
+        # after it is gone (destroy completes the move first)
+        @engine.completions.push(lambda {
+          inventory_changed(holder)
+          refresh(holder)
+        })
+        inventory_changed(holder)
+      end
+
+      # -- stacks ------------------------------------------------------------------------
+
+      def stack_key(item)
+        g = item.gear || {}
+        [item.proto_id, item.name, g.except("n", "hist").hash]
+      end
+
+      # Joins an item to an identical stack in the same place.
+      def merge_stack(holder, item)
+        return if ItemData.worn?(item) || ItemData.reserved(item)
+
+        v = view(item)
+        key = stack_key(item)
+        target = holder.items.find do |o|
+          !o.equal?(item) && o.proto_id == item.proto_id && !ItemData.worn?(o) && !ItemData.reserved(o) && stack_key(o) == key &&
+            ItemData.qty(o) < v.stack_limit
+        end
+        return unless target
+
+        room = v.stack_limit - ItemData.qty(target)
+        moving = [room, ItemData.qty(item)].min
+        change_item(target) { |g| g["n"] = ItemData.qty(target) + moving }
+        if moving >= ItemData.qty(item)
+          world.destroy(item)
+        else
+          change_item(item) { |g| g["n"] = ItemData.qty(item) - moving }
+        end
+        @stats[:stack_merges] += 1
+      end
+
+      # Splits n off a stack into a new item next to it. Returns the new item.
+      def split_stack(item, n)
+        q = ItemData.qty(item)
+        n = n.to_i
+        raise ValidationError, "Split between 1 and #{q - 1}." unless n.between?(1, q - 1)
+        raise ValidationError, "#{item.name} is being used for crafting." if ItemData.reserved(item)
+
+        copy = Item.from_h(item.to_h.merge("id" => YamiMUD::ID.generate("i")))
+        ItemData.change(copy) { |g| g["n"] = n; g.delete("hist") }
+        world.register(copy)
+        copy.move_to(item.location)
+        change_item(item) { |g| g["n"] = q - n }
+        world.mark_dirty(copy)
+        copy
+      end
+
+      # Removes n from a stack (or the item). Returns the units removed.
+      def take_units(item, n)
+        q = ItemData.qty(item)
+        if n >= q
+          world.destroy(item)
+          q
+        else
+          change_item(item) { |g| g["n"] = q - n }
+          n
+        end
+      end
+    end
+  end
+end

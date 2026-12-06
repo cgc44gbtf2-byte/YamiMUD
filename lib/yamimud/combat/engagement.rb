@@ -1,0 +1,147 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  module Combat
+    # Transient fighting state of one actor (actor.fighter). Nothing here is
+    # saved: engagements, queues and stances end with a restart (see
+    # docs/COMBAT.md, Persistence). What must survive (injuries, long
+    # states, cooldowns, a defeat awaiting recovery) is in actor.combat_data.
+    class Fighter
+      attr_reader :actor, :queue, :cooldowns, :recent_defenses, :incoming, :flood
+      attr_accessor :engagement, :target, :current, :stance, :cover, :aim, :grapple, :auto, :mode,
+                    :last_hostile, :turn_left, :defeated, :think_event, :next_auto, :counter_until,
+                    :reaction, :moving_until, :equip_lock, :last_known, :last_note, :guarding, :data_hand,
+                    :counter_against, :skey
+
+      def initialize(actor)
+        @actor = actor
+        @queue = []
+        @cooldowns = {}
+        @recent_defenses = []
+        @incoming = []
+        @flood = [0.0, 0.0] # token bucket: [tokens, last refill]
+        @stance = nil
+        @cover = 0
+        @auto = true
+        @last_known = {}
+      end
+
+      def busy? = !@current.nil?
+      def engaged? = !@engagement.nil?
+    end
+
+    # One engagement: the fighters in it, who is hostile to whom, distances
+    # between them, threat, damage done (rewards), a seed for reproducible
+    # results and a bounded log. Fighters may be in different rooms.
+    class Engagement
+      attr_reader :id, :started, :seed, :members, :hostile, :distance, :threat, :damage, :log, :kind
+      attr_accessor :mode, :turn, :ended, :last_activity, :rolls
+
+      def initialize(id, started:, seed:, mode:, kind: "normal")
+        @id = id
+        @started = started
+        @seed = seed
+        @mode = mode
+        @kind = kind
+        @members = {}.compare_by_identity  # actor => {"side", "joined"}
+        @hostile = {}.compare_by_identity  # actor => {actor => true}
+        @distance = {}                     # "id|id" => band index (same room)
+        @threat = {}.compare_by_identity   # actor => {actor => value}
+        @damage = {}.compare_by_identity   # victim => {attacker => damage}
+        @log = []
+        @rolls = 0
+        @last_activity = started
+      end
+
+      def actors = @members.keys
+      def member?(a) = @members.key?(a)
+      def hostile?(a, b) = @hostile[a]&.key?(b) || false
+      def hostiles_of(a) = (@hostile[a] || {}).keys
+      def size = @members.size
+
+      def pair(a, b) = a.id < b.id ? "#{a.id}|#{b.id}" : "#{b.id}|#{a.id}"
+
+      def make_hostile(a, b)
+        (@hostile[a] ||= {}.compare_by_identity)[b] = true
+        (@hostile[b] ||= {}.compare_by_identity)[a] = true
+      end
+
+      def calm(a, b)
+        @hostile[a]&.delete(b)
+        @hostile[b]&.delete(a)
+      end
+
+      def remove(a)
+        @members.delete(a)
+        (@hostile.delete(a) || {}).each_key { |b| @hostile[b]&.delete(a) }
+        @threat.delete(a)
+        @threat.each_value { |t| t.delete(a) }
+        @distance.delete_if { |k, _| k.start_with?("#{a.id}|") || k.end_with?("|#{a.id}") }
+      end
+
+      def any_hostility? = @hostile.any? { |a, h| @members.key?(a) && h.any? { |b, _| @members.key?(b) } }
+
+      def add_threat(of, toward, amount)
+        t = (@threat[of] ||= {}.compare_by_identity)
+        t[toward] = (t[toward] || 0.0) + amount.to_f
+      end
+
+      def note_damage(victim, attacker, amount)
+        d = (@damage[victim] ||= {}.compare_by_identity)
+        d[attacker] = (d[attacker] || 0.0) + amount.to_f
+      end
+
+      def record(entry, limit)
+        @log << entry
+        @log.shift while @log.size > limit
+      end
+
+      def to_h
+        { "id" => @id, "kind" => @kind, "mode" => @mode, "started" => @started.round(3), "seed" => @seed,
+          "members" => @members.map { |a, m| { "id" => a.id, "name" => a.name, "side" => m["side"], "room" => a.room&.id } },
+          "hostile" => @hostile.flat_map { |a, h| h.keys.map { |b| [a.id, b.id] } }.select { |x, y| x < y } }
+      end
+    end
+
+    # One action in progress (an attack, a defense, a reload...). `actor`
+    # is the combatant performing it; `controller` the entity that decided
+    # it (the same one in personal combat). Offensive properties are frozen
+    # at commitment (`profile`), so changing equipment, moving, losing
+    # control or dying afterwards cannot change what was launched.
+    class Act
+      attr_reader :id, :seq, :defn, :actor, :declared, :controller
+      attr_accessor :targets, :room, :dir, :phase, :profile, :weapon, :reservations, :committed, :events,
+                    :prep_end, :exec_start, :exec_end, :recover_end, :rng, :engagement, :aim, :data, :result,
+                    :part, :cancelled, :priority
+
+      def initialize(id:, seq:, defn:, actor:, declared:, controller: nil)
+        @id = id
+        @seq = seq
+        @defn = defn
+        @actor = actor
+        @controller = controller || actor
+        @declared = declared
+        @targets = []
+        @reservations = []
+        @events = []
+        @phase = "declared"
+        @data = {}
+        @priority = defn["priority"].to_i
+      end
+
+      def combatant = @actor
+      def side = @side ||= Side.new(@actor, @controller)
+      def category = @defn["category"]
+      def kind = @defn["kind"] || "attack"
+      def target = @targets.first
+      def name = @defn.name
+      def interruptible? = @defn["interruptible"] != false
+      def cancel_events = @events.each(&:cancel!)
+
+      def to_h
+        { "id" => @id, "action" => @defn.id, "name" => name, "phase" => @phase, "actor" => @actor.id, "controller" => @controller.id,
+          "targets" => @targets.map(&:id), "room" => @room&.id, "dir" => @dir }
+      end
+    end
+  end
+end

@@ -1,0 +1,544 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  module Combat
+    # Combat actions (mixed into Combat::System): declaration, validation,
+    # phases on the timeline (preparation, execution, travel, contact,
+    # recovery, completion), queues, cooldowns, interruption, refunds and
+    # automatic basic attacks. Nothing runs per tick: each phase is one
+    # timeline event.
+    module Actions
+      PHASE_ORDER = { "contact" => 1, "exec" => 2, "prep" => 3, "recover" => 4, "auto" => 6 }.freeze
+
+      def action_def(id)
+        return id if id.is_a?(Def)
+
+        @defs.action(id) || @defs.find(:action, id)
+      end
+
+      # Declares an action. `who` is the controller deciding it; the action
+      # is performed by the combatant it controls (itself in personal
+      # combat), or by `as:` when given. Returns the Act (running or
+      # queued); raises ValidationError with a reason the actor can read.
+      def act(who, action, targets: nil, target: nil, dir: nil, room: nil, item: nil, data: nil, by: nil, as: nil)
+        raise ValidationError, "Combat is not enabled here." unless enabled?
+
+        d = action_def(action) or raise ValidationError, "There is no such combat action."
+        actor = as || combatant_of(who)
+        if !actor.equal?(who) && !controller_of(actor).equal?(who)
+          raise ValidationError, "You aren't in control of #{actor.name}."
+        end
+        flood!(who) unless by == :auto || by == :ai
+        f = fighter(actor)
+        a = Act.new(id: "a#{@act_seq += 1}", seq: @act_seq, defn: d, actor: actor, declared: clock_now,
+                    controller: by == :auto ? controller_of(actor) : who)
+        a.targets = Array(targets || target).compact.uniq
+        a.dir = dir
+        a.room = room
+        a.weapon = item
+        a.data = data || {}
+        a.data[:by] = by
+        validate!(a, declaring: true)
+        ev = publish(:combat_action_declared, act: a, actor: actor)
+        raise ValidationError, (ev.cancel_reason || "You can't do that now.") if ev.cancelled?
+
+        publish(:combat_action_validated, act: a, actor: actor)
+        @stats[:declared] += 1
+        if f.busy? || !my_turn?(actor)
+          raise ValidationError, "You are already doing as much as you can (#{f.queue.size} queued)." if f.queue.size >= policy("queue").to_i
+
+          a.phase = "queued"
+          f.queue << a
+          mark_protocol(actor)
+          return a
+        end
+        begin_action(a)
+        a
+      end
+
+      # Phase 2: everything that must hold for an action to begin (and again
+      # when its execution starts). Raises ValidationError.
+      def validate!(a, declaring: false)
+        actor = a.actor
+        d = a.defn
+        raise ValidationError, "You are in no state to fight." unless alive?(actor)
+        raise ValidationError, "You can't do that here." if actor.room.nil?
+
+        a.data[:validated_at] = clock_now if a.data
+
+        if (s = restricting_state(actor, d))
+          raise ValidationError, "You can't #{d.name.downcase} while #{s}."
+        end
+        if declaring
+          ready = cooldown_left(actor, d)
+          raise ValidationError, "#{d.name} isn't ready yet (#{ready.round(1)}s)." if ready.positive?
+        end
+        (d["stats"] || {}).each do |key, min|
+          e, st, = Formulas.resolve(a.side, key.to_s)
+          raise ValidationError, "#{e.equal?(a.controller) && !a.side.same? ? 'You aren' : "#{possessive(actor)} isn"}'t #{stat_name(st).downcase} enough for that." if stat(e, st) < min.to_f
+        end
+        if d["requires"]
+          ok, why = Gear::Conditions.check(@engine, actor, d["requires"])
+          raise ValidationError, "You can't: #{why}." unless ok
+        end
+        if (hook = @defs.hooks.dig(:checks, d.id)) && (why = guarded("action check #{d.id}") { hook.call(actor, a, api) })
+          raise ValidationError, why.to_s if why.is_a?(String)
+        end
+        if d["grapple"] == "escape" || d["grapple"] == "release"
+          raise ValidationError, "You aren't grappling." unless fighter(actor).grapple
+        elsif fighter(actor).grapple && fighter(actor).grapple[:role] == "held" && %w[move].include?(a.kind)
+          raise ValidationError, "You are held fast."
+        end
+        if d["defense"] == "counter" || d["category"] == "counter"
+          raise ValidationError, "There is no opening to counter." unless fighter(actor).counter_until.to_f >= clock_now
+        end
+        case a.kind
+        when "attack" then validate_attack!(a, declaring)
+        when "move" then validate_move!(a)
+        end
+        nil
+      end
+
+      def validate_attack!(a, declaring)
+        actor = a.actor
+        if a.targets.empty? && a.dir.nil? && !area_action?(a)
+          t = fighter(actor).target
+          raise ValidationError, "Attack whom?" unless t
+
+          a.targets = [t]
+        end
+        a.profile = attack_profile(actor, a.defn, a.weapon) if declaring || a.profile.nil?
+        a.targets.each do |t|
+          raise ValidationError, "#{t.name} is no longer here." unless t.world && t.room
+          raise ValidationError, "#{t.name} is already beaten." unless alive?(t)
+          raise ValidationError, "You can't attack yourself." if t.equal?(actor)
+          if (why = restriction(actor, t))
+            raise ValidationError, why
+          end
+        end
+        validate_reach!(a)
+      end
+
+      def validate_move!(a)
+        d = a.defn
+        raise ValidationError, "You aren't fighting anyone." if d["move"] && !engaged?(a.actor)
+      end
+
+      def area_action?(a) = !a.defn["pattern"].nil? || !a.profile&.[]("pattern").nil?
+
+      # -- phases -----------------------------------------------------------------------
+
+      def begin_action(a)
+        actor = a.actor
+        f = fighter(actor)
+        a.engagement = engagement_of(actor)
+        t = timing(a)
+        # Costs are set aside for the preparation; an action that executes at
+        # once (no preparation) spends them when it does, in one change.
+        t[:prep].positive? ? reserve_costs!(a) : (a.data[:direct] = true)
+        a.rng = rng_for(a)
+        now = clock_now
+        a.prep_end = now + t[:prep]
+        a.exec_start = a.prep_end
+        a.exec_end = a.exec_start + t[:exec]
+        a.recover_end = a.exec_end + t[:recovery]
+        a.data[:timing] = t
+        a.phase = t[:prep].positive? ? "preparing" : "executing"
+        f.current = a
+        touch(a.engagement)
+        @stats[:started] += 1
+        publish(:combat_action_started, act: a, actor: actor)
+        mark_protocol(actor)
+        announce_start(a)
+        a.events << @timeline.at(a.exec_start, order: PHASE_ORDER["exec"], priority: a.priority, key: skey(actor),
+                                               label: "exec #{a.id}") { begin_exec(a) }
+        a
+      end
+
+      # Phase 3 ends, execution begins: the action is checked again (the
+      # target may have moved, a door shut), then committed: costs are
+      # spent and ammunition and projectiles made, all at once.
+      def begin_exec(a)
+        return if a.cancelled
+
+        approached(a) if a.data[:approach_to]
+        # Checked again, unless it was checked at this very instant (an
+        # action with no preparation, declared and executed together).
+        unless a.data[:validated_at] == clock_now && !a.data[:approach_to]
+          begin
+            validate!(a)
+          rescue ValidationError => e
+            return cancel(a, reason: :invalid, message: e.message)
+          end
+        end
+        commit!(a)
+        a.phase = "executing"
+        mark_protocol(a.actor)
+        if a.kind == "attack"
+          threaten(a)
+          a.events << @timeline.at(a.exec_end, order: PHASE_ORDER["contact"], priority: a.priority, key: skey(a.actor),
+                                                label: "contact #{a.id}") { execute(a) }
+        else
+          a.events << @timeline.at(a.exec_end, order: PHASE_ORDER["contact"], priority: a.priority, key: skey(a.actor),
+                                                label: "perform #{a.id}") { perform(a) }
+        end
+      rescue ValidationError, RPG::InsufficientResource => e
+        cancel(a, reason: :invalid, message: e.message)
+      end
+
+      # Phases 4-10 for an attack: launch (travel) or contact and resolution.
+      def execute(a)
+        return if a.cancelled
+        return cancel(a, reason: :defeated) unless alive?(a.actor) || @batch_dying&.key?(a.actor)
+
+        if ranged_launch?(a)
+          launch(a)
+        elsif area_action?(a)
+          area_attack(a)
+        else
+          a.targets.each { |t| (a.defn["hits"] || 1).to_i.times { |n| strike(a, t, hit: n) } }
+        end
+        recover(a)
+      end
+
+      # Non-attack actions take effect at the end of their execution.
+      def perform(a)
+        return if a.cancelled
+
+        d = a.defn
+        if d["defense"]
+          ready_defense(a.actor, d["defense"], act: a)
+        elsif d["move"]
+          move_bands(a)
+        elsif d["grapple"]
+          grapple_action(a)
+        elsif d["category"] == "reload"
+          reload!(a)
+        elsif d["category"] == "aim"
+          take_aim(a)
+        elsif d["category"] == "take_cover"
+          take_cover(a.actor)
+        elsif d["category"] == "flee"
+          flee!(a)
+        elsif d["category"] == "disengage"
+          disengage!(a)
+        elsif d["category"] == "surrender"
+          surrender!(a.actor)
+        end
+        set_state(a.actor, d["sets_state"], source: "action:#{d.id}") if d["sets_state"]
+        publish(:combat_action_performed, act: a, actor: a.actor)
+        recover(a)
+      end
+
+      # Phase 11: recovery, then completion.
+      def recover(a)
+        a.phase = "recovering"
+        mark_protocol(a.actor)
+        at = [a.recover_end, clock_now].max
+        a.events << @timeline.at(at, order: PHASE_ORDER["recover"], priority: a.priority, key: skey(a.actor),
+                                     label: "recover #{a.id}") { complete(a) }
+      end
+
+      def complete(a)
+        return if a.cancelled || a.phase == "completed"
+
+        a.phase = "completed"
+        f = fighter(a.actor)
+        f.current = nil if f.current.equal?(a)
+        set_cooldown(a.actor, a.defn)
+        @stats[:completed] += 1
+        publish(:combat_action_completed, act: a, actor: a.actor)
+        mark_protocol(a.actor)
+        turn_used(a.actor)
+        next_action(a.actor)
+      end
+
+      def next_action(actor)
+        f = actor.fighter or return
+        return if f.busy?
+
+        while (q = f.queue.shift)
+          begin
+            validate!(q)
+            return begin_action(q)
+          rescue ValidationError, RPG::InsufficientResource => e
+            tell(actor, "{yellow}#{e.message}{x}")
+          end
+        end
+        kick_auto(actor)
+        ai_ready(actor)
+      end
+
+      # Automatic basic attacks (modes with auto_attack): the next one is
+      # declared when the fighter is free again.
+      def kick_auto(actor)
+        f = actor.fighter or return
+        return unless f.auto && f.engagement && !f.busy? && f.queue.empty? && f.target
+        # Players follow the mode; AI controllers decide (and attack) in any mode.
+        return unless mode_def(f.engagement)&.[]("auto_attack") || ai_controlled?(actor)
+        return if turn_based?(f.engagement) && !my_turn?(actor)
+        return if f.next_auto && !f.next_auto.cancelled
+
+        gap = policy("timing")["min_gap"].to_f
+        f.next_auto = @timeline.after(gap, order: PHASE_ORDER["auto"], key: skey(actor), label: "auto #{actor.id}") do
+          f.next_auto = nil
+          auto_attack(actor)
+        end
+      end
+
+      def auto_attack(actor)
+        f = actor.fighter or return
+        return if f.busy? || !f.engagement || !alive?(actor)
+
+        t = f.target
+        return retarget(actor) unless t && alive?(t) && hostile?(actor, t)
+
+        id = ai_basic_action(actor, t) || policy("basic_action")
+        act(actor, id, target: t, by: :auto)
+      rescue ValidationError, RPG::InsufficientResource => e
+        return unless f&.engagement
+
+        # Out of reach, exhausted...: try again a little later (no tight loop).
+        @timeline.after(1.0, order: PHASE_ORDER["auto"], key: skey(actor), label: "auto retry") { kick_auto(actor) }
+        if Combatant.player?(controller_of(actor)) && f.last_note != e.message
+          f.last_note = e.message
+          tell(actor, "{yellow}#{e.message}{x}")
+        end
+      end
+
+      # -- cancellation and interruption ---------------------------------------------------
+
+      def cancel(a, reason: :cancelled, message: nil)
+        return if a.cancelled || a.phase == "completed"
+
+        a.cancelled = true
+        a.cancel_events
+        refund!(a, reason)
+        f = fighter(a.actor)
+        if f.current.equal?(a)
+          f.current = nil
+        else
+          f.queue.delete(a)
+        end
+        a.phase = "cancelled"
+        tell(a.actor, "{yellow}#{message}{x}") if message
+        publish(reason == :interrupted ? :combat_action_interrupted : :combat_action_cancelled, act: a, actor: a.actor, reason: reason)
+        mark_protocol(a.actor)
+        next_action(a.actor) unless %i[defeated ended left moved fled disengaged].include?(reason)
+      end
+
+      # Stops automatic attacks (tests, staff, a game's scripts).
+      def hold(actor)
+        f = fighter(actor)
+        f.auto = false
+        f.next_auto&.cancel!
+        f.next_auto = nil
+        f.think_event&.cancel!
+      end
+
+      def cancel_all(actor, reason: :cancelled)
+        f = actor.fighter or return
+        f.queue.dup.each { |q| cancel(q, reason: reason) }
+        f.current && cancel(f.current, reason: reason)
+        f.next_auto&.cancel!
+        f.next_auto = nil
+        f.think_event&.cancel!
+      end
+
+      # A hit can interrupt what the target was preparing or executing.
+      def interrupt(actor, by: nil)
+        f = actor.fighter or return false
+        a = f.current or return false
+        return false unless a.interruptible? && %w[preparing executing].include?(a.phase)
+        return false if a.data[:launched]
+
+        tell(actor, "{yellow}Your #{a.name.downcase} is interrupted!{x}")
+        cancel(a, reason: :interrupted)
+        @stats[:interrupted] += 1
+        true
+      end
+
+      # -- costs ---------------------------------------------------------------------------
+
+      # {[entity, resource] => amount}: a cost key names a resource of the
+      # combatant ("stamina") or, explicitly, of the controller
+      # ("controller.focus"). Nothing is charged to a controller unless a
+      # definition says so.
+      def action_costs(a)
+        costs = (a.defn["costs"] || {}).transform_values(&:to_f)
+        costs = costs.merge((a.profile || {})["costs"] || {}) { |_, x, y| x + y.to_f }
+        out = {}
+        costs.each do |key, n|
+          e, r, = Formulas.resolve(a.side, key.to_s)
+          next unless n.positive? && rpg.resources? && rpg.defs.resources.key?(r)
+
+          out[[e, r]] = (out[[e, r]] || 0.0) + n
+        end
+        out
+      end
+
+      # Resources are set aside when the action starts and spent when its
+      # execution begins; nothing is spent twice (op ids) or created.
+      def reserve_costs!(a)
+        costs = action_costs(a)
+        return if costs.empty?
+
+        ttl = 120
+        rpg.atomic(reason: :combat) do |x|
+          costs.each do |(e, r), n|
+            tok = "cbt#{a.id}#{r}#{e.equal?(a.actor) ? '' : 'c'}".tr("_", "")
+            x.on(e).reserve(r, n, token: tok, ttl: ttl)
+            a.reservations << [r, tok, n, e]
+          end
+        end
+      rescue RPG::InsufficientResource => e
+        a.reservations.clear
+        raise ValidationError, e.message
+      end
+
+      def commit!(a)
+        return if a.committed
+
+        ammo = a.kind == "attack" ? ammo_plan(a) : nil
+        if a.data[:direct] && a.reservations.empty?
+          costs = action_costs(a)
+          unless costs.empty?
+            rpg.atomic(reason: :combat, op_id: "cmt#{a.id}".tr("_", "")) do |x|
+              costs.each { |(e, r), n| x.on(e).consume(r, n) }
+            end
+            a.reservations = costs.map { |(e, r), n| [r, nil, n, e] }
+          end
+        elsif !a.reservations.empty?
+          rpg.atomic(reason: :combat, op_id: "cmt#{a.id}".tr("_", "")) do |x|
+            a.reservations.each { |r, tok, _, e| x.on(e).commit_reservation(r, tok) }
+          end
+        end
+        consume_ammo!(a, ammo) if ammo
+        a.committed = true
+        a.data[:spent] = a.reservations.map { |r, _, n, e| [r, n, e] }
+        a.reservations = []
+        a.reservations.freeze
+        unless a.data[:spent].empty?
+          publish(:combat_resource_consumed, act: a, actor: a.actor, costs: a.data[:spent].map { |r, n, e| [e.id, r, n] })
+        end
+        @stats[:committed] += 1
+      end
+
+      def refund!(a, reason)
+        if !a.committed && !a.reservations.empty?
+          begin
+            rpg.atomic(reason: :combat) do |x|
+              a.reservations.each { |r, tok, _, e| x.on(e).release(r, tok) }
+            end
+          rescue StandardError => e
+            Log.debug("combat refund #{a.id}: #{e.message}") # expired reservations release themselves
+          end
+          a.reservations = []
+        elsif a.committed && a.defn["refund"] == "full" && reason == :interrupted && !a.data[:contacted]
+          spent = a.data[:spent] || []
+          unless spent.empty?
+            rpg.atomic(reason: :combat, op_id: "rfd#{a.id}".tr("_", "")) do |x|
+              spent.each { |r, n, e| x.on(e).restore(r, n) }
+            end
+          end
+        end
+      rescue StandardError => e
+        Log.warn("combat refund #{a.id}: #{e.message}")
+      end
+
+      # -- cooldowns (saved: logging out does not reset them) -------------------------------
+
+      def cooldown_left(actor, d)
+        cd = d["cooldown"].to_f
+        return 0.0 unless cd.positive?
+
+        until_wall = actor.combat_data.dig("cd", d.id).to_f
+        [until_wall - wall_now, 0.0].max
+      end
+
+      def set_cooldown(actor, d)
+        cd = d["cooldown"].to_f
+        return unless cd.positive?
+
+        h = (actor.combat_data["cd"] ||= {})
+        now = wall_now
+        h.delete_if { |_, t| t.to_f <= now }
+        h[d.id] = (now + cd).round(3)
+        dirty(actor)
+      end
+
+      # -- timing ------------------------------------------------------------------------------
+
+      # Preparation, execution and recovery: the action's own times, else
+      # its weapon profile's, else the policy's; scaled by Speed (and
+      # encumbrance and states, through the statistic's modifiers).
+      def timing(a)
+        tp = policy("timing")
+        p = a.profile || {}
+        d = a.defn
+        base_prep = (d["prep"] || p["prep"] || tp["prep"]).to_f
+        base_exec = (d["exec"] || p["execution"] || tp["exec"]).to_f
+        base_rec = (d["recovery"] || p["recovery"] || tp["recovery"]).to_f
+        if turn_based?(a.engagement || engagement_of(a.actor))
+          return { prep: 0.0, exec: 0.0, recovery: 0.0, factor: 1.0 }
+        end
+
+        k = speed_factor(a.side)
+        kr = speed_factor(a.side, nil, tp["recovery_stats"])
+        out = { prep: base_prep * k, exec: base_exec * k, recovery: base_rec * kr, factor: k }
+        out[:prep] += a.data[:approach].to_f
+        out = formula(:timing, out, a)
+        out.transform_values { |v| Combat.num(v, 0.0, 600.0) }
+      end
+
+      # How fast a combatant carries out actions: the policy's execution
+      # statistics (the combatant's Speed by default; "controller.x" keys
+      # only if a game says a controller's skill speeds a machine up).
+      def speed_factor(who, ctx = nil, stats = nil)
+        tp = policy("timing")
+        w = Formulas.weighted(self, who, stats || tp["exec_stats"] || policy("movement")["weights"], ctx, "speed")
+        Formulas.time_factor(w, ref, tp["factor_min"], tp["factor_max"], tp["curve"] || 1.0)
+      end
+
+      # How soon a response begins: the policy's reaction statistics (the
+      # combatant's Reflexes by default). A pilot's Reflexes count only
+      # where timing.reaction_stats names "controller.reflexes"; a control
+      # latency (timing.control_latency) is added when someone else controls.
+      def reaction_time(who, ctx = nil, roles = Formulas::DEFENDER)
+        tp = policy("timing")
+        w = Formulas.weighted(self, who, tp["reaction_stats"] || { "reflexes" => 1.0 }, ctx, "reaction", roles)
+        t = tp["reaction"].to_f * Formulas.time_factor(w, ref, tp["factor_min"], tp["factor_max"], tp["curve"] || 1.0)
+        t += tp["control_latency"].to_f if who.is_a?(Side) && !who.same?
+        t
+      end
+
+      # -- flooding ---------------------------------------------------------------------------
+
+      # A token bucket per fighter: commands beyond it are refused, so spam
+      # cannot queue actions faster than they can happen.
+      def flood!(actor)
+        f = fighter(actor)
+        fl = policy("flood")
+        rate = fl["per_second"].to_f
+        burst = fl["burst"].to_f
+        now = clock_now
+        tokens, last = f.flood
+        tokens = [tokens + ((now - last) * rate), burst].min
+        tokens = burst if last.zero?
+        raise ValidationError, "Slow down." if tokens < 1.0
+
+        f.flood[0] = tokens - 1.0
+        f.flood[1] = now
+      end
+
+      # -- announcements --------------------------------------------------------------------------
+
+      def announce_start(a)
+        return unless a.kind == "attack" && a.data[:timing][:prep] >= 0.5
+
+        verb = a.defn["messages"]&.[]("prepare") || "prepares to #{a.name.downcase}"
+        tell_room(a.actor.room, "#{a.actor.name} #{verb}.", except: [a.actor])
+      end
+    end
+  end
+end

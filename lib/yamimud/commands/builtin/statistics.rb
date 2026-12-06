@@ -61,28 +61,61 @@ module YamiMUD
           ctx.reply(format == "compact" ? compact(l, char) : table(l, char, char.name))
         end
 
+        # Live entities, and (admins) characters who are not in the game:
+        # their save file is read, or changed under a lock (RPG::Offline).
         def staff(ctx)
           l = lib(ctx)
           ctx.require_args!
           return ctx.reply(definitions(l)) if ctx.arg(0).casecmp?("defs")
 
-          target = find(ctx, ctx.arg(0))
-          authorize!(ctx, target)
           verb = ctx.arg(1)&.downcase
           by = "#{ctx.account&.name || 'system'} (#{ctx.role})"
+          Builtin::Statistics.on_target(ctx, ctx.arg(0), change: !(verb.nil? || l.defs.find(verb))) do |target|
+            staff_op(ctx, l, target, verb, by)
+          end
+        rescue ValidationError => e
+          ctx.fail!(e.message)
+        end
+
+        # Runs the block on a live target here, or on a saved character
+        # (admins). Changes to a saved character are written atomically; the
+        # reply comes when the write finished.
+        def on_target(ctx, word, change:, what: "statistics", &blk)
+          target = find(ctx, word, offline: true)
+          if target
+            authorize!(ctx, target, what)
+            return ctx.reply(blk.call(target))
+          end
+          ctx.fail!("Only admins may inspect or change players who are not in the game.") unless ctx.can?("admin")
+
+          off = ctx.engine.offline
+          unless change
+            char = off.inspect_character(word)
+            return ctx.reply("{yellow}(offline){x} #{blk.call(char)}")
+          end
+          session = ctx.session
+          by = "#{ctx.account&.name || 'system'} (#{ctx.role})"
+          text = nil
+          off.edit(word, by: by, on_done: lambda do |err, _|
+            session&.send_line(err ? "{red}Not saved: #{err.message}{x}" : "{yellow}(offline, saved){x} #{text}")
+          end) { |char, _| text = blk.call(char) }
+        end
+
+        def staff_op(ctx, l, target, verb, by)
           who = target.is_a?(Character) ? target.name : "#{target.name} (#{target.id})"
           case verb
           when nil
-            ctx.fail!("#{who} has no statistics.") unless l.stats?(target)
-            ctx.reply(table(l, target, who, staff: true))
+            raise ValidationError, "#{who} has no statistics." unless l.stats?(target)
+
+            table(l, target, who, staff: true)
           when "base"
             ctx.require_args!(4)
             l.set_base(target, ctx.arg(2), ctx.arg(3), by: by)
-            ctx.reply(changed(l, target, ctx.arg(2)))
+            changed(l, target, ctx.arg(2))
           when "progress"
             ctx.require_args!(4)
             l.progress(target, ctx.arg(2), ctx.arg(3), by: by)
-            ctx.reply(changed(l, target, ctx.arg(2)))
+            changed(l, target, ctx.arg(2))
           when "mod"
             ctx.require_args!(5)
             spec = { stat: ctx.arg(2), op: ctx.arg(3).downcase, value: ctx.arg(4), category: "admin",
@@ -98,40 +131,43 @@ module YamiMUD
               end
             end
             mod = l.apply_modifier(target, spec, by: by)
-            ctx.reply("Applied #{mod.id}.\n#{changed(l, target, mod.stat)}")
+            "Applied #{mod.id}.\n#{changed(l, target, mod.stat)}"
           when "unmod"
             ctx.require_args!(3)
             m = l.remove_modifier(target, ctx.arg(2), by: by)
-            ctx.reply("Removed #{m.id}.\n#{changed(l, target, m.stat)}")
+            "Removed #{m.id}.\n#{changed(l, target, m.stat)}"
           when "reset"
             what = ctx.arg(2) || "all"
             n = l.reset(target, what, stat: ctx.arg(3), by: by)
-            ctx.reply("Reset #{what} of #{n} statistic#{'s' unless n == 1} of #{who}.")
+            "Reset #{what} of #{n} statistic#{'s' unless n == 1} of #{who}."
           when "omit", "restore"
             ctx.require_args!(3)
             l.transaction(target, by: by) { |tx| tx.omit(ctx.arg(2), verb == "omit") }
-            ctx.reply("#{who} #{verb == 'omit' ? 'no longer has' : 'has'} #{l.defs.stat(l.stat_id(ctx.arg(2))).name}.")
+            "#{who} #{verb == 'omit' ? 'no longer has' : 'has'} #{l.defs.stat(l.stat_id(ctx.arg(2))).name}."
           else
             stat = l.defs.find(verb) or ctx.usage!
-            ctx.fail!("#{who} has no statistics.") unless l.stats?(target)
-            ctx.reply(detail(l, target, stat.id, staff: true))
+            raise ValidationError, "#{who} has no statistics." unless l.stats?(target)
+
+            detail(l, target, stat.id, staff: true)
           end
-        rescue ValidationError => e
-          ctx.fail!(e.message)
         end
 
         # An NPC or item here, or a player anywhere (by name).
-        def find(ctx, word)
-          ctx.find_target(word) || ctx.world.character(word.capitalize) ||
-            ctx.world.players.find { |c| c.name.casecmp?(word) } || ctx.fail!("You don't see #{word} here.")
+        def find(ctx, word, offline: false)
+          hit = ctx.find_target(word) || ctx.world.character(word.capitalize) ||
+                ctx.world.players.find { |c| c.name.casecmp?(word) }
+          return hit if hit
+          return nil if offline && ctx.engine.players.exists?(word.to_s.downcase)
+
+          ctx.fail!("You don't see #{word} here.")
         end
 
         # Players' statistics: admins. NPCs: whoever may build their area
         # (the area they are in, or their prototype's).
-        def authorize!(ctx, target)
+        def authorize!(ctx, target, what = "statistics")
           return if ctx.can?("admin")
 
-          ctx.fail!("Only admins may inspect or change players' statistics.") if target.is_a?(Character)
+          ctx.fail!("Only admins may inspect or change players' #{what}.") if target.is_a?(Character)
           areas = [target.room&.area, target.respond_to?(:proto_id) && ctx.world.areas[target.proto_id.to_s.split(':').first]]
           return if areas.compact.any? { |a| ctx.world.can_build?(ctx.account, a) }
 

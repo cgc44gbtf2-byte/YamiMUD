@@ -249,6 +249,14 @@ module YamiMUD
                       get: ->(p) { p["mind"] }, set: ->(p, v, _c) { p["mind"] = none?(v) ? nil : json(v) }),
             Field.new(name: "stats", help: 'statistic defaults: {"strength":40,"intelligence":null} (null = lacks it; none = no statistics)',
                       get: ->(p) { p["stats"] }, set: ->(p, v, _c) { p["stats"] = none?(v) ? nil : json(v) }),
+            Field.new(name: "resources", help: 'resources: {"health":{"max":200,"start":"full"},"stamina":50,"energy":null} (null = lacks it; none = defaults)',
+                      get: ->(p) { p["resources"] }, set: ->(p, v, _c) { p["resources"] = none?(v) ? nil : json(v) }),
+            Field.new(name: "layout", help: "body layout id (equipment slots); none = the default",
+                      get: ->(p) { p["layout"] }, set: ->(p, v, _c) { p["layout"] = none?(v) ? nil : v.to_s.downcase }),
+            Field.new(name: "loot", help: "loot table id (what it would yield; used by later systems)",
+                      get: ->(p) { p["loot"] }, set: ->(p, v, _c) { p["loot"] = none?(v) ? nil : v.to_s.downcase }),
+            Field.new(name: "equip", help: "item prototypes it is spawned wearing: area:sword area:helm",
+                      get: ->(p) { p["equip"] }, set: ->(p, v, c) { p["equip"] = none?(v) ? nil : v.to_s.split(/[\s,]+/).map { |r| ID.qualify(r.downcase, c.scope.area.key) } }),
             Field.new(name: "dialogue", help: "dialogue id (record or content pack) used by talk",
                       get: ->(p) { p["dialogue"] }, set: ->(p, v, _c) { p["dialogue"] = none?(v) ? nil : v.to_s.downcase })
           ]
@@ -263,7 +271,9 @@ module YamiMUD
             Field.new(name: "mechanism", help: 'states, actions, effects, links, durability, furniture (JSON or a content id)',
                       get: ->(p) { p["mechanism"] }, set: ->(p, v, _c) { p["mechanism"] = none?(v) ? nil : json_or_id(v) }),
             Field.new(name: "resource", help: '{"yields":"a:ore","quantity":10,"regen":{"amount":1,"every":300},...} or a content id',
-                      get: ->(p) { p["resource"] }, set: ->(p, v, _c) { p["resource"] = none?(v) ? nil : json_or_id(v) })
+                      get: ->(p) { p["resource"] }, set: ->(p, v, _c) { p["resource"] = none?(v) ? nil : json_or_id(v) }),
+            Field.new(name: "gear", help: 'equipment and crafting data: {"category":"weapon","material":"steel","weapon":{"class":"sword"},...} (docs/EQUIPMENT.md)',
+                      get: ->(p) { p["gear"] }, set: ->(p, v, _c) { p["gear"] = none?(v) ? nil : json(v) })
           ]
         end
       end

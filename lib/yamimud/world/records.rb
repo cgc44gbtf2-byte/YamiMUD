@@ -13,14 +13,15 @@ module YamiMUD
   #
   # Records live in an area (id "area:key") or a zone, or globally.
   module Records
-    FIELD_TYPES = %i[string text id ref list bool int num enum hash refs].freeze
+    FIELD_TYPES = %i[string text id ref list bool int num enum hash refs json].freeze
 
     BUILTIN = {
       "shop" => { "name" => :string, "keeper" => :ref, "room" => :ref, "sells" => :refs, "buys" => :list,
                   "markup" => :num, "markdown" => :num, "hours" => :string, "currency" => :id,
                   "faction" => :id, "min_standing" => :int, "stock" => :hash, "unlimited" => :bool,
                   "max_stock" => :int, "restock_every" => :num, "restock_amount" => :int, "wallet" => :int,
-                  "budget" => :int, "dynamic" => :bool, "elasticity" => :num, "notes" => :text },
+                  "budget" => :int, "dynamic" => :bool, "elasticity" => :num, "repairs" => :bool,
+                  "repair_markup" => :num, "appraises" => :bool, "crafts" => :list, "craft_fee" => :int, "notes" => :text },
       "quest" => { "name" => :string, "giver" => :ref, "summary" => :text, "steps" => :list_text,
                    "objectives" => :list_text, "requires" => :list_text, "rewards" => :hash, "repeatable" => :bool,
                    "notes" => :text },
@@ -47,7 +48,7 @@ module YamiMUD
         @custom = types.to_h { |name, fields| [name.to_s, fields.to_h { |k, v| [k.to_s, v.to_sym] }] }.freeze
       end
 
-      def types = BUILTIN.merge(RPG::RECORD_TYPES).merge(@custom)
+      def types = BUILTIN.merge(RPG::RECORD_TYPES).merge(Gear::RECORD_TYPES).merge(Combat::RECORD_TYPES).merge(@custom)
       def type?(type) = types.key?(type.to_s)
       def fields(type) = types.fetch(type.to_s) { raise ValidationError, "unknown record type '#{type}' (#{types.keys.join(', ')})" }
 
@@ -61,6 +62,8 @@ module YamiMUD
           o[k.to_s] = value unless value.nil?
         end
         return RPG.check_record(type.to_s, out) if RPG::RECORD_TYPES.key?(type.to_s)
+        return Gear.check_record(type.to_s, out) if Gear::RECORD_TYPES.key?(type.to_s)
+        return Combat.check_record(type.to_s, out) if Combat::RECORD_TYPES.key?(type.to_s)
 
         BUILTIN.key?(type.to_s) ? Gameplay::Rules.check_record(type.to_s, out) : out
       end
@@ -101,8 +104,19 @@ module YamiMUD
         when :hash
           h = v.is_a?(Hash) ? v : parse_json(name, v)
           Props.check!(h)
+        when :json # an object or a list (equipment definitions)
+          j = v.is_a?(String) ? parse_any_json(name, v) : v
+          raise ValidationError, "#{name} must be a JSON object or list" unless j.is_a?(Hash) || j.is_a?(Array)
+
+          Gear.json_value(j, name)
         else raise ValidationError, "#{name}: unsupported field type #{ftype}"
         end
+      end
+
+      def parse_any_json(name, text)
+        JSON.parse(text.to_s, max_nesting: 16)
+      rescue JSON::ParserError
+        raise ValidationError, "#{name} must be JSON, e.g. [{\"item\": \"area:key\"}]"
       end
 
       def parse_json(name, text)

@@ -66,6 +66,7 @@ module YamiMUD
       def writers = @pending.each_value.select(&:out).map(&:io)
 
       def close
+        @api.shutdown
         @pending.each_key { |io| io.close rescue nil } # rubocop:disable Style/RescueModifier
         @server.close
       rescue IOError

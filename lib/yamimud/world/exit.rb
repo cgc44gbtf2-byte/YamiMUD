@@ -17,6 +17,13 @@ module YamiMUD
   #                       "condition:<content-defined id>", "state:flooded"
   #                       (an environmental condition, see Environment)
   #   temporary           `expires_at` (unix time): removed when it passes
+  #
+  # Combat (line of sight and line of effect, see docs/COMBAT.md):
+  #   window              a closed door that can be seen through (projectiles stop)
+  #   barrier             a transparent barrier: seen through, nothing passes
+  #   opaque              blocks sight even when open (curtain, smoke vent)
+  #   nofire              passable on foot, but no projectile goes through
+  #   low                 a low wall: blocks direct projectiles, not arcing ones
   #   destructible        `durability`; damage beyond it destroys a door,
   #                       which then stays open until repaired
   #   dynamic             `targets` + `mode` (random | hourly | daily |
@@ -25,7 +32,7 @@ module YamiMUD
   # `cost` and `duration` add to the destination terrain's movement cost and
   # travel time. `leave_msg` / `arrive_msg` replace the default messages.
   class Exit
-    FLAGS = %w[door closed locked hidden secret one_way destroyed].freeze
+    FLAGS = %w[door closed locked hidden secret one_way destroyed window barrier opaque nofire low].freeze
     MODES = %w[random hourly daily].freeze
     CONDITION = /\A(?<kind>time|season|weather|item|flag|role|light|condition|terrain|rule|state):(?<neg>!)?(?<value>[a-z0-9_:<>=.]{1,64})\z/
     MAX_REQUIRES = 8

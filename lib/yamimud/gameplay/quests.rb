@@ -105,7 +105,10 @@ module YamiMUD
       def status(actor, quest)
         log = actor.quest_log["active"][quest.key] || { "done" => [] }
         objectives(quest).map do |o|
-          if o.event?
+          if o.counted?
+            have = log.dig("counts", o.key).to_i
+            Status.new(objective: o, done: have >= o.count, have: have)
+          elsif o.event?
             Status.new(objective: o, done: log["done"].include?(o.key))
           elsif o.kind == "flag"
             Status.new(objective: o, done: actor.flag?(o.ref))
@@ -123,9 +126,32 @@ module YamiMUD
                when "collect" then "carry #{o.count} x #{proto_name(o.ref)}"
                when "deliver" then "bring #{o.count} x #{proto_name(o.ref)}"
                when "flag" then o.ref.tr("_", " ")
+               when "kill" then "defeat #{o.count} x #{proto_name(o.ref)}"
                end
         text += " (#{[quest_status.have, o.count].min}/#{o.count})" if quest_status&.have
         text
+      end
+
+      # A defeat counted for kill objectives (Combat rewards call this once
+      # per defeat, for each eligible player).
+      def note_kill(actor, proto)
+        progressed = []
+        actor.quest_log["active"].each do |key, log|
+          quest = get(key) or next
+          objectives(quest).each do |o|
+            next unless o.kind == "kill" && o.ref == proto
+
+            counts = (log["counts"] ||= {})
+            next if counts[o.key].to_i >= o.count
+
+            counts[o.key] = counts[o.key].to_i + 1
+            progressed << quest
+            actor.send_text("{cyan}Quest #{quest.name}: #{describe(o)} (#{counts[o.key]}/#{o.count}).{x}")
+            @engine.events.publish(:quest_progress, actor: actor, quest: key, objective: o.key, record: quest.data)
+          end
+        end
+        actor.quests_changed! unless progressed.empty?
+        progressed
       end
 
       # Records a visit/talk objective for every active quest that has it.
@@ -195,7 +221,11 @@ module YamiMUD
         rewards.each do |k, v|
           case k
           when "items"
-            Array(v).each { |ref| got << @world.spawn(ref, into: actor, spawned_by: "quest:#{quest.key}").name }
+            Array(v).each do |ref|
+              got << @world.spawn(ref, into: actor, spawned_by: "quest:#{quest.key}").name
+            rescue ValidationError => e
+              got << "(#{e.message})" # a world-unique reward someone already has
+            end
           when "reputation"
             v.each do |f, n|
               @system.factions.adjust(actor, f, n, reason: :quest)

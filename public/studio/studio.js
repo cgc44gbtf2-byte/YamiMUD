@@ -145,7 +145,7 @@ async function showZone(key) {
 // ---------------------------------------------------------------- tabs
 const TABS = [["map", "Map"], ["objects", "Objects"], ["npcs", "NPCs"], ["dialogue", "Dialogue"], ["quests", "Quests"],
   ["economy", "Economy"], ["mechanisms", "Mechanisms"], ["environment", "Environment"], ["statistics", "Statistics"],
-  ["drafts", "Drafts"]];
+  ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["drafts", "Drafts"]];
 function renderTabs() {
   const nav = clear($("tabs"));
   for (const [id, label] of TABS) nav.append(el("button", { class: S.tab === id ? "active" : "", onclick: () => showTab(id) }, label));
@@ -153,7 +153,7 @@ function renderTabs() {
 function showTab(id) {
   S.tab = id; renderTabs(); clearInterval(S.poll); S.poll = null;
   ({ map: viewMap, objects: viewObjects, npcs: viewNpcs, dialogue: viewDialogue, quests: viewQuests, economy: viewEconomy,
-     mechanisms: viewMechanisms, environment: viewEnvironment, statistics: viewStatistics, drafts: viewDrafts })[id]();
+     mechanisms: viewMechanisms, environment: viewEnvironment, statistics: viewStatistics, resources: viewResources, equipment: viewEquipment, combat: viewCombat, drafts: viewDrafts })[id]();
 }
 async function openArea(key) {
   S.area = key; S.sel.clear(); S.room = null; S.z = 0; S.view = { x: 0, y: 0, scale: 40 };
@@ -462,7 +462,9 @@ async function inspectNpc(id) {
   const n = await get("/api/npc", { id });
   const box = clear($("inspector"));
   box.append(el("h2", {}, `${n.name}`), el("p", { class: "muted" }, `${n.id} · ${n.proto} · in ${n.room}`),
-    el("div", { class: "row" }, el("button", { onclick: () => { S.statsView = "inspector"; S.statsEntity = id; showTab("statistics"); } }, "Statistics…")));
+    el("div", { class: "row" }, el("button", { onclick: () => { S.statsView = "inspector"; S.statsEntity = id; showTab("statistics"); } }, "Statistics…"),
+      el("button", { onclick: () => { S.resView = "inspector"; S.resEntity = id; showTab("resources"); } }, "Resources…"),
+      el("button", { onclick: () => { S.gearView = "inspector"; S.gearEntity = id; showTab("equipment"); } }, "Equipment…")));
   if (!n.mind) { box.append(el("p", {}, "A simple NPC (routines only)."), el("pre", {}, JSON.stringify(n.routine_state || {}, null, 1))); return; }
   const x = n.explain;
   box.append(el("p", {}, `Doing: ${x.activity && x.activity.id ? `${x.activity.id} (${x.activity.phase})` : "deciding"} · next decision in ${x.due_in ?? "?"}s${x.low_detail ? " · low detail" : ""}`));
@@ -873,6 +875,316 @@ function statInspector(body, d) {
   S.poll = setInterval(() => { if (S.tab === "statistics" && S.statsView === "inspector" && S.statsEntity && !document.activeElement.closest("#view input, #view select")) load(); }, 3000);
 }
 
+// ---------------------------------------------------------------- resource designer
+// Definitions are global records (rpg_resource, regen_policy) in the geography draft; NPC prototype
+// resources are the prototype field "resources" (area drafts). The inspector changes live entities
+// (and, for admins, players who are not in the game: their save file, under a lock).
+async function viewResources() {
+  const v = clear($("view"));
+  S.resView = S.resView || "definitions";
+  v.append(el("div", { class: "toolbar" }, ...[["definitions", "Definitions"], ["simulate", "Simulation"], ["inspector", "Live inspector"]].map(([id, label]) =>
+    el("button", { class: "tool" + (S.resView === id ? " active" : ""), onclick: () => { S.resView = id; showTab("resources"); } }, label))));
+  const body = el("div"); v.append(body);
+  const d = await get("/api/resources/defs");
+  S.resDefs = d;
+  if (!d.pack_enabled) body.append(el("p", { class: "warn" }, "No content pack enables the RPG library (add \"resources\", or a pack of your own, to game.content_packs). Records made here have no effect until one does."));
+  ({ definitions: resDefinitions, simulate: resSimulate, inspector: resInspector })[S.resView](body, d);
+}
+function resDefinitions(body, d) {
+  const defs = d.draft || d.live;
+  body.append(el("p", { class: "muted" }, `definitions version ${d.live.version}` +
+    (d.draft ? " · showing the geography draft (publish it in Drafts → Geography draft)" : " · live (edits start a geography draft)") +
+    (d.can_edit ? "" : " · read-only: definitions are global records (admins)")));
+  const problems = [...(defs.problems || []), ...((d.draft && d.draft.new_problems) || []).map((p) => `draft: ${p}`)];
+  if (problems.length) body.append(el("ul", {}, ...problems.map((p) => el("li", { class: "error" }, p))));
+  const add = (type, label) => d.can_edit ? el("button", { onclick: () => formModal(`New ${label}`, [["id", ""]], (val) => statRecord(type, val.id.trim())) }, `+ ${label}`) : "";
+  const edit = (type, id) => d.can_edit ? el("button", { onclick: () => statRecord(type, id) }, "Edit") : "";
+  const origin = (o) => el("span", { class: "chip" }, o || "?");
+  body.append(el("h3", {}, "Resources"), el("div", { class: "toolbar" }, add("rpg_resource", "resource")),
+    el("table", {}, el("tr", {}, ...["", "name", "max", "start", "limit", "capacity policy", "recovery", "thresholds", "costs", "who", "origin", ""].map((h) => el("th", {}, h))),
+      ...defs.resources.map((r) => el("tr", { title: r.description },
+        el("td", {}, el("span", { class: "chip", style: `border-color:${r.color}` }, r.abbrev)), el("td", {}, `${r.name} `, el("span", { class: "muted" }, r.id)),
+        el("td", {}, String(r.max)), el("td", {}, r.start), el("td", {}, `${r.min}..${r.limit}`), el("td", {}, r.capacity_policy),
+        el("td", {}, r.regen || "none"), el("td", {}, (r.thresholds || []).map((t) => `${t.id} ${t.below ? "<" : ">"} ${t.at}${t.percent ? "%" : ""}${t.restrict.length ? ` (no ${t.restrict.join(", ")})` : ""}`).join("; ")),
+        el("td", {}, Object.entries(r.costs || {}).map(([a, c]) => `${a} ${c}`).join(", ")),
+        el("td", {}, [r.players ? "players" : "", r.npcs ? "all NPCs" : ""].filter(Boolean).join(", ") || "given"),
+        el("td", {}, origin(r.origin)), el("td", {}, edit("rpg_resource", r.id))))));
+  body.append(el("h3", {}, "Recovery policies"), el("div", { class: "toolbar" }, add("regen_policy", "recovery policy")),
+    el("table", {}, el("tr", {}, ...["id", "recovery", "delay", "rest", "environment", "requires", "decay", "offline", ""].map((h) => el("th", {}, h))),
+      ...defs.regen_policies.map((g) => el("tr", {}, el("td", {}, g.id),
+        el("td", {}, g.interval ? `${g.amount} every ${g.interval}s` : `${g.rate}/s`), el("td", {}, g.delay ? `${g.delay}s` : "-"),
+        el("td", {}, Object.entries(g.rest || {}).map(([k, f]) => `${k}×${f}`).join(" ")), el("td", {}, Object.entries(g.environment || {}).map(([k, f]) => `${k}×${f}`).join(" ")),
+        el("td", {}, (g.requires || []).join(", ")), el("td", {}, g.decay ? `${g.decay}/s` : "-"),
+        el("td", {}, g.offline ? `yes ×${g.offline_factor}` : "online only"), el("td", {}, edit("regen_policy", g.id))))));
+  body.append(el("p", { class: "muted" }, "Thresholds and costs are objects: thresholds {\"exhausted\": {\"below\": \"5%\", \"restrict\": [\"move\"], \"flags\": [\"exhausted\"], \"message\": \"...\"}}, costs {\"move\": 1}. " +
+    "NPC prototypes list theirs in the field \"resources\": {\"health\": {\"max\": 200, \"start\": \"full\"}, \"energy\": null}."));
+}
+function resSimulate(body, d) {
+  const defs = d.draft || d.live;
+  if (!defs.resources.length) { body.append(el("p", {}, "No resources.")); return; }
+  const res = el("select", {}, ...defs.resources.map((r) => el("option", { value: r.id }, `${r.abbrev} ${r.name}`)));
+  const start = el("input", { placeholder: "start value (empty: its start)" }), secs = el("input", { value: "120" });
+  const pos = el("select", {}, ...["", "sit", "rest", "sleep"].map((x) => el("option", { value: x }, x || "standing")));
+  const env = el("input", { value: "1" }), used = el("input", { type: "checkbox" }), useDraft = el("input", { type: "checkbox", checked: !!d.draft });
+  const mods = []; const table = el("table"), out = el("div");
+  const draw = () => {
+    clear(table).append(el("tr", {}, ...["target", "operation", "value", "seconds", ""].map((h) => el("th", {}, h))));
+    mods.forEach((m, i) => {
+      const tg = el("select", {}, ...d.modifier_targets.map((x) => el("option", { value: x }, x))); tg.value = m.target;
+      const op = el("select", {}, ...d.ops.map((x) => el("option", { value: x }, x))); op.value = m.op;
+      const val = el("input", { value: String(m.value) }), dur = el("input", { value: m.duration || "" });
+      tg.addEventListener("change", () => { m.target = tg.value; }); op.addEventListener("change", () => { m.op = op.value; });
+      val.addEventListener("change", () => { m.value = val.value; }); dur.addEventListener("change", () => { m.duration = dur.value; });
+      table.append(el("tr", {}, el("td", {}, tg), el("td", {}, op), el("td", {}, val), el("td", {}, dur), el("td", {}, el("button", { onclick: () => { mods.splice(i, 1); draw(); } }, "remove"))));
+    });
+  };
+  const run = async () => {
+    const req = { resource: res.value, seconds: secs.value, position: pos.value, environment_factor: env.value, just_used: used.checked, draft: useDraft.checked,
+      modifiers: mods.map((m) => ({ target: m.target, op: m.op, value: m.value, source: "simulation", ...(m.duration ? { duration: Number(m.duration) } : {}) })) };
+    if (start.value.trim()) req.start = start.value;
+    const r = await api("/api/resources/simulate", req);
+    const W = 560, H = 140, max = r.max || 1, last = r.samples[r.samples.length - 1];
+    const pts = r.samples.map((s) => `${(s.t / last.t) * W},${H - (s.value / max) * H}`).join(" ");
+    const svg = `<svg width="${W}" height="${H + 4}" viewBox="0 -2 ${W} ${H + 4}" role="img" aria-label="value over time"><rect width="${W}" height="${H}" fill="none" stroke="#444"/><polyline fill="none" stroke="currentColor" stroke-width="2" points="${pts}"/></svg>`;
+    const chart = el("div"); chart.innerHTML = svg; // built from numbers only
+    clear(out).append(el("p", {}, el("strong", {}, `${r.samples[0].value} → ${last.value} of ${r.max} after ${last.t}s`),
+      el("span", { class: "muted" }, ` · ${r.rates[0]} ${r.rates[1]}${r.rates[2] ? ` every ${r.rates[2]}s` : "/s"}, decay ${r.rates[3]}/s, delay ${r.rates[4]}s`)), chart);
+  };
+  draw();
+  body.append(el("p", { class: "muted" }, "Nothing here changes the world: the engine's own projection, on a stand-in."),
+    el("div", { class: "fields" }, el("label", {}, "resource"), res, el("label", {}, "start"), start, el("label", {}, "seconds"), secs,
+      el("label", {}, "position"), pos, el("label", {}, "environment factor"), env, el("label", {}, "just used (delay)"), used, el("label", {}, "draft definitions"), useDraft),
+    el("h3", {}, "Modifiers"), table, el("div", { class: "row" }, el("button", { onclick: () => { mods.push({ target: "regen", op: "mult", value: 2 }); draw(); } }, "+ modifier"),
+      el("button", { class: "primary", onclick: run }, "Simulate")), out);
+}
+function resInspector(body, d) {
+  const who = el("input", { value: S.resEntity || "", placeholder: "NPC id (n-…) or player name (admins: also offline)" });
+  const out = el("div");
+  const load = async () => {
+    S.resEntity = who.value.trim();
+    if (!S.resEntity) return;
+    const r = await get("/api/resources/entity", { id: S.resEntity });
+    clear(out).append(el("h3", {}, `${r.name} `, el("span", { class: "muted" }, `${r.kind} ${r.id}${r.proto ? ` · ${r.proto}` : ""}${r.offline ? " · not in the game (save file)" : ""}`)));
+    const change = (changes) => api("/api/resources/entity", { id: S.resEntity, changes }).then(load);
+    if (!r.has_resources) { out.append(el("p", {}, "No resources.")); return; }
+    const t = el("table", {}, el("tr", {}, ...["", "value", "maximum", "base max", "recovery", "thresholds", "modifiers", ""].map((h) => el("th", {}, h))));
+    for (const x of r.resources) {
+      const val = el("input", { value: String(Math.round(x.value * 1000) / 1000) });
+      val.addEventListener("change", () => change([{ op: "set", resource: x.id, value: val.value }]));
+      const base = el("input", { value: String(x.base_max) });
+      base.addEventListener("change", () => change([{ op: "max", resource: x.id, value: base.value.trim() === "" ? null : base.value }]));
+      const mods = el("div", {}, ...x.modifiers.map((m) => el("div", { class: "chip", title: m.id }, `${m.target} ${m.op} ${m.value} from ${m.source}${m.expires_in != null ? ` (${Math.round(m.expires_in)}s)` : ""} `,
+        el("button", { onclick: () => change([{ op: "remove", modifier_id: m.id }]) }, "×"))));
+      t.append(el("tr", {}, el("td", { title: x.name }, x.abbrev), el("td", {}, val), el("td", {}, el("strong", {}, String(x.max))), el("td", {}, base),
+        el("td", {}, `${x.regen.per_second >= 0 ? "+" : ""}${x.regen.per_second}/s`), el("td", {}, x.thresholds.join(", ")), el("td", {}, mods),
+        el("td", {}, el("button", { onclick: () => confirm(`Reset ${x.name}?`) && change([{ op: "reset", resource: x.id }]) }, "reset"))));
+    }
+    out.append(t);
+    if (r.flags && r.flags.length) out.append(el("p", {}, `flags: ${r.flags.join(", ")}`));
+    const rs = el("select", {}, ...r.resources.map((x) => el("option", { value: x.id }, x.abbrev)));
+    const tg = el("select", {}, ...d.modifier_targets.map((x) => el("option", { value: x }, x)));
+    const op = el("select", {}, ...d.ops.map((o) => el("option", { value: o }, o)));
+    const mv = el("input", { value: "10" }), dur = el("input", { placeholder: "seconds (empty = permanent)" });
+    const amt = el("input", { value: "10" });
+    out.append(el("h3", {}, "Change"), el("div", { class: "row" }, rs, amt,
+      el("button", { onclick: () => change([{ op: "consume", resource: rs.value, value: amt.value }]) }, "Consume"),
+      el("button", { onclick: () => change([{ op: "restore", resource: rs.value, value: amt.value }]) }, "Restore")),
+      el("div", { class: "row" }, tg, op, mv, dur, el("button", { onclick: () => {
+        const m = { resource: rs.value, target: tg.value, op: op.value, value: mv.value };
+        if (dur.value.trim()) m.duration = Number(dur.value);
+        change([{ op: "apply", modifier: m }]);
+      } }, "Apply modifier")),
+      el("p", { class: "muted" }, "Every change is one audited transaction" + (r.offline ? " written to the save file (refused if the player logs in meanwhile)." : " on the live entity (not a draft).")));
+  };
+  body.append(el("div", { class: "row" }, who, el("button", { class: "primary", onclick: load }, "Inspect")), out);
+  if (S.resEntity) load();
+  S.poll = setInterval(() => { if (S.tab === "resources" && S.resView === "inspector" && S.resEntity && !document.activeElement.closest("#view input, #view select")) load(); }, 3000);
+}
+
+// ---------------------------------------------------------------- equipment, crafting and sets
+// Definitions are global records (item_category, equip_slot, ..., loot_table, gear_policy) in the geography
+// draft; item prototypes keep theirs in the field "gear". Previews never change the world. The inspector's
+// edits are audited transactions on live entities.
+async function viewEquipment() {
+  const v = clear($("view"));
+  S.gearView = S.gearView || "definitions";
+  const views = [["definitions", "Definitions"], ["item", "Item preview"], ["sets", "Sets"], ["crafting", "Crafting"],
+    ["enhance", "Enhancements"], ["loot", "Loot"], ["inspector", "Live inspector"]];
+  v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
+    el("button", { class: "tool" + (S.gearView === id ? " active" : ""), onclick: () => { S.gearView = id; showTab("equipment"); } }, label))));
+  const body = el("div"); v.append(body);
+  const d = await get("/api/gear/defs");
+  S.gearDefs = d;
+  if (!d.pack_enabled) body.append(el("p", { class: "warn" }, "No content pack declares equipment definitions (add \"equipment\", or a pack of your own, to game.content_packs)."));
+  ({ definitions: gearDefinitions, item: gearItemPreview, sets: gearSetPreview, crafting: gearCraftPreview, enhance: gearEnhancePreview,
+     loot: gearLootPreview, inspector: gearInspector })[S.gearView](body, d);
+}
+function gearDefsOf(d) { return d.draft || d.live; }
+function gearDefinitions(body, d) {
+  const defs = gearDefsOf(d);
+  body.append(el("p", { class: "muted" }, `definitions version ${d.live.version}` +
+    (d.draft ? " · showing the geography draft (publish it in Drafts → Geography draft)" : " · live (edits start a geography draft)") +
+    (d.can_edit ? "" : " · read-only: definitions are global records (admins)")));
+  const problems = [...(defs.problems || []), ...((d.draft && d.draft.new_problems) || []).map((p) => `draft: ${p}`)];
+  if (problems.length) body.append(el("ul", {}, ...problems.map((p) => el("li", { class: "error" }, p))));
+  if (d.can_edit) body.append(el("div", { class: "toolbar" }, el("button", { onclick: () => statRecord("gear_policy", "default") }, "Policy…")));
+  for (const [type] of Object.entries(d.kinds)) {
+    if (type === "gear_policy") continue;
+    const list = defs[type] || [];
+    const det = el("details", {}, el("summary", {}, `${type.replace(/_/g, " ")} (${list.length})`));
+    if (d.can_edit) det.append(el("button", { onclick: () => formModal(`New ${type.replace(/_/g, " ")}`, [["id", ""]], (val) => statRecord(type, val.id.trim())) }, "+ new"));
+    det.append(el("table", {}, ...list.map((x) => el("tr", { title: x.description || "" },
+      el("td", {}, x.id), el("td", {}, x.name || ""), el("td", { class: "muted" }, gearSummary(type, x)),
+      el("td", {}, el("span", { class: "chip" }, x.origin || "?")),
+      el("td", {}, d.can_edit ? el("button", { onclick: () => statRecord(type, x.id) }, "Edit") : "")))));
+    body.append(det);
+  }
+}
+function gearSummary(type, x) {
+  switch (type) {
+    case "item_category": return [x.parent && `under ${x.parent}`, x.stackable && `stacks of ${x.stack_limit || "?"}`, x.slots && `slots ${x.slots.map((a) => a.join("+")).join(" | ")}`].filter(Boolean).join(", ");
+    case "body_layout": return Object.entries(x.resolved || {}).map(([s, n]) => n > 1 ? `${s} x${n}` : s).join(", ");
+    case "material": return ["weight", "hardness", "durability", "value"].map((k) => x[k] != null && `${k} ${x[k]}`).filter(Boolean).join(", ");
+    case "quality_level": case "rarity_level": return `rank ${x.rank ?? 0}, value x${x.value ?? 1}${x.power ? `, power x${x.power}` : ""}`;
+    case "item_set": return `${x.pieces.length} pieces, bonuses at ${Object.keys(x.bonuses).join(", ")} (${x.mode || "cumulative"})`;
+    case "recipe": return `${x.discipline || ""} ${x.station ? `at ${x.station}` : ""} ${x.duration ? `${x.duration}s` : ""}`;
+    case "loot_table": return `${(x.entries || []).length} entries${x.guaranteed ? `, ${x.guaranteed.length} guaranteed` : ""}`;
+    case "weapon_class": return `${x.hands ?? 1}-handed, ${Object.keys(x.profiles || {}).join(", ")}`;
+    default: return "";
+  }
+}
+function gearOpts(list, blank) { return [...(blank ? [el("option", { value: "" }, blank)] : []), ...list.map((x) => el("option", { value: x.id }, `${x.name || x.id}`))]; }
+function gearItemPreview(body, d) {
+  const defs = gearDefsOf(d);
+  const proto = el("input", { value: S.gearProto || "", placeholder: "item prototype id (area:key)" });
+  const mat = el("select", {}, ...gearOpts(defs.material, "(its own material)"));
+  const qual = el("select", {}, ...gearOpts(defs.quality_level, "(its own quality)"));
+  const rar = el("select", {}, ...gearOpts(defs.rarity_level, "(its own rarity)"));
+  const dur = el("input", { placeholder: "durability (empty: full)" });
+  const out = el("div");
+  const run = async () => {
+    S.gearProto = proto.value.trim();
+    const req = { proto: S.gearProto, material: mat.value, quality: qual.value, rarity: rar.value, draft: !!d.draft };
+    if (dur.value.trim()) req.durability = dur.value;
+    const r = await api("/api/gear/preview/item", req);
+    const v = r.view, b = r.base;
+    const row = (k, a, c) => el("tr", {}, el("td", {}, k), el("td", {}, String(a ?? "")), el("td", { class: a !== c ? "warn" : "muted" }, String(c ?? "")));
+    clear(out).append(el("h3", {}, v.name), el("table", {}, el("tr", {}, el("th", {}, ""), el("th", {}, "previewed"), el("th", {}, "prototype as is")),
+      row("quality", v.quality, b.quality), row("rarity", v.rarity, b.rarity), row("material", JSON.stringify(v.materials), JSON.stringify(b.materials)),
+      row("weight", v.weight, b.weight), row("value", v.value, b.value), row("durability", v.max_durability && `${v.durability}/${v.max_durability}`, b.max_durability && `${b.durability}/${b.max_durability}`),
+      row("condition", v.condition, b.condition), row("functional", v.functional, b.functional), row("power", v.power, b.power),
+      row("slots", (v.slots || []).map((a) => a.join("+")).join(" | "), (b.slots || []).map((a) => a.join("+")).join(" | ")),
+      row("modifiers", (v.mods || []).map((m) => `${m.stat || m.resource} ${m.op} ${m.value}`).join(", "), (b.mods || []).map((m) => `${m.stat || m.resource} ${m.op} ${m.value}`).join(", ")),
+      row("sets", (v.sets || []).join(", "), (b.sets || []).join(", "))),
+      v.weapon ? el("pre", {}, JSON.stringify(v.weapon, null, 1)) : "", v.armor ? el("pre", {}, JSON.stringify(v.armor, null, 1)) : "");
+  };
+  body.append(el("p", { class: "muted" }, "An item as the game computes it from its prototype, materials, quality, rarity and condition. Nothing is created."),
+    el("div", { class: "fields" }, el("label", {}, "prototype"), proto, el("label", {}, "material"), mat, el("label", {}, "quality"), qual,
+      el("label", {}, "rarity"), rar, el("label", {}, "durability"), dur), el("button", { class: "primary", onclick: run }, "Preview"), out);
+  if (S.gearProto) run();
+}
+function gearSetPreview(body, d) {
+  const defs = gearDefsOf(d);
+  if (!defs.item_set.length) { body.append(el("p", {}, "No item sets.")); return; }
+  const sel = el("select", {}, ...gearOpts(defs.item_set));
+  const out = el("div");
+  const run = async () => {
+    const r = await api("/api/gear/preview/set", { set: sel.value, draft: !!d.draft });
+    clear(out).append(el("p", {}, `${r.set.name || r.set.id}: ${r.set.mode || "cumulative"}, ${r.set.duplicates || "unique"} pieces` +
+      (r.set.min_quality ? `, quality ${r.set.min_quality}+` : "") + (r.set.min_condition ? `, condition ${r.set.min_condition}%+` : "")),
+      el("ul", {}, ...r.set.pieces.map((p) => el("li", {}, `${p.name || p.key}: ${[...p.protos, ...(p.tags || []).map((t) => `#${t}`)].join(" or ")}${p.slot ? ` (${p.slot})` : ""}`))),
+      el("table", {}, el("tr", {}, el("th", {}, "pieces"), el("th", {}, "bonuses"), el("th", {}, "modifiers"), el("th", {}, "unlocks")),
+        ...r.rows.map((x) => el("tr", {}, el("td", {}, String(x.pieces)), el("td", {}, x.thresholds.join(", ") || "—"),
+          el("td", {}, x.mods.map((m) => `${m.stat || m.resource} ${m.op} ${m.value}`).join(", ")), el("td", {}, x.unlocks.join(", "))))));
+  };
+  sel.addEventListener("change", run);
+  body.append(el("div", { class: "row" }, sel), out); run();
+}
+function gearCraftPreview(body, d) {
+  const defs = gearDefsOf(d);
+  const sel = el("select", {}, ...gearOpts(defs.recipe));
+  const who = el("input", { placeholder: "entity (NPC id or player) to check requirements for (optional)" });
+  const samples = el("input", { value: "2000" }), seed = el("input", { value: "1" });
+  const out = el("div");
+  const run = async () => {
+    const r = await api("/api/gear/preview/recipe", { recipe: sel.value, entity: who.value.trim(), samples: samples.value, seed: seed.value });
+    const W = 400;
+    const bars = Object.entries(r.odds).map(([t, pct]) => el("div", { class: "row" }, el("span", { style: "width:7em;display:inline-block" }, t),
+      el("span", { style: `display:inline-block;height:10px;width:${Math.round(W * pct / 100)}px;background:currentColor` }), ` ${pct}%`));
+    clear(out).append(el("p", {}, `needs: ${r.inputs.join(", ") || "nothing"}`),
+      r.plan ? el("p", { class: r.plan.problems.length ? "warn" : "" }, r.plan.problems.length ? r.plan.problems.join(" ") : `can be made now${r.plan.station ? ` at ${r.plan.station}` : ""}`) : "",
+      el("h3", {}, "Outcomes"), ...bars, r.odds_note ? el("p", { class: "muted" }, r.odds_note) : "",
+      el("p", { class: "muted" }, `thresholds: ${Object.entries(r.thresholds).map(([k, v]) => `${k} ${v}`).join(", ")}`));
+  };
+  body.append(el("div", { class: "fields" }, el("label", {}, "recipe"), sel, el("label", {}, "for"), who, el("label", {}, "samples"), samples, el("label", {}, "seed"), seed),
+    el("button", { class: "primary", onclick: run }, "Simulate"), el("p", { class: "muted" }, "Seeded rolls: the same seed gives the same odds. Nothing is made."), out);
+}
+function gearEnhancePreview(body, d) {
+  const defs = gearDefsOf(d);
+  if (!defs.enhancement.length) { body.append(el("p", {}, "No enhancements.")); return; }
+  const sel = el("select", {}, ...gearOpts(defs.enhancement));
+  const out = el("div");
+  const run = async () => {
+    const r = await api("/api/gear/preview/enhancement", { enhancement: sel.value, draft: !!d.draft });
+    clear(out).append(el("p", {}, `${r.enhancement.kind || ""} · on failure: ${r.enhancement.on_failure || "none"} · ${r.enhancement.reversible ? "reversible" : "permanent"}`),
+      el("table", {}, el("tr", {}, el("th", {}, "level"), el("th", {}, "chance"), el("th", {}, "total modifiers")),
+        ...r.levels.map((l) => el("tr", {}, el("td", {}, String(l.level)), el("td", {}, `${Math.round(l.chance * 100)}%`),
+          el("td", {}, l.mods.map((m) => `${m.stat || m.resource} ${m.op} ${m.value}`).join(", "))))));
+  };
+  sel.addEventListener("change", run);
+  body.append(sel, out); run();
+}
+function gearLootPreview(body, d) {
+  const defs = gearDefsOf(d);
+  if (!defs.loot_table.length) { body.append(el("p", {}, "No loot tables.")); return; }
+  const sel = el("select", {}, ...gearOpts(defs.loot_table));
+  const samples = el("input", { value: "5000" }), seed = el("input", { value: "1" });
+  const out = el("div");
+  const run = async () => {
+    const r = await api("/api/gear/preview/loot", { table: sel.value, samples: samples.value, seed: seed.value });
+    clear(out).append(el("p", {}, `${r.samples} rolls: nothing at all ${r.nothing}%`),
+      el("table", {}, el("tr", {}, el("th", {}, "item"), el("th", {}, "chance"), el("th", {}, "average quantity")),
+        ...r.items.map((i) => el("tr", {}, el("td", { title: i.proto }, i.name || i.proto), el("td", {}, `${i.chance}%`), el("td", {}, String(i.average_qty))))),
+      el("p", { class: "muted" }, `rarity: ${Object.entries(r.rarity).map(([k, v]) => `${k} ${v}`).join(", ")}`));
+  };
+  body.append(el("div", { class: "fields" }, el("label", {}, "table"), sel, el("label", {}, "rolls"), samples, el("label", {}, "seed"), seed),
+    el("button", { class: "primary", onclick: run }, "Estimate"), out);
+}
+function gearInspector(body, d) {
+  const who = el("input", { value: S.gearEntity || "", placeholder: "NPC id (n-…) or player name" });
+  const out = el("div");
+  const load = async () => {
+    S.gearEntity = who.value.trim();
+    if (!S.gearEntity) return;
+    const r = await get("/api/gear/entity", { id: S.gearEntity });
+    const change = (changes) => api("/api/gear/entity", { id: S.gearEntity, changes }).then(load);
+    clear(out).append(el("h3", {}, `${r.name} `, el("span", { class: "muted" }, `${r.kind} ${r.id}`)),
+      el("p", {}, `carrying ${r.encumbrance.weight}/${r.encumbrance.capacity} (${r.encumbrance.equipped} worn): ${r.encumbrance.state_name}`),
+      el("table", {}, el("tr", {}, ...["slot", "item"].map((h) => el("th", {}, h))),
+        ...r.layout.map((s) => el("tr", {}, el("td", {}, s.name), el("td", {}, s.items.map((id) => r.items.find((i) => i.id === id)?.name || id).join(", "))))),
+      el("h3", {}, "Items"),
+      el("table", {}, el("tr", {}, ...["item", "qty", "state", "condition", "value", ""].map((h) => el("th", {}, h))),
+        ...r.items.map((i) => el("tr", { title: i.id }, el("td", {}, i.name), el("td", {}, String(i.qty)),
+          el("td", {}, i.worn ? `${i.worn.join("+")}${i.active ? "" : ` (${i.inactive || "inactive"})`}` : i.reserved ? `crafting ${i.reserved}` : ""),
+          el("td", {}, i.view && i.view.max_durability ? `${i.view.condition || ""} ${Math.round(i.view.durability)}/${Math.round(i.view.max_durability)}` : ""),
+          el("td", {}, i.view ? String(i.view.value) : ""),
+          el("td", {}, i.worn ? el("button", { onclick: () => change([{ op: "unequip", item: i.id }]) }, "unequip")
+            : el("button", { onclick: () => change([{ op: "equip", item: i.id }]) }, "equip"),
+            i.view && i.view.max_durability ? el("button", { onclick: () => change([{ op: "repair", item: i.id }]) }, "repair") : "",
+            el("button", { onclick: () => confirm(`Destroy ${i.name}?`) && change([{ op: "destroy", item: i.id }]) }, "destroy"))))),
+      el("h3", {}, "Sets"), el("ul", {}, ...Object.entries(r.sets || {}).map(([sid, s]) => el("li", {}, `${sid}: ${s.count}/${s.max} ${s.active ? `bonuses ${s.thresholds.join(", ")}` : "(inactive)"}${s.next ? `, next at ${s.next}` : ""}`))),
+      el("h3", {}, "Equipment modifiers"), el("ul", {}, ...r.modifiers.map((m) => el("li", {}, `${m.stat} ${m.op} ${m.value} from ${m.source}`))),
+      el("h3", {}, "Crafting"), el("ul", {}, ...r.jobs.map((j) => el("li", {}, `${j.name} ${j.progress}% `, el("button", { onclick: () => change([{ op: "cancel", job: j.id }]) }, "cancel")))));
+    const proto = el("input", { placeholder: "item prototype" }), qty = el("input", { value: "1" });
+    const loot = el("select", {}, ...gearOpts(gearDefsOf(d).loot_table, "(loot table)"));
+    out.append(el("h3", {}, "Change"), el("div", { class: "row" }, proto, qty, el("button", { onclick: () => change([{ op: "give", proto: proto.value.trim(), qty: qty.value }]) }, "Give"),
+      loot, el("button", { onclick: () => loot.value && change([{ op: "loot", table: loot.value }]) }, "Generate loot")),
+      el("p", { class: "muted" }, "Every change is checked first and audited; changes apply to the live entity (not a draft)."));
+  };
+  body.append(el("div", { class: "row" }, who, el("button", { class: "primary", onclick: load }, "Inspect")), out);
+  if (S.gearEntity) load();
+}
+
 // ---------------------------------------------------------------- drafts and publishing
 async function viewDrafts() {
   const v = clear($("view"));
@@ -919,3 +1231,180 @@ async function reviewDraft(key) {
 }
 
 boot();
+
+// ---------------------------------------------------------------- combat
+async function viewCombat() {
+  const v = clear($("view"));
+  S.combatView = S.combatView || "definitions";
+  const views = [["definitions", "Designer"], ["attack", "Attack preview"], ["space", "Trajectory & area"], ["simulator", "Simulator"], ["live", "Live (admin)"]];
+  v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
+    el("button", { class: "tool" + (S.combatView === id ? " active" : ""), onclick: () => { S.combatView = id; showTab("combat"); } }, label))));
+  const body = el("div"); v.append(body);
+  const d = await get("/api/combat/defs");
+  S.combatDefs = d;
+  if (!d.enabled) body.append(el("p", { class: "warn" }, "Combat is not enabled (add the \"combat\" pack, or one of your own, to game.content_packs)."));
+  ({ definitions: combatDefinitions, attack: combatAttack, space: combatSpace, simulator: combatSimulator, live: combatLive })[S.combatView](body, d);
+}
+function combatDefsOf(d) { return d.draft || d.live; }
+function combatSummary(type, x) {
+  switch (type) {
+    case "combat_action": return [x.category, x.cost && `cost ${Object.entries(x.cost).map(([k, n]) => `${n} ${k}`).join(", ")}`, x.cooldown && `cooldown ${x.cooldown}s`].filter(Boolean).join(", ");
+    case "range_band": return `${x.meters ?? "?"} m${x.melee ? ", melee" : ""}`;
+    case "projectile_type": return `${x.behavior || "direct"}, speed ${x.speed ?? "?"}`;
+    case "area_pattern": return `${x.shape || "single"}, ${x.rooms || 1} rooms`;
+    case "combat_scenario": return `${(x.sides || []).map((sd) => sd.name).join(" vs ")}, ${x.battles || 100} battles`;
+    case "death_policy": return x.outcome || "";
+    default: return x.description ? String(x.description).slice(0, 60) : "";
+  }
+}
+function combatDefinitions(body, d) {
+  const defs = combatDefsOf(d);
+  body.append(el("p", { class: "muted" }, `definitions version ${d.live.version}` +
+    (d.draft ? " · showing the geography draft (publish or discard it in Drafts → Geography draft; revisions keep every published version for rollback)" : " · live (edits start a geography draft)") +
+    (d.can_edit ? "" : " · read-only: definitions are global records (admins)")));
+  const problems = [...(defs.problems || []), ...((d.draft && d.draft.new_problems) || []).map((p) => `draft: ${p}`)];
+  if (problems.length) body.append(el("ul", {}, ...problems.map((p) => el("li", { class: "error" }, p))));
+  if (d.can_edit) body.append(el("div", { class: "toolbar" }, el("button", { onclick: () => statRecord("combat_policy", "default") }, "Policy…")));
+  for (const [type] of Object.entries(d.kinds)) {
+    if (type === "combat_policy") continue;
+    const list = defs[type] || [];
+    const det = el("details", {}, el("summary", {}, `${type.replace(/_/g, " ")} (${list.length})`));
+    if (d.can_edit) det.append(el("button", { onclick: () => formModal(`New ${type.replace(/_/g, " ")}`, [["id", ""]], (val) => statRecord(type, val.id.trim())) }, "+ new"));
+    det.append(el("table", {}, ...list.map((x) => el("tr", { title: x.description || "" },
+      el("td", {}, x.id), el("td", {}, x.name || ""), el("td", { class: "muted" }, combatSummary(type, x)),
+      el("td", {}, el("span", { class: "chip" }, x.origin || "?")),
+      el("td", {}, d.can_edit ? el("button", { onclick: () => statRecord(type, x.id) }, "Edit") : "")))));
+    body.append(det);
+  }
+}
+function combatBuild(label, saved) {
+  const stats = el("input", { value: saved.stats || "all=20", title: "statistics: all=20, strength=30, ..." });
+  const weapon = el("input", { value: saved.weapon || "", placeholder: "weapon prototype (area:key)" });
+  const armor = el("input", { value: saved.armor || "", placeholder: "armour prototypes, comma separated" });
+  const ammo = el("input", { value: saved.ammo || "", placeholder: "ammunition prototype x count" });
+  const read = () => {
+    const st = {};
+    for (const part of stats.value.split(",")) { const [k, n] = part.split("=").map((x) => x.trim()); if (k && n) st[k] = Number(n); }
+    const out = { stats: st };
+    if (weapon.value.trim()) out.weapon = weapon.value.trim();
+    if (armor.value.trim()) out.armor = armor.value.split(",").map((x) => x.trim()).filter(Boolean);
+    const m = ammo.value.trim().match(/^(\S+)(?:\s*x\s*(\d+))?$/);
+    if (m) out.ammo = { proto: m[1], count: Number(m[2] || 20) };
+    Object.assign(saved, { stats: stats.value, weapon: weapon.value, armor: armor.value, ammo: ammo.value });
+    return out;
+  };
+  return { node: el("fieldset", {}, el("legend", {}, label), el("label", {}, "stats ", stats), el("label", {}, " weapon ", weapon),
+    el("label", {}, " armour ", armor), el("label", {}, " ammo ", ammo)), read };
+}
+function combatAttack(body, d) {
+  const defs = combatDefsOf(d);
+  S.combatAtk = S.combatAtk || { a: {}, b: {} };
+  const a = combatBuild("Attacker", S.combatAtk.a), b = combatBuild("Defender", S.combatAtk.b);
+  const action = el("select", {}, ...(defs.combat_action || []).filter((x) => /attack/.test(x.category || "")).map((x) => el("option", { value: x.id }, x.name || x.id)));
+  const defense = el("select", {}, ...["(stance)", "dodge", "block", "parry", "none"].map((x) => el("option", { value: x === "(stance)" ? "" : x }, x)));
+  const rooms = el("input", { type: "number", value: 0, min: 0, max: 10, style: "width:4em" });
+  const trials = el("input", { type: "number", value: 300, min: 1, max: 2000, style: "width:6em" });
+  const out = el("div");
+  const run = async () => {
+    clear(out).append(el("p", { class: "muted" }, "running in the simulation sandbox…"));
+    try {
+      const r = (await api("/api/combat/preview/attack", { attacker: a.read(), defender: b.read(), action: action.value,
+        defense: defense.value || undefined, rooms: Number(rooms.value), trials: Number(trials.value), draft: !!d.draft })).result;
+      const pct = (x) => `${(100 * (x || 0)).toFixed(1)}%`;
+      clear(out).append(
+        el("p", {}, `${r.resolved}/${r.trials} resolved` + (r.timing ? ` · prep ${r.timing.prep}s, execute ${r.timing.exec}s, recover ${r.timing.recovery}s` : "") +
+          ` · costs ${Object.entries(r.costs).map(([k, n]) => `${n} ${k}`).join(", ") || "none"}`),
+        Object.keys(r.errors).length ? el("ul", {}, ...Object.entries(r.errors).map(([m, n]) => el("li", { class: "error" }, `${m} (${n}×)`))) : "",
+        el("table", {}, ...Object.entries(r.rates).sort().map(([k, x]) => el("tr", {}, el("td", {}, k.replace(/_/g, " ")), el("td", {}, pct(x))))),
+        el("p", {}, `damage: raw ${r.damage.avg_raw}, prevented ${r.damage.avg_prevented}, final ${r.damage.avg_final} (min ${r.damage.min}, max ${r.damage.max})`),
+        el("table", {}, ...Object.entries(r.damage.distribution || {}).map(([k, n]) => el("tr", {}, el("td", {}, k), el("td", {}, String(n)),
+          el("td", {}, el("div", { style: `background:#69c;height:.8em;width:${Math.round(300 * n / Math.max(1, r.resolved))}px` }))))),
+        r.example ? el("details", {}, el("summary", {}, "One traced strike (value sources: controller, combatant, weapon, target, environment)"),
+          el("pre", {}, JSON.stringify(r.example, null, 2))) : "");
+    } catch (e) { clear(out).append(el("p", { class: "error" }, e.message || String(e))); }
+  };
+  body.append(a.node, b.node, el("div", { class: "row" }, "action ", action, " defense ", defense, " rooms apart ", rooms, " trials ", trials,
+    el("button", { onclick: run }, "Preview")), out);
+}
+function combatSpace(body, d) {
+  const defs = combatDefsOf(d);
+  const room = el("input", { value: S.combatRoom || "", placeholder: "room id (area:key)" });
+  const dir = el("input", { value: "north", style: "width:6em" });
+  const arcing = el("input", { type: "checkbox" });
+  const pat = el("select", {}, ...(defs.area_pattern || []).map((x) => el("option", { value: x.id }, x.name || x.id)));
+  const out = el("div");
+  const traj = async () => {
+    S.combatRoom = room.value;
+    try {
+      const r = await api("/api/combat/preview/trajectory", { room: room.value.trim(), direction: dir.value.trim(), arcing: arcing.checked });
+      clear(out).append(el("h3", {}, `From ${r.from} toward ${r.direction}`), r.steps.length ? el("table", {},
+        el("tr", {}, ...["room", "exit", "metres", "sight", "effect", "blocked by"].map((h) => el("th", {}, h))),
+        ...r.steps.map((x) => el("tr", {}, el("td", {}, `${x.name} `, el("span", { class: "muted" }, x.room)), el("td", {}, x.exit),
+          el("td", {}, String(x.meters)), el("td", {}, x.sight ? "yes" : "no"), el("td", {}, x.effect ? "yes" : "no"), el("td", {}, x.blocked_by || "")))) :
+        el("p", {}, "Nothing that way."));
+    } catch (e) { clear(out).append(el("p", { class: "error" }, e.message || String(e))); }
+  };
+  const area = async () => {
+    S.combatRoom = room.value;
+    try {
+      const r = await api("/api/combat/preview/area", { room: room.value.trim(), pattern: pat.value, direction: dir.value.trim() });
+      clear(out).append(el("h3", {}, `${pat.value} from ${r.center}`), el("ul", {}, ...r.rooms.map((x) => el("li", {}, `${x.name} (${x.room}), depth ${x.depth}`))),
+        r.excluded_safe ? el("p", { class: "muted" }, "Fewer rooms than the pattern allows (safe rooms, closed doors or the area limit).") : "");
+    } catch (e) { clear(out).append(el("p", { class: "error" }, e.message || String(e))); }
+  };
+  body.append(el("div", { class: "row" }, room, " direction ", dir, el("label", {}, " arcing ", arcing), el("button", { onclick: traj }, "Trajectory")),
+    el("div", { class: "row" }, "pattern ", pat, el("button", { onclick: area }, "Area")), out);
+}
+function combatReport(r) {
+  const pct = (x) => `${(100 * x).toFixed(1)}%`;
+  return el("div", {},
+    el("p", {}, `${r.scenario}: ${r.battles} battles in ${r.seconds} s (seed ${r.seed}) · draws ${r.draws} · average ${r.avg_duration} s, 95th percentile ${r.duration_p95} s`),
+    el("table", {}, el("tr", {}, ...["side", "wins", "95% CI", "damage/battle", "hit", "defended", "crits", "survival"].map((h) => el("th", {}, h))),
+      ...Object.entries(r.sides).map(([name, sd]) => el("tr", {}, el("td", {}, name), el("td", {}, pct(sd.win_rate)), el("td", {}, `${pct(sd.win_ci[0])}–${pct(sd.win_ci[1])}`),
+        el("td", {}, String(sd.avg_damage)), el("td", {}, pct(sd.hit_rate)), el("td", {}, pct(sd.defense_rate)), el("td", {}, pct(sd.crit_rate)), el("td", {}, pct(sd.survival_rate))))),
+    (r.flags || []).length ? el("ul", {}, ...r.flags.map((f) => el("li", { class: "warn" }, f))) : "",
+    el("button", { onclick: () => { const a = el("a", { href: URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: "application/json" })), download: `${r.scenario}-report.json` }); a.click(); } }, "Export report"));
+}
+function combatSimulator(body, d) {
+  const defs = combatDefsOf(d);
+  const sc = el("select", {}, ...(defs.combat_scenario || []).map((x) => el("option", { value: x.id }, x.name || x.id)));
+  const battles = el("input", { type: "number", value: 200, min: 1, max: 100000, style: "width:7em" });
+  const seed = el("input", { placeholder: "seed (scenario default)", style: "width:10em" });
+  const out = el("div");
+  const run = async () => {
+    clear(out).append(el("p", { class: "muted" }, "simulating in a separate process…"));
+    try {
+      const res = await api("/api/combat/simulate", { scenario: sc.value, battles: Number(battles.value), seed: seed.value ? Number(seed.value) : undefined, draft: !!d.draft });
+      if (res.job) {
+        const poll = async () => {
+          const j = await get(`/api/combat/job?${q({ id: res.job })}`);
+          if (j.state === "running") { clear(out).append(el("p", { class: "muted" }, `job ${j.id} running…`)); setTimeout(poll, 1500); return; }
+          clear(out).append(j.error ? el("p", { class: "error" }, j.error) : combatReport(j.result));
+        };
+        poll();
+      } else clear(out).append(combatReport(res.result));
+    } catch (e) { clear(out).append(el("p", { class: "error" }, e.message || String(e))); }
+  };
+  const idx = el("input", { type: "number", value: 0, min: 0, style: "width:5em" });
+  const replay = async () => {
+    try {
+      const r = (await api("/api/combat/replay", { scenario: sc.value, seed: Number(seed.value || (defs.combat_scenario.find((x) => x.id === sc.value) || {}).seed || 1), index: Number(idx.value) })).result;
+      clear(out).append(el("p", {}, `winner ${r.winner ?? "none"} after ${r.duration} s · health ${JSON.stringify(r.health)}`),
+        el("pre", {}, (r.entries || []).map((e) => `${e.t}s ${e.action} ${e.combatant}→${e.target}: ${e.contact}${e.final != null ? ` ${e.final}` : ""}`).join("\n")));
+    } catch (e) { clear(out).append(el("p", { class: "error" }, e.message || String(e))); }
+  };
+  body.append(el("div", { class: "row" }, sc, " battles ", battles, " ", seed, el("button", { onclick: run }, "Simulate")),
+    el("div", { class: "row" }, "replay battle # ", idx, el("button", { onclick: replay }, "Replay")), out);
+}
+async function combatLive(body) {
+  let r;
+  try { r = await get("/api/combat/live"); } catch (e) { body.append(el("p", { class: "error" }, e.message || String(e))); return; }
+  const s = r.summary;
+  body.append(el("p", {}, `${s.engagements} engagements, ${s.fighters} fighters, ${s.projectiles} projectiles in flight, ${s.timeline} scheduled`),
+    el("table", {}, el("tr", {}, ...["engagement", "mode", "members", "log", ""].map((h) => el("th", {}, h))),
+      ...r.engagements.map((e) => el("tr", {}, el("td", {}, e.id), el("td", {}, e.mode), el("td", {}, e.members.map((m) => `${m.name} (${m.health ?? "?"})`).join(", ")),
+        el("td", {}, String(e.entries)),
+        el("td", {}, el("button", { onclick: async () => { await api("/api/combat/peace", { engagement: e.id }); showTab("combat"); } }, "End"),
+          el("button", { onclick: async () => { const l = await get(`/api/combat/log?${q({ engagement: e.id })}`);
+            const a = el("a", { href: URL.createObjectURL(new Blob([l.lines.map((x) => JSON.stringify(x)).join("\n")], { type: "application/x-ndjson" })), download: `${e.id}.jsonl` }); a.click(); } }, "Log"))))));
+}

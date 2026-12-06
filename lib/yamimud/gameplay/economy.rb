@@ -122,6 +122,36 @@ module YamiMUD
         stocked
       end
 
+      # -- production (Gear: NPC crafting) ----------------------------------------------
+
+      # A merchant made `qty` of an item it sells: up to max_stock joins the
+      # stock. Returns how many joined (the rest stays with the maker).
+      def produced!(shop, proto, qty)
+        return 0 unless limited?(shop) && Array(shop["sells"]).include?(proto)
+
+        st = state(shop)
+        have = st["stock"][proto].to_i
+        n = [qty, max_stock(shop, proto) - have].min
+        return 0 unless n.positive?
+
+        st["stock"][proto] = have + n
+        save!
+        n
+      end
+
+      # Materials a merchant takes from its own stock to make something.
+      # Returns false (nothing taken) when there are not enough.
+      def consume_stock!(shop, proto, qty)
+        return false unless limited?(shop)
+
+        st = state(shop)
+        return false if st["stock"][proto].to_i < qty
+
+        st["stock"][proto] = st["stock"][proto].to_i - qty
+        save!
+        true
+      end
+
       # -- restocking --------------------------------------------------------------------
 
       # (Re)creates restock tasks for every shop with restock_every.

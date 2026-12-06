@@ -34,7 +34,7 @@ module YamiMUD
                when "category" then m.category
                else m.id
                end
-        [m.stat, m.op, pol.id, part]
+        [m.key, m.op, pol.id, part]
       end
 
       def active(mods, defs)

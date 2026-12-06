@@ -456,14 +456,14 @@ class TestRPG < Minitest::Test
     n["str"] = 66
     n.stats = { "base" => { "speed" => 30 } } # saved without a version (format 0)
     assert_equal 66, @rpg.value(n, :strength)
-    assert_equal 1, n.to_h.dig("stats", "v")
+    assert_equal RPG::StatBlock::VERSION, n.to_h.dig("stats", "v")
     assert_equal 1, @rpg.stats[:migrated]
     # Unknown keys from a newer library are kept.
     m = npc
     m.stats = { "v" => 1, "base" => { "speed" => 3 }, "future" => { "x" => 1 } }
     @rpg.set_base(m, :speed, 4)
     assert_equal({ "x" => 1 }, m.to_h.dig("stats", "future"))
-    assert_equal 5, Migrator::CURRENT
+    assert_operator Migrator::CURRENT, :>=, 5
   end
 
   def test_studio_records_refine_pack_definitions

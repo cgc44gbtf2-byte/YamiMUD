@@ -12,7 +12,7 @@ module YamiMUD
   # Adding a migration: register `MIGRATIONS[n] = ->(store, tx, meta) { ... }`
   # upgrading schema n to n+1, bump CURRENT, and add a test.
   class Migrator
-    CURRENT = 5
+    CURRENT = 7
     META = "meta.json"
 
     MIGRATIONS = {
@@ -49,7 +49,26 @@ module YamiMUD
       # its own format version "v" for later per-entity migrations). The bump
       # stops older engines from loading the files and dropping statistics
       # when they save.
-      4 => ->(_store, _tx, _meta) {}
+      4 => ->(_store, _tx, _meta) {},
+      # 5 -> 6: equipment and crafting (0.13.0). Items may carry a "gear"
+      # object (their own overrides, quantity, durability, what they are
+      # worn on, binding, enhancements, sockets, components, history),
+      # characters and NPCs a "crafting" object (running jobs, known
+      # recipes), prototypes the fields "gear", "layout", "loot" and
+      # "equip". Items without them behave exactly as before, so nothing is
+      # rewritten; the bump stops older engines from loading these files
+      # and dropping the new fields (and with them reserved materials and
+      # running jobs) when they save.
+      5 => ->(_store, _tx, _meta) {},
+      # 6 -> 7: combat (0.14.0). Characters and NPCs may carry a "combat"
+      # object (injuries, timed states, cooldowns, a pending defeat, stance,
+      # lost body parts), items a "corpse" property and an "ld" (loaded
+      # ammunition) gear field, prototypes a "combat" field, exits the flags
+      # window, barrier, opaque, nofire and low, and the geography the
+      # combat_* records. Nothing is rewritten; the bump stops older engines
+      # from loading these files and dropping injuries and pending defeats
+      # when they save.
+      6 => ->(_store, _tx, _meta) {}
     }.freeze
 
     def initialize(store, backups: nil)

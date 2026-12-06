@@ -45,18 +45,25 @@ LAYERS = {
   "gameplay" => %w[gameplay/rules gameplay/records_index gameplay/economy gameplay/commerce gameplay/factions gameplay/quests gameplay/dialogue gameplay/system],
   "ai" => %w[ai/spec ai/mind ai/activities ai/context ai/brain],
   "interact" => %w[interact/specs interact/system interact/dynamics],
-  "rpg" => %w[rpg/definitions rpg/modifier rpg/calculator rpg/registry rpg/stat_block rpg/transaction rpg/library
+  "rpg" => %w[rpg/definitions rpg/modifier rpg/calculator rpg/registry rpg/resource_block rpg/stat_block rpg/resource_ops rpg/transaction rpg/resource_service rpg/library rpg/offline
                rpg/dsl],
+  "gear" => %w[gear/schema gear/registry gear/item_schema gear/conditions gear/dsl gear/item_data gear/view gear/equipment
+               gear/inventory gear/crafting gear/workshop gear/loot gear/market gear/uniques gear/system],
+  "combat" => %w[combat/schema combat/registry combat/dsl combat/formulas combat/context combat/engagement combat/engagements
+                 combat/actions combat/weapons combat/resolution combat/ranged combat/projectiles combat/area combat/body
+                 combat/states combat/defeat combat/rules combat/ai combat/tactics combat/presentation combat/system
+                 combat/simulation],
   "content" => %w[content/definition content/registry content/pack_context content/pinning content/loader
                   content/script_api content/behavior_runner],
   "commands" => %w[commands/command commands/context commands/views commands/dispatcher commands/channels
                    commands/builtin/general commands/builtin/movement commands/builtin/objects
                    commands/builtin/communication commands/builtin/building commands/builtin/admin
                    commands/builtin/world_building commands/builtin/mapping commands/builtin/gameplay
-                   commands/builtin/interaction commands/builtin/statistics],
+                   commands/builtin/interaction commands/builtin/statistics
+                   commands/builtin/resources commands/builtin/equipment commands/builtin/combat],
   "session" => %w[session/handlers session/handlers/form_editor session/handlers/conversation session/session],
   "studio" => %w[studio/sessions studio/history studio/preview studio/endpoints/world studio/endpoints/content
-                  studio/endpoints/live studio/endpoints/drafts studio/endpoints/stats studio/api studio/http],
+                  studio/endpoints/live studio/endpoints/drafts studio/endpoints/stats studio/endpoints/resources studio/endpoints/gear studio/endpoints/combat studio/api studio/http],
   "engine" => %w[engine/lifecycle engine/game_loop engine/sessions engine/persistence engine/auth
                  engine/rate_limit_state engine/networking engine/tls_front_support engine/copyover
                  engine/copyover_support engine/protocol_support engine/instrumentation engine/world_systems engine],

@@ -220,6 +220,10 @@ module YamiMUD
         return session.close("Goodbye.") unless char
         return session.send_line("Your character is already being saved...") if char.leaving
 
+        # Content (combat) may refuse a quit: not in the middle of a fight.
+        ev = @events.publish(:before_quit, character: char, session: session)
+        return session.send_line(ev.cancel_reason || "You can't leave right now.") if ev.cancelled?
+
         char.leaving = true
         session.busy = true
         session.send_line("Saving your character...")
@@ -254,6 +258,7 @@ module YamiMUD
         char.linkdead_task = nil
         char.leaving = true
         owner = char.session
+        @events.publish(:character_leaving, character: char) if attempt.zero?
         @world.mark_dirty(char, counted: false)
         snapshot(reason: "logout #{char.name}") do |error|
           char.leaving = false

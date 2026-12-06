@@ -7,11 +7,13 @@ module YamiMUD
     # global records on top. Immutable once built; every build has a new
     # version, which is what caches compare against.
     class Registry
-      KINDS = %i[statistic category ladder modifier stacking].freeze
+      KINDS = %i[statistic category ladder modifier stacking resource regen].freeze
       RECORD_KIND = { "statistic" => :statistic, "stat_category" => :category, "rank_ladder" => :ladder,
-                      "stat_modifier" => :modifier, "stacking_policy" => :stacking }.freeze
+                      "stat_modifier" => :modifier, "stacking_policy" => :stacking, "rpg_resource" => :resource,
+                      "regen_policy" => :regen }.freeze
       KIND_NAME = { statistic: "statistic", category: "stat_category", ladder: "rank_ladder",
-                    modifier: "stat_modifier", stacking: "stacking_policy" }.freeze
+                    modifier: "stat_modifier", stacking: "stacking_policy", resource: "rpg_resource",
+                    regen: "regen_policy" }.freeze
       @versions = 0
 
       class << self
@@ -27,7 +29,7 @@ module YamiMUD
       end
 
       attr_reader :stats, :categories, :ladders, :modifiers, :stacking, :policy, :sources, :hooks, :version,
-                  :problems, :overridden
+                  :problems, :overridden, :resources, :regens
 
       def initialize(ops, records, hooks)
         @problems = []
@@ -66,14 +68,28 @@ module YamiMUD
         @categories = build_all(raw[:category], :category)
         @ladders = build_all(raw[:ladder], :ladder)
         @stats = build_all(raw[:statistic], :statistic)
+        @regens = build_all(raw[:regen], :regen)
+        @resources = build_all(raw[:resource], :resource)
         @modifiers = build_all(raw[:modifier], :modifier)
+        @restricting = @resources.values.any? { |r| r.thresholds.any? { |t| !t.restrict.empty? } }
         @hooks = hooks.freeze
         @version = self.class.next_version
         freeze
       end
 
-      def empty? = @stats.empty?
+      def empty? = @stats.empty? && @resources.empty?
       def stat(id) = @stats[id.to_s]
+      def resource(id) = @resources[id.to_s]
+      def resource_ids = @resources.keys
+      def restricting? = @restricting # does any threshold restrict commands?
+
+      def find_resource(word)
+        w = word.to_s.downcase.strip
+        return nil if w.empty?
+
+        @resources[w] || @resources.values.find { |r| r.abbrev.downcase == w || r.name.downcase == w } ||
+          @resources.values.find { |r| r.name.downcase.start_with?(w) || r.id.start_with?(w) }
+      end
       def stat_ids = @stats.keys
       def ladder_for(stat) = stat&.ranks && @ladders[stat.ranks]
       def ok? = @problems.empty?
@@ -91,7 +107,8 @@ module YamiMUD
         { "version" => @version, "policy" => @policy.to_h, "sources" => @sources.keys,
           "categories" => @categories.values.map(&:to_h), "ladders" => @ladders.values.map(&:to_h),
           "statistics" => @stats.values.map(&:to_h), "modifiers" => @modifiers.values.map(&:to_h),
-          "stacking" => @stacking.values.map(&:to_h), "problems" => @problems, "overridden" => @overridden }
+          "stacking" => @stacking.values.map(&:to_h), "resources" => @resources.values.map(&:to_h),
+          "regen_policies" => @regens.values.map(&:to_h), "problems" => @problems, "overridden" => @overridden }
       end
 
       private
@@ -140,7 +157,7 @@ module YamiMUD
         rescue ValidationError => e
           @problems << "#{KIND_NAME[kind]} #{id}: #{e.message}"
         end
-        kind == :statistic || kind == :category ? out.sort_by { |_, d| [d.order, d.id] }.to_h.freeze : out.freeze
+        %i[statistic category resource].include?(kind) ? out.sort_by { |_, d| [d.order, d.id] }.to_h.freeze : out.freeze
       end
 
       def build_policy(h, origin)
@@ -244,8 +261,13 @@ module YamiMUD
 
       def build_modifier(id, a, _index)
         RPG.id!(id, "id")
-        stat = a["stat"].to_s
-        raise ValidationError, "unknown statistic #{stat.inspect}" unless @stats.key?(stat)
+        target = RPG.check_choice(a["target"] || "stat", MODIFIER_TARGETS, "target")
+        stat = (a["stat"] || a["resource"]).to_s
+        if target == "stat"
+          raise ValidationError, "unknown statistic #{stat.inspect}" unless @stats.key?(stat)
+        else
+          raise ValidationError, "unknown resource #{stat.inspect}" unless @resources.key?(stat)
+        end
 
         op = RPG.check_choice(a["op"] || "add", OPS, "op")
         value = RPG.number(a["value"], "value")
@@ -260,11 +282,120 @@ module YamiMUD
         raise ValidationError, "duration must be 0-#{MAX_DURATION.to_i} seconds" if duration && !duration.between?(0, MAX_DURATION)
 
         persistence = RPG.check_choice(a["persistence"] || (duration ? "persistent" : "permanent"), PERSISTENCE, "persistence")
-        ModifierDef.new(id: id, name: text(a["name"], 60, "name", id.tr("_", " ").capitalize), stat: stat, op: op,
+        ModifierDef.new(id: id, name: text(a["name"], 60, "name", id.tr("_", " ").capitalize), stat: stat, target: target, op: op,
                         value: value, category: category, stacking: stacking,
                         priority: Integer(a["priority"] || 0, exception: false) || 0, duration: duration,
                         persistence: persistence, description: a["description"].to_s[0, 2000],
                         origin: a["origin"]).freeze
+      end
+
+      def build_regen(id, a, _index)
+        RPG.id!(id, "id")
+        num = ->(k, d = nil) { a[k].nil? ? d : RPG.number(a[k], k) }
+        rate = num.("rate", 0.0)
+        interval = num.("interval")
+        amount = num.("amount")
+        delay = num.("delay", 0.0)
+        decay = num.("decay", 0.0)
+        raise ValidationError, "rate, delay and decay cannot be negative (decay is its own setting)" if [rate, delay, decay].any?(&:negative?)
+        raise ValidationError, "rate is at most #{MAX_RATE.to_i} per second" if rate > MAX_RATE || decay > MAX_RATE
+        raise ValidationError, "interval must be 0.1 seconds or more" if interval && interval < 0.1
+        raise ValidationError, "interval recovery needs an amount (and amount an interval)" if interval.nil? != amount.nil?
+        raise ValidationError, "amount cannot be negative" if amount&.negative?
+
+        factors = lambda do |name, keys|
+          h = a[name] || {}
+          raise ValidationError, "#{name} must map #{keys} to factors" unless h.is_a?(Hash)
+
+          h.to_h do |k, v|
+            f = RPG.number(v, "#{name} #{k}")
+            raise ValidationError, "#{name} #{k}: a factor from 0 to 1000" unless f.between?(0, 1000)
+
+            [k.to_s, f]
+          end.freeze
+        end
+        rest = factors.("rest", "positions (sit, rest, sleep)")
+        env = factors.("environment", "terrain:<id>, condition:<name>, flag:<room flag> or indoors")
+        env.each_key do |k|
+          raise ValidationError, "environment key #{k}: use terrain:<id>, condition:<name>, flag:<flag> or indoors" unless k == "indoors" || k.match?(/\A(terrain|condition|flag):[a-z][a-z0-9_]*\z/)
+        end
+        requires = Array(a["requires"]).map(&:to_s)
+        requires.each do |r|
+          raise ValidationError, "requires #{r}: use resting, !resting, flag:<f>, terrain:<id>, condition:<name> (! negates)" unless r.match?(/\A!?(resting|indoors|(flag|terrain|condition):[a-z][a-z0-9_]*)\z/)
+        end
+        of = num.("offline_factor", 1.0)
+        raise ValidationError, "offline_factor is 0-1000" unless of.between?(0, 1000)
+
+        RegenPolicy.new(id: id, rate: rate, interval: interval, amount: amount, delay: delay, rest: rest,
+                        environment: env, requires: requires.freeze, offline: a["offline"] != false,
+                        offline_factor: of, decay: decay, origin: a["origin"]).freeze
+      end
+
+      def build_resource(id, a, index)
+        RPG.id!(id, "id")
+        name = text(a["name"], 40, "name", id.tr("_", " ").split.map(&:capitalize).join(" "))
+        abbrev = text(a["abbrev"], 6, "abbrev", id[0, 3].upcase)
+        min = RPG.number(a["min"] || 0, "min")
+        max = RPG.number(a["max"] || 100, "max")
+        raise ValidationError, "max (#{max}) must be above min (#{min})" unless max > min
+
+        limit = RPG.number(a["limit"] || [max * 1000, 1_000_000_000].min, "limit")
+        raise ValidationError, "limit (#{limit}) must be at least max (#{max})" unless limit >= max
+
+        start = (a["start"] || "full").to_s
+        unless start == "full" || start.match?(/\A\d+(\.\d+)?%\z/) && start.to_f <= 100
+          v = RPG.number(start, "start")
+          raise ValidationError, "start must be full, a value within #{min}..#{max} or a percentage" unless v.between?(min, max)
+        end
+        decimals = Integer(a["decimals"] || 0, exception: false)
+        raise ValidationError, "decimals must be 0-6" unless decimals&.between?(0, 6)
+
+        policy = RPG.check_choice(a["capacity_policy"] || "value", CAPACITY_POLICIES, "capacity_policy")
+        regen = a["regen"]&.to_s
+        raise ValidationError, "unknown regen policy #{regen}" if regen && !@regens.key?(regen)
+
+        thresholds = build_thresholds(a["thresholds"] || {})
+        costs = (a["costs"] || {}).to_h do |k, v|
+          raise ValidationError, "costs: #{k} is not an activity id" unless ID.match?(k.to_s)
+
+          c = RPG.number(v, "cost of #{k}")
+          raise ValidationError, "costs: #{k} cannot be negative" if c.negative?
+
+          [k.to_s, c]
+        end.freeze
+        color = (a["color"] || "green").to_s
+        raise ValidationError, "color must be a colour name" unless ID.match?(color)
+
+        cap = Statistic.new(id: id, name: name, abbrev: abbrev, description: "", category: nil, start: max, min: min,
+                            max: limit, ranks: nil, decimals: decimals, order: 0, origin: a["origin"]).freeze
+        ResourceDef.new(id: id, name: name, abbrev: abbrev, description: a["description"].to_s[0, 2000],
+                        order: (a["order"] || 100 + index).to_i, max: max, min: min, limit: limit, start: start,
+                        decimals: decimals, color: color, capacity_policy: policy, players: a["players"] != false,
+                        npcs: a["npcs"] == true, regen: regen, thresholds: thresholds, costs: costs,
+                        origin: a["origin"], capacity: cap).freeze
+      end
+
+      # {"critical" => {"below" => "25%", "restrict" => ["flee"], "flags" => [...], "name", "message"}}
+      def build_thresholds(h)
+        raise ValidationError, "thresholds must map names to {below|above: value or N%}" unless h.is_a?(Hash)
+        raise ValidationError, "at most 16 thresholds" if h.size > 16
+
+        h.map do |tid, spec|
+          RPG.id!(tid, "threshold id")
+          spec = spec.to_h.transform_keys(&:to_s)
+          dir = spec.key?("below") ? "below" : "above"
+          raw = spec[dir]
+          raise ValidationError, "threshold #{tid} needs below: or above:" if raw.nil?
+
+          pct = raw.is_a?(String) && raw.end_with?("%")
+          at = RPG.number(pct ? raw.chomp("%") : raw, "threshold #{tid}")
+          raise ValidationError, "threshold #{tid}: a percentage is 0-100" if pct && !at.between?(0, 100)
+
+          list = ->(k) { Array(spec[k]).map { |x| RPG.id!(x, "threshold #{tid} #{k}") }.freeze }
+          Threshold.new(id: tid.to_s, name: text(spec["name"], 40, "name", tid.to_s.tr("_", " ")), at: at, percent: pct,
+                        below: dir == "below", restrict: list.("restrict"), flags: list.("flags"),
+                        message: spec["message"]&.to_s&.slice(0, 200)).freeze
+        end.freeze
       end
 
       def build_stacking(id, a, _index)

@@ -41,5 +41,16 @@ module YamiMUD
   module Actor
     def actor? = true
     def send_text(_message) = nil
+
+    # Equipment and crafting (Gear): transient caches (worn index, weight,
+    # active sets), and saved crafting data: {"jobs" => [...], "known" =>
+    # [recipe ids], "done" => [recent job ids]}.
+    attr_accessor :gear_state
+    attr_writer :craft_data
+
+    def craft_data = (@craft_data ||= {})
+    def craft_data? = !(@craft_data.nil? || @craft_data.empty?)
+    def load_craft(h) = (@craft_data = h["crafting"] if h["crafting"].is_a?(Hash))
+    def craft_h = craft_data? ? JSON.parse(JSON.generate(@craft_data)) : nil
   end
 end

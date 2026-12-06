@@ -129,10 +129,10 @@ module YamiMUD
       end
     end
 
-    ModifierDef = Struct.new(:id, :name, :stat, :op, :value, :category, :stacking, :priority, :duration,
+    ModifierDef = Struct.new(:id, :name, :stat, :target, :op, :value, :category, :stacking, :priority, :duration,
                              :persistence, :description, :origin, keyword_init: true) do
       def to_h
-        { "id" => id, "name" => name, "stat" => stat, "op" => op, "value" => value, "category" => category,
+        { "id" => id, "name" => name, "stat" => stat, "target" => target, "op" => op, "value" => value, "category" => category,
           "stacking" => stacking, "priority" => priority, "duration" => duration, "persistence" => persistence,
           "description" => description, "origin" => origin }.compact
       end
@@ -157,6 +157,75 @@ module YamiMUD
       end
     end
 
+    # -- resources (0.12.0) ----------------------------------------------------------------
+
+    # What a modifier changes: a statistic, or a resource's maximum,
+    # regeneration rate or decay rate (the same calculation either way).
+    MODIFIER_TARGETS = %w[stat max regen decay].freeze
+    # What happens to the current value when the effective maximum changes:
+    #   value      keep the current value (clamped to the new maximum)
+    #   percent    keep the same fraction of the maximum
+    #   difference move the current value by the change of the maximum
+    CAPACITY_POLICIES = %w[value percent difference].freeze
+    MAX_RATE = 1.0e9
+
+    # A resource: current value between `min` and the effective maximum.
+    #   max   base maximum capacity (NPC prototypes and individuals may override it)
+    #   limit the most the effective maximum can become
+    #   start "full", a number or "NN%" of the maximum
+    ResourceDef = Struct.new(:id, :name, :abbrev, :description, :order, :max, :min, :limit, :start, :decimals,
+                             :color, :capacity_policy, :players, :npcs, :regen, :thresholds, :costs, :origin, :capacity,
+                             keyword_init: true) do
+      # `capacity`: the maximum as the modifier calculation sees it (a
+      # Statistic from 0 to `limit`), built with the definition.
+      def start_value(maximum)
+        case start
+        when "full" then maximum
+        when /\A(\d+(?:\.\d+)?)%\z/ then maximum * ::Regexp.last_match(1).to_f / 100.0
+        else start.to_f.clamp(min, maximum)
+        end
+      end
+
+      def to_h
+        { "id" => id, "name" => name, "abbrev" => abbrev, "description" => description, "order" => order,
+          "max" => max, "min" => min, "limit" => limit, "start" => start, "decimals" => decimals, "color" => color,
+          "capacity_policy" => capacity_policy, "players" => players, "npcs" => npcs, "regen" => regen,
+          "thresholds" => thresholds.map(&:to_h), "costs" => costs, "origin" => origin }
+      end
+    end
+
+    # How a resource recovers (or decays) over time; computed lazily.
+    #   rate        per second (passive), or `amount` every `interval` seconds
+    #   delay       seconds after the last consumption before recovery starts
+    #   rest        position => factor ("sit" => 1.5, "sleep" => 3)
+    #   environment "terrain:water" | "condition:foggy" | "flag:safe" | "indoors" => factor
+    #   requires    conditions for any recovery: "resting", "!resting", "flag:safe", "terrain:x", "condition:x"
+    #   offline     recover while a player is offline (offline_factor of the rate)
+    #   decay       per second, always (Rage fading, Hunger growing as a resource emptying)
+    RegenPolicy = Struct.new(:id, :rate, :interval, :amount, :delay, :rest, :environment, :requires, :offline,
+                             :offline_factor, :decay, :origin, keyword_init: true) do
+      def to_h
+        { "id" => id, "rate" => rate, "interval" => interval, "amount" => amount, "delay" => delay, "rest" => rest,
+          "environment" => environment, "requires" => requires, "offline" => offline,
+          "offline_factor" => offline_factor, "decay" => decay, "origin" => origin }
+      end
+    end
+    REGEN_RATE = Statistic.new(id: "regen", name: "regeneration", abbrev: "REG", description: "", category: nil, start: 0,
+                               min: 0.0, max: MAX_RATE, ranks: nil, decimals: 6, order: 0, origin: "engine").freeze
+
+    # A named range of a resource: "critical" below 25%, "exhausted" at 0.
+    # While inside it the entity carries its flags (rpg.resource_flags) and
+    # may not use the listed commands ("move" means walking).
+    Threshold = Struct.new(:id, :name, :at, :percent, :below, :restrict, :flags, :message, keyword_init: true) do
+      def value(maximum) = percent ? maximum * at / 100.0 : at
+      def inside?(v, maximum) = below ? v <= value(maximum) + 1e-9 : v >= value(maximum) - 1e-9
+
+      def to_h
+        { "id" => id, "name" => name, (below ? "below" : "above") => percent ? "#{at}%" : at,
+          "restrict" => restrict, "flags" => flags, "message" => message }.compact
+      end
+    end
+
     DEFAULT_POLICY = { "order" => OPS, "percent_mode" => "additive", "rounding" => "round", "decimals" => 0,
                        "default_stacking" => "stack" }.freeze
     BUILTIN_STACKING = {
@@ -177,11 +246,18 @@ module YamiMUD
       "stat_category" => { "name" => :string, "description" => :text, "order" => :int, "enabled" => :bool },
       "rank_ladder" => { "name" => :string, "kind" => :id, "thresholds" => :hash, "start" => :num, "step" => :num,
                          "max_level" => :int, "label" => :string, "enabled" => :bool, "notes" => :text },
-      "stat_modifier" => { "name" => :string, "stat" => :id, "op" => :id, "value" => :num, "category" => :id,
+      "stat_modifier" => { "name" => :string, "stat" => :id, "target" => :id, "resource" => :id, "op" => :id, "value" => :num, "category" => :id,
                            "stacking" => :id, "priority" => :int, "duration" => :num, "persistence" => :id,
                            "description" => :text, "enabled" => :bool },
       "stacking_policy" => { "mode" => :id, "group_by" => :id, "max_stacks" => :int, "enabled" => :bool },
-      "stat_policy" => { "order" => :list, "percent_mode" => :id, "rounding" => :id, "decimals" => :int }
+      "stat_policy" => { "order" => :list, "percent_mode" => :id, "rounding" => :id, "decimals" => :int },
+      "rpg_resource" => { "name" => :string, "abbrev" => :string, "description" => :text, "max" => :num, "min" => :num,
+                      "limit" => :num, "start" => :string, "decimals" => :int, "color" => :id,
+                      "capacity_policy" => :id, "players" => :bool, "npcs" => :bool, "regen" => :id,
+                      "thresholds" => :hash, "costs" => :hash, "order" => :int, "enabled" => :bool, "notes" => :text },
+      "regen_policy" => { "rate" => :num, "interval" => :num, "amount" => :num, "delay" => :num, "rest" => :hash,
+                          "environment" => :hash, "requires" => :list, "offline" => :bool, "offline_factor" => :num,
+                          "decay" => :num, "enabled" => :bool, "notes" => :text }
     }.freeze
   end
 end

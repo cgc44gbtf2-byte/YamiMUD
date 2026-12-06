@@ -37,6 +37,15 @@ WorkingDirectory=/opt/yamimud
 # major garbage collections, at some memory cost (docs/AUTONOMY.md section 11).
 Environment=RUBY_GC_HEAP_FREE_SLOTS_MIN_RATIO=0.40
 Environment=RUBY_GC_HEAP_FREE_SLOTS_GOAL_RATIO=0.65
+# Worlds with many equipment items (docs/EQUIPMENT.md, Performance): a
+# larger starting heap and malloc limits mean fewer collections. Measured
+# with 100,000 items: loop p99 25 ms instead of 51 ms and worst pause
+# 102 ms instead of 255 ms, for about 200 MB more memory (813 MB in all).
+# Remove these four lines on servers with little memory.
+Environment=RUBY_GC_HEAP_0_INIT_SLOTS=2000000
+Environment=RUBY_GC_MALLOC_LIMIT=67108864
+Environment=RUBY_GC_MALLOC_LIMIT_MAX=268435456
+Environment=RUBY_GC_OLDMALLOC_LIMIT=268435456
 ExecStart=/usr/bin/ruby /opt/yamimud/bin/yamimud --config /opt/yamimud/config/yamimud.yml
 ExecReload=/bin/kill -HUP $MAINPID
 KillMode=mixed

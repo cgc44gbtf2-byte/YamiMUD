@@ -57,6 +57,7 @@ module YamiMUD
         @loader.seed_worlds!
         @world.load!
         @world.ensure_bootstrap!(config["game.start_room"])
+        gear.install_guards # before the first resets: world-unique items
         @world.reset_all!
         @world.schedule_resets!
         start_world_systems
@@ -240,6 +241,10 @@ module YamiMUD
         Commands::Builtin::Interaction.register(@commands)
         Commands::Builtin::Statistics.register(@commands, name: config["rpg.command"].to_s,
                                                           aliases: Array(config["rpg.aliases"]).map(&:to_s))
+        Commands::Builtin::Resources.register(@commands, name: config["rpg.resource_command"].to_s,
+                                                         aliases: Array(config["rpg.resource_aliases"]).map(&:to_s))
+        Commands::Builtin::Equipment.register(@commands)
+        Commands::Builtin::Combat.register(@commands, config["combat.commands"] || {})
         @channels.register("chat", description: "Global out-of-character chat.")
         @channels.register("buildnet", capability: "build", color: "green", description: "Builders' channel.")
         @channels.register("adminnet", capability: "admin", color: "red", description: "Administrators' channel.")

@@ -165,6 +165,8 @@ module YamiMUD
       def mechanism_state(item) = @engine.interactions.state_of(item)
       def set_mechanism(item, state, actor: nil) = @engine.interactions.set_state(item, state.to_s, actor: actor)
       def damage(item, amount, actor: nil) = @engine.interactions.damage(item, amount, actor: actor)
+      def gear = @engine.gear # equipment, crafting, sets, loot (docs/EQUIPMENT.md)
+      def combat = @engine.combat # combat and projectiles (docs/COMBAT.md)
       def harvest(actor, node) = @engine.interactions.harvest(actor, node)
       def resource_left(node) = @engine.interactions.quantity(node)
 

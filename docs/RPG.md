@@ -10,6 +10,17 @@ What this milestone does **not** contain, by design:
 
 It provides the statistics those systems will build on, and the extension points they will use.
 
+**0.14.0:** the optional combat system ([COMBAT.md](COMBAT.md)) reads statistics through policy weights (`speed`, or explicitly `controller.reflexes`), adds injury and state modifiers (sources `injury:<id>`, `state:<id>`, `penalty`), and never copies a controller's statistics to the combatant it operates.
+
+**0.13.0:** equipment modifiers (category `equipment`, sources `item:<id>`, `set:<id>`, `encumbrance`, transient) come from the equipment system; see [EQUIPMENT.md](EQUIPMENT.md).
+
+**0.12.0:** health, stamina and energy reserves (and any other resource) are now the Universal Resource System, in [RESOURCES.md](RESOURCES.md). They share this library (definitions, modifiers with a `target`, transactions, persistence), but stay independent of the statistics. Also changed for statistics in 0.12.0:
+- the saved block is format v2 (v1 is migrated on load);
+- an NPC with no prototype statistics keeps its statistics once given (the `st` flag);
+- transactions can span several entities (`rpg.atomic`) and take an `op_id` (at-most-once);
+- admins can inspect and change offline players with `rpgstat` and in the Studio;
+- the saved form is built once per change.
+
 ## Contents
 
 1. [Using it](#using-it)

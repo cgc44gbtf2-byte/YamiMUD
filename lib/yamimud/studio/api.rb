@@ -25,6 +25,10 @@ module YamiMUD
       end
     end
 
+    # An endpoint result that arrives later (an offline character's save
+    # file being written): `start` gets the responder.
+    Deferred = Struct.new(:start)
+
     # What the shared building helpers (Commands::Builtin::WorldBuilding)
     # expect from a command context, for a studio request: the account, its
     # role and permission checks, and a session holding the draft state.
@@ -65,6 +69,9 @@ module YamiMUD
       include Endpoints::Live
       include Endpoints::Drafts
       include Endpoints::Stats
+      include Endpoints::Resources
+      include Endpoints::Gear
+      include Endpoints::Combat
 
       WB = Commands::Builtin::WorldBuilding
       ROUTES = {}
@@ -73,7 +80,8 @@ module YamiMUD
         ROUTES["#{verb} #{path}"] = [method, write]
       end
 
-      [Endpoints::World, Endpoints::Content, Endpoints::Live, Endpoints::Drafts, Endpoints::Stats].each do |m|
+      [Endpoints::World, Endpoints::Content, Endpoints::Live, Endpoints::Drafts, Endpoints::Stats, Endpoints::Resources, Endpoints::Gear,
+       Endpoints::Combat].each do |m|
         m::ROUTES.each { |verb, path, method, write| route(verb, path, method, write: write ? true : false) }
       end
 
@@ -85,6 +93,8 @@ module YamiMUD
         @activity = []
         subscribe_activity
       end
+
+      def shutdown = combat_shutdown
 
       def world = @engine.world
       def ws = @engine.workspace
@@ -118,8 +128,10 @@ module YamiMUD
         session.draft_area = nil
         session.draft_geo = nil
         result = send(method, ctx, params)
-        status, payload = result.is_a?(Array) ? result : [200, result]
         Log.audit("STUDIO #{account.name} #{req.path} #{audit_summary(params)}") if write
+        return result.start.call(respond) if result.is_a?(Deferred)
+
+        status, payload = result.is_a?(Array) ? result : [200, result]
         respond.(status, payload)
       rescue Accepted => e
         respond.(202, e.payload)

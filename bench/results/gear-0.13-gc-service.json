@@ -1,0 +1,148 @@
+{
+ "version": "0.13.0",
+ "ruby": "3.3.6",
+ "cpus": 2,
+ "gear": true,
+ "boot_ms": 1573,
+ "rss_mb_loaded": 225.7,
+ "prototypes": {
+  "count": 1000,
+  "ms": 28
+ },
+ "items": {
+  "made": 99000,
+  "worn": 50000,
+  "items_in_world": 101609,
+  "seconds": 20.32,
+  "us_per_item": 205.3,
+  "rss_mb_delta": 292.7,
+  "allocated_objects": 29634383,
+  "equipment_modifiers": 123357,
+  "active_sets": 59356
+ },
+ "micro": {
+  "view_build_us": {
+   "n": 1000,
+   "p50": 2.511,
+   "p99": 81.26,
+   "max": 195.147
+  },
+  "view_cached_us": 1.078,
+  "unequip_us": {
+   "n": 1000,
+   "p50": 336.258,
+   "p99": 1181.026,
+   "max": 44565.216
+  },
+  "equip_us": {
+   "n": 1000,
+   "p50": 323.069,
+   "p99": 1225.608,
+   "max": 2073.942
+  },
+  "full_refresh_10_items_us": {
+   "n": 1000,
+   "p50": 215.366,
+   "p99": 363.362,
+   "max": 848.126
+  },
+  "set_recalculation_us": {
+   "n": 1000,
+   "p50": 81.553,
+   "p99": 312.375,
+   "max": 610.563
+  },
+  "transfer_us": {
+   "n": 1000,
+   "p50": 58.891,
+   "p99": 243.563,
+   "max": 285.546
+  },
+  "encumbrance_uncached_us": {
+   "n": 1000,
+   "p50": 55.511,
+   "p99": 90.599,
+   "max": 175.251
+  },
+  "degrade_worn_us": {
+   "n": 1000,
+   "p50": 61.272,
+   "p99": 803.046,
+   "max": 39753.964
+  },
+  "loot_generate_us": {
+   "n": 200,
+   "p50": 11.865,
+   "p99": 43.738,
+   "max": 71.238
+  }
+ },
+ "crafting": {
+  "started": 1000,
+  "errors": {},
+  "start_us": {
+   "n": 1000,
+   "p50": 303.861,
+   "p99": 1126.727,
+   "max": 5381.261
+  },
+  "jobs": 1000,
+  "complete_us": {
+   "n": 200,
+   "p50": 810.655,
+   "p99": 3879.441,
+   "max": 4209.941
+  },
+  "cancel_us": {
+   "n": 200,
+   "p50": 528.883,
+   "p99": 1722.905,
+   "max": 41094.18
+  },
+  "jobs_running": 1000
+ },
+ "steady": {
+  "seconds": 60,
+  "process_cpu_pct": 33.7,
+  "loop_probe_ms": {
+   "n": 1140,
+   "p50": 0.198,
+   "p99": 27.521,
+   "max": 282.972
+  },
+  "gc_count": 13,
+  "gc_major": 3,
+  "gc_time_ms": 2705,
+  "heap_live_objects": 4979371,
+  "ops_per_s": {
+   "swap": 99.3,
+   "transfer": 149.0,
+   "wear": 99.3,
+   "loot": 49.7
+  },
+  "crafts_completed": 200,
+  "jobs_running": 800,
+  "rss_mb": 610.5
+ },
+ "persistence": {
+  "full_serialise_ms": 1782,
+  "bytes": 31444670,
+  "full_save_until_durable_ms": 2485,
+  "data_mb": 51.6,
+  "restart_boot_ms": 4509,
+  "actors_to_refresh_after_boot": 10000,
+  "first_read_before_turn_ms": 1.61,
+  "first_read_value_ok": true,
+  "equipment_restore_ms": 5545,
+  "restored_detail": [
+   4,
+   9,
+   9,
+   true,
+   12,
+   12
+  ],
+  "restored_equipment_ok": true,
+  "items_after_restart": 83087
+ }
+}

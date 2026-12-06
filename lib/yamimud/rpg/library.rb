@@ -11,9 +11,18 @@ module YamiMUD
     # Dormant unless a content pack declares statistics: then no entity is
     # given statistics, saved ones are kept untouched, and nothing runs.
     class Library
+      include ResourceService
+
       HOOK_DEPTH = 8
 
       attr_reader :defs, :lineage, :stats
+      # Called before an entity's statistics are read when the entity is
+      # marked @gear_pending (equipment bonuses not yet derived after boot).
+      attr_accessor :before_read
+
+      def settle(entity)
+        @before_read&.call(entity) if entity.instance_variable_get(:@gear_pending)
+      end
 
       def initialize(engine)
         @engine = engine
@@ -28,6 +37,15 @@ module YamiMUD
         @lineage = SecureRandom.hex(8)
         @stats = Hash.new(0)
         @proto_cache = {}
+        @proto_res_cache = {}
+        @threshold_heap = World::MinHeap.new
+        @regenerating = {}.compare_by_identity # connected players whose resources are moving
+        @regen_queue = []
+        @changed_vitals = {}.compare_by_identity
+        @sent_vitals = {}.compare_by_identity
+        @stat_linked = false
+        @move_costs = []
+        @vitals_ids = []
       end
 
       def world = @engine.world
@@ -39,7 +57,11 @@ module YamiMUD
       # Only content packs switch the library on (builders' records refine
       # what a pack enabled; on their own they do nothing).
       def pack_enabled? = @pack_ops.any? { |_, ops| !ops.empty? }
-      def now = Time.now.to_f
+      # Wall-clock seconds (saved values are compared across restarts).
+      # CLOCK_REALTIME avoids allocating a Time per read. Tests may set a
+      # clock (a callable) to control time.
+      def now = @clock ? @clock.call : Process.clock_gettime(Process::CLOCK_REALTIME)
+      attr_writer :clock
 
       # -- definitions -------------------------------------------------------------
 
@@ -64,10 +86,21 @@ module YamiMUD
       end
 
       def merged_hooks(pack_hooks = @pack_hooks)
-        ordered_packs(pack_hooks.keys).each_with_object(Hash.new { |h, k| h[k] = [] }) do |p, out|
-          pack_hooks[p].each { |k, list| out[k].concat(list) }
+        out = PackDSL::HOOK_KINDS.to_h { |k| [k, []] }.merge(conditions: {})
+        ordered_packs(pack_hooks.keys).each do |p|
+          pack_hooks[p].each do |k, list|
+            list.is_a?(Hash) ? out[:conditions].merge!(list) : (out[k] ||= []).concat(list)
+          end
         end
+        out
       end
+
+      NO_HOOKS = [].freeze
+      def hooks(kind) = @defs.hooks[kind] || NO_HOOKS
+      def capacity_rules = hooks(:capacity)
+      def regen_rules = hooks(:regen)
+      def cost_rules = hooks(:cost)
+      def conditions = @defs.hooks[:conditions] || {}
 
       def live_records = world ? world.geography.records : {}
 
@@ -80,8 +113,9 @@ module YamiMUD
         @expiry_budget = config("expiry_budget_ms", 5).to_f
         @defs.problems.each { |p| Log.warn("rpg: #{p}") }
         @proto_cache.clear
+        resources_rebuilt
         Log.info("rpg: #{@defs.stats.size} statistics, #{@defs.ladders.size} rank ladders, " \
-                 "#{@defs.modifiers.size} modifier definitions") unless @defs.empty? && was.empty?
+                 "#{@defs.modifiers.size} modifier definitions, #{@defs.resources.size} resources") unless @defs.empty? && was.empty?
         mark_all_players if was.version != @defs.version && world
         @defs
       end
@@ -110,6 +144,7 @@ module YamiMUD
       # Builders published prototypes or records.
       def definitions_changed!
         @proto_cache.clear
+        @proto_res_cache.clear
         rebuild!
       end
 
@@ -122,9 +157,16 @@ module YamiMUD
         @engine.events.subscribe(:character_created, owner: :rpg) { |e| ensure_stats(e[:character]) }
         @engine.events.subscribe(:character_login, owner: :rpg) do |e|
           ensure_stats(e[:character])
+          offline_recovery(e[:character]) if resources?
           send_gmcp(e[:session], force: true)
+          send_vitals(e[:session], force: true)
         end
-        @engine.events.subscribe(:character_reconnect, owner: :rpg) { |e| send_gmcp(e[:session], force: true) }
+        @engine.events.subscribe(:character_reconnect, owner: :rpg) do |e|
+          send_gmcp(e[:session], force: true)
+          send_vitals(e[:session], force: true)
+          b = resources? && e[:character].stats.is_a?(StatBlock) ? e[:character].stats : nil
+          resources_moved(e[:character], b) if b
+        end
         @engine.events.subscribe(:character_logout, owner: :rpg) { |e| @changed_players.delete(e[:character]) }
         @engine.scheduler.every(config("expiry_tick", 0.25).to_f.clamp(0.1, 60), owner: :rpg, name: "stat expiries") do
           expire_due
@@ -132,6 +174,7 @@ module YamiMUD
         @engine.scheduler.every(config("protocol_interval", 0.5).to_f.clamp(0.1, 60), owner: :rpg, name: "stat updates") do
           flush_protocols
         end
+        start_resources_service
         queue_saved_expiries
       end
 
@@ -145,11 +188,13 @@ module YamiMUD
       # has no statistics (or the library is dormant).
       def block(entity)
         return nil unless enabled? && entity
+
+        settle(entity)
         return entity.stats if entity.stats.is_a?(StatBlock)
 
         data = entity.stats
         if data.nil?
-          return nil unless entity.respond_to?(:proto_id) && entity.proto_id && prototype_stats(entity.proto_id)
+          return nil unless (entity.respond_to?(:proto_id) && entity.proto_id && prototype_stats(entity.proto_id)) || npc_resources?(entity)
 
           data = {}
         end
@@ -158,18 +203,29 @@ module YamiMUD
 
       def stats?(entity) = !block(entity).nil?
 
+      # Saved with the world (players and NPCs in it). A character edited
+      # offline is written by RPG::Offline instead.
+      def dirty(entity, soft:)
+        world.mark_dirty(entity, soft: soft) if world && entity.world
+      end
+
       # Gives an entity statistics (no-op if it has them). Players get
       # starting values when they first log in under the library.
       def ensure_stats(entity, values = nil)
         return nil unless enabled? && entity
         b = block(entity)
-        return b if b && !values
+        if b && !values
+          start_resources(entity, b) if resources?
+          return b
+        end
 
         transaction(entity, reason: :initialized) do |tx|
+          tx.mark_statistics unless entity.is_a?(Character)
           start = starting_values(entity)
           start.merge!(values.transform_keys(&:to_s)) if values
           start.each { |id, v| tx.set_base(id, v) }
         end
+        start_resources(entity) if resources?
         block(entity)
       end
 
@@ -178,7 +234,7 @@ module YamiMUD
         if entity.is_a?(Character)
           @defs.stats.each_value { |s| out[s.id] = s.start }
         end
-        @defs.hooks[:starting].each do |hook|
+        hooks(:starting).each do |hook|
           extra = guarded("starting_stats") { hook.call(entity, api) }
           extra.each { |k, v| out[k.to_s] = v if @defs.stat(k) } if extra.is_a?(Hash)
         end
@@ -224,28 +280,14 @@ module YamiMUD
       #     tx.set_base(:strength, 40)
       #     tx.apply(stat: :speed, op: "percent", value: -20, source: "spell:slow", duration: 30)
       #   end
-      def transaction(entity, by: nil, reason: :changed, soft: false)
-        raise ValidationError, "the statistics library is not enabled" unless enabled?
-        raise ValidationError, "statistics changes are nested too deeply (a stat hook keeps changing statistics)" if @depth >= HOOK_DEPTH
-
-        fresh = block(entity).nil?
-        b = fresh ? wrap(entity, {}) : block(entity)
-        b.record_undo
-        tx = Transaction.new(self, b, track: tracking?(entity), notes: !by.nil?)
-        @depth += 1 # also while events go out: their handlers may change statistics again
-        begin
-          begin
-            yield tx
-            tx.validate!
-          rescue StandardError
-            b.rollback_undo
-            entity.stats = nil if fresh # a failed first change gives no statistics
-            raise
-          end
-          b.stop_undo
-          commit(entity, b, tx, by: by, reason: reason, soft: soft)
-        ensure
-          @depth -= 1
+      #
+      # A failed first change gives no statistics; op_id makes the change
+      # at-most-once (see ResourceService#atomic, which also spans entities).
+      def transaction(entity, by: nil, reason: :changed, soft: false, op_id: nil)
+        tx = nil
+        atomic(by: by, reason: reason, soft: soft, op_id: op_id) do |a|
+          tx = a.on(entity)
+          yield tx
         end
         tx.result
       end
@@ -285,7 +327,8 @@ module YamiMUD
         end
         dropped.each { |m| b.delete_mod!(m.id) }
         entity.stats = b
-        world&.mark_dirty(entity, soft: true) unless dropped.empty?
+        dirty(entity, soft: true) unless dropped.empty?
+        start_resources(entity, b) if resources? && entity.world && !entity.is_a?(Character)
         b.expiries.each { |exp, id| @expiry.push(exp, [exp, entity, id]) }
         @stats[:wrapped] += 1
         b
@@ -297,7 +340,9 @@ module YamiMUD
         data = data.dup
         v = data["v"].to_i
         if v < StatBlock::VERSION
-          @defs.hooks[:migrate].each do |hook|
+          # v1 had no flag: statistics data of its own means statistics.
+          data["st"] = 1 if v < 2 && %w[base prog mods omit].any? { |k| data.key?(k) }
+          hooks(:migrate).each do |hook|
             out = guarded("migrate_stats") { hook.call(entity, data, v, api) }
             data = out if out.is_a?(Hash)
           end
@@ -308,17 +353,23 @@ module YamiMUD
       end
 
       def commit(entity, block, tx, by:, reason:, soft:)
+        tx.new_expiries.each { |exp, id| @expiry.push(exp, [exp, entity, id]) }
         unless tx.touched.empty?
           # Players' statistics, and changes someone made (an admin, the
           # studio), are durable before the change is acknowledged; NPCs'
           # own changes (content code, expiries) go with the next snapshot.
-          world&.mark_dirty(entity, soft: soft || (by.nil? && !entity.is_a?(Character)))
-          tx.new_expiries.each { |exp, id| @expiry.push(exp, [exp, entity, id]) }
+          dirty(entity, soft: soft || (by.nil? && !entity.is_a?(Character)))
           @changed_players[entity] = true if entity.is_a?(Character)
           @stats[:changes] += 1
           Log.audit("STATS #{entity.is_a?(Character) ? entity.name : entity.id} #{tx.summary} by #{by}") if by
           publish_changes(entity, block, tx, reason)
         end
+        return if tx.rtouched.empty?
+
+        dirty(entity, soft: soft || (by.nil? && !entity.is_a?(Character))) if tx.touched.empty?
+        @stats[:resource_changes] += 1
+        Log.audit("RESOURCES #{entity.is_a?(Character) ? entity.name : entity.id} #{tx.summary} by #{by}") if by && tx.touched.empty?
+        publish_resource_changes(entity, block, tx, reason)
       end
 
       # Are before/after values needed (someone listens for changes)?
@@ -363,7 +414,7 @@ module YamiMUD
         ladder.kind == "levels" ? name[/\d+/].to_i : ladder.ranks.index { |(n, _)| n == name } || -1
       end
 
-      def progression_hooks = @defs.hooks[:progression]
+      def progression_hooks = hooks(:progression)
 
       def guarded(what)
         yield
@@ -478,7 +529,8 @@ module YamiMUD
 
       def summary
         players = world ? world.players.count { |c| c.stats.is_a?(StatBlock) } : 0
-        { "enabled" => enabled?, "statistics" => @defs.stats.size, "version" => @defs.version,
+        { "enabled" => enabled?, "statistics" => @defs.stats.size, "resources" => @defs.resources.size,
+          "regenerating_players" => @regenerating.size, "queued_thresholds" => @threshold_heap.size, "version" => @defs.version,
           "players_with_stats" => players, "queued_expiries" => @expiry.size, "lineage" => @lineage,
           "counters" => @stats.dup }
       end

@@ -1,0 +1,146 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  module Gear
+    # Appraisal and the merchants' side (mixed into Gear::System).
+    #
+    # Shop records gain: "repairs" (yes: the merchant repairs items),
+    # "repair_markup" (price factor), "appraises" (yes: appraisal is
+    # exact; otherwise players see an estimate), "crafts" (recipe ids the
+    # merchant's station may be used for, for "craft_fee").
+    module Market
+      # An item's worth (per unit and in all), from its base value,
+      # materials, quality, rarity, condition, enhancements, attachments
+      # and components.
+      def appraise(item)
+        v = view(item)
+        { "unit" => v.value.round(2), "total" => v.total_value.round(2), "base" => v.base_value, "qty" => v.qty,
+          "quality" => v.quality&.name, "rarity" => v.rarity&.name, "condition" => v.condition&.name,
+          "enhancements" => v.enhancements, "attachments" => v.socketed.size }
+      end
+
+      # What a shop pays for an item (Commerce#sell_price asks this for
+      # equipment): appraised value instead of the prototype's flat value.
+      def sell_value(item)
+        return nil unless enabled? && gear?(item)
+
+        v = view(item)
+        return 0 if v.no_trade && !policy("sell_bound")
+        return 0 if ItemData.bound(item) && !policy("sell_bound")
+
+        v.total_value
+      end
+
+      def sellable?(item)
+        return true unless enabled? && gear?(item)
+        return false if ItemData.worn?(item) || ItemData.reserved(item)
+
+        v = view(item)
+        !v.no_destroy && (policy("sell_bound") || (!v.no_trade && !ItemData.bound(item)))
+      end
+
+      def repair_price(shop, item)
+        _, price = repair_quote(item)
+        (price * (shop["repair_markup"] || 1).to_f).ceil
+      end
+    end
+
+    # GMCP and MSDP (mixed into Gear::System): Char.Equipment,
+    # Char.Inventory and Char.Crafting to the player's own client, only
+    # when something changed (coalesced every gear.protocol_interval).
+    module Protocols
+      def init_protocols
+        @changed_eq = {}.compare_by_identity
+        @changed_inv = {}.compare_by_identity
+        @changed_craft = {}.compare_by_identity
+        @sent_gear = {}.compare_by_identity
+      end
+
+      def equipment_changed(actor) = (@changed_eq[actor] = true if actor.is_a?(Character) && actor.session)
+      def mark_inventory(actor) = (@changed_inv[actor] = true if actor.is_a?(Character) && actor.session)
+      def mark_crafting(actor) = (@changed_craft[actor] = true if actor.is_a?(Character) && actor.session)
+
+      def equipment_payload(char)
+        layout = slot_keys(char)
+        worn = worn_items(char)
+        st = state(char)
+        { "slots" => layout.map do |k, _|
+          items = worn.select { |_, ks| ks.include?(k) }.keys
+          { "slot" => k, "name" => slot_name(k), "items" => items.map { |i| { "id" => i.id, "name" => i.name, "active" => st.active.include?(i) } } }
+        end,
+          "sets" => (st.sets || {}).map { |sid, i| { "id" => sid, "name" => @defs.set(sid)&.name, "count" => i["count"], "max" => i["max"], "active" => i["active"], "bonuses" => i["thresholds"], "next" => i["next"] } },
+          "unlocks" => st.unlocks || [] }
+      end
+
+      def inventory_payload(char)
+        enc = encumbrance(char)
+        { "items" => char.items.reject { |i| ItemData.worn?(i) }.first(200).map do |i|
+          v = gear?(i) ? view(i) : nil
+          { "id" => i.id, "name" => i.name, "qty" => ItemData.qty(i), "weight" => v ? v.total_weight.round(2) : 0,
+            "category" => v&.category, "condition" => v&.condition&.name, "reserved" => !ItemData.reserved(i).nil? }.compact
+        end, "encumbrance" => enc }
+      end
+
+      def crafting_payload(char) = { "jobs" => jobs_of(char) }
+
+      def send_all(session, force: false)
+        return unless session&.character && enabled?
+
+        c = session.character
+        send_pkg(session, "Char.Equipment", equipment_payload(c), force)
+        send_pkg(session, "Char.Inventory", inventory_payload(c), force)
+        send_pkg(session, "Char.Crafting", crafting_payload(c), force)
+      end
+
+      def send_pkg(session, pkg, data, force)
+        sent = (@sent_gear[session] ||= {})
+        return if !force && sent[pkg] == data
+
+        sent[pkg] = data
+        session.gmcp(pkg, data) if config("gmcp", true)
+      end
+
+      def flush_protocols
+        return unless enabled?
+
+        @sent_gear.delete_if { |s, _| s.closed? }
+        [[@changed_eq, "Char.Equipment", :equipment_payload], [@changed_inv, "Char.Inventory", :inventory_payload],
+         [@changed_craft, "Char.Crafting", :crafting_payload]].each do |set, pkg, m|
+          next if set.empty?
+
+          list = set.keys
+          set.clear
+          list.each do |c|
+            s = c.session or next
+            send_pkg(s, pkg, send(m, c), false)
+            s.protocols&.msdp_update! if config("msdp", true)
+          end
+        end
+        # Crafting progress for players with running jobs.
+        @job_index.each_value { |(a, _)| @changed_craft[a] = true if a.is_a?(Character) && a.session }
+      end
+
+      def register_msdp
+        return unless @engine.respond_to?(:register_msdp_variable)
+
+        @engine.unregister_msdp_owner(:gear)
+        return unless enabled? && config("msdp", true)
+
+        enc = ->(s, k) { (c = s.character) ? encumbrance(c)[k] : "" }
+        @engine.register_msdp_variable("CARRY_WEIGHT", owner: :gear) { |s| enc.(s, "weight").to_s }
+        @engine.register_msdp_variable("CARRY_CAPACITY", owner: :gear) { |s| enc.(s, "capacity").to_s }
+        @engine.register_msdp_variable("ENCUMBRANCE", owner: :gear) { |s| enc.(s, "state_name").to_s }
+        @engine.register_msdp_variable("EQUIPMENT", owner: :gear) do |s|
+          c = s.character or next({})
+          worn_items(c).to_h { |i, ks| [ks.join("+").upcase, i.name] }
+        end
+        @engine.register_msdp_variable("CRAFTING", owner: :gear) do |s|
+          c = s.character or next({})
+          jobs_of(c).to_h { |j| [j["id"], { "NAME" => j["name"], "PROGRESS" => j["progress"].to_s }] }
+        end
+      rescue ContentError => e
+        Log.warn("gear: MSDP: #{e.message}")
+      end
+    end
+  end
+end

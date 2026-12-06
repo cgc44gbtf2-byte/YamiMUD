@@ -54,9 +54,14 @@ module YamiMUD
         def stats_entity(ctx, p)
           raise ValidationError, "the statistics library is not enabled" unless rpg.enabled?
 
-          e = stats_target!(ctx, p)
+          e, offline = rpg_target!(ctx, p)
+          e = @engine.offline.inspect_character(offline) if offline
+          stats_view(e, offline: !offline.nil?)
+        end
+
+        def stats_view(e, offline: false)
           b = rpg.block(e)
-          out = { "id" => e.is_a?(Character) ? e.name : e.id, "name" => e.name, "kind" => e.kind,
+          out = { "id" => e.is_a?(Character) ? e.name : e.id, "name" => e.name, "kind" => e.kind, "offline" => offline,
                   "proto" => e.respond_to?(:proto_id) ? e.proto_id : nil, "has_stats" => !b.nil? }
           return out unless b
 
@@ -119,12 +124,19 @@ module YamiMUD
         def stats_change(ctx, p)
           raise ValidationError, "the statistics library is not enabled" unless rpg.enabled?
 
-          e = stats_target!(ctx, p)
+          e, offline = rpg_target!(ctx, p)
           changes = p["changes"]
           raise BadRequest, "changes must be a non-empty list" unless changes.is_a?(Array) && !changes.empty?
           raise ValidationError, "at most 50 changes at once" if changes.size > 50
 
           by = "#{ctx.account.name} (studio)"
+          return offline_edit(offline, by) { |char| stats_apply(ctx, char, changes, by); stats_view(char, offline: true) } if offline
+
+          stats_apply(ctx, e, changes, by)
+          stats_view(e)
+        end
+
+        def stats_apply(ctx, e, changes, by)
           rpg.transaction(e, by: by) do |tx|
             changes.each_with_index do |c, i|
               raise BadRequest, "change #{i + 1} must be an object" unless c.is_a?(Hash)
@@ -149,7 +161,6 @@ module YamiMUD
               raise ValidationError, "change #{i + 1}: #{err.message}"
             end
           end
-          stats_entity(ctx, p)
         end
       end
     end

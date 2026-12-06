@@ -1,0 +1,169 @@
+{
+  "version": "0.11.0",
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "baseline": false,
+  "resources": true,
+  "boot_ms": 1803,
+  "rss_mb_loaded": 213.2,
+  "entities": {
+    "players": 1000,
+    "npcs": 10000
+  },
+  "statistics": 8,
+  "init": {
+    "entities": 11000,
+    "seconds": 1.47,
+    "us_per_entity": 134.0
+  },
+  "modifiers": {
+    "count": 264000,
+    "seconds": 4.66,
+    "us_per_modifier": 17.66,
+    "queued_expiries": 88000
+  },
+  "memory": {
+    "rss_mb_before_stats": 213.4,
+    "rss_mb_with_stats": 290.2,
+    "allocated_objects_for_stats": 8298378,
+    "rss_mb_delta": 76.8,
+    "bytes_per_entity": 7321
+  },
+  "micro": {
+    "calculation_cold_us": 21.74,
+    "cached_retrieval_us": 1.63,
+    "api_value_cached_us": 2.054,
+    "sheet_8_stats_us": 200.39,
+    "apply_us": {
+      "n": 3000,
+      "p50": 49.557,
+      "p99": 202.697,
+      "max": 7943.266
+    },
+    "remove_us": {
+      "n": 3000,
+      "p50": 25.785,
+      "p99": 153.181,
+      "max": 10940.517
+    },
+    "apply_us_with_listeners": {
+      "n": 3000,
+      "p50": 70.721,
+      "p99": 271.208,
+      "max": 12435.941
+    },
+    "remove_us_with_listeners": {
+      "n": 3000,
+      "p50": 44.669,
+      "p99": 243.378,
+      "max": 13100.289
+    },
+    "progress_with_rank_events_us": 77.67,
+    "rank_transitions": 5591,
+    "rebuild_definitions_ms": 0.94,
+    "expire_5000": {
+      "removed": 5000,
+      "ms": 286.1,
+      "us_each": 57.21
+    }
+  },
+  "concurrent": {
+    "threads": 8,
+    "transactions": 8000,
+    "seconds": 1.3,
+    "per_second": 6156
+  },
+  "resources_phase": {
+    "entities": 11000,
+    "resources": 3,
+    "values": 33000,
+    "init_seconds": 1.31,
+    "init_us_per_entity": 118.7,
+    "rss_mb_delta": 15.8,
+    "allocated_objects": 852053,
+    "bytes_per_entity": 1506,
+    "micro": {
+      "read_current_us": 3.901,
+      "api_value_us": 4.948,
+      "sheet_3_resources_us": 29.58,
+      "consume_us": {
+        "n": 5000,
+        "p50": 26.849,
+        "p99": 86.394,
+        "max": 786.294
+      },
+      "restore_us": {
+        "n": 5000,
+        "p50": 20.551,
+        "p99": 65.187,
+        "max": 729.86
+      },
+      "reserve_and_commit_us": {
+        "n": 3000,
+        "p50": 50.807,
+        "p99": 152.976,
+        "max": 29418.425
+      },
+      "transfer_us": {
+        "n": 1500,
+        "p50": 54.816,
+        "p99": 180.827,
+        "max": 465.949
+      },
+      "atomic_three_entities_us": {
+        "n": 1000,
+        "p50": 70.48,
+        "p99": 194.652,
+        "max": 489.289
+      },
+      "consume_with_op_id_us": {
+        "n": 3000,
+        "p50": 26.848,
+        "p99": 115.716,
+        "max": 1910.773
+      },
+      "resettle_3_resources_us": {
+        "n": 3000,
+        "p50": 33.112,
+        "p99": 74.788,
+        "max": 271.627
+      },
+      "restricted_check_us": 14.09,
+      "consume_with_listeners_us": {
+        "n": 3000,
+        "p50": 42.349,
+        "p99": 140.788,
+        "max": 29000.837
+      }
+    },
+    "regenerating_players": 1000
+  },
+  "steady": {
+    "seconds": 60,
+    "process_cpu_pct": 34.8,
+    "loop_probe_ms": {
+      "n": 1125,
+      "p50": 0.31,
+      "p99": 26.656,
+      "max": 50.907
+    },
+    "gc_count": 35,
+    "gc_major": 3,
+    "gc_time_ms": 3181,
+    "heap_live_objects": 2839196,
+    "stat_changes_per_s": 492,
+    "expired_per_s": 362.6,
+    "resource_ops_per_s": 988,
+    "rss_mb": 363.6
+  },
+  "persistence": {
+    "full_serialise_ms": 3416,
+    "bytes": 47272366,
+    "full_save_until_durable_ms": 3399,
+    "data_mb": 66.4,
+    "restart_boot_ms": 3398,
+    "first_read_after_restart_ms": 0.63,
+    "restored_values_match": true,
+    "restored_resources_ok": true
+  }
+}

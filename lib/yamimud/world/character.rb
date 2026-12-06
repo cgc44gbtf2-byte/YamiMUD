@@ -28,6 +28,8 @@ module YamiMUD
       char.load_exploration(h["explored"], h["discovered"])
       char.load_gameplay(h)
       char.load_stats(h)
+      char.load_craft(h)
+      char.load_combat(h)
       char
     end
 
@@ -132,6 +134,8 @@ module YamiMUD
       h["reputation"] = reputation unless reputation.empty?
       h["quests"] = quest_log unless quest_log["active"].empty? && quest_log["completed"].empty?
       h["conversations"] = conversations unless conversations.empty?
+      h["crafting"] = craft_h if craft_data?
+      h["combat"] = combat_h if combat_data?
       h
     end
   end

@@ -18,7 +18,7 @@ module YamiMUD
     #   persistence permanent | persistent | session | transient
     #   definition  the modifier definition it came from, if any
     class Modifier
-      ATTRS = %i[id stat source category op value stacking priority expires_at duration persistence applied_at
+      ATTRS = %i[id stat target source category op value stacking priority expires_at duration persistence applied_at
                  definition lineage].freeze
       attr_reader(*ATTRS)
 
@@ -52,7 +52,14 @@ module YamiMUD
         end
         # Shared strings (the definitions' own), not one copy per modifier:
         # a world may hold hundreds of thousands of modifiers.
-        stat = defs.stat((s["stat"] || d&.stat).to_s)&.id or raise ValidationError, "unknown statistic #{(s['stat'] || d&.stat).to_s.inspect}"
+        target = RPG.check_choice(s["target"] || s["to"] || d&.target || "stat", MODIFIER_TARGETS, "target")
+        target = MODIFIER_TARGETS[MODIFIER_TARGETS.index(target)]
+        ref = (s["stat"] || s["resource"] || d&.stat).to_s
+        stat = if target == "stat"
+                 defs.stat(ref)&.id or raise ValidationError, "unknown statistic #{ref.inspect}"
+               else
+                 defs.resource(ref)&.id or raise ValidationError, "unknown resource #{ref.inspect}"
+               end
         op = OPS[OPS.index(RPG.check_choice(s["op"] || d&.op || "add", OPS, "op"))]
         value = RPG.number(s.key?("value") ? s["value"] : d&.value, "value")
         check_value(op, value)
@@ -79,33 +86,41 @@ module YamiMUD
         priority = Integer(s["priority"] || d&.priority || 0, exception: false)
         raise ValidationError, "priority must be a whole number from -1000 to 1000" unless priority&.between?(-1000, 1000)
 
-        id = token(s["id"] || "#{d&.id || category}:#{source}:#{stat}", "id")
-        new(id: id, stat: stat, source: source, category: category, op: op, value: value, stacking: stacking,
+        id = token(s["id"] || default_id(d&.id, category, source, stat, target), "id")
+        new(id: id, stat: stat, target: target, source: source, category: category, op: op, value: value, stacking: stacking,
             priority: priority, expires_at: expires_at, duration: duration, persistence: persistence,
             applied_at: now, definition: d&.id, lineage: persistence == "session" ? lineage : nil)
+      end
+
+      def self.default_id(definition, category, source, stat, target)
+        base = "#{definition || category}:#{source}:#{stat}"
+        target == "stat" ? base : "#{base}.#{target}"
       end
 
       # A stored modifier (from a save file). Lenient: nil when unusable.
       def self.from_h(h)
         return nil unless h.is_a?(Hash) && ID.match?(h["stat"].to_s)
 
-        id = h["id"] || "#{h['def'] || h['cat']}:#{h['src']}:#{h['stat']}"
+        target = MODIFIER_TARGETS.include?(h["to"]) ? MODIFIER_TARGETS[MODIFIER_TARGETS.index(h["to"])] : "stat"
+        id = h["id"] || default_id(h["def"], h["cat"], h["src"], h["stat"], target)
         op = h["op"].to_s
         value = Float(h["val"], exception: false)
         return nil unless TOKEN.match?(id.to_s) && OPS.include?(op) && value&.finite?
 
         exp = h["exp"] && Float(h["exp"], exception: false)
         per = PERSISTENCE.include?(h["per"]) ? h["per"] : (exp ? "persistent" : "permanent")
-        new(id: id, stat: -h["stat"].to_s, source: -h["src"].to_s, category: -h["cat"].to_s, op: -op, value: value,
+        new(id: id, stat: -h["stat"].to_s, target: target, source: -h["src"].to_s, category: -h["cat"].to_s, op: -op, value: value,
             stacking: -(h["stack"] || "stack").to_s, priority: h["pri"].to_i, expires_at: exp,
             duration: h["dur"] && h["dur"].to_f, persistence: per, applied_at: h["at"].to_f,
             definition: h["def"], lineage: h["ln"])
       end
 
-      def initialize(id:, stat:, source:, category:, op:, value:, stacking:, priority:, expires_at:, duration:,
+      def initialize(id:, stat:, source:, target: "stat", category:, op:, value:, stacking:, priority:, expires_at:, duration:,
                      persistence:, applied_at:, definition:, lineage:)
         @id = -id.to_s
         @stat = -stat.to_s
+        @target = target
+        @key = target == "stat" ? @stat : -"#{target}:#{@stat}"
         @source = -source.to_s
         @category = category
         @op = op
@@ -121,6 +136,9 @@ module YamiMUD
         freeze
       end
 
+      # What it applies to: the statistic id, or "max:health", "regen:health", "decay:health".
+      attr_reader :key
+
       def expired?(now) = expires_at && expires_at <= now
       def saved? = persistence != "transient"
       def remaining(now) = expires_at && [expires_at - now, 0].max
@@ -132,7 +150,8 @@ module YamiMUD
       def to_h
         h = { "stat" => stat, "src" => source, "cat" => category, "op" => op, "val" => value,
               "at" => applied_at.round(3) }
-        h["id"] = id unless id == "#{definition || category}:#{source}:#{stat}"
+        h["to"] = target unless target == "stat"
+        h["id"] = id unless id == Modifier.default_id(definition, category, source, stat, target)
         h["stack"] = stacking unless stacking == "stack"
         h["pri"] = priority unless priority.zero?
         h["exp"] = expires_at if expires_at
@@ -145,7 +164,7 @@ module YamiMUD
 
       # For displays and the studio.
       def describe(now = Time.now.to_f)
-        { "id" => id, "stat" => stat, "source" => source, "category" => category, "op" => op, "value" => value,
+        { "id" => id, "stat" => stat, "target" => (target unless target == "stat"), "source" => source, "category" => category, "op" => op, "value" => value,
           "stacking" => stacking, "priority" => priority, "persistence" => persistence, "definition" => definition,
           "expires_in" => remaining(now)&.round(1) }.compact
       end

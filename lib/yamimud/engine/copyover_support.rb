@@ -23,6 +23,7 @@ module YamiMUD
         @world.place_character(char, room)
         attach(session, char)
         session.replace_handler(Session::Handlers::Playing.new(restored: true))
+        @events.publish(:character_restored, character: char, session: session)
         char
       end
 

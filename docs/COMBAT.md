@@ -1,0 +1,758 @@
+# Universal Combat and Projectile System (0.14.0)
+
+An optional, data-driven combat framework: engagements, timed actions,
+one resolution pipeline for every mode, defenses, range bands inside a
+room, ranged attacks across rooms with real projectiles, area attacks,
+hit locations, injuries, states, grappling, defeat without permanent
+death, rewards, NPC combat AI, PvP rules, a headless simulator with
+balance reports, and a Combat tab in the World Building Studio.
+
+The engine ships **no** combat content of its own. Everything a game
+fights with (actions, formulas, projectile types, anatomies, injuries,
+behaviours, death policies, scenarios) comes from content packs and global
+records. The pack `combat` is a complete, renameable example; leave it out
+and the system is dormant (no commands, no events, no cost).
+
+Races, classes, skills, spells and transformations are not implemented:
+they plug in through the integration points described under
+[Integration points](#integration-points).
+
+## Contents
+
+- [Using it](#using-it)
+- [Architecture](#architecture)
+- [Controller, combatant, target](#controller-combatant-target)
+- [Engagements and modes](#engagements-and-modes)
+- [Actions and timing](#actions-and-timing)
+- [Resolution pipeline](#resolution-pipeline)
+- [Defenses](#defenses)
+- [Positioning and range](#positioning-and-range)
+- [Ranged combat across rooms](#ranged-combat-across-rooms)
+- [Projectiles](#projectiles)
+- [Area attacks](#area-attacks)
+- [Body, injuries and states](#body-injuries-and-states)
+- [Damage, mitigation and critical hits](#damage-mitigation-and-critical-hits)
+- [Resources and equipment](#resources-and-equipment)
+- [Defeat, death and rewards](#defeat-death-and-rewards)
+- [NPC combat AI and threat](#npc-combat-ai-and-threat)
+- [Environment](#environment)
+- [PvP, safe rooms, logging out](#pvp-safe-rooms-logging-out)
+- [Events, hooks and logs](#events-hooks-and-logs)
+- [Headless simulation and balance](#headless-simulation-and-balance)
+- [Content-pack DSL](#content-pack-dsl)
+- [Policy reference](#policy-reference)
+- [Ruby API](#ruby-api)
+- [Players' commands](#players-commands)
+- [Staff](#staff)
+- [World Building Studio](#world-building-studio)
+- [GMCP, MSDP, web client](#gmcp-msdp-web-client)
+- [Persistence](#persistence)
+- [Security and exploit prevention](#security-and-exploit-prevention)
+- [Integration points](#integration-points)
+- [Performance (measured)](#performance-measured)
+- [Tests](#tests)
+- [Limitations](#limitations)
+
+## Using it
+
+```yaml
+game:
+  content_packs: [example, rpg, resources, equipment, combat]
+combat:
+  commands: {}          # rename or alias player commands: { shoot: [fire, loose] }
+  protocol_interval: 0.25 # Char.Combat / MSDP updates at most this often (seconds)
+  batch_ms: 15            # longest one wake-up of the combat timeline runs before yielding
+```
+
+`combat` needs `rpg` (statistics) and `resources` (Health and Stamina) to
+mean anything; `equipment` adds weapons, armour, shields and ammunition.
+The seed area `arena` (start with `goto arena:yard`) has a yard, a duelling
+ring (PvP), a safe infirmary, an armoury, a six-room shooting lane with a
+gate and a window, training NPCs (dummy, sparring partner, archer, wolf,
+coward, medic) and bows, crossbows, thrown weapons and ammunition.
+
+```
+> attack dummy                  automatic attacks begin (hybrid mode)
+> stance parry                  how you defend until changed
+> perform heavy                 a heavy attack (prep, then a big blow)
+> scan east                     who you can see along the lane
+> shoot archer east             an arrow flies room by room
+> combat                        your fight: opponents, distance, actions, states
+> injuries
+```
+
+## Architecture
+
+```
+lib/yamimud/combat/
+  schema.rb        record kinds, fields, DEFAULT_POLICY, prototype "combat" field
+  registry.rb      definitions from packs and global records (versioned, checked)
+  dsl.rb           pack DSL (records, policy, formula/restriction/check hooks)
+  formulas.rb      reference formulas, Wilson interval, the Timeline (min-heap)
+  context.rb       Combatant, Side, Context (value tracing), Control
+  engagement.rb    Fighter (per-entity transient state), Engagement, Act
+  system.rb        Combat::System = the mixins below + lifecycle and events
+    engagements.rb actions.rb resolution.rb weapons.rb ranged.rb projectiles.rb
+    area.rb body.rb states.rb defeat.rb rules.rb ai.rb tactics.rb presentation.rb
+  simulation.rb    headless Runner, Aggregate reports, Studio worker process
+lib/yamimud/commands/builtin/combat.rb    player and staff commands
+lib/yamimud/studio/endpoints/combat.rb    Studio API
+content/combat/                            the example pack and arena
+```
+
+`engine.combat` is one `Combat::System`. Time is a deterministic
+**Timeline** (a binary heap ordered by time, phase order, priority, a
+stable per-fighter key and sequence). In the game one scheduler task wakes
+it at the next due event; in simulations and tests the same code runs on a
+virtual clock. Every event at one instant runs as a **batch**, and defeats
+are resolved at the end of the batch, so blows that land at the same moment
+all land and both fighters can fall.
+
+### Decisions
+
+- **Event-driven, not a combat round.** Each action schedules its own
+  phase changes; an idle world with no fights costs nothing.
+- **One pipeline for every mode.** Hybrid (the default), automatic,
+  manual, real-time and turn-based differ only in who chooses actions and
+  when; detection, defense, contact, damage, mitigation and effects are
+  the same code.
+- **Formulas are data.** The reference formulas are policy numbers
+  (ratios, saturating bonuses, weights per statistic); a pack can reweight
+  them or replace a stage with a hook, and every hook result is clamped.
+- **No statistic guarantees anything.** Contests are ratios
+  `(a + ref) / (a + d + 2·ref)`, bonuses saturate `w·s / (s + ref)`, speed
+  scales time by `(2·ref / (ref + v))^curve` within bounds, every chance is
+  clamped to [min, max], and there is a fumble and an exceptional defense.
+- **Determinism.** Each engagement has a seed and counts its draws; the
+  order of simultaneous events never depends on object ids or hash order.
+  The same seed and decisions give the same fight (replays are exact).
+- **Rooms stay rooms.** Range inside a room is a band (grapple … long);
+  between rooms it is a count of rooms along exits, with metres from room
+  sizes only where a policy wants them. No coordinate system replaces
+  exits.
+- **Nothing persists that should not.** Engagements, actions and
+  projectiles live in memory; injuries, timed states, cooldowns, pending
+  defeats, stance and lost body parts are saved with the entity.
+
+## Controller, combatant, target
+
+Every action has three separately identified entities:
+
+| | |
+|---|---|
+| controller | who decides: a player, an NPC's mind, an AI |
+| combatant | the entity that physically acts (its body, its weapons, its resources) |
+| target | the entity acted upon |
+
+In personal combat controller and combatant are the same entity. A
+controller may operate another combatant (`combat.control(pilot, mech)`):
+a mount, a vehicle, a mobile suit, a turret, a remote drone. A combatant
+is any entity with a room that is an actor or says it can fight (a
+`combatant?` method or the `combatant` flag); combat asks for
+capabilities (statistics, resources, equipment, anatomy, scale, sensors,
+occupants), never for classes.
+
+- A controller's statistics **never** become the combatant's. Formula
+  weights name the combatant's statistics (`speed`) or, explicitly, the
+  controller's (`controller.reflexes`). Only a policy that names a
+  controller statistic makes it count, e.g.
+  `combat_policy timing: { reaction_stats: { "controller.reflexes" => 0.5, reflexes: 0.5 } }`.
+- Costs are paid by the entity the action definition names (`costs:
+  { stamina: 2 }` is the combatant's, `{ "controller.energy" => 5 }` the
+  controller's); damage lands on
+  the combatant that was hit. Occupant damage is for a vehicle system to
+  decide (`combat_occupants` hook, and `combat_damage_applied` carries the
+  list).
+- Equipment modifiers stay on whoever wears the item. Switching
+  controllers changes nothing on the combatant.
+- `Combat::Context` carries controller, combatant, target, the target's
+  controller, weapon, profile, rooms and environment, and records where
+  every value came from (`controller`, `combatant`, `weapon`, `target`,
+  `environment`), shown in traced logs and in the Studio's preview.
+- Projectiles record controller, originating combatant, weapon, target and
+  origin room at launch; they keep them whatever happens later (the
+  shooter changing controller, dying, or moving).
+
+The automated tests cover: identical controller and combatant; separate
+controller and combatant; controller Strength not raising mechanical
+damage; controller Durability not protecting the combatant; controller
+Reflexes counting only with an explicit policy; costs paid by the right
+entity; damage applied to the right entity; switching controllers leaving
+the combatant unchanged; equipment modifiers not leaking; projectiles
+keeping their launch identities.
+
+## Engagements and modes
+
+An engagement is the set of entities fighting each other, possibly across
+rooms. `engage(a, b)` joins or merges engagements; hostility is pairwise
+(an ally can join an engagement without becoming anyone's enemy). An
+engagement ends when fewer than two hostile sides remain, after
+`engage_timeout` seconds without action, or by staff/peace. Modes:
+
+| mode | attacks | defenses |
+|---|---|---|
+| hybrid (default) | basic attacks automatic, specials chosen | chosen stance (default dodge) or reactive `dodge`/`block`/`parry` |
+| automatic | automatic | automatic |
+| manual | chosen | chosen |
+| real-time | chosen | automatic |
+| turn-based | one action per turn in initiative order | automatic |
+
+`combat mode <mode>` (where the policy's `modes` allow it) or
+`combatadmin mode`.
+
+## Actions and timing
+
+An action passes through: declaration → validation → preparation →
+execution (validated again, then **committed**: costs spent, ammunition
+taken, projectile made, all at once) → contact/resolution → effects →
+recovery → completion. A fighter does one thing at a time and may queue
+`queue` more; commands faster than `flood.per_second` are refused, so
+spamming cannot skip timing, queues or cooldowns.
+
+- Costs are reserved at the start of a preparation and committed at
+  execution (an interruption refunds them by the action's `refund`
+  policy); an action with no preparation spends them in one change at
+  execution.
+- Timing: `prep`, `exec`, `recovery` from the action (else policy),
+  multiplied by a speed factor from `timing.exec_stats` /
+  `recovery_stats`, bounded by `factor_min`..`factor_max`.
+- Reaction time from `timing.reaction_stats` decides whether a defender
+  can respond inside the window between perceiving an attack and its
+  contact: perceiving an attack does not mean reacting in time.
+- Cooldowns are kept in wall-clock time in the entity's saved data
+  (logging out does not reset them).
+
+## Resolution pipeline
+
+For each strike: interception → restrictions and hooks → **detection**
+(the defender perceives it) → **defense** choice and roll → **contact**
+(`missed`, `dodged`, `blocked`, `parried`, `glancing`, `partial`, `hit`)
+→ **critical** → **hit location** → **damage** components (base range ×
+action multiplier + statistic bonus per damage category, falloff with
+distance) → **mitigation** (armour on the part hit with layers, shields,
+cover, Durability for physical categories, resistances, immunities only
+when declared) → **apply** (one resource transaction with a duplicate-proof
+op id) → injury, stagger, wear, threat, messages, log, events.
+
+Every stage can be reweighted in policy or replaced by
+`combat_formula(stage)` hooks (`accuracy`, `detection`, `defense`,
+`timing`, `damage`, `mitigation`, `crit`); a hook that raises is logged
+and skipped, and NaN or huge results are clamped (`max_damage`).
+
+## Defenses
+
+`dodge`, `block` (needs a shield), `parry` (a weapon that parries),
+`counter` (strike back through the opening a parry or dodge gave),
+`intercept` and `guard` (protect an ally: take or deflect a blow meant for
+them), `takecover`. Each defense has a base chance, weights, opposing
+weights, an execution time and a cost; several attackers at once reduce
+each defense (`defense.extra_attack` per distinct other attacker in the
+last `per_seconds`, at most `limit` defenses in that time); counters do
+not chain.
+
+## Positioning and range
+
+Inside a room fighters stand at range bands (default grapple 0.5 m, close
+1, melee 2, extended 4, short 15, medium 40, long 150). Weapons have a
+reach and a minimum band; `approach` and `retreat` move a band with a time
+from `movement`; a ranged-only fighter starts at the ranged band.
+
+## Ranged combat across rooms
+
+`range_model`: `rooms` (count of rooms), `physical` (metres from room
+sizes, `room_size`) or `hybrid`. A shot needs a straight line of exits in
+one direction (or a builder's explicit `combat.sightlines` on a room).
+**Line of sight** and **line of effect** are separate: a closed window is
+seen through but not shot through; `opaque` blocks sight; `barrier` and
+`nofire` block effect; `low` exits let arcing shots over; hidden exits
+reveal nothing beyond them. Accuracy falls off per room (`per_room`),
+weapons have `rooms`, `effective` and `falloff`. `scan [dir]` shows what
+you can see; NPCs shot from out of reach answer by pursuing, taking cover
+or shooting back.
+
+## Projectiles
+
+Behaviours: `instant`, `direct`, `arcing`, `homing`, `piercing`, `area`,
+`ricochet`, `continuous`, `returning`. A projectile has a speed and travels
+room by room (`room_time`); a door shut in its path stops it, a target
+that moves away is missed (homing ones follow within their `tracking`
+limits), it can hit someone in the way (crossfire), be seen and dodged or
+deflected (`visibility`, `sound`), intercepted, ricochet, embed or break.
+Ammunition: taken at commit, recovered with `recover` probability where it
+lands (never more arrows than were shot), `load` for weapons that need
+reloading. Limits: `projectiles.max_active`, `per_actor`, `max_life`,
+`max_rooms`.
+
+## Area attacks
+
+Patterns: `single`, `targets`, `room`, `adjacent`, `radial`, `line`,
+`cone`, `custom`; `rooms`, `depth`, `falloff` per depth, `targets` cap,
+`through_doors`. Safe rooms are never covered; `area.max_rooms` and
+`max_targets` bound every pattern; persistent areas are bounded by
+`max_persist`. Everyone in covered rooms gets an awareness message by
+distance (`awareness.hear`, `see`).
+
+## Body, injuries and states
+
+Anatomies (`hit_anatomy`) have parts with weights, vital flags, covering
+slots, grips and the actions they are required for; aimed attacks pick a
+part. Injuries (`injury_type`) appear when a hit passes a threshold for
+its damage type and part: modifiers (source `injury:<id>`), bleeding,
+disabled parts, a state (a concussion stuns), worsening, healing time,
+treatment. States (`combat_state`) have priority, exclusions, duration,
+modifiers and restrictions (`restricts: [categories]` or `all`); resource
+thresholds from the Resource System restrict actions too. Grappling: an
+opposed roll, upkeep cost every `interval`, `max_seconds`, escape and
+release.
+
+## Damage, mitigation and critical hits
+
+Damage types and categories come from the Equipment System's damage-type
+records (physical, energy, elemental, mental, chemical by default).
+`damage_stats` says which statistics add to which category. Mitigation is
+`subtractive` or `percent`, capped at `mitigation.max`. Critical hits are
+optional (`crit.enabled`), from weighted statistics with a cap; there is
+no Luck statistic. Fumbles and exceptional defenses exist so no build is
+ever certain.
+
+## Resources and equipment
+
+Costs (`costs: { stamina: 2 }`) are reserved and committed through the
+Resource System's all-or-nothing transactions; damage is
+`consume(health, partial: true)` with a unique op id, so a retried event
+never hits twice. Weapons come from what is wielded (one- and two-handed,
+dual wielding alternates hands, natural weapons from the prototype,
+unarmed otherwise); a broken weapon is not used. Equipment cannot be
+swapped in the middle of an attack (`equip_lock`). Wear: weapons on
+contact, armour and shields on the blows they take, by
+`wear.weapon/armor/shield/types`; wear gathers per item until
+`wear.flush` (1) durability and then lands in one change (the rest when
+its holder leaves the fight).
+
+## Defeat, death and rewards
+
+`death_policy` records: outcome `death`, `incapacitate` or `surrender`;
+corpse (with `items: corpse|keep|drop`, `decay`), respawn room and delay,
+health on return, penalties (resource losses, timed modifiers), recovery.
+Default: players are struck down and return at the start room after 10
+seconds with half health and a stamina penalty, keeping their items (no
+permanent death); NPCs leave corpses with their belongings that decay;
+duels end in surrender, spars in a short incapacitation, both without
+rewards. Rewards (`reward_policy`): the victim's purse split by
+contribution (`min_share`), loot tables into the corpse, a loot lock for
+contributors, faction changes, quest `kill` objectives; rewards go to the
+controllers, once.
+
+## NPC combat AI and threat
+
+Behaviours (`combat_behavior`): aggression, caution, flee/surrender
+thresholds, target choice (`threat`, `weakest`, `nearest`, `attacker`),
+defense preference, pursuit, alerting and assisting allies, protecting,
+ranged preference, cover, reloading, berserk, territorial. Threat grows
+with damage and taunts and decays; a target is switched only past
+`threat.switch` times the current one. NPCs whose minds are busy
+(autonomy) are not driven by their autonomous brain while engaged.
+
+## Environment
+
+Darkness (lighting), weather (`weather` per condition), cover in the room
+or taken, elevation, room size, safe rooms and the `nofire` exit flag all
+feed detection, accuracy and damage.
+
+## PvP, safe rooms, logging out
+
+`pvp: false` by default: players fight each other only in rooms or areas
+whose rules allow it, or by consent (`duel`, `spar`). Rooms flagged
+`safe` (policy `safe_flag`) allow no combat; protected NPCs cannot be
+attacked. `logout: block` keeps a fighter from quitting for
+`logout_seconds` after their last combat action; a link-dead fighter
+`defend`s (stays and defends) or `flee`s; packs can add rules with
+`combat_restriction`.
+
+## Events, hooks and logs
+
+Events (all `combat_*`): `started`, `ended`, `merged`, `participant_joined`,
+`participant_left`, `hostility`, `target_selected`, `action_declared`
+(cancellable), `action_validated`, `action_started`,
+`action_performed`, `action_completed`, `before_strike`,
+`attack_detected`, `attack_intercepted`, `defense_attempted`,
+`defense_succeeded`, `defense_failed`, `defense_readied`,
+`damage_calculated`, `damage_mitigated`, `damage_applied`,
+`resource_consumed`, `injury_applied`, `injury_treated`, `bleed`,
+`state_changed`, `grapple_started`, `grapple_escaped`, `grapple_ended`,
+`projectile_launched`, `projectile_entered`, `projectile_collided`,
+`projectile_deflected`, `projectile_intercepted`, `projectile_retargeted`,
+`projectile_returned`, `projectile_stopped`, `projectile_expired`,
+`ammo_recovered`, `reloaded`, `area_resolved`, `equipment_damaged`,
+`cover_taken`, `fled`, `surrendered`, `character_defeated`,
+`character_incapacitated`, `character_died`, `character_recovered`,
+`corpse_created`, `corpse_decayed`, `reward_distributed`,
+`control_changed`. Recursion is bounded by the event bus.
+
+Every strike writes a structured log entry (time, act, action, controller,
+combatant, target, weapon, profile, timing, detection, defense and its
+result, contact, part, damage components, raw/prevented/final, costs,
+injury, chances, seed and draw), kept per engagement (`log.engagement`)
+and for `log.retained` finished engagements; `combatadmin log` and the
+Studio export them as JSON lines.
+
+## Headless simulation and balance
+
+`Combat::Simulation::Runner` boots the same engine in a temporary
+directory with no network, AI and autonomy off, saving off, and the same
+combat code on a virtual clock. Scenarios (`combat_scenario`) give sides
+(statistics, weapon, armour, shield, ammunition, health, behaviour, count,
+starting room, moving), rooms and room attributes. A batch of N battles
+uses seeds `seed .. seed+N-1`; a battle can be replayed exactly. Reports:
+win rates with 95% Wilson intervals, draws, durations (mean, p95), damage
+per battle and distribution, hit, defense and critical rates, projectile
+hit and interception rates, injuries, survival, resources spent, actions
+used, hit rate by distance, and flags (one side dominating, long
+encounters, many draws, ranged attackers taking no damage).
+
+### Reference scenarios (measured)
+
+500 battles each with the example pack's policy, weapons and NPC
+definitions (`bench/results/combat-scenarios-0.14.json`). Statistics are
+20 unless said; "+20" doubles one statistic. 95% Wilson intervals.
+
+| scenario | result | draws | mean length |
+|---|---|---|---|
+| equal fighters | A 47.2% (42.9–51.6), B 50.0% (45.6–54.4) | 2.8% | 27.4 s |
+| Strength +20 against equal | 60.6% (56.3–64.8) | 0% | 24.7 s |
+| Speed +20 | 82.4% (78.8–85.5), flagged | 0% | 24.8 s |
+| Durability +20 | 60.0% (55.7–64.2) | 2.4% | 29.3 s |
+| Reflexes +20 | 77.0% (73.1–80.5) | 1.4% | 29.5 s |
+| Perception +20 | 80.0% (76.3–83.3), flagged | 2.6% | 23.3 s |
+| Strength 40/Speed 10 against Speed 40/Strength 10 | Fast 73.8% (69.8–77.5) | 0% | 25.9 s |
+| sword against war hammer | sword 65.6% (61.3–69.6) | 0% | 28.6 s |
+| mail against leather | mail 64.0% (59.7–68.1) | 0% | 36.8 s |
+| armed against unarmed | armed 100% (99.2–100), flagged | 0% | 31.2 s |
+| swordsman against an archer two rooms away | swordsman 80.8% (77.1–84.0), flagged | 0% | 37.1 s |
+| complete set against partial set | complete 72.4% (68.3–76.1) | 2.2% | 25.9 s |
+| one fighter (all 40, 200 health) against three | group 100% (99.2–100), flagged | 0% | 20.1 s |
+| archer against a target that keeps moving | archer 63.8% (59.5–67.9) | 0% | 44.4 s |
+| archers in cover against archers in the open | covered 96.8% (94.9–98.0), flagged | 1.0% | 26.8 s |
+
+What this says about the reference policy: a doubled statistic wins
+60–82% of duels, none guarantees a win; Speed, Perception and Reflexes
+(which act on timing, accuracy and defense) are worth more than Strength
+and Durability (which act on damage), so a game that wants them even
+should reweight `damage_stats` or `timing.curve`. Equipment and numbers
+matter more than any single statistic. The flags are the report doing
+its job; a game tunes its policy against its own scenarios.
+
+
+## Content-pack DSL
+
+```ruby
+combat_policy random: 1.0, accuracy: { base: 0.8, attack: { perception: 0.6, speed: 0.2, reflexes: 0.2 } }
+combat_mode :hybrid, auto_attack: true, manual_defense: true, default_stance: :dodge
+range_band :melee, meters: 2, melee: true, order: 2
+projectile_type :arrow, behavior: :direct, speed: 60, visibility: 35, recover: 0.5
+area_pattern :blast, shape: :radial, rooms: 5, depth: 1, falloff: 0.5, targets: 12
+combat_action :heavy, category: :heavy_attack, kind: :attack, uses: :weapon, prep: 0.8, mult: 1.6,
+                      stagger: 0.25, costs: { stamina: 6 }, cooldown: 4
+hit_anatomy :humanoid do
+  part :head, weight: 1, vital: true, covers: %w[head face]
+end
+injury_type :fracture, types: %w[blunt], parts: %w[arms legs], threshold: 25, heal: 7200, disable: true
+combat_state :stunned, priority: 60, duration: 2.5, restricts: %w[all]
+combat_behavior :cautious, aggression: 0.3, caution: 0.9, flee_at: 40, cover: true, ranged: true
+death_policy :npc_death, outcome: :death, corpse: true, items: :corpse, decay: 600
+reward_policy :standard, distribution: :contribution, purse: true, loot: true
+combat_scenario :duel, battles: 1000, seed: 1, sides: [{ name: "A", stats: { all: 20 } }, { name: "B", stats: { all: 20 } }]
+
+combat_formula(:damage) { |comps, ctx, api| comps }       # replace or adjust a stage
+combat_restriction { |attacker, target, api| "Not during the festival." if api.world_time.festival? }
+combat_action_check(:heavy) { |act, api| "Too tired." if act.actor.flag?("exhausted") }
+combat_occupants { |combatant, api| combatant.crew }      # for vehicle systems
+on_combat_event(:damage_applied) { |e, api| ... }
+```
+
+All records are also global records (`combat_mode`, `range_band`,
+`projectile_type`, `area_pattern`, `hit_anatomy`, `injury_type`,
+`combat_state`, `combat_behavior`, `death_policy`, `reward_policy`,
+`combat_scenario`, `combat_action`, `combat_policy`) editable in the
+geography draft. Prototypes take a `combat` field: `behavior`, `anatomy`,
+`death`, `reward`, `natural` (natural weapons), `actions`, `protected`,
+`aggressive`, `hostile`, `mode`, `assist`, `allies`, `scale`, `immune`,
+`sensor_rooms`. Exit flags: `window`, `barrier`, `opaque`, `nofire`,
+`low`.
+
+## Policy reference
+
+The defaults (`Combat::DEFAULT_POLICY`); every number is checked (finite,
+bounded) when definitions load.
+
+| key | default | meaning |
+|---|---|---|
+| default_mode | hybrid | mode of new engagements |
+| random | 1.0 | 0 = deterministic rolls (tests, previews) |
+| stat_ref | 20 | the reference statistic in ratio and saturating formulas |
+| timing | prep 0, exec 0.6, recovery 0.8, reaction 0.25, factor 0.35–2.5, curve 0.35 | action timing and speed scaling |
+| accuracy | base 0.8, attack/evade weights, min 0.05, max 0.97, per_room 0.08 | hit chance |
+| detection | base 0.85, perception, per_room 0.1 | perceiving an attack |
+| defense | dodge/block/parry/… base, weights, against, exec, multi | defenses |
+| damage | rounding, glancing 0.5, partial 0.5, unarmed 1–3, falloff | damage |
+| damage_stats | physical: strength 1.5, energy: ability_output … | statistic bonus per category |
+| mitigation | subtractive, durability 0.5 (physical), layers 0.5, max 0.9 | mitigation |
+| crit | enabled, base 0.05, max 0.35, multiplier 1.5, fumble 0.02 | critical hits |
+| range_model | rooms | rooms, physical, hybrid |
+| max_rooms | 10 | furthest any ranged attack or scan goes |
+| projectiles | max_active 5000, per_actor 8, max_life 30 s, max_rooms 12 | projectile limits |
+| area | max_rooms 25, max_targets 50, max_persist 5 | area limits |
+| pvp / safe_flag / friendly_fire | false / safe / false | rules |
+| logout / logout_seconds / linkdead | block / 15 / defend | leaving a fight |
+| death / reward | per kind | policies used |
+| threat | damage 1, decay 0.05, switch 1.2 | NPC targeting |
+| wear | weapon 0.5, armor 0.05, shield 0.2, flush 1 | equipment wear |
+| flood | 6 per second, burst 10 | command flood limit |
+| scale | hit 0.08, max 0.3 | hit bonus against bigger targets |
+| vital | health | the resource whose exhaustion is defeat |
+
+## Ruby API
+
+```ruby
+c = engine.combat
+c.engage(attacker, target)            # starts or joins an engagement
+c.act(who, "heavy", target: t)        # declares an action (ValidationError if not allowed)
+c.cancel(act); c.leave(actor); c.end_engagement(eng)
+c.control(pilot, vehicle); c.release_control(pilot); c.combatant_of(pilot); c.controller_of(vehicle)
+c.set_state(e, "stunned", duration: 2); c.apply_injury(e, c.defs.injury("cut"), part: "arms")
+c.alive?(e); c.injuries(e); c.states(e); c.history(e); c.export_log(id); c.summary
+Combat::Simulation::Runner.new(nil).run("equal_duel", battles: 1000)    # headless
+```
+
+## Players' commands
+
+`attack`/`kill`/`k`/`hit`, `target`, `assist`, `defend`/`stance`,
+`block`, `parry`, `dodge`, `counter`, `grapple`, `escape`, `approach`
+(`advance`), `retreat`, `flee`, `disengage`, `scan`, `aim`, `shoot`,
+`fire`, `throw`, `load` (reload a weapon), `takecover`, `surrender`,
+`perform <action>`, `combat [history|actions|mode]`, `consider`,
+`injuries`, `duel`, `spar`. Names and aliases can be changed with
+`combat.commands`.
+
+## Staff
+
+`combatadmin` (builders; `sim` admins): `engagements`, `show <id>`,
+`log [id]`, `peace <who|here>`, `mode <who> <mode>`,
+`injure <who> <injury> [part]`, `heal <who>`,
+`state <who> <state> [seconds]`, `state <who> clear <state>`, `stats`,
+`sim <scenario> [n]` (a forked process; the game does not pause). Every
+change is audited and acknowledged only once saved.
+
+## World Building Studio
+
+The **Combat** tab:
+
+- **Designer**: every combat definition kind as global records, edited in
+  the geography draft (drafts, review, publishing with validation,
+  revisions and rollback are the Drafts tab's).
+- **Attack preview**: an attacker and a defender (statistics, weapon,
+  armour, ammunition), an action, a defense, a distance; N trials through
+  the real pipeline: timing, costs, detection, defense outcomes, contact
+  rates, raw/prevented/final damage with a histogram, and one traced
+  strike showing which values came from the controller, combatant, weapon,
+  target and environment. Against the draft or live definitions.
+- **Trajectory & area**: the rooms a shot passes through from a room in a
+  direction (sight, effect, what blocks it); the rooms an area pattern
+  covers.
+- **Simulator**: scenario batches (up to 500 battles answer at once;
+  larger batches are jobs the page polls, up to 100,000), exact replays,
+  report export as JSON.
+- **Live** (admins): engagements, ending one, exporting its log.
+
+Previews and simulations run in a child process with its own sandbox,
+never in the game loop; the worker restarts when definitions change and
+closes every inherited socket and file.
+
+API (all need the `build` capability; editing definitions needs `admin`,
+as for every global record; live view, logs and ending fights need
+`admin`):
+
+| route | |
+|---|---|
+| `GET /api/combat/defs` | live definitions, the draft's, problems, record field types |
+| `POST /api/combat/preview/attack` | `attacker`, `defender` (`stats`, `weapon`, `armor`, `ammo`), `action`, `defense`, `rooms`, `trials`, `seed`, `draft` |
+| `POST /api/combat/preview/trajectory` | `room`, `direction`, `rooms`, `arcing` |
+| `POST /api/combat/preview/area` | `room`, `pattern` (id or object), `direction` |
+| `POST /api/combat/simulate` | `scenario`, `battles` (≤ 500 answer directly, more → `202 {job}`), `seed`, `draft` |
+| `GET /api/combat/job?id=` | a job's state and report |
+| `POST /api/combat/replay` | `scenario`, `seed`, `index` → one battle with its full log |
+| `GET /api/combat/live` | summary and engagements |
+| `GET /api/combat/log?engagement=` | log entries (last 2,000) |
+| `POST /api/combat/peace` | end one engagement (`engagement`) or all; audited |
+
+## GMCP, MSDP, web client
+
+`Char.Combat` (change-only): engaged, mode, controlling, target (name,
+band, rooms, direction, condition word), current action (phase, progress),
+queue, cooldowns, stance, states, injuries, incoming attacks, available
+actions. MSDP: `COMBAT`, `COMBAT_TARGET`, `COMBAT_TARGET_CONDITION`,
+`COMBAT_TARGET_DISTANCE`, `COMBAT_TARGET_DIRECTION`, `COMBAT_ACTION`,
+`COMBAT_INCOMING`, `COMBAT_INJURIES`. The web client shows a combat line.
+Other fighters' health is shown as a condition word, never a number.
+
+## Persistence
+
+Saved with characters and NPCs (`combat` object): injuries, timed states,
+cooldowns, a pending defeat (respawn time), stance, lost and disabled
+parts. Corpses are items (`corpse` property) whose decay is rescheduled at
+start. Not saved: engagements, actions, projectiles, threat (after a
+restart or copyover nobody is mid-fight, reserved costs are released and
+nothing is charged twice). Schema 7 (migration 6→7 rewrites nothing; it
+stops older engines from loading these files).
+
+## Security and exploit prevention
+
+No Ruby from builders or players: everything editable is data, checked
+(types, ranges, finite numbers, references) before it is published; pack
+hooks are trusted code from the server's content directory and run
+guarded. Commands are flood-limited and timing cannot be skipped; costs
+and damage use duplicate-proof transactions; ammunition and loot cannot be
+duplicated (tests check it); equipment cannot be swapped mid-attack;
+quitting mid-fight is blocked; safe rooms and PvP rules are checked for
+every target of an area or cross-room attack; players never see other
+players' exact numbers.
+
+## Integration points
+
+Not implemented in full, but designed for:
+
+- **Mounted, vehicle and mobile-suit combat**: `control`, separate
+  statistics/resources/equipment per combatant, `combat_scale`,
+  `sensor_rooms`, `combat_occupants` (occupant damage), component damage
+  through anatomies (a mech's parts) and injuries as damage states,
+  `controller.*` weights for pilot skill only where a policy says so.
+- **Multi-crew and remote/autonomous units**: several listeners per
+  combatant (`listeners`), AI-controlled combatants without a body of
+  their own, independent progression (each entity has its own statistics).
+- **Skills, spells, classes**: actions are records; `combat_action_check`
+  and `combat_formula` hooks; costs in any resource; states and
+  injuries for effects.
+
+## Performance (measured)
+
+Measured on this development machine: 2 vCPUs, Ruby 3.3.6 without YJIT,
+epoll reactor. The target server (dedicated AMD, 2 vCPU, 12 GB) should be
+at least as fast; YJIT, if its Ruby has it, should help further
+(not measured).
+
+### Live: the bench world with fights (`bench/combat.rb`)
+
+The world: 25,689 rooms, 10,002 NPCs with the autonomous simulation
+running, statistics, resources, equipment, 1,000 player characters with
+swords. On top of that, all at once: N one-on-one engagements (half player
+against NPC, half NPC against NPC, sparring partners and wolves, health
+topped up so fights go on), archers shooting arrows at targets two and
+three rooms east along city streets, and a room-wide shockwave about 5
+times a second. 60 s steady state each; loop latency probed every 50 ms.
+
+| | no combat | 100 fights + 20 archers | 250 + 50 | 500 + 100 | 1,000 + 200 |
+|---|---|---|---|---|---|
+| process CPU | 18.9% | 48.7% | 71.1% | 91.9% | 99.8% |
+| loop latency p50 | 0.21 ms | 0.49 ms | 0.96 ms | 2.9 ms | 16.9 ms |
+| loop latency p99 | 2.4 ms | 23.1 ms | 37.3 ms | 54.3 ms | 70.2 ms |
+| loop latency max | 28 ms | 56 ms | 64 ms | 156 ms | 228 ms |
+| strikes resolved / s | – | 143 | 355 | 702 | 968 |
+| injuries / s | – | 35 | 86 | 167 | 202 |
+| projectiles launched / s | – | 6.0 | 15.0 | 30.8 | 44.3 |
+| projectiles in flight (avg / max) | – | 3.1 / 10 | 8.1 / 25 | 18.2 / 56 | 72.1 / 120 |
+| combat timeline, share of wall time | – | 26% | 50% | 73% | 79% |
+| GC time in 60 s (major GCs) | 1.4 s (5) | 2.9 s (7) | 4.3 s (9) | 5.8 s (9) | 7.1 s (9) |
+| RSS | 268 MB | 294 MB | 327 MB | 379 MB | 458 MB |
+| full snapshot serialisation | 0.61 s | 0.77 s | 0.94 s | 1.40 s | 1.51 s |
+
+Reading it: up to a few hundred simultaneous fights the game stays
+responsive (p99 under 40 ms at 250 fights, with a typical tick under
+1 ms). At 1,000 one-on-one engagements plus 200 archers the single game
+loop is saturated (100% of one core): combat keeps going at about 970
+strikes a second and the loop still answers within 17 ms (p50) and
+70 ms (p99), because a wake-up of the combat timeline runs at most
+`combat.batch_ms` (15 ms) of whole instants before letting input and other
+tasks through. Before that bound the same run had p50 222 ms and p99
+652 ms.
+
+Micro-benchmarks in the 1,000-fight world (p50 / p99): one strike
+through the whole pipeline 0.35 / 1.5 ms; declaring an action 0.11 /
+0.31 ms; building a `Char.Combat` payload 0.48 / 0.76 ms (sent only on
+change, at most every `protocol_interval`, with the action list
+recomputed at most once a second).
+
+### Headless (`bench/combat_sim.rb`)
+
+`equal_duel` (two sword fighters with all statistics 20), battles split
+over 2 forked processes, each its own sandbox:
+
+| battles | wall time | battles / s | strikes / s | simulated combat time | per-process peak RSS | result |
+|---|---|---|---|---|---|---|
+| 10,000 | 135.9 s | 73.6 | 3,738 | 2,022× real time | 64 MB | A 48.2% (47.2–49.2), B 48.8% (47.8–49.8), draws 3.0% |
+| 100,000 | 1,418.4 s | 70.5 | 3,578 | 1,935× real time | 64.5 MB | A 48.9% (48.6–49.2), B 48.3% (48.0–48.6), draws 2.8% |
+| 1,000,000 | **not run**; estimated about 3.9 hours on 2 processes at the measured rate | | | | | |
+
+Memory stays flat (reports are summed in chunks of 5,000 battles). One
+process does about 37 battles a second; throughput scales with processes
+until the cores are used. Studio simulations and `combatadmin sim` run the
+same code in a forked worker, so the game loop is not affected.
+
+### Measuring
+
+```sh
+KEEP=1 ruby bench/autonomy.rb --seconds 5 --warmup 20     # builds and keeps a world (prints its directory)
+ruby bench/combat.rb WORLD_DIR --seconds 60 [--pairs 1000 --archers 200 | --no-combat] --out FILE
+ruby bench/combat_sim.rb --battles 100000 --procs 2 --out FILE
+```
+
+Results: `bench/results/combat-0.14-*.json`, `combat-sim-*.json`,
+`combat-scenarios-0.14.json`.
+
+
+## Tests
+
+73 combat tests (plus the existing suite, which still passes):
+
+| file | what |
+|---|---|
+| `test/unit/test_combat.rb` (20) | definitions as content, dormancy, engagements, modes (manual, automatic, turn-based, real-time/hybrid share one pipeline), timing and reaction, command spam, interrupted preparation refunds, cooldowns across logout, simultaneous defeats, no statistic guaranteeing anything, and the controller/combatant/target requirements listed above |
+| `test/unit/test_combat_equipment.rb` (11) | weapon profiles (two-handed, natural, unarmed), dual wielding, equipment modifiers and sets in combat, broken weapons, wear (gathered and flushed), armour by part with layers and a cap, immunity only when declared, shields, parry and counters that do not chain, dodge costs and being overwhelmed, interception, no swaps mid-attack |
+| `test/unit/test_combat_ranged.rb` (14) | scan and range along a line, no shooting round corners or through a window, hidden exits, an arrow travelling room by room, a door shut in flight, moving targets and homing, projectiles keeping launch identities, interception, deflection, expiry, ammunition never spent for nothing or duplicated, thrown weapons landing, area bursts with falloff sparing safe rooms, cross-room PvP and safe zones, NPCs answering attacks from out of reach |
+| `test/unit/test_combat_advanced.rb` (16) | hit locations, injuries and their effects, bleeding and healing, states (restrictions, expiry, priority), grappling and escape, NPC death with corpse, loot lock and rewards once, player defeat and respawn, duels and spars, kill objectives, AI (fleeing, surrendering, aggression, allies helping, berserkers), darkness and weather, no quitting mid-fight, hooks that return NaN, bounded recursion |
+| `test/unit/test_combat_properties.rb` (7) | **property**: random builds and seeds keep health within 0..max, stamina non-negative, chances in [0, 1], mitigation never adding damage, both sides landing and defending; ammunition conserved; the simulator deterministic and isolated (two sandboxes, exact replays). **fault injection**: a hook that raises, targets and shooters vanishing mid-action and mid-flight, a full disk during a fight (combat goes on; the save succeeds once the disk is back). **stress**: 150 simultaneous engagements for 20 s |
+| `test/integration/test_combat.rb` (3) | Telnet commands with change-only `Char.Combat`, safe rooms and consent, the Studio's Combat tab over HTTP (permissions, previews in the worker, deterministic previews, trajectory and area, direct simulations and jobs while the game keeps answering, replays, draft definitions previewed before publishing, publish validation, rollback, live view, log export, ending fights) |
+| `test/integration/test_rpg_processes.rb` `TestCombatProcesses` (2) | the real launcher: injuries and states survive SIGKILL; a fight through copyover ends cleanly with no reservation kept |
+
+
+## Limitations
+
+- **Throughput of the game loop.** Combat runs on the single game loop.
+  At full load a resolved strike with its defense, AI decision, messages,
+  area attacks and garbage collection costs about 0.8 ms of loop time in
+  the bench world on this machine (0.56 ms of CPU per strike in the
+  headless simulator). About 250 simultaneous one-on-one fights keep p99
+  under 40 ms; 1,000 fights plus 200 archers saturate the loop (it stays
+  responsive, p99 70 ms, but has no headroom). Simulations use separate
+  processes and scale with cores.
+- **1,000,000 battles were not run.** 10,000 and 100,000 were measured;
+  1,000,000 is an extrapolation (about 3.9 hours on 2 processes here).
+- **Pending defeats, injuries and states are saved; fights are not.** A
+  restart or copyover ends every engagement (by design), and injuries or
+  states caused in the last seconds before a SIGKILL are lost with the
+  rest of the unsaved world state (staff changes are acknowledged only once
+  saved).
+- **Wear lands in whole points.** Less than `wear.flush` durability per
+  item waits until its holder leaves combat; a crash loses it.
+- **Geometry.** Straight lines follow one compass direction (or a
+  builder's explicit sightline); there is no line of sight through
+  diagonal room layouts that are not linked by exits, and no elevation map
+  beyond a room's attribute.
+- **AI.** Behaviours are parameterised rules (target choice, thresholds,
+  ranged, cover, pursuit), not planning; group tactics are limited to
+  alerting and assisting allies.
+- **Balance.** The reference policy is a starting point. Its measured
+  results (above) are for the example pack's weapons and NPCs; a game's
+  own content needs its own scenarios.
+- **Not implemented:** mounted, vehicle and mobile-suit combat beyond the
+  control interfaces; races, classes, skills, spells, transformations.
+

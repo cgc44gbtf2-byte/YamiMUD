@@ -1,0 +1,100 @@
+{
+  "version": "0.14.0",
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "combat": true,
+  "boot_ms": 1561,
+  "options": {
+    "seconds": 60,
+    "combat": true,
+    "pairs": 100,
+    "archers": 20,
+    "area": true
+  },
+  "rss_mb_loaded": 218.4,
+  "setup": {
+    "engagements": 120,
+    "melee_pairs": 100,
+    "archers": 20,
+    "seconds": 0.1
+  },
+  "micro": {
+    "strike_us": {
+      "n": 28,
+      "p50": 304.793,
+      "p99": 715.637,
+      "max": 715.637
+    },
+    "declare_action_us": {
+      "n": 27,
+      "p50": 101.283,
+      "p99": 140.209,
+      "max": 140.209
+    },
+    "char_combat_payload_us": {
+      "n": 300,
+      "p50": 486.943,
+      "p99": 619.958,
+      "max": 710.582
+    }
+  },
+  "steady": {
+    "seconds": 60,
+    "process_cpu_pct": 48.7,
+    "loop_probe_ms": {
+      "n": 1130,
+      "p50": 0.494,
+      "p99": 23.091,
+      "max": 55.998
+    },
+    "gc_count": 55,
+    "gc_major": 7,
+    "gc_time_ms": 2942,
+    "heap_live_objects": 2119506,
+    "rss_mb": 294.0,
+    "combat_per_s": {
+      "engagements": 0.3,
+      "joined": 0.7,
+      "declared": 413.8,
+      "started": 406.6,
+      "defense_dodge": 68.5,
+      "contact_dodged": 50.1,
+      "strikes": 142.9,
+      "damage": 466.3,
+      "wear": 94.5,
+      "contact_glancing": 8.9,
+      "contact_missed": 17.7,
+      "injuries": 35.2,
+      "contact_hit": 51.1,
+      "contact_partial": 14.9,
+      "committed": 145.0,
+      "events": 1481.1,
+      "ai_decisions": 139.7,
+      "ammo_used": 6.2,
+      "states": 1.1,
+      "completed": 142.5,
+      "projectiles": 6.0,
+      "ammo_recovered": 3.2,
+      "fumbles": 0.5,
+      "interrupted": 0.2
+    },
+    "driver_ops_per_s": {
+      "area_refused_a sparring partner h": 0.0,
+      "area": 5.8,
+      "top_up": 8.4
+    },
+    "projectiles_in_flight": {
+      "avg": 3.1,
+      "max": 10
+    },
+    "combat_timeline_pct_of_wall": 26.0,
+    "combat_wakeups_per_s": 397.8,
+    "engagements_at_end": 120,
+    "timeline_size_at_end": 979
+  },
+  "persistence": {
+    "full_serialise_ms": 771,
+    "bytes": 9262611,
+    "actors_with_combat_data": 200
+  }
+}

@@ -21,6 +21,8 @@ module YamiMUD
       npc.load_wallet(h["wallet"])
       npc.mind_state = h["mind"] if h["mind"].is_a?(Hash)
       npc.load_stats(h)
+      npc.load_craft(h)
+      npc.load_combat(h)
       npc
     end
 
@@ -46,6 +48,8 @@ module YamiMUD
                       "home_id" => home_id, "contents" => items_to_h).compact
       h["wallet"] = wallet unless wallet.empty?
       h["mind"] = @mind_state if @mind_state
+      h["crafting"] = craft_h if craft_data?
+      h["combat"] = combat_h if combat_data?
       h
     end
   end

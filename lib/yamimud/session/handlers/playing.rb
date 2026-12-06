@@ -21,7 +21,8 @@ module YamiMUD
           end
         end
 
-        def prompt(_session) = "{x}> "
+        # Resource values or bars before the prompt (rpg.prompt).
+        def prompt(session) = "#{session.engine.rpg.prompt_for(session.character)}{x}> "
 
         def handle(session, line)
           session.engine.dispatcher.dispatch(session, line)

@@ -21,7 +21,7 @@ module YamiMUD
     #                "flags": ["guild_member"]}
     #   ranks       Name:threshold (faction ranks, e.g. "Friend:200")
     module Rules
-      OBJECTIVES = %w[visit talk collect deliver flag].freeze
+      OBJECTIVES = %w[visit talk collect deliver flag kill].freeze
       REQUIREMENTS = %w[quest flag faction].freeze
       MAX_COUNT = 1000
       MAX_REWARD = 1_000_000_000
@@ -30,6 +30,8 @@ module YamiMUD
         def key = text
         # Tracked as it happens (visit, talk) rather than checked at the end.
         def event? = %w[visit talk].include?(kind)
+        # Counted as it happens: kill:<npc prototype>[:count] (Combat).
+        def counted? = kind == "kill"
       end
 
       Requirement = Struct.new(:kind, :ref, :op, :value, :text, keyword_init: true)

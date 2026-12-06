@@ -94,11 +94,16 @@ module YamiMUD
       # What the shop pays for an item, nil if it does not buy it.
       def sell_price(shop, item, actor)
         proto = item.proto_id && @world.prototype(item.proto_id)
-        return nil unless proto && proto["value"].to_i.positive?
+        return nil unless proto
+        return nil unless @engine.gear.sellable?(item)
+
+        # Equipment: its appraised worth (materials, quality, condition...).
+        base = @engine.gear.sell_value(item) || proto["value"].to_i
+        return nil unless base.positive?
         return nil unless buys?(shop, item, proto)
 
         markdown = (shop["markdown"] || 0.5).to_f
-        (proto["value"].to_i * markdown * economy.supply_factor(shop, proto.id) / factor(shop, actor)).floor
+        (base * markdown * economy.supply_factor(shop, proto.id) / factor(shop, actor)).floor
       end
 
       def buys?(shop, item, proto)
@@ -117,6 +122,8 @@ module YamiMUD
         price = ev[:price].to_i.clamp(0, Rules::MAX_REWARD)
         total = price * qty
         raise ValidationError, "That costs #{total} #{cur}; you have #{actor.balance(cur)}." if actor.balance(cur) < total
+
+        @world.spawn_allowed!(offer.proto.id, qty)
 
         economy.sold!(shop, offer.proto.id, qty, total) # stock and the merchant's money (raises if out of stock)
         actor.adjust_balance(cur, -total)

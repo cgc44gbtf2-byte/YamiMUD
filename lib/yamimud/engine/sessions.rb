@@ -61,6 +61,10 @@ module YamiMUD
           session.send_line("That character is being saved right now; please try again in a moment.")
           return
         end
+        if char.nil? && offline.locked?(name)
+          session.send_line("That character is being updated by staff right now; please try again in a moment.")
+          return
+        end
         if char
           old = char.session
           if old && !old.equal?(session)
@@ -134,7 +138,15 @@ module YamiMUD
       def schedule_linkdead(char)
         timeout = [config["network.linkdead_timeout"].to_f, 0.1].max
         char.linkdead_task = @scheduler.after(timeout, name: "linkdead #{char.name}") do
-          remove_character(char, "fades from the world.") if char.world && char.session.nil?
+          next unless char.world && char.session.nil?
+
+          # A link-dead fighter stays until the fight is over (disconnecting
+          # is no way out of combat).
+          if @combat&.keep_linkdead?(char)
+            schedule_linkdead(char)
+          else
+            remove_character(char, "fades from the world.")
+          end
         end
       end
 

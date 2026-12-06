@@ -152,6 +152,21 @@ module YamiMUD
     # as is while the library is not in use), or an RPG::StatBlock.
     attr_accessor :stats
 
+    # Combat (Combat::System) works with any entity, not only characters
+    # and NPCs (vehicles, mounts, machines later): its transient fighting
+    # state (engagement, queued actions, stance; Combat::Fighter), and saved
+    # combat data that must survive logouts and restarts: {"inj" =>
+    # [injuries], "st" => {state => [until (wall time), source]}, "cd" =>
+    # {action => ready at (wall time)}, "def" => {defeat awaiting recovery}}.
+    # Characters and NPCs save it; other kinds may opt in through to_h.
+    attr_accessor :fighter
+    attr_writer :combat_data
+
+    def combat_data = (@combat_data ||= {})
+    def combat_data? = !(@combat_data.nil? || @combat_data.empty?)
+    def load_combat(h) = (@combat_data = h["combat"] if h["combat"].is_a?(Hash))
+    def combat_h = combat_data? ? JSON.parse(JSON.generate(@combat_data)) : nil
+
     def load_stats(h) = (@stats = h["stats"] if h["stats"].is_a?(Hash))
     def stats_h = @stats.is_a?(Hash) ? @stats : @stats&.to_h
 

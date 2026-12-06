@@ -9,12 +9,23 @@ module YamiMUD
 
     tracked_attr :proto_id, :capacity, :key
     attr_accessor :spawned_by
+    # Equipment and crafting state of this one item (Gear::ItemData): its
+    # own overrides of the prototype's "gear" field, quantity, durability,
+    # wear, binding, enhancements, sockets, components and history. nil
+    # for an item with nothing of its own. Change it only through Gear,
+    # which keeps caches and the save in step.
+    attr_accessor :gear
+    attr_writer :gear_gen
+
+    def gear_gen = (@gear_gen ||= 0)
+    def gear_changed! = (@gear_gen = gear_gen + 1)
 
     def self.kind = "item"
 
     def self.from_h(h)
       item = new(**base_args(h), proto_id: h["proto_id"], capacity: h["capacity"].to_i,
                                  key: h["key"], spawned_by: h["spawned_by"])
+      item.gear = Gear::ItemData.load(h["gear"]) if h["gear"]
       Array(h["contents"]).each { |ch| item.load_child(Item.from_h(ch)) }
       item
     end
@@ -37,7 +48,8 @@ module YamiMUD
     end
 
     def to_h
-      h = super.merge("proto_id" => proto_id, "capacity" => capacity, "key" => key, "spawned_by" => spawned_by)
+      h = super.merge("proto_id" => proto_id, "capacity" => capacity, "key" => key, "spawned_by" => spawned_by,
+                      "gear" => @gear.nil? || @gear.empty? ? nil : Gear::ItemData.dump(@gear))
       h["contents"] = items_to_h unless contents.empty?
       h.compact
     end

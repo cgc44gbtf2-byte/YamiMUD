@@ -9,10 +9,18 @@ module YamiMUD
       # Called after any content pack is applied or unloaded.
       # The Universal RPG Library (statistics); dormant without definitions.
       def rpg = (@rpg ||= RPG::Library.new(self))
+      # Offline character statistics and resources (RPG::Offline).
+      def offline = (@offline ||= RPG::Offline.new(self))
+      # Equipment, crafting and item sets (Gear::System); dormant without definitions.
+      def gear = (@gear ||= Gear::System.new(self))
+      # Combat and projectiles (Combat::System); dormant without definitions.
+      def combat = (@combat ||= Combat::System.new(self))
 
       def content_changed
         Records.custom = @content.all(:record_type).to_h { |d| [d.id, record_fields(d)] }
         rpg.rebuild!
+        gear.rebuild!
+        combat.rebuild!
         @world&.geo_changed! # terrain definitions may have changed
         @gameplay&.records_changed! # record types may have changed
         @world_systems_ready && restart_world_systems
@@ -47,6 +55,10 @@ module YamiMUD
         @brain = config["ai.enabled"] == false ? nil : AI::Brain.new(self)
         @world.brain = @brain
         rpg.start
+        gear.start
+        gear.register_msdp
+        combat.start
+        combat.register_msdp
         @world_systems_ready = true
         restart_world_systems
         @world.routine_runner = @routines if config["world.routines"] != false
@@ -67,6 +79,8 @@ module YamiMUD
       def world_definitions_changed
         @gameplay&.records_changed!
         @rpg&.definitions_changed!
+        @gear&.definitions_changed!
+        @combat&.definitions_changed!
         return unless @world_systems_ready
 
         @world_events.start

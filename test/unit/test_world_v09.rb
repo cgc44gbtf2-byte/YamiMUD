@@ -596,6 +596,7 @@ class TestWorldV09 < Minitest::Test
 
   def watch(*areas)
     w = areas.to_h { |k| [k, true] }
+    @brain.singleton_class.send(:remove_method, :watched_areas) if @brain.singleton_methods.include?(:watched_areas)
     @brain.define_singleton_method(:watched_areas) { w }
     @brain.instance_variable_set(:@watched_version, @brain.instance_variable_get(:@watched_version) + 1)
   end

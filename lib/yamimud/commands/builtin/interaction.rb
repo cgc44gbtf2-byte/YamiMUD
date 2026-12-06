@@ -47,6 +47,14 @@ module YamiMUD
                                help: "Repair something broken, or rebuild a structure from its remains.") do |ctx|
             ctx.require_args!
             item = find_thing(ctx, ctx.args)
+            g = ctx.engine.gear
+            if g.enabled? && g.gear?(item) && g.view(item).max_durability && !item["rebuild"].is_a?(Hash)
+              shop = ctx.engine.gameplay&.commerce&.shop_in(ctx.room)&.first
+              shop = nil unless shop&.[]("repairs")
+              pts, paid = g.repair(ctx.actor, item, shop: shop)
+              ctx.reply(shop ? "#{item.name} is repaired for #{paid} (#{pts.round(1)} points)." : "You repair #{item.name} (#{pts.round(1)} points, using #{paid}).")
+              next
+            end
             fixed = sys(ctx).repair(ctx.actor, item)
             ctx.reply("You repair #{fixed.name}.")
             ctx.room.broadcast("#{ctx.actor.name} repairs #{fixed.name}.", except: ctx.actor)

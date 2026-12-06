@@ -1,0 +1,666 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  module Commands
+    module Builtin
+      # Equipment, item sets and crafting (Gear). Registered only when the
+      # equipment system is in use; names come from the gear.commands
+      # config (defaults below).
+      module Equipment
+        module_function
+
+        def register(r)
+          reg = ->(name, aliases, usage, help, &blk) { r.register(name, aliases: aliases, priority: 30, category: "equipment", usage: usage, help: help, &blk) }
+          reg.("equipment", %w[eq worn], "equipment", "What you are wearing and wielding, slot by slot, with your item sets.") { |ctx| equipment(ctx) }
+          reg.("wear", %w[wield hold equip don], "wear <item> [on <slot>]", "Wear, wield or hold something you carry.") { |ctx| wear(ctx) }
+          reg.("remove", %w[unequip doff unwield], "remove <item|all>", "Take off something you are wearing or wielding.") { |ctx| remove(ctx) }
+          reg.("inspect", %w[identify], "inspect <item>", "Look closely at an item: what it is made of, its condition, what it does and needs.") { |ctx| inspect_item(ctx) }
+          reg.("compare", %w[cmp], "compare <item> [with <item>]", "Compare an item with what you wear in its place (or another item).") { |ctx| compare(ctx) }
+          reg.("sets", %w[itemsets], "sets [set]", "Item sets: pieces you wear, active bonuses and the next one.") { |ctx| sets(ctx) }
+          reg.("craft", %w[make forge brew], "craft <recipe> [x<count>] | craft cancel [job]", "Make something from a recipe you know, here at a suitable station.") { |ctx| craft(ctx) }
+          reg.("recipes", %w[recipe], "recipes [recipe|learn <item>]", "Recipes you know, what they need, and whether you have it.") { |ctx| recipes(ctx) }
+          reg.("crafting", %w[progress jobs], "crafting", "What you are making and how far along it is.") { |ctx| crafting(ctx) }
+          reg.("salvage", %w[dismantle scrap], "salvage <item>", "Take an item apart for materials (and its components and attachments).") { |ctx| salvage(ctx) }
+          reg.("enhance", %w[improve], "enhance <item> <enhancement> | enhance <item> remove <enhancement>", "Improve an item (sharpen, reinforce, ...).") { |ctx| enhance(ctx) }
+          reg.("socket", %w[attach], "socket <attachment> in <item>", "Set a gem, rune or other attachment into an item.") { |ctx| socket(ctx) }
+          reg.("detach", %w[unsocket], "detach <attachment> from <item>", "Take an attachment out of an item.") { |ctx| detach(ctx) }
+          reg.("appraise", %w[value_of], "appraise <item>", "What an item is worth.") { |ctx| appraise(ctx) }
+          reg.("split", [], "split <item> <count>", "Split a stack.") { |ctx| split(ctx) }
+          r.register("gear", capability: "build", category: "building", usage: "gear <who|item> [...]",
+                             help: <<~HELP.strip) { |ctx| staff(ctx) }
+                               Inspect and change equipment (builders: NPCs and items in areas they build; admins: players).
+                                 gear <who>                        inventory, equipment, sets, crafting
+                                                                   (admins: also players not in the game)
+                                 gear unique [proto [release]]     world-unique items and their claims
+                                 gear <who> give <proto> [n]       make an item for them (audited)
+                                 gear <who> unequip <item>         take something off them
+                                 gear <who> durability <item> <n>  set an item's durability
+                                 gear <who> repair <item>          repair it fully
+                                 gear <who> bind <item> <mode> <id> | unbind <item>
+                                 gear <who> learn <recipe> | forget <recipe>
+                                 gear <who> cancel <job>           cancel a crafting job (materials returned)
+                                 gear <who> loot <table> [seed]    generate loot into their inventory
+                                 gear <item>                       an item in detail (any item here or carried)
+                             HELP
+        end
+
+        def sys(ctx)
+          g = ctx.engine.gear
+          ctx.fail!("This game has no equipment system.") unless g.enabled?
+          g
+        end
+
+        def carried(ctx, spec, loose: false)
+          g = sys(ctx)
+          list = loose ? g.loose_items(ctx.actor) : ctx.actor.items
+          Targeting.find(list, spec.to_s.strip) or ctx.fail!("You aren't carrying #{spec}.")
+        end
+
+        def guarded(ctx)
+          yield
+        rescue ValidationError => e
+          ctx.fail!(e.message)
+        end
+
+        def n(v) = v.to_f == v.to_f.round ? v.to_f.round.to_s : v.to_f.round(2).to_s
+
+        # -- wearing ----------------------------------------------------------------------
+
+        def equipment(ctx)
+          g = sys(ctx)
+          a = ctx.actor
+          worn = g.worn_items(a)
+          st = g.state(a)
+          lines = ["{bwhite}You are using:{x}"]
+          g.slot_keys(a).each_key do |k|
+            items = worn.select { |_, ks| ks.include?(k) }.keys
+            next if items.empty? && !ctx.argv.include?("all")
+
+            label = items.empty? ? "{dim}nothing{x}" : items.map { |i| item_label(g, i, st) }.join(", ")
+            lines << format("  %-18s %s", "<#{g.slot_name(k).downcase}>", label)
+          end
+          lines << "  nothing at all." if worn.empty?
+          enc = g.encumbrance(a)
+          lines << "Carrying #{n(enc['weight'])} of #{n(enc['capacity'])} (#{n(enc['equipped'])} worn): #{enc['state_name']}."
+          act = g.active_sets(a)
+          unless act.empty?
+            lines << "Sets: #{act.map { |sid, i| "#{g.defs.set(sid).name} #{i['count']}/#{i['max']}" }.join(', ')} (see sets)"
+          end
+          ctx.reply(lines.join("\n"))
+        end
+
+        def item_label(g, i, st)
+          v = g.view(i)
+          tags = []
+          tags << "{red}#{st.inactive[i]}{x}" if st.inactive[i]
+          tags << v.condition.name.downcase if v.condition && v.condition.id != "pristine"
+          "#{v.name}#{" (#{tags.join(', ')})" unless tags.empty?}"
+        end
+
+        def wear(ctx)
+          g = sys(ctx)
+          ctx.require_args!
+          spec, at = ctx.args.split(/\s+(?:on|in|at)\s+/i, 2)
+          item = carried(ctx, spec, loose: true)
+          keys = guarded(ctx) { g.equip(ctx.actor, item, at: at&.strip) }
+          verb = g.view(item).weapon ? "wield" : "wear"
+          ctx.reply("You #{verb} #{item.name} (#{keys.map { |k| g.slot_name(k).downcase }.join(', ')}).")
+          ctx.room&.broadcast("#{ctx.actor.name} #{verb}s #{item.name}.", except: ctx.actor) unless g.view(item).conceal
+        end
+
+        def remove(ctx)
+          g = sys(ctx)
+          ctx.require_args!
+          worn = g.worn_items(ctx.actor).keys
+          items = ctx.args.casecmp?("all") ? worn : [Targeting.find(worn, ctx.args) || ctx.fail!("You aren't using that.")]
+          ctx.fail!("You aren't using anything.") if items.empty?
+          items.each do |i|
+            guarded(ctx) { g.unequip(ctx.actor, i) }
+            ctx.reply("You remove #{i.name}.")
+          end
+        end
+
+        # -- items ------------------------------------------------------------------------
+
+        def inspect_item(ctx)
+          g = sys(ctx)
+          ctx.require_args!
+          item = ctx.find_target(ctx.args) or ctx.fail!("You don't see that here.")
+          ctx.fail!("That is not an item.") unless item.is_a?(Item)
+          ctx.reply(describe(g, item, ctx.actor))
+        end
+
+        def describe(g, item, actor, staff: false)
+          v = g.view(item)
+          lines = ["{bwhite}#{v.name}{x}#{" (x#{v.qty})" if v.qty > 1}"]
+          kind = [v.quality&.name, v.rarity && "{#{v.rarity['color'] || 'white'}}#{v.rarity.name}{x}",
+                  v.category && (g.defs.category(v.category)&.name || v.category), v.subcategory].compact
+          lines << "  #{kind.join(', ')}" unless kind.empty?
+          mats = v.materials.map { |part, m| "#{"#{part} " unless part.empty?}#{g.defs.material(m)&.name || m}" }
+          lines << "  made of #{mats.join(', ')}" unless mats.empty?
+          lines << "  weight #{n(v.weight)}#{" (#{n(v.total_weight)} in all)" if v.qty > 1}, volume #{n(v.volume)}"
+          if v.max_durability
+            lines << "  condition: #{v.condition&.name || 'sound'} (#{n(v.durability)}/#{n(v.max_durability)})#{' {red}broken{x}' unless v.functional}"
+          end
+          unless v.slots.empty?
+            lines << "  worn on: #{v.slots.map { |alt| alt.map { |s| g.slot_name(s).downcase }.join(' + ') }.join(', or ')}#{" (layer #{v.layer})" if v.layer != 1}"
+          end
+          lines << "  covers: #{v.covers.join(', ')}" unless v.covers.empty?
+          if (w = v.weapon)
+            w["profiles"].each do |pn, pr|
+              dmg = pr["damage"] ? "#{n(pr['damage'][0])}-#{n(pr['damage'][1])}" : "?"
+              extras = %w[reach range interval penetration parry].filter_map { |k| pr[k] && "#{k} #{pr[k].is_a?(Array) ? pr[k].map { |x| n(x) }.join('-') : n(pr[k])}" }
+              lines << "  #{pn}: #{dmg} #{Array(pr['types']).join('/')}#{"; #{extras.join(', ')}" unless extras.empty?}"
+            end
+            lines << "  #{w['hands'] >= 2 ? 'two-handed' : 'one-handed'}#{' (natural)' if w['natural']}"
+          end
+          if (a = v.armor)
+            prot = (a["protection"] || {}).map { |p, x| "#{p} #{n(x)}" }.join(", ")
+            lines << "  protection: #{prot}" unless prot.empty?
+            res = (a["resist"] || {}).map { |d, x| "#{d} #{(x.to_f * 100).round}%" }.join(", ")
+            lines << "  resists: #{res}" unless res.empty?
+          end
+          if (s = v.shield)
+            lines << "  shield: #{s.except('effects', 'notes').map { |k, x| "#{k} #{x.is_a?(Hash) ? x.map { |a, b| "#{a} #{b}" }.join('/') : x}" }.join(', ')}"
+          end
+          v.mods.each do |m|
+            what = m["stat"] || "#{m['resource']} #{m['target'] || 'max'}"
+            lines << "  #{fmt_mod(m)} #{what.tr('_', ' ')}#{" (#{m['label']})" if m['label']}#{" when #{Gear::Conditions.describe(m['when'])}" if m['when']}"
+          end
+          v.effects.each { |e| lines << "  effect: #{e['description'] || e['id']}#{" (on #{e['on']})" if e['on']}" }
+          lines << "  sockets: #{v.sockets.map { |t, c| "#{c} #{t}" }.join(', ')} (#{v.socketed.map { |s| s['name'] }.join(', ').then { |x| x.empty? ? 'empty' : x }})" unless v.sockets.empty?
+          lines << "  components: #{v.components.map { |p, c| "#{p}: #{c['name']}" }.join(', ')}" unless v.components.empty?
+          lines << "  enhanced: #{v.enhancements.map { |id, l| "#{g.defs.enhancement(id)&.name || id} #{l}" }.join(', ')}" unless v.enhancements.empty?
+          lines << "  enhancement capacity: #{v.used_capacity}/#{v.capacity}" if v.capacity.positive?
+          lines << "  part of: #{v.sets.map { |s| g.defs.set(s)&.name || s }.join(', ')}" unless v.sets.empty?
+          if v.requires
+            ok, = Gear::Conditions.check(g.engine, actor, v.requires)
+            lines << "  requires: #{Gear::Conditions.describe(v.requires)}#{ok ? '' : ' {red}(not met){x}'}"
+          end
+          lines << "  teaches: #{g.defs.recipe(v.teaches)&.name || v.teaches}" if v.teaches
+          own = Gear::ItemData.bound(item)
+          lines << "  bound to #{own['id']} (#{own['mode']})" if own
+          flags = { "no_trade" => "cannot be traded", "no_drop" => "cannot be dropped", "no_destroy" => "indestructible" }
+          flags.each { |k, t| lines << "  #{t}" if v.send(k) }
+          lines << "  unique" if v.unique
+          if (c = Gear::ItemData.get(item)["crafted"])
+            lines << "  made by #{c['by']}#{" (#{c['outcome']})" if c['outcome']}"
+          end
+          if staff
+            lines << "  id #{item.id}, prototype #{item.proto_id}, value #{n(v.value)}"
+            Array(Gear::ItemData.get(item)["hist"]).last(8).each { |t, e, d| lines << "  #{Time.at(t).utc.strftime('%F %R')} #{e} #{d}" }
+          end
+          lines.join("\n")
+        end
+
+        def fmt_mod(m)
+          v = m["value"].to_f
+          case m["op"]
+          when "percent" then "#{v.negative? ? '' : '+'}#{n(v)}%"
+          when "mult" then "x#{n(v)}"
+          when "override" then "=#{n(v)}"
+          else "#{v.negative? ? '' : '+'}#{n(v)}"
+          end
+        end
+
+        # Differences in properties, modifiers and set bonuses.
+        def compare(ctx)
+          g = sys(ctx)
+          ctx.require_args!
+          a_spec, b_spec = ctx.args.split(/\s+(?:with|to|and|vs)\s+/i, 2)
+          a = ctx.find_target(a_spec) or ctx.fail!("You don't see #{a_spec}.")
+          ctx.fail!("That is not an item.") unless a.is_a?(Item)
+          va = g.view(a)
+          b = if b_spec
+                ctx.find_target(b_spec) or ctx.fail!("You don't see #{b_spec}.")
+              else
+                slots = va.slots.flatten
+                g.worn_items(ctx.actor).find { |i, ks| !i.equal?(a) && ks.any? { |k| slots.include?(k.split('.').first) } }&.first ||
+                  ctx.fail!("You wear nothing in its place; compare it with another item.")
+              end
+          vb = g.view(b)
+          rows = [["", a.name, b.name]]
+          num = lambda do |label, x, y|
+            next if x.nil? && y.nil?
+
+            d = y.to_f - x.to_f
+            rows << [label, n(x || 0), "#{n(y || 0)}#{d.zero? ? '' : " (#{d.positive? ? '+' : ''}#{n(d)})"}"]
+          end
+          num.("weight", va.weight, vb.weight)
+          num.("value", va.value, vb.value)
+          num.("durability", va.max_durability, vb.max_durability)
+          rows << ["quality", va.quality&.name.to_s, vb.quality&.name.to_s]
+          rows << ["rarity", va.rarity&.name.to_s, vb.rarity&.name.to_s]
+          (Array(va.weapon&.[]("profiles")&.keys) | Array(vb.weapon&.[]("profiles")&.keys)).each do |p|
+            da = va.weapon&.dig("profiles", p, "damage")
+            db = vb.weapon&.dig("profiles", p, "damage")
+            num.("#{p} damage (avg)", da && (da.sum / 2.0), db && (db.sum / 2.0))
+          end
+          parts = ((va.armor&.[]("protection") || {}).keys | (vb.armor&.[]("protection") || {}).keys)
+          parts.each { |p| num.("protection #{p}", va.armor&.dig("protection", p), vb.armor&.dig("protection", p)) }
+          totals = ->(v) { v.mods.each_with_object(Hash.new(0.0)) { |m, h| h["#{fmt_op(m)} #{m['stat'] || "#{m['resource']} #{m['target'] || 'max'}"}"] += m["value"].to_f } }
+          ta = totals.(va)
+          tb = totals.(vb)
+          (ta.keys | tb.keys).each { |k| num.(k, ta[k], tb[k]) }
+          sa = va.sets.map { |s| g.defs.set(s)&.name }.compact.join(", ")
+          sb = vb.sets.map { |s| g.defs.set(s)&.name }.compact.join(", ")
+          rows << ["sets", sa, sb] unless sa.empty? && sb.empty?
+          ctx.reply("{bwhite}Comparison{x} (difference: #{b.name} minus #{a.name})\n#{Views.table(rows.drop(1), rows.first)}")
+        end
+
+        def fmt_op(m) = { "percent" => "%", "mult" => "x", "override" => "=" }[m["op"]] || "+"
+
+        def sets(ctx)
+          g = sys(ctx)
+          info = g.state(ctx.actor).sets || {}
+          wanted = ctx.args.to_s.strip
+          list = wanted.empty? ? info.keys : [g.defs.find(:set, wanted)&.id || ctx.fail!("There is no set #{wanted}.")]
+          ctx.fail!("You wear no pieces of any set.") if list.empty?
+          lines = []
+          list.each do |sid|
+            s = g.defs.set(sid)
+            i = info[sid] || { "count" => 0, "pieces" => {}, "thresholds" => [], "active" => false }
+            lines << "{bwhite}#{s.name}{x}: #{i['count']} of #{s['max'] || s['pieces'].size} pieces#{" {red}(#{i['why']}){x}" if i['why'] && i['count'].positive? && !i['active']}"
+            s["pieces"].each do |p|
+              have = i["pieces"][p["key"]]
+              names = p["protos"].map { |r| g.world.prototype(r)&.name || r }
+              lines << "  #{have ? '{green}*{x}' : ' '} #{p['name'] || names.join(' or ')}#{" (#{g.slot_name(p['slot']).downcase})" if p['slot']}"
+            end
+            s["bonuses"].each do |c, b|
+              on = i["thresholds"].include?(c.to_i)
+              desc = Array(b["mods"]).map { |m| "#{fmt_mod(m)} #{(m['stat'] || m['resource']).tr('_', ' ')}" } + Array(b["unlocks"]).map { |u| "unlocks #{u.tr('_', ' ')}" }
+              desc << b["description"] if b["description"]
+              lines << "  #{on ? '{green}' : '{dim}'}#{c} pieces: #{desc.join(', ')}{x}"
+            end
+            lines << "  next bonus at #{i['next']} pieces" if i["next"]
+            lines << "  #{s['mode'] == 'replace' ? 'Only the highest bonus applies.' : 'Bonuses add up.'}"
+          end
+          ctx.reply(lines.join("\n"))
+        end
+
+        def split(ctx)
+          g = sys(ctx)
+          m = ctx.args.match(/\A(.+?)\s+(\d+)\z/) or ctx.usage!
+          item = carried(ctx, m[1], loose: true)
+          part = guarded(ctx) { g.split_stack(item, m[2].to_i) }
+          ctx.reply("You split off #{Gear::ItemData.qty(part)} of #{item.name}.")
+        end
+
+        # -- crafting ---------------------------------------------------------------------
+
+        def craft(ctx)
+          g = sys(ctx)
+          ctx.require_args!
+          if ctx.arg(0).casecmp?("cancel")
+            jobs = Array(ctx.actor.craft_data["jobs"])
+            ctx.fail!("You aren't making anything.") if jobs.empty?
+            job = ctx.arg(1) ? jobs.find { |j| j["id"] == ctx.arg(1) || j["recipe"].start_with?(ctx.arg(1).downcase) } : jobs.last
+            ctx.fail!("No such job.") unless job
+            guarded(ctx) { g.cancel_job(ctx.actor, job["id"]) }
+            return
+          end
+          words = ctx.argv.dup
+          count = 1
+          count = words.pop[1..].to_i if words.last&.match?(/\Ax\d+\z/i)
+          name = words.join(" ")
+          r = g.defs.find(:recipe, name) or ctx.fail!("You know no recipe called #{name}.")
+          shop = ctx.engine.gameplay&.commerce&.shop_in(ctx.room)&.first
+          fee = shop && Array(shop["crafts"]).include?(r.id) ? shop["craft_fee"].to_i : 0
+          cur = nil
+          if fee.positive?
+            cur = shop["currency"] || ctx.engine.gameplay.default_currency
+            ctx.fail!("Using the workshop costs #{fee} #{cur}.") if ctx.actor.balance(cur) < fee
+            ctx.actor.adjust_balance(cur, -fee)
+          end
+          begin
+            job = g.craft(ctx.actor, r.id, count: count)
+          rescue ValidationError => e
+            ctx.actor.adjust_balance(cur, fee) if fee.positive?
+            ctx.fail!(e.message)
+          end
+          ctx.room&.broadcast("#{ctx.actor.name} sets to work on #{r.name.downcase}.", except: ctx.actor) if job && job["ends"]
+        end
+
+        def recipes(ctx)
+          g = sys(ctx)
+          if ctx.arg(0)&.casecmp?("learn") || ctx.arg(0)&.casecmp?("study")
+            item = carried(ctx, ctx.argv.drop(1).join(" "), loose: true)
+            r = guarded(ctx) { g.study(ctx.actor, item) }
+            return ctx.reply("You learn how to make #{r.name}.")
+          end
+          if (word = ctx.args.to_s.strip) != ""
+            r = g.defs.find(:recipe, word) or ctx.fail!("There is no recipe #{word}.")
+            return ctx.reply(recipe_detail(g, ctx.actor, r))
+          end
+          list = g.known_recipes(ctx.actor).reject { |r| r["repair"] }
+          ctx.fail!("You know no recipes.") if list.empty?
+          lines = ["{bwhite}Recipes you know:{x}"]
+          list.group_by { |r| r["discipline"] }.each do |d, rs|
+            lines << "#{g.defs.discipline(d)&.name || d || 'General'}:"
+            rs.each do |r|
+              ok = g.plan(ctx.actor, r).problems.empty?
+              lines << "  #{ok ? '{green}*{x}' : ' '} #{r.name}#{" (#{r['duration'].to_i}s)" if r['duration'].to_f.positive?}"
+            end
+          end
+          lines << "{green}*{x} you can make it here and now. recipes <name> for details."
+          ctx.reply(lines.join("\n"))
+        end
+
+        def recipe_detail(g, actor, r)
+          pl = g.plan(actor, r)
+          lines = ["{bwhite}#{r.name}{x}#{" (#{g.defs.discipline(r['discipline'])&.name})" if r['discipline']}"]
+          lines << "  #{r['description']}" if r["description"]
+          lines << "  needs: #{Array(r['inputs']).map { |i| g.input_label(i) }.join(', ')}" unless Array(r["inputs"]).empty?
+          lines << "  tools: #{Array(r['tools']).join(', ')}" unless Array(r["tools"]).empty?
+          lines << "  at: #{g.defs.station(r['station'])&.name || r['station']}" if r["station"]
+          lines << "  costs: #{r['costs'].map { |k, v| "#{n(v)} #{k}" }.join(', ')}" if r["costs"]
+          lines << "  price: #{r['money'].map { |k, v| "#{v} #{k}" }.join(', ')}" if r["money"]
+          lines << "  requires: #{Gear::Conditions.describe(r['requires'])}" if r["requires"]
+          lines << "  time: #{r['duration'].to_i}s" if r["duration"].to_f.positive?
+          lines << "  makes: #{Array(r['outputs']).map { |o| "#{o['qty'] || 1} x #{g.world.prototype(o['item'])&.name || o['item']}" }.join(', ')}"
+          lines << (pl.problems.empty? ? "  {green}You can make it now.{x}" : "  {yellow}#{pl.problems.first}{x}")
+          lines.join("\n")
+        end
+
+        def crafting(ctx)
+          g = sys(ctx)
+          jobs = g.jobs_of(ctx.actor)
+          ctx.fail!("You aren't making anything.") if jobs.empty?
+          lines = ["{bwhite}You are making:{x}"]
+          jobs.each do |j|
+            bar = "[#{'#' * (j['progress'] / 10)}#{'-' * (10 - j['progress'] / 10)}]"
+            lines << "  #{j['name']} #{bar} #{j['paused'] ? "paused (#{j['reason']})" : "#{j['remaining'].round}s left"}  #{j['id']}"
+          end
+          ctx.reply(lines.join("\n"))
+        end
+
+        def salvage(ctx)
+          g = sys(ctx)
+          ctx.require_args!
+          item = carried(ctx, ctx.args, loose: true)
+          name = item.name
+          made = guarded(ctx) { g.salvage(ctx.actor, item) }
+          got = made.group_by(&:name).map { |nm, l| "#{nm}#{" (x#{l.sum { |i| Gear::ItemData.qty(i) }})" if l.sum { |i| Gear::ItemData.qty(i) } > 1}" }
+          ctx.reply(got.empty? ? "You take #{name} apart, but nothing useful is left." : "You take #{name} apart: #{got.join(', ')}.")
+        end
+
+        def enhance(ctx)
+          g = sys(ctx)
+          ctx.require_args!(2)
+          if ctx.arg(1).casecmp?("remove")
+            item = carried(ctx, ctx.arg(0))
+            lvl = guarded(ctx) { g.revert_enhancement(ctx.actor, item, ctx.argv.drop(2).join("_")) }
+            return ctx.reply("You undo some of the work on #{item.name} (now level #{lvl}).")
+          end
+          item = carried(ctx, ctx.arg(0))
+          name = ctx.argv.drop(1).join(" ")
+          e = g.defs.find(:enhancement, name) or ctx.fail!("There is no enhancement #{name}.")
+          guarded(ctx) { g.enhance(ctx.actor, item, e.id) }
+        end
+
+        def socket(ctx)
+          g = sys(ctx)
+          m = ctx.args.match(/\A(.+?)\s+(?:in|into|on|to)\s+(.+)\z/i) or ctx.usage!
+          att = carried(ctx, m[1], loose: true)
+          host = carried(ctx, m[2])
+          guarded(ctx) { g.attach(ctx.actor, host, att) }
+          ctx.reply("You set #{att.name} into #{host.name}.")
+        end
+
+        def detach(ctx)
+          g = sys(ctx)
+          m = ctx.args.match(/\A(.+?)\s+(?:from|out of|off)\s+(.+)\z/i) or ctx.usage!
+          host = carried(ctx, m[2])
+          back = guarded(ctx) { g.detach(ctx.actor, host, m[1]) }
+          ctx.reply(back ? "You take #{back.name} out of #{host.name}." : "It crumbles as you take it out of #{host.name}.")
+        end
+
+        def appraise(ctx)
+          g = sys(ctx)
+          ctx.require_args!
+          item = ctx.find_target(ctx.args) or ctx.fail!("You don't see that here.")
+          ctx.fail!("That is not an item.") unless item.is_a?(Item)
+          a = g.appraise(item)
+          shop = ctx.engine.gameplay&.commerce&.shop_in(ctx.room)&.first
+          cur = shop&.[]("currency") || ctx.engine.gameplay&.default_currency || "coins"
+          if shop&.[]("appraises")
+            ctx.reply("#{item.name} is worth #{n(a['total'])} #{cur}#{" (#{n(a['unit'])} each)" if a['qty'] > 1}.")
+          else
+            lo = (a["total"] * 0.8).floor
+            hi = (a["total"] * 1.2).ceil
+            ctx.reply("You guess #{item.name} is worth #{lo}-#{hi} #{cur}#{" (#{a['condition'].downcase})" if a['condition']}.")
+          end
+        end
+
+        # -- staff ------------------------------------------------------------------------
+
+        def staff(ctx)
+          g = sys(ctx)
+          ctx.require_args!
+          who = ctx.arg(0)
+          by = "#{ctx.account&.name || 'system'} (#{ctx.role})"
+          return unique_staff(ctx, g, by) if who.casecmp?("unique")
+
+          target = ctx.find_target(who) || ctx.world.character(who.capitalize) || ctx.world.find(who)
+          return offline_staff(ctx, g, who, by) if target.nil? && ctx.engine.players.exists?(who.to_s.downcase)
+          ctx.fail!("Nothing called #{who} here.") unless target
+          if target.is_a?(Item)
+            return ctx.reply(describe(g, target, ctx.actor, staff: true))
+          end
+          ctx.fail!("That is not a character or an NPC.") unless target.is_a?(Actor)
+          if target.is_a?(Character)
+            ctx.fail!("Only admins may change players' equipment.") unless ctx.can?("admin")
+          elsif !ctx.can?("admin")
+            area = target.room&.area
+            ctx.fail!("You don't build that NPC's area.") unless area && Permissions.can_build_area?(ctx.account, area)
+          end
+          verb = ctx.arg(1)&.downcase
+          find_item = ->(spec) { Targeting.find(target.items, spec.to_s) || ctx.fail!("#{target.name} has no #{spec}.") }
+          out = guarded(ctx) do
+            case verb
+            when nil then overview(g, target)
+            when "give"
+              proto = ctx.arg(2) or ctx.usage!
+              qty = (ctx.arg(3) || 1).to_i.clamp(1, 1000)
+              ctx.fail!("No item prototype #{proto}.") unless ctx.world.prototype(proto)&.kind == "item"
+              stack = ctx.world.prototype(proto)["gear"].is_a?(Hash) && ctx.world.prototype(proto)["gear"]["stackable"]
+              made = (stack ? 1 : qty).times.map { ctx.world.spawn(proto, into: target, spawned_by: "staff:#{ctx.account&.name}") }
+              Gear::ItemData.change(made.first) { |gg| gg["n"] = qty } if stack && qty > 1
+              made.each { |i| Gear::ItemData.note(i, "created", by) && g.item_changed(i) }
+              Log.audit("GEAR give #{proto} x#{qty} to #{target.name} by #{by}")
+              "Gave #{target.name} #{qty} x #{made.first.name}."
+            when "unequip"
+              i = find_item.(ctx.argv.drop(2).join(" "))
+              g.unequip(target, i, by: by)
+              "Took #{i.name} off #{target.name}."
+            when "durability"
+              i = find_item.(ctx.arg(2))
+              v = g.view(i)
+              ctx.fail!("#{i.name} has no durability.") unless v.max_durability
+              val = Gear.number(ctx.arg(3), "durability").clamp(0, v.max_durability)
+              g.change_item(i, history: ["durability set", "#{val} by #{by}"]) { |gg| gg["dur"] = val }
+              Log.audit("GEAR durability #{i.id}=#{val} by #{by}")
+              "#{i.name}: #{n(val)}/#{n(v.max_durability)}."
+            when "repair"
+              i = find_item.(ctx.argv.drop(2).join(" "))
+              g.change_item(i, history: ["repaired", "by #{by}"]) { |gg| gg.delete("dur") }
+              Log.audit("GEAR repair #{i.id} by #{by}")
+              "Repaired #{i.name}."
+            when "bind"
+              i = find_item.(ctx.arg(2))
+              g.rebind(i, mode: ctx.arg(3), to: ctx.arg(4), by: by)
+              "#{i.name} is bound to #{ctx.arg(4)} (#{ctx.arg(3)})."
+            when "unbind"
+              i = find_item.(ctx.argv.drop(2).join(" "))
+              g.rebind(i, by: by)
+              "#{i.name} is no longer bound."
+            when "learn"
+              g.learn(target, ctx.arg(2), by: by) ? "#{target.name} learns #{ctx.arg(2)}." : "#{target.name} already knows it."
+            when "forget"
+              g.forget(target, ctx.arg(2))
+              "#{target.name} forgets #{ctx.arg(2)}."
+            when "cancel"
+              g.cancel_job(target, ctx.arg(2), reason: "cancelled by staff", by: by)
+              "Cancelled."
+            when "loot"
+              made = g.generate_loot(ctx.arg(2), into: target, seed: ctx.arg(3)&.to_i, source: "staff:#{ctx.account&.name}")
+              Log.audit("GEAR loot #{ctx.arg(2)} into #{target.name} by #{by}")
+              "Generated: #{made.map(&:name).join(', ').then { |s| s.empty? ? 'nothing' : s }}."
+            else ctx.usage!
+            end
+          end
+          ctx.reply(out)
+        end
+
+        # gear unique [proto [release]]: the world-unique item registry.
+        def unique_staff(ctx, g, by)
+          ctx.fail!("Only admins may manage unique items.") unless ctx.can?("admin")
+          proto = ctx.arg(1)
+          if proto.nil?
+            list = g.uniques
+            return ctx.reply("No world-unique items exist.") if list.empty?
+
+            return ctx.reply(list.sort.map { |p, ids| "  #{p}: #{ids.join(', ')}" }.unshift("World-unique items:").join("\n"))
+          end
+          ctx.fail!("#{proto} is not a world-unique item.") unless g.unique_world?(proto)
+          ids = g.unique_holders(proto)
+          case ctx.arg(2)&.downcase
+          when nil
+            ctx.reply(ids.empty? ? "#{proto}: none exists; it may be made." : "#{proto}: #{ids.join(', ')}")
+          when "release"
+            g.release_all_uniques(proto)
+            Log.audit("GEAR unique release #{proto} (#{ids.join(', ')}) by #{by}")
+            ctx.reply("#{proto} may be made again (released #{ids.size} claim#{'s' unless ids.size == 1}).")
+          else ctx.usage!
+          end
+        end
+
+        # Players who are not in the game (admins): their save file, locked
+        # against logins while it changes, written only if unchanged
+        # meanwhile (engine.offline). Equipment bonuses are derived again at
+        # login, so changes here are to the items and recipes themselves.
+        OFFLINE_VERBS = %w[give take unequip durability repair bind unbind learn forget].freeze
+
+        def offline_staff(ctx, g, who, by)
+          ctx.fail!("Only admins may inspect or change players who are not in the game.") unless ctx.can?("admin")
+          off = ctx.engine.offline
+          verb = ctx.arg(1)&.downcase
+          if verb.nil?
+            char = guarded(ctx) { off.inspect_character(who) }
+            return ctx.reply("{yellow}(offline){x} #{offline_overview(g, char)}")
+          end
+          ctx.fail!("Offline: #{OFFLINE_VERBS.join(', ')} (jobs carry on at login; cancel them then).") unless OFFLINE_VERBS.include?(verb)
+          session = ctx.session
+          text = nil
+          guarded(ctx) do
+            off.edit(who, by: by, on_done: lambda do |err, _|
+              session&.send_line(err ? "{red}Not saved: #{err.message}{x}" : "{yellow}(offline, saved){x} #{text}")
+            end) { |char, _| text = offline_change(ctx, g, char, verb, by) }
+          end
+        end
+
+        def offline_change(ctx, g, char, verb, by)
+          all = ->(e) { e.contents.flat_map { |c| [c] + (c.respond_to?(:contents) ? all.(c) : []) } }
+          find = lambda do |spec|
+            items = all.(char).grep(Item)
+            items.find { |i| i.id == spec } || Targeting.find(items, spec.to_s) || raise(ValidationError, "#{char.name} has no #{spec}.")
+          end
+          rest = ctx.argv.drop(2).join(" ")
+          case verb
+          when "give"
+            proto = ctx.world.prototype(ctx.arg(2).to_s)
+            raise ValidationError, "No item prototype #{ctx.arg(2)}." unless proto&.kind == "item"
+
+            qty = (ctx.arg(3) || 1).to_i.clamp(1, 1000)
+            stack = proto["gear"].is_a?(Hash) && proto["gear"]["stackable"]
+            ctx.world.spawn_allowed!(proto.id, stack ? 1 : qty)
+            made = (stack ? 1 : qty).times.map do
+              i = proto.instantiate(spawned_by: "staff:#{ctx.account&.name}")
+              i.move_to(char)
+              Gear::ItemData.note(i, "created", by)
+              i
+            end
+            Gear::ItemData.change(made.first) { |gg| gg["n"] = qty } if stack && qty > 1
+            made.each { |i| g.claim_unique(i) }
+            Log.audit("GEAR give #{proto.id} x#{qty} to #{char.name} (offline) by #{by}")
+            "Gave #{char.name} #{qty} x #{made.first.name}."
+          when "take"
+            i = find.(rest)
+            raise ValidationError, "#{i.name} is being used for crafting; it is freed when the job ends." if Gear::ItemData.reserved(i)
+
+            i.move_to(nil)
+            g.each_unique_in(i) { |p, id| g.release_unique(p, id) }
+            Log.audit("GEAR take #{i.id} from #{char.name} (offline) by #{by}")
+            "Took #{i.name} from #{char.name}."
+          when "unequip"
+            i = find.(rest)
+            raise ValidationError, "#{char.name} isn't wearing #{i.name}." unless Gear::ItemData.worn?(i)
+
+            Gear::ItemData.change(i, history: ["removed", "by #{by}"]) { |gg| gg.delete("worn") }
+            "Took #{i.name} off #{char.name}."
+          when "durability"
+            i = find.(ctx.arg(2))
+            v = g.view(i)
+            raise ValidationError, "#{i.name} has no durability." unless v.max_durability
+
+            val = Gear.number(ctx.arg(3), "durability").clamp(0, v.max_durability)
+            Gear::ItemData.change(i, history: ["durability set", "#{val} by #{by}"]) { |gg| gg["dur"] = val }
+            "#{i.name}: #{n(val)}/#{n(v.max_durability)}."
+          when "repair"
+            i = find.(rest)
+            Gear::ItemData.change(i, history: ["repaired", "by #{by}"]) { |gg| gg.delete("dur") }
+            "Repaired #{i.name}."
+          when "bind", "unbind"
+            i = find.(verb == "bind" ? ctx.arg(2) : rest)
+            mode = verb == "bind" ? (ctx.arg(3) or ctx.usage!) : nil
+            Gear::ItemData.change(i, history: ["rebound", "#{mode}:#{ctx.arg(4)} by #{by}"]) do |gg|
+              mode ? gg["own"] = { "mode" => mode, "id" => ctx.arg(4).to_s } : gg.delete("own")
+            end
+            mode ? "#{i.name} is bound to #{ctx.arg(4)} (#{mode})." : "#{i.name} is no longer bound."
+          when "learn", "forget"
+            r = g.defs.recipe(ctx.arg(2).to_s) or raise ValidationError, "There is no recipe #{ctx.arg(2)}."
+            known = (char.craft_data["known"] ||= [])
+            verb == "learn" ? (known << r.id unless known.include?(r.id)) : known.delete(r.id)
+            char.craft_data.delete("known") if known.empty?
+            "#{char.name} #{verb == 'learn' ? 'learns' : 'forgets'} #{r.id}."
+          end
+        end
+
+        def offline_overview(g, char)
+          lines = ["{bwhite}#{char.name}{x}"]
+          char.items.each do |i|
+            q = Gear::ItemData.qty(i)
+            v = g.view(i)
+            worn = Gear::ItemData.worn(i)
+            bits = []
+            bits << "worn: #{worn.map { |k| g.slot_name(k).downcase }.join('+')}" if worn
+            bits << "#{n(v.durability)}/#{n(v.max_durability)}" if v.max_durability
+            bits << "bound" if Gear::ItemData.bound(i)
+            bits << "reserved" if Gear::ItemData.reserved(i)
+            lines << "  #{i.name}#{" x#{q}" if q > 1} [#{i.id}]#{" (#{bits.join(', ')})" unless bits.empty?}"
+          end
+          Array(char.craft_data["jobs"]).each { |j| lines << "  crafting #{j['name'] || j['recipe']} #{j['id']}#{' (paused)' if j['paused']}" }
+          lines << "  recipes known: #{Array(char.craft_data['known']).join(', ')}" if char.craft_data["known"]
+          lines.join("\n")
+        end
+
+        def overview(g, a)
+          st = g.state(a)
+          g.refresh(a) if st.worn.nil? && st.active.empty?
+          lines = ["{bwhite}#{a.name}{x}"]
+          g.worn_items(a).each do |i, ks|
+            lines << "  #{ks.map { |k| g.slot_name(k).downcase }.join('+')}: #{item_label(g, i, st)} [#{i.id}]"
+          end
+          loose = g.loose_items(a)
+          lines << "  carrying: #{loose.map { |i| "#{i.name}#{" x#{Gear::ItemData.qty(i)}" if Gear::ItemData.qty(i) > 1} [#{i.id}]" }.join(', ')}" unless loose.empty?
+          enc = g.encumbrance(a)
+          lines << "  weight #{n(enc['weight'])}/#{n(enc['capacity'])} (#{enc['state_name']})"
+          g.active_sets(a).each { |sid, i| lines << "  set #{sid}: #{i['count']} pieces, bonuses #{i['thresholds'].join(', ')}" }
+          g.jobs_of(a).each { |j| lines << "  crafting #{j['name']} #{j['progress']}% #{j['id']}" }
+          lines << "  recipes known: #{Array(a.craft_data['known']).join(', ')}" if a.craft_data["known"]
+          lines.join("\n")
+        end
+      end
+    end
+  end
+end
