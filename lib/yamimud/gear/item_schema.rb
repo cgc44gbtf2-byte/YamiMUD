@@ -32,7 +32,10 @@ module YamiMUD
       "enhance" => { type: :bool }, "capacity" => { type: :int, min: 0, max: 64 }, "loot" => { type: :id },
       "name_template" => { type: :string }, "description_template" => { type: :text }, "layout" => { type: :id },
       # ammunition: {"type": "arrow", "damage": 1 (added to the shot), "recover": 0.5 (chance), "projectile": "arrow"}
-      "ammo" => { type: :hash }
+      "ammo" => { type: :hash },
+      # vehicle component data (docs/VEHICLES.md): {"kind": "reactor", "mass": 800, "power": 120,
+      # "draw": 10, "heat": 4, "cooling": 6, "sensor": {...}, "size": "medium", ...}
+      "vehicle" => { type: :hash }
     }.freeze
 
     EFFECT_KINDS = %w[passive temporary environmental custom triggered].freeze
@@ -90,6 +93,7 @@ module YamiMUD
       if (c = out["component"])
         raise ValidationError, "#{what}.component needs type:" unless c["type"]
       end
+      Vehicles.check_component!(out["vehicle"], "#{what}.vehicle") if out["vehicle"]
       if (at = out["attachment"])
         raise ValidationError, "#{what}.attachment needs type:" unless at["type"]
 

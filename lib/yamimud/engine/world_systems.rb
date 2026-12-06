@@ -15,12 +15,15 @@ module YamiMUD
       def gear = (@gear ||= Gear::System.new(self))
       # Combat and projectiles (Combat::System); dormant without definitions.
       def combat = (@combat ||= Combat::System.new(self))
+      # Mounts, vehicles and mechanical entities (Vehicles::System); dormant without definitions.
+      def vehicles = (@vehicles ||= Vehicles::System.new(self))
 
       def content_changed
         Records.custom = @content.all(:record_type).to_h { |d| [d.id, record_fields(d)] }
         rpg.rebuild!
         gear.rebuild!
         combat.rebuild!
+        vehicles.rebuild!
         @world&.geo_changed! # terrain definitions may have changed
         @gameplay&.records_changed! # record types may have changed
         @world_systems_ready && restart_world_systems
@@ -59,6 +62,8 @@ module YamiMUD
         gear.register_msdp
         combat.start
         combat.register_msdp
+        vehicles.start
+        vehicles.register_msdp
         @world_systems_ready = true
         restart_world_systems
         @world.routine_runner = @routines if config["world.routines"] != false
@@ -81,6 +86,7 @@ module YamiMUD
         @rpg&.definitions_changed!
         @gear&.definitions_changed!
         @combat&.definitions_changed!
+        @vehicles&.definitions_changed!
         return unless @world_systems_ready
 
         @world_events.start

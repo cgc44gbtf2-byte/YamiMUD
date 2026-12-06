@@ -90,10 +90,15 @@ game:
     - worldkit               # generic terrains, calendar, climates for world building (see docs/WORLD_BUILDING.md)
     - rpg                    # the eight default statistics (Universal RPG Library, docs/RPG.md); remove to run without
     - resources              # Health, Stamina, Energy (Universal Resource System, docs/RESOURCES.md)
+    # - equipment            # equipment, crafting, item sets (docs/EQUIPMENT.md)
+    # - combat               # combat and projectiles (docs/COMBAT.md)
+    # - vehicles             # mounts, vehicles, mechs, ships, drones (docs/VEHICLES.md); after the packs above
   strict_content: false      # true = refuse to boot if any pack fails to load
   content_pinning: "auto"    # auto: if data/content.lock exists, refuse changed packs (bin/yamimud --pin-content)
                              # required: refuse any unpinned pack; off: never check
 
+vehicles:                    # mounts, vehicles and mechanical entities (docs/VEHICLES.md); dormant unless a pack declares them
+  enabled: true              # false: keep the definitions but switch the system off
 gear:                        # equipment, crafting and item sets (docs/EQUIPMENT.md); dormant unless a pack declares them
   enabled: true
   protocol_interval: 0.5     # seconds between change-only GMCP updates (Char.Equipment, Char.Inventory, Char.Crafting)

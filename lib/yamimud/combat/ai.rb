@@ -207,7 +207,7 @@ module YamiMUD
 
       def health_pct(entity)
         v = vital_value(entity) or return 100.0
-        m = rpg.resource_max(entity, vital_id).to_f
+        m = rpg.resource_max(entity, vital_id(entity)).to_f
         m.positive? ? 100.0 * v / m : 100.0
       end
 

@@ -13,7 +13,8 @@ module YamiMUD
       # happens to the attacker's equipment afterwards.
       def attack_profile(actor, d, item = nil)
         uses = d["uses"] || "weapon"
-        prof = case uses
+        prof = chosen_weapon_profile(actor, d, item, uses) if item && %w[weapon ranged].include?(uses)
+        prof ||= case uses
                when "none" then { "source" => "action" }
                when "unarmed" then unarmed_profile(actor)
                when "natural" then natural_profile(actor, d) || raise(ValidationError, "You have no natural weapons.")
@@ -59,7 +60,25 @@ module YamiMUD
       end
 
       def wielded_weapons(actor)
+        unless @extensions.empty?
+          list = ext_value(:weapon_items, actor)
+          return list if list
+        end
         hand_items(actor).select { |i| (v = gear.view(i)).weapon && v.functional }
+      end
+
+      # A weapon named for the action (a vehicle's turret on its channel):
+      # its profile for this kind of attack, if it has one.
+      def chosen_weapon_profile(actor, d, item, uses)
+        return nil unless gear.enabled? && gear.carrier_of(item).equal?(actor)
+
+        v = gear.view(item)
+        return nil unless v.weapon && v.functional
+
+        name, p = pick_profile(v.weapon["profiles"], d["profile"]) do |x|
+          uses == "ranged" ? (x["range"] || x["ammo"] || x["rooms"]) && !x["throwable"] : !x["throwable"] && !x["ammo"] && !x["range"]
+        end
+        p ? weapon_profile(item, v, name, p) : nil
       end
 
       def melee_profile(actor, d)
@@ -71,10 +90,12 @@ module YamiMUD
         else
           w = weapons.first
         end
-        if w
-          v = gear.view(w)
-          name, p = pick_profile(v.weapon["profiles"], d["profile"]) { |x| !x["throwable"] && !x["ammo"] && !x["range"] }
-          return weapon_profile(w, v, name, p) if p
+        melee = ->(x) { !x["throwable"] && !x["ammo"] && !x["range"] }
+        # The chosen hand first, then any other weapon with a melee profile.
+        ([w] + weapons).compact.uniq.each do |item|
+          v = gear.view(item)
+          name, p = pick_profile(v.weapon["profiles"], d["profile"], &melee)
+          return weapon_profile(item, v, name, p) if p
         end
         natural_profile(actor, d) || unarmed_profile(actor)
       end

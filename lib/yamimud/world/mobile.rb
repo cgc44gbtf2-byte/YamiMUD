@@ -23,6 +23,8 @@ module YamiMUD
       npc.load_stats(h)
       npc.load_craft(h)
       npc.load_combat(h)
+      npc.load_vehicle(h)
+      npc.load_aboard(h)
       npc
     end
 
@@ -50,6 +52,8 @@ module YamiMUD
       h["mind"] = @mind_state if @mind_state
       h["crafting"] = craft_h if craft_data?
       h["combat"] = combat_h if combat_data?
+      h["vehicle"] = vehicle_h if vehicle_data?
+      h["aboard"] = aboard if aboard
       h
     end
   end

@@ -7,13 +7,13 @@ module YamiMUD
     # global records on top. Immutable once built; every build has a new
     # version, which is what caches compare against.
     class Registry
-      KINDS = %i[statistic category ladder modifier stacking resource regen].freeze
+      KINDS = %i[statistic category ladder modifier stacking resource regen profile].freeze
       RECORD_KIND = { "statistic" => :statistic, "stat_category" => :category, "rank_ladder" => :ladder,
                       "stat_modifier" => :modifier, "stacking_policy" => :stacking, "rpg_resource" => :resource,
-                      "regen_policy" => :regen }.freeze
+                      "regen_policy" => :regen, "stat_profile" => :profile }.freeze
       KIND_NAME = { statistic: "statistic", category: "stat_category", ladder: "rank_ladder",
                     modifier: "stat_modifier", stacking: "stacking_policy", resource: "rpg_resource",
-                    regen: "regen_policy" }.freeze
+                    regen: "regen_policy", profile: "stat_profile" }.freeze
       @versions = 0
 
       class << self
@@ -29,7 +29,7 @@ module YamiMUD
       end
 
       attr_reader :stats, :categories, :ladders, :modifiers, :stacking, :policy, :sources, :hooks, :version,
-                  :problems, :overridden, :resources, :regens
+                  :problems, :overridden, :resources, :regens, :profiles
 
       def initialize(ops, records, hooks)
         @problems = []
@@ -71,6 +71,7 @@ module YamiMUD
         @regens = build_all(raw[:regen], :regen)
         @resources = build_all(raw[:resource], :resource)
         @modifiers = build_all(raw[:modifier], :modifier)
+        @profiles = build_all(raw[:profile], :profile)
         @restricting = @resources.values.any? { |r| r.thresholds.any? { |t| !t.restrict.empty? } }
         @hooks = hooks.freeze
         @version = self.class.next_version
@@ -79,6 +80,7 @@ module YamiMUD
 
       def empty? = @stats.empty? && @resources.empty?
       def stat(id) = @stats[id.to_s]
+      def profile(id) = @profiles[id.to_s]
       def resource(id) = @resources[id.to_s]
       def resource_ids = @resources.keys
       def restricting? = @restricting # does any threshold restrict commands?
@@ -108,7 +110,8 @@ module YamiMUD
           "categories" => @categories.values.map(&:to_h), "ladders" => @ladders.values.map(&:to_h),
           "statistics" => @stats.values.map(&:to_h), "modifiers" => @modifiers.values.map(&:to_h),
           "stacking" => @stacking.values.map(&:to_h), "resources" => @resources.values.map(&:to_h),
-          "regen_policies" => @regens.values.map(&:to_h), "problems" => @problems, "overridden" => @overridden }
+          "regen_policies" => @regens.values.map(&:to_h), "profiles" => @profiles.values.map(&:to_h),
+          "problems" => @problems, "overridden" => @overridden }
       end
 
       private
@@ -254,9 +257,72 @@ module YamiMUD
         decimals = a["decimals"].nil? ? nil : Integer(a["decimals"], exception: false)
         raise ValidationError, "decimals must be 0-6" if !a["decimals"].nil? && !decimals&.between?(0, 6)
 
+        scope = RPG.check_choice(a["scope"] || "all", SCOPES, "scope")
         Statistic.new(id: id, name: name, abbrev: abbrev, description: a["description"].to_s[0, 2000],
                       category: category, start: start, min: min, max: max, ranks: ranks, decimals: decimals,
-                      order: (a["order"] || index).to_i, origin: a["origin"]).freeze
+                      order: (a["order"] || index).to_i, origin: a["origin"], scope: scope).freeze
+      end
+
+      def build_profile(id, a, _index)
+        RPG.id!(id, "id")
+        name = text(a["name"], 40, "name", id.tr("_", " ").split.map(&:capitalize).join(" "))
+        raw = a["stats"] || {}
+        raw = raw.to_h { |s| [s, nil] } if raw.is_a?(Array)
+        raise ValidationError, "stats is a list of statistic ids or {id => start}" unless raw.is_a?(Hash)
+
+        stats = raw.to_h do |sid, v|
+          st = @stats[sid.to_s] or raise ValidationError, "unknown statistic #{sid}"
+          if v.nil?
+            [st.id, nil]
+          else
+            n = RPG.number(v, "start of #{sid}")
+            raise ValidationError, "start of #{sid} (#{n}) is outside #{st.min}..#{st.max}" unless n.between?(st.min, st.max)
+
+            [st.id, n]
+          end
+        end
+        rraw = a["resources"] || {}
+        rraw = rraw.to_h { |r| [r, nil] } if rraw.is_a?(Array)
+        raise ValidationError, "resources is a list of resource ids or {id => max}" unless rraw.is_a?(Hash)
+
+        resources = rraw.to_h do |rid, v|
+          @resources[rid.to_s] or raise ValidationError, "unknown resource #{rid}"
+          out = case v
+                when nil then nil
+                when Hash
+                  h = v.to_h { |k, x| [k.to_s, x] }
+                  bad = h.keys - %w[max start]
+                  raise ValidationError, "resources.#{rid}: only max and start" unless bad.empty?
+
+                  h["max"] = RPG.number(h["max"], "max of #{rid}") if h.key?("max")
+                  raise ValidationError, "max of #{rid} must be positive" if h["max"] && !h["max"].positive?
+
+                  h["start"] = h["start"].to_s if h.key?("start")
+                  h
+                else
+                  m = RPG.number(v, "max of #{rid}")
+                  raise ValidationError, "max of #{rid} must be positive" unless m.positive?
+
+                  m
+                end
+          [rid.to_s, out]
+        end
+        craw = a["caps"] || {}
+        raise ValidationError, "caps is {statistic => [min, max]}" unless craw.is_a?(Hash)
+
+        caps = craw.to_h do |sid, pair|
+          st = @stats[sid.to_s] or raise ValidationError, "caps: unknown statistic #{sid}"
+          lo, hi = Array(pair)
+          lo = RPG.number(lo.nil? ? st.min : lo, "caps.#{sid} min")
+          hi = RPG.number(hi.nil? ? st.max : hi, "caps.#{sid} max")
+          raise ValidationError, "caps.#{sid}: min must be below max" unless lo < hi
+
+          [st.id, [lo, hi].freeze]
+        end
+        Profile.new(id: id, name: name, description: a["description"].to_s[0, 2000], stats: stats.freeze,
+                    resources: resources.freeze, caps: caps.freeze,
+                    progression: RPG.check_choice(a["progression"] || "training", PROGRESSIONS, "progression"),
+                    exclusive: a["exclusive"] != false, origin: a["origin"]).freeze
       end
 
       def build_modifier(id, a, _index)

@@ -256,6 +256,8 @@ module YamiMUD
 
     def step(npc, travelled: false)
       return unless npc.world && npc.room
+      # A ridden or driven mount goes where its rider takes it.
+      return schedule_step(npc, 5) if @engine.respond_to?(:vehicles) && @engine.vehicles.held?(npc)
 
       st = state(npc)
       target_id = st["target"] or return

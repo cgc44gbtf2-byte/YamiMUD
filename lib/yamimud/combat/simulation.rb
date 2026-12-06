@@ -219,7 +219,7 @@ module YamiMUD
 
         # Still in the fight: alive, able, and not run away.
         def standing?(f) = f.world && @sys.alive?(f) && !@sys.helpless?(f) && !@fled[f]
-        def health(f) = @engine.rpg.resource_value(f, @sys.vital_id).to_f
+        def health(f) = @engine.rpg.resource_value(f, @sys.vital_id(f)).to_f
 
         def engage(x, others)
           t = others.find { |o| o.room.equal?(x.room) } || others.first

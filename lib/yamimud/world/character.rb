@@ -30,6 +30,7 @@ module YamiMUD
       char.load_stats(h)
       char.load_craft(h)
       char.load_combat(h)
+      char.load_aboard(h)
       char
     end
 
@@ -136,6 +137,7 @@ module YamiMUD
       h["conversations"] = conversations unless conversations.empty?
       h["crafting"] = craft_h if craft_data?
       h["combat"] = combat_h if combat_data?
+      h["aboard"] = aboard if aboard
       h
     end
   end

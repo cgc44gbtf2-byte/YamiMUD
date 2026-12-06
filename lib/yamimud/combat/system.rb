@@ -65,6 +65,41 @@ module YamiMUD
         @trace_detail = false
         @timeline = Timeline.new(clock: -> { @engine.scheduler.now }, on_change: ->(at) { wake(at) })
         @timeline.after_batch = ->(t) { batch_done(t) }
+        @extensions = []
+      end
+
+      # Engine systems that extend combat (the vehicle system): asked, in
+      # order, for answers the combat code cannot know by itself. An
+      # extension implements any of:
+      #   authorize?(who, combatant, channel)  may `who` act as `combatant` on `channel`?
+      #   max_channels(combatant)              weapon systems that may act at once
+      #   vital_for(entity)                    resource whose exhaustion is defeat (hull)
+      #   stat_map(entity)                     {combat stat => {weights}}: what "reflexes" means for it
+      #   scale_of(entity)                     physical scale (1 = a person)
+      #   damage_factor(ctx)                   multiplier on damage (weapon scale against target scale)
+      #   occupants(entity) / listeners(entity)
+      #   defeated(entity, ctx)                true when it handled the defeat itself
+      #   action_restriction(combatant, d, act) why it can't act now (unpowered, disabled), or nil
+      #   weapon_items(entity) / hit_bonus(ctx)
+      attr_reader :extensions
+
+      def extend_with(ext)
+        @extensions.delete_if { |e| e.equal?(ext) }
+        @extensions << ext
+        @vital_cache.clear
+      end
+
+      def remove_extension(ext) = @extensions.delete_if { |e| e.equal?(ext) }
+
+      # The first non-nil answer from an extension (guarded).
+      def ext_value(name, *args)
+        @extensions.each do |e|
+          next unless e.respond_to?(name)
+
+          v = guarded("extension #{name}") { e.public_send(name, *args) }
+          return v unless v.nil?
+        end
+        nil
       end
 
       def world = @engine.world
@@ -302,6 +337,15 @@ module YamiMUD
 
       # An entity's effective statistic (0 for one it lacks): the entity's
       # own, never anyone else's.
+      # {combat statistic => {weights}} for an entity whose statistics are
+      # not a person's (an extension's answer, e.g. a vehicle's control
+      # policy), or nil.
+      def stat_map(entity)
+        return nil if @extensions.empty?
+
+        ext_value(:stat_map, entity)
+      end
+
       def stat(entity, id)
         return 0.0 unless entity && rpg.enabled?
 

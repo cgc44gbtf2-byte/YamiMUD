@@ -18,6 +18,9 @@ module YamiMUD
     #     description "Physical force."
     #   end
     #   rename_statistic :energy_control, "Chakra Control", abbrev: "CHC"
+    #   statistic :mobility, scope: :profile, ...             # only for entities whose profile lists it
+    #   stat_profile :mech, stats: { actuator_strength: 40, mobility: 20 }, resources: { hull: 500 },
+    #                       caps: { mobility: [0, 200] }, progression: :upgrades
     #   stat_modifier :blessing, stat: :strength, op: :percent, value: 10, duration: 600
     #   stacking_policy :strongest_buff, mode: :highest, group_by: :source
     #   stat_policy order: %i[add percent mult override], rounding: :round, decimals: 0
@@ -80,7 +83,8 @@ module YamiMUD
       def rpg_hooks = (@rpg_hooks ||= HOOK_KINDS.to_h { |k| [k, []] }.merge(conditions: {}))
 
       { statistic: :statistic, stat_category: :category, rank_ladder: :ladder, stat_modifier: :modifier,
-        stacking_policy: :stacking, rpg_resource: :resource, regen_policy: :regen }.each do |name, kind|
+        stacking_policy: :stacking, rpg_resource: :resource, regen_policy: :regen,
+        stat_profile: :profile }.each do |name, kind|
         define_method(name) { |id, **attrs, &block| rpg_op(kind, :define, id, attrs, block) }
         define_method(:"configure_#{name}") { |id, **attrs, &block| rpg_op(kind, :configure, id, attrs, block) }
         define_method(:"remove_#{name}") { |id| rpg_op(kind, :remove, id, {}, nil) }
@@ -146,6 +150,7 @@ module YamiMUD
         attrs.to_h do |k, v|
           v = v.to_s if v.is_a?(Symbol)
           v = v.map { |x| x.is_a?(Symbol) ? x.to_s : x } if v.is_a?(Array)
+          v = v.to_h { |hk, hv| [hk.to_s, hv.is_a?(Symbol) ? hv.to_s : hv] } if v.is_a?(Hash)
           [k.to_s, v]
         end
       end

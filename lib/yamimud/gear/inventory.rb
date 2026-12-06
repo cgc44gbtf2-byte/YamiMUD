@@ -141,7 +141,7 @@ module YamiMUD
         return if admin || !gear?(entity) && !destination.is_a?(Item)
 
         v = view(entity)
-        new_holder = destination.is_a?(Actor) ? destination : carrier_of(destination)
+        new_holder = Gear.holder?(destination) ? destination : carrier_of(destination)
         if destination.is_a?(Item)
           dv = view(destination)
           if (c = dv.container)
@@ -230,8 +230,8 @@ module YamiMUD
         ent = e[:entity]
         return unless ent.is_a?(Item)
 
-        from = e[:from].is_a?(Actor) ? e[:from] : (e[:from] && carrier_of_location(e[:from]))
-        to = e[:to].is_a?(Actor) ? e[:to] : carrier_of(ent)
+        from = Gear.holder?(e[:from]) ? e[:from] : (e[:from] && carrier_of_location(e[:from]))
+        to = Gear.holder?(e[:to]) ? e[:to] : carrier_of(ent)
         inventory_changed(from) if from
         if to
           inventory_changed(to)
@@ -250,11 +250,11 @@ module YamiMUD
       end
 
       def carrier_of_location(loc)
-        return loc if loc.is_a?(Actor)
+        return loc if Gear.holder?(loc)
 
         node = loc
         while node
-          return node if node.is_a?(Actor)
+          return node if Gear.holder?(node)
 
           node = node.respond_to?(:location) ? node.location : nil
         end
@@ -263,7 +263,7 @@ module YamiMUD
 
       def spawned(e)
         ent = e[:entity]
-        if ent.is_a?(Mobile) && ent.proto_id && (list = world.prototype(ent.proto_id)&.[]("equip"))
+        if (ent.is_a?(Mobile) || ent.is_a?(Vehicle)) && ent.proto_id && (list = world.prototype(ent.proto_id)&.[]("equip"))
           list.each do |ref|
             item = world.spawn(ref, into: ent, spawned_by: "equip:#{ent.id}")
             v = view(item)

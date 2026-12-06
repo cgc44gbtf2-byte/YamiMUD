@@ -106,6 +106,11 @@ module YamiMUD
           @engine.combat.check_records(geo.records).each { |p| @errors << "combat: #{p}" }
           @warnings << "combat records have no effect: no content pack declares combat definitions" unless @engine.combat.pack_enabled?
         end
+        vehicle_types = Vehicles::RECORD_TYPES.keys
+        if geo.records.any? { |t, recs| vehicle_types.include?(t) && recs.is_a?(Hash) && !recs.empty? }
+          @engine.vehicles.check_records(geo.records).each { |p| @errors << "vehicles: #{p}" }
+          @warnings << "vehicle records have no effect: no content pack declares vehicle definitions" unless @engine.vehicles.pack_enabled?
+        end
         Report.new(@errors, @warnings)
       ensure
         @geo = nil

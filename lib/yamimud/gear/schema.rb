@@ -51,7 +51,11 @@ module YamiMUD
       slot: { record: "equip_slot", dsl: :equip_slot, fields: {
         "name" => { type: :string }, "description" => { type: :text }, "part" => { type: :id },
         "layers" => { type: :int, min: 1, max: 9 }, "hand" => { type: :bool }, "concealable" => { type: :bool },
-        "order" => { type: :int }
+        "order" => { type: :int },
+        # Vehicle layouts: a hardpoint takes weapons; size and accepts limit
+        # what fits (component kinds or item categories); channel is the power
+        # channel what is installed there draws from.
+        "hardpoint" => { type: :bool }, "size" => { type: :id }, "accepts" => { type: :ids }, "channel" => { type: :id }
       } },
       layout: { record: "body_layout", dsl: :body_layout, fields: {
         "name" => { type: :string }, "description" => { type: :text }, "inherits" => { type: :id, ref: :layout },
@@ -201,6 +205,10 @@ module YamiMUD
     end.freeze
 
     module_function
+
+    # Who wears and carries equipment: players and NPCs, and vehicles (their
+    # components and hardpoint weapons).
+    def holder?(x) = x.is_a?(Actor) || x.is_a?(Vehicle)
 
     def deep_freeze(o)
       case o

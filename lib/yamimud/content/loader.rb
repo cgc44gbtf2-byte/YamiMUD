@@ -153,6 +153,7 @@ module YamiMUD
         @engine.rpg.check_pack(name, ctx.rpg_ops, ctx.rpg_hooks).each { |p| problems << "statistics: #{p}" }
         @engine.gear.check_pack(name, ctx.gear_ops, ctx.gear_hooks).each { |p| problems << "equipment: #{p}" }
         @engine.combat.check_pack(name, ctx.combat_ops, ctx.combat_hooks).each { |p| problems << "combat: #{p}" }
+        @engine.vehicles.check_pack(name, ctx.vehicle_ops, ctx.vehicle_hooks).each { |p| problems << "vehicles: #{p}" }
         return true if problems.empty?
 
         raise ContentError, "content pack #{name} failed validation:\n  #{problems.join("\n  ")}"
@@ -169,6 +170,7 @@ module YamiMUD
         @engine.rpg.pack_unloaded(name)
         @engine.gear.pack_unloaded(name)
         @engine.combat.pack_unloaded(name)
+        @engine.vehicles.pack_unloaded(name)
         @loaded.delete(name)
         @engine.content_changed if @engine.respond_to?(:content_changed)
       end
@@ -231,6 +233,7 @@ module YamiMUD
         @engine.rpg.pack_loaded(name, ctx.rpg_ops, ctx.rpg_hooks)
         @engine.gear.pack_loaded(name, ctx.gear_ops, ctx.gear_hooks)
         @engine.combat.pack_loaded(name, ctx.combat_ops, ctx.combat_hooks)
+        @engine.vehicles.pack_loaded(name, ctx.vehicle_ops, ctx.vehicle_hooks)
         @engine.content_changed if @engine.respond_to?(:content_changed)
       end
     end

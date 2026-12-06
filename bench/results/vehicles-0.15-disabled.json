@@ -1,0 +1,30 @@
+{
+  "version": "0.14.0",
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "vehicles_enabled": false,
+  "boot_ms": 627.072,
+  "rooms": 10000,
+  "options": {
+    "active": 1000,
+    "persistent": 10000,
+    "seconds": 30,
+    "drones": 200,
+    "ships": 20,
+    "ship_crew": 4,
+    "cargo": 2000,
+    "mech_pairs": 100,
+    "mixed": 50,
+    "disabled": true,
+    "out": "bench/results/vehicles-0.15-disabled.json",
+    "grid": 100
+  },
+  "rss_mb_booted": 155.6,
+  "pulse_ms": {
+    "p50": 0.039,
+    "p99": 0.172,
+    "max": 0.877
+  },
+  "cpu_pct": 0.5,
+  "rss_mb": 156.3
+}

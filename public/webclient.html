@@ -30,6 +30,11 @@
   #combat:empty { display:none; }
   #combat b { color:#e0a050; font-weight:600; }
   #combat .warn { color:#e06060; }
+  /* Vehicle line (GMCP Char.Vehicle; hidden when not aboard or operating) */
+  #vehicle { padding:4px 12px; border-bottom:1px solid #22252e; font-size:13px; color:var(--dim); }
+  #vehicle:empty { display:none; }
+  #vehicle b { color:#60b0e0; font-weight:600; }
+  #vehicle .warn { color:#e06060; }
   .bar { display:flex; align-items:center; gap:6px; min-width:180px; flex:1; font-size:13px; }
   .bar .name { width:3.5em; color:var(--dim); }
   .bar .track { flex:1; height:10px; background:#22252e; border-radius:5px; overflow:hidden; position:relative; }
@@ -44,6 +49,7 @@
   <div id="bars" aria-label="Resources"></div>
   <div id="gear" aria-label="Equipment"></div>
   <div id="combat" aria-label="Combat" aria-live="polite"></div>
+  <div id="vehicle" aria-label="Vehicle" aria-live="polite"></div>
   <div id="out" role="log" aria-live="polite"></div>
   <form id="form" autocomplete="off"><input id="in" aria-label="Command" autofocus></form>
 </div>
@@ -88,6 +94,20 @@
     if (c.incoming) parts.push(`<span class="warn">${c.incoming} incoming</span>`);
     if (c.cooldowns) parts.push(`<b>Cooldowns</b> ${Object.entries(c.cooldowns).map(([k, n]) => esc(`${k} ${n}s`)).join(", ")}`);
     if (c.mode && c.mode !== "realtime") parts.push(`<b>Mode</b> ${esc(c.mode)}`);
+    el.innerHTML = parts.join(" · ");
+  }
+  // Char.Vehicle: one line while aboard or operating something (only changes are sent).
+  function drawVehicle(v) {
+    const el = document.getElementById("vehicle");
+    if (!v || !v.id) { el.innerHTML = ""; return; }
+    const parts = [`<b>${esc(v.name)}</b> ${esc(v.state)}${v.moving ? ", moving" : ""}${v.controlling ? " (you have the controls)" : v.position ? ` (${esc(v.position)})` : ""}`];
+    if (v.resources) parts.push(Object.entries(v.resources).map(([k, [n, m]]) => esc(`${k} ${Math.round(n)}/${Math.round(m)}`)).join(", "));
+    if (v.movement) parts.push(`<b>Move</b> ${esc(v.movement)} ${Math.round((v.throttle || 0) * 100)}%`);
+    if (v.power) parts.push(`<b>Power</b> ${Object.entries(v.power).map(([k, n]) => esc(`${k} ${Math.round(n)}%`)).join(" ")}`);
+    if (v.lock) parts.push(`<b>Locked</b> ${esc(v.lock)}`);
+    if (v.route) parts.push(`<b>Autopilot</b> ${v.route} steps`);
+    if (v.states && v.states.length) parts.push(`<b>States</b> ${v.states.map(esc).join(", ")}`);
+    if (v.disabled) parts.push(`<span class="warn">Disabled: ${v.disabled.map(esc).join(", ")}</span>`);
     el.innerHTML = parts.join(" · ");
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
@@ -162,6 +182,7 @@
     if (pkg === "Char.Inventory" && data) { gearState.inv = data; drawGear(); }
     if (pkg === "Char.Crafting" && data) { gearState.craft = data; drawGear(); }
     if (pkg === "Char.Combat" && data) drawCombat(data);
+    if (pkg === "Char.Vehicle" && data) drawVehicle(data);
     // Char.Vitals carries just the values (sent while they recover): update the bars in place.
     if (pkg === "Char.Vitals" && data && lastRes) {
       for (const r of lastRes) if (data[r.id] !== undefined) { r.value = data[r.id]; if (data[r.id + "_max"] !== undefined) r.max = data[r.id + "_max"]; }

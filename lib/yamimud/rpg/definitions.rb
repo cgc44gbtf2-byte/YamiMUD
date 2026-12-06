@@ -86,14 +86,43 @@ module YamiMUD
       s
     end
 
+    # scope: "all" (every entity with statistics that has no profile
+    # excluding it: players, NPCs) or "profile" (only entities whose
+    # statistic profile lists it: a vehicle's Mobility, a mech's Reactor
+    # Output).
+    SCOPES = %w[all profile].freeze
+
     Statistic = Struct.new(:id, :name, :abbrev, :description, :category, :start, :min, :max, :ranks, :decimals,
-                           :order, :origin, keyword_init: true) do
+                           :order, :origin, :scope, keyword_init: true) do
       def clamp(v) = v.clamp(min, max)
+      def profile_only? = scope == "profile"
 
       def to_h
         { "id" => id, "name" => name, "abbrev" => abbrev, "description" => description, "category" => category,
           "start" => start, "min" => min, "max" => max, "ranks" => ranks, "decimals" => decimals,
-          "order" => order, "origin" => origin }
+          "order" => order, "origin" => origin, "scope" => scope || "all" }
+      end
+    end
+
+    # A statistic profile: which statistics and resources a kind of entity
+    # has (a horse, a mech, a spacecraft), their starting values, caps, and
+    # how they may improve. Prototypes name one ("stat_profile"); entities
+    # without one have every statistic of scope "all", as before.
+    #
+    #   stats:       {id => start or nil (the statistic's own start)}
+    #   resources:   {id => max | {"max", "start"} | nil (definition's)}
+    #   caps:        {id => [min, max]} narrower than the statistic's range
+    #   progression: training (any progression), upgrades (only through
+    #                upgrades: modifiers and Library#progress(via: :upgrade)),
+    #                none
+    #   exclusive:   true: statistics and resources not listed are absent
+    PROGRESSIONS = %w[training upgrades none].freeze
+
+    Profile = Struct.new(:id, :name, :description, :stats, :resources, :caps, :progression, :exclusive, :origin,
+                         keyword_init: true) do
+      def to_h
+        { "id" => id, "name" => name, "description" => description, "stats" => stats, "resources" => resources,
+          "caps" => caps, "progression" => progression, "exclusive" => exclusive, "origin" => origin }
       end
     end
 
@@ -242,7 +271,9 @@ module YamiMUD
     RECORD_TYPES = {
       "statistic" => { "name" => :string, "abbrev" => :string, "description" => :text, "category" => :id,
                        "start" => :num, "min" => :num, "max" => :num, "ranks" => :id, "decimals" => :int,
-                       "order" => :int, "enabled" => :bool, "notes" => :text },
+                       "order" => :int, "scope" => :id, "enabled" => :bool, "notes" => :text },
+      "stat_profile" => { "name" => :string, "description" => :text, "stats" => :hash, "resources" => :hash,
+                          "caps" => :hash, "progression" => :id, "exclusive" => :bool, "enabled" => :bool, "notes" => :text },
       "stat_category" => { "name" => :string, "description" => :text, "order" => :int, "enabled" => :bool },
       "rank_ladder" => { "name" => :string, "kind" => :id, "thresholds" => :hash, "start" => :num, "step" => :num,
                          "max_level" => :int, "label" => :string, "enabled" => :bool, "notes" => :text },

@@ -29,6 +29,10 @@ module YamiMUD
   #   dynamic             `targets` + `mode` (random | hourly | daily |
   #                       resolver:<content id>) choose the destination
   #
+  # Vehicles (docs/VEHICLES.md): `vehicle` restricts what may drive, fly or
+  # ride through: {"max_scale": "light_vehicle", "max_mass": 3500,
+  # "modes": ["wheeled"], "deny_modes": ["flying"], "categories": ["horse"]}.
+  #
   # `cost` and `duration` add to the destination terrain's movement cost and
   # travel time. `leave_msg` / `arrive_msg` replace the default messages.
   class Exit
@@ -40,7 +44,41 @@ module YamiMUD
 
     attr_accessor :direction, :to, :description, :door_name, :key, :cost, :duration, :expires_at,
                   :durability, :damage, :mode, :leave_msg, :arrive_msg
-    attr_reader :flags, :requires, :targets
+    attr_reader :flags, :requires, :targets, :vehicle
+
+    VEHICLE_KEYS = %w[max_scale max_mass modes deny_modes categories].freeze
+
+    def vehicle=(h)
+      if h.nil? || h == {} || h == ""
+        @vehicle = nil
+        return
+      end
+      raise ValidationError, "vehicle must be an object (#{VEHICLE_KEYS.join(', ')})" unless h.is_a?(Hash)
+
+      out = {}
+      h.each do |k, v|
+        k = k.to_s
+        raise ValidationError, "vehicle: unknown field #{k} (#{VEHICLE_KEYS.join(', ')})" unless VEHICLE_KEYS.include?(k)
+
+        out[k] = case k
+                 when "max_mass"
+                   f = Float(v.to_s, exception: false)
+                   raise ValidationError, "vehicle.max_mass must be a positive number" unless f&.positive?
+
+                   f
+                 when "max_scale"
+                   raise ValidationError, "vehicle.max_scale is a vehicle scale id" unless ID.key?(v.to_s)
+
+                   v.to_s
+                 else
+                   list = Array(v).map(&:to_s)
+                   raise ValidationError, "vehicle.#{k} lists ids" unless list.all? { |x| ID.key?(x) } && list.size <= 32
+
+                   list
+                 end
+      end
+      @vehicle = out.freeze
+    end
 
     def self.from_h(h)
       ex = new(direction: h.fetch("direction"), to: h.fetch("to"), description: h["description"] || "",
@@ -55,6 +93,11 @@ module YamiMUD
       ex.mode = h["mode"]
       ex.leave_msg = h["leave_msg"]
       ex.arrive_msg = h["arrive_msg"]
+      begin
+        ex.vehicle = h["vehicle"] if h["vehicle"]
+      rescue ValidationError => e
+        Log.warn("exit #{h['direction']}: #{e.message}; vehicle restrictions ignored")
+      end
       ex
     end
 
@@ -145,6 +188,7 @@ module YamiMUD
       h["damage"] = damage if damage.to_i.positive?
       h["requires"] = requires unless requires.empty?
       h["targets"] = targets unless targets.empty?
+      h["vehicle"] = vehicle if vehicle
       h
     end
   end

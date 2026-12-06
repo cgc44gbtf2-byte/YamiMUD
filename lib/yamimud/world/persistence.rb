@@ -172,9 +172,11 @@ module YamiMUD
             room = area.rooms[id]
             items = room.items.reject { |i| i.flag?("ephemeral") }
             npcs = room.npcs.reject { |n| n.flag?("ephemeral") }
+            vehicles = room.vehicles.reject { |n| n.flag?("ephemeral") }
             parts2 = []
             parts2 << %("items":[#{items.map { |e| fragment(e, refresh) }.join(',')}]) unless items.empty?
             parts2 << %("npcs":[#{npcs.map { |e| fragment(e, refresh) }.join(',')}]) unless npcs.empty?
+            parts2 << %("vehicles":[#{vehicles.map { |e| fragment(e, refresh) }.join(',')}]) unless vehicles.empty?
             @room_json[id] = parts2.empty? ? nil : "#{JSON.generate(id)}:{#{parts2.join(',')}}"
             @dirty_rooms.delete(id)
           end
@@ -331,6 +333,14 @@ module YamiMUD
               target.remove_entity(npc) unless register(npc, on_conflict: :dedupe)
             rescue StandardError => e
               Log.exception(e, "#{rel}: skipping corrupt NPC in #{room_id}")
+            end
+            Array(entry["vehicles"]).each do |vh|
+              v = Vehicle.from_h(vh)
+              stamp(v, seq)
+              target.load_child(v)
+              target.remove_entity(v) unless register(v, on_conflict: :dedupe)
+            rescue StandardError => e
+              Log.exception(e, "#{rel}: skipping corrupt vehicle in #{room_id}")
             end
           end
         end

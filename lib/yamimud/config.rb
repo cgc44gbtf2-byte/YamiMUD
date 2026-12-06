@@ -114,6 +114,10 @@ module YamiMUD
         "max_busy_seconds" => 900,
         "danger_conditions" => {}       # condition name => danger weight (also condition_type "danger")
       },
+      "vehicles" => {                    # mounts, vehicles and mechanical entities (docs/VEHICLES.md)
+        "enabled" => true,               # master switch (dormant unless a pack declares definitions)
+        "gmcp" => true                   # Char.Vehicle to those aboard
+      },
       "gear" => {                        # equipment, crafting and item sets (docs/EQUIPMENT.md)
         "enabled" => true,               # master switch (dormant unless a pack declares definitions)
         "protocol_interval" => 0.5,      # seconds between change-only GMCP updates

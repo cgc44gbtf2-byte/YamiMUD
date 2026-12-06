@@ -744,8 +744,8 @@ class TestGear < Minitest::Test
     store.write_json("meta.json", { "schema" => 5, "snapshot_seq" => 3 })
     store.write_json("players/old.json", { "name" => "Old", "contents" => [{ "id" => "i-1", "name" => "a lantern", "kind" => "item" }] })
     m = Migrator.new(store)
-    assert_equal [5, 6], m.migrate!
-    assert_equal 7, m.schema
+    assert_equal (5...Migrator::CURRENT).to_a, m.migrate!
+    assert_equal Migrator::CURRENT, m.schema
     assert_equal "a lantern", store.read_json("players/old.json")["contents"][0]["name"], "nothing rewritten"
     store.write_json("meta.json", { "schema" => Migrator::CURRENT + 1 })
     assert_raises(StorageError) { Migrator.new(store).migrate! }

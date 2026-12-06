@@ -290,6 +290,7 @@ module YamiMUD
         base -= env_penalty(target.room) * 0.5 unless a.actor.room.equal?(target.room)
         base += ctx.note(:environment, "elevation", elevation_bonus(a.actor, target)) if via || !a.actor.room.equal?(target.room)
         base += scale_bonus(ctx)
+        base += ctx.note(:environment, "systems", ext_value(:hit_bonus, ctx).to_f) unless @extensions.empty?
         base += part_penalty(a, target)
         return ap["max"].to_f if helpless?(target)
 
@@ -353,6 +354,12 @@ module YamiMUD
         mult *= dp["partial"].to_f if o.contact == "partial" || o.defense_result == "partial"
         mult *= policy("crit")["multiplier"].to_f if o.crit
         mult *= factor.to_f
+        # Scale (a sword against a capital ship): only what an extension's
+        # explicit policy says.
+        unless @extensions.empty?
+          sf = ext_value(:damage_factor, ctx)
+          mult *= ctx.note(:target, "scale_factor", Combat.num(sf, 0.0, 1000.0)) if sf
+        end
         if (r = prof["range"]) && ctx.rooms.positive? && (df = r["damage_falloff"] || dp["falloff"]).to_f.positive?
           eff = (r["effective"] || r["rooms"] || 1).to_f
           mult *= [1.0 - (df.to_f * [ctx.rooms - eff, 0].max), 0.1].max
@@ -474,7 +481,7 @@ module YamiMUD
         o.components = comps
         publish(:combat_damage_calculated, outcome: o)
         publish(:combat_damage_mitigated, outcome: o)
-        if total.positive? && (vital = vital_id) && rpg.resources? && rpg.block(defender)&.has_resource?(vital)
+        if total.positive? && (vital = vital_id(defender)) && rpg.resources? && rpg.block(defender)&.has_resource?(vital)
           op = "hit#{a.id}#{defender.id}#{hit}#{o.projectile ? o.projectile[:id] : ''}".gsub(/[^a-zA-Z0-9]/, "")[0, 60]
           rpg.atomic(reason: :damage, op_id: op) do |x|
             x.on(defender).consume(vital, total.to_f, partial: true)
@@ -482,7 +489,7 @@ module YamiMUD
           @stats[:damage] += total
         end
         if total.positive?
-          publish(:combat_damage_applied, outcome: o, target: defender, amount: total, occupants: occupants(defender))
+          publish(:combat_damage_applied, outcome: o, target: defender, amount: total, occupants: occupants(defender), act: a, hit: hit)
         end
         wear!(a, o)
         if total.positive?
@@ -491,7 +498,7 @@ module YamiMUD
             eng.add_threat(defender, a.actor, total * policy("threat")["damage"].to_f) if threat_enabled?
             touch(eng)
           end
-          o.injury = injure!(defender, o, comps) if injuries_enabled?
+          o.injury = injure!(defender, o, comps) if injuries_enabled? && (@extensions.empty? || ext_value(:injuries?, defender) != false)
           stagger!(a, o)
         end
         check_defeat(defender, by: a.actor, act: a)

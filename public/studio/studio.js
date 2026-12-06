@@ -145,7 +145,7 @@ async function showZone(key) {
 // ---------------------------------------------------------------- tabs
 const TABS = [["map", "Map"], ["objects", "Objects"], ["npcs", "NPCs"], ["dialogue", "Dialogue"], ["quests", "Quests"],
   ["economy", "Economy"], ["mechanisms", "Mechanisms"], ["environment", "Environment"], ["statistics", "Statistics"],
-  ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["drafts", "Drafts"]];
+  ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["vehicles", "Vehicles & Mounts"], ["drafts", "Drafts"]];
 function renderTabs() {
   const nav = clear($("tabs"));
   for (const [id, label] of TABS) nav.append(el("button", { class: S.tab === id ? "active" : "", onclick: () => showTab(id) }, label));
@@ -153,7 +153,7 @@ function renderTabs() {
 function showTab(id) {
   S.tab = id; renderTabs(); clearInterval(S.poll); S.poll = null;
   ({ map: viewMap, objects: viewObjects, npcs: viewNpcs, dialogue: viewDialogue, quests: viewQuests, economy: viewEconomy,
-     mechanisms: viewMechanisms, environment: viewEnvironment, statistics: viewStatistics, resources: viewResources, equipment: viewEquipment, combat: viewCombat, drafts: viewDrafts })[id]();
+     mechanisms: viewMechanisms, environment: viewEnvironment, statistics: viewStatistics, resources: viewResources, equipment: viewEquipment, combat: viewCombat, vehicles: viewVehicles, drafts: viewDrafts })[id]();
 }
 async function openArea(key) {
   S.area = key; S.sel.clear(); S.room = null; S.z = 0; S.view = { x: 0, y: 0, scale: 40 };
@@ -1407,4 +1407,121 @@ async function combatLive(body) {
         el("td", {}, el("button", { onclick: async () => { await api("/api/combat/peace", { engagement: e.id }); showTab("combat"); } }, "End"),
           el("button", { onclick: async () => { const l = await get(`/api/combat/log?${q({ engagement: e.id })}`);
             const a = el("a", { href: URL.createObjectURL(new Blob([l.lines.map((x) => JSON.stringify(x)).join("\n")], { type: "application/x-ndjson" })), download: `${e.id}.jsonl` }); a.click(); } }, "Log"))))));
+}
+
+// ---------------------------------------------------------------- vehicles and mounts
+async function viewVehicles() {
+  const v = clear($("view"));
+  S.vehView = S.vehView || "definitions";
+  const views = [["definitions", "Designer"], ["preview", "Vehicle preview"], ["live", "Live (admin)"]];
+  v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
+    el("button", { class: "tool" + (S.vehView === id ? " active" : ""), onclick: () => { S.vehView = id; showTab("vehicles"); } }, label))));
+  const body = el("div"); v.append(body);
+  const d = await get("/api/vehicles/defs");
+  S.vehDefs = d;
+  if (!d.enabled) body.append(el("p", { class: "warn" }, "Vehicles are not enabled (add the \"vehicles\" pack, or one of your own, to game.content_packs)."));
+  ({ definitions: vehDefinitions, preview: vehPreview, live: vehLive })[S.vehView](body, d);
+}
+function vehSummary(type, x) {
+  switch (type) {
+    case "vehicle_category": return [x.nature, x.scale && `scale ${x.scale}`, x.controller && `controller ${x.controller}`].filter(Boolean).join(", ");
+    case "vehicle_scale": return `rank ${x.rank ?? 0}, size ${x.size ?? "?"}${x.room_size ? `, needs ${x.room_size} rooms` : ""}`;
+    case "movement_mode": return [x.medium, x.indoors ? "indoors" : "", (x.terrains || []).length ? `${x.terrains.length} terrains` : "any terrain"].filter(Boolean).join(", ");
+    case "movement_profile": return Object.keys(x.modes || {}).join(", ");
+    case "crew_role": return (x.capabilities || []).join(" ");
+    case "vehicle_interior": return `${Object.keys(x.rooms || {}).length} rooms${Object.keys(x.bays || {}).length ? `, ${Object.keys(x.bays).length} bays` : ""}`;
+    case "power_system": return [x.resource, (x.channels || []).join("/")].filter(Boolean).join(", ");
+    case "vehicle_state": return (x.restricts || []).length ? `restricts ${x.restricts.join(", ")}` : "";
+    case "vehicle_blueprint": return `${x.chassis || "?"}, ${(x.stages || []).length} stages`;
+    default: return x.description ? String(x.description).slice(0, 60) : "";
+  }
+}
+function vehDefinitions(body, d) {
+  const defs = d.draft || d.live;
+  body.append(el("p", { class: "muted" }, `definitions version ${d.live.version}` +
+    (d.draft ? " · showing the geography draft (publish or discard it in Drafts → Geography draft; revisions keep every published version for rollback)" : " · live (edits start a geography draft)") +
+    (d.can_edit ? "" : " · read-only: definitions are global records (admins)")));
+  const problems = [...(defs.problems || []), ...((d.draft && d.draft.new_problems) || []).map((p) => `draft: ${p}`)];
+  if (problems.length) body.append(el("ul", {}, ...problems.map((p) => el("li", { class: "error" }, p))));
+  if (d.can_edit) body.append(el("div", { class: "toolbar" }, el("button", { onclick: () => statRecord("vehicle_policy", "default") }, "Policy…")));
+  for (const [type] of Object.entries(d.kinds)) {
+    if (type === "vehicle_policy") continue;
+    const list = defs[type] || [];
+    const det = el("details", {}, el("summary", {}, `${type.replace(/_/g, " ")} (${list.length})`));
+    if (d.can_edit) det.append(el("button", { onclick: () => formModal(`New ${type.replace(/_/g, " ")}`, [["id", ""]], (val) => statRecord(type, val.id.trim())) }, "+ new"));
+    det.append(el("table", {}, ...list.map((x) => el("tr", { title: x.description || "" },
+      el("td", {}, x.id), el("td", {}, x.name || ""), el("td", { class: "muted" }, vehSummary(type, x)),
+      el("td", {}, el("span", { class: "chip" }, x.origin || "?")),
+      el("td", {}, d.can_edit ? el("button", { onclick: () => statRecord(type, x.id) }, "Edit") : "")))));
+    body.append(det);
+  }
+  body.append(el("h3", {}, "Prototypes"), el("p", { class: "muted" }, "Mounts, vehicles, mechs, ships and drones are prototypes with a \"vehicle\" field (edit them in Objects / NPCs); components are items with gear \"vehicle\" data."),
+    el("table", {}, el("tr", {}, ...["prototype", "name", "kind", "category", "layout", ""].map((h) => el("th", {}, h))),
+      ...d.prototypes.map((p) => el("tr", {}, el("td", {}, p.id), el("td", {}, p.name), el("td", {}, p.kind), el("td", {}, p.category || "-"), el("td", {}, p.layout || "-"),
+        el("td", {}, el("button", { onclick: () => { S.vehPreviewProto = p.id; S.vehView = "preview"; showTab("vehicles"); } }, "Preview"))))));
+}
+function vehPreview(body, d) {
+  S.vehComps = S.vehComps || {};
+  const protoSel = el("select", {}, ...d.prototypes.map((p) => el("option", { value: p.id, selected: p.id === S.vehPreviewProto }, `${p.name} (${p.id})`)));
+  const comps = el("textarea", { rows: 4, cols: 60, placeholder: "slot = item prototype, one per line (mech_right_arm = motorpool:autocannon)" }, S.vehComps[protoSel.value] || "");
+  const pilot = el("input", { value: S.vehPilot || "reflexes=40", title: "a would-be pilot's statistics: reflexes=40, perception=30" });
+  const useDraft = el("input", { type: "checkbox", checked: !!d.draft, disabled: !d.draft });
+  const out = el("div");
+  const run = async () => {
+    const components = {};
+    for (const line of comps.value.split("\n")) { const [k, v] = line.split("=").map((x) => x && x.trim()); if (k && v) components[k] = v; }
+    const controller = {};
+    for (const part of pilot.value.split(",")) { const [k, n] = part.split("=").map((x) => x.trim()); if (k && n) controller[k] = Number(n); }
+    S.vehComps[protoSel.value] = comps.value; S.vehPilot = pilot.value; S.vehPreviewProto = protoSel.value;
+    clear(out);
+    let r;
+    try { r = await api("/api/vehicles/preview", { prototype: protoSel.value, components, controller, draft: useDraft.checked }, { quiet: true }); }
+    catch (e) { out.append(el("p", { class: "error" }, e.message || String(e))); return; }
+    vehRenderPreview(out, r);
+  };
+  body.append(el("div", { class: "row" }, el("label", {}, "vehicle ", protoSel), el("label", {}, " pilot ", pilot), el("label", {}, " draft definitions ", useDraft)),
+    el("div", {}, comps), el("div", { class: "toolbar" }, el("button", { onclick: run }, "Preview")),
+    el("p", { class: "muted" }, "Computed from prototypes and definitions only: nothing is spawned. Components: " +
+      d.components.map((c) => `${c.id} [${c.slots.join("/")}]`).join(", ")), out);
+  protoSel.onchange = () => { comps.value = S.vehComps[protoSel.value] || ""; run(); };
+  if (d.prototypes.length) run();
+}
+function vehTable(rows, head) {
+  return el("table", {}, head ? el("tr", {}, ...head.map((h) => el("th", {}, h))) : "", ...rows.map((r) => el("tr", {}, ...r.map((c) => el("td", {}, c == null ? "-" : String(c))))));
+}
+function vehRenderPreview(out, r) {
+  if (r.problems && r.problems.length) out.append(el("ul", {}, ...r.problems.map((p) => el("li", { class: "error" }, p))));
+  out.append(el("h3", {}, `${r.name} · ${r.category || "?"} · ${r.nature} · scale ${r.scale} (rank ${r.scale_rank})`));
+  out.append(el("h4", {}, "Effective statistics"), vehTable(Object.entries(r.statistics || {}).map(([k, s]) => [s.name || k, s.base, s.effective, s.effective !== s.base ? `${s.effective > s.base ? "+" : ""}${(s.effective - s.base).toFixed(1)}` : ""]), ["statistic", "base", "effective", "components"]));
+  out.append(el("h4", {}, "Resources"), vehTable(Object.entries(r.resources || {}).map(([k, n]) => [k, n])));
+  const e = r.engineering || {};
+  out.append(el("h4", {}, "Power, mass, heat, cargo"), vehTable([["mass", e.mass], ["power output", e.power], ["power draw", `${e.total_draw} (${Object.entries(e.draw || {}).map(([c, n]) => `${c} ${n}`).join(", ")})`],
+    ["heat / cooling", `${e.heat} / ${e.cooling}`], ["cargo capacity", e.cargo_capacity], ["thrust", e.thrust], ["shield", e.shield], ["armour protection", e.protection]]));
+  if (r.power) out.append(el("p", {}, `Power system ${r.power.system}: ${r.power.resource || "-"}; channels ${Object.entries(r.power.allocation || {}).map(([c, n]) => `${c} ${n}%`).join(", ")}`));
+  out.append(el("h4", {}, "Movement"), vehTable(Object.entries(r.movement || {}).map(([k, m]) => [`${m.name || k}${m.default ? " (default)" : ""}`, m.medium, `${m.seconds_per_room}s / room`,
+    Object.entries(m.cost_per_room || {}).map(([res, n]) => `${n} ${res}`).join(", "), m.terrains.length ? m.terrains.join(" ") : "any", m.denied.join(" "), m.indoors ? "yes" : "no"]),
+    ["mode", "medium", "full throttle", "cost", "terrains", "denied", "indoors"]));
+  const a = r.armor || {};
+  out.append(el("h4", {}, "Armour and damage"), el("p", {}, `${a.vital} ${a.vital_max ?? "-"}, structural durability ${a.structural_durability ?? "-"}, protection ${a.protection}, shield ${a.shield}; ` +
+    `a person-scale weapon does ×${a.personal_weapon_factor} damage (scale policy)`),
+    vehTable(Object.entries(a.parts || {}).map(([part, fx]) => [part, fx.map((x) => `below ${x.below}%: ${[x.disable && `disables ${x.disable.join(",")}`, x.weapons && `weapons ${x.weapons.join(",")}`, x.mobility != null && `mobility ×${x.mobility}`, x.state && `state ${x.state}`, x.leak && `leaks ${Object.keys(x.leak).join(",")}`].filter(Boolean).join(" ")}`).join("; ")]), ["part", "effects"]));
+  out.append(el("h4", {}, "Positions"), vehTable(Object.entries(r.positions || {}).map(([k, p]) => [p.name, p.role, p.seats, p.controls ? "controls" : "", (p.capabilities || []).join(" "), p.protection ?? "-", p.room || "", (p.weapons || []).join(",")]),
+    ["position", "role", "seats", "", "capabilities", "protection", "station", "weapons"]));
+  out.append(el("h4", {}, "Installed and free"), vehTable((r.components || []).map((c) => [c.slot, c.name || c.item, c.kind])),
+    el("p", { class: "muted" }, `free: ${Object.entries(r.free_slots || {}).map(([k, n]) => `${k}×${n}`).join(", ") || "none"}`));
+  out.append(el("h4", {}, "Weapon compatibility"), vehTable(Object.entries(r.weapons || {}).map(([id, w]) => [w.name || id, w.size, w.draw, w.fits.join(", ") || "doesn't fit", w.free.join(", ")]),
+    ["weapon", "size", "draw", "fits", "free now"]));
+  if (r.control) out.append(el("h4", {}, "What combat reads (control policy)"), vehTable(Object.entries(r.control).map(([k, c]) => [k, c.from_vehicle, c.from_controller, c.total]),
+    ["combat statistic", "from the vehicle", "from the pilot", "total"]));
+  if (r.interior) out.append(el("p", {}, `Interior: ${r.interior.rooms.join(", ")}${Object.keys(r.interior.bays).length ? `; bays ${Object.entries(r.interior.bays).map(([k, b]) => `${k} (${b.capacity})`).join(", ")}` : ""}`));
+}
+async function vehLive(body) {
+  let r;
+  try { r = await get("/api/vehicles/live"); } catch (e) { body.append(el("p", { class: "error" }, e.message || String(e))); return; }
+  body.append(el("p", {}, Object.entries(r.summary || {}).map(([k, n]) => `${k} ${n}`).join(" · ")),
+    el("table", {}, el("tr", {}, ...["vehicle", "where", "owner", "state", "aboard", ""].map((h) => el("th", {}, h))),
+      ...r.vehicles.map((v) => el("tr", {}, el("td", {}, `${v.name} `, el("span", { class: "muted" }, v.id)), el("td", {}, v.room || "-"), el("td", {}, v.owner),
+        el("td", {}, `${v.state}${v.moving ? ", moving" : ""}${v.parked ? ", parked" : ""} (${v.mode})`),
+        el("td", {}, Object.entries(v.aboard).map(([p, l]) => `${p}: ${l.join(", ")}`).join("; ")),
+        el("td", {}, el("button", { onclick: async () => { await api("/api/vehicles/restore", { id: v.id }); showTab("vehicles"); } }, "Restore"))))));
 }

@@ -26,7 +26,28 @@ module YamiMUD
           e = if ctl then side ? who.controller : who
               else side ? who.combatant : who
               end
-          v = e ? sys.stat(e, stat) : 0.0
+          # A combatant whose statistics are not a person's (a mech: what
+          # "reflexes" means for it is its responsiveness, and maybe its
+          # pilot's reflexes) answers through its control policy.
+          if !ctl && e && (map = sys.stat_map(e)) && (m = map[stat])
+            v = mapped(sys, who, e, m, ctx, label, roles, traced)
+          else
+            v = e ? sys.stat(e, stat) : 0.0
+            ctx.note(ctl ? roles[1] : roles[0], "#{label}.#{stat}", v) if traced
+          end
+          total += v * w.to_f if v.positive?
+        end
+        total
+      end
+
+      # The value of a mapped statistic: its weights over the combatant's
+      # own statistics and, only where named, its controller's.
+      def mapped(sys, who, e, weights, ctx, label, roles, traced)
+        total = 0.0
+        weights.each do |key, w|
+          stat, ctl = parse_key(key)
+          src = ctl ? (who.is_a?(Side) ? who.controller : sys.controller_of(e)) : e
+          v = src ? sys.stat(src, stat) : 0.0
           ctx.note(ctl ? roles[1] : roles[0], "#{label}.#{stat}", v) if traced
           total += v * w.to_f if v.positive?
         end

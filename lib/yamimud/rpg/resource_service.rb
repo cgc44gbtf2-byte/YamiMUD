@@ -69,7 +69,18 @@ module YamiMUD
       def prototype_resources(proto_id)
         @proto_res_cache.fetch(proto_id) do
           @proto_res_cache.clear if @proto_res_cache.size > 50_000
-          r = world&.prototype(proto_id)&.data&.[]("resources")
+          data = world&.prototype(proto_id)&.data
+          r = data&.[]("resources")
+          r = nil unless r.is_a?(Hash)
+          # A statistic profile lists the resources of its kind (a mech's
+          # hull and reactor energy instead of health and stamina).
+          if (pf = profile_of_proto(data)) && (!pf.resources.empty? || pf.exclusive)
+            h = {}
+            @defs.resource_ids.each { |id| h[id] = nil } if pf.exclusive
+            pf.resources.each { |id, v| h[id] = v.nil? ? @defs.resource(id).max : v }
+            h.merge!(r) if r
+            r = h.freeze
+          end
           @proto_res_cache[proto_id] = r.is_a?(Hash) && !r.empty? ? r : nil
         end
       end

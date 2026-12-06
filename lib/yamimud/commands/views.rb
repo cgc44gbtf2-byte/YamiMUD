@@ -24,8 +24,15 @@ module YamiMUD
         end
         lines << exits(room, builder, viewer)
         grouped(room.items).each { |name, n| lines << "  #{name}#{n > 1 ? " (x#{n})" : ''}" }
+        ext = world&.view_extension
+        lines.concat(ext.room_lines(room, viewer)) if ext && !room.vehicles.empty?
         room.actors.each do |a|
           next if a.equal?(viewer)
+
+          if ext && a.aboard && (line = ext.actor_line(a, viewer))
+            lines << line unless line == :hide
+            next
+          end
 
           tag = a.is_a?(Character) && a.linkdead? ? " {dim}(link-dead){x}" : ""
           color = a.is_a?(Mobile) ? "{yellow}" : "{bwhite}"

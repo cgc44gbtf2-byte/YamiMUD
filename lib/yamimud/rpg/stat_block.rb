@@ -88,11 +88,15 @@ module YamiMUD
 
       def has?(id)
         id = id.to_s
-        return false unless defs.stat(id) && !@omit.include?(id)
+        st = defs.stat(id)
+        return false unless st && !@omit.include?(id)
 
         ps = proto_stats
         # An NPC wrapped only for its resources has no statistics.
         return false unless ps || stats_given?
+        # A profile-only statistic exists only where a profile (or an
+        # explicit base) gives it.
+        return @base.key?(id) || (ps&.key?(id) && !ps[id].nil?) if st.profile_only?
 
         !(ps&.key?(id) && ps[id].nil? && !@base.key?(id))
       end
@@ -328,6 +332,10 @@ module YamiMUD
         live = modifiers(id).reject { |m| m.expired?(now) }
         n = Calculator.natural(stat, base(id), progression(id), defs)
         e = Calculator.effective(stat, n, live, defs)
+        if (caps = @lib.caps_for(@entity)) && (c = caps[id])
+          n = n.clamp(c[0], c[1])
+          e = e.clamp(c[0], c[1])
+        end
         @lib.metrics_calculated
         @cache[id] = [n, e, live.filter_map(&:expires_at).min]
       end

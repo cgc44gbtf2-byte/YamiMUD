@@ -1,0 +1,86 @@
+{
+  "version": "0.14.0",
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "vehicles_enabled": true,
+  "boot_ms": 642.378,
+  "rooms": 10000,
+  "options": {
+    "active": 100,
+    "persistent": 10000,
+    "seconds": 30,
+    "drones": 20,
+    "ships": 5,
+    "ship_crew": 4,
+    "cargo": 2000,
+    "mech_pairs": 10,
+    "mixed": 10,
+    "disabled": false,
+    "out": "bench/results/vehicles-0.15-100.json",
+    "grid": 100
+  },
+  "rss_mb_booted": 150.6,
+  "spawn_persistent_ms_each": 0.153,
+  "rss_mb_persistent": 166.9,
+  "cargo_move_ms": 0.544,
+  "cargo_items": 2000,
+  "rss_mb_loaded": 182.8,
+  "entities": {
+    "vehicles": 10136,
+    "active_moving": 85,
+    "drones": 20,
+    "mechs_fighting": 30,
+    "interior_rooms": 30
+  },
+  "micro": {
+    "board_leave_ms": 0.111,
+    "plan_step_ms": 0.084,
+    "relocate_ms": 0.035,
+    "payload_ms": 0.025,
+    "sensor_sweep_ms": 1.012,
+    "engineering_ms": 0.053,
+    "preview_ms": 0.199,
+    "find_route_20_rooms_ms": 0.25,
+    "gun_declare_ms": 0.038
+  },
+  "steady": {
+    "seconds": 30.0,
+    "pulse_ms": {
+      "p50": 0.228,
+      "p90": 5.21,
+      "p99": 16.214,
+      "max": 45.573
+    },
+    "pulses": 1480,
+    "cpu_pct": 9.5,
+    "movement_steps_per_s": 127.3,
+    "vehicle_hits_per_s": 14.4,
+    "gc_runs": 16,
+    "gc_ms": 234,
+    "rss_mb": 192.3,
+    "summary": {
+      "enabled": true,
+      "version": 25,
+      "problems": 0,
+      "vehicles": 10137,
+      "aboard": 116,
+      "moving": 105,
+      "powered": 136,
+      "thinking": 20,
+      "interiors": 5
+    }
+  },
+  "snapshot_ms": 456.753,
+  "data_mb": 8.2,
+  "reload_ms": 891.914,
+  "reload": {
+    "vehicles_before": 10137,
+    "vehicles_after": 10137,
+    "same_vehicles": true,
+    "items_before": 4720,
+    "items_after": 4720,
+    "same_items": true,
+    "duplicate_vehicles": 0,
+    "duplicate_items": 0
+  }
+}

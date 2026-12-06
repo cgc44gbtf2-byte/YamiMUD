@@ -92,8 +92,15 @@ module YamiMUD
       elsif entity.is_a?(Item)
         interactions&.attach(entity)
       end
+      vehicle_index&.attach(entity) if entity.vehicle? || entity.vehicle_data? || entity.aboard
       entity
     end
+
+    # Vehicles::System: indexes controllable entities and occupants as they
+    # are registered (no scans of the world).
+    attr_accessor :vehicle_index
+    # Vehicles::System while vehicles are enabled: extra room-view lines.
+    attr_accessor :view_extension
 
     def unregister(entity)
       drop_fragment(entity)
@@ -105,6 +112,7 @@ module YamiMUD
       elsif entity.is_a?(Item)
         interactions&.detach(entity)
       end
+      vehicle_index&.detach(entity) if entity.vehicle? || entity.vehicle_data? || entity.aboard
       @scheduler.cancel_owner(entity)
       @entities.delete(entity.id) if @entities[entity.id].equal?(entity)
       release_spawn(entity)
@@ -125,6 +133,7 @@ module YamiMUD
     end
 
     def prototype(ref) = @prototypes[ref.to_s]
+    def prototype_ids = @prototypes.keys
     def players = @characters.values
     def character(name) = @characters[name.to_s.downcase]
     def spawned_count(tag) = @spawn_index.key?(tag) ? @spawn_index[tag].size : 0
@@ -172,6 +181,24 @@ module YamiMUD
       @hard_dirty = true
       @mutations += 1
       @areas[key] = area
+    end
+
+    # Removes an area and its rooms for good (a vehicle's interior when the
+    # vehicle is gone). What is in its rooms goes to `target`, or is
+    # destroyed. Its files are deleted with the next snapshot.
+    def delete_area(key, target: nil)
+      area = @areas[key.to_s] or return nil
+      area.rooms.values.each { |r| remove_room(area, r, target) }
+      @areas.delete(area.key)
+      @dirty_states.delete(area.key)
+      @state_bodies&.delete(area.key)
+      @sorted_ids&.delete(area.key)
+      @reset_tasks[area.key]&.cancel!
+      @reset_tasks.delete(area.key)
+      queue_write("#{AREA_DIR}/#{area.key}.json", :delete)
+      queue_write("#{STATE_DIR}/#{area.key}.json", :delete)
+      geo_changed!
+      area
     end
 
     def create_room(area, key, name, description: "")

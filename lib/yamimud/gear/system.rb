@@ -168,7 +168,7 @@ module YamiMUD
       def carrier_of(entity)
         node = entity.location
         while node
-          return node if node.is_a?(Actor)
+          return node if Gear.holder?(node)
 
           node = node.location
         end
@@ -223,7 +223,7 @@ module YamiMUD
         # worn): actors loaded wearing something are refreshed once, a few
         # milliseconds' worth per tick so a large world boots at once and
         # stays responsive (players are refreshed as they log in).
-        world.each_entity { |i| @pending_actors[i.location] = true if i.is_a?(Item) && i.gear && ItemData.worn?(i) && i.location.is_a?(Actor) }
+        world.each_entity { |i| @pending_actors[i.location] = true if i.is_a?(Item) && i.gear && ItemData.worn?(i) && Gear.holder?(i.location) }
         @boot_refresh = @pending_actors.keys
         @pending_actors.clear
         # Until its turn comes, an actor is refreshed the moment anything

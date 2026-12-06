@@ -27,6 +27,11 @@ module YamiMUD
       end
 
       def busy? = !@current.nil?
+
+      # Weapon systems that act alongside the main action (a vehicle's
+      # turrets, each worked by its gunner): {channel => Act}.
+      def channels = (@channels ||= {})
+      def channel_busy?(ch) = !channels[ch].nil?
       def engaged? = !@engagement.nil?
     end
 
@@ -112,7 +117,7 @@ module YamiMUD
       attr_reader :id, :seq, :defn, :actor, :declared, :controller
       attr_accessor :targets, :room, :dir, :phase, :profile, :weapon, :reservations, :committed, :events,
                     :prep_end, :exec_start, :exec_end, :recover_end, :rng, :engagement, :aim, :data, :result,
-                    :part, :cancelled, :priority
+                    :part, :cancelled, :priority, :channel
 
       def initialize(id:, seq:, defn:, actor:, declared:, controller: nil)
         @id = id

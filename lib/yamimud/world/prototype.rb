@@ -4,16 +4,20 @@ module YamiMUD
   # A builder-defined template from which item or NPC instances are spawned.
   # Data is a plain JSON hash, editable online without any code.
   class Prototype
-    KINDS = %w[item npc].freeze
+    KINDS = %w[item npc vehicle].freeze
     DATA_KEYS = %w[name description keywords flags props capacity key behaviors contents routine route reactions
                    speed value faction greeting mind dialogue mechanism resource stats resources gear
-                   layout loot equip combat].freeze
+                   layout loot equip combat stat_profile vehicle].freeze
     ROUTINE_KEYS = %w[routine route reactions].freeze
     # Fields with a checked shape (see Prototype.check_field).
     CHECKED_KEYS = %w[speed value faction greeting mind dialogue mechanism resource stats resources gear layout loot
-                      equip combat].freeze
-    NPC_KEYS = (ROUTINE_KEYS + %w[speed faction greeting mind dialogue stats resources layout loot equip combat]).freeze
+                      equip combat stat_profile vehicle].freeze
+    NPC_KEYS = (ROUTINE_KEYS + %w[speed faction greeting mind dialogue]).freeze
     ITEM_KEYS = %w[value mechanism resource gear].freeze
+    # Fields NPCs and vehicles share (statistics, resources, equipment, combat).
+    BODY_KEYS = %w[stats resources layout loot equip combat stat_profile].freeze
+    # Mount and vehicle data (docs/VEHICLES.md): NPC mounts and vehicles.
+    VEHICLE_KEYS = %w[vehicle].freeze
 
     # speed:    seconds an NPC takes per step when walking (0.5-60)
     # value:    base price of an item in the world currency (0-1e9)
@@ -68,7 +72,10 @@ module YamiMUD
       # Combat (docs/COMBAT.md): an NPC's behavior, anatomy, natural
       # weapons, actions, death and reward policies, protection, scale.
       when "combat" then Combat.check_proto!(value)
-      when "layout", "loot" then Gear.id!(value, key)
+      when "layout", "loot", "stat_profile" then Gear.id!(value, key)
+      # A mount's or vehicle's data, checked in shape here (references when
+      # definitions are validated).
+      when "vehicle" then Vehicles.check_proto!(value)
       when "equip"
         list = Array(value).map { |r| r.to_s.downcase }
         bad = list.reject { |r| ID.ref?(r) }
@@ -142,6 +149,8 @@ module YamiMUD
       raise ValidationError, "unknown prototype field '#{key}'" unless DATA_KEYS.include?(key.to_s)
       raise ValidationError, "#{key} applies to npc prototypes" if NPC_KEYS.include?(key.to_s) && kind != "npc"
       raise ValidationError, "#{key} applies to item prototypes" if ITEM_KEYS.include?(key.to_s) && kind != "item"
+      raise ValidationError, "#{key} applies to npc and vehicle prototypes" if BODY_KEYS.include?(key.to_s) && kind == "item"
+      raise ValidationError, "#{key} applies to npc and vehicle prototypes" if VEHICLE_KEYS.include?(key.to_s) && kind == "item"
 
       key = key.to_s
       if value.nil?
@@ -169,6 +178,8 @@ module YamiMUD
       when "npc"
         Mobile.new(id: ID.generate("n"), proto_id: id, behaviors: Array(data["behaviors"]),
                    spawned_by: spawned_by, **common)
+      when "vehicle"
+        Vehicle.new(id: ID.generate("v"), proto_id: id, capacity: data["capacity"].to_i, spawned_by: spawned_by, **common)
       end
     end
 

@@ -48,7 +48,7 @@ module YamiMUD
         @custom = types.to_h { |name, fields| [name.to_s, fields.to_h { |k, v| [k.to_s, v.to_sym] }] }.freeze
       end
 
-      def types = BUILTIN.merge(RPG::RECORD_TYPES).merge(Gear::RECORD_TYPES).merge(Combat::RECORD_TYPES).merge(@custom)
+      def types = BUILTIN.merge(RPG::RECORD_TYPES).merge(Gear::RECORD_TYPES).merge(Combat::RECORD_TYPES).merge(Vehicles::RECORD_TYPES).merge(@custom)
       def type?(type) = types.key?(type.to_s)
       def fields(type) = types.fetch(type.to_s) { raise ValidationError, "unknown record type '#{type}' (#{types.keys.join(', ')})" }
 
@@ -64,6 +64,7 @@ module YamiMUD
         return RPG.check_record(type.to_s, out) if RPG::RECORD_TYPES.key?(type.to_s)
         return Gear.check_record(type.to_s, out) if Gear::RECORD_TYPES.key?(type.to_s)
         return Combat.check_record(type.to_s, out) if Combat::RECORD_TYPES.key?(type.to_s)
+        return Vehicles.check_record(type.to_s, out) if Vehicles::RECORD_TYPES.key?(type.to_s)
 
         BUILTIN.key?(type.to_s) ? Gameplay::Rules.check_record(type.to_s, out) : out
       end

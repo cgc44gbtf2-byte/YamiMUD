@@ -48,6 +48,11 @@ module YamiMUD
         def move(ctx, dir)
           room = ctx.room or ctx.fail!("You are nowhere.")
           world = ctx.world
+          # At a vehicle's controls (or riding): the vehicle moves.
+          if ctx.actor.aboard || world.vehicle_index
+            vs = ctx.engine.vehicles
+            return if vs.enabled? && vs.intercept_move(ctx, dir)
+          end
           ctx.fail!("You are already on your way.") if world.travelling?(ctx.actor)
           plan = begin
             world.plan_move(ctx.actor, room, room.get_exit(dir))

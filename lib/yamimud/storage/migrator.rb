@@ -12,7 +12,7 @@ module YamiMUD
   # Adding a migration: register `MIGRATIONS[n] = ->(store, tx, meta) { ... }`
   # upgrading schema n to n+1, bump CURRENT, and add a test.
   class Migrator
-    CURRENT = 7
+    CURRENT = 8
     META = "meta.json"
 
     MIGRATIONS = {
@@ -68,7 +68,15 @@ module YamiMUD
       # combat_* records. Nothing is rewritten; the bump stops older engines
       # from loading these files and dropping injuries and pending defeats
       # when they save.
-      6 => ->(_store, _tx, _meta) {}
+      6 => ->(_store, _tx, _meta) {},
+      # 7 -> 8: mounts and vehicles (0.15.0). Area state rooms may list
+      # "vehicles" (independent vehicle entities with their components,
+      # cargo, statistics, resources, ownership, occupants and history);
+      # characters and NPCs may carry "aboard" and NPCs "vehicle"; vehicle
+      # interiors are ordinary areas named after their vehicle. Nothing
+      # older is rewritten; the bump stops older engines from loading these
+      # files and silently dropping vehicles (and everything inside them).
+      7 => ->(_store, _tx, _meta) {}
     }.freeze
 
     def initialize(store, backups: nil)

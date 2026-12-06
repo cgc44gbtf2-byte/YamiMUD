@@ -245,6 +245,7 @@ module YamiMUD
                                                          aliases: Array(config["rpg.resource_aliases"]).map(&:to_s))
         Commands::Builtin::Equipment.register(@commands)
         Commands::Builtin::Combat.register(@commands, config["combat.commands"] || {})
+        Commands::Builtin::Vehicles.register(@commands)
         @channels.register("chat", description: "Global out-of-character chat.")
         @channels.register("buildnet", capability: "build", color: "green", description: "Builders' channel.")
         @channels.register("adminnet", capability: "admin", color: "red", description: "Administrators' channel.")

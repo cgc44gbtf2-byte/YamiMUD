@@ -37,6 +37,7 @@ module YamiMUD
       # policy decides what scale does (Context, hit chances).
       def scale(sys, e)
         v = e.respond_to?(:[]) ? e["combat_scale"] : nil
+        v ||= sys.ext_value(:scale_of, e) unless sys.extensions.empty?
         v ||= sys.proto_combat(e)["scale"]
         f = v.to_f
         f.positive? ? f : 1.0
@@ -134,7 +135,11 @@ module YamiMUD
       # controller if that is someone else.
       def listeners(combatant)
         c = controller_of(combatant)
-        c.equal?(combatant) ? [combatant] : [combatant, c]
+        list = c.equal?(combatant) ? [combatant] : [combatant, c]
+        return list if @extensions.empty?
+
+        more = ext_value(:listeners, combatant)
+        more ? (list + Array(more)).uniq(&:object_id) : list
       end
 
       # Occupants of a combatant (crew, riders, pilots): none by default. A
@@ -142,6 +147,10 @@ module YamiMUD
       # hits on its cockpit or hull (the combat_damage_applied event carries
       # the list).
       def occupants(combatant)
+        unless @extensions.empty?
+          list = ext_value(:occupants, combatant)
+          return Array(list) if list
+        end
         hook = @defs.hooks[:occupants]
         hook && !hook.empty? ? Array(guarded("occupants") { hook.first.call(combatant, api) }) : []
       end

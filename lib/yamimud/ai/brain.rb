@@ -217,6 +217,8 @@ module YamiMUD
         room = npc.room or return
         # In a fight, combat decides (Combat::AI); routines wait.
         return enqueue(npc, t + 5) if @engine.combat.engaged?(npc)
+        # A ridden mount (or an NPC crewing a vehicle) follows its rider's lead.
+        return enqueue(npc, t + 15) if @engine.vehicles.held?(npc)
 
         mind.decay!(game_hours(room, t - mind.state["upd"].to_f), t)
         finish_current(npc, mind, t)

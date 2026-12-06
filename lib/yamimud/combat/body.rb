@@ -81,7 +81,7 @@ module YamiMUD
       # of the target's maximum health) for an injury type that matches its
       # damage type and the part hit; the most severe match applies.
       def injure!(defender, o, comps)
-        maxh = rpg.resource_max(defender, vital_id).to_f
+        maxh = rpg.resource_max(defender, vital_id(defender)).to_f
         return nil unless maxh.positive?
 
         best = nil
@@ -216,7 +216,7 @@ module YamiMUD
           n += 1
           amount = (b["rate"] || 1).to_f
           begin
-            rpg.atomic(reason: :damage, op_id: "bld#{rec['id']}#{n}") { |x| x.on(entity).consume(vital_id, amount, partial: true) }
+            rpg.atomic(reason: :damage, op_id: "bld#{rec['id']}#{n}") { |x| x.on(entity).consume(vital_id(entity), amount, partial: true) }
           rescue ValidationError
             nil
           end

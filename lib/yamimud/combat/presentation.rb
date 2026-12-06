@@ -33,7 +33,7 @@ module YamiMUD
                         [40, "devastates"]].freeze
 
       def severity(defender, amount)
-        m = rpg.resource_max(defender, vital_id).to_f
+        m = rpg.resource_max(defender, vital_id(defender)).to_f
         pct = m.positive? ? 100.0 * amount / m : 10
         SEVERITY_WORDS.reverse.find { |min, _| pct >= min }&.last || "hits"
       end

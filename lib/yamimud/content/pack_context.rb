@@ -13,6 +13,7 @@ module YamiMUD
       include RPG::PackDSL
       include Gear::PackDSL
       include Combat::PackDSL
+      include Vehicles::PackDSL
 
       attr_reader :pack_name, :root, :definitions, :commands, :hooks, :channels, :kinds, :timers, :msdp_variables
 

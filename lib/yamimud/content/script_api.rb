@@ -167,6 +167,8 @@ module YamiMUD
       def damage(item, amount, actor: nil) = @engine.interactions.damage(item, amount, actor: actor)
       def gear = @engine.gear # equipment, crafting, sets, loot (docs/EQUIPMENT.md)
       def combat = @engine.combat # combat and projectiles (docs/COMBAT.md)
+      def vehicles = @engine.vehicles # mounts, vehicles and mechanical entities (docs/VEHICLES.md)
+      def weather(room) = @engine.environment&.weather(room) # the weather state where a room is ("clear", "storm"...)
       def harvest(actor, node) = @engine.interactions.harvest(actor, node)
       def resource_left(node) = @engine.interactions.quantity(node)
 

@@ -113,6 +113,7 @@ module YamiMUD
         @expiry_budget = config("expiry_budget_ms", 5).to_f
         @defs.problems.each { |p| Log.warn("rpg: #{p}") }
         @proto_cache.clear
+        @proto_res_cache&.clear
         resources_rebuilt
         Log.info("rpg: #{@defs.stats.size} statistics, #{@defs.ladders.size} rank ladders, " \
                  "#{@defs.modifiers.size} modifier definitions, #{@defs.resources.size} resources") unless @defs.empty? && was.empty?
@@ -134,12 +135,47 @@ module YamiMUD
         Registry.build(flat_ops, records).problems - base
       end
 
+      # A prototype's statistic defaults: its statistic profile's (absent
+      # ones nil when the profile is exclusive) with the prototype's own
+      # "stats" on top. Kept per prototype until definitions change.
       def prototype_stats(proto_id)
         @proto_cache.fetch(proto_id) do
           @proto_cache.clear if @proto_cache.size > 50_000
-          @proto_cache[proto_id] = world&.prototype(proto_id)&.data&.[]("stats")
+          data = world&.prototype(proto_id)&.data
+          own = data&.[]("stats")
+          pf = profile_of_proto(data)
+          @proto_cache[proto_id] = if pf
+                                     h = {}
+                                     @defs.stats.each_key { |id| h[id] = nil } if pf.exclusive
+                                     pf.stats.each { |id, v| h[id] = v.nil? ? @defs.stat(id).start : v }
+                                     h.merge!(own) if own
+                                     h.freeze
+                                   else
+                                     own
+                                   end
         end
       end
+
+      def profile_of_proto(data)
+        id = data&.[]("stat_profile") or return nil
+        @defs.profile(id)
+      end
+
+      # The statistic profile of an entity (its prototype's), or nil.
+      def profile_of(entity)
+        return nil unless entity.respond_to?(:proto_id) && entity.proto_id
+
+        profile_of_proto(world&.prototype(entity.proto_id)&.data)
+      end
+
+      # Narrower ranges from the entity's profile: {stat => [min, max]} or nil.
+      def caps_for(entity)
+        pf = profile_of(entity)
+        pf && !pf.caps.empty? ? pf.caps : nil
+      end
+
+      # training | upgrades | none ("training" without a profile).
+      def progression_policy(entity) = profile_of(entity)&.progression || "training"
 
       # Builders published prototypes or records.
       def definitions_changed!
@@ -293,7 +329,11 @@ module YamiMUD
       end
 
       def set_base(entity, stat, value, **kw) = transaction(entity, **kw) { |t| t.set_base(stat, value) }
-      def progress(entity, stat, amount, **kw) = transaction(entity, **kw) { |t| t.progress(stat, amount) }
+      # via: :upgrade for improvements that come from modifications and
+      # upgrades (allowed by a profile whose progression is "upgrades").
+      def progress(entity, stat, amount, via: :training, **kw)
+        transaction(entity, **kw) { |t| t.progress(stat, amount, via: via) }
+      end
       # spec as a hash or keywords: apply_modifier(npc, stat: :speed, op: "percent", value: -20, ...)
       def apply_modifier(entity, spec = nil, by: nil, reason: :changed, soft: false, **attrs)
         transaction(entity, by: by, reason: reason, soft: soft) { |t| t.apply((spec || {}).to_h.merge(attrs)) }

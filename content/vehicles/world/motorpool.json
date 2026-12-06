@@ -1,0 +1,1524 @@
+{
+ "format": 2,
+ "key": "motorpool",
+ "name": "Motor Pool",
+ "builders": [],
+ "reset_interval": 600,
+ "flags": [],
+ "props": {},
+ "rooms": [
+  {
+   "kind": "room",
+   "id": "motorpool:yard",
+   "name": "The Motor Pool",
+   "description": "A wide concrete yard where everything with an engine, wings or hooves gets checked out. A paddock lies west, the garage east, the mech bay south and a road leads north. A narrow alley opens northwest.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "motorpool:paddock",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "motorpool:garage",
+     "flags": []
+    },
+    {
+     "direction": "south",
+     "to": "motorpool:mechbay",
+     "flags": []
+    },
+    {
+     "direction": "north",
+     "to": "motorpool:road1",
+     "flags": []
+    },
+    {
+     "direction": "northwest",
+     "to": "motorpool:alley",
+     "flags": [],
+     "vehicle": {
+      "max_scale": "light_vehicle"
+     }
+    }
+   ],
+   "attrs": {
+    "terrain": "plaza",
+    "lighting": 80,
+    "size": "huge"
+   },
+   "coords": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "motorpool:paddock",
+   "name": "The Paddock",
+   "description": "A fenced grassy paddock. The stable is north.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "east",
+     "to": "motorpool:yard",
+     "flags": []
+    },
+    {
+     "direction": "north",
+     "to": "motorpool:stable",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "plains",
+    "lighting": 80,
+    "size": "large"
+   },
+   "coords": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "motorpool:stable",
+   "name": "The Stable",
+   "description": "Stalls, hay and the warm smell of horses. Mounts are kept and tended here.",
+   "keywords": [],
+   "flags": [
+    "stable"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "motorpool:paddock",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "building",
+    "lighting": 80,
+    "size": "large"
+   },
+   "coords": [
+    -1,
+    1,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "motorpool:garage",
+   "name": "The Garage",
+   "description": "Lifts, toolboxes and parking bays. Vehicles are stored and repaired here. A runway lies east.",
+   "keywords": [],
+   "flags": [
+    "garage",
+    "repair"
+   ],
+   "props": {
+    "station": {
+     "type": "workbench",
+     "quality": "fine"
+    }
+   },
+   "exits": [
+    {
+     "direction": "west",
+     "to": "motorpool:yard",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "motorpool:runway",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "hangar",
+    "lighting": 80,
+    "size": "huge"
+   },
+   "coords": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "motorpool:mechbay",
+   "name": "The Mech Bay",
+   "description": "A towering bay with gantries and a charging rig. Mechs are built, refitted and recharged here.",
+   "keywords": [],
+   "flags": [
+    "garage",
+    "repair",
+    "charging_station"
+   ],
+   "props": {
+    "station": {
+     "type": "workbench",
+     "quality": "fine"
+    }
+   },
+   "exits": [
+    {
+     "direction": "north",
+     "to": "motorpool:yard",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "hangar",
+    "lighting": 80,
+    "size": "huge"
+   },
+   "coords": [
+    0,
+    -1,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "motorpool:alley",
+   "name": "A Narrow Alley",
+   "description": "An alley barely wide enough for a car.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "southeast",
+     "to": "motorpool:yard",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "street",
+    "lighting": 80,
+    "size": "medium"
+   },
+   "coords": [
+    -1,
+    1,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "motorpool:road1",
+   "name": "The Fuel Stop",
+   "description": "A roadside fuel stop with pumps and a charging post.",
+   "keywords": [],
+   "flags": [
+    "fuel_station",
+    "charging_station"
+   ],
+   "props": {
+    "fuel_price": 0
+   },
+   "exits": [
+    {
+     "direction": "south",
+     "to": "motorpool:yard",
+     "flags": []
+    },
+    {
+     "direction": "north",
+     "to": "motorpool:road2",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "road",
+    "lighting": 80,
+    "size": "huge"
+   },
+   "coords": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "motorpool:road2",
+   "name": "A Country Road",
+   "description": "The road runs north to open fields.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "motorpool:road1",
+     "flags": []
+    },
+    {
+     "direction": "north",
+     "to": "motorpool:field",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "road",
+    "lighting": 80,
+    "size": "huge"
+   },
+   "coords": [
+    0,
+    2,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "motorpool:field",
+   "name": "Open Fields",
+   "description": "Rolling grassland. A river runs east.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "motorpool:road2",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "motorpool:river",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "plains",
+    "lighting": 80,
+    "size": "huge"
+   },
+   "coords": [
+    0,
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "motorpool:river",
+   "name": "The River",
+   "description": "Deep, fast water.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "motorpool:field",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "water",
+    "lighting": 80,
+    "size": "huge"
+   },
+   "coords": [
+    1,
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "motorpool:runway",
+   "name": "The Spaceport Runway",
+   "description": "A long runway with a control tower. Above, open sky.",
+   "keywords": [],
+   "flags": [
+    "hangar",
+    "shipyard",
+    "charging_station"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "motorpool:garage",
+     "flags": []
+    },
+    {
+     "direction": "up",
+     "to": "motorpool:sky",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "runway",
+    "lighting": 80,
+    "size": "huge"
+   },
+   "coords": [
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "motorpool:sky",
+   "name": "High Above the Spaceport",
+   "description": "Clouds stream past. Higher still, the dark of orbit.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "down",
+     "to": "motorpool:runway",
+     "flags": []
+    },
+    {
+     "direction": "up",
+     "to": "motorpool:orbit",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "sky",
+    "lighting": 80,
+    "size": "huge"
+   },
+   "coords": [
+    2,
+    0,
+    1
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "motorpool:orbit",
+   "name": "Low Orbit",
+   "description": "The planet curves below, blue and white.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "down",
+     "to": "motorpool:sky",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "orbit",
+    "lighting": 80,
+    "size": "huge"
+   },
+   "coords": [
+    2,
+    0,
+    2
+   ]
+  }
+ ],
+ "prototypes": [
+  {
+   "id": "motorpool:horse",
+   "kind": "npc",
+   "data": {
+    "name": "a chestnut horse",
+    "keywords": [
+     "horse",
+     "chestnut"
+    ],
+    "description": "A sturdy chestnut riding horse.",
+    "stat_profile": "mount",
+    "layout": "steed",
+    "resources": {
+     "health": {
+      "max": 150
+     }
+    },
+    "combat": {
+     "behavior": "defensive",
+     "anatomy": "quadruped",
+     "natural": "natural:bite",
+     "actions": [
+      "bite"
+     ]
+    },
+    "vehicle": {
+     "category": "riding_animal",
+     "movement": "horse",
+     "behavior": "horse",
+     "sensors": "animal",
+     "control": "mount",
+     "mass": 500,
+     "positions": {
+      "rider": {
+       "role": "rider",
+       "exposed": true
+      },
+      "pillion": {
+       "role": "passenger",
+       "name": "pillion",
+       "exposed": true
+      }
+     },
+     "price": 300
+    }
+   }
+  },
+  {
+   "id": "motorpool:griffin",
+   "kind": "npc",
+   "data": {
+    "name": "a griffin",
+    "keywords": [
+     "griffin"
+    ],
+    "description": "Half eagle, half lion, all attitude.",
+    "stat_profile": "mount",
+    "resources": {
+     "health": {
+      "max": 220
+     }
+    },
+    "combat": {
+     "behavior": "aggressive",
+     "anatomy": "quadruped",
+     "natural": "natural:bite",
+     "actions": [
+      "bite",
+      "claw"
+     ]
+    },
+    "vehicle": {
+     "category": "flying_mount",
+     "movement": "griffin",
+     "behavior": "griffin",
+     "sensors": "animal",
+     "control": "mount",
+     "mass": 400,
+     "positions": {
+      "rider": {
+       "role": "rider",
+       "exposed": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:motorcycle",
+   "kind": "vehicle",
+   "data": {
+    "name": "a red motorcycle",
+    "keywords": [
+     "motorcycle",
+     "bike",
+     "red"
+    ],
+    "description": "A lean red motorcycle.",
+    "stat_profile": "ground_vehicle",
+    "layout": "ground_vehicle",
+    "combat": {
+     "anatomy": "ground_vehicle"
+    },
+    "vehicle": {
+     "category": "motorcycle",
+     "movement": "motorcycle",
+     "power": "engine",
+     "control": "machine",
+     "damage": "vehicle",
+     "sensors": "vehicle",
+     "mass": 200,
+     "cargo": 10,
+     "positions": {
+      "driver": {
+       "role": "driver",
+       "exposed": true
+      },
+      "pillion": {
+       "role": "passenger",
+       "name": "pillion",
+       "exposed": true
+      }
+     },
+     "price": 800,
+     "rent": 40
+    }
+   }
+  },
+  {
+   "id": "motorpool:jeep",
+   "kind": "vehicle",
+   "data": {
+    "name": "an olive jeep",
+    "keywords": [
+     "jeep",
+     "olive"
+    ],
+    "description": "A battered olive-drab jeep.",
+    "stat_profile": "ground_vehicle",
+    "layout": "ground_vehicle",
+    "combat": {
+     "anatomy": "ground_vehicle"
+    },
+    "vehicle": {
+     "category": "car",
+     "movement": "car",
+     "power": "engine",
+     "control": "machine",
+     "damage": "vehicle",
+     "sensors": "vehicle",
+     "mass": 1400,
+     "cargo": 200,
+     "tow": true,
+     "towable": true,
+     "positions": {
+      "driver": {
+       "role": "driver",
+       "protection": 0.6,
+       "restraint": true
+      },
+      "passenger": {
+       "role": "passenger",
+       "seats": 3,
+       "protection": 0.6
+      },
+      "gunner": {
+       "role": "gunner",
+       "weapons": [
+        "vehicle_mount"
+       ],
+       "exposed": true
+      }
+     },
+     "price": 2500,
+     "rent": 100
+    }
+   }
+  },
+  {
+   "id": "motorpool:tank",
+   "kind": "vehicle",
+   "data": {
+    "name": "a heavy tank",
+    "keywords": [
+     "tank",
+     "heavy"
+    ],
+    "description": "A slab-sided heavy tank.",
+    "stat_profile": "armored_vehicle",
+    "layout": "tank_hull",
+    "equip": [
+     "motorpool:tank_cannon",
+     "motorpool:diesel_engine"
+    ],
+    "combat": {
+     "anatomy": "ground_vehicle"
+    },
+    "vehicle": {
+     "category": "tank",
+     "movement": "tank",
+     "power": "engine",
+     "control": "machine",
+     "damage": "vehicle",
+     "sensors": "combat_suite",
+     "mass": 50000,
+     "cargo": 100,
+     "towable": true,
+     "positions": {
+      "driver": {
+       "role": "driver",
+       "protection": 0.95,
+       "restraint": true
+      },
+      "gunner": {
+       "role": "gunner",
+       "weapons": [
+        "tank_turret"
+       ],
+       "protection": 0.95
+      },
+      "commander": {
+       "role": "commander",
+       "protection": 0.9
+      }
+     },
+     "price": 40000
+    }
+   }
+  },
+  {
+   "id": "motorpool:mech_frame",
+   "kind": "vehicle",
+   "data": {
+    "name": "a scout mech",
+    "keywords": [
+     "mech",
+     "scout"
+    ],
+    "description": "A ten-metre bipedal mech, its hardpoints waiting for weapons.",
+    "stat_profile": "mech",
+    "layout": "mech_frame",
+    "combat": {
+     "anatomy": "mech"
+    },
+    "vehicle": {
+     "category": "mech",
+     "movement": "biped_mech",
+     "power": "reactor",
+     "control": "machine",
+     "damage": "mech",
+     "sensors": "combat_suite",
+     "mass": 30000,
+     "cargo": 50,
+     "positions": {
+      "pilot": {
+       "role": "pilot",
+       "protection": 0.8,
+       "restraint": true,
+       "eject": true
+      }
+     },
+     "price": 60000
+    }
+   }
+  },
+  {
+   "id": "motorpool:war_mech",
+   "kind": "vehicle",
+   "data": {
+    "name": "a war mech",
+    "keywords": [
+     "mech",
+     "war"
+    ],
+    "description": "A heavily armed battle mech.",
+    "stat_profile": "mech",
+    "layout": "mech_frame",
+    "combat": {
+     "anatomy": "mech"
+    },
+    "equip": [
+     "motorpool:autocannon",
+     "motorpool:power_claw",
+     "motorpool:sensor_pod",
+     "motorpool:fusion_core",
+     "motorpool:armor_plating",
+     "motorpool:leg_actuators"
+    ],
+    "vehicle": {
+     "category": "mech",
+     "movement": "biped_mech",
+     "power": "reactor",
+     "control": "machine",
+     "damage": "mech",
+     "sensors": "combat_suite",
+     "mass": 45000,
+     "positions": {
+      "pilot": {
+       "role": "pilot",
+       "protection": 0.8,
+       "restraint": true,
+       "eject": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:corvette",
+   "kind": "vehicle",
+   "data": {
+    "name": "the corvette Wayfarer",
+    "keywords": [
+     "corvette",
+     "wayfarer",
+     "ship"
+    ],
+    "description": "A sleek corvette with a boarding ramp down.",
+    "stat_profile": "spacecraft",
+    "layout": "corvette_hull",
+    "equip": [
+     "motorpool:laser_turret",
+     "motorpool:laser_turret",
+     "motorpool:ion_engine",
+     "motorpool:shield_generator"
+    ],
+    "combat": {
+     "anatomy": "starship"
+    },
+    "vehicle": {
+     "category": "starship",
+     "movement": "spacecraft",
+     "power": "reactor",
+     "control": "machine",
+     "damage": "ship",
+     "sensors": "ship_suite",
+     "interior": "corvette",
+     "autonomy": "copilot",
+     "mass": 900000,
+     "cargo": 5000,
+     "positions": {
+      "pilot": {
+       "role": "pilot",
+       "room": "bridge",
+       "protection": 0.9,
+       "restraint": true
+      },
+      "gunner": {
+       "role": "gunner",
+       "room": "bridge",
+       "seats": 2,
+       "weapons": [
+        "ship_turret"
+       ],
+       "protection": 0.9
+      },
+      "engineer": {
+       "role": "engineer",
+       "room": "engineering",
+       "protection": 0.9
+      }
+     },
+     "price": 2000000
+    }
+   }
+  },
+  {
+   "id": "motorpool:starfighter",
+   "kind": "vehicle",
+   "data": {
+    "name": "a starfighter",
+    "keywords": [
+     "starfighter",
+     "fighter"
+    ],
+    "description": "A needle-nosed single-seat starfighter.",
+    "stat_profile": "fighter_craft",
+    "layout": "fighter_hull",
+    "equip": [
+     "motorpool:blaster",
+     "motorpool:blaster"
+    ],
+    "combat": {
+     "anatomy": "starship"
+    },
+    "vehicle": {
+     "category": "starfighter",
+     "movement": "fighter",
+     "power": "reactor",
+     "control": "machine",
+     "damage": "ship",
+     "sensors": "ship_suite",
+     "mass": 8000,
+     "dockable": true,
+     "positions": {
+      "pilot": {
+       "role": "pilot",
+       "protection": 0.85,
+       "restraint": true,
+       "eject": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:drone",
+   "kind": "vehicle",
+   "data": {
+    "name": "a patrol drone",
+    "keywords": [
+     "drone",
+     "patrol"
+    ],
+    "description": "A quad-rotor drone with a small stun gun.",
+    "stat_profile": "drone",
+    "layout": "drone_body",
+    "equip": [
+     "motorpool:stun_gun"
+    ],
+    "combat": {
+     "anatomy": "ground_vehicle",
+     "behavior": "balanced"
+    },
+    "vehicle": {
+     "category": "drone",
+     "movement": "drone",
+     "power": "electric",
+     "control": "machine",
+     "sensors": "drone",
+     "autonomy": "drone",
+     "mass": 5,
+     "positions": {
+      "operator": {
+       "role": "driver",
+       "name": "manual controls",
+       "exposed": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:autocannon",
+   "kind": "item",
+   "data": {
+    "name": "a 30mm autocannon",
+    "keywords": [
+     "autocannon",
+     "cannon"
+    ],
+    "description": "A rotary autocannon for a mech arm.",
+    "value": 2000,
+    "gear": {
+     "category": "weapon",
+     "slots": [
+      [
+       "mech_right_arm"
+      ],
+      [
+       "mech_left_arm"
+      ],
+      [
+       "mech_shoulder"
+      ]
+     ],
+     "weight": 900,
+     "durability": 300,
+     "weapon": {
+      "class": "autocannon",
+      "profiles": {
+       "shoot": {
+        "rooms": 3,
+        "effective": 2,
+        "damage": [
+         30,
+         50
+        ],
+        "projectile": "bullet"
+       }
+      }
+     },
+     "vehicle": {
+      "kind": "weapon",
+      "size": "large",
+      "mass": 900,
+      "draw": 5,
+      "heat": 4
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:power_claw",
+   "kind": "item",
+   "data": {
+    "name": "a power claw",
+    "keywords": [
+     "claw",
+     "power"
+    ],
+    "description": "A hydraulic claw for crushing.",
+    "value": 1500,
+    "gear": {
+     "category": "weapon",
+     "slots": [
+      [
+       "mech_left_arm"
+      ],
+      [
+       "mech_right_arm"
+      ]
+     ],
+     "weight": 700,
+     "durability": 400,
+     "weapon": {
+      "class": "mech_melee",
+      "profiles": {
+       "crush": {
+        "damage": [
+         25,
+         45
+        ]
+       }
+      }
+     },
+     "vehicle": {
+      "kind": "weapon",
+      "size": "large",
+      "mass": 700,
+      "draw": 2
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:sensor_pod",
+   "kind": "item",
+   "data": {
+    "name": "a sensor pod",
+    "keywords": [
+     "sensor",
+     "pod"
+    ],
+    "description": "A head-mounted sensor cluster.",
+    "value": 1200,
+    "gear": {
+     "category": "component",
+     "slots": [
+      [
+       "mech_head"
+      ],
+      [
+       "mech_utility"
+      ],
+      [
+       "ship_system"
+      ]
+     ],
+     "weight": 200,
+     "durability": 120,
+     "mods": [
+      {
+       "stat": "sensor_performance",
+       "op": "add",
+       "value": 30
+      }
+     ],
+     "vehicle": {
+      "kind": "sensor",
+      "mass": 200,
+      "draw": 3,
+      "sensor": "radar"
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:fusion_core",
+   "kind": "item",
+   "data": {
+    "name": "a fusion core",
+    "keywords": [
+     "core",
+     "fusion",
+     "reactor"
+    ],
+    "description": "A compact fusion reactor.",
+    "value": 8000,
+    "gear": {
+     "category": "component",
+     "slots": [
+      [
+       "mech_reactor"
+      ],
+      [
+       "ship_system"
+      ]
+     ],
+     "weight": 3000,
+     "durability": 500,
+     "mods": [
+      {
+       "stat": "reactor_output",
+       "op": "add",
+       "value": 40
+      }
+     ],
+     "vehicle": {
+      "kind": "reactor",
+      "mass": 3000,
+      "power": 40,
+      "heat": 2
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:armor_plating",
+   "kind": "item",
+   "data": {
+    "name": "composite armor plating",
+    "keywords": [
+     "armor",
+     "plating",
+     "composite"
+    ],
+    "description": "Thick composite plates.",
+    "value": 3000,
+    "gear": {
+     "category": "component",
+     "slots": [
+      [
+       "mech_torso"
+      ]
+     ],
+     "weight": 4000,
+     "durability": 600,
+     "mods": [
+      {
+       "stat": "structural_durability",
+       "op": "add",
+       "value": 40
+      }
+     ],
+     "vehicle": {
+      "kind": "armor",
+      "mass": 4000,
+      "protection": 0.2
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:leg_actuators",
+   "kind": "item",
+   "data": {
+    "name": "heavy leg actuators",
+    "keywords": [
+     "actuators",
+     "leg"
+    ],
+    "description": "Reinforced leg actuators.",
+    "value": 2500,
+    "gear": {
+     "category": "component",
+     "slots": [
+      [
+       "mech_legs"
+      ]
+     ],
+     "weight": 2500,
+     "durability": 400,
+     "mods": [
+      {
+       "stat": "mobility",
+       "op": "add",
+       "value": 10
+      }
+     ],
+     "vehicle": {
+      "kind": "actuator",
+      "mass": 2500,
+      "draw": 4
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:cooling_unit",
+   "kind": "item",
+   "data": {
+    "name": "a coolant loop",
+    "keywords": [
+     "cooling",
+     "coolant",
+     "loop"
+    ],
+    "description": "Extra heat sinks.",
+    "value": 900,
+    "gear": {
+     "category": "component",
+     "slots": [
+      [
+       "mech_utility"
+      ],
+      [
+       "ship_system"
+      ]
+     ],
+     "weight": 300,
+     "durability": 200,
+     "vehicle": {
+      "kind": "cooling",
+      "mass": 300,
+      "cooling": 3,
+      "draw": 1
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:laser_turret",
+   "kind": "item",
+   "data": {
+    "name": "a laser turret",
+    "keywords": [
+     "turret",
+     "laser"
+    ],
+    "description": "A ship-scale twin laser turret.",
+    "value": 20000,
+    "gear": {
+     "category": "weapon",
+     "slots": [
+      [
+       "ship_turret"
+      ]
+     ],
+     "weight": 5000,
+     "durability": 600,
+     "weapon": {
+      "class": "ship_laser",
+      "profiles": {
+       "shoot": {
+        "rooms": 6,
+        "effective": 4,
+        "damage": [
+         60,
+         100
+        ],
+        "projectile": "beam"
+       }
+      }
+     },
+     "vehicle": {
+      "kind": "weapon",
+      "size": "huge",
+      "mass": 5000,
+      "draw": 10,
+      "heat": 5
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:ion_engine",
+   "kind": "item",
+   "data": {
+    "name": "an ion engine",
+    "keywords": [
+     "engine",
+     "ion"
+    ],
+    "description": "A ship's main ion drive.",
+    "value": 50000,
+    "gear": {
+     "category": "component",
+     "slots": [
+      [
+       "ship_engine"
+      ]
+     ],
+     "weight": 20000,
+     "durability": 800,
+     "vehicle": {
+      "kind": "engine",
+      "mass": 20000,
+      "thrust": 100,
+      "draw": 10
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:shield_generator",
+   "kind": "item",
+   "data": {
+    "name": "a shield generator",
+    "keywords": [
+     "shield",
+     "generator"
+    ],
+    "description": "Projects a deflector field.",
+    "value": 30000,
+    "gear": {
+     "category": "component",
+     "slots": [
+      [
+       "ship_system"
+      ]
+     ],
+     "weight": 3000,
+     "durability": 400,
+     "vehicle": {
+      "kind": "shield",
+      "mass": 3000,
+      "shield": 100,
+      "draw": 8,
+      "channel": "shields"
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:blaster",
+   "kind": "item",
+   "data": {
+    "name": "a wing blaster",
+    "keywords": [
+     "blaster",
+     "wing"
+    ],
+    "description": "A fighter's wing-mounted blaster.",
+    "value": 4000,
+    "gear": {
+     "category": "weapon",
+     "slots": [
+      [
+       "fighter_gun"
+      ]
+     ],
+     "weight": 300,
+     "durability": 200,
+     "weapon": {
+      "class": "ship_laser",
+      "profiles": {
+       "shoot": {
+        "rooms": 4,
+        "effective": 3,
+        "damage": [
+         20,
+         35
+        ],
+        "projectile": "beam"
+       }
+      }
+     },
+     "vehicle": {
+      "kind": "weapon",
+      "size": "large",
+      "mass": 300,
+      "draw": 3
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:tank_cannon",
+   "kind": "item",
+   "data": {
+    "name": "a 120mm cannon",
+    "keywords": [
+     "cannon",
+     "120mm"
+    ],
+    "description": "A tank's main gun.",
+    "value": 15000,
+    "gear": {
+     "category": "weapon",
+     "slots": [
+      [
+       "tank_turret"
+      ]
+     ],
+     "weight": 3000,
+     "durability": 500,
+     "weapon": {
+      "class": "heavy_cannon",
+      "profiles": {
+       "shoot": {
+        "rooms": 5,
+        "effective": 3,
+        "damage": [
+         80,
+         120
+        ],
+        "projectile": "bullet"
+       }
+      }
+     },
+     "vehicle": {
+      "kind": "weapon",
+      "size": "huge",
+      "mass": 3000
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:machine_gun",
+   "kind": "item",
+   "data": {
+    "name": "a mounted machine gun",
+    "keywords": [
+     "machine",
+     "gun",
+     "mg"
+    ],
+    "description": "A pintle-mounted machine gun.",
+    "value": 800,
+    "gear": {
+     "category": "weapon",
+     "slots": [
+      [
+       "vehicle_mount"
+      ],
+      [
+       "mech_shoulder"
+      ]
+     ],
+     "weight": 40,
+     "durability": 150,
+     "weapon": {
+      "class": "machine_gun",
+      "profiles": {
+       "shoot": {
+        "rooms": 3,
+        "effective": 2,
+        "damage": [
+         8,
+         14
+        ],
+        "projectile": "bullet"
+       }
+      }
+     },
+     "vehicle": {
+      "kind": "weapon",
+      "size": "medium",
+      "mass": 40
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:diesel_engine",
+   "kind": "item",
+   "data": {
+    "name": "a diesel engine",
+    "keywords": [
+     "engine",
+     "diesel"
+    ],
+    "description": "A big diesel power pack.",
+    "value": 5000,
+    "gear": {
+     "category": "component",
+     "slots": [
+      [
+       "vehicle_engine"
+      ]
+     ],
+     "weight": 2000,
+     "durability": 300,
+     "vehicle": {
+      "kind": "engine",
+      "mass": 2000,
+      "power": 10
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:stun_gun",
+   "kind": "item",
+   "data": {
+    "name": "a drone stun gun",
+    "keywords": [
+     "stun",
+     "gun"
+    ],
+    "description": "A small stun emitter.",
+    "value": 300,
+    "gear": {
+     "category": "weapon",
+     "slots": [
+      [
+       "drone_mount"
+      ]
+     ],
+     "weight": 1,
+     "durability": 60,
+     "weapon": {
+      "class": "stunner",
+      "profiles": {
+       "shoot": {
+        "rooms": 2,
+        "effective": 1,
+        "damage": [
+         3,
+         6
+        ],
+        "projectile": "bullet"
+       }
+      }
+     },
+     "vehicle": {
+      "kind": "weapon",
+      "size": "small",
+      "mass": 1
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:fuel_can",
+   "kind": "item",
+   "data": {
+    "name": "a jerrycan of fuel",
+    "keywords": [
+     "jerrycan",
+     "can",
+     "fuel"
+    ],
+    "description": "Twenty litres of fuel.",
+    "value": 20,
+    "gear": {
+     "category": "consumable",
+     "weight": 20,
+     "vehicle": {
+      "tank": "fuel",
+      "fuel": 40
+     }
+    }
+   }
+  },
+  {
+   "id": "motorpool:hay",
+   "kind": "item",
+   "data": {
+    "name": "a bale of hay",
+    "keywords": [
+     "hay",
+     "bale"
+    ],
+    "description": "Sweet-smelling hay.",
+    "value": 2,
+    "gear": {
+     "category": "consumable",
+     "tags": [
+      "hay"
+     ],
+     "weight": 5
+    }
+   }
+  },
+  {
+   "id": "motorpool:apple",
+   "kind": "item",
+   "data": {
+    "name": "a red apple",
+    "keywords": [
+     "apple"
+    ],
+    "description": "A crisp red apple.",
+    "value": 1,
+    "gear": {
+     "category": "consumable",
+     "tags": [
+      "apple"
+     ],
+     "weight": 0.2
+    }
+   }
+  }
+ ],
+ "resets": []
+}

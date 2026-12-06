@@ -167,6 +167,26 @@ module YamiMUD
     def load_combat(h) = (@combat_data = h["combat"] if h["combat"].is_a?(Hash))
     def combat_h = combat_data? ? JSON.parse(JSON.generate(@combat_data)) : nil
 
+    # Mounts and vehicles (Vehicles::System, docs/VEHICLES.md): the vehicle
+    # data of a controllable entity (a Vehicle, or an NPC mount): owners,
+    # occupants by position, operational state, power allocation,
+    # navigation, interior, modification history. Saved with the entity.
+    attr_writer :vehicle_data
+
+    def vehicle_data = (@vehicle_data ||= {})
+    def vehicle_data? = !(@vehicle_data.nil? || @vehicle_data.empty?)
+    def load_vehicle(h) = (@vehicle_data = h["vehicle"] if h["vehicle"].is_a?(Hash))
+    def vehicle_h = vehicle_data? ? JSON.parse(JSON.generate(@vehicle_data)) : nil
+    def vehicle? = false
+
+    # The other side: the vehicle a player or NPC is aboard and in which
+    # position ({"v" => vehicle id, "p" => position, "i" => interior?}),
+    # saved with them. The vehicle's own list is the authority; the two are
+    # reconciled when either is loaded (a crash between two saves).
+    attr_accessor :aboard
+
+    def load_aboard(h) = (@aboard = h["aboard"] if h["aboard"].is_a?(Hash))
+
     def load_stats(h) = (@stats = h["stats"] if h["stats"].is_a?(Hash))
     def stats_h = @stats.is_a?(Hash) ? @stats : @stats&.to_h
 

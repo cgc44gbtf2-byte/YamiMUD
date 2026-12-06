@@ -14,7 +14,8 @@ module YamiMUD
         return false if entity.fighter&.defeated || entity.combat_data["def"]
 
         lib = rpg
-        if lib.resources? && (b = lib.block(entity)) && b.has_resource?(vital_id) && b.surely_positive?(vital_id)
+        vid = vital_id(entity)
+        if lib.resources? && (b = lib.block(entity)) && b.has_resource?(vid) && b.surely_positive?(vid)
           return true
         end
 
@@ -22,14 +23,21 @@ module YamiMUD
         v.nil? || v.positive?
       end
 
-      def vital_id = policy("vital") || "health"
+      # The resource whose exhaustion is defeat: the policy's (Health), or
+      # what an extension says for this entity (a vehicle's Hull).
+      def vital_id(entity = nil)
+        return policy("vital") || "health" unless entity && !@extensions.empty?
+
+        ext_value(:vital_for, entity) || policy("vital") || "health"
+      end
 
       # Read often (every validation and strike asks whether both sides
       # still stand): kept per entity while the block's change counter,
       # the definitions and the clock are what they were.
       def vital_value(entity)
         lib = rpg
-        return nil unless lib.resources? && lib.defs.resources.key?(vital_id)
+        vid = vital_id(entity)
+        return nil unless lib.resources? && lib.defs.resources.key?(vid)
 
         b = lib.block(entity) or return nil
         gen = b.generation
@@ -39,7 +47,7 @@ module YamiMUD
         return c[3] if c && c[0] == gen && c[1] == ver && c[2] == now && c[4].equal?(b)
 
         @vital_cache.clear if @vital_cache.size > 50_000
-        v = lib.resource_value(entity, vital_id)
+        v = lib.resource_value(entity, vid)
         @vital_cache[entity] = [gen, ver, now, v, b]
         v
       end
@@ -82,6 +90,11 @@ module YamiMUD
 
       def defeat!(entity, by: nil, act: nil)
         return if entity.fighter&.defeated || entity.combat_data["def"]
+        # A vehicle (an extension's entity) is wrecked its own way.
+        if !@extensions.empty? && ext_value(:defeated, entity, by, act)
+          leave(entity, reason: :defeated) if engaged?(entity)
+          return
+        end
 
         pol = death_policy_for(entity)
         outcome = pol&.[]("outcome") || "incapacitate"
@@ -172,7 +185,7 @@ module YamiMUD
           penalty!(entity, pol)
         end
         clear_state_from(entity, "defeat:#{record['id']}")
-        if rpg.resources? && rpg.block(entity) && (v = vital_id)
+        if rpg.resources? && rpg.block(entity) && (v = vital_id(entity))
           m = rpg.resource_max(entity, v).to_f
           want = [(m * (pol&.[]("health") || 25).to_f / 100.0).ceil, 1].max
           rpg.set_resource(entity, v, [want, m].min, reason: :recovered) if rpg.resource_value(entity, v).to_f < want

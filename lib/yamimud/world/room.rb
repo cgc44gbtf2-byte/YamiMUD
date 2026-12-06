@@ -77,6 +77,7 @@ module YamiMUD
 
     def characters = contents.grep(Character)
     def npcs = contents.grep(Mobile)
+    def vehicles = contents.grep(Vehicle)
     def actors = contents.select { |c| c.is_a?(Actor) }
 
     def get_exit(direction) = @exits[direction.to_s]

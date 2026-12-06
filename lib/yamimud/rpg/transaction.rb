@@ -58,9 +58,14 @@ module YamiMUD
 
       # Permanent progression. The packs' progression hooks see the amount
       # first and may change it (return a number) or refuse it (return false).
-      def progress(stat, amount)
+      def progress(stat, amount, via: :training)
         id = @lib.stat_id(stat)
         have!(id)
+        case @lib.progression_policy(entity)
+        when "none" then raise ValidationError, "#{entity.name}'s #{defs.stat(id).name} does not change"
+        when "upgrades"
+          raise ValidationError, "#{entity.name}'s #{defs.stat(id).name} improves through upgrades, not training" unless via.to_s == "upgrade"
+        end
         amount = RPG.number(amount, "progression")
         @lib.progression_hooks.each do |hook|
           r = @lib.guarded("progression") { hook.call(entity, id, amount, @lib.api) }

@@ -20,12 +20,17 @@ module YamiMUD
       # is performed by the combatant it controls (itself in personal
       # combat), or by `as:` when given. Returns the Act (running or
       # queued); raises ValidationError with a reason the actor can read.
-      def act(who, action, targets: nil, target: nil, dir: nil, room: nil, item: nil, data: nil, by: nil, as: nil)
+      # channel: a weapon system working alongside the combatant's main
+      # action (a vehicle turret): who may use it, and how many may run at
+      # once, is the vehicle system's to say (extension :authorize,
+      # :max_channels).
+      def act(who, action, targets: nil, target: nil, dir: nil, room: nil, item: nil, data: nil, by: nil, as: nil,
+              channel: nil)
         raise ValidationError, "Combat is not enabled here." unless enabled?
 
         d = action_def(action) or raise ValidationError, "There is no such combat action."
         actor = as || combatant_of(who)
-        if !actor.equal?(who) && !controller_of(actor).equal?(who)
+        if !actor.equal?(who) && !controller_of(actor).equal?(who) && !ext_value(:authorize?, who, actor, channel)
           raise ValidationError, "You aren't in control of #{actor.name}."
         end
         flood!(who) unless by == :auto || by == :ai
@@ -36,14 +41,26 @@ module YamiMUD
         a.dir = dir
         a.room = room
         a.weapon = item
+        a.channel = channel&.to_s
         a.data = data || {}
         a.data[:by] = by
+        if a.channel
+          f0 = fighter(actor)
+          raise ValidationError, "That weapon system is still busy." if f0.channel_busy?(a.channel)
+
+          limit = (ext_value(:max_channels, actor) || 0).to_i
+          raise ValidationError, "#{actor.name} can't work that many systems at once." if f0.channels.size >= limit
+        end
         validate!(a, declaring: true)
         ev = publish(:combat_action_declared, act: a, actor: actor)
         raise ValidationError, (ev.cancel_reason || "You can't do that now.") if ev.cancelled?
 
         publish(:combat_action_validated, act: a, actor: actor)
         @stats[:declared] += 1
+        if a.channel
+          begin_action(a)
+          return a
+        end
         if f.busy? || !my_turn?(actor)
           raise ValidationError, "You are already doing as much as you can (#{f.queue.size} queued)." if f.queue.size >= policy("queue").to_i
 
@@ -69,8 +86,11 @@ module YamiMUD
         if (s = restricting_state(actor, d))
           raise ValidationError, "You can't #{d.name.downcase} while #{s}."
         end
+        if !@extensions.empty? && (why = ext_value(:action_restriction, actor, d, a))
+          raise ValidationError, why
+        end
         if declaring
-          ready = cooldown_left(actor, d)
+          ready = cooldown_left(actor, d, a.channel)
           raise ValidationError, "#{d.name} isn't ready yet (#{ready.round(1)}s)." if ready.positive?
         end
         (d["stats"] || {}).each do |key, min|
@@ -144,7 +164,7 @@ module YamiMUD
         a.recover_end = a.exec_end + t[:recovery]
         a.data[:timing] = t
         a.phase = t[:prep].positive? ? "preparing" : "executing"
-        f.current = a
+        a.channel ? f.channels[a.channel] = a : f.current = a
         touch(a.engagement)
         @stats[:started] += 1
         publish(:combat_action_started, act: a, actor: actor)
@@ -245,6 +265,14 @@ module YamiMUD
         a.phase = "completed"
         f = fighter(a.actor)
         f.current = nil if f.current.equal?(a)
+        if a.channel
+          f.channels.delete(a.channel) if f.channels[a.channel].equal?(a)
+          set_cooldown(a.actor, a.defn, a.channel)
+          @stats[:completed] += 1
+          publish(:combat_action_completed, act: a, actor: a.actor)
+          mark_protocol(a.actor)
+          return
+        end
         set_cooldown(a.actor, a.defn)
         @stats[:completed] += 1
         publish(:combat_action_completed, act: a, actor: a.actor)
@@ -317,6 +345,8 @@ module YamiMUD
         f = fighter(a.actor)
         if f.current.equal?(a)
           f.current = nil
+        elsif a.channel && f.channels[a.channel].equal?(a)
+          f.channels.delete(a.channel)
         else
           f.queue.delete(a)
         end
@@ -324,7 +354,7 @@ module YamiMUD
         tell(a.actor, "{yellow}#{message}{x}") if message
         publish(reason == :interrupted ? :combat_action_interrupted : :combat_action_cancelled, act: a, actor: a.actor, reason: reason)
         mark_protocol(a.actor)
-        next_action(a.actor) unless %i[defeated ended left moved fled disengaged].include?(reason)
+        next_action(a.actor) unless a.channel || %i[defeated ended left moved fled disengaged].include?(reason)
       end
 
       # Stops automatic attacks (tests, staff, a game's scripts).
@@ -340,6 +370,7 @@ module YamiMUD
         f = actor.fighter or return
         f.queue.dup.each { |q| cancel(q, reason: reason) }
         f.current && cancel(f.current, reason: reason)
+        f.channels.values.each { |c| cancel(c, reason: reason) }
         f.next_auto&.cancel!
         f.next_auto = nil
         f.think_event&.cancel!
@@ -371,6 +402,10 @@ module YamiMUD
         costs.each do |key, n|
           e, r, = Formulas.resolve(a.side, key.to_s)
           next unless n.positive? && rpg.resources? && rpg.defs.resources.key?(r)
+          # A machine pays in its own resources (power, heat), never a
+          # stand-in for a body's stamina: an extension may say a cost
+          # does not apply to an entity that lacks the resource.
+          next if !@extensions.empty? && ext_value(:cost_applies?, e, r) == false
 
           out[[e, r]] = (out[[e, r]] || 0.0) + n
         end
@@ -448,22 +483,24 @@ module YamiMUD
 
       # -- cooldowns (saved: logging out does not reset them) -------------------------------
 
-      def cooldown_left(actor, d)
+      # Cooldowns are per action, and per weapon system for actions on a
+      # channel (each turret cools down on its own).
+      def cooldown_left(actor, d, channel = nil)
         cd = d["cooldown"].to_f
         return 0.0 unless cd.positive?
 
-        until_wall = actor.combat_data.dig("cd", d.id).to_f
+        until_wall = actor.combat_data.dig("cd", channel ? "#{d.id}@#{channel}" : d.id).to_f
         [until_wall - wall_now, 0.0].max
       end
 
-      def set_cooldown(actor, d)
+      def set_cooldown(actor, d, channel = nil)
         cd = d["cooldown"].to_f
         return unless cd.positive?
 
         h = (actor.combat_data["cd"] ||= {})
         now = wall_now
         h.delete_if { |_, t| t.to_f <= now }
-        h[d.id] = (now + cd).round(3)
+        h[channel ? "#{d.id}@#{channel}" : d.id] = (now + cd).round(3)
         dirty(actor)
       end
 

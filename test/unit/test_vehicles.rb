@@ -1,0 +1,782 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "vehicle_support"
+
+# Universal Mount, Vehicle and Mechanical Entity System (0.15.0): the
+# required properties, each against the example "vehicles" pack.
+class TestVehicles < Minitest::Test
+  include VehicleSupport
+
+  # -- optional, with no overhead when disabled --------------------------------------------
+
+  def test_dormant_without_a_pack
+    boot
+    v = @engine.vehicles
+    refute v.enabled?
+    assert_nil @world.vehicle_index
+    assert_nil @world.view_extension
+    assert_empty @engine.scheduler.tasks_for(:vehicles)
+    refute @c.instance_variable_get(:@extensions).include?(v)
+    assert_match(/no vehicles/, cmd(char, "vehicle"))
+  end
+
+  def test_enabled_with_the_pack
+    vboot
+    assert @v.enabled?
+    assert_empty @v.defs.problems
+    assert_equal @v, @world.vehicle_index
+    %w[riding_animal motorcycle car tank mech starship starfighter drone].each { |c| assert @v.defs.category(c), c }
+  end
+
+  # -- independent entities and statistics ----------------------------------------------------
+
+  def test_vehicle_is_an_independent_entity_never_an_item
+    vboot
+    m = vspawn("mech_frame", "mechbay")
+    assert_kind_of Vehicle, m
+    refute_kind_of Item, m
+    assert_includes mp("mechbay").vehicles, m
+    refute_includes mp("mechbay").items, m
+    a = vchar("Aria", "mechbay")
+    assert_raises(ValidationError) { @g.equip(a, m) } # never wearable
+  end
+
+  def test_vehicles_have_their_own_independent_statistics
+    vboot
+    m1 = vspawn("mech_frame", "mechbay")
+    m2 = vspawn("mech_frame", "mechbay")
+    assert_equal 80.0, val(m1, :actuator_strength)
+    assert @rpg.block(m1).has_resource?("hull")
+    refute @rpg.block(m1).has_resource?("stamina"), "a machine has no stamina"
+    refute @rpg.block(m1).has?("strength"), "a machine has no Strength"
+    a = vchar
+    refute @rpg.block(a).has?("actuator_strength"), "a character never gets machine statistics"
+    @rpg.set_base(m1, :actuator_strength, 120)
+    assert_equal 120.0, val(m1, :actuator_strength)
+    assert_equal 80.0, val(m2, :actuator_strength), "one machine's upgrade is its own"
+  end
+
+  def test_machines_are_upgraded_not_trained
+    vboot
+    m = vspawn("mech_frame", "mechbay")
+    assert_raises(ValidationError) { @rpg.progress(m, :mobility, 5) }
+    @rpg.progress(m, :mobility, 5, via: :upgrade)
+    assert_equal 30.0, val(m, :mobility)
+  end
+
+  def test_pilot_attributes_never_modify_structural_attributes
+    vboot
+    a = vchar("Aria", "mechbay")
+    m = vspawn("war_mech", "mechbay", owner: a)
+    before = %w[actuator_strength mobility structural_durability max_speed].to_h { |s| [s, val(m, s)] }
+    hull = @rpg.resource_max(m, :hull)
+    %w[strength speed durability].each { |s| @rpg.set_base(a, s, 900) }
+    @v.board(a, m, want: "control")
+    assert_equal a, @v.controller(m)
+    assert_equal m, @c.combatant_of(a)
+    assert_equal before, %w[actuator_strength mobility structural_durability max_speed].to_h { |s| [s, val(m, s)] }
+    assert_equal hull, @rpg.resource_max(m, :hull)
+    # What combat reads as the mech's "strength" is its actuators, not the pilot.
+    sys = @c
+    assert_equal({ "actuator_strength" => 1.0 }, sys.stat_map(m)["strength"])
+    w = Combat::Formulas.weighted(sys, m, { "strength" => 1.0 })
+    assert_in_delta val(m, :actuator_strength), w, 0.01
+    # Reflexes: the policy lets a quarter of the pilot's in, explicitly.
+    @rpg.set_base(a, :reflexes, 100)
+    r = Combat::Formulas.weighted(sys, m, { "reflexes" => 1.0 })
+    assert_in_delta (val(m, :responsiveness) * 0.75) + (100 * 0.25), r, 0.01
+  end
+
+  def test_changing_pilots_does_not_reset_vehicle_attributes
+    vboot
+    a = vchar("Aria", "mechbay")
+    b = vchar("Bram", "mechbay")
+    m = vspawn("war_mech", "mechbay", owner: a)
+    @v.share(m, a, b, "all")
+    @rpg.progress(m, :mobility, 7, via: :upgrade)
+    @rpg.consume(m, :hull, 50, reason: :test)
+    snapshot = -> { [val(m, :mobility), val(m, :sensor_performance), res(m, :hull), @v.components(m).size] }
+    before = snapshot.call
+    @v.board(a, m, want: "control")
+    @v.leave(a)
+    @v.board(b, m, want: "control")
+    assert_equal b, @v.controller(m)
+    assert_equal before, snapshot.call
+  end
+
+  # -- components ----------------------------------------------------------------------------------
+
+  def test_components_affect_their_host_independently
+    vboot
+    a = vchar("Aria", "mechbay")
+    m1 = vspawn("mech_frame", "mechbay", owner: a)
+    m2 = vspawn("mech_frame", "mechbay", owner: a)
+    pod = @world.spawn("motorpool:sensor_pod", into: a)
+    base = val(m1, :sensor_performance)
+    err = assert_raises(ValidationError) { @v.install(a, m1, pod) }
+    assert_match(/power/, err.message, "a bare frame has no reactor to feed the pod")
+    @v.install(a, m1, @world.spawn("motorpool:fusion_core", into: a))
+    @v.install(a, m2, @world.spawn("motorpool:fusion_core", into: a))
+    @v.install(a, m1, pod)
+    assert_equal base + 30, val(m1, :sensor_performance)
+    assert_equal base, val(m2, :sensor_performance)
+    refute @rpg.block(a).has?("sensor_performance"), "the installer gains nothing"
+    e = @v.engineering(m1)
+    assert_equal 2, e["components"]
+    assert_operator e["mass"], :>, @v.engineering(m2)["mass"]
+    @v.uninstall(a, m1, pod)
+    assert_equal base, val(m1, :sensor_performance)
+    assert_equal a, pod.location
+  end
+
+  def test_install_checks_slots_and_fit
+    vboot
+    a = vchar("Aria", "garage")
+    jeep = vspawn("jeep", "garage", owner: a)
+    turret = @world.spawn("motorpool:laser_turret", into: a)
+    err = assert_raises(ValidationError) { @v.install(a, jeep, turret) }
+    assert_match(/can't go/, err.message)
+    mg = @world.spawn("motorpool:machine_gun", into: a)
+    @v.install(a, jeep, mg)
+    assert_equal ["vehicle_mount"], @v.installed(jeep)[mg]
+  end
+
+  def test_damaged_components_produce_restrictions
+    vboot
+    a = vchar("Aria", "mechbay")
+    m = vspawn("war_mech", "mechbay", owner: a)
+    cannon = @v.installed(m).keys.find { |i| i.proto_id == "motorpool:autocannon" }
+    legs = @v.installed(m).keys.find { |i| i.proto_id == "motorpool:leg_actuators" }
+    assert_includes @v.weapon_items(m), cannon
+    @g.degrade(cannon, @g.view(cannon).max_durability * 0.8)
+    @g.degrade(legs, @g.view(legs).max_durability * 0.6)
+    @v.evaluate_damage(m)
+    assert_includes Array(@v.vd(m)["dhp"]), "mech_right_arm"
+    refute_includes @v.weapon_items(m), cannon
+    assert_in_delta 0.5, @v.condition_mobility(m), 0.001
+    @v.board(a, m, want: "control")
+    @v.power_on(m, by: a)
+    dummy = @world.spawn("arena:dummy", into: mp("mechbay"))
+    err = assert_raises(ValidationError) { @v.gun(a, dummy, hardpoint: "mech_right_arm") }
+    assert_match(/disabled|No such weapon/, err.message)
+    # Legs below 10%: immobilized.
+    @g.degrade(legs, @g.view(legs).durability.to_f - 1)
+    @v.evaluate_damage(m)
+    assert @v.state?(m, "immobilized")
+    assert_raises(ValidationError) { @v.drive(m, "north", by: a) }
+  end
+
+  # -- resources -------------------------------------------------------------------------------------
+
+  def test_resources_are_consumed_by_the_correct_entity
+    vboot
+    a = vchar("Aria", "yard")
+    bike = vspawn("motorcycle", "yard", owner: a)
+    @v.board(a, bike, want: "control")
+    @v.power_on(bike, by: a)
+    sta = sta(a)
+    fuel = res(bike, :fuel)
+    @v.drive(bike, "north", by: a)
+    assert_operator res(bike, :fuel), :<, fuel, "paid at departure"
+    tick(3)
+    assert_equal "motorpool:road1", bike.room.id
+    assert_equal sta, sta(a), "driving costs the bike's fuel, not the driver's stamina"
+    # A mount pays with its own stamina.
+    horse = vspawn("horse", "road1", owner: a)
+    @v.leave(a)
+    @v.board(a, horse, want: "control")
+    hs = res(horse, :stamina)
+    @v.drive(horse, "north", by: a)
+    assert_operator res(horse, :stamina), :<, hs
+    assert_equal sta, sta(a)
+  end
+
+  def test_machine_combat_costs_never_fall_on_the_pilot
+    fixed_vboot
+    a = vchar("Aria", "mechbay")
+    m = vspawn("war_mech", "mechbay", owner: a)
+    dummy = @world.spawn("arena:dummy", into: mp("mechbay"))
+    @v.board(a, m, want: "control")
+    @v.power_on(m, by: a)
+    sta = sta(a)
+    @v.gun(a, dummy)
+    tick(6)
+    assert_operator hp(dummy), :<, 60
+    assert_equal sta, sta(a)
+  end
+
+  def test_running_out_of_fuel_stops_the_vehicle
+    vboot
+    a = vchar("Aria", "yard")
+    bike = vspawn("motorcycle", "yard", owner: a)
+    @v.board(a, bike, want: "control")
+    @v.power_on(bike, by: a)
+    @rpg.set_resource(bike, :fuel, 0.1, reason: :test)
+    err = assert_raises(ValidationError) { @v.drive(bike, "north", by: a) }
+    assert_match(/fuel/, err.message)
+    @rpg.set_resource(bike, :fuel, 0, reason: :test)
+    @v.power_off(bike, by: a)
+    assert_raises(ValidationError) { @v.power_on(bike, by: a) }
+    # Refuelling at the fuel stop (from a can here).
+    can = @world.spawn("motorpool:fuel_can", into: a)
+    r, got, = @v.refuel(a, bike, item: can)
+    assert_equal "fuel", r
+    assert_in_delta 40, got, 0.01
+    refute can.world
+  end
+
+  # -- crew --------------------------------------------------------------------------------------------
+
+  def test_crew_operate_separate_systems
+    fixed_vboot
+    a = vchar("Aria", "runway")
+    b = vchar("Bram", "runway")
+    c = vchar("Cato", "runway")
+    ship = vspawn("corvette", "runway", owner: a)
+    @v.share(ship, a, b, "all")
+    @v.share(ship, a, c, "all")
+    @v.board(a, ship, want: "control")
+    @v.board(b, ship, position: "gunner")
+    @v.board(c, ship, position: "gunner")
+    assert_equal %w[pilot gunner gunner], [a, b, c].map { |x| @v.position_of(x) }
+    @v.power_on(ship, by: a)
+    t1 = @world.spawn("arena:dummy", into: mp("runway"))
+    t2 = @world.spawn("arena:dummy", into: mp("runway"))
+    act1 = @v.gun(b, t1)
+    act2 = @v.gun(c, t2)
+    refute_equal act1.channel, act2.channel, "each gunner works their own turret"
+    assert_equal ship, act1.actor
+    assert_equal b, act1.controller
+    assert_equal c, act2.controller
+    # The pilot can't take a gunner's turret.
+    assert_raises(ValidationError) { @v.gun(a, t1, hardpoint: act1.channel) } unless @v.authorize?(a, ship, act1.channel)
+    # A passenger can do neither.
+    refute @v.can?(b, ship, "control")
+    refute @v.can?(c, ship, "steer")
+  end
+
+  def test_projectiles_and_hits_keep_their_originating_combatant
+    fixed_vboot
+    a = vchar("Aria", "mechbay")
+    m = vspawn("war_mech", "mechbay", owner: a)
+    dummy = @world.spawn("arena:dummy", into: mp("mechbay"))
+    @v.board(a, m, want: "control")
+    @v.power_on(m, by: a)
+    hits = []
+    @engine.events.subscribe(:combat_damage_applied, owner: :test) { |e| hits << [e[:act]&.actor, e[:act]&.controller] if e[:target].equal?(dummy) }
+    cannon = @v.installed(m).keys.find { |i| i.proto_id == "motorpool:autocannon" }
+    @c.act(a, "shoot", target: dummy, as: m, item: cannon)
+    tick(5)
+    refute_empty hits
+    hits.each do |attacker, controller|
+      assert_equal m, attacker, "the mech made the shot"
+      assert_equal a, controller, "the pilot controlled it"
+    end
+  end
+
+  # -- occupants ------------------------------------------------------------------------------------------
+
+  def test_occupants_are_damaged_only_through_explicit_policies
+    fixed_vboot
+    a = vchar("Aria", "mechbay")
+    m = vspawn("war_mech", "mechbay", owner: a)
+    @v.board(a, m, want: "control")
+    h = hp(a)
+    # A hit on the torso: the hull takes it, the pilot doesn't.
+    fake = ->(part, amount) { Struct.new(:part).new(part).then { |o| @v.occupant_damage(m, amount, o, { act: nil, hit: rand(1_000_000) }) } }
+    fake.call("torso", 40)
+    assert_equal h, hp(a)
+    # A cockpit hit: the policy's cockpit share, less the seat's protection.
+    fake.call("cockpit", 100)
+    expected = 100 * 0.3 * (1 - 0.8)
+    assert_in_delta h - expected, hp(a), 0.11
+  end
+
+  def test_policy_without_occupant_damage_spares_the_crew
+    pack("nocockpit", "configure_damage_policy :mech, occupants: { cockpit: 0, impact: 0, penetration: 0 }\n")
+    fixed_vboot(%w[nocockpit])
+    a = vchar("Aria", "mechbay")
+    m = vspawn("war_mech", "mechbay", owner: a)
+    @v.board(a, m, want: "control")
+    h = hp(a)
+    @v.occupant_damage(m, 400, Struct.new(:part).new("cockpit"), { act: nil, hit: 1 })
+    assert_equal h, hp(a)
+  end
+
+  def test_machines_are_not_wounded_but_mounts_are
+    vboot
+    m = vspawn("war_mech", "mechbay")
+    horse = vspawn("horse", "stable")
+    assert_equal false, @v.injuries?(m)
+    assert_nil @v.injuries?(horse)
+  end
+
+  def test_cargo_and_occupants_move_with_vehicles
+    vboot
+    a = vchar("Aria", "garage")
+    b = vchar("Bram", "garage")
+    jeep = vspawn("jeep", "garage", owner: a)
+    @v.share(jeep, a, b, "board")
+    @v.board(a, jeep, want: "control")
+    @v.board(b, jeep)
+    crate = @world.spawn("motorpool:apple", into: a)
+    @v.cargo_put(a, jeep, crate)
+    @v.power_on(jeep, by: a)
+    go(jeep, "west", by: a)
+    assert_equal mp("yard"), jeep.room
+    assert_equal mp("yard"), a.room
+    assert_equal mp("yard"), b.room
+    assert_equal jeep, crate.location
+    # A ship's interior goes with it by reference; those inside stay inside.
+    ship = vspawn("corvette", "runway", owner: a)
+    @v.leave(a)
+    @v.leave(b)
+    a.move_to(mp("runway"))
+    @v.board(a, ship, want: "control")
+    inside = vchar("Cato", "runway")
+    @v.enter_interior(inside, ship) rescue @world.move_actor(inside, @v.hatch_room(ship), silent: true)
+    corridor = @v.interior_room(ship, "corridor")
+    @world.move_actor(inside, corridor, silent: true)
+    @v.power_on(ship, by: a)
+    @v.set_movement_mode(ship, "flight", by: a)
+    go(ship, "up", by: a)
+    assert_equal mp("sky"), ship.room
+    assert_equal corridor, inside.room
+    assert_equal @v.interior_room(ship, "bridge"), a.room
+    assert_equal ship, @v.vehicle_of_room(inside.room)
+    assert_equal mp("sky"), @v.exterior_room(ship)
+  end
+
+  def test_towing
+    vboot
+    a = vchar("Aria", "garage")
+    jeep = vspawn("jeep", "garage", owner: a)
+    bike = vspawn("motorcycle", "garage", owner: a)
+    @v.board(a, jeep, want: "control")
+    @v.power_on(jeep, by: a)
+    @v.tow(a, jeep, bike)
+    go(jeep, "west", by: a)
+    assert_equal mp("yard"), bike.room
+    @v.untow(jeep)
+    go(jeep, "north", by: a)
+    assert_equal mp("yard"), bike.room
+  end
+
+  # -- movement restrictions --------------------------------------------------------------------------------
+
+  def test_terrain_and_exit_restrictions_are_respected
+    vboot
+    a = vchar("Aria", "yard")
+    tank = vspawn("tank", "yard", owner: a)
+    @v.board(a, tank, want: "control")
+    @v.power_on(tank, by: a)
+    err = assert_raises(ValidationError) { @v.drive(tank, "northwest", by: a) }
+    assert_match(/too narrow|too small/, err.message)
+    @v.leave(a)
+    jeep = vspawn("jeep", "yard", owner: a)
+    @v.board(a, jeep, want: "control")
+    @v.power_on(jeep, by: a)
+    go(jeep, "northwest", by: a) # a car fits the alley
+    assert_equal mp("alley"), jeep.room
+    go(jeep, "southeast", by: a)
+    go(jeep, "north", by: a)
+    go(jeep, "north", by: a)
+    err = assert_raises(ValidationError) { @v.drive(jeep, "north", by: a) } # road driving: no fields
+    assert_match(/impassable/, err.message)
+    @v.set_movement_mode(jeep, "offroad", by: a)
+    go(jeep, "north", by: a)
+    assert_equal mp("field"), jeep.room
+    err = assert_raises(ValidationError) { @v.drive(jeep, "east", by: a) } # into the river
+    assert_match(/impassable/, err.message)
+    # The mech is too big for the alley (room size).
+    @v.leave(a)
+    assert_match(/narrow|small/i, @v.fit_problem(vspawn("mech_frame", "yard"), mp("yard").get_exit("northwest"), mp("alley")).to_s)
+  end
+
+  def test_room_size_limits_big_vehicles
+    vboot
+    m = vspawn("mech_frame", "yard")
+    ex = Exit.new(direction: "west", to: "motorpool:alley")
+    assert_match(/too small/, @v.fit_problem(m, ex, mp("alley")))
+  end
+
+  def test_flight_and_weather
+    vboot
+    a = vchar("Aria", "paddock")
+    g = vspawn("griffin", "paddock", owner: a)
+    @v.board(a, g, want: "control")
+    @v.set_movement_mode(g, "flight", by: a)
+    err = assert_raises(ValidationError) { @v.drive(g, "north", by: a) } # into the stable (a building)
+    assert_match(/impassable|indoors/, err.message)
+  end
+
+  def test_autopilot_follows_a_route
+    vboot
+    a = vchar("Aria", "garage")
+    jeep = vspawn("jeep", "garage", owner: a)
+    @v.board(a, jeep, want: "control")
+    @v.power_on(jeep, by: a)
+    @v.set_movement_mode(jeep, "offroad", by: a)
+    route = @v.navigate(jeep, [mp("field")], by: a)
+    assert_equal %w[west north north north], route
+    tick(30)
+    assert_equal mp("field"), jeep.room
+    assert_nil @v.vd(jeep)["nav"]
+    assert_equal mp("field"), a.room
+  end
+
+  # -- destruction and nesting ----------------------------------------------------------------------------------
+
+  def test_destruction_resolves_occupants_and_cargo_safely
+    vboot
+    a = vchar("Aria", "mechbay")
+    m = vspawn("war_mech", "mechbay", owner: a)
+    crate = @world.spawn("motorpool:apple", into: a)
+    @v.board(a, m, want: "control")
+    @v.cargo_put(a, m, crate) rescue crate.move_to(m)
+    @v.wreck!(m)
+    assert @v.destroyed?(m)
+    assert_nil @v.vehicle_of(a)
+    assert a.world
+    assert_equal mp("mechbay"), a.room
+    assert_equal mp("mechbay"), crate.location
+    assert_nil a.aboard
+    # A ship: those inside are moved out before its interior goes.
+    ship = vspawn("corvette", "runway", owner: a)
+    b = vchar("Bram", "runway")
+    @world.move_actor(b, @v.interior_room(ship, "cargo"), silent: true)
+    key = @v.interior_key(ship)
+    @v.wreck!(ship)
+    assert_equal mp("runway"), b.room
+    assert_nil @world.areas[key]
+  end
+
+  def test_destroying_a_vehicle_entity_frees_everyone
+    vboot
+    a = vchar("Aria", "garage")
+    jeep = vspawn("jeep", "garage", owner: a)
+    @v.board(a, jeep, want: "control")
+    @world.destroy(jeep)
+    assert_nil @v.vehicle_of(a)
+    assert_equal mp("garage"), a.room
+    assert_nil @v.vehicle(jeep.id)
+  end
+
+  def test_nested_vehicles_cannot_form_cycles
+    vboot
+    a = vchar("Aria", "runway")
+    ship = vspawn("corvette", "runway", owner: a)
+    f1 = vspawn("starfighter", "runway", owner: a)
+    f2 = vspawn("starfighter", "runway", owner: a)
+    @v.dock(f1, ship)
+    assert_equal @v.interior_room(ship, "hangar"), f1.room
+    assert_equal [ship], @v.carriers(f1)
+    assert_raises(ValidationError) { @v.dock(ship, ship) }
+    assert_raises(ValidationError) { @v.dock(ship, f1) } # ship into its own fighter
+    # A second fighter fits (capacity 2); a third doesn't.
+    @v.dock(f2, ship)
+    f3 = vspawn("starfighter", "runway", owner: a)
+    assert_raises(ValidationError) { @v.dock(f3, ship) }
+    # Something too big for the bay.
+    ship2 = vspawn("corvette", "runway", owner: a)
+    assert_raises(ValidationError) { @v.dock(ship2, ship) }
+    @v.undock(f1)
+    assert_equal mp("runway"), f1.room
+  end
+
+  # -- ownership and control ------------------------------------------------------------------------------------
+
+  def test_ownership_and_control_are_enforced
+    vboot
+    a = vchar("Aria", "garage")
+    b = vchar("Bram", "garage")
+    jeep = vspawn("jeep", "garage", owner: a)
+    assert_raises(ValidationError) { @v.board(b, jeep, want: "control") }
+    assert_raises(ValidationError) { @v.board(b, jeep) }
+    mg = @world.spawn("motorpool:machine_gun", into: b)
+    assert_raises(ValidationError) { @v.install(b, jeep, mg) }
+    @v.share(jeep, a, b, "board")
+    @v.board(b, jeep) # a passenger now
+    assert_raises(ValidationError) { @v.change_position(b, jeep, "driver") }
+    @v.leave(b)
+    @v.share(jeep, a, b, %w[board drive])
+    @v.board(b, jeep, want: "control")
+    assert_equal b, @v.controller(jeep)
+    @v.revoke(jeep, a, b)
+    refute_equal b, @v.controller(jeep), "revoked: control goes"
+    assert_raises(ValidationError) { @v.transfer(jeep, b, a) }
+    @v.transfer(jeep, a, b)
+    assert @v.owner?(b, jeep)
+    refute @v.owner?(a, jeep)
+  end
+
+  def test_one_controller_at_a_time
+    vboot
+    a = vchar("Aria", "garage")
+    b = vchar("Bram", "garage")
+    jeep = vspawn("jeep", "garage", owner: a)
+    @v.share(jeep, a, b, "all")
+    @v.board(a, jeep, want: "control")
+    err = assert_raises(ValidationError) { @v.board(b, jeep, want: "control") }
+    assert_match(/no free place|already/, err.message)
+  end
+
+  # -- mounts, drones, economy, construction ----------------------------------------------------------------------
+
+  def test_mounts_are_tamed_fed_and_keep_their_own_state
+    vboot
+    a = vchar("Aria", "stable")
+    horse = vspawn("horse", "stable")
+    err = assert_raises(ValidationError) { @v.board(a, horse, want: "control") }
+    assert_match(/tamed/, err.message)
+    assert @v.tame(a, horse)
+    assert @v.owner?(a, horse)
+    hay = @world.spawn("motorpool:hay", into: a)
+    trust = @v.mount_state(horse)["trust"]
+    @v.feed(a, horse, hay)
+    assert_operator @v.mount_state(horse)["trust"], :>, trust
+    refute hay.world
+    @v.board(a, horse, want: "control")
+    assert_equal "rider", @v.position_of(a)
+    assert @v.held?(horse), "a ridden horse's own routines and AI pause"
+    @v.leave(a)
+    refute @v.held?(horse)
+  end
+
+  def test_drones_follow_orders_and_return_when_low
+    vboot
+    a = vchar("Aria", "yard")
+    d = vspawn("drone", "yard", owner: a)
+    @v.order(a, d, "follow", target: a)
+    assert @v.thinks?(d)
+    @world.move_actor(a, mp("road1"))
+    tick(8)
+    assert_equal mp("road1"), d.room
+    @world.move_actor(a, mp("road2"))
+    tick(8)
+    assert_equal mp("road2"), d.room
+    @rpg.set_resource(d, :battery, 10, reason: :test)
+    tick(4)
+    assert_equal "return", @v.orders(d)["o"], "low battery: it heads home"
+    tick(30)
+    assert_equal mp("yard"), d.room
+    assert_equal "hold", @v.orders(d)["o"]
+    # Remote control: operated from elsewhere, not aboard.
+    @v.remote_control(a, d)
+    assert_equal a, @v.controller(d)
+    assert_nil @v.vehicle_of(a)
+    @v.release_remote(a)
+    refute_equal a, @v.controller(d)
+  end
+
+  def test_buying_renting_and_parking
+    pack("dealer", <<~RUBY)
+      on(:world_ready) { |_e| }
+    RUBY
+    vboot
+    a = vchar("Aria", "garage")
+    skip "no commerce in this build" unless @engine.gameplay&.commerce
+    a.adjust_balance(@v.currency, 5000)
+    data = { "sells" => %w[motorpool:motorcycle motorpool:jeep], "buys" => %w[vehicles] }
+    garage = mp("garage")
+    shop = Struct.new(:key, :data) { def [](k) = data[k] }.new("dealer", data)
+    @engine.gameplay.commerce.define_singleton_method(:shop_in) { |room| room.equal?(garage) ? [shop] : [] }
+    offers = @v.dealer_offers(a)
+    assert_equal 2, offers.size
+    bike, cost, = @v.purchase(a, "motorcycle")
+    assert_equal 800, cost
+    assert @v.owner?(a, bike)
+    assert own_reg = @v.own(bike)["reg"]
+    assert_match(/\AV-/, own_reg)
+    rented, = @v.purchase(a, "jeep", rent_days: 2)
+    assert @v.renter?(a, rented)
+    refute @v.owner?(a, rented)
+    @v.park(a, bike)
+    assert @v.parked?(bike)
+    assert_raises(ValidationError) { @v.drive(bike, "west") }
+    @v.unpark(a, bike)
+    value = @v.sell(a, bike)
+    assert_equal 400, value
+    refute bike.world
+  end
+
+  def test_construction_from_a_blueprint
+    vboot
+    a = vchar("Aria", "mechbay")
+    2.times { @world.spawn("armory:iron_ingot", into: a) }
+    proj = @v.start_project(a, "scout_mech")
+    assert_equal "working", proj["state"]
+    assert_empty a.items.select { |i| i.proto_id == "armory:iron_ingot" }
+    tick(31)
+    assert_equal 1, proj["stage"]
+    tick(31)
+    assert_equal "done", proj["state"]
+    m = @v.vehicle(proj["vehicle"])
+    assert m
+    assert @v.owner?(a, m)
+    assert_equal %w[motorpool:autocannon motorpool:sensor_pod], @v.installed(m).keys.map(&:proto_id).sort
+    assert_raises(ValidationError) { @v.start_project(a, "scout_mech") } # no materials left
+  end
+
+  # -- persistence ------------------------------------------------------------------------------------------------
+
+  def test_saved_and_restored_without_duplicates
+    vboot
+    a = vchar("Aria", "runway")
+    ship = vspawn("corvette", "runway", owner: a)
+    f = vspawn("starfighter", "runway", owner: a)
+    @v.dock(f, ship)
+    jeep = vspawn("jeep", "garage", owner: a)
+    npc = @world.spawn("arena:sparrer", into: mp("garage"))
+    @v.share(jeep, a, npc, "all")
+    @v.board(npc, jeep, want: "control")
+    crate = @world.spawn("motorpool:apple", into: jeep)
+    ids = [*@v.vehicles.map(&:id), *@v.vehicles.flat_map { |x| x.items.map(&:id) }].sort
+    assert_includes ids, crate.id
+    @engine.save_all!
+    @engine.save_all! # twice: nothing doubles
+    @engine.shutdown!
+    vboot
+    assert_equal 3, @v.count
+    assert_equal ids, [*@v.vehicles.map(&:id), *@v.vehicles.flat_map { |x| x.items.map(&:id) }].sort
+    s2 = @v.vehicle(ship.id)
+    f2 = @v.vehicle(f.id)
+    assert_equal @v.interior_room(s2, "hangar"), f2.room
+    assert_equal 1, @world.areas.keys.count { |k| k.start_with?("vint") }
+    j2 = @v.vehicle(jeep.id)
+    n2 = @world.find(npc.id)
+    assert_equal j2, @v.vehicle_of(n2)
+    assert_equal n2, @v.controller(j2)
+  end
+
+  def test_a_vehicle_saved_in_two_places_is_restored_once
+    vboot
+    jeep = vspawn("jeep", "garage")
+    id = jeep.id
+    @engine.save_all!
+    # Crash between saving the area it left and the one it reached: both
+    # state files list it.
+    state = @engine.store.read_json("world/state/motorpool.json")
+    room_entry = state["rooms"]["motorpool:garage"]
+    state["rooms"]["motorpool:yard"] = { "vehicles" => room_entry["vehicles"] }
+    @engine.store.write_json("world/state/motorpool.json", state)
+    @engine.shutdown!
+    vboot
+    assert_equal 1, @v.vehicles.count { |x| x.id == id }
+  end
+
+  def test_migration_to_schema_8
+    assert_equal 8, Migrator::CURRENT
+    store = Store.new(tmpdir)
+    store.write_json("meta.json", { "schema" => 7, "snapshot_seq" => 2 })
+    state = { "format" => 2, "area" => "x", "snapshot" => 2, "rooms" => { "x:a" => { "items" => [], "npcs" => [] } } }
+    store.write_json("world/state/x.json", state)
+    m = Migrator.new(store)
+    assert_equal [7], m.migrate!
+    assert_equal 8, m.schema
+    assert_equal state, store.read_json("world/state/x.json"), "nothing rewritten"
+    store.write_json("meta.json", { "schema" => 9 })
+    assert_raises(StandardError) { Migrator.new(store).migrate! } # newer data is refused
+  end
+
+  # -- definitions, records, DSL --------------------------------------------------------------------------------
+
+  def test_builder_records_override_and_validate
+    vboot
+    problems = @v.check_records({ "vehicle_scale" => { "kaiju" => { "rank" => 99 } } })
+    refute_empty problems
+    assert_empty @v.check_records({ "vehicle_scale" => { "kaiju" => { "rank" => 9, "size" => 50 } } })
+    assert_empty @v.check_records({ "vehicle_category" => { "mech" => { "enabled" => false } } })
+    bad = @v.check_records({ "movement_profile" => { "x" => { "modes" => { "nope" => {} } } } })
+    assert(bad.any? { |p| p.include?("unknown movement_mode") })
+  end
+
+  def test_the_dsl_examples_load_as_a_pack
+    pack("examples", File.read(File.join(YamiMUD::ROOT, "examples", "vehicles_dsl.rb")))
+    vboot(%w[examples])
+    assert_empty @v.defs.problems
+    assert_equal "Battle Frame", @v.defs.category("mech").name
+    assert_nil @v.defs.category("summoned_steed")
+    assert @v.defs.category("golem")
+    assert_equal "supernatural", @v.defs.category("golem")["nature"]
+  end
+
+  def test_prototype_vehicle_data_is_validated
+    assert_raises(ValidationError) { Vehicles.check_proto!({ "category" => "mech", "bogus" => 1 }) }
+    assert_raises(ValidationError) { Vehicles.check_proto!({ "positions" => { "pilot" => { "seats" => 0 } } }) }
+    assert_raises(ValidationError) { Vehicles.check_proto!({ "requires" => { "control" => ["rm -rf"] } }) }
+    assert Vehicles.check_proto!({ "requires" => { "control" => ["stat:reflexes>=20"] } })
+    assert_raises(ValidationError) { Vehicles.check_component!({ "mass" => -1 }) }
+  end
+
+  def test_requirements_are_classless
+    pack("licensed", "configure_vehicle_category :mech, name: 'Mech'\n")
+    vboot
+    a = vchar("Aria", "mechbay")
+    m = vspawn("mech_frame", "mechbay", owner: a)
+    assert_nil @v.unmet(a, m, ["stat:reflexes>=5"])
+    assert_match(/reflexes/i, @v.unmet(a, m, ["stat:reflexes>=500"]).to_s)
+    assert @v.unmet(a, m, ["flag:licensed"])
+    assert_nil @v.unmet(a, m, [])
+  end
+
+  # -- commands ------------------------------------------------------------------------------------------------------
+
+  def test_player_commands
+    vboot
+    a = vchar("Aria", "yard")
+    bike = vspawn("motorcycle", "yard", owner: a)
+    assert_match(/Driver/, cmd(a, "pilot motorcycle").then { @v.position_name(bike, @v.position_of(a)) })
+    assert_match(/powers up/, cmd(a, "start"))
+    assert_match(/reg V-/, cmd(a, "vehicle"))
+    assert_match(/Throttle 80%/, cmd(a, "accelerate 80"))
+    assert_match(/Driver\s+Aria/, cmd(a, "crew"))
+    assert_match(/no installed components/, cmd(a, "components"))
+    cmd(a, "north")
+    tick(3)
+    assert_equal mp("road1"), bike.room
+    assert_equal mp("road1"), a.room
+    assert_match(/Autopilot engaged/, cmd(a, "navigate motorpool:road2"))
+    tick(3)
+    assert_equal mp("road2"), bike.room
+    assert_match(/powered on/, cmd(a, "vehicle history"))
+    cmd(a, "dismount")
+    assert_nil @v.vehicle_of(a)
+    assert_match(/Exits/, cmd(a, "exit"))
+    assert_match(/aren't aboard/, cmd(a, "sensors"))
+    assert_equal @engine.commands.find("shutdown").capability, "admin" if @engine.commands.find("shutdown").respond_to?(:capability)
+  end
+
+  def test_room_view_lists_vehicles_and_riders
+    vboot
+    a = vchar("Aria", "yard")
+    b = vchar("Bram", "yard")
+    jeep = vspawn("jeep", "yard", owner: a)
+    horse = vspawn("horse", "yard", owner: a)
+    @v.board(a, horse, want: "control")
+    view = ANSI.strip(Commands::Views.room(mp("yard"), b))
+    assert_includes view, "an olive jeep is here."
+    assert_includes view, "Aria is here, riding a chestnut horse."
+    refute_includes view, "Aria is here.\n"
+    jeep
+  end
+
+  def test_gmcp_payload_is_sent_only_to_those_aboard
+    vboot
+    a = vchar("Aria", "garage")
+    jeep = vspawn("jeep", "garage", owner: a)
+    @v.board(a, jeep, want: "control")
+    pl = @v.payload(jeep, a)
+    assert_equal jeep.id, pl["id"]
+    assert pl["controlling"]
+    assert_equal({ "driver" => ["Aria"] }, pl["crew"])
+    b = vchar("Bram", "garage")
+    refute_includes @v.audience(jeep), b
+    assert_includes @v.audience(jeep), a
+  end
+
+  private
+
+  def fixed_vboot(extra = []) = vboot(extra)
+end
