@@ -6,6 +6,7 @@ class TestChargen < Minitest::Test
   include IntegrationHelpers
 
   def test_content_defined_creation_steps
+    expect_swallowed(/charactercreation\): RuntimeError: bug/) # a creation step that raises (on purpose)
     @root = tmpdir
     FileUtils.mkdir_p(File.join(@root, "content", "steps"))
     File.write(File.join(@root, "content", "steps", "pack.rb"), <<~RUBY)

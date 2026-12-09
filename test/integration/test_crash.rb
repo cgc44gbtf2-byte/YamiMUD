@@ -30,9 +30,12 @@ class TestCrash < Minitest::Test
     start_server
   end
 
+  include SwallowedErrors::Checks
+
   def teardown
     @clients.each(&:close)
     stop_server
+    collect_server_incidents(File.join(@root, "server.log"))
     super
   end
 

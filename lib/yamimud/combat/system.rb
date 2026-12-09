@@ -337,12 +337,21 @@ module YamiMUD
         e.cancel!("You can't move in your state.") if !e.cancelled? && helpless?(a)
       end
 
+      # A corpse that decayed (or was destroyed some other way) is forgotten.
+      def forget_corpse(item)
+        c = item["corpse"]
+        return unless c.is_a?(Hash) && @corpses[c["defeat"]].equal?(item)
+
+        @corpses.delete(c["defeat"])
+      end
+
       # An entity leaves the world (destroyed, logged out): out of combat,
       # nothing keeps a reference to it.
       def gone(entity)
         @vital_cache.delete(entity)
         @launch_slots&.delete(entity)
         @offers.delete_if { |(a, b), _| a.equal?(entity) || b.equal?(entity) } unless @offers.empty?
+        forget_corpse(entity) if entity.is_a?(Item)
         return unless entity.respond_to?(:fighter) && entity.fighter
 
         leave(entity, reason: :left) if entity.fighter.engagement

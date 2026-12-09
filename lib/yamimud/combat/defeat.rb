@@ -230,7 +230,9 @@ module YamiMUD
       # leaves in it. Made once per defeat id; decays after the policy's
       # time; loot in it may be reserved for those who earned it.
       def make_corpse(entity, pol, record)
-        return @corpses[record["id"]] if @corpses.key?(record["id"])
+        if (made = @corpses[record["id"]]) && made.world
+          return made
+        end
 
         room = entity.room or return nil
         info = { "of" => entity.id, "name" => entity.name, "defeat" => record["id"], "at" => wall_now.round(1),

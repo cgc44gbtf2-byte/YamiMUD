@@ -7,6 +7,7 @@ require "timeout"
 # Copyover replaces the process with exec(), so these tests run the real
 # launcher as a child process and talk to it over TCP.
 class TestCopyover < Minitest::Test
+  include SwallowedErrors::Checks
   BIN = File.join(YamiMUD::ROOT, "bin", "yamimud")
 
   def setup
@@ -46,6 +47,7 @@ class TestCopyover < Minitest::Test
         Process.wait(@pid)
       end
     end
+    collect_server_incidents(@log)
     super
   end
 
@@ -138,5 +140,51 @@ class TestCopyover < Minitest::Test
     alice.cmd("copyover", "Copyover aborted")
     alice.cmd("say alive", "You say, 'alive'")
     assert_nil Process.waitpid(@pid, Process::WNOHANG)
+  end
+
+  # What survives exec() is what the kernel carries: open descriptors,
+  # threads, child processes, files on disk. Repeated copyovers with
+  # players connected (plain, Mudlet-like with MCCP, TLS through the front
+  # process) must not accumulate any of it.
+  def test_repeated_copyovers_accumulate_nothing
+    alice = create("Alice", "Aria", mudlet: true)
+    bob = create("Bobby", "Brom")
+    carol = create("Carol", "Cara", port: @tls_port, tls: true)
+    samples = []
+    6.times do |n|
+      alice.send_line("copyover")
+      [alice, bob, carol].each { |c| c.expect("Hot reboot complete.", timeout: 20) }
+      alice.cmd("say round #{n}", "You say, 'round #{n}'") # the game is up and answering
+      carol.expect("Aria says, 'round #{n}'")
+      samples << process_sample(@pid)
+      warn "COPYOVER #{n}: " + samples.last[:kid_names].inspect if ENV["COPYOVER_DEBUG"]
+    end
+    first = samples[1] # (the first copyover can settle things, e.g. the TLS front process starting its own state)
+    samples.drop(2).each_with_index do |s, i|
+      assert_equal first[:fds], s[:fds], "open descriptors after copyover #{i + 3}: #{s[:fd_kinds]} vs #{first[:fd_kinds]}"
+      assert_equal first[:threads], s[:threads], "threads after copyover #{i + 3}"
+      assert_equal first[:children], s[:children], "child processes after copyover #{i + 3}"
+      assert_equal first[:front_fds], s[:front_fds], "TLS front process descriptors after copyover #{i + 3}"
+      assert_equal first[:data_files], s[:data_files], "files in data/ after copyover #{i + 3}"
+    end
+    growth = samples.last[:rss_kb] - first[:rss_kb]
+    assert_operator growth, :<, 20_000, "memory after 6 copyovers: #{samples.map { |x| x[:rss_kb] / 1024 }.inspect} MB"
+    assert_empty File.readlines(@log).grep(/ERROR|FATAL/)
+  end
+
+  def process_sample(pid)
+    fds = Dir.children("/proc/#{pid}/fd")
+    kinds = fds.map { |fd| File.readlink("/proc/#{pid}/fd/#{fd}").sub(/\[\d+\]/, "").sub(/:\d+/, "") rescue "?" }.tally
+    kids = Dir.glob("/proc/#{pid}/task/*/children").flat_map { |f| File.read(f).split }.map(&:to_i)
+    front = kids.first
+    {
+      fds: fds.size, fd_kinds: kinds,
+      threads: Dir.children("/proc/#{pid}/task").size,
+      children: kids.size,
+      kid_names: kids.map { |k| [k, (File.read("/proc/#{k}/cmdline").tr("\0", " ").strip[0, 80] rescue "gone"), (File.read("/proc/#{k}/stat").split[2] rescue "?")] },
+      front_fds: front ? (Dir.children("/proc/#{front}/fd").size rescue -1) : 0,
+      rss_kb: File.read("/proc/#{pid}/status")[/VmRSS:\s+(\d+)/, 1].to_i,
+      data_files: Dir.glob(File.join(@root, "data", "**", "*")).count { |f| File.file?(f) }
+    }
   end
 end

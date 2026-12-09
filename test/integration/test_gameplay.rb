@@ -67,6 +67,7 @@ class TestGameplay < Minitest::Test
   end
 
   def test_failing_command_is_isolated
+    expect_swallowed(/command 'explode'.*ZeroDivisionError: kaboom/, /command 'bail'.*SystemExit/, /command 'recurse'.*SystemStackError/)
     @engine.commands.register("explode", owner: :test) { |_ctx| raise ZeroDivisionError, "kaboom" }
     @engine.commands.register("bail", owner: :test) { |_ctx| exit 1 }
     @engine.commands.register("recurse", owner: :test) do |_ctx|

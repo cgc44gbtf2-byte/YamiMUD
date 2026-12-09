@@ -145,6 +145,7 @@ class TestLimitationsIntegration < Minitest::Test
   end
 
   def test_content_cannot_shell_out_but_server_continues
+    expect_swallowed(/command 'shell'.*ContentSecurityError: Kernel#` is not allowed/, /command 'spin' timed out: YamiMUD::ScriptTimeout/)
     FileUtils.mkdir_p(File.join(@root, "content", "naughty"))
     File.write(File.join(@root, "content", "naughty", "pack.rb"), <<~RUBY)
       command("shell") { |ctx| ctx.reply(`echo pwned`) }

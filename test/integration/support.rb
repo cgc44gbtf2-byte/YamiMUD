@@ -282,6 +282,8 @@ class TestClient
 end
 
 module IntegrationHelpers
+  include SwallowedErrors::Checks
+
   def start_engine(root = @root, overrides = {})
     @root = root
     cfg = build_config(root, overrides)

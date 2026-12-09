@@ -114,6 +114,10 @@ module YamiMUD
       end
       vehicle_index&.detach(entity) unless entity.is_a?(Item) || entity.is_a?(Room)
       @scheduler.cancel_owner(entity)
+      if entity.is_a?(Room) # (a room removed by publishing: its saved fragment and dirty mark go too)
+        @dirty_rooms.delete(entity.id)
+        @room_json.delete(entity.id)
+      end
       @entities.delete(entity.id) if @entities[entity.id].equal?(entity)
       release_spawn(entity)
       entity.world = nil

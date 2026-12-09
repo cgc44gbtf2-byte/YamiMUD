@@ -48,6 +48,32 @@ class TestHardeningSecurity < Minitest::Test
     pool&.stop
   end
 
+  # Copyover stops the hash workers before exec (left running they became
+  # zombies or orphans each time); if the exec fails, a new pool takes over.
+  def test_copyover_stops_hash_workers_and_a_failed_exec_restarts_them
+    root = tmpdir
+    FileUtils.cp_r(File.join(YamiMUD::ROOT, "content"), root)
+    engine = Engine.new(build_config(root, { "security" => { "hash_workers" => 2, "hash_backend" => "fork" } })).boot!
+    old = engine.hash_pool.workers.map(&:pid)
+    assert_equal 2, old.size
+    engine.prepare_for_exec
+    old.each do |pid|
+      # Already waited for by the pool: not our child any more (no zombie).
+      assert_raises(Errno::ECHILD, "worker #{pid} stopped and reaped") { Process.waitpid(pid, Process::WNOHANG) }
+    end
+    engine.after_failed_exec # exec failed: the server goes on
+    fresh = engine.hash_pool.workers.map(&:pid)
+    assert_equal 2, fresh.size
+    assert_empty fresh & old
+    policy = Password::Policy.new(algorithm: "scrypt", scrypt_n: 1024, scrypt_r: 8, scrypt_p: 1, pbkdf2_iterations: 1000)
+    digest = nil
+    engine.hash_pool.hash("pw123456", policy) { |d| digest = d }
+    wait_for(engine.completions) { digest }
+    assert Password.verify("pw123456", digest), "logins still work"
+  ensure
+    engine&.shutdown!
+  end
+
   def wait_for(completions, timeout = 10)
     deadline = Time.now + timeout
     until yield

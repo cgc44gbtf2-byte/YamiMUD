@@ -11,6 +11,7 @@ require_relative "../../bench/load_driver"
 # sending a command every 2 seconds. See bench/load.rb for the full sweep
 # and docs/CAPACITY.md for measured results.
 class TestCapacity < Minitest::Test
+  include SwallowedErrors::Checks
   PLAYERS = 300
 
   def setup
@@ -53,6 +54,7 @@ class TestCapacity < Minitest::Test
   rescue Errno::ESRCH, Errno::ECHILD, Timeout::Error
     nil
   ensure
+    collect_server_incidents(File.join(@root, "server.log"))
     super
   end
 

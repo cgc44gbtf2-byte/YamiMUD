@@ -22,6 +22,7 @@ class TestHardening < Minitest::Test
   # -- save failure handling (milestone item 2) ------------------------------
 
   def test_quit_with_failing_disk_keeps_character_and_never_claims_success
+    expect_swallowed(/logout save for Aria: .*disk full/, /saving Aria: .*disk full/)
     start_engine(@root, example)
     a = new_player("Alice", "Aria")
     a.cmd("e", "Walled Garden")
@@ -42,6 +43,7 @@ class TestHardening < Minitest::Test
   end
 
   def test_linkdead_removal_retries_until_save_succeeds
+    expect_swallowed(/saving Aria: YamiMUD::StorageError: injected/, /logout save for Aria: YamiMUD::StorageError: injected/)
     start_engine(@root, example("network" => { "linkdead_timeout" => 0.2 }))
     a = new_player("Alice", "Aria")
     YamiMUD::Faults.inject(:writer_job) { |label:| raise YamiMUD::StorageError, "injected" if label.include?("Aria") }
@@ -59,6 +61,7 @@ class TestHardening < Minitest::Test
   # -- transactional reloads (item 4) ----------------------------------------
 
   def test_reload_rolls_back_when_registration_fails
+    expect_swallowed(/reloading example: .*registration exploded\); previous version restored/)
     start_engine(@root, example)
     a = new_player("Alice", "Aria")
     File.open(File.join(@root, "content", "example", "pack.rb"), "a") { |f| f.puts 'command("fresh") { |c| c.reply("fresh") }' }
@@ -72,6 +75,7 @@ class TestHardening < Minitest::Test
   end
 
   def test_reload_validation_reports_every_problem
+    expect_swallowed(/reloading example: .*failed validation/)
     start_engine(@root, example)
     a = new_player("Alice", "Aria")
     File.open(File.join(@root, "content", "example", "pack.rb"), "a") do |f|

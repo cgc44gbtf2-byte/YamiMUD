@@ -2,6 +2,28 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 0.15.8 — Integration tests fail on swallowed server errors
+
+- **Gap closed**: errors the server catches, logs and carries on from (`Log.exception`, `best_effort`) were only checked in a few hand-written places. A real server started by an integration test could log one and the test would still pass.
+- Every integration test now fails on any such error:
+  - in-process servers (the `IntegrationHelpers` harness, 17 files): every `Log.exception` during the test;
+  - real servers in child processes (`TestCrash` and its subclasses: world, vehicle, RPG, resources, gear and combat processes; `TestCopyover`, `TestSandbox`, `TestCapacity`): their `server.log` is scanned for incidents after the server stops.
+- The check runs after teardown, so cleanup always happens. Tests that cause such errors on purpose (content that raises, calls `exit` or recurses forever, a full disk, failed reloads, unapproved pinned content: 8 tests) declare them with `expect_swallowed(/pattern/)`; any other error in them still fails, and a declared pattern that matches nothing fails too, so declarations can't go stale.
+- Result: apart from those 8 declared cases, no integration test (133) logs a swallowed error, real servers included. A planted error in the vehicle system fails both a real-server test and an in-process one.
+
+## 0.15.7 — Leak coverage: crafting, Studio, world building, copyover
+
+**New tests**
+- `test/unit/test_leaks.rb`: four scenarios (play: combat, gear, vehicles, remote control, challenges and logouts; crafting and vehicle construction; world building: publishing areas that add and remove rooms; the Studio: sessions, drafts, room create/delete, validation, publish, discard), each run for 4 warm-up rounds and two measured batches of 12 (`LEAK_ROUNDS`). Before each measurement two simulated hours pass and everything is saved, so what is bounded by time or by the next save has settled. Checked: what the rounds created and removed (characters, NPCs, items, vehicles, rooms, drafts, Studio sessions) is garbage-collected, and no Hash/Array/Set reachable from the engine grows with the number of rounds (every collection is measured, by path). Collections bounded by design are listed with their bound (metric reservoirs, the combat log archive, the rewarded-defeats guard).
+- `test_repeated_copyovers_accumulate_nothing`: six copyovers of the real server with a plain, a Mudlet-like (MCCP) and a TLS player connected; after each, the process's open descriptors, threads, child processes, the TLS front process's descriptors, files in data/ and memory must hold steady.
+
+**Leaks they found, fixed**
+- **Copyover left hash workers behind**: the password-hash worker processes weren't stopped before exec. Their pipes closed on exec, so they exited, but nobody waited for them: two zombie processes per copyover, forever. The first boot's workers never exited at all, because the TLS front process, forked after them, held copies of their pipes. Copyover now stops and reaps the workers before exec (and starts new ones if the exec fails); after six copyovers there are exactly the TLS front and two live workers.
+- **Decayed corpses were never forgotten**: combat kept every corpse (and what was in it) in its corpse map after it decayed or was destroyed. They are forgotten when they leave the world.
+- **Removed rooms stayed in the save caches**: a room removed by publishing kept its dirty mark and its cached save fragment (the JSON of its contents) forever. Both go with the room.
+
+Tests: 6 new. Full suite 580 runs on both reactors.
+
 ## 0.15.6 — Code review: errors and performance
 
 **Errors fixed**

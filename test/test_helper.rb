@@ -7,11 +7,71 @@ require "yamimud"
 
 YamiMUD::Log.null! unless ENV["YAMIMUD_TEST_LOG"]
 
+# Errors the engine caught, logged and carried on from ("swallowed"):
+# recorded for every test, in this process. Integration tests fail on any
+# they didn't declare with `expect_swallowed`, and also scan the logs of
+# the servers they ran as child processes.
+module SwallowedErrors
+  @list = []
+  class << self
+    attr_reader :list
+
+    def reset! = @list.clear
+  end
+
+  # Lines of a server log written by Log.exception: "<time> ERROR [incident id] <context>: <Class>: <message>".
+  def self.in_log(path)
+    return [] unless path && File.exist?(path)
+
+    File.foreach(path).filter_map { |l| l[/ERROR\s+\[incident \h+\] (.*)/, 1] }
+  end
+
+  # Mixed into integration tests.
+  module Checks
+    # This test causes such errors on purpose (each pattern must match at
+    # least one, so an expectation can't go stale silently).
+    def expect_swallowed(*patterns)
+      (@expected_swallowed ||= []).concat(patterns)
+    end
+
+    # Harnesses running a server in a child process call this once it has
+    # stopped (before its directory is removed).
+    def collect_server_incidents(log_path)
+      (@server_incidents ||= []).concat(SwallowedErrors.in_log(log_path).map { |l| "server: #{l}" })
+    end
+
+    # After teardown (cleanup has run either way).
+    def after_teardown
+      super
+      assert_no_swallowed_errors unless @skip_swallowed_check
+    rescue Minitest::Assertion => e
+      failures << e
+    end
+
+    def assert_no_swallowed_errors
+      found = SwallowedErrors.list.dup + (@server_incidents || [])
+      expected = @expected_swallowed || []
+      unexpected = found.reject { |f| expected.any? { |re| f.match?(re) } }
+      unused = expected.reject { |re| found.any? { |f| f.match?(re) } }
+      assert_empty unexpected, "errors the server caught and carried on from"
+      assert_empty unused, "expect_swallowed patterns that matched nothing"
+    end
+  end
+end
+
+YamiMUD::Log.singleton_class.prepend(Module.new do
+  def exception(err, context = nil)
+    SwallowedErrors.list << "#{context}: #{err.class}: #{err.message[0, 300]}"
+    super
+  end
+end)
+
 # Every test starts with a fresh best-effort log budget, so an error in it
 # is logged (and seen by the checks that look) whatever ran before.
 Minitest::Test.prepend(Module.new do
   def before_setup
     YamiMUD.reset_best_effort!
+    SwallowedErrors.reset!
     super
   end
 end)

@@ -33,6 +33,11 @@ module YamiMUD
 
       # Called right before exec(): the new process re-creates both.
       def prepare_for_exec
+        # The hash workers are this image's children: stopped and waited
+        # for here. Left to exec they would exit unreaped (a zombie each,
+        # every copyover), or never exit at all if another child (the TLS
+        # front process) holds a copy of their pipes.
+        @hash_pool&.stop
         dump_metrics_now
         @store.write_json(RATE_LIMITS, rate_limit_doc)
         FileUtils.rm_f(marker_path)
@@ -40,6 +45,8 @@ module YamiMUD
       end
 
       def after_failed_exec
+        @hash_pool = Security::HashPool.new(size: config["security.hash_workers"], completions: @completions,
+                                            metrics: @metrics, backend: config["security.hash_backend"]).start
         acquire_lock!
         File.write(marker_path, "#{Process.pid} #{Time.now.utc.iso8601}\n")
       end

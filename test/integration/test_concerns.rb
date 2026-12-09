@@ -88,6 +88,7 @@ class TestConcernsIntegration < Minitest::Test
   # Pinned content: changed code is refused on reload and at boot until the
   # operator approves it with --pin-content.
   def test_pinned_content_refuses_unapproved_changes
+    expect_swallowed(/reloading example: .*refusing to run unapproved code/, /loading content pack example: .*refusing to run unapproved code/)
     pack = File.join(@root, "content", "example", "pack.rb")
     cfg = build_config(@root, example)
     out = IO.popen([RbConfig.ruby, File.join(YamiMUD::ROOT, "bin", "yamimud"), "--root", @root,

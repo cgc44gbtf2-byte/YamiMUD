@@ -8,6 +8,7 @@ require "timeout"
 # cannot read or write outside the server's own directories or execute
 # programs, the server keeps running, and the sandbox survives copyover.
 class TestSandbox < Minitest::Test
+  include SwallowedErrors::Checks
   BIN = File.join(YamiMUD::ROOT, "bin", "yamimud")
 
   def setup
@@ -61,6 +62,7 @@ class TestSandbox < Minitest::Test
   rescue Errno::ESRCH, Errno::ECHILD, Timeout::Error
     nil
   ensure
+    collect_server_incidents(@log)
     super
   end
 
