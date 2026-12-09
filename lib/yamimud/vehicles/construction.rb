@@ -7,20 +7,29 @@ module YamiMUD
     # A blueprint names a chassis (a vehicle prototype), the components to
     # install, and one or more stages. A stage is either a crafting recipe
     # (a Gear crafting job: its stations, tools, material reservations,
-    # timing and outcome are the Equipment System's) or materials and time
-    # (the materials are taken when the stage starts, all or none). With
-    # one recipe stage a vehicle is a single craft; with several it is
-    # assembled step by step.
+    # timing and outcome are the Equipment System's) or materials and time.
     #
-    # The project is saved on its builder (craft_data["vproj"]) and goes
-    # through its stages once each; the vehicle appears, owned by the
-    # builder, when the last stage completes, and the project is marked
-    # done in the same save, so a crash can neither lose a finished
-    # vehicle and keep its project nor build it twice.
+    # Materials of a stage are reserved when it starts, exactly the units
+    # it needs (stacks are split), with the Equipment System's reservations:
+    # they can't be dropped, given, sold, worn or used for anything else,
+    # and they are consumed only when the stage completes. Cancelling the
+    # project (or a material being taken away by the system: a death, staff)
+    # gives everything back. A recipe stage is followed by its crafting job's
+    # own id, never by recipe (two projects, or a project and an ordinary
+    # craft of the same recipe, can't be confused).
+    #
+    # Components are checked against the chassis before anything starts
+    # (slots, sizes, power), and if one still can't be installed at the end
+    # it goes to the builder instead of being lost.
+    #
+    # The project is saved on its builder (craft_data["vproj"]) with the
+    # reservations, so a crash can neither lose materials nor build twice:
+    # the vehicle appears and the project is marked done in the same save.
     module Construction
       def blueprint(id) = @defs.blueprint(id) || @defs.find(:blueprint, id)
 
       def projects(actor) = Array(actor.craft_data["vproj"])
+      def active_project(actor) = projects(actor).find { |p| !%w[done cancelled].include?(p["state"]) }
 
       def start_project(actor, blueprint_id)
         bp = blueprint(blueprint_id) or raise ValidationError, "There is no blueprint #{blueprint_id}."
@@ -30,16 +39,40 @@ module YamiMUD
           raise ValidationError, "You can't build #{bp.name}: it needs #{why}."
         end
         raise ValidationError, "You can't build that here: you need a #{bp['station']}." if bp["station"] && !station_here?(actor, bp["station"])
-        raise ValidationError, "You are already building something." if projects(actor).any? { |p| p["state"] != "done" }
+        raise ValidationError, "You are already building something ('construct cancel' to stop)." if active_project(actor)
+        if (why = blueprint_problem(bp))
+          raise ValidationError, "#{bp.name} can't be built as designed: #{why}."
+        end
 
         proj = { "id" => YamiMUD::ID.generate("vp"), "bp" => bp.id, "stage" => 0, "room" => actor.room&.id,
                  "started" => wall_now.round, "state" => "ready" }
-        (actor.craft_data["vproj"] ||= []) << proj
-        actor.craft_data["vproj"].reject! { |p| p["state"] == "done" && p["id"] != proj["id"] }
+        list = (actor.craft_data["vproj"] ||= [])
+        list.reject! { |p| %w[done cancelled].include?(p["state"]) }
+        list << proj
         dirty(actor)
         publish(:construction_started, actor: actor, blueprint: bp.id, project: proj["id"])
-        advance(actor, proj)
+        begin
+          advance(actor, proj)
+        rescue ValidationError
+          list.delete(proj) # nothing was reserved or spent: as if never started
+          dirty(actor)
+          raise
+        end
         proj
+      end
+
+      # Whether every component of a blueprint fits its chassis (slots,
+      # sizes): the designer's own checks, from data. (Power and heat are
+      # the owner's to balance later, as with any vehicle.)
+      def blueprint_problem(bp)
+        comps = bp["components"] || {}
+        return nil if comps.empty?
+
+        pv = preview(bp["chassis"].to_s, components: comps)
+        bad = Array(pv["problems"]).find { |p| p.match?(/ at [a-z0-9_]+: |no such item/) }
+        bad
+      rescue ValidationError => e
+        e.message
       end
 
       def station_here?(actor, type)
@@ -48,55 +81,123 @@ module YamiMUD
         gear.stations_near(actor).any? { |s| gear.station_data(s)&.[]("type") == type.to_s }
       end
 
+      def stages_of(bp)
+        list = Array(bp["stages"])
+        list.empty? ? [{ "name" => "Assembly", "seconds" => 0 }] : list
+      end
+
       # Runs the project's current stage (or finishes the project).
       def advance(actor, proj)
         bp = blueprint(proj["bp"]) or return fail_project(actor, proj, "its blueprint is gone")
-        stages = Array(bp["stages"])
-        stages = [{ "name" => "Assembly", "seconds" => 0 }] if stages.empty?
+        stages = stages_of(bp)
         i = proj["stage"].to_i
         return finish_project(actor, proj, bp) if i >= stages.size
 
         st = stages[i]
+        label = "#{bp.name}, #{st['name'] || "stage #{i + 1}"}"
         if st["recipe"]
-          proj["state"] = "crafting"
-          proj["recipe"] = st["recipe"]
-          dirty(actor)
-          begin
+          job = begin
             gear.craft(actor, st["recipe"])
           rescue ValidationError => e
-            proj["state"] = "ready"
-            dirty(actor)
-            raise ValidationError, "#{bp.name}, #{st['name'] || "stage #{i + 1}"}: #{e.message}"
+            raise ValidationError, "#{label}: #{e.message}"
           end
+          proj["state"] = "crafting"
+          proj["job"] = job["id"]
+          dirty(actor)
+          # A craft with no duration is done already (its event came before
+          # the project knew the job's id).
+          crafted(actor: actor, job: job["id"], outcome: job.dig("result", "outcome"), items: Array(job.dig("result", "items"))) if job["result"]
           return proj
         end
-        take_materials!(actor, st["materials"] || {}, bp.name)
+        reserve_stage!(actor, proj, st["materials"] || {}, label)
         secs = st["seconds"].to_f
         proj["state"] = "working"
         proj["until"] = (wall_now + secs).round(2)
         dirty(actor)
-        actor.send_text("You work on #{bp.name}: #{st['name'] || "stage #{i + 1}"} (#{secs.round}s).") if actor.is_a?(Character) && secs.positive?
+        actor.send_text("You work on #{label} (#{secs.round}s).") if actor.is_a?(Character) && secs.positive?
         schedule_stage(actor, proj, secs)
         proj
       end
 
+      # Materials of a stage: item prototype id => units, reserved all at
+      # once or not at all.
+      def reserve_stage!(actor, proj, mats, label)
+        return if mats.empty?
+
+        rid = "#{proj['id']}s#{proj['stage'].to_i}"
+        plan = mats.map do |ref, n|
+          have = actor.items.select { |i| i.proto_id == ref && !Gear::ItemData.worn?(i) && !Gear::ItemData.reserved(i) }
+          total = have.sum { |i| Gear::ItemData.qty(i) }
+          raise ValidationError, "#{label} needs #{n} x #{world.prototype(ref)&.name || ref} (you have #{total})." if total < n
+
+          [have, n.to_i]
+        end
+        reserved = []
+        begin
+          plan.each do |items, n|
+            left = n
+            items.each do |i|
+              break if left <= 0
+
+              take = [Gear::ItemData.qty(i), left].min
+              reserved << gear.reserve_units(i, take, rid)
+              left -= take
+            end
+          end
+        rescue ValidationError
+          gear.release_reserved(actor, rid, reserved.map(&:id))
+          raise
+        end
+        proj["rsv"] = rid
+        proj["items"] = reserved.map(&:id)
+        gear.inventory_changed(actor)
+      end
+
+      # One timer per project (resuming twice, at start and at login or after
+      # a copyover, doesn't schedule the stage twice).
       def schedule_stage(actor, proj, secs)
-        @engine.scheduler.after([secs, 0.0].max, owner: actor, name: "vehicle stage #{proj['id']}") do
+        @stage_tasks ||= {}
+        @stage_tasks.delete(proj["id"])&.cancel!
+        @stage_tasks[proj["id"]] = @engine.scheduler.after([secs, 0.0].max, owner: actor, name: "vehicle stage #{proj['id']}") do
+          @stage_tasks.delete(proj["id"])
           stage_done(actor, proj["id"]) if actor.world
         end
       end
 
-      def stage_done(actor, proj_id)
-        proj = projects(actor).find { |p| p["id"] == proj_id } or return
-        return unless %w[working crafting].include?(proj["state"])
-        return if proj["state"] == "working" && proj["until"].to_f > wall_now + 0.05
+      def find_project(actor, id) = projects(actor).find { |p| p["id"] == id }
 
+      def stage_done(actor, proj_id)
+        proj = find_project(actor, proj_id) or return
+        return unless proj["state"] == "working"
+        return if proj["until"].to_f > wall_now + 0.05
+
+        # The reserved materials go into the vehicle now; if any is gone,
+        # the stage didn't happen (the rest is given back).
+        if (rid = proj["rsv"])
+          items = Array(proj["items"]).map { |id| world.find(id.to_s) }
+          if items.any? { |i| i.nil? || Gear::ItemData.reserved(i) != rid || !gear.carrier_of(i).equal?(actor) }
+            gear.release_reserved(actor, rid, Array(proj["items"]))
+            proj.delete("rsv")
+            proj.delete("items")
+            proj["state"] = "ready"
+            dirty(actor)
+            actor.send_text("{yellow}Materials for your construction are missing; gather them and 'construct continue'.{x}") if actor.is_a?(Character)
+            return
+          end
+          items.each { |i| world.destroy(i) }
+          proj.delete("rsv")
+          proj.delete("items")
+          gear.inventory_changed(actor)
+        end
+        next_stage(actor, proj)
+      end
+
+      def next_stage(actor, proj)
         proj["stage"] = proj["stage"].to_i + 1
         proj["state"] = "ready"
-        proj.delete("until")
-        proj.delete("recipe")
+        %w[until job].each { |k| proj.delete(k) }
         dirty(actor)
-        publish(:construction_stage, actor: actor, project: proj_id, stage: proj["stage"])
+        publish(:construction_stage, actor: actor, project: proj["id"], stage: proj["stage"])
         begin
           advance(actor, proj)
         rescue ValidationError => e
@@ -104,85 +205,136 @@ module YamiMUD
         end
       end
 
-      # A crafting job of a recipe stage finished (Gear's item_crafted).
+      # Gear's item_crafted: the project whose stage is this very job.
       def crafted(e)
         actor = e[:actor] or return
-        proj = projects(actor).find { |p| p["state"] == "crafting" && p["recipe"] == e[:recipe] } or return
-        Array(e[:items]).each { |i| world.destroy(i) if i.world } # the stage's work goes into the vehicle
-        stage_done(actor, proj["id"])
+        proj = projects(actor).find { |p| p["state"] == "crafting" && p["job"] && p["job"] == e[:job] } or return
+        if e[:outcome] == "failure"
+          # A failed craft doesn't complete the stage: it waits to be tried again.
+          proj["state"] = "ready"
+          proj.delete("job")
+          dirty(actor)
+          actor.send_text("{yellow}That stage didn't come out; 'construct continue' to try again.{x}") if actor.is_a?(Character)
+          return
+        end
+        finish_craft_stage(actor, proj, Array(e[:items]))
       end
 
-      # Materials of a stage: item prototype id => count, taken all at once.
-      def take_materials!(actor, mats, name)
-        return if mats.empty?
+      def finish_craft_stage(actor, proj, items)
+        return unless proj["state"] == "crafting"
 
-        plan = mats.map do |ref, n|
-          have = actor.items.select { |i| i.proto_id == ref && !Gear::ItemData.worn?(i) }
-          total = have.sum { |i| Gear::ItemData.qty(i) }
-          raise ValidationError, "#{name} needs #{n} x #{world.prototype(ref)&.name || ref} (you have #{total})." if total < n
-
-          [have, n]
+        items.each do |i|
+          i = world.find(i.to_s) unless i.is_a?(Entity)
+          world.destroy(i) if i&.world # the stage's work goes into the vehicle
         end
-        plan.each do |items, n|
-          left = n
-          items.each do |i|
-            break if left <= 0
+        next_stage(actor, proj)
+      end
 
-            q = Gear::ItemData.qty(i)
-            if q <= left
-              world.destroy(i)
-              left -= q
-            else
-              gear.change_item(i) { |g| g["n"] = q - left }
-              left = 0
-            end
-          end
+      # Gear's craft_cancelled: that stage has to be done again.
+      def craft_cancelled(e)
+        actor = e[:actor] or return
+        proj = projects(actor).find { |p| p["state"] == "crafting" && p["job"] == e[:job] } or return
+        proj["state"] = "ready"
+        proj.delete("job")
+        dirty(actor)
+      end
+
+      def cancel_project(actor, reason: "cancelled")
+        proj = active_project(actor) or raise ValidationError, "You aren't building anything."
+        if (rid = proj["rsv"])
+          gear.release_reserved(actor, rid, Array(proj["items"]))
         end
-        gear.inventory_changed(actor) if gear.enabled?
+        if proj["state"] == "crafting" && proj["job"] && gear.find_job(actor, proj["job"])
+          proj["state"] = "cancelled" # (so craft_cancelled finds nothing to reset)
+          gear.cancel_job(actor, proj["job"], reason: reason)
+        end
+        proj["state"] = "cancelled"
+        %w[rsv items until job].each { |k| proj.delete(k) }
+        dirty(actor)
+        bp = blueprint(proj["bp"])
+        actor.send_text("You stop building #{bp&.name || 'the vehicle'} (#{reason}); your materials are returned.") if actor.is_a?(Character)
+        publish(:construction_cancelled, actor: actor, project: proj["id"], reason: reason)
+        proj
       end
 
       def finish_project(actor, proj, bp)
         room = world.room(proj["room"].to_s) || actor.room
         v = world.spawn(bp["chassis"], into: room, spawned_by: "construction")
         prepare(v)
+        left_over = []
         (bp["components"] || {}).each do |slot, ref|
           item = world.spawn(ref, into: v)
-          begin
-            gear.equip(v, item, at: slot, force: true)
-          rescue ValidationError => e
-            Log.warn("blueprint #{bp.id}: #{ref} at #{slot}: #{e.message}")
+          # A blueprint is built as designed (like a prototype's own
+          # equipment, a part may need power the owner adds later): only a
+          # part that doesn't physically fit is left out.
+          why = part_fit_problem(v, item, at: slot)
+          if why.nil?
+            begin
+              gear.equip(v, item, at: slot, force: true)
+              next
+            rescue ValidationError => e
+              why = e.message
+            end
           end
+          # Not installed: the builder gets the part rather than losing it.
+          Log.warn("blueprint #{bp.id}: #{ref} at #{slot}: #{why}")
+          gear.enabled? && Gear.holder?(actor) && actor.world ? item.move_to(actor) : item.move_to(room)
+          left_over << [item, slot, why]
         end
         set_owner(v, actor, by: actor)
         history!(v, actor, "built from blueprint #{bp.id}")
         proj["state"] = "done"
         proj["vehicle"] = v.id
+        proj["uninstalled"] = left_over.map { |i, s, _| { "item" => i.id, "slot" => s } } unless left_over.empty?
         dirty(actor)
         components_changed(v)
-        actor.send_text("{bgreen}#{v.name} is finished!{x}") if actor.is_a?(Character)
-        publish(:constructed, actor: actor, vehicle: v, blueprint: bp.id)
+        gear.inventory_changed(actor) if gear.enabled? && !left_over.empty?
+        if actor.is_a?(Character)
+          actor.send_text("{bgreen}#{v.name} is finished!{x}")
+          left_over.each { |i, s, why| actor.send_text("{yellow}#{i.name} couldn't be fitted at #{s} (#{why}); you keep it.{x}") }
+        end
+        publish(:constructed, actor: actor, vehicle: v, blueprint: bp.id, uninstalled: left_over.map(&:first))
         v
       end
 
       def fail_project(actor, proj, why)
+        gear.release_reserved(actor, proj["rsv"], Array(proj["items"])) if proj["rsv"]
         proj["state"] = "done"
         proj["failed"] = why
         dirty(actor)
         nil
       end
 
-      # After a restart or login: timed stages continue.
+      # After a restart or login: timed stages continue; a recipe stage
+      # whose job finished meanwhile moves on.
       def resume_projects(actor)
         projects(actor).each do |p|
-          next unless p["state"] == "working"
+          case p["state"]
+          when "working" then schedule_stage(actor, p, p["until"].to_f - wall_now)
+          when "crafting"
+            next if p["job"] && gear.find_job(actor, p["job"])
 
-          schedule_stage(actor, p, p["until"].to_f - wall_now)
+            if p["job"] && Array(actor.craft_data["done"]).include?(p["job"])
+              next_stage(actor, p)
+            else
+              p["state"] = "ready"
+              p.delete("job")
+              dirty(actor)
+            end
+          end
         end
       end
 
       def continue_project(actor)
-        proj = projects(actor).find { |p| p["state"] == "ready" } or raise ValidationError, "You have nothing waiting to be built."
+        proj = active_project(actor) or raise ValidationError, "You have nothing waiting to be built."
+        raise ValidationError, "That stage is still under way." unless proj["state"] == "ready"
+
         advance(actor, proj)
+      end
+
+      # The reservation owner registered with the Equipment System.
+      def construction_reservation_live?(actor, id)
+        actor.respond_to?(:craft_data) && projects(actor).any? { |p| p["rsv"] == id && p["state"] == "working" }
       end
     end
   end

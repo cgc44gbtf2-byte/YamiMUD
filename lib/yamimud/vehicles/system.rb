@@ -144,6 +144,7 @@ module YamiMUD
         @engine.scheduler.cancel_owner(:vehicles)
         @engine.events.unsubscribe_owner(:vehicles)
         combat.remove_extension(self)
+        gear.unregister_reservation_owner(:vehicles) if gear.respond_to?(:unregister_reservation_owner)
         world.vehicle_index = nil
         @moving.clear
         @powered.clear
@@ -154,8 +155,25 @@ module YamiMUD
         rebuild_index!
         combat.extend_with(self)
         ev = @engine.events
-        ev.subscribe(:character_login, owner: :vehicles) { |e| reconcile(e[:character]) }
-        ev.subscribe(:character_restored, owner: :vehicles) { |e| reconcile(e[:character]) }
+        ev.subscribe(:character_login, owner: :vehicles) do |e|
+          reconcile(e[:character])
+          resume_projects(e[:character])
+        end
+        # Construction: recipe stages follow their crafting job by id, and
+        # stage materials are reservations the Equipment System honours.
+        ev.subscribe(:item_crafted, owner: :vehicles) { |e| crafted(e) }
+        ev.subscribe(:craft_cancelled, owner: :vehicles) { |e| craft_cancelled(e) }
+        gear.register_reservation_owner(:vehicles,
+                                        live: ->(actor, id) { construction_reservation_live?(actor, id) },
+                                        cancel: lambda { |actor, id, reason|
+                                          cancel_project(actor, reason: reason) if active_project(actor)&.[]("rsv") == id
+                                        })
+        ev.subscribe(:character_restored, owner: :vehicles) do |e|
+          reconcile(e[:character])
+          reclaim_remote(e[:character], e[:session])
+          resume_projects(e[:character])
+        end
+        ev.subscribe(:boot, owner: :vehicles) { |_e| lapse_pending_remotes }
         ev.subscribe(:character_reconnect, owner: :vehicles) { |e| send_vehicle(e[:session], force: true) }
         ev.subscribe(:character_leaving, owner: :vehicles) { |e| occupant_leaving(e[:character]) }
         ev.subscribe(:character_linkdead, owner: :vehicles) { |e| linkdead(e[:character]) }
@@ -173,6 +191,38 @@ module YamiMUD
           flush_protocols
         end
         resume_all
+        world.players.each { |c| resume_projects(c) if c.online? }
+      end
+
+      def lapse_remote(v, r)
+        return unless vd(v)["rem"] == r
+
+        vd(v).delete("rem")
+        vd(v).delete("ctl") if vd(v)["ctl"] == r
+        vd(v)["mode"] = autonomy_def(v) && allowed_modes(v).include?("autonomous") ? "autonomous" : "manual"
+        dirty(v, soft: true)
+      end
+
+      # A character restored by a copyover takes back the vehicle they were
+      # operating remotely (a link-dead one, without a session, doesn't).
+      def reclaim_remote(char, session)
+        r = ref(char)
+        v = @pending_remote&.delete(r) or return
+        return lapse_remote(v, r) unless session && v.world && !destroyed?(v) && vd(v)["rem"] == r
+
+        @remote[char] = v
+        begin
+          take_control(char, v)
+        rescue ValidationError
+          @remote.delete(char)
+          lapse_remote(v, r)
+        end
+      end
+
+      # Copyover restoration is over: links nobody came back for lapse.
+      def lapse_pending_remotes
+        (@pending_remote || {}).each { |r, v| lapse_remote(v, r) if v.world }
+        @pending_remote = {}
       end
 
       # Indexes what is already in the world (boot, and after a restart of
@@ -199,18 +249,21 @@ module YamiMUD
         end
         # Remote operation: an NPC operator resumes; a character (offline
         # at start) has let go, and the vehicle falls back to its autonomy.
+        # Through a copyover the operator's session carries on: the link
+        # waits for them, and lapses if they don't come back with it.
         @remote = {}.compare_by_identity
+        @pending_remote = {}
+        copyover = @engine.respond_to?(:resuming_copyover?) && @engine.resuming_copyover?
         @vehicles.each_value do |v|
           r = vd(v)["rem"] or next
           op = resolve(r)
           if op.is_a?(Mobile)
             @remote[op] = v
             take_control(op, v) rescue nil # rubocop:disable Style/RescueModifier
+          elsif copyover && r.start_with?("c:")
+            @pending_remote[r] = v
           else
-            vd(v).delete("rem")
-            vd(v).delete("ctl") if vd(v)["ctl"] == r
-            vd(v)["mode"] = autonomy_def(v) && allowed_modes(v).include?("autonomous") ? "autonomous" : "manual"
-            dirty(v, soft: true)
+            lapse_remote(v, r)
           end
         end
         # Characters are offline at start: their seats wait for them (restore)

@@ -129,7 +129,7 @@ module YamiMUD
 
         admin = reason == :admin
         if (job = ItemData.reserved(entity)) && !admin
-          raise ValidationError, "#{entity.name} is being used for crafting (#{job})."
+          raise ValidationError, "#{entity.name} is being used for #{job.to_s.start_with?('vp-') ? 'construction' : 'crafting'} (#{job})."
         end
         holder = carrier_of(entity)
         if ItemData.worn?(entity) && !(destination.equal?(holder))
@@ -258,13 +258,66 @@ module YamiMUD
         job_id = ItemData.reserved(item) or return
         return if from && from.equal?(to)
 
-        if from && find_job(from, job_id)
-          cancel_job(from, job_id, reason: "#{item.name} was taken away")
-        elsif !(to && find_job(to, job_id))
+        if from && reservation_live?(from, job_id)
+          cancel_reservation(from, job_id, reason: "#{item.name} was taken away")
+        elsif !(to && reservation_live?(to, job_id))
           change_item(item) { |g| g.delete("rsv") }
         end
       rescue ValidationError => err
         Log.warn("gear: releasing #{item.id} from #{job_id}: #{err.message}")
+      end
+
+      # Reservations belong to crafting jobs, or to another system that
+      # reserves materials the same way (vehicle construction): such a
+      # system registers an owner, answering whether a reservation id is
+      # still one of its live jobs on an actor, and cancelling it.
+      #   register_reservation_owner(:vehicles, live: ->(actor, id) { ... }, cancel: ->(actor, id, reason) { ... })
+      def register_reservation_owner(name, live:, cancel:)
+        (@reservation_owners ||= {})[name] = [live, cancel]
+      end
+
+      def unregister_reservation_owner(name) = @reservation_owners&.delete(name)
+
+      def reservation_live?(actor, id)
+        return true if find_job(actor, id)
+
+        (@reservation_owners || {}).each_value.any? { |live, _| live.call(actor, id) }
+      end
+
+      def cancel_reservation(actor, id, reason:)
+        return cancel_job(actor, id, reason: reason) if find_job(actor, id)
+
+        (@reservation_owners || {}).each_value do |live, cancel|
+          next unless live.call(actor, id)
+
+          return cancel.call(actor, id, reason)
+        end
+        nil
+      end
+
+      # Reserves `units` of a stack (splitting off exactly that many) for
+      # `id`. Returns the reserved item.
+      def reserve_units(item, units, id)
+        raise ValidationError, "#{item.name} is already in use." if ItemData.reserved(item) || ItemData.worn?(item)
+
+        q = ItemData.qty(item)
+        raise ValidationError, "#{item.name}: not enough (#{q} of #{units})." if q < units
+
+        part = units < q ? split_stack(item, units) : item
+        change_item(part) { |g| g["rsv"] = id }
+        part
+      end
+
+      # Releases every item reserved for `id` that `actor` carries, joining
+      # stacks back up.
+      def release_reserved(actor, id, ids = nil)
+        list = ids ? ids.filter_map { |i| world.find(i.to_s) } : actor.items.select { |i| ItemData.reserved(i) == id }
+        list.each do |i|
+          next unless ItemData.reserved(i) == id
+
+          change_item(i) { |g| g.delete("rsv") }
+          merge_stack(actor, i) if i.location.equal?(actor) && view(i).stackable
+        end
       end
 
       def carrier_of_location(loc)

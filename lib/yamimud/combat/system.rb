@@ -329,6 +329,7 @@ module YamiMUD
       # nothing keeps a reference to it.
       def gone(entity)
         @vital_cache.delete(entity)
+        @launch_slots&.delete(entity)
         return unless entity.respond_to?(:fighter) && entity.fighter
 
         leave(entity, reason: :left) if entity.fighter.engagement

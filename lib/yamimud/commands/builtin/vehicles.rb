@@ -54,7 +54,7 @@ module YamiMUD
           "order" => [%w[command], "order <vehicle> <hold|follow|escort|pursue|patrol|guard|return|wander> [whom | rooms...]",
                       "Give orders to an autonomous vehicle or drone."],
           "remote" => [%w[], "remote <vehicle> | remote release", "Operate a vehicle remotely."],
-          "construct" => [%w[build_vehicle], "construct <blueprint> | construct continue | construct list", "Build a vehicle from a blueprint."]
+          "construct" => [%w[build_vehicle], "construct <blueprint> | construct continue | construct status | construct cancel | construct list", "Build a vehicle from a blueprint."]
         }.freeze
 
         def register(r)
@@ -506,6 +506,11 @@ module YamiMUD
           ctx.require_args!
           case ctx.arg(0).downcase
           when "continue" then s.continue_project(me)
+          when "cancel", "stop" then s.cancel_project(me)
+          when "status"
+            p = s.active_project(me) or return ctx.reply("You aren't building anything.")
+            bp = s.blueprint(p["bp"])
+            ctx.reply("#{bp&.name || p['bp']}: stage #{p['stage'].to_i + 1} of #{bp ? s.stages_of(bp).size : '?'} (#{p['state']}).")
           when "list"
             bps = s.defs.all(:blueprint).values.select { |b| s.unmet(me, nil, b["requires"]).nil? }
             ctx.reply(bps.empty? ? "You know no blueprints." : bps.map { |b| "  #{b.id.ljust(20)} #{b.name}" }.join("\n"))

@@ -1,0 +1,46 @@
+# Benchmark results
+
+Raw output of the scripts in `bench/`, as they wrote it. The documents
+(docs/*.md) quote these files; a number in a document without a file here
+behind it is an estimate and is labelled as one.
+
+## Names and the "version" field
+
+A file is named after the script, the release series it belongs to and the
+variant, e.g. `vehicles-0.15-1000.json` (bench/vehicles.rb, the 0.15 series,
+1,000 active vehicles). Files without a series in their name (`studio.json`,
+`capacity-3s.json`, ...) are older baselines.
+
+`"version"` is `YamiMUD::VERSION` of the code that produced the file, written
+by the script at run time: it says exactly which code was measured, and is
+never edited afterwards.
+
+The vehicle results were re-measured for 0.15.4: they had been produced
+during 0.15.0 development before the version was bumped, and carried
+"0.14.0". They now carry "0.15.4" and docs/VEHICLES.md quotes the new run.
+
+Older files whose series and version differ, kept as measured (each was run
+during development of the named series, before its version bump; the
+code measured is the one the file says):
+
+| file | version | measured during |
+|---|---|---|
+| autonomy-0.11.json | 0.10.0 | 0.11 development |
+| resources-0.12-unconnected.json | 0.11.0 | 0.12 development |
+| stats-0.11.json, stats-0.11-baseline.json, stats-0.11-baseline-gc-tuned.json, stats-0.11-gc-tuned.json, stats-0.11-idle.json | 0.10.0 | 0.11 development |
+| stats-0.12.json | 0.11.0 | 0.12 development |
+| combat-scenarios-0.14.json | (none) | 0.14; the scenario runner didn't write a version |
+
+`test/unit/test_bench_results.rb` checks that every other file's version
+belongs to the series in its name, so a new mismatch fails the suite.
+
+## Re-running
+
+Each script prints its usage at the top of the file. The vehicle results:
+
+    ruby bench/vehicles.rb --active 1000 --persistent 10000 --seconds 30 --out bench/results/vehicles-0.15-1000.json
+    ruby bench/vehicles.rb --active 100 --persistent 10000 --seconds 30 --drones 20 --ships 5 --mech-pairs 10 --mixed 10 \
+      --out bench/results/vehicles-0.15-100.json
+    ruby bench/vehicles.rb --disabled --out bench/results/vehicles-0.15-disabled.json
+
+Results depend on the machine; the documents say which one was used.

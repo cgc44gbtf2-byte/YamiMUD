@@ -1,9 +1,9 @@
 {
-  "version": "0.14.0",
+  "version": "0.15.4",
   "ruby": "3.3.6",
   "cpus": 2,
   "vehicles_enabled": true,
-  "boot_ms": 621.958,
+  "boot_ms": 755.179,
   "rooms": 10000,
   "options": {
     "active": 1000,
@@ -19,12 +19,12 @@
     "out": "bench/results/vehicles-0.15-1000.json",
     "grid": 100
   },
-  "rss_mb_booted": 150.7,
-  "spawn_persistent_ms_each": 0.128,
-  "rss_mb_persistent": 166.9,
-  "cargo_move_ms": 0.512,
+  "rss_mb_booted": 150.9,
+  "spawn_persistent_ms_each": 0.151,
+  "rss_mb_persistent": 167.4,
+  "cargo_move_ms": 0.504,
   "cargo_items": 2000,
-  "rss_mb_loaded": 199.2,
+  "rss_mb_loaded": 200.8,
   "entities": {
     "vehicles": 11271,
     "active_moving": 820,
@@ -33,31 +33,31 @@
     "interior_rooms": 120
   },
   "micro": {
-    "board_leave_ms": 0.062,
-    "plan_step_ms": 0.073,
-    "relocate_ms": 0.043,
-    "payload_ms": 0.042,
-    "sensor_sweep_ms": 1.142,
-    "engineering_ms": 0.064,
-    "preview_ms": 0.218,
-    "find_route_20_rooms_ms": 0.339,
-    "gun_declare_ms": 0.049
+    "board_leave_ms": 0.085,
+    "plan_step_ms": 0.061,
+    "relocate_ms": 0.045,
+    "payload_ms": 0.031,
+    "sensor_sweep_ms": 1.332,
+    "engineering_ms": 0.053,
+    "preview_ms": 0.165,
+    "find_route_20_rooms_ms": 0.383,
+    "gun_declare_ms": 0.061
   },
   "steady": {
     "seconds": 30.0,
     "pulse_ms": {
-      "p50": 9.917,
-      "p90": 51.385,
-      "p99": 135.298,
-      "max": 342.609
+      "p50": 9.447,
+      "p90": 46.539,
+      "p99": 155.535,
+      "max": 413.565
     },
-    "pulses": 994,
-    "cpu_pct": 68.1,
-    "movement_steps_per_s": 1200.5,
-    "vehicle_hits_per_s": 135.0,
-    "gc_runs": 68,
-    "gc_ms": 2424,
-    "rss_mb": 233.5,
+    "pulses": 1002,
+    "cpu_pct": 66.7,
+    "movement_steps_per_s": 1201.9,
+    "vehicle_hits_per_s": 134.1,
+    "gc_runs": 66,
+    "gc_ms": 2403,
+    "rss_mb": 235.6,
     "summary": {
       "enabled": true,
       "version": 25,
@@ -70,9 +70,9 @@
       "interiors": 20
     }
   },
-  "snapshot_ms": 818.594,
-  "data_mb": 11.8,
-  "reload_ms": 1710.822,
+  "snapshot_ms": 774.837,
+  "data_mb": 11.7,
+  "reload_ms": 2101.037,
   "reload": {
     "vehicles_before": 11272,
     "vehicles_after": 11272,

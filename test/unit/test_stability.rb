@@ -656,8 +656,7 @@ class TestStability < Minitest::Test
       assert q <= (v.stack_limit || 1) || !v.stackable, "#{e.name} stack #{q} over its limit #{v.stack_limit}" if v.respond_to?(:stack_limit)
       if (rsv = Gear::ItemData.reserved(e))
         owner = @g.carrier_of(e) || (e.location.is_a?(Actor) ? e.location : nil)
-        jobs = owner ? Array(owner.craft_data["jobs"]) : []
-        assert jobs.any? { |j| j["id"] == rsv }, "#{e.name} reserved by #{rsv}, a job #{owner&.name.inspect} doesn't have"
+        assert owner && @g.reservation_live?(owner, rsv), "#{e.name} reserved by #{rsv}, a job #{owner&.name.inspect} doesn't have"
       end
     end
     gear_holders.each do |h|
@@ -1098,5 +1097,59 @@ class TestStability < Minitest::Test
     as(b, "revision rollback geography #{n} force")
     refute @world.geography.key?("zz")
     assert_nil @world.areas["fz1"].parent
+  end
+
+  def test_a_shot_with_no_room_in_the_air_is_refused_before_anything_is_spent
+    pack("cap", "combat_policy projectiles: { max_active: 1 }\n")
+    boot(PACKS + %w[cap])
+    aria, bram = %w[Aria Bram].map do |n|
+      c = char(n, room_id: "arena:lane1")
+      wield(c, "arena:short_bow")
+      5.times { @world.spawn("arena:arrow", into: c) }
+      c
+    end
+    dummy = npc("arena:dummy", room_id: "arena:lane3")
+    arrows = ->(c) { c.items.select { |i| i.proto_id == "arena:arrow" }.sum { |i| Gear::ItemData.qty(i) } }
+    @c.act(aria, "shoot", target: dummy)
+    run_for(0.1) # Aria's arrow is committed (spent) and has the only place in the air
+    before = [arrows.(bram), sta(bram)]
+    err = assert_raises(ValidationError) { @c.act(bram, "shoot", target: dummy) }
+    assert_match(/in the air/, err.message)
+    assert_equal before, [arrows.(bram), sta(bram)], "nothing spent on a shot that can't fly"
+    run_for(3)
+    assert_equal 4, arrows.(aria)
+    @c.act(bram, "shoot", target: dummy) # room again once Aria's arrow has landed
+    run_for(3)
+    assert_equal 4, arrows.(bram)
+    assert_empty @c.instance_variable_get(:@launch_slots), "every claimed place is given back"
+  end
+
+  # A shot committed against someone in the same room (no projectile, so no
+  # place in the air) whose target steps out before it is released: it
+  # must not launch a projectile that never had a place.
+  def test_a_shot_whose_target_leaves_after_commit_never_launches_past_the_limit
+    pack("cap", "combat_policy projectiles: { max_active: 1 }\n")
+    boot(PACKS + %w[cap])
+    aria, bram = %w[Aria Bram].map do |n|
+      c = char(n, room_id: "arena:lane1")
+      wield(c, "arena:short_bow")
+      5.times { @world.spawn("arena:arrow", into: c) }
+      c
+    end
+    far = npc("arena:dummy", room_id: "arena:lane3")
+    near = npc("arena:dummy", room_id: "arena:lane1")
+    peak = 0
+    @engine.events.subscribe(:combat_projectile_launched, owner: :test) do |_e|
+      peak = [peak, @c.instance_variable_get(:@projectiles).size].max
+    end
+    @c.act(bram, "shoot", target: far)
+    run_for(0.1) # Bram's arrow has the only place in the air
+    act = @c.act(aria, "shoot", target: near) # same room: no projectile, allowed
+    run_for(0.1) # committed
+    @world.move_actor(near, room("arena:lane2"), silent: true)
+    run_for(3)
+    assert_operator peak, :<=, 1, "never more in the air than max_active"
+    assert_empty @c.instance_variable_get(:@launch_slots)
+    _ = act
   end
 end

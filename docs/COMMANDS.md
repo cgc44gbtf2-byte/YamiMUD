@@ -135,7 +135,7 @@ Commands resolve by exact name, then alias, then an unambiguous prefix (by prior
 | `brake` *(full name)* |  | `brake` | Slow down; at a standstill, stop the autopilot. |
 | `cargo` *(full name)* | `hold` | `cargo [put <item> \| get <item>]` | The vehicle's cargo. |
 | `components` *(full name)* | `loadout` | `components` | Installed components, mass, power, heat and cargo. |
-| `construct` *(full name)* | `build_vehicle` | `construct <blueprint> \| construct continue \| construct list` | Build a vehicle from a blueprint. |
+| `construct` *(full name)* | `build_vehicle` | `construct <blueprint> \| construct continue \| construct status \| construct cancel \| construct list` | Build a vehicle from a blueprint. |
 | `crew` *(full name)* | `positions` `seat` | `crew [position]` | Who is where aboard (or move to a position). |
 | `diagnostics` *(full name)* | `diag` | `diagnostics` | Damage report: components, parts, effects. |
 | `dismount` *(full name)* | `disembark` `exit` | `dismount` | Get off or out of what you are on or in. |

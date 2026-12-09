@@ -88,6 +88,12 @@ module YamiMUD
 
       # Problems that keep `item` from going into `v` at `at` (nil: fits).
       def install_problem(v, item, at: nil)
+        part_fit_problem(v, item, at: at) || load_problem(v, item)
+      end
+
+      # Whether the part physically fits: a component, of the right kind,
+      # and a free slot that takes it.
+      def part_fit_problem(v, item, at: nil)
         return "#{item.name} isn't a vehicle component or weapon." unless gear.view(item).equippable?
 
         d = component_data(item)
@@ -107,6 +113,12 @@ module YamiMUD
         end
         return "#{item.name} can't go #{at ? "in #{at}" : "anywhere on #{v.name}"}." unless ok_slot
 
+        nil
+      end
+
+      # Whether the vehicle can carry and power it.
+      def load_problem(v, item)
+        d = component_data(item)
         e = engineering(v, with: item)
         return "#{v.name} would be too heavy (#{e['mass']} of #{e['max_mass']})." if e["max_mass"] && e["empty_mass"] > e["max_mass"]
         if d["draw"].to_f.positive? && e["total_draw"] > e["power"]

@@ -283,6 +283,19 @@ lands (never more arrows than were shot), `load` for weapons that need
 reloading. Limits: `projectiles.max_active`, `per_actor`, `max_life`,
 `max_rooms`.
 
+The `max_active` and `per_actor` limits are checked when the shot is
+validated, before anything is spent (0.15.4): a shot that couldn't fly is
+refused ("Too much is in the air already.") with its ammunition, stamina
+and costs untouched. A place in the air is claimed when the shot is
+committed (so two shots validated together can't both take the last one)
+and given back when the projectile is launched, or the action is
+cancelled or recovers without launching. Whether an attack launches is
+settled at commit, with its place (0.15.5): a shot at someone in the same
+room whose target steps out before it is loosed misses ("X is no longer
+there."); it never becomes a launch without a place in the air. (The other
+way round, a ranged target that comes into the room is struck directly and
+its place given back.)
+
 ## Area attacks
 
 Patterns: `single`, `targets`, `room`, `adjacent`, `radial`, `line`,

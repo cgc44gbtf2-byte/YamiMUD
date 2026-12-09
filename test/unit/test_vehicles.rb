@@ -607,8 +607,10 @@ class TestVehicles < Minitest::Test
     2.times { @world.spawn("armory:iron_ingot", into: a) }
     proj = @v.start_project(a, "scout_mech")
     assert_equal "working", proj["state"]
-    assert_empty a.items.select { |i| i.proto_id == "armory:iron_ingot" }
+    ingots = a.items.select { |i| i.proto_id == "armory:iron_ingot" }
+    assert ingots.all? { |i| Gear::ItemData.reserved(i) == proj["rsv"] }, "reserved, not spent, while the stage runs"
     tick(31)
+    assert_empty a.items.select { |i| i.proto_id == "armory:iron_ingot" }, "consumed when the stage completes"
     assert_equal 1, proj["stage"]
     tick(31)
     assert_equal "done", proj["state"]
@@ -617,6 +619,158 @@ class TestVehicles < Minitest::Test
     assert @v.owner?(a, m)
     assert_equal %w[motorpool:autocannon motorpool:sensor_pod], @v.installed(m).keys.map(&:proto_id).sort
     assert_raises(ValidationError) { @v.start_project(a, "scout_mech") } # no materials left
+  end
+
+  INGOT = "armory:iron_ingot"
+
+  def ingots(a) = a.items.select { |i| i.proto_id == INGOT }.sum { |i| Gear::ItemData.qty(i) }
+  def free_ingots(a) = a.items.select { |i| i.proto_id == INGOT && !Gear::ItemData.reserved(i) }.sum { |i| Gear::ItemData.qty(i) }
+
+  def test_construction_reserves_exactly_what_a_stage_needs_and_cancelling_gives_it_back
+    vboot
+    a = vchar("Aria", "mechbay")
+    3.times { @world.spawn(INGOT, into: a) }
+    proj = @v.start_project(a, "scout_mech")
+    assert_equal 3, ingots(a)
+    assert_equal 1, free_ingots(a), "two reserved, one still free"
+    reserved = a.items.find { |i| Gear::ItemData.reserved(i) }
+    err = assert_raises(ValidationError) { @world.transfer(reserved, a.room, actor: a, reason: :drop) }
+    assert_match(/construction/, err.message)
+    assert_raises(ValidationError) { @v.start_project(a, "scout_mech") } # one at a time
+    out = cmd(a, "construct cancel")
+    refute_match(/ERR/, out)
+    assert_equal "cancelled", proj["state"]
+    assert_equal 3, free_ingots(a), "everything comes back"
+    tick(40)
+    assert_equal 3, ingots(a), "and the cancelled stage never consumes it"
+    assert_equal 0, @v.count
+  end
+
+  def test_a_reserved_material_taken_away_cancels_the_project
+    vboot
+    a = vchar("Aria", "mechbay")
+    2.times { @world.spawn(INGOT, into: a) }
+    proj = @v.start_project(a, "scout_mech")
+    one = a.items.find { |i| i.proto_id == INGOT }
+    @world.transfer(one, a.room, actor: nil, reason: :admin) # staff take it
+    assert_equal "cancelled", proj["state"]
+    assert_nil Gear::ItemData.reserved(one), "nothing stays reserved for a project that stopped"
+    assert a.items.none? { |i| Gear::ItemData.reserved(i) }
+    tick(40)
+    assert_equal 0, @v.count, "no vehicle from missing materials"
+  end
+
+  def test_a_recipe_stage_follows_its_own_job_not_any_craft_of_that_recipe
+    pack("bpr", <<~RUBY)
+      vehicle_blueprint :forged_frame, name: "Forged frame", chassis: "motorpool:mech_frame" do
+        stage "Steel", recipe: :steel_ingot
+        stage "Fit", seconds: 1
+      end
+    RUBY
+    vboot(%w[bpr])
+    a = char("Aria", room_id: "armory:smithy")
+    4.times { @world.spawn(INGOT, into: a) }
+    @g.craft(a, "steel_ingot") # an ordinary craft of the same recipe, done at t+10
+    tick(5)
+    proj = @v.start_project(a, "forged_frame") # the project's own, done at t+15
+    assert_equal "crafting", proj["state"]
+    assert proj["job"]
+    tick(6)
+    assert_equal "crafting", proj["state"], "someone else's craft of the recipe doesn't advance the project"
+    assert_equal 1, a.items.count { |i| i.proto_id == "armory:steel_ingot" }, "and its ingot is kept"
+    tick(6)
+    assert_operator proj["stage"].to_i, :>=, 1
+    tick(2)
+    assert_equal "done", proj["state"]
+    assert_equal 1, a.items.count { |i| i.proto_id == "armory:steel_ingot" }, "the project's own steel went into the frame"
+    assert @v.vehicle(proj["vehicle"])
+  end
+
+  def test_a_cancelled_recipe_job_puts_the_stage_back
+    pack("bpr", <<~RUBY)
+      vehicle_blueprint :forged_frame, name: "Forged frame", chassis: "motorpool:mech_frame" do
+        stage "Steel", recipe: :steel_ingot
+      end
+    RUBY
+    vboot(%w[bpr])
+    a = char("Aria", room_id: "armory:smithy")
+    2.times { @world.spawn(INGOT, into: a) }
+    proj = @v.start_project(a, "forged_frame")
+    @g.cancel_job(a, proj["job"], reason: "test")
+    assert_equal "ready", proj["state"]
+    assert_nil proj["job"]
+    @v.cancel_project(a)
+    assert_equal 2, free_ingots(a)
+  end
+
+  def test_components_that_cannot_fit_are_refused_before_anything_starts
+    pack("bpbad", <<~RUBY)
+      vehicle_blueprint :bad_mech, name: "Bad mech", chassis: "motorpool:mech_frame" do
+        component :no_such_slot, "motorpool:autocannon"
+        stage "Frame", seconds: 1, materials: { "armory:iron_ingot" => 1 }
+      end
+    RUBY
+    vboot(%w[bpbad])
+    a = vchar("Aria", "mechbay")
+    @world.spawn(INGOT, into: a)
+    err = assert_raises(ValidationError) { @v.start_project(a, "bad_mech") }
+    assert_match(/can't be built as designed/, err.message)
+    assert_equal 1, free_ingots(a), "nothing reserved"
+    assert_nil @v.active_project(a)
+  end
+
+  def test_a_component_that_fails_to_install_goes_to_the_builder
+    vboot
+    a = vchar("Aria", "mechbay")
+    2.times { @world.spawn(INGOT, into: a) }
+    proj = @v.start_project(a, "scout_mech")
+    # Something about the chassis changed meanwhile: the sensor pod no longer fits.
+    @v.singleton_class.prepend(Module.new do
+      def part_fit_problem(v, item, at: nil) = item.proto_id == "motorpool:sensor_pod" ? "the mount is bent" : super
+    end)
+    tick(62)
+    assert_equal "done", proj["state"]
+    m = @v.vehicle(proj["vehicle"])
+    assert_equal %w[motorpool:autocannon], @v.installed(m).keys.map(&:proto_id)
+    pod = a.items.find { |i| i.proto_id == "motorpool:sensor_pod" }
+    assert pod, "the builder keeps the part"
+    assert_equal [{ "item" => pod.id, "slot" => "mech_head" }], proj["uninstalled"]
+  end
+
+  def test_construction_survives_a_restart_without_losing_or_doubling_anything
+    vboot
+    a = vchar("Aria", "mechbay")
+    3.times { @world.spawn(INGOT, into: a) }
+    proj = @v.start_project(a, "scout_mech")
+    tick(10)
+    @engine.save_all!
+    @engine.shutdown!
+    vboot
+    a = @engine.instance_variable_get(:@players).load("Aria")
+    @world.place_character(a, @world.room(a.room_id.to_s))
+    @engine.events.publish(:character_login, character: a, session: nil)
+    p2 = @v.active_project(a)
+    assert_equal proj["id"], p2["id"]
+    assert_equal 1, free_ingots(a)
+    tick(60)
+    assert_equal "done", p2["state"]
+    assert_equal 1, ingots(a)
+    assert_equal 1, @v.count
+  end
+
+  def test_remote_control_waits_through_a_copyover_only_for_its_session
+    vboot
+    a = vchar("Aria", "yard")
+    d = vspawn("drone", "yard", owner: a)
+    @v.remote_control(a, d)
+    @engine.save_all!
+    @engine.shutdown!
+    # The next boot is a copyover's, and Aria doesn't come back with it
+    # (a secure connection that has to reconnect): the link lapses at boot.
+    vboot { |e| e.define_singleton_method(:resuming_copyover?) { @state != :running } }
+    d2 = @v.vehicle(d.id)
+    assert_nil @v.vd(d2)["rem"], "nobody came back for it"
+    assert_equal "autonomous", @v.vd(d2)["mode"]
   end
 
   # -- persistence ------------------------------------------------------------------------------------------------

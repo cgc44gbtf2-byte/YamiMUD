@@ -137,6 +137,10 @@ module YamiMUD
           end
         end
         validate_reach!(a)
+        # Room for one more projectile, before anything is spent on it.
+        if !a.data[:launch_slot] && ranged_launch?(a) && (why = projectile_capacity_problem(actor))
+          raise ValidationError, why
+        end
       end
 
       def validate_move!(a)
@@ -211,8 +215,13 @@ module YamiMUD
         return if a.cancelled
         return cancel(a, reason: :defeated) unless alive?(a.actor) || @batch_dying&.key?(a.actor)
 
-        if ranged_launch?(a)
+        if launches?(a)
           launch(a)
+        elsif a.data[:launch] == false && (a.profile || {})["range"] && (gone = a.targets.reject { |t| t.room.equal?(a.actor.room) }).any?
+          # Shot at someone beside you who stepped out before it was loosed:
+          # it goes where they were (a miss), not after them.
+          gone.each { |t| a.actor.send_text("#{t.name} is no longer there.") if a.actor.respond_to?(:send_text) }
+          (a.targets - gone).each { |t| (a.defn["hits"] || 1).to_i.times { |n| strike(a, t, hit: n) } }
         elsif area_action?(a)
           area_attack(a)
         else
@@ -252,6 +261,7 @@ module YamiMUD
 
       # Phase 11: recovery, then completion.
       def recover(a)
+        release_launch_slot(a) # (a target that came close was struck instead)
         a.phase = "recovering"
         mark_protocol(a.actor)
         at = [a.recover_end, clock_now].max
@@ -341,6 +351,7 @@ module YamiMUD
 
         a.cancelled = true
         a.cancel_events
+        release_launch_slot(a)
         refund!(a, reason)
         f = fighter(a.actor)
         if f.current.equal?(a)
@@ -449,6 +460,13 @@ module YamiMUD
           end
         end
         consume_ammo!(a, ammo) if ammo
+        if a.kind == "attack"
+          # Whether this attack launches is settled here, with its place in
+          # the air: what the targets do afterwards can't turn it into a
+          # launch that never had one.
+          a.data[:launch] = ranged_launch?(a)
+          take_launch_slot(a) if a.data[:launch]
+        end
         a.committed = true
         a.data[:spent] = a.reservations.map { |r, _, n, e| [r, n, e] }
         a.reservations = []

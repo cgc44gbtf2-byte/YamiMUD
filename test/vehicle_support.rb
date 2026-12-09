@@ -39,6 +39,7 @@ module VehicleSupport
                             extra_config)
     @engine = Engine.new(build_config(@root, cfg))
     @engine.scheduler.instance_variable_set(:@clock, -> { @t })
+    yield @engine if block_given? # (before boot: stubs)
     @engine.boot!
     @c = @engine.combat
     @rpg = @engine.rpg

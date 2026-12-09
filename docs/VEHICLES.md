@@ -108,7 +108,15 @@ A vehicle wears its components: their modifiers are its modifiers (source = the 
 
 ## Construction
 
-A `vehicle_blueprint` names a chassis prototype, the components to install, and stages. A stage is either a crafting recipe (a real Gear crafting job: station, tools, reservations, timing, outcome) or materials and seconds (all materials taken at once or none). The project is saved on its builder; the vehicle appears, owned by the builder, when the last stage completes, and the project is marked done in the same save, so a crash can neither lose a finished vehicle nor build it twice. `construct <blueprint> | continue | list`.
+A `vehicle_blueprint` names a chassis prototype, the components to install, and stages. A stage is either a crafting recipe (a real Gear crafting job: station, tools, reservations, timing, outcome) or materials and seconds.
+
+- **Components are checked first.** Before anything is reserved, every component must fit the chassis (a component, of the right kind, in a slot that takes it, using the Studio designer's own checks); a blueprint that can't be built as designed is refused. Power and heat are not a reason to refuse: like any vehicle, the owner balances them later.
+- **Materials are reserved, not spent.** A stage's materials are reserved when it starts, exactly the units it needs (stacks are split), with the Equipment System's reservations: they can't be dropped, given, sold, worn or used for anything else. They are consumed only when the stage completes. `construct cancel` (or the system taking a reserved material away: a death, staff) stops the project and gives everything back.
+- **Recipe stages follow their own job.** The project stores the crafting job's id and moves on only on that job's `item_crafted`; another craft of the same recipe (yours or anyone's) can't advance it. A failed craft, or a cancelled job, puts the stage back to be tried again.
+- **Nothing is lost at the end.** A component that can't be installed when the vehicle is assembled goes to the builder, who is told, and the project records it (`uninstalled`).
+- **Crash-safe.** The project and its reservations are saved on the builder; after a restart (or at login) timed stages carry on and a recipe stage whose job finished meanwhile moves on. The vehicle appears and the project is marked done in the same save, so a crash can neither lose a finished vehicle nor build it twice.
+
+`construct <blueprint> | continue | status | cancel | list`.
 
 ## Boarding, positions and roles
 
@@ -210,7 +218,7 @@ None of these can be abbreviated, so no existing command's short form changes.
 | `tow <vehicle> \| release`, `park [out]` | towing, storage |
 | `tame`, `feed <mount> <food>` | mounts |
 | `order <vehicle> <order> [whom \| rooms...]`, `remote <vehicle> \| release` | drones and remote operation |
-| `construct <blueprint> \| continue \| list` | building |
+| `construct <blueprint> \| continue \| status \| cancel \| list` | building |
 
 ## Staff
 
@@ -243,7 +251,7 @@ Every kind has `<kind>`, `configure_<kind>` and `remove_<kind>`: `vehicle_scale`
 
 `api.vehicles` (Vehicles::System): `vehicle(id)`, `vehicles`, `controllable?`, `spec`, `board`, `leave`, `eject`, `controller`, `vehicle_of`, `position_of`, `occupants_of`, `drive`, `navigate`, `find_route`, `relocate`, `power_on`, `power_off`, `set_state`, `restriction`, `install`, `uninstall`, `engineering`, `components`, `dock`, `undock`, `scan`, `lockon`, `gun`, `ram`, `wreck!`, `set_owner`, `share`, `order`, `set_mode`, `tame`, `feed`, `start_project`, `preview`, `payload`, `summary`.
 
-Events (`vehicle_<name>`): `boarding` (cancellable), `departing` (cancellable), `boarded`, `left`, `moved`, `route_set`, `route_done`, `route_failed`, `powered`, `state_changed`, `refuelled`, `docked`, `undocked`, `destroyed`, `owner_changed`, `bought`, `rented`, `sold`, `tamed`, `fed`, `ordered`, `mode_set`, `remote`, `locked`, `rammed`, `constructed`, `construction_started`, `construction_stage`.
+Events (`vehicle_<name>`): `boarding` (cancellable), `departing` (cancellable), `boarded`, `left`, `moved`, `route_set`, `route_done`, `route_failed`, `powered`, `state_changed`, `refuelled`, `docked`, `undocked`, `destroyed`, `owner_changed`, `bought`, `rented`, `sold`, `tamed`, `fed`, `ordered`, `mode_set`, `remote`, `locked`, `rammed`, `constructed`, `construction_started`, `construction_stage`, `construction_cancelled`.
 
 ## World Building Studio
 
@@ -263,7 +271,11 @@ Routes: `GET /api/vehicles/defs`, `POST /api/vehicles/preview`, `GET /api/vehicl
 
 A vehicle is saved once, in its room's area state, with its components and cargo inside it, its statistics, resources, ownership, occupants, history and states. Interiors are areas. Occupants carry `aboard`. Loading registers vehicles with `on_conflict: :dedupe`, so a vehicle written in two places by a crash between two area saves comes back once (tested); the index is rebuilt from what is loaded, and the seats and NPC crews are reconciled. Copyover and restarts resume power ticks, routes, autonomy and state expiries.
 
-Restarts (0.15.1): a step under way when the server stopped is not resumed (the vehicle is where it was, at rest); an autopilot route resumes from where the vehicle is (a step leaves the route only on arrival); movement operation ids are unique across restarts; remote control by a character ends with their session and is not restored (the vehicle returns to its autonomy), an NPC operator resumes. A wrecked carrier puts its docked vehicles outside with their crews still aboard, and moves whatever lay in its rooms out with them.
+Restarts (0.15.1): a step under way when the server stopped is not resumed (the vehicle is where it was, at rest); an autopilot route resumes from where the vehicle is (a step leaves the route only on arrival); movement operation ids are unique across restarts; remote control by a character ends with their session (the vehicle returns to its autonomy; through a copyover, where the session carries on, it is kept), an NPC operator resumes. A wrecked carrier puts its docked vehicles outside with their crews still aboard, and moves whatever lay in its rooms out with them.
+
+Crash recovery (0.15.4) is tested against the real launcher killed with SIGKILL (`test/integration/test_vehicle_crash.rb`), with a carrier and a fighter docked in its bay, a jeep driving a route, a drone under remote control and a vehicle being built with its materials reserved. Afterwards, read from the data files and through commands: nothing is saved twice (vehicles, components, materials); the fighter is still in the carrier's bay; the route carries on; remote control has lapsed and can be taken again; the reserved materials are still reserved and the build finishes exactly once, consuming them. A driver in an outside seat (a jeep, a motorcycle) whose session went down with the server is treated as having logged out at that moment: they step off where they were saved, and the vehicle's crew list and their own link agree; occupants inside an interior stay aboard. A second test kills the server the moment a build finishes: one vehicle, no materials returned or still reserved.
+
+Copyover (0.15.5) is tested the same way with the same world in play (`test_vehicles_in_play_survive_copyover`). A copyover saves everything first and the players' connections carry on, so more survives than a crash: the driver stays aboard and at the controls and travels on with the route; cargo, docking and reservations are intact; remote control by a character comes back with their session (the link waits through the boot; if the session doesn't return with the copyover, e.g. a TLS connection that must reconnect, it lapses when boot completes); construction resumes and finishes once (timed stages resume for restored players as at login).
 
 Schema **7 → 8** (`Migrator::MIGRATIONS[7]`): nothing older is rewritten; the bump stops older engines from loading these files and silently dropping vehicles and everything inside them.
 
@@ -273,36 +285,38 @@ No Ruby from builders or players: everything builders set is validated data (rec
 
 ## Performance (measured)
 
-`bench/vehicles.rb` on the build machine (Intel Xeon @ 2.10 GHz, 2 vCPUs, Ruby 3.3.6), a generated 100 × 100 road grid (10,000 rooms) with the default packs; the game pulse (scheduler and combat timeline every 20 ms) run in-process. Results: `bench/results/vehicles-0.15-*.json`.
+`bench/vehicles.rb` on the build machine (Intel Xeon @ 2.10 GHz, 2 vCPUs, Ruby 3.3.6), a generated 100 × 100 road grid (10,000 rooms) with the default packs; the game pulse (scheduler and combat timeline every 20 ms) run in-process. Re-measured for 0.15.4 (the files carry `"version": "0.15.4"`; see bench/results/README.md for the commands). Results: `bench/results/vehicles-0.15-*.json`.
 
 | | 1,000 active | 100 active | no vehicles pack |
 |---|---|---|---|
 | vehicles in the world | 11,271 (10,000 persistent) | 10,136 (10,000 persistent) | 0 |
 | driving on autopilot / drones / ships with crews | 800 / 200 / 20 | 80 / 20 / 5 | |
 | mechs fighting (duels + soldier vs mech) | 250 | 30 | |
-| movement steps per second | 1,200 | 127 | |
-| vehicle hits per second | 135 | 14 | |
-| CPU (of one core) | 68% | 9.5% | 0.5% |
-| pulse p50 / p90 / p99 / max | 9.9 / 51 / 135 / 343 ms | 0.23 / 5.2 / 16 / 46 ms | 0.04 / – / 0.17 / 0.9 ms |
-| GC during 30 s | 68 runs, 2.4 s | 16 runs, 0.23 s | |
-| RSS booted → loaded → steady | 151 → 199 → 234 MB | 151 → 183 → 192 MB | 156 MB |
-| snapshot (everything) / data on disk | 819 ms / 11.8 MB | 457 ms / 8.2 MB | |
-| cold reload | 1.7 s, 11,272 vehicles and 6,280 components back, 0 duplicates | 0.9 s, 0 duplicates | |
+| movement steps per second | 1,202 | 127 | |
+| vehicle hits per second | 134 | 15 | |
+| CPU (of one core) | 67% | 10% | 0.5% |
+| pulse p50 / p90 / p99 / max | 9.4 / 47 / 156 / 414 ms | 0.19 / 5.8 / 24 / 55 ms | 0.05 / – / 0.17 / 2.3 ms |
+| GC during 30 s | 66 runs, 2.4 s | 16 runs, 0.23 s | |
+| RSS booted → loaded → steady | 151 → 201 → 236 MB | 151 → 183 → 192 MB | 156 → 157 MB |
+| snapshot (everything) / data on disk | 775 ms / 11.7 MB | 397 ms / 8.2 MB | |
+| cold reload | 2.1 s, 11,272 vehicles and 6,280 components back, 0 duplicates | 1.3 s, 0 duplicates | |
 
-Micro-latencies (both runs agree): board + leave 0.06–0.11 ms, plan a step 0.07–0.08 ms, relocate 0.04 ms, a `Char.Vehicle` payload 0.03–0.04 ms, engineering totals 0.06 ms, a Studio preview 0.2 ms, a gunnery declaration 0.05 ms, a route of 20 rooms 0.25–0.34 ms (A*), a sensor sweep 1.0–1.5 ms, moving a vehicle with 2,000 cargo items 0.5 ms (contents move by reference).
+Micro-latencies (both runs agree): board + leave 0.09–0.16 ms, plan a step 0.06–0.10 ms, relocate 0.05 ms, a `Char.Vehicle` payload 0.03 ms, engineering totals 0.05–0.06 ms, a Studio preview 0.17–0.28 ms, a gunnery declaration 0.04–0.06 ms, a route of 20 rooms 0.27–0.38 ms (A*), a sensor sweep 1.0–1.3 ms, moving a vehicle with 2,000 cargo items 0.5 ms (contents move by reference).
+
+Run to run on this machine (a shared VM), the 1,000-active figures moved by a few percent between the 0.15.0 and 0.15.4 runs (CPU 68% → 67%, p99 135 → 156 ms, max 343 → 414 ms); the tail is the noisiest number.
 
 What these say:
 
 - **Persistent vehicles cost memory, not time**: 10,000 parked vehicles add about 17 MB and nothing per tick (no world scans; powered vehicles have one timer each, moving ones one step, thinking ones one think task).
-- **100 active** vehicles plus 10,000 persistent ones fit easily: 9.5% of a core, p99 16 ms.
-- **1,000 active** vehicles all driving continuously at about a room a second (1,200 steps/s) plus 250 mechs in combat use two-thirds of one core, with p99 pulses of 135 ms. That workload is far above what players produce (vehicles move when someone drives them), but on the target server (2 vCPUs, the game loop on one) it is the practical ceiling: pulse spikes come from bursts of arrivals and GC (2.4 s of 30 s).
+- **100 active** vehicles plus 10,000 persistent ones fit easily: 10% of a core, p99 24 ms.
+- **1,000 active** vehicles all driving continuously at about a room a second (1,200 steps/s) plus 250 mechs in combat use two-thirds of one core, with p99 pulses of about 150 ms. That workload is far above what players produce (vehicles move when someone drives them), but on the target server (2 vCPUs, the game loop on one) it is the practical ceiling: pulse spikes come from bursts of arrivals and GC (2.4 s of 30 s).
 - Before route search was rewritten as A*, route planning in this grid took 12 ms per route and dominated the run (6.3 of 15 s); now 0.3 ms.
 
 Estimates, not measured: a live server with these numbers also spends time on networking and on players' sessions; the 0.14 capacity measurements (docs/CAPACITY.md) cover those separately. Interiors at much larger scale than 20 ships × 6 rooms were not measured.
 
 ## Tests
 
-`test/unit/test_vehicles.rb` (44 tests) and `test/integration/test_vehicles.rb` (Telnet/GMCP and Studio over HTTP), on both reactors. The required properties, each a test:
+`test/unit/test_vehicles.rb` (52 tests), `test/integration/test_vehicles.rb` (Telnet/GMCP and Studio over HTTP) and `test/integration/test_vehicle_crash.rb` (SIGKILL of the real launcher with vehicles in play), on both reactors. The required properties, each a test:
 
 - independent statistics, upgraded not trained; pilot attributes never modify structural attributes (and combat reads the vehicle's own statistics, with only explicit controller weights); changing pilots doesn't reset vehicle attributes or resources;
 - crew operate separate systems (two gunners, two turrets, two channels, at once); components affect their host independently (and only it); damaged components produce restrictions (disabled hardpoints, lost mobility, immobilized);
@@ -314,8 +328,8 @@ Estimates, not measured: a live server with these numbers also spends time on ne
 - destruction resolves occupants and cargo safely (ejection, interiors emptied and removed, cargo dropped);
 - nested vehicles can't form cycles (itself, its own carried vehicle, full and too-small bays);
 - ownership and control enforced (boarding, driving, installing, transfers, revocation, one controller);
-- save and reload without duplicates, and a vehicle saved in two places restored once; migration 7 → 8;
-- mounts (taming, feeding, held AI), drones (follow, low battery return, remote control), dealers, renting, parking, selling, construction from a blueprint, autopilot routes, towing, records validation, prototype validation, the DSL examples loading as a pack, commands, room views, GMCP audience; the system dormant without a pack.
+- save and reload without duplicates, and a vehicle saved in two places restored once; migration 7 → 8; SIGKILL with vehicles in play and right after a build finishes; a copyover with vehicles in play;
+- mounts (taming, feeding, held AI), drones (follow, low battery return, remote control), dealers, renting, parking, selling, construction from a blueprint (reservations, cancelling, a material taken away, recipe stages by job id, components refused or handed back, a restart mid-build), autopilot routes, towing, records validation, prototype validation, the DSL examples loading as a pack, commands, room views, GMCP audience; the system dormant without a pack.
 
 ## Limitations
 

@@ -21,11 +21,47 @@ module YamiMUD
         @defs.projectile(id)
       end
 
+      # Projectiles in the air are bounded (policy projectiles: per_actor,
+      # max_active). An action that will launch one claims a place when it
+      # commits, and is refused before anything is spent if there is none.
+      def projectile_capacity_problem(attacker)
+        pp = policy("projectiles")
+        @launch_slots ||= Hash.new(0).compare_by_identity
+        mine = projectiles_of(attacker).size + @launch_slots[attacker]
+        total = @projectiles.size + @launch_slots.values.sum
+        return nil if mine < pp["per_actor"].to_i && total < pp["max_active"].to_i
+
+        "Too much is in the air already."
+      end
+
+      def take_launch_slot(a)
+        return if a.data[:launch_slot]
+
+        (@launch_slots ||= Hash.new(0).compare_by_identity)[a.actor] += 1
+        a.data[:launch_slot] = true
+      end
+
+      def release_launch_slot(a)
+        return unless a.data&.delete(:launch_slot)
+
+        n = @launch_slots[a.actor] - 1
+        n.positive? ? @launch_slots[a.actor] = n : @launch_slots.delete(a.actor)
+      end
+
       def ranged_launch?(a)
         prof = a.profile || {}
         return false unless prof["range"]
 
         a.dir || a.targets.empty? || !a.actor.room.equal?(a.target.room) || prof["thrown"] ? true : false
+      end
+
+      # Executing: launch only what was committed as a launch (and still is:
+      # a target that came close is struck instead, its place given back).
+      # Uncommitted (direct) attacks decide now.
+      def launches?(a)
+        return ranged_launch?(a) unless a.data.key?(:launch)
+
+        a.data[:launch] && ranged_launch?(a)
       end
 
       # Phase 4: the projectile leaves. Ammunition was consumed when the
@@ -34,10 +70,9 @@ module YamiMUD
       def launch(a)
         pp = policy("projectiles")
         attacker = a.actor
-        if (projectiles_of(attacker).size >= pp["per_actor"].to_i) || @projectiles.size >= pp["max_active"].to_i
-          tell(attacker, "{yellow}Too much is in the air already.{x}")
-          return
-        end
+        # Its place in the air was taken when it was committed (costs and
+        # ammunition spent together), so it always flies now.
+        release_launch_slot(a)
         pd = projectile_def(a)
         behavior = pd&.[]("behavior") || "instant"
         target = a.target

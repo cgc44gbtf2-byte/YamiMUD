@@ -2,6 +2,32 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 0.15.5 — Cross-room shots and copyover
+
+- **Projectile capacity bypass**: whether an attack launches was decided again at release. A shot committed against someone in the same room (no projectile, so no place in the air claimed) whose target stepped out before it was loosed launched anyway, past `max_active`/`per_actor`. The decision is now made at commit together with the place in the air; such a shot misses ("X is no longer there.").
+- **Copyover and construction**: timed construction stages resumed only on login; players restored by a copyover don't log in, so their build stopped for good. They resume on restoration too, and a stage is never scheduled twice.
+- **Copyover and remote control**: a character's remote control was dropped by a copyover although their session carried on. The link now waits through the boot and comes back with the session; one whose session doesn't return lapses when boot completes, as before.
+- Tests: an integration test runs a live copyover with a docked fighter, a jeep with cargo driving a route with its driver, a drone under remote control and a build in progress, and checks all of it carries on (and nothing is saved twice); unit tests for the shot and for a remote link nobody returns for. Full suite 567 runs on both reactors.
+
+## 0.15.4 — Construction, projectiles, crash recovery and benchmark labels
+
+**Vehicle construction**
+- **Materials reserved, not spent**: a stage's materials were destroyed the moment it started, so cancelling, a crash or a lost project meant lost materials. They are now reserved for the stage (exactly the units it needs; stacks are split) with the Equipment System's own reservations: they can't be dropped, given, sold, worn or used elsewhere, are consumed only when the stage completes, and come back on `construct cancel`. A reserved material taken away by the system (a death, staff) stops the project and releases the rest. The Equipment System now accepts other reservation owners (`register_reservation_owner`), so its guards, its moved-item handling and the stability run's invariants know construction reservations.
+- **Recipe stages matched by job id**: a recipe stage was matched to any `item_crafted` of that recipe (and the handler wasn't subscribed, so a recipe stage never completed). It now follows its own crafting job's id: another craft of the same recipe can't advance it or lose its output. A failed craft or a cancelled job puts the stage back; after a restart or at login a recipe stage whose job finished meanwhile moves on, and timed stages resume (they weren't resumed before).
+- **Components that can't be installed**: a component that failed to install was left loose inside the new vehicle with only a log line. Blueprints are now checked before anything is reserved (every component must physically fit the chassis, with the Studio designer's checks; power and heat are the owner's to balance later), and a part that still can't be fitted at assembly goes to the builder, who is told, and is recorded on the project.
+- `construct status` and `construct cancel`; event `vehicle_construction_cancelled`.
+
+**Combat**
+- **Projectile capacity checked before anything is spent**: `projectiles.max_active` and `per_actor` were checked at launch, after the ammunition, stamina and costs had been committed, so a shot refused for lack of room in the air cost the shooter anyway. The check is now part of validation; a place is claimed at commit (two shots can't both take the last one) and given back at launch, cancellation or recovery.
+
+**Crash recovery**
+- `test/integration/test_vehicle_crash.rb` kills the real launcher with SIGKILL with a carrier and a docked fighter, a jeep on a route, a drone under remote control and a build in progress, and checks the data files and the restarted game: nothing saved twice, docking intact, the route carrying on, remote control lapsed, reservations intact and the build finishing exactly once; and kills it again the moment a build finishes. (A driver in an outside seat whose session died with the server is treated as logged out at that moment: they step off where they were saved, consistently on both sides.)
+
+**Benchmarks**
+- The vehicle results said `"version": "0.14.0"` (measured during 0.15.0 development before the bump). Re-measured as 0.15.4 (1,000 active: CPU 67%, p99 156 ms; 100 active: 10%, p99 24 ms; 0 duplicates on reload) and docs/VEHICLES.md updated. Older files with a series/version mismatch are kept as measured and listed in the new bench/results/README.md; `test_bench_results.rb` fails on any new mismatch.
+
+Tests: 12 new (construction ×7, projectile capacity, crash recovery ×2, benchmark labels ×2). Full suite 564 runs on both reactors; stability runs at `FUZZ_SEEDS=15 FUZZ_OPS=400` pass (6.5 million assertions).
+
 ## 0.15.3 — World building stabilization
 
 A fourth randomized run drives world building through the builders' own commands (areas, rooms, `dig`, `link`/`unlink`, doors, exit fields, room fields, deletions, prototypes, spawning, resets, templates, cloning, generation, bulk edits, zones and reparenting, area and geography drafts, publishing and rollback, forced and not, in the foreground and as background jobs, walkers moving about, saves and restarts). After every step: every room registered once and in its area, every exit leading to a room that exists, nobody and nothing in a room that's gone, drafts never registered live, the zone tree acyclic with every parent existing, every area in an existing zone, no duplicate ids; after every restart every area definition and every draft equal to what it was; after every rollback the area equal to its revision. Background and foreground publishing give identical results. Fixed:

@@ -1,9 +1,9 @@
 {
-  "version": "0.14.0",
+  "version": "0.15.4",
   "ruby": "3.3.6",
   "cpus": 2,
   "vehicles_enabled": false,
-  "boot_ms": 627.072,
+  "boot_ms": 608.566,
   "rooms": 10000,
   "options": {
     "active": 1000,
@@ -19,12 +19,12 @@
     "out": "bench/results/vehicles-0.15-disabled.json",
     "grid": 100
   },
-  "rss_mb_booted": 155.6,
+  "rss_mb_booted": 156.2,
   "pulse_ms": {
-    "p50": 0.039,
+    "p50": 0.045,
     "p99": 0.172,
-    "max": 0.877
+    "max": 2.252
   },
   "cpu_pct": 0.5,
-  "rss_mb": 156.3
+  "rss_mb": 156.7
 }

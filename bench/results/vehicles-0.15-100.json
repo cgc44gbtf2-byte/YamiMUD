@@ -1,9 +1,9 @@
 {
-  "version": "0.14.0",
+  "version": "0.15.4",
   "ruby": "3.3.6",
   "cpus": 2,
   "vehicles_enabled": true,
-  "boot_ms": 642.378,
+  "boot_ms": 703.215,
   "rooms": 10000,
   "options": {
     "active": 100,
@@ -19,12 +19,12 @@
     "out": "bench/results/vehicles-0.15-100.json",
     "grid": 100
   },
-  "rss_mb_booted": 150.6,
-  "spawn_persistent_ms_each": 0.153,
-  "rss_mb_persistent": 166.9,
-  "cargo_move_ms": 0.544,
+  "rss_mb_booted": 151.0,
+  "spawn_persistent_ms_each": 0.177,
+  "rss_mb_persistent": 167.8,
+  "cargo_move_ms": 0.552,
   "cargo_items": 2000,
-  "rss_mb_loaded": 182.8,
+  "rss_mb_loaded": 183.0,
   "entities": {
     "vehicles": 10136,
     "active_moving": 85,
@@ -33,31 +33,31 @@
     "interior_rooms": 30
   },
   "micro": {
-    "board_leave_ms": 0.111,
-    "plan_step_ms": 0.084,
-    "relocate_ms": 0.035,
-    "payload_ms": 0.025,
+    "board_leave_ms": 0.159,
+    "plan_step_ms": 0.101,
+    "relocate_ms": 0.045,
+    "payload_ms": 0.035,
     "sensor_sweep_ms": 1.012,
-    "engineering_ms": 0.053,
-    "preview_ms": 0.199,
-    "find_route_20_rooms_ms": 0.25,
-    "gun_declare_ms": 0.038
+    "engineering_ms": 0.056,
+    "preview_ms": 0.276,
+    "find_route_20_rooms_ms": 0.267,
+    "gun_declare_ms": 0.039
   },
   "steady": {
     "seconds": 30.0,
     "pulse_ms": {
-      "p50": 0.228,
-      "p90": 5.21,
-      "p99": 16.214,
-      "max": 45.573
+      "p50": 0.188,
+      "p90": 5.769,
+      "p99": 23.815,
+      "max": 55.471
     },
-    "pulses": 1480,
-    "cpu_pct": 9.5,
+    "pulses": 1477,
+    "cpu_pct": 10.0,
     "movement_steps_per_s": 127.3,
-    "vehicle_hits_per_s": 14.4,
+    "vehicle_hits_per_s": 14.6,
     "gc_runs": 16,
-    "gc_ms": 234,
-    "rss_mb": 192.3,
+    "gc_ms": 231,
+    "rss_mb": 191.9,
     "summary": {
       "enabled": true,
       "version": 25,
@@ -70,9 +70,9 @@
       "interiors": 5
     }
   },
-  "snapshot_ms": 456.753,
+  "snapshot_ms": 397.375,
   "data_mb": 8.2,
-  "reload_ms": 891.914,
+  "reload_ms": 1326.59,
   "reload": {
     "vehicles_before": 10137,
     "vehicles_after": 10137,

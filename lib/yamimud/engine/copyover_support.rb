@@ -7,6 +7,10 @@ module YamiMUD
     module CopyoverSupport
       def perform_copyover(by:) = @copyover.perform!(by: by)
 
+      # True while booting from a copyover, until its sessions are restored:
+      # systems can keep what belongs to sessions that carry on.
+      def resuming_copyover? = !@copyover_state.nil?
+
       def attach_restored_connection(conn, protocol_state)
         session = Session.new(self, conn)
         @sessions[conn.id] = session
