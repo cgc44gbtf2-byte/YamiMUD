@@ -2,6 +2,27 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 0.15.6 — Code review: errors and performance
+
+**Errors fixed**
+- **Unequip calls that always failed**: combat called `gear.unequip(..., force: true)`, a keyword `unequip` doesn't take, so the call raised and was swallowed every time. A crippled hand kept wielding its weapon (the player was told "You can no longer hold X!"), and a thrown weapon landed still marked as worn. (On defeat the later system move removed worn items anyway.) The calls now pass a reason (`:injury`, `:thrown`, `:defeat`), which is what overrides a refusing `before_unequip`.
+- **The test suite could miss swallowed errors**: `best_effort` logs each kind of error only a few times per process, and that count was never reset between tests, so the first test to hit an error used up the logging and later tests saw nothing (this is how the bug above passed the suite). The budget now resets for every test, and the error capture covers vehicles, conditions, crafting and gear as well as combat.
+- **Fallbacks that hid bugs**: vehicle `eject … rescue leave` and `transfer … rescue move_to` rescued every StandardError, so a real bug would have taken the fallback silently. They now fall back only when the game refuses (ValidationError).
+
+**Leaks fixed**
+- **Combat challenges and consents** were never removed: a challenge nobody accepted stayed forever, keyed by the characters themselves (keeping logged-out characters in memory), and each duel/spar consent stayed after its hour ran out. Expired ones are pruned as new ones are made, and an entity's offers go when it leaves the world.
+- **Cancelled scheduler tasks** kept their closure and owner until their original time came round (up to an hour for decay and long timers), and stayed in the heap. A cancelled task now lets go of both at once, finished tasks let go of their work, and the heap is compacted when cancelled entries outnumber live ones.
+
+**Performance** (measured; base = 0.15.5 on the same machine, runs interleaved)
+- **Removing an entity scanned every pending timer**: `World#unregister` calls `cancel_owner`, which walked the whole heap, once per entity and per item inside it. Tasks are now indexed by owner: with 20,000 pending timers, 1,563 µs → 0.5 µs per removal (destroying a chest of 100 items: ~156 ms → 0.05 ms). `Scheduler#size` is O(1) (was 4.6 ms with 70,000 entries).
+- **Undefined statistics raised an exception on every use**: vehicles look up `payload_capacity`, which the shipped packs don't define, on every engineering calculation and movement step. Each lookup scanned every statistic by name, raised `ValidationError` and rescued it. Unknown statistics are now 0 without a search or an exception (vehicles, combat, equipment conditions), and statistic name lookups are remembered per registry version.
+- Combat extension hooks: which extensions implement a hook is worked out once (not `respond_to?` on every call), and guarded-section labels are no longer built on every call. Gear views set their attributes without building a symbol per attribute.
+- 1,000 active vehicles (bench/vehicles.rb, two interleaved runs each): CPU 74–75% → 65–66%, pulse p99 165–174 → 111–114 ms, GC 66 → 34 runs (2.8 → 1.7 s), with slightly more work done (1,183 → 1,206 steps/s). The large combat benchmark (bench/combat.rb, 1,200 engagements) shows no difference outside run-to-run noise (strikes/s 636–708 for both).
+
+**Checked, nothing found**: every Ruby file parses without warnings (one unused variable in bench/autonomy.rb removed) and the whole suite runs clean under `-w`; a whole-codebase check of keyword arguments against method definitions (Prism) finds no other mismatches; no bare `rescue`, no leftover debug output, every data write is atomic; a leak probe (fights, gear, vehicles, remote control, logouts, repeated 20 rounds) finds nothing that accumulates.
+
+Tests: 7 new (thrown weapon and crippled hand, expired challenges, scheduler ×4). Full suite 574 runs on both reactors; stability runs at `FUZZ_SEEDS=15 FUZZ_OPS=400` pass (6.4 million assertions).
+
 ## 0.15.5 — Cross-room shots and copyover
 
 - **Projectile capacity bypass**: whether an attack launches was decided again at release. A shot committed against someone in the same room (no projectile, so no place in the air claimed) whose target stepped out before it was loosed launched anyway, past `max_active`/`per_actor`. The decision is now made at commit together with the place in the air; such a shot misses ("X is no longer there.").

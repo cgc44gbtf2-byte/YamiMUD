@@ -202,6 +202,7 @@ None of these can be abbreviated, so no existing command's short form changes.
 | `board`/`embark <x> [position]` | get aboard (passenger, or a named position) |
 | `pilot`/`drive [x]` | take the controls (aboard: move to a free control position) |
 | `dismount`/`disembark`/`exit` | get off or out (`exit` outside anything lists exits) |
+| `look outside` | from inside a vehicle's interior, the room it is in |
 | `eject`/`bail` | out at once |
 | `start`/`ignition`, `powerdown`/`shutoff` | power up / down (`shutdown` is the server command; also `vehicle shutdown`) |
 | `accelerate [percent]`, `brake` | throttle |

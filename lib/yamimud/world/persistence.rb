@@ -141,13 +141,6 @@ module YamiMUD
         list
       end
 
-      def mark_saved!
-        @areas.each_value { |a| a.dirty = false }
-        @state_dirty = false
-        @dirty_states.clear
-        @dirty_characters.clear
-      end
-
       # Area state as JSON text, reusing cached per-room fragments for rooms
       # whose contents did not change (full snapshots recompute everything).
       # One area's saved state. The body (its rooms' contents) is reused
@@ -237,8 +230,6 @@ module YamiMUD
 
       def audit_stats = { "cached" => @fragments&.size.to_i, "position" => @audit_at.to_i, "stale_found" => @audit_stale.to_i }
 
-      def area_state_h(area, seq) = JSON.parse(area_state_json(area, seq, refresh: true))
-
       # JSON of one item or NPC in a room, cached until it (or anything it
       # carries) changes: a room re-serialised because someone walked in
       # reuses everyone else's JSON. See DirtyTracking#mark_dirty.
@@ -250,11 +241,6 @@ module YamiMUD
       end
 
       def drop_fragment(entity) = @fragments&.delete(entity)
-
-      # Legacy single-file representation (diagnostics/tools).
-      def state_h
-        { "format" => 1, "rooms" => @areas.values.map { |a| area_state_h(a, @snapshot_seq)["rooms"] }.reduce({}, :merge) }
-      end
 
       # Structural invariants: every registered entity sits in exactly one
       # place, containers and locations agree, ids are unique. Returns a list

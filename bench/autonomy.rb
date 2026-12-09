@@ -362,7 +362,6 @@ last_major = GC.stat(:major_gc_count)
 end
 puts "major GC reasons: #{reasons.inspect}"
 if $allocs
-  total = GC.stat(:total_allocated_objects)
   puts "allocations: #{$allocs.sort_by { |_, v| -v }.to_h.merge("players" => $player_allocs).inspect}"
 end
 results["major_gc_reasons"] = reasons

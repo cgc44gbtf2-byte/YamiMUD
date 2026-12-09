@@ -477,7 +477,7 @@ module YamiMUD
       # The vehicle itself is going away (destroyed, deleted by staff).
       def destroying(entity)
         if controllable?(entity)
-          occupants_of(entity).each { |o| leave(o, reason: :vehicle_gone, out: true, silent: true) rescue nil } # rubocop:disable Style/RescueModifier
+          occupants_of(entity).each { |o| YamiMUD.best_effort("vehicles: occupant leaves destroyed vehicle") { leave(o, reason: :vehicle_gone, out: true, silent: true) } }
           dispose_interior(entity)
         elsif @aboard[entity]
           leave(entity, reason: :gone, out: false, silent: true)

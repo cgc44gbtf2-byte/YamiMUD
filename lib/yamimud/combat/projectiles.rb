@@ -101,7 +101,7 @@ module YamiMUD
         }
         if (a.profile || {})["thrown"] && (item = @engine.world.find(a.profile["item"]))
           p[:thrown] = item
-          gear.unequip(attacker, item, force: true) if gear.enabled? && Gear::ItemData.worn?(item) rescue nil # rubocop:disable Style/RescueModifier
+          YamiMUD.best_effort("combat: unequip thrown weapon") { gear.unequip(attacker, item, reason: :thrown) } if gear.enabled? && Gear::ItemData.worn?(item)
           item.move_to(attacker.room)
           item.set_flag("no_take") unless item.flag?("no_take")
           item.instance_variable_set(:@in_flight, true)

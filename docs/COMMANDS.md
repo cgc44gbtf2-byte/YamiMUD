@@ -111,7 +111,7 @@ Commands resolve by exact name, then alias, then an unambiguous prefix (by prior
 | `exits` |  | `exits` | List the exits from this room. |
 | `help` | `?` | `help [command \| topic]` | Show available commands or help on a command or topic. |
 | `inventory` | `i` `inv` | `inventory` | List what you are carrying. |
-| `look` | `l` | `look [target \| direction \| in <container>]` | Describe your surroundings, an exit, or something nearby. |
+| `look` | `l` | `look [target \| direction \| in <container> \| outside]` | Describe your surroundings, an exit, or something nearby. |
 | `password` |  | `password` | Change your account password. |
 | `quit` *(full name)* |  | `quit` | Save and leave the game. |
 | `save` |  | `save` | Save your character. |

@@ -68,8 +68,9 @@ module YamiMUD
           return [false, "statistics are not enabled"] unless rpg.enabled?
 
           kind = cond["of"].to_s == "natural" ? :natural : :effective
-          v = rpg.value(entity, val, kind) rescue nil # rubocop:disable Style/RescueModifier
-          name = rpg.defs.find(val)&.name || val
+          stat = rpg.defs.find(val) # (remembered: no search, and no exception for an unknown one)
+          v = stat && YamiMUD.best_effort("condition: stat") { rpg.value(entity, stat.id, kind) }
+          name = stat&.name || val
           return [false, "#{name}: none"] if v.nil?
           return [false, "#{name} #{cond['min']} (you have #{fmt(v)})"] if cond["min"] && v < cond["min"].to_f
           return [false, "#{name} at most #{cond['max']} (you have #{fmt(v)})"] if cond["max"] && v > cond["max"].to_f
@@ -87,11 +88,11 @@ module YamiMUD
           return [false, "resources are not enabled"] unless rpg.resources?
 
           if cond["max_at_least"]
-            m = rpg.resource_max(entity, val) rescue nil # rubocop:disable Style/RescueModifier
+            m = YamiMUD.best_effort("condition: resource capacity") { rpg.resource_max(entity, val) }
             return [false, "#{val} capacity #{cond['max_at_least']}"] unless m && m >= cond["max_at_least"].to_f
           end
           if cond["min"]
-            v = rpg.resource_value(entity, val) rescue nil # rubocop:disable Style/RescueModifier
+            v = YamiMUD.best_effort("condition: resource") { rpg.resource_value(entity, val) }
             return [false, "#{val} #{cond['min']}"] unless v && v >= cond["min"].to_f
           end
           [true, nil]

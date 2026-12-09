@@ -13,7 +13,7 @@ module CombatSupport
   ERRORS = []
   YamiMUD::Log.singleton_class.prepend(Module.new do
     def exception(err, context = nil)
-      ERRORS << "#{context}: #{err.class}: #{err.message}\n  #{Array(err.backtrace).first(4).join("\n  ")}" if context.to_s.start_with?("combat")
+      ERRORS << "#{context}: #{err.class}: #{err.message}\n  #{Array(err.backtrace).first(4).join("\n  ")}" if context.to_s.match?(/\A(combat|vehicles|condition|crafting|gear)\b/)
       super
     end
   end)

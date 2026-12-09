@@ -235,7 +235,7 @@ module YamiMUD
             nil
           end
           if impact && !p["restraint"] && biological?(v) && pos != "__inside"
-            people.each { |person| eject(person, reason: :thrown) rescue nil } # rubocop:disable Style/RescueModifier
+            people.each { |person| YamiMUD.best_effort("vehicles: eject on wreck") { eject(person, reason: :thrown) } }
           end
         end
       end
@@ -324,7 +324,7 @@ module YamiMUD
         return nil unless controllable?(e)
 
         if biological?(e)
-          occupants_of(e).each { |o| eject(o, reason: :thrown) rescue leave(o, reason: :mount_down) } # rubocop:disable Style/RescueModifier
+          occupants_of(e).each { |o| refused_then(-> { eject(o, reason: :thrown) }) { leave(o, reason: :mount_down) } }
           return nil
         end
         wreck!(e, by: by, act: act)
@@ -342,7 +342,7 @@ module YamiMUD
         tell_room_of(v, "{red}#{v.name} is wrecked!{x}")
         occupants_of(v).each do |o|
           if pol["eject"] != false && position(v, position_of(o).to_s)&.[]("eject")
-            eject(o) rescue leave(o, reason: :wrecked) # rubocop:disable Style/RescueModifier
+            refused_then(-> { eject(o) }) { leave(o, reason: :wrecked) }
           else
             leave(o, reason: :wrecked, out: true)
           end

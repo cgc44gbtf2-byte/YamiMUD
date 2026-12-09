@@ -78,8 +78,11 @@ module YamiMUD
         nil
       end
 
+      # A statistic of the vehicle; one the game doesn't define (a pack
+      # without payload_capacity, say) is 0, without a search or an
+      # exception on every step.
       def stat(e, id)
-        return 0.0 unless rpg.enabled?
+        return 0.0 unless rpg.enabled? && rpg.defs.stat(id)
 
         (rpg.value(e, id) || 0).to_f
       rescue ValidationError

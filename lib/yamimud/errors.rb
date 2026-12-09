@@ -26,3 +26,27 @@ module YamiMUD
   # A StandardError on purpose, so every isolation boundary contains it.
   class ContentSecurityError < Error; end
 end
+
+module YamiMUD
+  # Runs a step that may fail without stopping its caller (cleanup, a
+  # side effect after the main change). An engine refusal (a
+  # YamiMUD::Error: "you can't unequip that now") is expected and ignored;
+  # anything else is a bug, logged with its backtrace (at most a few
+  # times per step, so a hot path can't flood the log) and then ignored
+  # too. Returns the block's value, or nil if it failed.
+  # Forgets how often each step failed (tests: so one test's failures
+  # can't use up the logging of the next one's).
+  def self.reset_best_effort! = @best_effort_seen = nil
+
+  def self.best_effort(what)
+    yield
+  rescue Error
+    nil
+  rescue StandardError => e
+    @best_effort_seen ||= Hash.new(0)
+    key = "#{what}|#{e.class}"
+    n = (@best_effort_seen[key] += 1)
+    Log.exception(e, "#{what} (ignored)") if n <= 3 || (n & (n - 1)).zero? # 1, 2, 3, 4, 8, 16, ...
+    nil
+  end
+end

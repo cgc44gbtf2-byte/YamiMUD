@@ -198,7 +198,7 @@ module YamiMUD
         unless costs.empty?
           if rpg.resources?
             costs.each do |res, n|
-              have = rpg.block(actor)&.available(res) rescue nil # rubocop:disable Style/RescueModifier
+              have = YamiMUD.best_effort("crafting: resource check") { rpg.block(actor)&.available(res) }
               problems << "You need #{n} #{res}." if have.nil? || have < n
             end
           else

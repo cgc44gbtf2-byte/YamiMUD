@@ -239,6 +239,20 @@ class TestCombatRanged < Minitest::Test
     assert_equal @world.room(lane(1)), knife.location, "and lies where it ended"
     refute knife.flag?("no_take")
     assert_equal 1, @world.each_entity.count { |e| e.equal?(knife) }
+    refute Gear::ItemData.worn?(knife), "a thrown weapon isn't worn by anyone any more"
+    assert_empty @g.worn_items(a)
+  end
+
+  def test_a_crippled_hand_lets_go_of_its_weapon
+    boot
+    a = char
+    sword = @world.spawn("arena:javelin", into: a)
+    @g.equip(a, sword, force: true)
+    assert Gear::ItemData.worn?(sword)
+    @c.apply_injury(a, @c.defs.all(:injury)["fracture"], part: "hands", type: "blunt")
+    refute Gear::ItemData.worn?(sword), "the hand can't hold it"
+    assert_equal a, sword.location, "it is kept"
+    assert(a.heard.any? { |t| t.include?("no longer hold") }) if a.respond_to?(:heard)
   end
 
   # -- area attacks and restrictions ---------------------------------------------------

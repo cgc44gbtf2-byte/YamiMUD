@@ -18,11 +18,6 @@ module YamiMUD
 
       def dirty_area_count = @areas.each_value.count(&:dirty) + (geography.dirty ? 1 : 0)
 
-      def mark_state_dirty!
-        @state_dirty = true
-        @areas.each_key { |k| @dirty_states << k }
-      end
-
       def state_dirty? = @state_dirty || !@dirty_states.empty?
 
       # Marks the owner(s) that persist `entity` as changed. `soft` changes

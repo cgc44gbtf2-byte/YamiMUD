@@ -773,6 +773,18 @@ class TestVehicles < Minitest::Test
     assert_equal "autonomous", @v.vd(d2)["mode"]
   end
 
+  def test_look_outside_from_an_interior
+    vboot
+    a = vchar("Aria", "runway")
+    ship = vspawn("corvette", "runway", owner: a)
+    @v.board(a, ship)
+    out = cmd(a, "look outside")
+    assert_match(/Outside/, out)
+    assert_match(/#{Regexp.escape(mp("runway").name)}/, out)
+    @v.leave(a)
+    refute_match(/Outside/, cmd(a, "look outside"), "outside anything, it isn't a vehicle view")
+  end
+
   # -- persistence ------------------------------------------------------------------------------------------------
 
   def test_saved_and_restored_without_duplicates

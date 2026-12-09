@@ -207,6 +207,30 @@ class TestCombatAdvanced < Minitest::Test
     assert_operator hp(b), :>, 0
   end
 
+  # Challenges nobody accepts, and consents that ran out, are forgotten:
+  # neither map grows with every pair that ever fought, and a character
+  # who left isn't kept alive by an offer that named them.
+  def test_expired_challenges_and_consents_are_forgotten
+    boot
+    a = char("Ann")
+    b = char("Ben")
+    c = char("Cid")
+    @c.offer(a, b, "spar")
+    @c.accept(b, a, "spar")
+    @c.offer(a, c, "duel") # never accepted
+    offers = @c.instance_variable_get(:@offers)
+    consent = @c.instance_variable_get(:@consent)
+    assert_equal 1, offers.size
+    assert_equal 1, consent.size
+    @t += 4000 # both the offer (60 s) and the consent (an hour) have run out
+    d = char("Dee")
+    @c.offer(c, d, "spar")
+    assert_equal 1, offers.size, "only the new offer is left"
+    assert_empty consent
+    @c.gone(d)
+    assert_empty offers, "an offer naming someone who left goes with them"
+  end
+
   def test_kill_objectives_advance
     boot
     a = char

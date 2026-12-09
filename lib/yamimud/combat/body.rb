@@ -174,7 +174,7 @@ module YamiMUD
           keys = gear.worn_items(entity)[i] || []
           next unless keys.any? { |k| Array(p["covers"]).include?(k.split(".").first) || Array(p["covers"]).include?(gear.defs.slot(k.split(".").first)&.[]("part")) }
 
-          gear.unequip(entity, i, force: true) rescue nil # rubocop:disable Style/RescueModifier
+          YamiMUD.best_effort("combat: unequip on injury") { gear.unequip(entity, i, reason: :injury) }
           tell(entity, "{red}You can no longer hold #{i.name}!{x}")
         end
       end

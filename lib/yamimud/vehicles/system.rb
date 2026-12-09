@@ -194,6 +194,14 @@ module YamiMUD
         world.players.each { |c| resume_projects(c) if c.online? }
       end
 
+      # Runs `action`; if the game refuses it (a ValidationError), runs the
+      # fallback instead. Anything else is a bug and is raised, not hidden.
+      def refused_then(action)
+        action.call
+      rescue ValidationError
+        yield
+      end
+
       def lapse_remote(v, r)
         return unless vd(v)["rem"] == r
 
@@ -241,7 +249,7 @@ module YamiMUD
           v = vehicle(npc.aboard["v"])
           if v && Array(vd(v).dig("occ", npc.aboard["p"])).include?(ref(npc))
             @aboard[npc] = v
-            take_control(npc, v) if controls?(v, npc.aboard["p"]) && combat.enabled? rescue nil # rubocop:disable Style/RescueModifier
+            YamiMUD.best_effort("vehicles: NPC retakes controls") { take_control(npc, v) } if controls?(v, npc.aboard["p"]) && combat.enabled?
           else
             npc.aboard = nil
             dirty(npc, soft: true)
@@ -259,7 +267,7 @@ module YamiMUD
           op = resolve(r)
           if op.is_a?(Mobile)
             @remote[op] = v
-            take_control(op, v) rescue nil # rubocop:disable Style/RescueModifier
+            YamiMUD.best_effort("vehicles: NPC resumes remote") { take_control(op, v) }
           elsif copyover && r.start_with?("c:")
             @pending_remote[r] = v
           else

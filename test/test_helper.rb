@@ -7,6 +7,33 @@ require "yamimud"
 
 YamiMUD::Log.null! unless ENV["YAMIMUD_TEST_LOG"]
 
+# Every test starts with a fresh best-effort log budget, so an error in it
+# is logged (and seen by the checks that look) whatever ran before.
+Minitest::Test.prepend(Module.new do
+  def before_setup
+    YamiMUD.reset_best_effort!
+    super
+  end
+end)
+
+# YAMIMUD_SWALLOWED=path: record every exception the engine logged and
+# carried on from (all contexts), with the test it happened in.
+if (path = ENV["YAMIMUD_SWALLOWED"])
+  YamiMUD::Log.singleton_class.prepend(Module.new do
+    define_method(:exception) do |err, context = nil|
+      t = Thread.current[:yamimud_test]
+      File.open(path, "a") { |f| f.puts("#{t} | #{context} | #{err.class}: #{err.message[0, 160]} | #{Array(err.backtrace).first(2).join(' < ')}") }
+      super(err, context)
+    end
+  end)
+  Minitest::Test.prepend(Module.new do
+    def before_setup
+      Thread.current[:yamimud_test] = "#{self.class}##{name}"
+      super
+    end
+  end)
+end
+
 module TestSupport
   # A fake clock for deterministic scheduler tests.
   class FakeClock

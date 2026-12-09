@@ -111,7 +111,7 @@ module YamiMUD
               world.move_actor(e, target, silent: true) if target
               e.send_text("{yellow}You are put out of #{v.name}.{x}") if e.is_a?(Character)
             elsif e.is_a?(Item) && target
-              world.transfer(e, target) rescue e.move_to(target) # rubocop:disable Style/RescueModifier
+              refused_then(-> { world.transfer(e, target) }) { e.move_to(target) }
             end
           end
         end

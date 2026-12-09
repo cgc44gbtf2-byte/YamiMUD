@@ -47,9 +47,6 @@ module YamiMUD
       @binds.count { |b| b.ssl_context && (b.ssl_context = ctx) }
     end
 
-    def passive_fds = @passive.to_h { |name, (srv, _)| [name, srv.fileno] }
-    def passive_listeners = @passive.transform_values(&:first)
-
     # A connection handed over by the TLS front (already decrypted).
     def accept_relay(io, listener:, host:)
       _, websocket = @passive[listener.to_s]

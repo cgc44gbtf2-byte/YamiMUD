@@ -385,12 +385,6 @@ module YamiMUD
           ctx.world.areas[key] or ctx.fail!("No such area.")
         end
 
-        def editable_area!(ctx)
-          area = ctx.room&.area or ctx.fail!("You are not in an area.")
-          check_area!(ctx, area)
-          area
-        end
-
         def check_area!(ctx, area)
           ctx.fail!("No such area.") unless area
           return if ctx.world.can_build?(ctx.account, area) # area builders, zone owners, admins

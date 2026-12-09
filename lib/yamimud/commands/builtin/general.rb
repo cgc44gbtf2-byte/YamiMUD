@@ -8,7 +8,7 @@ module YamiMUD
         module_function
 
         def register(r)
-          r.register("look", aliases: %w[l], priority: 100, usage: "look [target | direction | in <container>]",
+          r.register("look", aliases: %w[l], priority: 100, usage: "look [target | direction | in <container> | outside]",
                              help: "Describe your surroundings, an exit, or something nearby.") do |ctx|
             look(ctx)
           end
@@ -122,6 +122,12 @@ module YamiMUD
           end
           target = ctx.find_target(a)
           return ctx.reply(Views.entity(target, ctx.actor)) if target
+
+          # From inside a vehicle (a ship's bridge, a carrier's bay): the
+          # room it is in.
+          if a.match?(/\A(?:out|outside)\z/i) && (vs = ctx.engine.vehicles)&.enabled? && vs.vehicle_of_room(ctx.room)
+            return ctx.reply(vs.outside_view(ctx.actor))
+          end
 
           ex = ctx.room&.get_exit(Directions.normalize(a))
           ctx.fail!("You don't see that here.") unless ex && (ctx.builder? || ctx.world.exit_visible?(ctx.room, ex, ctx.actor))

@@ -91,10 +91,18 @@ module YamiMUD
       def extend_with(ext)
         @extensions.delete_if { |e| e.equal?(ext) }
         @extensions << ext
+        @ext_for = nil
         @vital_cache.clear
       end
 
-      def remove_extension(ext) = @extensions.delete_if { |e| e.equal?(ext) }
+      def remove_extension(ext)
+        @extensions.delete_if { |e| e.equal?(ext) }
+        @ext_for = nil
+      end
+
+      # Labels for guarded sections, built once per name.
+      EXT_LABELS = Hash.new { |h, k| h[k] = "extension #{k}".freeze }
+      FORMULA_LABELS = Hash.new { |h, k| h[k] = "combat formula #{k}".freeze }
 
       # The first non-nil answer from an extension (guarded).
       # Whether a combatant can take an exit at all, and moving it (fleeing,
@@ -114,11 +122,15 @@ module YamiMUD
         @engine.world.move_actor(entity, dest, direction: direction)
       end
 
+      # The first non-nil answer of the extensions that implement `name`
+      # (which ones do is worked out once per name, until extensions change).
       def ext_value(name, *args)
-        @extensions.each do |e|
-          next unless e.respond_to?(name)
+        list = (@ext_for ||= {})[name] ||= @extensions.select { |e| e.respond_to?(name) }
+        return nil if list.empty?
 
-          v = guarded("extension #{name}") { e.public_send(name, *args) }
+        label = EXT_LABELS[name]
+        list.each do |e|
+          v = guarded(label) { e.public_send(name, *args) }
           return v unless v.nil?
         end
         nil
@@ -330,6 +342,7 @@ module YamiMUD
       def gone(entity)
         @vital_cache.delete(entity)
         @launch_slots&.delete(entity)
+        @offers.delete_if { |(a, b), _| a.equal?(entity) || b.equal?(entity) } unless @offers.empty?
         return unless entity.respond_to?(:fighter) && entity.fighter
 
         leave(entity, reason: :left) if entity.fighter.engagement
@@ -386,6 +399,7 @@ module YamiMUD
 
       def stat(entity, id)
         return 0.0 unless entity && rpg.enabled?
+        return 0.0 unless rpg.defs.stat(id) || rpg.defs.find(id) # undefined: 0, without an exception
 
         (rpg.value(entity, id) || 0).to_f
       rescue ValidationError
@@ -421,7 +435,7 @@ module YamiMUD
         return value if hooks.nil? || hooks.empty?
 
         hooks.reduce(value) do |v, h|
-          out = guarded("combat formula #{stage}") { h.call(v, ctx, api) }
+          out = guarded(FORMULA_LABELS[stage]) { h.call(v, ctx, api) }
           out.nil? ? v : out
         end
       end

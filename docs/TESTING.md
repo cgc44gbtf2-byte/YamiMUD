@@ -3,7 +3,7 @@
 The whole suite runs with the Ruby standard library (`minitest`, `rake`).
 
 ```sh
-rake test               # everything (~280 s): 567 runs, about 970,000 assertions, no warnings (also with RUBYOPT=-W2)
+rake test               # everything (~280 s): 574 runs, about 970,000 assertions, no warnings (also with RUBYOPT=-W2)
 YAMIMUD_TEST_SELECTOR=select rake test   # same suite on the IO.select fallback reactor
 rake test:unit          # subsystems in isolation
 rake test:integration   # real TCP clients against a live engine

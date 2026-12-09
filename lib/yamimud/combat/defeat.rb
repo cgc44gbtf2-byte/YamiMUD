@@ -254,7 +254,7 @@ module YamiMUD
         return if mode == "keep" || !entity.respond_to?(:items)
 
         entity.items.dup.each do |i|
-          gear.unequip(entity, i, force: true) if gear.enabled? && Gear::ItemData.worn?(i) rescue nil # rubocop:disable Style/RescueModifier
+          YamiMUD.best_effort("combat: unequip on defeat") { gear.unequip(entity, i, reason: :defeat) } if gear.enabled? && Gear::ItemData.worn?(i)
           dest = mode == "drop" ? room : corpse
           begin
             @engine.world.transfer(i, dest, reason: :admin)

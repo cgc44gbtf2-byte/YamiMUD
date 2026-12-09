@@ -75,11 +75,12 @@ module YamiMUD
         @restricting = @resources.values.any? { |r| r.thresholds.any? { |t| !t.restrict.empty? } }
         @hooks = hooks.freeze
         @version = self.class.next_version
+        @find_memo = {} # (filled by #find; the registry itself is frozen)
         freeze
       end
 
       def empty? = @stats.empty? && @resources.empty?
-      def stat(id) = @stats[id.to_s]
+      def stat(id) = @stats[id.is_a?(Symbol) ? id.name : id.to_s]
       def profile(id) = @profiles[id.to_s]
       def resource(id) = @resources[id.to_s]
       def resource_ids = @resources.keys
@@ -96,8 +97,18 @@ module YamiMUD
       def ladder_for(stat) = stat&.ranks && @ladders[stat.ranks]
       def ok? = @problems.empty?
 
-      # Resolves a name, abbreviation or id ("STR", "strength", "str") to a statistic.
+      # Resolves a name, abbreviation or id ("STR", "strength", "str") to a
+      # statistic. Answers (misses too) are remembered: the registry never
+      # changes, and callers look the same words up again and again.
       def find(word)
+        memo = @find_memo
+        return memo[word] if memo.key?(word)
+
+        memo.clear if memo.size >= 1024 # (words come from content and players)
+        memo[word.frozen? ? word : word.dup.freeze] = find_uncached(word)
+      end
+
+      def find_uncached(word)
         w = word.to_s.downcase.strip
         return nil if w.empty?
 

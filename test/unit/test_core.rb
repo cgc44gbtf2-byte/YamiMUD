@@ -164,6 +164,71 @@ class TestScheduler < Minitest::Test
     @s.run_due
     refute hit
   end
+
+  # Owners are indexed: cancelling one touches only its own tasks, and
+  # composite owners ([system, id]) match by value as before.
+  def test_cancel_owner_is_per_owner_and_matches_composite_owners
+    a = Object.new
+    b = Object.new
+    ran = []
+    @s.after(1, owner: a) { ran << :a }
+    @s.every(1, owner: b) { ran << :b }
+    @s.after(1, owner: [:env, "cal"]) { ran << :cal }
+    @s.cancel_owner(a)
+    @s.cancel_owner([:env, "cal"])
+    assert_equal 1, @s.size
+    assert_equal 1, @s.tasks_for(b).size
+    assert_empty @s.tasks_for(a)
+    @clock.advance(1.5)
+    @s.run_due
+    assert_equal [:b], ran
+  end
+
+  # A cancelled task lets go of its work and owner at once, even if its
+  # time is an hour away.
+  def test_a_cancelled_task_releases_what_it_held
+    owner = Object.new
+    big = "x" * 1000
+    t = @s.after(3600, owner: owner) { big.size }
+    t.cancel!
+    assert_nil t.callable
+    assert_nil t.owner
+    assert_equal 0, @s.size
+    assert_empty @s.tasks_for(owner)
+  end
+
+  # Churn (long tasks scheduled and cancelled) doesn't fill the heap with
+  # dead entries, and compaction keeps the order tasks run in.
+  def test_cancelled_tasks_are_compacted_and_order_is_kept
+    order = []
+    keep = (1..50).map { |i| @s.after(i, name: "k#{i}") { order << i } }
+    5000.times { |i| @s.after(100 + i, owner: :churn) {}.cancel! }
+    heap = @s.instance_variable_get(:@heap)
+    assert_operator heap.size, :<, 2 * (keep.size + YamiMUD::Scheduler::COMPACT_MIN)
+    assert_equal 50, @s.size
+    @clock.advance(60)
+    @s.run_due
+    assert_equal (1..50).to_a, order
+    assert_equal 0, @s.size
+  end
+
+  # A repeating task that cancels itself while running, and a one-shot
+  # task cancelled after it ran, leave the counts right.
+  def test_cancelling_from_inside_and_after_running
+    t = nil
+    n = 0
+    t = @s.every(1, owner: :me) { n += 1; t.cancel! if n == 2 }
+    done = @s.after(1, owner: :me) {}
+    @clock.advance(1)
+    @s.run_due
+    done.cancel!
+    @clock.advance(5)
+    @s.run_due
+    assert_equal 2, n
+    assert_equal 0, @s.size
+    assert_empty @s.tasks_for(:me)
+    assert_equal 0, @s.instance_variable_get(:@dead)
+  end
 end
 
 class TestPermissions < Minitest::Test

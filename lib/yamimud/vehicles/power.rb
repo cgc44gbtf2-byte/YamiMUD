@@ -61,7 +61,7 @@ module YamiMUD
         h.delete(id.to_s)
         vd(v).delete("st") if h.empty?
         if rpg.enabled? && rpg.block(v)
-          rpg.remove_modifiers(v, source: "vstate:#{id}") rescue nil # rubocop:disable Style/RescueModifier
+          YamiMUD.best_effort("vehicles: clear state modifiers") { rpg.remove_modifiers(v, source: "vstate:#{id}") }
         end
         publish(:state_changed, vehicle: v, state: id.to_s, active: false) unless quiet
         dirty(v, soft: true)

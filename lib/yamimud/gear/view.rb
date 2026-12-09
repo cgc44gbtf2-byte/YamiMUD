@@ -15,9 +15,10 @@ module YamiMUD
                  no_destroy unique sets teaches salvage props broken capacity used_capacity loot damage_props
                  ammo gear_data].freeze
       attr_reader(*ATTRS)
+      IVARS = ATTRS.to_h { |a| [a, :"@#{a}"] }.freeze
 
       def initialize(**kw)
-        kw.each { |k, v| instance_variable_set(:"@#{k}", v) }
+        kw.each { |k, v| instance_variable_set(IVARS[k] || :"@#{k}", v) }
         freeze
       end
 

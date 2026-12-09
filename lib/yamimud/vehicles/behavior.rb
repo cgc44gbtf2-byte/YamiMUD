@@ -182,7 +182,7 @@ module YamiMUD
         occupants_of(v).each do |o|
           next if position(v, position_of(o).to_s)&.[]("restraint")
 
-          eject(o, reason: :thrown) rescue leave(o, reason: :thrown) # rubocop:disable Style/RescueModifier
+          refused_then(-> { eject(o, reason: :thrown) }) { leave(o, reason: :thrown) }
         end
         adjust_mount(v, "fear", -30)
         publish(:panicked, vehicle: v)

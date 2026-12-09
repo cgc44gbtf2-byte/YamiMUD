@@ -61,6 +61,7 @@ module YamiMUD
         raise ValidationError, "You can't challenge yourself." if challenger.equal?(other)
         raise ValidationError, "#{other.name} isn't a player." unless Combatant.player?(other)
 
+        prune_consent!
         @offers[[other, challenger]] = { kind: kind, until: clock_now + 60 }
         tell(other, "{yellow}#{challenger.name} challenges you to a #{kind}. Type '#{kind} #{challenger.name.downcase}' to accept.{x}")
         tell(challenger, "You challenge #{other.name} to a #{kind}.")
@@ -72,6 +73,7 @@ module YamiMUD
         o = @offers.delete([acceptor, challenger])
         raise ValidationError, "#{challenger.name} hasn't challenged you to a #{kind}." unless o && o[:kind] == kind && o[:until] >= clock_now
 
+        prune_consent!
         @consent[pair_key(acceptor, challenger)] = { kind: kind, until: clock_now + 3600 }
         engage(challenger, acceptor, kind: kind)
       end
@@ -87,6 +89,14 @@ module YamiMUD
       end
 
       def pair_key(a, b) = [a.id, b.id].sort.join("|")
+
+      # Offers and consents expire; they are forgotten when they do (checked
+      # as new ones are made, so both stay the size of what is current).
+      def prune_consent!
+        now = clock_now
+        @offers.delete_if { |_, o| o[:until] < now }
+        @consent.delete_if { |_, c| c[:until] < now }
+      end
 
       # Allies: same side, or an NPC prototype's allies list, or players
       # not hostile to each other in the same engagement.
@@ -125,7 +135,7 @@ module YamiMUD
         f = char.fighter or return
         case policy("linkdead")
         when "defend" then f.auto = false
-        when "flee" then (act(char, flee_action, by: :ai) rescue nil) # rubocop:disable Style/RescueModifier
+        when "flee" then YamiMUD.best_effort("combat: auto-flee") { act(char, flee_action, by: :ai) }
         end
       end
 

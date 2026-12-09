@@ -168,7 +168,7 @@ module YamiMUD
           ItemData.change(i) { |g| g.delete("rsv") }
           consume_materials ? take_units(i, n) : item_changed(i)
         end
-        (job["tokens"] || {}).each { |res, tok| rpg.commit_reservation(actor, res, tok) rescue nil } # rubocop:disable Style/RescueModifier
+        (job["tokens"] || {}).each { |res, tok| YamiMUD.best_effort("crafting: commit reservation") { rpg.commit_reservation(actor, res, tok) } }
         outcome = if success
                     change_item(item, history: ["enhanced", "#{e.id} #{lvl + 1} by #{actor.name}"]) do |g|
                       (g["enh"] ||= {})[e.id] = lvl + 1

@@ -64,7 +64,11 @@ module YamiMUD
       when /\Aphase ([a-z_]+)\z/ then [:phase, Regexp.last_match(1)]
       when /\Aseason ([a-z_]+)\z/ then [:season, Regexp.last_match(1)]
       when /\Aat (.+)\z/
-        t = Time.iso8601(text.to_s.strip[3..]) rescue nil # rubocop:disable Style/RescueModifier
+        t = begin
+          Time.iso8601(text.to_s.strip[3..])
+        rescue ArgumentError
+          nil
+        end
         raise ValidationError, "use 'at 2026-12-31T23:59:00Z'" unless t
 
         [:at, t.to_f]
