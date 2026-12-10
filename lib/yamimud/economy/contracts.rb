@@ -207,8 +207,9 @@ module YamiMUD
       def lend(c, actor)
         item = world.find(c["item"]) or raise ValidationError, "The item is gone."
         c["own_before"] = item.gear&.[]("own")
+        # bound before it moves, so it never joins a stack of the holder's own
+        Gear::ItemData.change(item) { |g| g["own"] = { "mode" => "character", "id" => actor.name, "lent" => c["id"], "lot" => item.id } }
         vault.release(item, actor)
-        Gear::ItemData.change(item) { |g| g["own"] = { "mode" => "character", "id" => actor.name, "lent" => c["id"] } }
       end
 
       def unlend(c, item)
@@ -419,7 +420,7 @@ module YamiMUD
           end
         end
         # finished contracts are kept a while for the record
-        @all_h.delete_if { |_, c| %w[done failed cancelled].include?(c["state"]) && t - c["ended"].to_i > 30 * 86_400 }
+        changed = true if @s.logistics.prune_finished(@all_h, %w[done failed cancelled], t - (30 * 86_400))
         save! if changed
       end
 

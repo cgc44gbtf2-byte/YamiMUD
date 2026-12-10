@@ -12,7 +12,7 @@ module YamiMUD
 
       if (m = s.match(/\Aall\.(.+)\z/))
         [:all, m[1]]
-      elsif (m = s.match(/\A(\d+)\.(.+)\z/))
+      elsif (m = s.match(/\A(\d{1,7})\.(.+)\z/)) # (a longer number names nothing)
         [m[1].to_i, m[2]]
       else
         [1, s]

@@ -286,6 +286,17 @@ module YamiMUD
 
       def keeps?(shop) = shop["instances"] == true || shop["buyback"].to_i.positive?
 
+      # A shop that is gone for good (a closed business): its empty stockroom
+      # and what was kept for it go too.
+      def drop_stockroom(shop)
+        room = stockroom(shop, create: false)
+        raise ValidationError, "#{shop.name}'s stock isn't empty." if room && !room.contents.empty?
+
+        @world.remove_room(room.area, room, nil) if room
+        @stock_keys&.delete(shop.key)
+        @engine.gameplay&.economy&.forget(shop)
+      end
+
       def stockroom(shop, create: true)
         key = (@stock_keys ||= {})[shop.key] ||= shop.key.to_s.downcase.gsub(/[^a-z0-9_]/, "_")[0, 40]
         id = "#{STOCK_AREA}:#{key}"

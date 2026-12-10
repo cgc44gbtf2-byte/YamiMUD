@@ -176,7 +176,8 @@ module YamiMUD
       def count_open(seller_id, delta)
         return unless @open_by_seller
 
-        @open_by_seller[seller_id] = @open_by_seller[seller_id].to_i + delta
+        n = @open_by_seller[seller_id].to_i + delta
+        n.positive? ? @open_by_seller[seller_id] = n : @open_by_seller.delete(seller_id)
       end
 
       def check_kind!(m, kind)
@@ -609,7 +610,7 @@ module YamiMUD
 
       def cancel_order(actor, shop, n)
         list = orders(shop).select { |o| o["char"] == actor.id }
-        o = list[n.to_i - 1] or raise ValidationError, "You have no such order here."
+        o = Commands::Views.nth(list, n) or raise ValidationError, "You have no such order here."
         esc = "e:ord:#{o['id']}"
         @s.atomic do
           @s.pay(from: esc, to: actor, cur: o["cur"], amount: ledger.balance(esc, o["cur"]), type: "refund", fee: false) if ledger.balance(esc, o["cur"]).positive?

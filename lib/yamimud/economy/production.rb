@@ -195,17 +195,24 @@ module YamiMUD
         rec = gear.defs.recipe(recipe_id) or return "no recipe #{recipe_id}"
         count = @s.formula(:production, f.count, f.id, recipe_id).to_i.clamp(1, 100)
         inputs = Array(rec["inputs"]).select { |i| i["item"] }
+        drawn = nil
         if inputs.empty?
-          why = extract!(f, rec, count) and return why
+          drawn = extraction(f, rec, count)
+          return drawn if drawn.is_a?(String)
         elsif settings["respect_materials"] != false
-          pull_inputs(f, inputs, count)
+          pull_inputs(f, inputs, count) # (what comes stays in storage for the next run, whatever happens)
         end
         pl = gear.plan(op, rec, count: count, inventory: stored(f))
         return pl.problems.first unless pl.problems.empty?
 
-        pay_cost!(f) or return "can't pay its running costs"
-        fund_operator(f, op, pl.money)
-        job = gear.craft(op, rec.id, count: count, inventory: stored(f), by: "facility:#{f.id}")
+        # Costs, the operator's money and the job start together or not at
+        # all; the region's resources are drawn only once the job started.
+        job = @s.atomic do
+          pay_cost!(f) or raise ValidationError, "can't pay its running costs"
+          fund_operator(f, op, pl.money)
+          gear.craft(op, rec.id, count: count, inventory: stored(f), by: "facility:#{f.id}")
+        end
+        drawn&.each { |k, v| @extracted[k] = v }
         s["job"] = job["id"] unless job["result"] || Array(op.craft_data["done"]).include?(job["id"])
         s["runs"] += 1
         s.delete("why")
@@ -247,25 +254,26 @@ module YamiMUD
       end
 
       # Extraction: outputs drawn from the region's resources per hour.
-      def extract!(f, rec, count)
+      # Returns why not, or what the resources become once the run starts.
+      def extraction(f, rec, count)
         region = @s.defs.region_of(room(f))
         res = region && region["resources"]
-        return nil unless res.is_a?(Hash) # (no resource limits here)
+        return {} unless res.is_a?(Hash) # (no resource limits here)
 
+        after = {}
         Array(rec["outputs"]).each do |o|
           proto = o["item"] or next
           per_hour = res[proto] or next
           k = "#{region.id}|#{proto}"
-          e = (@extracted[k] ||= { "f" => per_hour.to_s, "at" => now.round })
+          e = after[k] || @extracted[k] || { "f" => per_hour.to_s, "at" => now.round }
           rate = Economy.rational(per_hour.to_s, "resources", max: 1_000_000)
           avail = [Rational(e["f"]) + (rate * Rational((now - e["at"].to_f).round) / 3600), rate].min # (at most an hour's worth banked)
           need = (o["qty"].is_a?(Integer) ? o["qty"] : 1) * count
           return "#{world.prototype(proto)&.name || proto} is exhausted here for now" if avail < need
 
-          e["f"] = (avail - need).to_s
-          e["at"] = now.round
+          after[k] = { "f" => (avail - need).to_s, "at" => now.round }
         end
-        nil
+        after
       end
 
       def payer_account(f)
@@ -305,7 +313,10 @@ module YamiMUD
         bp = vs.blueprint(f.blueprint) or return "no blueprint #{f.blueprint}"
         return "#{op.name} is already building" if vs.active_project(op)
 
-        pay_cost!(f) or return "can't pay its running costs"
+        payer = payer_account(f)
+        if f.cost["amount"].to_i.positive? && payer && @s.ledger.available(payer, f.cost["currency"] || @s.default_currency(room(f))) < f.cost["amount"].to_i
+          return "can't pay its running costs"
+        end
         # the materials it needs go to the operator (construction reserves them)
         Array(bp["stages"]).each do |stage|
           (stage["materials"] || {}).each do |proto, n|
@@ -318,7 +329,10 @@ module YamiMUD
             end
           end
         end
-        proj = vs.start_project(op, bp.id)
+        proj = @s.atomic do
+          pay_cost!(f) or raise ValidationError, "can't pay its running costs"
+          vs.start_project(op, bp.id)
+        end
         st(f)["job"] = proj["id"] if proj.is_a?(Hash)
         st(f)["runs"] += 1
         log(f, "started building #{bp.id}")
@@ -359,7 +373,10 @@ module YamiMUD
 
             took >= q ? world.destroy(i) : gear.take_units(i, took)
           end
-          world.transfer(i, room, reason: :admin) if i.world
+          next unless i.world
+
+          world.transfer(i, room, reason: :admin)
+          gear.merge_stack(room, i) if gear.enabled? && gear.gear?(i) && gear.view(i).stackable
         end
       end
 

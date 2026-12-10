@@ -116,8 +116,8 @@ module YamiMUD
       def release(item, to)
         @records.delete(item.id)
         Gear::ItemData.change(item) { |g| g.delete("rsv") }
-        world.transfer(item, to, reason: :admin)
-        gear.merge_stack(to, item) if to.respond_to?(:items) && gear.enabled? && gear.gear?(item) && gear.view(item).stackable
+        world.transfer(item, to, reason: :admin) # (into an actor, the gear hook joins it to a stack there)
+        gear.merge_stack(to, item) if item.world && to.respond_to?(:items) && gear.enabled? && gear.gear?(item) && gear.view(item).stackable
         save!
         item
       end

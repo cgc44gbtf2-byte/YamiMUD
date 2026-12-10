@@ -49,6 +49,11 @@ module YamiMUD
         (shop["max_stock"] || [shop["stock"].to_h[proto].to_i * 2, 10].max).to_i
       end
 
+      # A shop gone for good: its state goes too.
+      def forget(shop)
+        save! if @state.delete(shop.key)
+      end
+
       # The shop's state, created from its record on first use.
       def state(shop)
         @state[shop.key] ||= begin

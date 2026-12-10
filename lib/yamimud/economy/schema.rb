@@ -129,7 +129,10 @@ module YamiMUD
       # Player businesses (Economy::Businesses).
       "business" => { "create_cost" => 0, "create_currency" => nil, "upkeep" => 0, "max_per_player" => 3, "max_members" => 50,
                       "premises" => "flag", "kinds" => %w[store smithy tavern dealership garage factory warehouse transport bank auction_house],
-                      "payroll_every" => 86_400, "treasury" => nil, "hire_npcs" => true },
+                      "payroll_every" => 86_400, "treasury" => nil, "hire_npcs" => true,
+                      # closing: the share an owner needs to close it; after how many payroll periods in a
+                      # row without paying its upkeep or taxes it closes by itself (0: never)
+                      "close_share" => 51, "close_unpaid" => 0 },
       # Production facilities (Economy::Production).
       "production" => { "tick" => 30, "pay_costs" => true, "respect_storage" => true, "respect_materials" => true, "history" => 50 },
       # Freight, warehouses and trade routes (Economy::Logistics).

@@ -147,7 +147,10 @@ module YamiMUD
         touch(a)
         @accounts.delete(a["id"])
         accounts_changed!
-        @by_owner[a["owner"]].delete(a["id"]) if a["owner"]
+        if a["owner"]
+          @by_owner[a["owner"]].delete(a["id"])
+          @by_owner.delete(a["owner"]) if @by_owner[a["owner"]].empty?
+        end
         dirty(a["id"])
         true
       end
@@ -384,7 +387,12 @@ module YamiMUD
 
       def note_issued(source, cur, amount)
         hour = (now / 3600).floor
-        @windows.delete_if { |k, _| k.split("|").last.to_i < hour - 1 } if @windows.size > 512
+        # Only this hour's and the last are ever read: older ones go as
+        # soon as the hour turns (every unit copies this hash).
+        if @windows_hour != hour
+          @windows.delete_if { |k, _| k.split("|").last.to_i < hour - 1 }
+          @windows_hour = hour
+        end
         ["#{source}|#{cur}|#{hour}", "*|#{cur}|#{hour}"].each { |k| @windows[k] = @windows[k].to_i + amount }
       end
 
@@ -571,13 +579,20 @@ module YamiMUD
 
       def rollback(u)
         u[:saved].each do |id, copy|
+          unless @accounts.key?(id) # (closed in the unit: back in the indexes)
+            accounts_changed!
+            (@by_owner[copy["owner"]] ||= []) << id if copy["owner"] && !@by_owner[copy["owner"]].to_a.include?(id)
+          end
           @accounts[id] = copy
           dirty(id)
         end
         u[:new].each do |id|
           a = @accounts.delete(id)
           accounts_changed!
-          @by_owner[a["owner"]].delete(id) if a && a["owner"]
+          if a && a["owner"]
+            @by_owner[a["owner"]].delete(id)
+            @by_owner.delete(a["owner"]) if @by_owner[a["owner"]].empty?
+          end
           dirty(id)
         end
         if u[:segment] == @segment
@@ -586,7 +601,7 @@ module YamiMUD
           @segment = u[:segment] # (a segment sealed inside the unit: rare; the sealed copy is rewritten)
           @current = Array((read(segment_path(@segment)) || {})["tx"]).first(u[:current])
         end
-        @ops.keys.each { |op| @ops.delete(op) if u[:ops].include?(op) }
+        u[:ops].each { |op| @ops.delete(op) }
         @seq = u[:seq]
         @volume = u[:volume]
         @windows = u[:windows]

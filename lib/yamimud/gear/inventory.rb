@@ -381,6 +381,9 @@ module YamiMUD
 
       # Joins an item to an identical stack in the same place.
       def merge_stack(holder, item)
+        # (an item already merged away, e.g. by the transfer hook, must not
+        # be counted into a stack a second time)
+        return unless item.world && item.location.equal?(holder)
         return if ItemData.worn?(item) || ItemData.reserved(item)
 
         v = view(item)

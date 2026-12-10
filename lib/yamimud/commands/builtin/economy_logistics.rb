@@ -165,7 +165,7 @@ module YamiMUD
             ctx.reply("You store #{ctx.engine.gameplay.commerce.label(part)} at #{w.name}.")
           when "take", "get"
             n, qty = rest.split
-            item = list[n.to_i - 1] or ctx.fail!("There is no item #{n} in your space ('warehouse').")
+            item = Views.nth(list, n) or ctx.fail!("There is no item #{n} in your space ('warehouse').")
             got, fee = lg.take(ctx.actor, w, item, qty: qty&.to_i, business: business)
             ctx.reply("You take #{ctx.engine.gameplay.commerce.label(got)}#{" and pay #{eco.fmt(w['currency'] || eco.default_currency(ctx.room), fee)}" if fee.positive?}.")
           else

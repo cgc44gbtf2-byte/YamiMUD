@@ -6,6 +6,13 @@ module YamiMUD
     module Views
       module_function
 
+      # The n-th (from 1) of a list as a player numbers it, or nil: not a
+      # number, 0, negative or past the end (never the last one by -1).
+      def nth(list, n)
+        i = n.is_a?(Integer) ? n : (n.to_s.strip.match?(/\A\d{1,9}\z/) ? n.to_s.to_i : 0)
+        i.between?(1, list.size) ? list[i - 1] : nil
+      end
+
       def room(room, viewer, builder: false)
         return "You are floating in nothingness." unless room
 

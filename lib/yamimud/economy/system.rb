@@ -72,6 +72,28 @@ module YamiMUD
         id
       end
 
+      # Where money for a character goes: into their hands when they are in
+      # the world (coins, for a coin currency), else their purse account;
+      # coin money waiting there becomes coins when they arrive.
+      def payee(char_id) = online(char_id) || wallet_id_for(char_id)
+
+      # Purse money in a currency carried only as coins can't be spent from
+      # the purse: it becomes coins in the character's hands.
+      def coins_from_purse(char)
+        wid = wallet_id(char)
+        return unless @ledger.exist?(wid)
+
+        @ledger.balances(wid).each_key do |cur|
+          c = @defs.currency(cur) or next
+          next unless coins_to?(char, c) && !c.account_carried?
+
+          n = @ledger.available(wid, cur)
+          atomic { pay(from: wid, to: char, cur: cur, amount: n, type: "purse_to_coins", fee: false) } if n.positive?
+        end
+      rescue ValidationError => e
+        Log.warn("economy: coins for #{char.name}'s purse: #{e.message}")
+      end
+
       # Is an escrow reference (a listing, an order, a contract) still live?
       def escrow_live?(ref)
         markets.live?(ref) || contracts.live?(ref) || logistics.live?(ref)
@@ -214,6 +236,7 @@ module YamiMUD
       end
 
       def flush_protocols
+        @sent_wallet&.delete_if { |s, _| s.respond_to?(:closed?) && s.closed? } # (sessions gone since)
         return if changed_wallets.empty?
 
         list = changed_wallets.to_a
@@ -229,7 +252,6 @@ module YamiMUD
           s.gmcp("Char.Wallet", data)
           s.protocols&.msdp_update! if s.respond_to?(:protocols)
         end
-        @sent_wallet&.delete_if { |s, _| s.respond_to?(:closed?) && s.closed? }
       end
 
       def register_msdp
@@ -318,6 +340,7 @@ module YamiMUD
       # notices of what happened while away (offline transfers).
       def arrived(char)
         migrate_wallet(char)
+        coins_from_purse(char) if char.is_a?(Character)
         trades.sweep(char) if char.is_a?(Character)
         each_item(char) { |i| track_coins(i) }
         changed_wallets << char if char.respond_to?(:session) && char.session

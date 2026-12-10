@@ -206,7 +206,7 @@ module YamiMUD
         t = trade!(char)
         s = t.sides[char]
         list = entries(s)
-        if spec.to_s.match?(/\A\d+\z/) && (e = list[spec.to_i - 1])
+        if spec.to_s.match?(/\A\d+\z/) && (e = Commands::Views.nth(list, spec))
           take_back(t, char, e)
         elsif (money = @s.parse_money(spec, at: char)) && s["money"][money[0].id]
           c, amount = money
@@ -506,7 +506,7 @@ module YamiMUD
       # Inspects the other side's offer number n.
       def look(char, n)
         t = trade!(char)
-        e = entries(t.sides[t.other(char)])[n.to_i - 1] or raise ValidationError, "They haven't offered that many things."
+        e = Commands::Views.nth(entries(t.sides[t.other(char)]), n) or raise ValidationError, "They haven't offered that many things."
         case e[0]
         when :item
           i = e[2]

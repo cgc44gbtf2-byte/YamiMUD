@@ -25,6 +25,18 @@ module YamiMUD
     # period's revenue are charged at the same time. A business that can't
     # pay is told, and pays nothing it can't afford.
     #
+    # Closing ('business close', an owner of at least close_share percent,
+    # or by itself after close_unpaid periods without paying its upkeep or
+    # taxes): running production stops, its auctions and orders are
+    # cancelled, the money is shared out by ownership, and its stock and
+    # warehouse goods wait for the closing owner (the largest owner, when it
+    # closes by itself) to collect at the premises and warehouses.
+    #
+    # Selling: 'trade offer business' face to face, or a standing offer
+    # ('business sell <price> [to <player>]') that a buyer takes at the
+    # premises with 'business buy', the seller there or not. Either way
+    # the buyer gets everything: account, stock, staff, facilities.
+    #
     # Hooks for later milestones (housing, property, organisations):
     #   businesses.register_premises_check { |actor, room| nil | "reason" }
     #   a business's "org" field (an organisation id, unused by the engine)
@@ -255,21 +267,210 @@ module YamiMUD
         raise ValidationError, "Shares must add up to 100%." unless b["owners"].values.sum == 100 || others.zero?
 
         b["members"].delete(who.id)
+        b.delete("sale")
         save!
       end
 
       # The whole business passes to another (a sale through 'trade', or a gift).
       def transfer!(b, from, to)
         raise ValidationError, "Only an owner may hand #{b['name']} over." unless b["owners"].key?(from.id)
+
+        hand_over(b, from.id, from.name, to)
+        @s.events.publish(:economy_business_transferred, business: b["id"], from: from, to: to)
+      end
+
+      def hand_over(b, from_id, from_name, to)
         raise ValidationError, "#{to.name} owns enough businesses." if all.count { |x| x["owners"].key?(to.id) } >= settings["max_per_player"].to_i
 
         b["owners"] = { to.id => 100 }
         b["names"][to.id] = to.name
         b["members"].delete(to.id)
-        (b["history"] ||= []) << [now.round, "owned by #{to.name} (from #{from.name})"]
-        b["history"] = b["history"].last(50)
+        b["wages"].delete(to.id)
+        b.delete("sale")
+        b.delete("unpaid")
+        @invites.delete_if { |(bid, _), _| bid == b["id"] }
+        note(b, "owned by #{to.name} (from #{from_name || b['names'][from_id] || from_id})")
         save!
-        @s.events.publish(:economy_business_transferred, business: b["id"], from: from, to: to)
+      end
+
+      def note(b, text)
+        (b["history"] ||= []) << [now.round, text]
+        b["history"] = b["history"].last(50)
+      end
+
+      # -- selling --------------------------------------------------------------------------------------
+
+      # A standing offer: anyone (or only `to`) may buy it at the premises.
+      def offer_for_sale(b, actor, price, cur, to: nil)
+        raise ValidationError, "Only its sole owner can sell #{b['name']} (shares: 'business share')." unless b["owners"] == { actor.id => 100 }
+        raise ValidationError, "Ask for more than nothing." unless price.to_i.positive?
+        raise ValidationError, "You can't sell it to yourself." if to&.id == actor.id
+
+        @s.currency(cur) # (known)
+        b["sale"] = { "price" => price.to_i, "cur" => cur.to_s, "by" => actor.id, "at" => now.round, "to" => to&.id, "to_name" => to&.name }.compact
+        save!
+        to&.send_text("{yellow}#{actor.name} offers to sell you #{b['name']} for #{@s.fmt(cur, price.to_i)} ('business buy #{b['name']}' there).{x}")
+        @s.events.publish(:economy_business_offered, business: b["id"], by: actor, price: price.to_i, cur: cur.to_s)
+        b["sale"]
+      end
+
+      def withdraw_sale(b, actor)
+        raise ValidationError, "#{b['name']} isn't for sale." unless b["sale"]
+        raise ValidationError, "Only its owner can take it off the market." unless b["owners"].key?(actor.id)
+
+        b.delete("sale")
+        save!
+      end
+
+      # Businesses this character may buy.
+      def for_sale(actor) = all.select { |x| (s = x["sale"]) && (s["to"].nil? || s["to"] == actor.id) && !x["owners"].key?(actor.id) }
+
+      def buy(b, buyer)
+        s = b["sale"] or raise ValidationError, "#{b['name']} isn't for sale."
+        raise ValidationError, "#{b['name']} isn't offered to you." if s["to"] && s["to"] != buyer.id
+        raise ValidationError, "You own it already." if b["owners"].key?(buyer.id)
+        raise ValidationError, "Go to #{b['name']} to buy it." unless buyer.room&.id == b["room"]
+
+        seller = s["by"]
+        unless b["owners"] == { seller => 100 }
+          b.delete("sale") # (stale: the ownership changed)
+          save!
+          raise ValidationError, "#{b['name']} isn't for sale any more."
+        end
+        cur = s["cur"]
+        raise ValidationError, "It costs #{@s.fmt(cur, s['price'])}; you have #{@s.fmt(cur, @s.carried(buyer, cur))}." if @s.carried(buyer, cur) < s["price"]
+
+        @s.atomic do
+          @s.pay(from: buyer, to: @s.payee(seller), cur: cur, amount: s["price"], type: "business_sale", by: buyer, fee: false,
+                 meta: { "business" => b["id"], "name" => b["name"] })
+          hand_over(b, seller, nil, buyer)
+        end
+        text = "#{buyer.name} bought #{b['name']} from you for #{@s.fmt(cur, s['price'])}."
+        (c = @s.online(seller)) ? (c.send_text("{yellow}#{text}{x}") && @s.notice(c, text)) : ledger.notify(@s.wallet_id_for(seller), text)
+        @s.events.publish(:economy_business_transferred, business: b["id"], from: @s.online(seller), to: buyer, price: s["price"], cur: cur)
+        b
+      end
+
+      # -- closing --------------------------------------------------------------------------------------
+
+      def closing_problem(b)
+        n = @s.logistics.shipments.values.count { |sh| sh["business"] == b["id"] && %w[accepted transit].include?(sh["state"]) }
+        return "#{b['name']} is carrying #{n} shipment(s): deliver or abandon them first." if n.positive?
+
+        busy = stock_room(b).items.find { |i| Gear::ItemData.worn?(i) || (i.respond_to?(:contents) && !i.contents.empty?) }
+        busy ? "Empty #{busy.name} in the stock first ('business unstock')." : nil
+      end
+
+      def stock_room(b) = @s.engine.gameplay.commerce.stockroom(storefront(b))
+
+      # What closing would do, for 'business close' before 'confirm'.
+      def closing_preview(b)
+        money = ledger.balances(account(b)).reject { |_, n| n.zero? }
+        spaces = @s.vault.records.count { |_, r| r["ref"].to_s.end_with?(":bz-#{b['id']}") && r["ref"].to_s.start_with?("wh:") }
+        { "money" => money, "stock" => stock_room(b).items.size, "stored" => spaces,
+          "listings" => @s.markets.listings.values.count { |l| l["market"] == "biz-#{b['id']}" && l["state"] == "open" },
+          "facilities" => (b["facilities"] || {}).size, "staff" => b["members"].size + b["npcs"].size }
+      end
+
+      def close(b, actor)
+        need = settings["close_share"].to_i.clamp(1, 100)
+        unless b["owners"][actor.id].to_i >= need
+          raise ValidationError, "Closing #{b['name']} takes an owner of at least #{need}% (you have #{b['owners'][actor.id].to_i}%)."
+        end
+        if (why = closing_problem(b))
+          raise ValidationError, why
+        end
+
+        close!(b, actor.id, "closed by #{actor.name}", actor: actor)
+      end
+
+      # Closes it for good. `heir` (a character id) gets the goods.
+      def close!(b, heir, why, actor: nil)
+        id = b["id"]
+        place = "dest:#{b['room']}"
+        here = actor && actor.room&.id == b["room"]
+        out = { "money" => {}, "items" => 0, "stored" => 0, "listings" => 0 }
+        stop_production(b)
+        @s.markets.listings.values.select { |l| l["market"] == "biz-#{id}" && l["state"] == "open" }.each do |l|
+          @s.markets.cancel(actor, l["id"], staff: true)
+          out["listings"] += 1
+        end
+        acct = account(b)
+        lg = @s.logistics
+        @s.atomic do
+          # warehouse goods: storage paid from the account where it can be, then the heir's to collect there
+          @s.vault.records.select { |_, r| r["ref"].to_s.start_with?("wh:") && r["ref"].to_s.end_with?(":bz-#{id}") }.each_key do |iid|
+            i = world.find(iid) or next
+            w = @s.defs.all(:warehouse)[@s.vault.ref_of(i).split(":")[1]]
+            if w && (fee = lg.storage_fee(w, i, Gear::ItemData.qty(i))).positive?
+              cur = w["currency"] || b["currency"]
+              fee = [fee, ledger.available(acct, cur)].min
+              to = w["treasury"] && @s.treasury!(@s.treasury_id(w["treasury"]))
+              to ? @s.pay(from: acct, to: to, cur: cur, amount: fee, type: "fee", fee: false, meta: { "warehouse" => w.id, "business" => id }) :
+                   (fee.positive? && @s.destroy(from: acct, cur: cur, amount: fee, sink: "warehouse_fee", meta: { "warehouse" => w.id }))
+            end
+            @s.vault.deliver("dest:#{Array(w&.[]('rooms')).first || b['room']}", heir, items: [i], note: "#{b['name']}'s stored goods")
+            out["stored"] += 1
+          end
+          # the stock: to the heir's hands if they are there, else to collect at the premises
+          stock_room(b).items.each do |i|
+            Gear::ItemData.change(i) { |g| g.delete("rsv") } if Gear::ItemData.reserved(i)
+            @s.vault.put(i, ref: "bzc-#{id}", owner: heir, note: "stock of #{b['name']}")
+            @s.vault.deliver(place, heir, items: [i], auto: here, note: "The stock of #{b['name']}")
+            out["items"] += 1
+          end
+          # the money: shared out by ownership (the remainder to the heir)
+          ledger.balances(acct).each do |cur, total|
+            total = ledger.available(acct, cur)
+            next unless total.positive?
+
+            given = 0
+            b["owners"].each do |oid, share|
+              n = total * share / 100
+              next unless n.positive?
+
+              @s.pay(from: acct, to: @s.payee(oid), cur: cur, amount: n, type: "business_closure", fee: false, meta: { "business" => id })
+              given += n
+            end
+            rest = total - given
+            @s.pay(from: acct, to: @s.payee(heir), cur: cur, amount: rest, type: "business_closure", fee: false, meta: { "business" => id }) if rest.positive?
+            out["money"][cur] = total
+          end
+          ledger.close(acct) if ledger.exist?(acct) && ledger.balances(acct).values.all?(&:zero?)
+          @all_h.delete(id)
+        end
+        @invites.delete_if { |(bid, _), _| bid == id }
+        YamiMUD.best_effort("business close: stockroom of #{id}") { @s.engine.gameplay.commerce.drop_stockroom(storefront(b)) }
+        save!
+        @s.production.save!
+        text = "#{b['name']} has closed (#{why})." +
+               (out["money"].empty? ? "" : " Its money is shared out: #{out['money'].map { |c, n| @s.fmt(c, n) }.join(', ')}.") +
+               (out["items"] + out["stored"]).then { |n| n.positive? ? " #{n} lot(s) of goods wait for #{b['names'][heir] || 'the owner'}." : "" }
+        b["owners"].each_key do |oid|
+          (c = @s.online(oid)) ? c.send_text("{yellow}#{text}{x}") : ledger.notify(@s.wallet_id_for(oid), text)
+        end
+        Log.audit("ECONOMY business #{id} #{b['name']} closed: #{why}")
+        @s.events.publish(:economy_business_closed, business: id, name: b["name"], by: actor, reason: why, **out.transform_keys(&:to_sym))
+        out
+      end
+
+      # Running jobs stop (materials back into the stock), facilities go.
+      def stop_production(b)
+        prod = @s.production
+        prod.of_businesses.select { |f| f.business == b["id"] }.each do |f|
+          if (job = prod.st(f)["job"])
+            op = b["npcs"].lazy.filter_map { |nid| world.find(nid) }.find do |n|
+              job.to_s.start_with?("vp") ? @s.engine.vehicles.active_project(n) : Array(n.craft_data["jobs"]).any? { |j| j["id"] == job }
+            end
+            YamiMUD.best_effort("business close: stop #{job}") do
+              job.to_s.start_with?("vp") ? @s.engine.vehicles.cancel_project(op, reason: "the business closed") : @s.gear.cancel_job(op, job, reason: "the business closed")
+            rescue ValidationError
+              nil
+            end if op
+          end
+          prod.state.delete(f.id)
+        end
+        b.delete("facilities")
       end
 
       # -- money ----------------------------------------------------------------------------------------
@@ -294,7 +495,7 @@ module YamiMUD
             n = amount * share / 100
             next unless n.positive?
 
-            @s.pay(from: account(b), to: @s.wallet_id_for(id), cur: cur, amount: n, type: "dividend", by: actor, fee: false,
+            @s.pay(from: account(b), to: @s.payee(id), cur: cur, amount: n, type: "dividend", by: actor, fee: false,
                    meta: { "business" => b["id"] })
           end
         end
@@ -352,7 +553,7 @@ module YamiMUD
       def payroll!
         load!
         every = settings["payroll_every"].to_i.clamp(3600, 86_400 * 30)
-        all.each do |b|
+        all.dup.each do |b| # (one may close)
           next if now - b["paid_at"].to_i < every
 
           b["paid_at"] = (b["paid_at"].to_i + every).round
@@ -376,7 +577,7 @@ module YamiMUD
           end
           taxes = @s.taxes_for("wage", cur: cur, amount: wage, room: room)
           npc = world.find(who)
-          to = npc.is_a?(Mobile) ? npc : @s.wallet_id_for(who)
+          to = npc.is_a?(Mobile) ? npc : @s.payee(who)
           @s.atomic do
             @s.pay(from: acct, to: to, cur: cur, amount: wage - taxes.sum(&:amount), type: "payroll", fee: false, meta: { "business" => b["id"], "to" => b["names"][who] })
             @s.collect_taxes(taxes, from: acct, cur: cur, meta: { "business" => b["id"], "wage" => who })
@@ -401,9 +602,17 @@ module YamiMUD
           end
         end
         b["revenue"] = 0
+        owed = unpaid.include?("upkeep") || unpaid.include?("taxes")
+        owed ? b["unpaid"] = b["unpaid"].to_i + 1 : b.delete("unpaid")
         return if unpaid.empty?
 
-        tell(b, "#{b['name']} couldn't pay: #{unpaid.join(', ')}.")
+        limit = settings["close_unpaid"].to_i
+        if owed && limit.positive? && b["unpaid"] >= limit && !closing_problem(b)
+          heir = b["owners"].max_by { |_, sh| sh }&.first
+          return close!(b, heir, "#{limit} payroll period(s) without paying its upkeep or taxes")
+        end
+        tell(b, "#{b['name']} couldn't pay: #{unpaid.join(', ')}." +
+                (owed && limit.positive? ? " It closes after #{limit} such period(s) in a row (#{b['unpaid']} so far)." : ""))
       end
 
       def tell(b, text)
@@ -442,6 +651,9 @@ module YamiMUD
       def payload(b, char)
         out = { "id" => b["id"], "name" => b["name"], "kind" => b["kind"], "room" => b["room"], "role" => role(b, char),
                 "owners" => b["owners"].map { |id, s| { "name" => b["names"][id], "share" => s } } }
+        if (s = b["sale"]) && (s["to"].nil? || s["to"] == char.id || b["owners"].key?(char.id))
+          out["sale"] = { "price" => s["price"], "text" => @s.fmt(s["cur"], s["price"]), "to" => s["to_name"] }.compact
+        end
         if can?(b, char, "view")
           out["balances"] = ledger.balances(account(b)).to_h { |c, n| [c, { "amount" => n, "text" => @s.fmt(c, n) }] }
           out["staff"] = b["members"].map { |id, r| { "name" => b["names"][id], "role" => r, "wage" => b["wages"][id] } } +

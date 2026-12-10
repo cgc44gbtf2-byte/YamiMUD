@@ -211,6 +211,12 @@ module YamiMUD
             from_space = wh && vault.ref_of(item) == space_ref(wh, actor.id)
             raise ValidationError, "You don't have #{item.name}." unless item.location.equal?(actor) || from_space
 
+            if @s.gear.enabled? && @s.gear.gear?(item)
+              raise ValidationError, "#{item.name} is bound; it can't be shipped." if Gear::ItemData.bound(item)
+              if @s.gear.view(item).no_trade && sh["consignee"] != actor.id
+                raise ValidationError, "#{item.name} cannot be traded; ship it only to yourself."
+              end
+            end
             q = Gear::ItemData.qty(item)
             n = (qty || q).to_i.clamp(1, q)
             part = if from_space
@@ -269,7 +275,10 @@ module YamiMUD
       # The carrier takes the goods at the origin (into a vehicle's hold, if named).
       def load(actor, id, vehicle: nil)
         sh = shipment!(id)
-        raise ValidationError, "That isn't your shipment to load." unless sh["carrier"] == actor.id && sh["state"] == "accepted"
+        # (a load cut short leaves the rest in escrow: loading again takes it)
+        unless sh["carrier"] == actor.id && (sh["state"] == "accepted" || (sh["state"] == "transit" && goods(sh).any? { |i| vault.held?(i) }))
+          raise ValidationError, "That isn't your shipment to load."
+        end
         raise ValidationError, "The goods are at #{world.room(sh['origin'])&.name}." unless actor.room&.id == sh["origin"]
 
         vs = @s.engine.vehicles
@@ -277,11 +286,12 @@ module YamiMUD
           vs.check_access!(actor, vehicle, "cargo")
           raise ValidationError, "#{vehicle.name} isn't here." unless vehicle.room.equal?(actor.room)
         end
-        list = goods(sh)
+        list = goods(sh).select { |i| vault.held?(i) }
         loaded = []
         list.each do |i|
+          # bound before it moves, so it never joins the carrier's own stack (or another lot)
+          Gear::ItemData.change(i) { |g| g["own"] = { "mode" => "character", "id" => actor.name, "lent" => sh["id"], "lot" => i.id } }
           vault.release(i, actor)
-          Gear::ItemData.change(i) { |g| g["own"] = { "mode" => "character", "id" => actor.name, "lent" => sh["id"] } }
           loaded << i
           vs.cargo_put(actor, vehicle, i) if vehicle
         rescue ValidationError => e
@@ -345,7 +355,8 @@ module YamiMUD
               vault.deliver("dest:#{sh['dest']}", sh["consignee"], items: [i], note: "Shipment #{sh['id']}")
             end
           end
-          payee = sh["business"] ? @s.businesses.account(@s.businesses.get(sh["business"])) : actor
+          firm = sh["business"] && @s.businesses.get(sh["business"])
+          payee = firm ? @s.businesses.account(firm) : actor
           @s.pay(from: fee_acct(sh), to: payee, cur: sh["cur"], amount: sh["fee"], type: "freight", fee: false, meta: { "shipment" => sh["id"] })
           dep = ledger.exist?(dep_acct(sh)) ? ledger.balance(dep_acct(sh), sh["cur"]) : 0
           @s.pay(from: dep_acct(sh), to: actor, cur: sh["cur"], amount: dep, type: "refund", fee: false, meta: { "shipment" => sh["id"] }) if dep.positive?
@@ -461,8 +472,20 @@ module YamiMUD
             changed = true
           end
         end
-        @shipments.delete_if { |_, sh| %w[delivered failed lost cancelled].include?(sh["state"]) && t - sh["ended"].to_i > 7 * 86_400 }
+        changed = true if prune_finished(@shipments, %w[delivered failed lost cancelled], t - (7 * 86_400))
         save! if changed
+      end
+
+      # Finished records are kept a while for the record: until `before`,
+      # and never more than FINISHED_KEPT of them (the oldest go first).
+      FINISHED_KEPT = 2_000
+
+      def prune_finished(h, states, before)
+        n = h.size
+        h.delete_if { |_, r| states.include?(r["state"]) && r["ended"].to_i < before }
+        done = h.select { |_, r| states.include?(r["state"]) }
+        done.sort_by { |_, r| r["ended"].to_i }.first(done.size - FINISHED_KEPT).each { |id, _| h.delete(id) } if done.size > FINISHED_KEPT
+        h.size != n
       end
 
       # -- trade routes -------------------------------------------------------------------------------

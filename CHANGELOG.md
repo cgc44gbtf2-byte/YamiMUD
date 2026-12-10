@@ -2,6 +2,40 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 0.20.2 — Closing and selling player businesses
+
+**New** ([docs/ECONOMY.md](docs/ECONOMY.md#businesses))
+- **Closing a business**: `business close` (a preview), then `business close confirm`, by an owner of at least `close_share` percent (51 by default). Production stops, its marketplace's auctions and orders are cancelled (goods and bids go back), storage owed at warehouses is paid, the money is shared out among the owners by their shares, and the stock and warehouse goods go to whoever closes it (into their hands at the premises, else to collect). Staff are let go; the account and stockroom are removed. It can't close while carrying shipments.
+- **Closing by itself**: with `economy_policy business: { close_unpaid: N }`, after N payroll periods in a row without paying its upkeep or taxes (the owners are warned each time); its goods go to the largest owner.
+- **A standing sale offer**: `business sell <price> [to <player>]` (sole owner), `business sell off`, `business forsale`, and `business buy <name>` at the premises, the seller there or not. Everything goes with it: account, stock, staff, facilities. Any change of ownership withdraws the offer. (Face-to-face sales in a `trade` work as before.)
+- GMCP `Economy.Business` carries a sale offer (to whoever may take it, and to the owners). Events `economy_business_offered` and `economy_business_closed`.
+
+**Fixed**
+- **Items duplicated out of escrow.** When escrow handed a stack to someone already holding the same stack (buying part of a market listing, collecting, taking from a warehouse, a cancelled listing coming back), the transfer joined it to their stack and escrow then joined it a second time: buying 2 apples into a pile of 2 gave 6. A stack merge now does nothing for an item that has already been merged away.
+- **Shipments failed when the carrier held the same goods.** Loading joined the shipper's goods to the carrier's own stack, so the shipment looked lost and failed, and the carrier kept the goods. Lent goods (shipments, rentals, repairs) are bound before they move, so they never join a stack.
+- **Coin money paid while a player was away couldn't be spent.** Dividends and wages in a coin-only currency (crowns) went to the purse account, which coin currencies never spend from. Players in the game are now paid in coin, and coin money waiting in a purse becomes coins when its owner arrives.
+- An auction house that switched its marketplace off (`business auction off`) left its open auctions with no market to settle in: they are cancelled now, goods and bids returned.
+- A rolled-back transaction that had closed an account restored the account but not its owner's index; closed accounts left empty owner entries behind.
+- Freight paid to a carrier's business that no longer exists goes to the carrier.
+
+**Tests**: 7 new: closing (shares, stock, warehouse goods, production, auctions with bids, the account and stockroom removed, minority owners refused), closing waiting for shipments, a standing sale (private offers, stale offers), closing by itself after unpaid periods, an auction house stopping, goods out of escrow into a stack counted once (warehouse, market, cancelled listing, collection, trade, shipment), and coin money paid while away. The leak scenario now founds, stocks, sells and closes a business every round. Full suite 681 runs, no failures, on both reactors.
+
+## 0.20.1 — Economy audit: bugs, errors and leaks
+
+An audit of the economy: a leak scenario, a fuzz of every economy command with odd input, 60 more seeds of each randomized economy run (240 runs, all clean), and a code review.
+
+**Fixed**
+- **Shipments bypassed item binding.** A bound or no-trade item could be shipped to another player, and loading it replaced its binding (taken off entirely on delivery). Bound items can't be shipped now; no-trade items only to yourself.
+- **A number that wasn't a listed number picked the last thing.** `warehouse take 0` (or `take x`) took the last stored item; the same for `buyback`, `business unstock`/`price`, `business facility remove`, `order cancel`, and taking back or looking at a trade offer. Only 1 to the list's length picks anything now.
+- **`buy 99999999999999999999` raised an error** (a number too big for an array index), as did `get 99999999999999999999.sword` and other counted targets anywhere in the game; they now match nothing.
+- **A shipment whose loading was cut short** (a full hold) couldn't be finished: the rest stayed in escrow and the shipment could only fail. `freight load` takes the rest.
+- **Production runs that failed after starting to prepare** still drew the region's resources and paid running costs. Costs, the operator's money and the job now go together or not at all, and resources are drawn only once the job has started.
+- **Leaks and growth**: the hourly issue-limit counters kept up to 512 old hours and were copied in every transaction (now only the last two hours are kept); finished shipments and contracts had no count limit (now at most 2,000 each, besides the 7 and 30 days); wallet updates kept closed connections until the next wallet change; per-seller listing counts kept sellers with none.
+- **Rolling back a transaction** looked through every remembered operation id to forget its own; now it forgets just its own.
+- Produced goods now join identical stacks in a facility's storeroom.
+
+**Tests**: 9 new: a leak scenario of whole economy rounds (payments, shops, the market boards, auctions, buy orders, trades, contracts, warehouses, freight, collections, logouts) with production running, checking that nothing removed stays alive and no collection grows (clean at 12 and 40 rounds); every economy command with odd input (about 42,000 lines, as a player and as staff, over 6 seeds); and one regression test for each bug above. The leak checks are shared in `test/leak_support.rb`. Full suite 674 runs, no failures, on both reactors.
+
 ## 0.20.0 — Economy: production, logistics, Studio, protocols (stage 4 of 4, release)
 
 The economy is complete: stages 1–3 (0.20.0.pre1–pre3, below) plus this stage. Built on 0.15.8 and benchmarked against it.

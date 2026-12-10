@@ -61,7 +61,7 @@ module YamiMUD
               rows = list.each_with_index.map { |o, i| [i + 1, o.name, ctx.engine.economy.fmt(cur, o.price * o.stock.to_i)] }
               next ctx.reply("You can buy back:\n#{Views.table(rows, %w[# item price])}\n('buyback <number>')")
             end
-            offer = list[ctx.args.to_i - 1] or ctx.fail!("Which? ('buyback' lists them)")
+            offer = Views.nth(list, ctx.args) or ctx.fail!("Which? ('buyback' lists them)")
             bought(ctx, shop, offer, offer.stock.to_i, keeper)
           rescue ValidationError => e
             ctx.fail!(e.message)
@@ -216,7 +216,7 @@ module YamiMUD
 
         def find_offer(ctx, shop, spec)
           offers = commerce(ctx).offers(shop, ctx.actor)
-          return offers[spec.to_i - 1] if spec.match?(/\A\d+\z/) && spec.to_i.positive?
+          return Views.nth(offers, spec) if spec.match?(/\A\d+\z/)
 
           n, word = Targeting.parse(spec)
           return nil if n == :all || word.to_s.empty?
@@ -225,7 +225,7 @@ module YamiMUD
           offers.select do |o|
             o.name.downcase.split.any? { |w| w.start_with?(word) } ||
               Array(o.item ? o.item.keywords : o.proto["keywords"]).any? { |k| k.to_s.downcase.start_with?(word) }
-          end[n - 1]
+          end.then { |l| Views.nth(l, n) }
         end
 
         def quest_command(ctx)

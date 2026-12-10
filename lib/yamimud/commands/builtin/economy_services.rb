@@ -85,7 +85,8 @@ module YamiMUD
                                  usage: "business [info [name] | found <name> [kind] | join <name> | hire <player> <role> [wage <amount>] | hire npc <npc> [wage <amount>] | " \
                                         "fire <name> | role <role> [perms...] | stock <item> [price <amount>] | unstock <n> | price <n> <amount> | inventory | " \
                                         "deposit <amount> | withdraw <amount> | dividend <amount> | statement [days] | history | share <player> <percent> | " \
-                                        "transfer <player> | vending on|off | auction on [commission <pct>] | auction off | facility [add <recipe | blueprint:id> [every <hours>] [count <n>] | remove <n>]]",
+                                        "transfer <player> | vending on|off | auction on [commission <pct>] | auction off | facility [add <recipe | blueprint:id> [every <hours>] [count <n>] | remove <n>] | " \
+                                        "sell <price> [to <player>] | sell off | forsale | buy <name> | close [confirm]]",
                                  help: "Found and run a business: staff, stock, prices, payroll, accounts and statements.") do |ctx|
             business_command(ctx)
           rescue ValidationError => e
@@ -334,7 +335,7 @@ module YamiMUD
           when "unstock", "price"
             b = business!(ctx)
             n, amount = rest.split(/\s+/, 2)
-            item = bs.inventory(b)[n.to_i - 1] or ctx.fail!("There is no item #{n} in stock ('business inventory').")
+            item = Views.nth(bs.inventory(b), n) or ctx.fail!("There is no item #{n} in stock ('business inventory').")
             if sub == "unstock"
               ctx.fail!("Take it back at #{b['name']}.") unless ctx.room.id == b["room"]
               bs.unstock(b, ctx.actor, item)
@@ -409,7 +410,7 @@ module YamiMUD
               return ctx.reply("#{b['name']} will make #{rid} every #{(every / 3600.0).round(2)}h (a hired NPC works it, from the stock).")
             when "remove"
               bs.can!(b, ctx.actor, "manage")
-              key = fs.keys[words[1].to_i - 1] or ctx.fail!("There is no facility #{words[1]}.")
+              key = Views.nth(fs.keys, words[1]) or ctx.fail!("There is no facility #{words[1]}.")
               fs.delete(key)
               bs.save!
               return ctx.reply("Facility removed.")
@@ -426,6 +427,8 @@ module YamiMUD
             bs.can!(b, ctx.actor, "manage")
             ctx.fail!("Only an auction house can run auctions.") unless b["kind"] == "auction_house"
             if rest.downcase.start_with?("off")
+              open = eco.markets.listings.values.select { |l| l["market"] == "biz-#{b['id']}" && l["state"] == "open" }
+              open.each { |l| eco.markets.cancel(ctx.actor, l["id"], staff: true) } # (goods and bids go back)
               b.delete("market")
               bs.save!
               return ctx.reply("#{b['name']} no longer runs a marketplace.")
@@ -436,6 +439,48 @@ module YamiMUD
             b["market"] = { "commission" => pct, "deliver" => "collect" }
             bs.save!
             ctx.reply("#{b['name']} runs a marketplace here, taking #{pct}% of each sale.")
+          when "sell"
+            b = business!(ctx)
+            if rest.casecmp?("off") || rest.casecmp?("cancel")
+              bs.withdraw_sale(b, ctx.actor)
+              return ctx.reply("#{b['name']} is no longer for sale.")
+            end
+            m = rest.match(/\A(.+?)(?:\s+to\s+(\S+))?\z/i) or ctx.usage!
+            cur, amount = eco.parse_money(m[1], at: ctx.actor) || ctx.fail!("How much? ('business sell 50 gold')")
+            to = m[2] && (ctx.world.character(m[2]) || ctx.fail!("#{m[2]} isn't in the game."))
+            s = bs.offer_for_sale(b, ctx.actor, amount, cur.id, to: to)
+            ctx.reply("#{b['name']} is for sale for #{eco.fmt(s['cur'], s['price'])}#{" to #{s['to_name']}" if s['to_name']}. " \
+                      "A buyer takes it at its premises with 'business buy #{b['name']}': account, stock, staff and all. ('business sell off' to withdraw)")
+          when "forsale", "market"
+            list = bs.for_sale(ctx.actor)
+            return ctx.reply("No business is for sale.") if list.empty?
+
+            rows = list.map { |x| [x["name"], x["kind"].tr("_", " "), ctx.world.room(x["room"])&.name.to_s, eco.fmt(x["sale"]["cur"], x["sale"]["price"])] }
+            ctx.reply(Views.table(rows, %w[business kind where price]))
+          when "buy"
+            b = bs.find(rest) or ctx.fail!("There is no business called #{rest}.")
+            s = b["sale"] || ctx.fail!("#{b['name']} isn't for sale.")
+            bs.buy(b, ctx.actor)
+            ctx.reply("You buy #{b['name']} for #{eco.fmt(s['cur'], s['price'])}. It is yours: 'business info'.")
+          when "close"
+            b = business!(ctx)
+            unless rest.casecmp?("confirm")
+              if (why = bs.closing_problem(b))
+                ctx.fail!(why)
+              end
+              pv = bs.closing_preview(b)
+              lines = ["Closing #{b['name']} is for good:",
+                       "  its money (#{pv['money'].empty? ? 'none' : pv['money'].map { |c, n| eco.fmt(c, n) }.join(', ')}) is shared out among the owners by their shares;",
+                       "  its stock (#{pv['stock']} lot(s)) and warehouse goods (#{pv['stored']}) come to you, to collect here and at the warehouses;"]
+              lines << "  its #{pv['listings']} open auction(s) and order(s) are cancelled;" if pv["listings"].positive?
+              lines << "  its #{pv['facilities']} facility(ies) stop;" if pv["facilities"].positive?
+              lines << "  its #{pv['staff']} member(s) and hired NPC(s) are let go."
+              lines << "Type 'business close confirm' to close it."
+              return ctx.reply(lines.join("\n"))
+            end
+            out = bs.close(b, ctx.actor)
+            ctx.reply("#{b['name']} is closed.#{" Shared out: #{out['money'].map { |c, n| eco.fmt(c, n) }.join(', ')}." unless out['money'].empty?}" \
+                      "#{" #{out['items'] + out['stored']} lot(s) of goods are yours ('collect')." if (out['items'] + out['stored']).positive?}")
           else
             ctx.usage!
           end
