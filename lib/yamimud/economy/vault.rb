@@ -100,7 +100,19 @@ module YamiMUD
         Gear::ItemData.change(item) { |g| g.delete("rsv") }
         part = gear.split_stack(item, n)
         Gear::ItemData.change(part) { |g| g.delete("rsv") }
+        if @s.in_unit?
+          # The part joins no stack until the unit succeeds (taken out to a
+          # holder of the same goods, it would merge away, and a failed unit
+          # could no longer put it back).
+          part.instance_variable_set(:@merge_later, true)
+          @s.after_commit do
+            part.remove_instance_variable(:@merge_later) if part.instance_variable_defined?(:@merge_later)
+            holder = part.location
+            gear.merge_stack(holder, part) if part.world && holder.respond_to?(:items) && gear.enabled? && gear.gear?(part) && gear.view(part).stackable
+          end
+        end
         @s.on_rollback do # (the unit failed: the part joins its stack in escrow again)
+          part.remove_instance_variable(:@merge_later) if part.instance_variable_defined?(:@merge_later)
           next unless part.world && item.world
 
           q = Gear::ItemData.qty(part)

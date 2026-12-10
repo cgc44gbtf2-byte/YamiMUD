@@ -129,7 +129,7 @@ module YamiMUD
 
         a = normalize(id, { "kind" => kind.to_s, "owner" => owner&.to_s, "name" => name, "bank" => bank,
                             "opened" => now.round, "meta" => meta }.compact)
-        @unit[:new] << id if @unit
+        frames.each { |f| f[:new] << id } if @unit
         @accounts[id] = a
         accounts_changed!
         @by_owner[a["owner"]] << id if a["owner"]
@@ -346,8 +346,11 @@ module YamiMUD
 
       # Runs the block; if it raises, every account change it made is put
       # back (balances, holds, new accounts, history, operation ids).
+      # Nested, it is a savepoint: if the inner block raises, its own
+      # changes are put back, the outer unit's stay (and the outer unit
+      # still decides about them).
       def atomically
-        return yield if @unit # (nested: the outermost unit decides)
+        return savepoint { yield } if @unit
 
         begin
           @unit = { saved: {}, new: [], seq: @seq, current: @current.size, ops: [], volume: Ledger.dcopy(@volume),
@@ -364,6 +367,22 @@ module YamiMUD
       end
 
       def in_unit? = !@unit.nil?
+
+      def savepoint
+        sp = { saved: {}, new: [], seq: @seq, current: @current.size, ops: [], volume: Ledger.dcopy(@volume),
+               windows: @windows.dup, segment: @segment }
+        (@savepoints ||= []) << sp
+        ok = false
+        result = yield
+        ok = true
+        result
+      ensure
+        @savepoints.delete_at(@savepoints.rindex { |x| x.equal?(sp) }) if sp
+        rollback(sp, fresh: true) if sp && !ok
+      end
+
+      # The unit and its open savepoints, innermost last.
+      def frames = @savepoints.nil? || @savepoints.empty? ? [@unit] : [@unit, *@savepoints]
 
       # -- issue limits ---------------------------------------------------------------
 
@@ -563,9 +582,13 @@ module YamiMUD
       # Keeps a copy of an account before its first change in a unit.
       def touch(a)
         return unless @unit
-        return if @unit[:new].include?(a["id"]) || @unit[:saved].key?(a["id"])
 
-        @unit[:saved][a["id"]] = Ledger.dcopy(a)
+        copy = nil
+        frames.each do |f|
+          next if f[:new].include?(a["id"]) || f[:saved].key?(a["id"])
+
+          f[:saved][a["id"]] = (copy ||= Ledger.dcopy(a)) # (copies are only read back: one serves every frame)
+        end
       end
 
       # A deep copy of JSON-shaped data (accounts are): five times faster
@@ -595,8 +618,11 @@ module YamiMUD
 
       def begin_change = nil
 
-      def rollback(u)
+      # `fresh`: a savepoint's copies may be the outer unit's too, so it
+      # puts back copies of them (the outer unit's must stay as they were).
+      def rollback(u, fresh: false)
         u[:saved].each do |id, copy|
+          copy = Ledger.dcopy(copy) if fresh
           unless @accounts.key?(id) # (closed in the unit: back in the indexes)
             accounts_changed!
             (@by_owner[copy["owner"]] ||= []) << id if copy["owner"] && !@by_owner[copy["owner"]].to_a.include?(id)
@@ -631,7 +657,7 @@ module YamiMUD
       def note_op(op, txid, seg)
         @ops[op] = txid
         (@op_segments[seg] ||= []) << op
-        @unit[:ops] << op if @unit
+        frames.each { |f| f[:ops] << op } if @unit
         old = seg - policy("idempotency_segments").to_i - 1
         @op_segments.keys.each do |s|
           next unless s < old

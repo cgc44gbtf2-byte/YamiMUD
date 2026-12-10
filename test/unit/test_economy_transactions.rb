@@ -103,6 +103,58 @@ class TestEconomyTransactions < TestEconomyLogistics
     assert_empty @eco.orphaned_holds
   end
 
+  # (review of 0.21.6) Goods split off a stored stack and taken out to a
+  # holder of the same goods merged into their stack inside the unit; a
+  # failed unit could no longer put them back.
+  def test_a_failed_unit_puts_back_part_of_a_stack_taken_from_storage
+    full_boot
+    a, = setup_people("Aria")
+    @world.move_actor(a, @world.room("market:warehouse"))
+    w = lg.warehouse_here!(a)
+    lg.store(a, w, apples(a, 5))
+    apples(a, 1)
+    total = units("ectest:apple")
+    boom! { lg.take(a, w, lg.stored(w, a.id).first, qty: 2) }
+    assert_equal 1, held(a, "ectest:apple"), "nothing taken out"
+    assert_equal [5], lg.stored(w, a.id).map { |i| Gear::ItemData.qty(i) }
+    assert_equal total, units("ectest:apple")
+    lg.take(a, w, lg.stored(w, a.id).first, qty: 2)
+    assert_equal [3], a.items.select { |i| i.proto_id == "ectest:apple" }.map { |i| Gear::ItemData.qty(i) }, "one stack, once it succeeds"
+    assert_equal [3], lg.stored(w, a.id).map { |i| Gear::ItemData.qty(i) }
+    clean!
+  end
+
+  # (review of 0.21.6) A nested unit is a savepoint: an inner failure that
+  # the caller rescues puts back the inner work only, drops what it queued,
+  # and the outer unit's own work still commits.
+  def test_a_failed_inner_unit_is_put_back_and_the_outer_one_stands
+    full_boot
+    a, b = setup_people("Aria", "Bram")
+    heard = []
+    @engine.events.subscribe(:economy_transaction, owner: :test) { |e| heard << e[:tx]&.[]("amount") || e }
+    @eco.atomic do
+      @eco.pay(from: a, to: b, cur: "crowns", amount: 10)
+      begin
+        @eco.atomic do
+          @eco.pay(from: a, to: b, cur: "crowns", amount: 500)
+          raise ValidationError, "no"
+        end
+      rescue ValidationError
+        nil
+      end
+      @eco.pay(from: a, to: b, cur: "crowns", amount: 20)
+    end
+    assert_equal [9_970, 10_030], [crowns(a), crowns(b)], "the 500 went back; the 10 and 20 stand"
+    assert_equal 2, heard.size, "the world heard of two payments, not three"
+    # and the outer unit still decides about its own work
+    boom! do
+      @eco.pay(from: a, to: b, cur: "crowns", amount: 1)
+      (@eco.atomic { @eco.pay(from: a, to: b, cur: "crowns", amount: 2) })
+    end
+    assert_equal [9_970, 10_030], [crowns(a), crowns(b)]
+    clean!
+  end
+
   # Events and messages wait for the unit, and are dropped with it.
   def test_events_and_messages_follow_the_unit
     full_boot

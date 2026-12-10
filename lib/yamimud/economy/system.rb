@@ -219,7 +219,8 @@ module YamiMUD
         world.economy = self
         # item events inside a unit reach packs' hooks only once it succeeds
         @engine.events.hold = lambda do
-          if @unit then method(:after_commit)
+          if @dropping then ->(&_blk) {} # (a savepoint putting things back: packs never heard them go)
+          elsif @unit then method(:after_commit)
           elsif @finishing then ->(&blk) { @finishing << blk } # (while a unit finishes: in order, or dropped with it)
           end
         end
@@ -635,8 +636,15 @@ module YamiMUD
       # Every change inside the block happens or none does (ledger rolled
       # back, coins made in it removed; coins to destroy are destroyed only
       # when it succeeds).
+      #
+      # Nested, a unit is a savepoint: if the inner block raises, what it
+      # did is put back at once (money, coins, records, goods) and what it
+      # queued for the world is dropped, while the outer unit's own work
+      # stands, still to succeed or fail as a whole. Code that rescues an
+      # inner failure (a trade refused inside a larger unit) goes on from
+      # where the inner block started.
       def atomic
-        return yield if @unit # (nested: the outermost unit decides)
+        return savepoint { yield } if @unit
 
         begin
           @unit = { made: [], destroy: [], merge: [], after: [], undo: [], guarded: {}.compare_by_identity }
@@ -719,6 +727,48 @@ module YamiMUD
         vs = @engine.vehicles
         snap = vs.ownership_snapshot(v)
         on_rollback { vs.restore_ownership(v, snap) if v.world }
+      end
+
+      def savepoint
+        u = @unit
+        mark = { made: u[:made].size, destroy: u[:destroy].size, merge: u[:merge].size, after: u[:after].size, undo: u[:undo].size }
+        guarded = u[:guarded].dup
+        ok = false
+        result = @ledger.atomically { yield } # (the ledger's own savepoint: its changes go back first)
+        ok = true
+        result
+      ensure
+        undo_savepoint(u, mark, guarded) if u && mark && !ok
+      end
+
+      def undo_savepoint(u, mark, guarded)
+        made = u[:made].slice!(mark[:made]..)
+        destroy = u[:destroy].slice!(mark[:destroy]..)
+        merge = u[:merge].slice!(mark[:merge]..)
+        u[:after].slice!(mark[:after]..) # (events and messages of what didn't happen)
+        undo = u[:undo].slice!(mark[:undo]..)
+        u[:guarded].keys.each { |k| u[:guarded].delete(k) unless guarded.key?(k) } # (guarded again if changed again)
+        coins_quietly do
+          made.each { |i| value_moved!(i); world.destroy(i) if i.world }
+          destroy.each do |i|
+            next if made.any? { |m| m.equal?(i) }
+
+            i.remove_instance_variable(:@value_moved) if i.instance_variable_defined?(:@value_moved)
+            track_coins(i)
+            next unless i.world && gear.enabled? && (holder = i.location).respond_to?(:items)
+
+            gear.merge_stack(holder, i)
+          end
+        end
+        merge.each { |_, i| i.remove_instance_variable(:@merge_later) if i.instance_variable_defined?(:@merge_later) }
+        was = @dropping
+        @dropping = true
+        begin
+          undo.reverse_each { |blk| YamiMUD.best_effort("economy: undo") { blk.call } }
+        ensure
+          @dropping = was
+        end
+        @stats[:savepoint_rollbacks] += 1
       end
 
       def finish_unit(u, ok)

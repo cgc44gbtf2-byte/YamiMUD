@@ -2,6 +2,20 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 0.21.7 — Nested units are savepoints; partial stacks put back
+
+Both reported findings were checked. Both were real, and the second was worse than reported.
+
+**Partial-stack rollback (medium, confirmed).** Part of a stack split off inside a unit and given to someone already holding the same goods merged into their stack inside the unit. The rollback then found the part gone and skipped it. Measured before the fix: a failed unit that took 2 of 5 stored apples out of a warehouse left the player with 3 (1 + 2) and storage with 3, so the player kept 2 for free and the fee went back. Now a part split off in a unit (`vault.split`) joins no stack until the unit succeeds. After the fix: 1 held, 5 stored. Market sales, storing, trade offers and cancels split partial stacks too; they were probed and already rolled back correctly.
+
+**Nested units (medium reported; high as measured).** A nested `atomic` joined the outer unit, so when an inner failure was rescued, nothing it had done was undone, and the outer unit committed the half-finished work. Its events also reached packs. Measured before the fix: a trade refused inside a larger unit had already paid Bram Cy's 100 crowns (90 after the fee), given Cy Bram's 3 apples, and told packs about the apple move, while reporting `:refused` with the trade still open. Now a nested unit is a savepoint in both the ledger and the economy unit. An inner failure puts back its own money, coins, records and goods, drops the events and messages it queued (putting things back is heard by no pack), and leaves the outer unit's work to stand or fall with it.
+
+**Trades ended inside a unit.** The leftover return from 0.21.6 now covers a trade completed inside a larger unit that then fails, not only a cancelled one. Its money and holds go back, and its goods go back into their stacks rather than staying reserved for a trade that no longer exists.
+
+**Cost (measured, 3 runs each).** A nested unit now copies the ledger's small per-currency counters and marks the unit's lists. An empty outer and nested pair went from 3.6-3.7 µs to 6.9-9.4 µs, so each nested unit costs about 3.5-5 µs more. A unit with no nesting is unchanged. Next to a payment (8k-17k per second, measured in stage 4), this is an estimated few per cent at most for units that nest.
+
+**Tests.** There are 3 new regression tests (each fails on 0.21.6), for 719 runs on both reactors. The finance fuzz passed 30 more seeds (700-729).
+
 ## 0.21.6 — Trade rollback, legacy loans, release checks
 
 The three reported findings were checked; all three were real, and the first was worse than reported. A fourth bug turned up in the fuzz.

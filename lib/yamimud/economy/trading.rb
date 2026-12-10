@@ -369,7 +369,11 @@ module YamiMUD
                   next unless i.world
 
                   world.transfer(i, giver, reason: :admin) unless i.location.equal?(giver)
-                  Gear::ItemData.change(i) { |g| g["rsv"] = t.rsv }
+                  if live?(t.id)
+                    Gear::ItemData.change(i) { |g| g["rsv"] = t.rsv } # (refused: still offered)
+                  elsif stackable
+                    gear.merge_stack(giver, i) # (the trade ended in a unit that then failed: back in its stack)
+                  end
                 end
                 Gear::ItemData.change(i) { |g| g.delete("rsv") }
                 i.gear_changed! if i.respond_to?(:gear_changed!)
@@ -424,10 +428,6 @@ module YamiMUD
       def cancel(t, why, by: nil)
         return unless live?(t.id)
 
-        # Cancelled inside a unit (someone moved, died or left during one):
-        # the trade ends whatever the unit does, so if the unit fails, the
-        # refunds it rolled back are made again, outside it.
-        @s.on_rollback { t.members.each { |c| return_leftovers(t, c) } } if @s.in_unit?
         t.members.each do |c|
           s = t.sides[c]
           gear.release_reserved(c, t.rsv, s["items"].map(&:id)) if c.world || c.respond_to?(:items)
@@ -442,6 +442,12 @@ module YamiMUD
       # What a trade that ended still holds for a side (money in its
       # escrow, holds on its wallet) goes back to that side.
       def return_leftovers(t, c)
+        return if live?(t.id) # (a savepoint put back a trade that is open again)
+
+        if @s.in_unit? # (undone inside a larger unit: if that fails too, again)
+          @s.on_rollback { return_leftovers(t, c) }
+        end
+        gear.release_reserved(c, t.rsv, t.sides[c]["items"].map(&:id)) if c.world || c.respond_to?(:items)
         w = @s.wallet_id(c)
         ledger.holds(w).select { |_, h| h["purpose"] == "trade" && h["ref"] == t.id }.each_key { |hid| ledger.release(w, hid) } if ledger.exist?(w)
         id = escrow_id(t, c)
@@ -455,6 +461,11 @@ module YamiMUD
       end
 
       def finish(t)
+        # Ended inside a unit (cancelled as someone moved, died or left, or
+        # done inside a larger unit): the trade ends whatever the unit does,
+        # so if the unit fails, what it put back under the trade (money in
+        # escrow, holds, offered goods) goes back to each side.
+        @s.on_rollback { t.members.each { |c| return_leftovers(t, c) } } if @s.in_unit?
         t.members.each { |c| @s.gmcp(c, "Economy.Trade", { "id" => t.id, "closed" => true }) }
         t.task&.cancel!
         @trades.delete(t.id)

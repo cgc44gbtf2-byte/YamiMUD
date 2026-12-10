@@ -218,6 +218,43 @@ class TestEconomyCollateralManagement < TestEconomyCollateralReview
     clean!
   end
 
+  # (review of 0.21.6) A trade refused inside a larger unit that goes on to
+  # succeed: the refusal used to undo nothing (the outer unit decided), so
+  # the money and the goods changed hands and packs heard it.
+  def test_a_trade_refused_inside_a_larger_unit_moves_nothing
+    a, b, biz, shop = setup_loan
+    c, = setup_people("Cy", room: "market:shopfront")
+    apples(b, 3)
+    apples(c, 2)
+    heard = []
+    @engine.events.subscribe(:transferred, owner: "pack:test", transactional: true) { |e| heard << e[:entity].id }
+    tr = @eco.trades
+    tr.invite(b, c)
+    tr.invite(c, b)
+    tr.offer_item(b, b.items.find { |i| i.proto_id == "ectest:apple" }, 3)
+    tr.offer_business(b, shop)
+    tr.offer_money(c, "crowns", 100)
+    l, = bs.offer_loan(biz, a, b, 500, "crowns", rate: "0", days: 3)
+    bs.borrow(b, l["id"], businesses: [shop])
+    heard.clear
+    was = [b.balance("crowns"), c.balance("crowns")]
+    r = nil
+    @eco.atomic do
+      tr.accept(b)
+      r = tr.accept(c)
+    end
+    assert_equal :refused, r
+    assert_equal [3, 2], [apples_of(b), apples_of(c)]
+    assert_equal was, [b.balance("crowns"), c.balance("crowns")], "no money changed hands"
+    assert_equal({ b.id => 100 }, shop["owners"])
+    refute_nil tr.of(b), "the trade is still open"
+    assert_empty heard
+    tr.cancel(tr.of(b), "done")
+    assert_equal was[1] + 100, c.balance("crowns"), "Cy's offer came back"
+    assert_empty @eco.orphaned_holds
+    clean!
+  end
+
   # (review of 0.21.5) A loan made unsecured took collateral it could never settle.
   def test_an_unsecured_legacy_loan_takes_no_collateral
     a, b, biz, = setup_loan(money: 0)
