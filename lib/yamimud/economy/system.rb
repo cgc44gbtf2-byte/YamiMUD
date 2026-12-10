@@ -54,7 +54,18 @@ module YamiMUD
       end
 
       # An economic notification (GMCP Economy.Notice) besides the text.
-      def notice(char, text) = char && gmcp(char, "Economy.Notice", { "text" => ANSI.strip(text.to_s), "at" => wall_now.round })
+      def notice(char, text)
+        return unless char
+
+        after_commit { gmcp(char, "Economy.Notice", { "text" => ANSI.strip(text.to_s), "at" => wall_now.round }) }
+      end
+
+      # A message about money or goods, sent once the change has happened.
+      def tell_char(char, text)
+        return unless char
+
+        after_commit { char.send_text(text) }
+      end
 
       # The character with this id if they are in the world (O(1)).
       def online(char_id)
@@ -102,7 +113,28 @@ module YamiMUD
       def world = @engine.world
       def config(key, default = nil) = @engine.config["economy.#{key}"].then { |v| v.nil? ? default : v }
       def policy(key) = @defs.policy[key.to_s]
-      def events = @engine.events
+      # Economy events go out once the change they report has happened: an
+      # event published inside a unit waits for it to succeed, and is
+      # dropped if it fails (a quest or faction never reacts to a payment
+      # that was rolled back).
+      def events = (@commit_events ||= CommitEvents.new(self, @engine.events))
+
+      class CommitEvents
+        def initialize(system, bus)
+          @s = system
+          @bus = bus
+        end
+
+        def publish(name, **payload)
+          return @bus.publish(name, **payload) unless @s.in_unit?
+
+          @s.after_commit { @bus.publish(name, **payload) }
+          nil
+        end
+
+        def method_missing(name, ...) = @bus.respond_to?(name) ? @bus.public_send(name, ...) : super
+        def respond_to_missing?(name, priv = false) = @bus.respond_to?(name, priv) || super
+      end
       def gear = @engine.gear
 
       attr_writer :clock
@@ -184,6 +216,10 @@ module YamiMUD
 
       def start
         world.economy = self
+        unless @engine.config["storage.durable_ack"]
+          Log.warn("economy: storage.durable_ack is off: players may be told of payments that a crash then loses " \
+                   "(up to storage.snapshot_delay). Turn it on for money.")
+        end
         @ledger.load! unless @ledger.loaded?
         @engine.scheduler.cancel_owner(:economy)
         @engine.scheduler.every(config("protocol_interval", 0.5).to_f.clamp(0.1, 10), owner: :economy, name: "economy updates") { flush_protocols }
@@ -595,7 +631,7 @@ module YamiMUD
         return yield if @unit # (nested: the outermost unit decides)
 
         begin
-          @unit = { made: [], destroy: [], merge: [] }
+          @unit = { made: [], destroy: [], merge: [], after: [], undo: [], guarded: {}.compare_by_identity }
           ok = false
           result = @ledger.atomically { yield }
           ok = true
@@ -607,7 +643,74 @@ module YamiMUD
         end
       end
 
+      # Inside a unit: what to do once the outermost unit has succeeded
+      # (events, messages), or to undo if it fails (record changes, goods
+      # moved in escrow). Outside one, after_commit runs at once.
+      def in_unit? = !@unit.nil?
+
+      def after_commit(&blk)
+        return blk.call unless @unit
+
+        @unit[:after] << blk
+        nil
+      end
+
+      # A step of a long-lived agreement (a contract's third wage, a
+      # shipment's delivery, an auction's settlement) happens at most once,
+      # however long the agreement lasts: the record keeps the steps it has
+      # settled ("settled"), saved in the same snapshot as the money, so
+      # this doesn't depend on the ledger's idempotency window. Every
+      # transaction the step makes names it ("settlement" in its meta:
+      # "<record id>:<step>"). Returns false if it was settled already.
+      attr_reader :settling
+
+      def settle_once(record, step)
+        list = (record["settled"] ||= [])
+        return false if list.include?(step.to_s)
+
+        outer = @settling
+        atomic do
+          guard(record)
+          @settling = "#{record['id']}:#{step}"
+          yield
+          list << step.to_s
+        ensure
+          @settling = outer
+        end
+        true
+      end
+
+      def unit_merge(holder, item) = @unit && @unit[:merge] << [holder, item]
+
+      def on_rollback(&blk)
+        @unit[:undo] << blk if @unit
+      end
+
+      # A record (a contract, shipment, listing, business) changed inside
+      # the unit comes back as it was if the unit fails. `back` puts it back
+      # where it was removed from.
+      def guard(record, &back)
+        return unless @unit && record.is_a?(Hash)
+        return if @unit[:guarded].key?(record)
+
+        copy = Ledger.dcopy(record)
+        @unit[:guarded][record] = true
+        on_rollback do
+          record.replace(copy)
+          back&.call(record)
+        end
+      end
+
       def finish_unit(u, ok)
+        finish_coins(u, ok)
+        if ok
+          u[:after].each { |blk| YamiMUD.best_effort("economy: after commit") { blk.call } }
+        else
+          u[:undo].reverse_each { |blk| YamiMUD.best_effort("economy: undo") { blk.call } }
+        end
+      end
+
+      def finish_coins(u, ok)
         if u
           coins_quietly do
             if ok
@@ -867,6 +970,10 @@ module YamiMUD
         track_coins(item) if n < q
         value_moved!(part)
         part.instance_variable_set(:@coin_value, nil)
+        # Spent when the unit succeeds. A part split off coins made in this
+        # unit (change from an earlier payment) was made in it too: if the
+        # unit fails it goes with them, not back into a purse.
+        @unit[:made] << part if !part.equal?(item) && @unit[:made].any? { |m| m.equal?(item) }
         @unit[:destroy] << part
       end
 

@@ -384,6 +384,7 @@ module YamiMUD
         # (an item already merged away, e.g. by the transfer hook, must not
         # be counted into a stack a second time)
         return unless item.world && item.location.equal?(holder)
+        return if item.instance_variable_get(:@merge_later) # (joined when the money unit it moved in succeeds)
         return if ItemData.worn?(item) || ItemData.reserved(item)
 
         v = view(item)

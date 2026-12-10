@@ -312,4 +312,37 @@ class TestEconomyCrash < TestCrash
     a.drain
     assert_match(/Everything agrees/, a.cmd("ledger reconcile", /Everything agrees|problem/))
   end
+  # What a player was told happened is on disk: every acknowledged payment,
+  # deposit and withdrawal survives a SIGKILL sent the moment the reply
+  # arrives, with no save in between (storage.durable_ack, on by default,
+  # holds the reply until the snapshot holding the ledger change is written).
+  def test_acknowledged_money_survives_an_immediate_sigkill
+    a = owner(first: true)
+    b = create("Bob", "Bree")
+    a.cmd("goto market:bank", "> ")
+    a.cmd("transfer bree market:bank", "> ")
+    a.cmd("ledger issue aria 5 gold for seed", "Issued 5 gold crowns (seed).")
+    a.cmd("bank open", "You open")
+    expected_a = 500
+    expected_b = 0
+    banked_a = 0
+    3.times do |round|
+      5.times do
+        a.cmd("pay bree 3 copper", "You pay Bree 3 copper bits.")
+        expected_a -= 3
+        expected_b += 3
+      end
+      a.cmd("deposit 1 silver", "You deposit 1 silver penny")
+      expected_a -= 10
+      banked_a += 10
+      stop_server("KILL") # (at once: no saveall, no pause)
+      start_server
+      a = owner
+      b = login("Bob", "Bree")
+      assert_equal expected_a, carried(a), "round #{round}: Aria"
+      assert_equal expected_b, carried(b), "round #{round}: Bree"
+      assert_equal banked_a, banked(a), "round #{round}: the bank"
+      sound!(a)
+    end
+  end
 end

@@ -67,6 +67,14 @@ module YamiMUD
         raise ValidationError, "You must remove #{item.name} first." if Gear::ItemData.worn?(item)
         raise ValidationError, "Empty #{item.name} first." if item.respond_to?(:contents) && !item.contents.empty?
 
+        from = item.location
+        @s.on_rollback do # (the unit failed: back where it was)
+          next unless item.world && @records.delete(item.id)
+
+          Gear::ItemData.change(item) { |g| g.delete("rsv") }
+          world.transfer(item, from, reason: :admin) if from&.world || from.is_a?(Room)
+          save!
+        end
         world.transfer(item, room, reason: :admin)
         Gear::ItemData.change(item) { |g| g["rsv"] = rsv(ref) }
         @records[item.id] = { "ref" => ref.to_s, "owner" => owner, "at" => @s.wall_now.round, "note" => note }.compact
@@ -76,6 +84,7 @@ module YamiMUD
 
       # An item made straight into escrow (a shop's special order).
       def put_spawned(item, ref:, owner: nil)
+        @s.on_rollback { @records.delete(item.id) && save! }
         Gear::ItemData.change(item) { |g| g["rsv"] = rsv(ref) }
         @records[item.id] = { "ref" => ref.to_s, "owner" => owner, "at" => @s.wall_now.round }.compact
         save!
@@ -91,6 +100,13 @@ module YamiMUD
         Gear::ItemData.change(item) { |g| g.delete("rsv") }
         part = gear.split_stack(item, n)
         Gear::ItemData.change(part) { |g| g.delete("rsv") }
+        @s.on_rollback do # (the unit failed: the part joins its stack in escrow again)
+          next unless part.world && item.world
+
+          q = Gear::ItemData.qty(part)
+          world.destroy(part)
+          gear.change_item(item) { |g| g["n"] = Gear::ItemData.qty(item) + q }
+        end
         part
       ensure
         Gear::ItemData.change(item) { |g| g["rsv"] = mark } if mark
@@ -106,6 +122,12 @@ module YamiMUD
       # Re-files an item under another ref (goods sold: now the buyer's to collect).
       def refile(item, ref, owner: nil)
         r = @records[item.id] or raise ValidationError, "#{item.name} isn't in escrow."
+        before = r.dup
+        @s.on_rollback do
+          @records[item.id] = before
+          Gear::ItemData.change(item) { |g| g["rsv"] = rsv(before["ref"]) } if item.world
+          save!
+        end
         r["ref"] = ref.to_s
         r["owner"] = owner if owner
         Gear::ItemData.change(item) { |g| g["rsv"] = rsv(ref) }
@@ -114,10 +136,26 @@ module YamiMUD
 
       # Releases an item from escrow to `to` (an actor or a room).
       def release(item, to)
-        @records.delete(item.id)
+        record = @records.delete(item.id)
+        mark = Gear::ItemData.reserved(item)
         Gear::ItemData.change(item) { |g| g.delete("rsv") }
-        world.transfer(item, to, reason: :admin) # (into an actor, the gear hook joins it to a stack there)
-        gear.merge_stack(to, item) if item.world && to.respond_to?(:items) && gear.enabled? && gear.gear?(item) && gear.view(item).stackable
+        stackable = to.respond_to?(:items) && gear.enabled? && gear.gear?(item) && gear.view(item).stackable
+        if @s.in_unit?
+          # Joined to a stack only once the unit succeeds; if it fails, back into escrow.
+          item.instance_variable_set(:@merge_later, true) if stackable
+          @s.on_rollback do
+            item.remove_instance_variable(:@merge_later) if item.instance_variable_defined?(:@merge_later)
+            next unless item.world && record
+
+            world.transfer(item, room, reason: :admin)
+            Gear::ItemData.change(item) { |g| g["rsv"] = mark } if mark
+            @records[item.id] = record
+            save!
+          end
+          @s.unit_merge(to, item) if stackable
+        end
+        world.transfer(item, to, reason: :admin) # (out of a unit, the gear hook joins it to a stack there)
+        gear.merge_stack(to, item) if item.world && stackable && !@s.in_unit?
         save!
         item
       end
@@ -150,7 +188,7 @@ module YamiMUD
 
         text = "#{note || 'Something'} is waiting for you to collect (#{place_name(place)})."
         if (online = @s.online(char_id))
-          online.send_text("{yellow}#{text}{x}")
+          @s.tell_char(online, "{yellow}#{text}{x}")
           @s.notice(online, text)
         else
           @s.ledger.notify(@s.wallet_id_for(char_id), text)

@@ -341,12 +341,18 @@ module YamiMUD
         raise ValidationError, "It costs #{@s.fmt(cur, s['price'])}; you have #{@s.fmt(cur, @s.carried(buyer, cur))}." if @s.carried(buyer, cur) < s["price"]
 
         @s.atomic do
+          @s.guard(b) { |r| @all_h[r["id"]] = r }
           @s.pay(from: buyer, to: @s.payee(seller), cur: cur, amount: s["price"], type: "business_sale", by: buyer, fee: false,
                  meta: { "business" => b["id"], "name" => b["name"] })
           hand_over(b, seller, nil, buyer)
         end
         text = "#{buyer.name} bought #{b['name']} from you for #{@s.fmt(cur, s['price'])}."
-        (c = @s.online(seller)) ? (c.send_text("{yellow}#{text}{x}") && @s.notice(c, text)) : ledger.notify(@s.wallet_id_for(seller), text)
+        if (c = @s.online(seller))
+          @s.tell_char(c, "{yellow}#{text}{x}")
+          @s.notice(c, text)
+        else
+          ledger.notify(@s.wallet_id_for(seller), text)
+        end
         @s.events.publish(:economy_business_transferred, business: b["id"], from: @s.online(seller), to: buyer, price: s["price"], cur: cur)
         b
       end
@@ -385,20 +391,30 @@ module YamiMUD
       end
 
       # Closes it for good. `heir` (a character id) gets the goods.
+      #
+      # All or nothing: every movement of money and goods (cancelled
+      # auctions, storage fees, the stock, warehouse goods, the shares, the
+      # account closed, the business removed) happens in one unit. If any
+      # step is refused (a frozen account, say) the unit rolls back and
+      # nothing has changed: no auction cancelled, no goods moved, no money
+      # paid. Running production stops only once that has succeeded; the
+      # materials it held come back into the stock and are handed over too.
       def close!(b, heir, why, actor: nil)
         id = b["id"]
         place = "dest:#{b['room']}"
-        here = actor && actor.room&.id == b["room"]
         out = { "money" => {}, "items" => 0, "stored" => 0, "listings" => 0 }
-        stop_production(b)
-        @s.markets.listings.values.select { |l| l["market"] == "biz-#{id}" && l["state"] == "open" }.each do |l|
-          @s.markets.cancel(actor, l["id"], staff: true)
-          out["listings"] += 1
-        end
+        prod = @s.production
+        facilities = prod.of_businesses.select { |f| f.business == id }
         acct = account(b)
         lg = @s.logistics
         @s.atomic do
-          # warehouse goods: storage paid from the account where it can be, then the heir's to collect there
+          @s.guard(b) { |r| @all_h[r["id"]] = r }
+          # its marketplace: goods back to their sellers, bids to their bidders (to collect)
+          @s.markets.listings.values.select { |l| l["market"] == "biz-#{id}" && l["state"] == "open" }.each do |l|
+            @s.markets.cancel(nil, l["id"], staff: true)
+            out["listings"] += 1
+          end
+          # warehouse goods: storage paid from the account, then the heir's to collect there
           @s.vault.records.select { |_, r| r["ref"].to_s.start_with?("wh:") && r["ref"].to_s.end_with?(":bz-#{id}") }.each_key do |iid|
             i = world.find(iid) or next
             w = @s.defs.all(:warehouse)[@s.vault.ref_of(i).split(":")[1]]
@@ -406,21 +422,23 @@ module YamiMUD
               cur = w["currency"] || b["currency"]
               fee = [fee, ledger.available(acct, cur)].min
               to = w["treasury"] && @s.treasury!(@s.treasury_id(w["treasury"]))
-              to ? @s.pay(from: acct, to: to, cur: cur, amount: fee, type: "fee", fee: false, meta: { "warehouse" => w.id, "business" => id }) :
-                   (fee.positive? && @s.destroy(from: acct, cur: cur, amount: fee, sink: "warehouse_fee", meta: { "warehouse" => w.id }))
+              if to
+                @s.pay(from: acct, to: to, cur: cur, amount: fee, type: "fee", fee: false, meta: { "warehouse" => w.id, "business" => id }) if fee.positive?
+              elsif fee.positive?
+                @s.destroy(from: acct, cur: cur, amount: fee, sink: "warehouse_fee", meta: { "warehouse" => w.id })
+              end
             end
             @s.vault.deliver("dest:#{Array(w&.[]('rooms')).first || b['room']}", heir, items: [i], note: "#{b['name']}'s stored goods")
             out["stored"] += 1
           end
-          # the stock: to the heir's hands if they are there, else to collect at the premises
-          stock_room(b).items.each do |i|
-            Gear::ItemData.change(i) { |g| g.delete("rsv") } if Gear::ItemData.reserved(i)
+          # the stock (what production isn't using): the heir's, at the premises
+          stock_room(b).items.reject { |i| Gear::ItemData.reserved(i) }.each do |i|
             @s.vault.put(i, ref: "bzc-#{id}", owner: heir, note: "stock of #{b['name']}")
-            @s.vault.deliver(place, heir, items: [i], auto: here, note: "The stock of #{b['name']}")
+            @s.vault.deliver(place, heir, items: [i], note: "The stock of #{b['name']}")
             out["items"] += 1
           end
           # the money: shared out by ownership (the remainder to the heir)
-          ledger.balances(acct).each do |cur, total|
+          ledger.balances(acct).each_key do |cur|
             total = ledger.available(acct, cur)
             next unless total.positive?
 
@@ -429,23 +447,48 @@ module YamiMUD
               n = total * share / 100
               next unless n.positive?
 
-              @s.pay(from: acct, to: @s.payee(oid), cur: cur, amount: n, type: "business_closure", fee: false, meta: { "business" => id })
+              @s.pay(from: acct, to: @s.payee(oid), cur: cur, amount: n, type: "business_closure", fee: false,
+                     meta: { "business" => id, "settlement" => "close:#{id}:#{oid}" })
               given += n
             end
             rest = total - given
-            @s.pay(from: acct, to: @s.payee(heir), cur: cur, amount: rest, type: "business_closure", fee: false, meta: { "business" => id }) if rest.positive?
+            if rest.positive?
+              @s.pay(from: acct, to: @s.payee(heir), cur: cur, amount: rest, type: "business_closure", fee: false,
+                     meta: { "business" => id, "settlement" => "close:#{id}:rest" })
+            end
             out["money"][cur] = total
           end
-          ledger.close(acct) if ledger.exist?(acct) && ledger.balances(acct).values.all?(&:zero?)
+          ledger.close(acct) if ledger.exist?(acct)
+          b.delete("facilities")
           @all_h.delete(id)
+        end
+
+        # Committed. Production stops; what it held is handed over as well.
+        stop_jobs(b, facilities)
+        left = stock_room(b).items
+        unless left.empty?
+          YamiMUD.best_effort("business close: materials of #{id}") do
+            @s.atomic do
+              left.each do |i|
+                Gear::ItemData.change(i) { |g| g.delete("rsv") } if Gear::ItemData.reserved(i)
+                @s.vault.put(i, ref: "bzc-#{id}", owner: heir, note: "stock of #{b['name']}")
+                @s.vault.deliver(place, heir, items: [i], note: "The stock of #{b['name']}")
+                out["items"] += 1
+              end
+            end
+          end
         end
         @invites.delete_if { |(bid, _), _| bid == id }
         YamiMUD.best_effort("business close: stockroom of #{id}") { @s.engine.gameplay.commerce.drop_stockroom(storefront(b)) }
         save!
-        @s.production.save!
+        prod.save!
+        # the heir, there, takes the stock at once
+        if actor && actor.id == heir && actor.room&.id == b["room"]
+          @s.vault.collect!(actor) { |pl| pl == place }
+        end
         text = "#{b['name']} has closed (#{why})." +
                (out["money"].empty? ? "" : " Its money is shared out: #{out['money'].map { |c, n| @s.fmt(c, n) }.join(', ')}.") +
-               (out["items"] + out["stored"]).then { |n| n.positive? ? " #{n} lot(s) of goods wait for #{b['names'][heir] || 'the owner'}." : "" }
+               (out["items"] + out["stored"]).then { |n| n.positive? ? " #{n} lot(s) of goods go to #{b['names'][heir] || 'the owner'}." : "" }
         b["owners"].each_key do |oid|
           (c = @s.online(oid)) ? c.send_text("{yellow}#{text}{x}") : ledger.notify(@s.wallet_id_for(oid), text)
         end
@@ -454,22 +497,30 @@ module YamiMUD
         out
       end
 
-      # Running jobs stop (materials back into the stock), facilities go.
-      def stop_production(b)
+      # Jobs of a closed business's facilities stop (materials back into the
+      # stock); their state goes.
+      def stop_jobs(b, facilities)
         prod = @s.production
-        prod.of_businesses.select { |f| f.business == b["id"] }.each do |f|
+        facilities.each do |f|
           if (job = prod.st(f)["job"])
             op = b["npcs"].lazy.filter_map { |nid| world.find(nid) }.find do |n|
               job.to_s.start_with?("vp") ? @s.engine.vehicles.active_project(n) : Array(n.craft_data["jobs"]).any? { |j| j["id"] == job }
             end
-            YamiMUD.best_effort("business close: stop #{job}") do
-              job.to_s.start_with?("vp") ? @s.engine.vehicles.cancel_project(op, reason: "the business closed") : @s.gear.cancel_job(op, job, reason: "the business closed")
-            rescue ValidationError
-              nil
-            end if op
+            if op
+              YamiMUD.best_effort("business close: stop #{job}") do
+                job.to_s.start_with?("vp") ? @s.engine.vehicles.cancel_project(op, reason: "the business closed") : @s.gear.cancel_job(op, job, reason: "the business closed")
+              rescue ValidationError
+                nil
+              end
+            end
           end
           prod.state.delete(f.id)
         end
+      end
+
+      # Running jobs stop (materials back into the stock), facilities go.
+      def stop_production(b)
+        stop_jobs(b, @s.production.of_businesses.select { |f| f.business == b["id"] })
         b.delete("facilities")
       end
 
@@ -491,6 +542,7 @@ module YamiMUD
         raise ValidationError, "#{b['name']} doesn't have #{@s.fmt(cur, amount)}." if ledger.available(account(b), cur) < amount
 
         @s.atomic do
+          @s.guard(b) { |r| @all_h[r["id"]] = r }
           b["owners"].each do |id, share|
             n = amount * share / 100
             next unless n.positive?
@@ -618,7 +670,7 @@ module YamiMUD
       def tell(b, text)
         b["owners"].each_key do |id|
           c = @s.online(id)
-          c ? c.send_text("{yellow}#{text}{x}") : ledger.notify(@s.wallet_id_for(id), text)
+          c ? @s.tell_char(c, "{yellow}#{text}{x}") : ledger.notify(@s.wallet_id_for(id), text)
         end
       end
 

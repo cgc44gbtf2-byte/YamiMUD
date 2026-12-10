@@ -485,7 +485,7 @@ class TestEconomyServices < TestEconomyCommerce
       x = people.sample(random: rng)
       y = (people - [x]).sample(random: rng)
       begin
-        case rng.rand(14)
+        case rng.rand(15)
         when 0 then mk.sell(x, mk.here!(x, cur: "crowns"), (x.items.find { |i| i.proto_id == "ectest:gem" } || gem_for(x)), price: rng.rand(50..900), cur: "crowns")
         when 1 then mk.auction(x, mk.here!(x, cur: "crowns"), gem_for(x), start: rng.rand(20..200), buyout: rng.rand < 0.5 ? 2_000 : nil, cur: "crowns", hours: rng.rand(1..3))
         when 2
@@ -517,6 +517,24 @@ class TestEconomyServices < TestEconomyCommerce
           @world.move_actor(x, @world.room("market:stall"))
           mk.special_order(x, st, @world.prototype("market:loaf"), rng.rand(1..3))
         when 13 then @gp.economy.restock(shop("stall"), rng.rand(1..4))
+        when 14 # a unit that fails after market business: everything as it was
+          l = mk.search(x).sample(random: rng) or next
+          before = [Economy::Ledger.dcopy(mk.listings), Economy::Ledger.dcopy(@eco.vault.records), crowns(x), x.items.size,
+                    @world.entity_count]
+          begin
+            @eco.atomic do
+              case l["kind"]
+              when "auction" then mk.bid(x, l["id"], mk.min_bid(mk.market(l["market"]), l) + 1)
+              when "buy" then mk.fill(x, l["id"], qty: 1)
+              else mk.buy(x, l["id"], qty: rng.rand(1..l["qty"].to_i.clamp(1, 3)))
+              end
+              raise "abort"
+            end
+          rescue RuntimeError
+            nil
+          end
+          assert_equal before, [mk.listings, @eco.vault.records, crowns(x), x.items.size, @world.entity_count], "aborted #{l['kind']}, step #{step}"
+          assert_equal mk.listings.values.count { |o| o["seller"] == x.id && o["state"] == "open" }, mk.open_listings(x.id)
         end
         ok += 1
       rescue ValidationError

@@ -2,6 +2,30 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 0.20.3 — Economy transactions: all or nothing, events after commit, settlement steps
+
+From a review of the economy's transaction guarantees.
+
+**Fixed**
+- **A business closure could stop part-way.** If a step was refused (a frozen account, say), closing could already have cancelled auctions and moved goods. Closing now happens in one unit that also undoes goods and records, and production stops only after it has succeeded. A refused closure changes nothing (tested with a frozen account, auctions with bids, stock, warehouse goods and a running facility).
+- **Units now undo more than money.** A failed `economy.atomic` restored accounts and coins but not:
+  - goods moved in escrow, now undone: put in, handed out, re-filed, and parts split off escrowed stacks;
+  - the records it changed, now undone: listings, contracts, shipments, businesses, and their history lines.
+  Goods handed to someone inside a unit join their stacks only when it succeeds.
+- **Economy events and messages went out before the unit finished.** A quest or faction could react to a payment that was then rolled back. Events (`economy_transaction`, `economy_market_*`, `economy_contract_*`, ...), messages about money and goods, and `Economy.Notice` now wait for the outermost unit to succeed, and are dropped if it fails. New hooks: `economy.after_commit`, `economy.on_rollback`, `economy.guard(record)`.
+- **Change coins could be created on rollback.** Within one unit, a payment gave change and a second payment split a coin off that change. If the unit then failed, the split coin was put back into the purse instead of being removed with the change, adding coins from nothing.
+
+**New**
+- **Settlement steps.** Each step of a contract (every wage period, completion), shipment (delivery, failure) and auction (settlement) runs at most once through `economy.settle_once(record, step)`. The record keeps its settled steps, saved with the money, so this doesn't depend on the ledger's bounded idempotency window. Every transaction a step makes names it in its meta (`settlement`).
+- A start-up warning when `storage.durable_ack` is off: acknowledged payments could then be lost in a crash.
+
+**Checked, not changed**
+- **"Acknowledged transactions can be lost before the next snapshot."** Not so with `storage.durable_ack`, which is on by default: a reply about money is held until the snapshot holding it is on disk. A new real-server test pays, deposits and SIGKILLs the server the moment each reply arrives, three times over, and every acknowledged change survives. With `durable_ack` off, the same test loses them, which is why there is now a warning.
+
+**Not in this release**: banks run as player businesses, and tolls with transport costs feeding regional prices (see [What is not done yet](docs/ECONOMY.md#what-is-not-done-yet)).
+
+**Tests**: 5 new: a refused closure changes nothing; a failed unit restores listings, escrow and stacks; events and messages follow the unit; each step of a long contract settles once; acknowledged money survives an immediate SIGKILL (real server). The randomized services run now also aborts units after market business and checks that listings, escrow, money, items and entities are exactly as before. The four randomized economy runs were run over 30 more seeds each (120 runs, clean). Full suite 686 runs, no failures, on both reactors.
+
 ## 0.20.2 — Closing and selling player businesses
 
 **New** ([docs/ECONOMY.md](docs/ECONOMY.md#businesses))

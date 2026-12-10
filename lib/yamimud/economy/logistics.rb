@@ -258,6 +258,7 @@ module YamiMUD
         raise ValidationError, "It needs a #{@s.fmt(cur, sh['deposit'])} deposit." if @s.carried(actor, cur) < sh["deposit"]
 
         @s.atomic do
+          @s.guard(sh) { |r| @shipments[r["id"]] = r }
           @s.pay(from: actor, to: escrow!(dep_acct(sh), actor.id), cur: cur, amount: sh["deposit"], type: "escrow", by: actor, fee: false, meta: { "shipment" => id }) if sh["deposit"].positive?
           sh["carrier"] = actor.id
           sh["carrier_name"] = actor.name
@@ -344,7 +345,8 @@ module YamiMUD
         raise ValidationError, "#{missing} lot(s) of the shipment are gone." if missing.positive?
         raise ValidationError, "You don't have all of it here: #{away.map(&:name).join(', ')}." unless away.empty?
 
-        @s.atomic do
+        @s.settle_once(sh, "deliver") do
+          @s.guard(sh) { |r| @shipments[r["id"]] = r }
           wh = warehouse_of_room(sh["dest"])
           list.each do |i|
             unlend(i)
@@ -378,13 +380,14 @@ module YamiMUD
           raise ValidationError, "It is on its way; only the carrier can give it up." if sh["state"] == "transit"
 
           @s.atomic do
+            @s.guard(sh) { |r| @shipments[r["id"]] = r }
             return_goods(sh)
             refund(sh, fee_acct(sh), sh["shipper"])
             refund(sh, dep_acct(sh), sh["carrier"]) if sh["carrier"]
             finish(sh, "cancelled")
           end
         elsif sh["carrier"] == actor.id
-          @s.atomic { fail!(sh, "abandoned") }
+          @s.atomic { @s.guard(sh) { |r| @shipments[r["id"]] = r }; fail!(sh, "abandoned") }
         else
           raise ValidationError, "That isn't your shipment."
         end
@@ -414,7 +417,9 @@ module YamiMUD
       end
 
       # A broken shipment: late, abandoned, or with goods lost.
-      def fail!(sh, why)
+      def fail!(sh, why) = @s.settle_once(sh, "fail") { fail_now!(sh, why) }
+
+      def fail_now!(sh, why)
         total = sh["goods"].size
         carrier = sh["carrier"] && @s.online(sh["carrier"])
         # recover_goods: goods are brought back from wherever they are;
@@ -452,7 +457,9 @@ module YamiMUD
         sh["state"] = state
         sh["ended"] = now.round
         [fee_acct(sh), dep_acct(sh)].each { |a| ledger.close(a) if ledger.exist?(a) && ledger.balances(a).values.all?(&:zero?) }
-        @history << sh.slice("id", "shipper_name", "carrier_name", "dest_name", "state", "fee", "cur", "ended", "lost")
+        h = sh.slice("id", "shipper_name", "carrier_name", "dest_name", "state", "fee", "cur", "ended", "lost")
+        @history << h
+        @s.on_rollback { @history.delete_if { |x| x.equal?(h) } }
         @history.shift while @history.size > settings["history"].to_i
       end
 
@@ -465,10 +472,10 @@ module YamiMUD
           next unless %w[accepted transit].include?(sh["state"])
 
           if goods(sh).empty?
-            @s.atomic { fail!(sh, "the goods were destroyed") }
+            @s.atomic { @s.guard(sh) { |r| @shipments[r["id"]] = r }; fail!(sh, "the goods were destroyed") }
             changed = true
           elsif t >= sh["due"].to_i
-            @s.atomic { fail!(sh, "late") }
+            @s.atomic { @s.guard(sh) { |r| @shipments[r["id"]] = r }; fail!(sh, "late") }
             changed = true
           end
         end
@@ -593,7 +600,7 @@ module YamiMUD
         return unless id
 
         ch = @s.online(id)
-        ch ? ch.send_text("{yellow}#{text}{x}") : ledger.notify(@s.wallet_id_for(id), text)
+        ch ? @s.tell_char(ch, "{yellow}#{text}{x}") : ledger.notify(@s.wallet_id_for(id), text)
         @s.notice(ch, text) if ch
       end
 

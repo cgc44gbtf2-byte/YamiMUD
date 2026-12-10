@@ -182,6 +182,7 @@ module YamiMUD
         raise ValidationError, "It needs #{@s.fmt(cur, due)} from you; you have #{@s.fmt(cur, @s.carried(actor, cur))}." if @s.carried(actor, cur) < due
 
         @s.atomic do
+          @s.guard(c) { |r| @all_h[r["id"]] = r }
           @s.pay(from: actor, to: escrow!(dep_acct(c), actor.id), cur: cur, amount: due, type: "escrow", by: actor, fee: false, meta: { "contract" => c["id"] }) if due.positive?
           c["contractor"] = actor.id
           c["contractor_name"] = actor.name
@@ -241,6 +242,7 @@ module YamiMUD
             [have, qty]
           end
           @s.atomic do
+            @s.guard(c) { |r| @all_h[r["id"]] = r }
             picks.each do |have, qty|
               left = qty
               have.each do |i|
@@ -263,6 +265,7 @@ module YamiMUD
           raise ValidationError, "#{item.name} is only #{pct.round}% repaired (#{c['condition']}% agreed)." if pct < c["condition"]
 
           @s.atomic do
+            @s.guard(c) { |r| @all_h[r["id"]] = r }
             unlend(c, item)
             vault.put(item, ref: "#{c['id']}-d", owner: c["client"])
             vault.deliver(place, c["client"], items: [item], auto: deliver_auto, note: "#{item.name}, repaired")
@@ -281,7 +284,7 @@ module YamiMUD
         raise ValidationError, "Only #{c['client_name']} can confirm that." unless c["client"] == actor.id && c["state"] == "active"
         raise ValidationError, "That contract completes by itself." unless c["kind"] == "service"
 
-        @s.atomic { complete(c, actor) }
+        @s.atomic { @s.guard(c) { |r| @all_h[r["id"]] = r }; complete(c, actor) }
         save!
         c
       end
@@ -295,6 +298,7 @@ module YamiMUD
         raise ValidationError, "You don't have #{c['item_name']}." unless item && item.location.equal?(actor)
 
         @s.atomic do
+          @s.guard(c) { |r| @all_h[r["id"]] = r }
           unlend(c, item)
           vault.put(item, ref: "#{c['id']}-d", owner: c["client"])
           vault.deliver(place, c["client"], items: [item], auto: deliver_auto, note: "#{item.name}, back from rental")
@@ -306,7 +310,9 @@ module YamiMUD
 
       # Kept: the contractor is paid (rentals: the client receives the fee)
       # and gets the deposit back.
-      def complete(c, actor = nil)
+      def complete(c, actor = nil) = @s.settle_once(c, "complete") { complete_now(c, actor) }
+
+      def complete_now(c, actor)
         cur = c["cur"]
         pa = pay_acct(c)
         da = dep_acct(c)
@@ -339,6 +345,7 @@ module YamiMUD
         raise ValidationError, "That contract is over." unless %w[open active].include?(c["state"])
 
         @s.atomic do
+          @s.guard(c) { |r| @all_h[r["id"]] = r }
           if c["state"] == "open"
             refund_client(c)
           elsif side == :client
@@ -427,7 +434,8 @@ module YamiMUD
       def pay_wage(c)
         cur = c["cur"]
         pa = pay_acct(c)
-        @s.atomic do
+        @s.settle_once(c, "wage:#{c['paid'].to_i + 1}") do
+          @s.guard(c) { |r| @all_h[r["id"]] = r }
           n = [c["wage"], ledger.balance(pa, cur)].min
           if n.positive?
             taxes = @s.taxes_for("wage", cur: cur, amount: n, room: @s.online(c["contractor"])&.room)
@@ -442,6 +450,7 @@ module YamiMUD
 
       def deadline(c)
         @s.atomic do
+          @s.guard(c) { |r| @all_h[r["id"]] = r }
           case c["kind"]
           when "equipment_rental"
             item = world.find(c["item"])
@@ -493,7 +502,7 @@ module YamiMUD
         return unless id
 
         ch = @s.online(id)
-        ch ? ch.send_text("{yellow}#{text}{x}") : ledger.notify(@s.wallet_id_for(id), text)
+        ch ? @s.tell_char(ch, "{yellow}#{text}{x}") : ledger.notify(@s.wallet_id_for(id), text)
         @s.notice(ch, text) if ch
       end
 

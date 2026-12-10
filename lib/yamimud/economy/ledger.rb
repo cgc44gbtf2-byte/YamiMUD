@@ -272,6 +272,9 @@ module YamiMUD
           n.zero? && !SYSTEM.include?(id) ? a["bal"].delete(c) : a["bal"][c] = n
           dirty(id)
         end
+        if (step = @system.respond_to?(:settling) && @system.settling) # (a settlement step: named in every transaction it makes)
+          meta = (meta || {}).merge("settlement" => step)
+        end
         tx = { "id" => "t#{@seq += 1}", "at" => now.round(3), "type" => type.to_s, "by" => by&.to_s, "op" => op,
                "legs" => legs, "parties" => (Array(parties).empty? ? nil : Array(parties)), "items" => items, "meta" => meta }.compact
         record = !Array(policy("aggregate")).include?(type.to_s) if record.nil?

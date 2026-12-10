@@ -363,6 +363,7 @@ module YamiMUD
 
         got = nil
         @s.atomic do
+          @s.guard(l) { |r| @listings[r["id"]] = r if r["state"] == "open"; @open_by_seller = nil }
           refund_bidder(m, l) if auction
           pay_seller(m, l, actor, total, payer: actor)
           got = take_goods(l, qty)
@@ -423,6 +424,7 @@ module YamiMUD
         raise ValidationError, "You don't have #{@s.fmt(cur, amount - mine)} more." if @s.carried(actor, cur) < amount - mine
 
         @s.atomic do
+          @s.guard(l) { |r| @listings[r["id"]] = r if r["state"] == "open"; @open_by_seller = nil }
           refund_bidder(m, l) unless l["bidder"] == actor.id
           esc = escrow!("e:bid:#{lid}:#{actor.id}", actor.id, "bid on #{lid}")
           @s.pay(from: actor, to: esc, cur: cur, amount: amount - mine, type: "escrow", by: actor, fee: false, meta: { "listing" => lid })
@@ -450,7 +452,7 @@ module YamiMUD
                                             note: "Your bid on #{l['name']} was returned")
         ledger.close(esc) if ledger.exist?(esc) && ledger.balances(esc).values.all?(&:zero?)
         prev = @s.online(l["bidder"])
-        prev&.send_text("{yellow}You have been outbid on #{l['name']} (#{l['id']}); your #{@s.fmt(l['cur'], n)} is returned.{x}")
+        @s.tell_char(prev, "{yellow}You have been outbid on #{l['name']} (#{l['id']}); your #{@s.fmt(l['cur'], n)} is returned.{x}")
         @s.notice(prev, "Outbid on #{l['name']} (#{l['id']})") if prev
         l.delete("bidder")
         l.delete("bidder_name")
@@ -472,6 +474,7 @@ module YamiMUD
         gross = l["price"] * qty
         esc = "e:lst:#{lid}"
         @s.atomic do
+          @s.guard(l) { |r| @listings[r["id"]] = r if r["state"] == "open"; @open_by_seller = nil }
           left = qty
           have.each do |i|
             break if left <= 0
@@ -502,6 +505,7 @@ module YamiMUD
         end
 
         @s.atomic do
+          @s.guard(l) { |r| @listings[r["id"]] = r if r["state"] == "open"; @open_by_seller = nil }
           refund_bidder(m, l) if l["kind"] == "auction"
           return_goods(m, l, actor)
           close(l, "cancelled")
@@ -539,7 +543,9 @@ module YamiMUD
         l["closed"] = now.round
         l["buyer_name"] = buyer.name if buyer
         @listings.delete(l["id"])
-        @history << l.slice("id", "market", "kind", "seller_name", "buyer_name", "bidder_name", "name", "qty", "price", "bid", "cur", "state", "closed").compact
+        h = l.slice("id", "market", "kind", "seller_name", "buyer_name", "bidder_name", "name", "qty", "price", "bid", "cur", "state", "closed").compact
+        @history << h
+        @s.on_rollback { @history.delete_if { |x| x.equal?(h) } }
         @history.shift while @history.size > settings["history"].to_i
       end
 
@@ -556,7 +562,8 @@ module YamiMUD
 
       def settle_one(l)
         m = market(l["market"])
-        @s.atomic do
+        @s.settle_once(l, "settle") do
+          @s.guard(l) { |r| @listings[r["id"]] = r if r["state"] == "open"; @open_by_seller = nil }
           if l["kind"] == "auction" && l["bidder"] && m
             esc = "e:bid:#{l['id']}:#{l['bidder']}"
             winner = l["bidder"]
@@ -692,7 +699,7 @@ module YamiMUD
 
       def notify_seller(l, text)
         c = @s.online(l["seller"])
-        c ? c.send_text("{yellow}#{text}{x}") : ledger.notify(@s.wallet_id_for(l["seller"]), text)
+        c ? @s.tell_char(c, "{yellow}#{text}{x}") : ledger.notify(@s.wallet_id_for(l["seller"]), text)
         @s.notice(c, text) if c
       end
 
