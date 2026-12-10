@@ -145,7 +145,7 @@ async function showZone(key) {
 // ---------------------------------------------------------------- tabs
 const TABS = [["map", "Map"], ["objects", "Objects"], ["npcs", "NPCs"], ["dialogue", "Dialogue"], ["quests", "Quests"],
   ["economy", "Economy"], ["mechanisms", "Mechanisms"], ["environment", "Environment"], ["statistics", "Statistics"],
-  ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["vehicles", "Vehicles & Mounts"], ["drafts", "Drafts"]];
+  ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["vehicles", "Vehicles & Mounts"], ["economy", "Economy"], ["drafts", "Drafts"]];
 function renderTabs() {
   const nav = clear($("tabs"));
   for (const [id, label] of TABS) nav.append(el("button", { class: S.tab === id ? "active" : "", onclick: () => showTab(id) }, label));
@@ -153,7 +153,7 @@ function renderTabs() {
 function showTab(id) {
   S.tab = id; renderTabs(); clearInterval(S.poll); S.poll = null;
   ({ map: viewMap, objects: viewObjects, npcs: viewNpcs, dialogue: viewDialogue, quests: viewQuests, economy: viewEconomy,
-     mechanisms: viewMechanisms, environment: viewEnvironment, statistics: viewStatistics, resources: viewResources, equipment: viewEquipment, combat: viewCombat, vehicles: viewVehicles, drafts: viewDrafts })[id]();
+     mechanisms: viewMechanisms, environment: viewEnvironment, statistics: viewStatistics, resources: viewResources, equipment: viewEquipment, combat: viewCombat, vehicles: viewVehicles, economy: viewEconomy, drafts: viewDrafts })[id]();
 }
 async function openArea(key) {
   S.area = key; S.sel.clear(); S.room = null; S.z = 0; S.view = { x: 0, y: 0, scale: 40 };
@@ -1524,4 +1524,103 @@ async function vehLive(body) {
         el("td", {}, `${v.state}${v.moving ? ", moving" : ""}${v.parked ? ", parked" : ""} (${v.mode})`),
         el("td", {}, Object.entries(v.aboard).map(([p, l]) => `${p}: ${l.join(", ")}`).join("; ")),
         el("td", {}, el("button", { onclick: async () => { await api("/api/vehicles/restore", { id: v.id }); showTab("vehicles"); } }, "Restore"))))));
+}
+
+// ---------------------------------------------------------------- economy
+// Definitions are global records (drafts, revisions, publish, rollback as
+// everywhere); money itself (balances, transactions, escrow) is never a
+// record, so no draft or rollback can touch what anyone has.
+async function viewEconomy() {
+  const v = clear($("view"));
+  S.ecoView = S.ecoView || "definitions";
+  const views = [["definitions", "Designer"], ["preview", "Price preview"], ["live", "Live (admin)"]];
+  v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
+    el("button", { class: "tool" + (S.ecoView === id ? " active" : ""), onclick: () => { S.ecoView = id; showTab("economy"); } }, label))));
+  const body = el("div"); v.append(body);
+  const d = await get("/api/economy/defs");
+  ({ definitions: ecoDefinitions, preview: ecoPreview, live: ecoLive })[S.ecoView](body, d);
+}
+function ecoSummary(type, x) {
+  switch (type) {
+    case "currency": return [x.representation, (x.denominations || []).map((dn) => dn.name).join(" / ") || (x.decimals ? `${x.decimals} decimals` : ""), x.value && x.value !== "1" ? `worth ${x.value}` : ""].filter(Boolean).join(", ");
+    case "bank": return [(x.rooms || []).join(" ") || (x.remote ? "remote" : ""), x.interest && `${x.interest}%/yr`, (x.currencies || []).join(" ")].filter(Boolean).join(", ");
+    case "economic_region": return [x.scale, x.parent && `in ${x.parent}`, x.currency, (x.taxes || []).length ? `taxes ${x.taxes.join(" ")}` : ""].filter(Boolean).join(", ");
+    case "tax_policy": return [x.kind, x.rate && `${x.rate}%`, x.inclusive ? "included" : "", x.treasury ? `-> ${x.treasury}` : (x.destroy ? "destroyed" : "")].filter(Boolean).join(", ");
+    case "marketplace": return [x.scope, (x.currencies || []).join(" "), x.commission && `commission ${x.commission}%`].filter(Boolean).join(", ");
+    case "production_facility": return [x.room, (x.recipes || []).join(" ") || (x.blueprint && `blueprint ${x.blueprint}`), x.every && `every ${x.every}s`].filter(Boolean).join(", ");
+    case "warehouse": return [(x.rooms || []).join(" "), x.fee ? `${x.fee}/unit/day` : "free"].join(", ");
+    case "trade_route": return `${x.from} -> ${x.to}: ${(x.goods || []).join(" ")}${x.method ? ` by ${x.method}` : ""}`;
+    default: return x.description ? String(x.description).slice(0, 60) : "";
+  }
+}
+function ecoDefinitions(body, d) {
+  const defs = d.draft || d.live;
+  body.append(el("p", { class: "muted" }, `definitions version ${d.live.version}` +
+    (d.draft ? " · showing the geography draft (publish or discard it in Drafts → Geography draft)" : " · live (edits start a geography draft)") +
+    " · balances and transactions are never part of a draft" + (d.can_edit ? "" : " · read-only: definitions are global records (admins)")));
+  const problems = [...(defs.problems || []), ...((d.draft && d.draft.new_problems) || []).map((p) => `draft: ${p}`)];
+  if (problems.length) body.append(el("ul", {}, ...problems.map((p) => el("li", { class: "error" }, p))));
+  if (d.can_edit) body.append(el("div", { class: "toolbar" }, el("button", { onclick: () => statRecord("economy_policy", "default") }, "Economy policy…")));
+  const lists = { currency: defs.currencies };
+  for (const [type] of Object.entries(d.kinds)) {
+    if (type === "economy_policy") continue;
+    const list = lists[type] || defs[type] || [];
+    const det = el("details", { open: type === "currency" }, el("summary", {}, `${type.replace(/_/g, " ")} (${list.length})`));
+    if (d.can_edit) det.append(el("button", { onclick: () => formModal(`New ${type.replace(/_/g, " ")}`, [["id", ""]], (val) => statRecord(type, val.id.trim())) }, "+ new"));
+    det.append(el("table", {}, ...list.map((x) => el("tr", { title: x.description || "" },
+      el("td", {}, x.id), el("td", {}, x.name || ""), el("td", { class: "muted" }, ecoSummary(type, x)),
+      el("td", {}, el("span", { class: "chip" }, x.origin || (x.implicit ? "implicit" : "?"))),
+      el("td", {}, d.can_edit && !x.implicit ? el("button", { onclick: () => statRecord(type, x.id) }, "Edit") : "")))));
+    body.append(det);
+  }
+  body.append(el("h3", {}, "Merchants (shops)"), el("p", { class: "muted" }, "Shops are records of their area: edit them with the area (Records). Stock, money and prices live in the ledger and the shop's state."),
+    el("table", {}, el("tr", {}, ...["shop", "name", "room / keeper", "currency", "items", "pricing", "services"].map((h) => el("th", {}, h))),
+      ...d.shops.map((sh) => el("tr", {}, el("td", {}, sh.key), el("td", {}, sh.name), el("td", {}, sh.room || sh.keeper || "-"), el("td", {}, sh.currency || "default"),
+        el("td", {}, String(sh.sells)), el("td", {}, sh.pricing), el("td", { class: "muted" }, [sh.instances && "instances", sh.consignment && `consignment ${sh.consignment}%`, sh.orders && "orders"].filter(Boolean).join(", "))))));
+}
+async function ecoPreview(body, d) {
+  const shopSel = el("select", {}, ...d.shops.map((sh) => el("option", { value: sh.key }, `${sh.name} (${sh.key})`)));
+  const proto = el("input", { placeholder: "item prototype, e.g. market:loaf" });
+  const qty = el("input", { type: "number", value: "1", min: "1", max: "100", style: "width:5em" });
+  const curSel = el("select", {}, ...(d.draft || d.live).currencies.map((c) => el("option", { value: c.id }, c.id)));
+  const amounts = el("input", { value: "1 10 100 325 10000", placeholder: "amounts in smallest units" });
+  const text = el("input", { placeholder: "parse, e.g. 3g2s" });
+  const useDraft = el("input", { type: "checkbox", checked: !!d.draft, disabled: !d.draft });
+  const out = el("div");
+  const run = async () => {
+    clear(out);
+    let r;
+    try { r = await api("/api/economy/preview", { shop: shopSel.value, prototype: proto.value.trim(), qty: Number(qty.value), currency: curSel.value,
+      amounts: amounts.value.split(/\s+/).filter(Boolean).map(Number), text: text.value || undefined, draft: useDraft.checked }, { quiet: true }); }
+    catch (e) { out.append(el("p", { class: "error" }, e.message || String(e))); return; }
+    if (r.quote) {
+      const q = r.quote;
+      const line = (label, x) => el("tr", {}, el("td", {}, label), el("td", {}, String(x.unit)), el("td", {}, x.text),
+        el("td", { class: "muted" }, [...x.notes, ...x.taxes.map((t) => `${t.name || t.id} ${t.amount}${t.inclusive ? " incl." : ""}`)].join(", ")));
+      out.append(el("h3", {}, `${q.shop} (${q.currency}${q.region ? `, region ${q.region}` : ""})`),
+        el("p", { class: "muted" }, `region factor ${q.region_factor.toFixed(3)} · dynamic factor ${q.dynamic_factor.toFixed(3)}`),
+        el("table", {}, el("tr", {}, ...["", "unit", "total", "notes and taxes"].map((h) => el("th", {}, h))), line("customer buys", q.buy), line("customer sells", q.sell)));
+    }
+    if (r.currency) {
+      out.append(el("h3", {}, `${r.currency.plural}`), el("table", {}, ...Object.entries(r.currency.formatted).map(([n, t]) => el("tr", {}, el("td", {}, n), el("td", {}, t)))));
+      if (r.currency.parsed != null) out.append(el("p", {}, `"${text.value}" = ${r.currency.parsed}`));
+    }
+  };
+  body.append(el("p", { class: "muted" }, "Prices and amounts as the live (or draft) definitions make them. Nothing is bought, spawned or saved."),
+    el("div", { class: "toolbar" }, shopSel, proto, "qty", qty, el("label", {}, useDraft, " draft"), el("button", { onclick: run }, "Quote")),
+    el("div", { class: "toolbar" }, curSel, amounts, text, el("button", { onclick: run }, "Format")), out);
+}
+async function ecoLive(body) {
+  let r;
+  try { r = await get("/api/economy/live"); } catch (e) { body.append(el("p", { class: "error" }, e.message || String(e))); return; }
+  body.append(el("h3", {}, "Money supply"), el("table", {}, el("tr", {}, ...["currency", "issued", "destroyed", "circulating", "in coins", "stored", "reserved", "transactions"].map((h) => el("th", {}, h))),
+    ...Object.entries(r.supply).map(([c, s]) => el("tr", {}, el("td", {}, c), ...[s.issued, s.destroyed, s.text, s.physical, s.stored, s.reserved, s.transactions].map((x) => el("td", {}, String(x)))))));
+  body.append(el("p", {}, Object.entries(r.counts).map(([k, n]) => `${k.replace(/_/g, " ")}: ${n}`).join(" · ")));
+  if (r.problems.length) body.append(el("h3", {}, "Problems"), el("ul", {}, ...r.problems.map((p) => el("li", { class: "error" }, p))));
+  else body.append(el("p", { class: "muted" }, "Ledger, coins and escrow agree."));
+  body.append(el("h3", {}, "Treasuries"), el("table", {}, ...r.treasuries.map((t) => el("tr", {}, el("td", {}, t.id), el("td", {}, Object.values(t.balances).join(", ") || "empty")))));
+  body.append(el("h3", {}, "Open listings"), el("table", {}, ...r.listings.map((l) => el("tr", {}, el("td", {}, l.id), el("td", {}, l.kind), el("td", {}, `${l.qty} x ${l.name}`), el("td", {}, l.seller_name), el("td", {}, l.market)))));
+  body.append(el("h3", {}, "Businesses"), el("table", {}, ...r.businesses.map((b) => el("tr", {}, el("td", {}, b.name), el("td", {}, b.kind), el("td", {}, b.owners.join(", ")), el("td", {}, b.balance)))));
+  body.append(el("h3", {}, "Production"), el("table", {}, ...r.facilities.map((f) => el("tr", {}, el("td", {}, f.name), el("td", {}, f.makes.join(" ")), el("td", {}, `${f.runs} runs, ${f.made} made`), el("td", { class: "muted" }, f.why || "")))));
+  body.append(el("h3", {}, "Shipments"), el("table", {}, ...r.shipments.map((x) => el("tr", {}, el("td", {}, x.id), el("td", {}, x.state), el("td", {}, x.to), el("td", {}, x.where || "")))));
 }

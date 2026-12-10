@@ -59,7 +59,30 @@ module YamiMUD
             m = ctx.args.match(/\A(.+?)\s+to\s+(.+)\z/i) or ctx.usage!
             target = Targeting.find(ctx.room.actors.reject { |a| a.equal?(ctx.actor) }, m[2])
             ctx.fail!("They aren't here.") unless target
-            items = units(ctx, held(ctx), m[1], single: true)
+            # Looked up once: units splits stacks. "give 10 gold to Bram" is
+            # money when no carried item answers to it.
+            failure = nil
+            begin
+              items = units(ctx, held(ctx), m[1], single: true)
+            rescue CommandError => e
+              failure = e
+              items = []
+            end
+            if items.empty? && m[1].match?(/\d/) && (money = ctx.engine.economy.parse_money(m[1], at: ctx.actor))
+              cur, amount = money
+              begin
+                ctx.engine.economy.pay(from: ctx.actor, to: target, cur: cur.id, amount: amount, type: "transfer",
+                                       by: ctx.actor, meta: { "to" => target.name, "via" => "give" })
+              rescue ValidationError => e
+                ctx.fail!(e.message)
+              end
+              ctx.reply("You give #{cur.format(amount)} to #{target.name}.")
+              target.send_text("#{ctx.actor.name} gives you #{cur.format(amount)}.")
+              ctx.room.broadcast("#{ctx.actor.name} gives some money to #{target.name}.", except: [ctx.actor, target])
+              next
+            end
+            raise failure if failure
+
             ctx.fail!("You aren't carrying that.") if items.empty?
             items.each do |item|
               unless allowed?(ctx, :before_give, item: item, target: target)

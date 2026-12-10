@@ -317,7 +317,7 @@ module YamiMUD
         cur = currency
         raise ValidationError, "That costs #{cost} #{cur}; you have #{actor.balance(cur)}." if actor.balance(cur) < cost
 
-        actor.adjust_balance(cur, -cost) if cost.positive?
+        @engine.economy.destroy(from: actor, cur: cur, amount: cost, sink: "refuel", by: actor, meta: { "vehicle" => v.id }) if cost.positive?
         rpg.set_resource(v, res, rpg.resource_max(v, res), reason: :refuel)
         publish(:refuelled, vehicle: v, resource: res, amount: missing, actor: actor, price: cost)
         mark(v)

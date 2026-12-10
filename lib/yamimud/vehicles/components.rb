@@ -262,7 +262,7 @@ module YamiMUD
         cost = (missing * per).ceil
         raise ValidationError, "That costs #{cost} #{cur}; you have #{actor.balance(cur)}." if actor.balance(cur) < cost
 
-        actor.adjust_balance(cur, -cost)
+        @engine.economy.destroy(from: actor, cur: cur, amount: cost, sink: "vehicle_repair", by: actor, meta: { "vehicle" => v.id })
         rpg.set_resource(v, vid, rpg.resource_max(v, vid), reason: :repaired)
         clear_state(v, "disabled") if respond_to?(:clear_state)
         history!(v, actor, "hull repaired (#{missing.round} points, #{cost} #{cur})")

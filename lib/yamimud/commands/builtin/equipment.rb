@@ -309,13 +309,15 @@ module YamiMUD
           cur = nil
           if fee.positive?
             cur = shop["currency"] || ctx.engine.gameplay.default_currency
-            ctx.fail!("Using the workshop costs #{fee} #{cur}.") if ctx.actor.balance(cur) < fee
-            ctx.actor.adjust_balance(cur, -fee)
+            ctx.fail!("Using the workshop costs #{ctx.engine.economy.fmt(cur, fee)}.") if ctx.actor.balance(cur) < fee
           end
+          eco = ctx.engine.economy
           begin
-            job = g.craft(ctx.actor, r.id, count: count)
+            job = eco.atomic do
+              eco.charge(ctx.actor, cur, fee, to: eco.merchant_account(shop), sink: "workshop", meta: { "recipe" => r.id }) if fee.positive?
+              g.craft(ctx.actor, r.id, count: count)
+            end
           rescue ValidationError => e
-            ctx.actor.adjust_balance(cur, fee) if fee.positive?
             ctx.fail!(e.message)
           end
           ctx.room&.broadcast("#{ctx.actor.name} sets to work on #{r.name.downcase}.", except: ctx.actor) if job && job["ends"]

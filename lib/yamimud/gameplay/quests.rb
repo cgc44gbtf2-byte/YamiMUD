@@ -234,8 +234,8 @@ module YamiMUD
           when "flags"
             Array(v).each { |f| actor.set_flag(f) }
           else
-            actor.adjust_balance(k, v.to_i)
-            got << "#{v} #{k}"
+            n = @engine.economy.issue(to: actor, cur: k, amount: v.to_i, source: "quest", meta: { "quest" => quest.key })
+            got << @engine.economy.fmt(k, n)
           end
         end
         got

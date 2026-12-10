@@ -121,7 +121,13 @@ module YamiMUD
 
       # Gives (negative: takes) money; returns false if they cannot pay.
       def pay(character, amount, cur = currency)
-        character.adjust_balance(cur, amount.to_i)
+        n = amount.to_i
+        eco = @engine.economy
+        if n.positive?
+          eco.issue(to: character, cur: cur, amount: n, source: "script", force: true)
+        elsif n.negative?
+          eco.destroy(from: character, cur: cur, amount: -n, sink: "script")
+        end
         true
       rescue ValidationError
         false

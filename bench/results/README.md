@@ -44,3 +44,15 @@ Each script prints its usage at the top of the file. The vehicle results:
     ruby bench/vehicles.rb --disabled --out bench/results/vehicles-0.15-disabled.json
 
 Results depend on the machine; the documents say which one was used.
+
+## Economy (0.20.0)
+
+`economy-0.15-<size>.json` is 0.15.8 (a clean tree, the baseline the 0.20
+economy is compared with), `economy-0.20-<size>-off.json` 0.20.0 without the
+economy pack and `economy-0.20-<size>-on.json` 0.20.0 with it, for sizes
+small, medium and large; the large ones were run twice (`-run2`). All were
+run one after another on the same machine with the same `bench/economy.rb`:
+
+    ruby bench/economy.rb --size large --seconds 20 [--economy] --out bench/results/<file>
+
+docs/ECONOMY.md#performance tabulates them.

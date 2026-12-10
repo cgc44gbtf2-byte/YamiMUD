@@ -131,7 +131,7 @@ module YamiMUD
 
     def gameplay_h
       h = {}
-      h["wallet"] = wallet unless wallet.empty?
+      h["wallet"] = legacy_wallet if legacy_wallet && !legacy_wallet.empty? # (not yet in a ledger)
       h["reputation"] = reputation unless reputation.empty?
       h["quests"] = quest_log unless quest_log["active"].empty? && quest_log["completed"].empty?
       h["conversations"] = conversations unless conversations.empty?

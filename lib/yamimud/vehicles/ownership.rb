@@ -213,7 +213,8 @@ module YamiMUD
 
         to = (shop["delivery"] && world.room(shop["delivery"])) || actor.room
         world.spawn_allowed!(proto.id)
-        actor.adjust_balance(cur, -cost)
+        eco = @engine.economy
+        eco.charge(actor, cur, cost, to: eco.merchant_account(shop), sink: "vehicle_dealer", meta: { "vehicle" => proto.id, "rent" => rent_days })
         v = world.spawn(proto.id, into: to, spawned_by: "dealer:#{shop.key}")
         prepare(v)
         if rent_days
@@ -244,7 +245,11 @@ module YamiMUD
         proto = world.prototype(v.proto_id)
         value = (price(proto) * policy("economy")["sell_factor"].to_f * condition_factor(v)).floor
         cur = shop["currency"] || currency
-        actor.adjust_balance(cur, value)
+        eco = @engine.economy
+        if (m = eco.merchant_account(shop)) && eco.ledger.available(m, cur) < value
+          raise ValidationError, "#{shop.name} can't afford #{v.name} right now."
+        end
+        eco.reward(actor, cur, value, from: m, source: "vehicle_dealer", meta: { "vehicle" => v.proto_id })
         Log.audit("VEHICLE sold #{v.id} by #{actor.name} for #{value} #{cur}")
         publish(:sold, actor: actor, vehicle: v, price: value, currency: cur)
         world.destroy(v)

@@ -207,7 +207,9 @@ class TestWorldV09 < Minitest::Test
     back = Mobile.from_h(JSON.parse(JSON.generate(npc.to_h)))
     assert_equal 12, back.mind_state.dig("rel", "c:pat", "a")
     assert_equal "saw", back.mind_state["mem"].first["k"]
-    assert_equal 7, back.balance("coins")
+    # The purse persists with the NPC's identity, in the ledger (0.20).
+    assert_equal npc.id, back.id
+    assert_equal 7, @engine.economy.ledger.balance("w:#{back.id}", "coins")
   end
 
   def test_simple_npcs_keep_lightweight_routines

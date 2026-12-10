@@ -1,0 +1,45 @@
+{
+  "version": "0.20.0",
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "size": "small",
+  "economy_pack": true,
+  "ledger": {
+    "accounts": 57,
+    "audit_problems": 0
+  },
+  "players": 20,
+  "history": 2000,
+  "boot_ms": 169.899,
+  "rss_mb_booted": 52.7,
+  "history_ms": 144.852,
+  "rss_mb_with_history": 55.3,
+  "payments_per_s": 16360,
+  "shop_round_trips_per_s": 1968,
+  "listings_open": 50,
+  "steady": {
+    "seconds": 20.0,
+    "pulses": 989,
+    "pulse_ms": {
+      "p50": 0.09,
+      "p95": 1.308,
+      "p99": 2.383,
+      "max": 5.939
+    },
+    "cpu_pct": 1.7,
+    "ops_per_s": 9.0,
+    "ops": {
+      "pay": 65,
+      "buy": 79,
+      "sell": 16,
+      "list": 4,
+      "market": 16
+    },
+    "refused": 17,
+    "gc_runs": 1,
+    "gc_ms": 7,
+    "rss_mb": 62.7
+  },
+  "snapshot_ms": 74.564,
+  "audit_ms": 0.088
+}

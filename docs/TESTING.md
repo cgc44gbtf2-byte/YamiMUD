@@ -3,7 +3,7 @@
 The whole suite runs with the Ruby standard library (`minitest`, `rake`).
 
 ```sh
-rake test               # everything (~280 s): 580 runs, about 970,000 assertions, no warnings (also with RUBYOPT=-W2)
+rake test               # everything (~390 s): 665 runs, about 970,000 assertions, no warnings (also with RUBYOPT=-W2)
 YAMIMUD_TEST_SELECTOR=select rake test   # same suite on the IO.select fallback reactor
 rake test:unit          # subsystems in isolation
 rake test:integration   # real TCP clients against a live engine
@@ -16,3 +16,5 @@ Vehicles (docs/VEHICLES.md#tests) are tested at unit level (every required prope
 ## Randomized stability runs
 
 `test/unit/test_stability.rb` drives combat alone; vehicles, mounts, crews, docking, towing, remote control and fights together; world building through the builders' commands (areas, rooms, exits, doors, exit fields, prototypes, spawning, resets, templates, cloning, generation, bulk edits, zones, area and geography drafts, publishing and rollback, forced and not, in the foreground and as background jobs) with every area and draft compared across each restart and each rollback compared with its revision; and equipment (spawning, giving, dropping, bags, wearing, wear and breakage, repair, enhancement, sockets, crafting and cancelling, splitting stacks, salvage, loot, binding, deaths with corpses, logouts and logins) with item conservation checked across each restart, through random sequences of operations (including saves and restarts), checking invariants after every step: no exception, no reference to anything gone, every occupant listed where its own record says, combat and vehicle control agreeing, engagements consistent, nobody enclosed in a vehicle engaged as a person, resources within bounds, no duplicate entity. On a failure it prints the last operations. Widen the runs with `FUZZ_SEEDS=25 FUZZ_OPS=600 ruby -Ilib -Itest test/unit/test_stability.rb`. The same file holds a regression test for each problem those runs found.
+
+The economy has randomized runs of its own, each auditing the ledger, coins, holds, escrow and the vault as it goes: `test/unit/test_economy.rb` (600 steps of money), `test_economy_commerce.rb` (800 steps of shops and trades), `test_economy_services.rb` (500 steps of markets, contracts and businesses) and `test_economy_logistics.rb` (400 steps of the whole economy with production and freight, ending with a restart that must reproduce it exactly). Pick a seed with `FUZZ_SEED=n`. See [ECONOMY.md](ECONOMY.md#tests).

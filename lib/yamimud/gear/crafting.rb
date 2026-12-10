@@ -262,7 +262,17 @@ module YamiMUD
             end
           end
         end
-        pl.money.each { |cur, n| actor.adjust_balance(cur, -n) } if actor.respond_to?(:adjust_balance)
+        unless pl.money.empty? || !actor.respond_to?(:adjust_balance)
+          # The fee waits in escrow: spent when the job completes, given
+          # back if it is cancelled (one ledger transaction each way).
+          eco = @engine.economy
+          eco.ledger.open(craft_escrow(job), kind: "escrow", name: "crafting #{job['id']}", owner: actor.id)
+          pl.money.each do |cur, n|
+            eco.pay(from: actor, to: craft_escrow(job), cur: cur, amount: n, type: "escrow", by: actor, fee: false,
+                    op: "#{craft_escrow(job)}:#{cur}:in", meta: { "purpose" => "crafting" })
+          end
+          job["escrow"] = true
+        end
         job["tokens"] = tokens
         pl.takes.each do |_, chosen|
           chosen.each do |item, n, _alt|
@@ -505,8 +515,35 @@ module YamiMUD
         @job_index.delete(job["id"])
         @job_tasks.delete(job["id"])&.cancel!
         @station_jobs[job["station"]]&.delete(job["id"]) if job["station"]
+        settle_craft_money(actor, job, done: done)
         world.mark_dirty(actor)
         mark_crafting(actor)
+      end
+
+      def craft_escrow(job) = "e:craft:#{job['id']}"
+      def job_alive?(id) = @job_index.key?(id.to_s)
+
+      # A job's fee: spent (done) or given back (cancelled). Jobs started
+      # before 0.20 paid at the start, so a cancelled one is refunded.
+      def settle_craft_money(actor, job, done:)
+        eco = @engine.economy
+        if job["escrow"]
+          id = craft_escrow(job)
+          return unless eco.ledger.exist?(id)
+
+          eco.ledger.balances(id).each do |cur, n|
+            next unless n.positive?
+
+            if done
+              eco.destroy(from: id, cur: cur, amount: n, sink: "crafting", op: "#{id}:#{cur}:done", by: actor)
+            else
+              eco.pay(from: id, to: actor, cur: cur, amount: n, type: "refund", fee: false, op: "#{id}:#{cur}:back", by: actor)
+            end
+          end
+          eco.ledger.close(id)
+        elsif !done && actor.respond_to?(:adjust_balance)
+          (job["money"] || {}).each { |cur, n| eco.issue(to: actor, cur: cur, amount: n.to_i, source: "refund", force: true) }
+        end
       end
 
       # Gives back everything reserved (money too).
@@ -526,7 +563,6 @@ module YamiMUD
         rescue ValidationError
           nil # expired already: nothing held
         end
-        (job["money"] || {}).each { |cur, n| actor.adjust_balance(cur, n) } if actor.respond_to?(:adjust_balance)
         what = @defs.recipe(job["recipe"])&.name || @defs.enhancement(job["enh"].to_s)&.name || job["recipe"]
         actor.send_text("You stop working on #{what} (#{reason}); your materials are returned.")
         Log.audit("GEAR craft #{id} of #{actor.name} cancelled by #{by}") if by

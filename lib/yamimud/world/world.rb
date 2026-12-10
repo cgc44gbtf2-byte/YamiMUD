@@ -27,6 +27,8 @@ module YamiMUD
     SnapshotInfo = Struct.new(:seq, :characters, :states, :definitions, :geography, :extra, keyword_init: true)
     attr_reader :areas, :events, :scheduler, :store, :duplicates_suppressed
     attr_accessor :behavior_runner, :snapshot_seq, :on_transfer, :routine_runner, :brain, :interactions, :transfer_guard
+    # The economy (Economy::System): purses are ledger accounts when set.
+    attr_accessor :economy
 
     include DirtyTracking
     include Persistence
@@ -137,6 +139,7 @@ module YamiMUD
     end
 
     def prototype(ref) = @prototypes[ref.to_s]
+    def each_prototype(&) = @prototypes.each_value(&)
     def prototype_ids = @prototypes.keys
     def players = @characters.values
     def character(name) = @characters[name.to_s.downcase]
@@ -276,10 +279,13 @@ module YamiMUD
       false
     end
 
+    # A block, if given, prepares the new entity (e.g. sets a stack's
+    # quantity) before it is placed and announced.
     def spawn(proto_ref, into:, spawned_by: nil)
       proto = prototype(proto_ref) or raise ValidationError, "no such prototype '#{proto_ref}'"
       @spawn_guard&.call(proto, 1)
       entity = proto.instantiate(spawned_by: spawned_by)
+      yield entity if block_given?
       entity.home_id = into.id if entity.is_a?(Mobile) && into.is_a?(Room)
       entity.move_to(into)
       register(entity)

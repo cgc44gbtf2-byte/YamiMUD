@@ -18,11 +18,12 @@ module YamiMUD
     #   "crafted" {"by", "recipe", "at", "outcome", "inputs" => [[proto, qty], ...]}
     #   "hist"   creation and modification history [[time, event, detail], ...]
     #   "ld"     loaded ammunition of a weapon with a capacity: [proto id, count] (Combat reload)
+    #   "org"    the economic region it was bought or made in (Economy: import and export taxes)
     #
     # The prototype is never changed through an item: an item's differences
     # live here, so items made from one prototype stay independent.
     module ItemData
-      KEYS = %w[o n dur dloss worn own enh sock comp aff rsv name desc crafted hist ld].freeze
+      KEYS = %w[o n dur dloss worn own enh sock comp aff rsv name desc crafted hist ld org].freeze
 
       module_function
 

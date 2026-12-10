@@ -17,6 +17,8 @@ module YamiMUD
       def combat = (@combat ||= Combat::System.new(self))
       # Mounts, vehicles and mechanical entities (Vehicles::System); dormant without definitions.
       def vehicles = (@vehicles ||= Vehicles::System.new(self))
+      # Money: currencies, the ledger, banks and every payment (Economy::System).
+      def economy = (@economy ||= Economy::System.new(self))
 
       def content_changed
         Records.custom = @content.all(:record_type).to_h { |d| [d.id, record_fields(d)] }
@@ -24,6 +26,7 @@ module YamiMUD
         gear.rebuild!
         combat.rebuild!
         vehicles.rebuild!
+        economy.rebuild!
         @world&.geo_changed! # terrain definitions may have changed
         @gameplay&.records_changed! # record types may have changed
         @world_systems_ready && restart_world_systems
@@ -64,6 +67,7 @@ module YamiMUD
         combat.register_msdp
         vehicles.start
         vehicles.register_msdp
+        economy.start
         @world_systems_ready = true
         restart_world_systems
         @world.routine_runner = @routines if config["world.routines"] != false
@@ -87,6 +91,7 @@ module YamiMUD
         @gear&.definitions_changed!
         @combat&.definitions_changed!
         @vehicles&.definitions_changed!
+        @economy&.definitions_changed!
         return unless @world_systems_ready
 
         @world_events.start

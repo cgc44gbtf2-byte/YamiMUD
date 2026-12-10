@@ -64,10 +64,11 @@ module YamiMUD
         v = view(item)
         if shop
           cur = shop["currency"] || policy("currency") || @engine.gameplay&.default_currency
-          raise ValidationError, "That costs #{price} #{cur}; you have #{actor.balance(cur)}." if actor.balance(cur) < price
+          eco = @engine.economy
+          raise ValidationError, "That costs #{eco.fmt(cur, price)}; you have #{eco.fmt(cur, actor.balance(cur))}." if actor.balance(cur) < price
 
-          actor.adjust_balance(cur, -price)
-          paid = "#{price} #{cur}"
+          eco.charge(actor, cur, price, to: eco.merchant_account(shop), sink: "repair", meta: { "item" => item.proto_id })
+          paid = eco.fmt(cur, price)
         else
           r = repair_recipe(item) or raise ValidationError, "You don't know how to repair #{item.name}; find someone who repairs things."
           pl = plan(actor, r)

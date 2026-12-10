@@ -27,7 +27,16 @@ module YamiMUD
         end
       end
 
-      def default_currency = (@engine.config["world.currency"] || "coins").to_s
+      def default_currency = @engine.economy.default_currency
+
+      # Shops in a room of an economic region (or of one inside it).
+      def shops_in_region(region)
+        defs = @engine.economy.defs
+        index.all("shop").select do |s|
+          room = s["room"] && @engine.world.room(s["room"])
+          room && defs.region_chain(defs.region_of(room)).include?(region)
+        end
+      end
 
       def records_changed!
         @index = nil

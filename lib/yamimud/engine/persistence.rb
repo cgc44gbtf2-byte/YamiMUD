@@ -23,6 +23,7 @@ module YamiMUD
         info = nil
         tx = Store::Transaction.new(@store)
         begin
+          @economy&.before_snapshot # coins that appeared or vanished: in the ledger before it is written
           info = @world.write_snapshot(tx, full: full, refresh: refresh)
         rescue StandardError => e
           Log.exception(e, "serialising snapshot (#{reason})")

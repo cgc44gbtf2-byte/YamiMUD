@@ -14,6 +14,7 @@ module YamiMUD
       include Gear::PackDSL
       include Combat::PackDSL
       include Vehicles::PackDSL
+      include Economy::PackDSL
 
       attr_reader :pack_name, :root, :definitions, :commands, :hooks, :channels, :kinds, :timers, :msdp_variables
 
@@ -100,7 +101,7 @@ module YamiMUD
         return if @included.include?(real)
 
         @included << real
-        instance_eval(File.read(real), real, 1)
+        instance_eval(File.read(real, encoding: "UTF-8"), real, 1)
       rescue Errno::ENOENT
         raise ContentError, "#{pack_name}: include_file #{relative} not found"
       end

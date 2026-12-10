@@ -346,7 +346,8 @@ module YamiMUD
         return unless ent.is_a?(Item) && (holder = carrier_of(ent))
 
         inventory_changed(holder)
-        merge_stack(holder, ent) if ent.location.equal?(holder) && gear?(ent) && view(ent).stackable
+        # (the economy merges the coins it makes once its transaction commits)
+        merge_stack(holder, ent) if ent.location.equal?(holder) && gear?(ent) && view(ent).stackable && !ent.instance_variable_get(:@merge_later)
         encumbrance_check(holder)
       end
 
@@ -413,6 +414,7 @@ module YamiMUD
         world.register(copy)
         copy.move_to(item.location)
         change_item(item) { |g| g["n"] = q - n }
+        item_changed(copy) # (coins: the split-off part is counted where it is)
         world.mark_dirty(copy)
         copy
       end

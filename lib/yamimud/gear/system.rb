@@ -159,6 +159,7 @@ module YamiMUD
       # What depends on an item after it changed: what it gives (if worn)
       # and the holder's load (only if the encumbrance state moves).
       def item_changed(item)
+        @engine.economy.coin_changed(item) if item.proto_id && @engine.economy.defs.coin?(item.proto_id)
         holder = carrier_of(item) or return
         inventory_changed(holder)
         ItemData.worn?(item) ? refresh(holder) : encumbrance_check(holder)

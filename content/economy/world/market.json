@@ -1,0 +1,600 @@
+{
+ "format": 2,
+ "key": "market",
+ "name": "Market Square",
+ "builders": [],
+ "reset_interval": 600,
+ "flags": [],
+ "props": {},
+ "rooms": [
+  {
+   "kind": "room",
+   "id": "market:square",
+   "name": "Market Square",
+   "description": "A cobbled square ringed by stalls. The royal bank stands north, a money changer's booth east, a grocer's stall west and a pawnbroker's shop south. A lane leads down to the harbour. Traders' boards cover one wall: anything can be offered or auctioned here. To the east of the stalls an empty shopfront is to let.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "market:bank",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "market:changer",
+     "flags": []
+    },
+    {
+     "direction": "west",
+     "to": "market:stall",
+     "flags": []
+    },
+    {
+     "direction": "south",
+     "to": "market:pawnshop",
+     "flags": []
+    },
+    {
+     "direction": "down",
+     "to": "market:harbor",
+     "flags": []
+    },
+    {
+     "direction": "northeast",
+     "to": "market:shopfront",
+     "flags": []
+    },
+    {
+     "direction": "northwest",
+     "to": "market:granary",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "market:bank",
+   "name": "The Royal Bank",
+   "description": "Marble counters and brass grilles. A teller waits behind the nearest window.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "market:square",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "market:changer",
+   "name": "The Money Changer",
+   "description": "A narrow booth piled with scales, ledgers and coins from far away.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "market:square",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "market:stall",
+   "name": "The Grocer's Stall",
+   "description": "Baskets of bread and fruit under a striped awning.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "east",
+     "to": "market:square",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "market:pawnshop",
+   "name": "The Pawnbroker's",
+   "description": "Shelves of other people's things, each with a paper tag. A pawnbroker peers over half-moon spectacles.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "market:square",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "market:harbor",
+   "name": "The Harbour",
+   "description": "Fishing boats and a trader's barrow by the quay. Goods landed here pay the harbour duty.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "up",
+     "to": "market:square",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "market:warehouse",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "market:shopfront",
+   "name": "An Empty Shopfront",
+   "description": "Bare shelves and a counter, waiting for someone to open a business here.",
+   "keywords": [],
+   "flags": [
+    "premises"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "southwest",
+     "to": "market:square",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "market:granary",
+   "name": "The Granary",
+   "description": "Sacks of grain and flour stacked to the rafters. Wheat comes in from the farm, flour from the mill.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "southeast",
+     "to": "market:square",
+     "flags": []
+    },
+    {
+     "direction": "north",
+     "to": "market:mill",
+     "flags": []
+    },
+    {
+     "direction": "west",
+     "to": "market:farm",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "market:mill",
+   "name": "The Mill",
+   "description": "A waterwheel turns the millstones; the air is white with flour.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "market:granary",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "market:farm",
+   "name": "Wheat Fields",
+   "description": "Golden fields stretch to the hills. A farmer works the rows.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "east",
+     "to": "market:granary",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "market:warehouse",
+   "name": "The Harbour Warehouse",
+   "description": "Rows of numbered bays behind a clerk's grille. Goods stored here wait safely for their owners or their carriers.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "market:harbor",
+     "flags": []
+    }
+   ]
+  }
+ ],
+ "prototypes": [
+  {
+   "id": "market:gold_crown",
+   "kind": "item",
+   "data": {
+    "name": "a gold crown",
+    "keywords": [
+     "gold",
+     "crown",
+     "coin",
+     "crowns",
+     "coins"
+    ],
+    "description": "A heavy gold coin stamped with the king's face.",
+    "value": 0,
+    "gear": {
+     "category": "currency",
+     "stackable": true,
+     "weight": 0.01,
+     "volume": 0.001
+    }
+   }
+  },
+  {
+   "id": "market:silver_penny",
+   "kind": "item",
+   "data": {
+    "name": "a silver penny",
+    "keywords": [
+     "silver",
+     "penny",
+     "pennies",
+     "coin",
+     "coins"
+    ],
+    "description": "A thin silver coin.",
+    "value": 0,
+    "gear": {
+     "category": "currency",
+     "stackable": true,
+     "weight": 0.005,
+     "volume": 0.001
+    }
+   }
+  },
+  {
+   "id": "market:copper_bit",
+   "kind": "item",
+   "data": {
+    "name": "a copper bit",
+    "keywords": [
+     "copper",
+     "bit",
+     "bits",
+     "coin",
+     "coins"
+    ],
+    "description": "A small, worn copper coin.",
+    "value": 0,
+    "gear": {
+     "category": "currency",
+     "stackable": true,
+     "weight": 0.003,
+     "volume": 0.001
+    }
+   }
+  },
+  {
+   "id": "market:loaf",
+   "kind": "item",
+   "data": {
+    "name": "a loaf of bread",
+    "keywords": [
+     "loaf",
+     "bread"
+    ],
+    "description": "A round, crusty loaf.",
+    "value": 25,
+    "gear": {
+     "category": "consumable",
+     "stackable": true,
+     "weight": 0.5
+    }
+   }
+  },
+  {
+   "id": "market:teller",
+   "kind": "npc",
+   "data": {
+    "name": "the bank teller",
+    "keywords": [
+     "teller",
+     "clerk"
+    ],
+    "description": "A neat clerk with ink-stained fingers."
+   }
+  },
+  {
+   "id": "market:grocer",
+   "kind": "npc",
+   "data": {
+    "name": "the grocer",
+    "keywords": [
+     "grocer"
+    ],
+    "description": "A cheerful grocer in a flour-dusted apron."
+   }
+  },
+  {
+   "id": "market:fish",
+   "kind": "item",
+   "data": {
+    "name": "a salted fish",
+    "keywords": [
+     "fish",
+     "salted"
+    ],
+    "description": "A stiff, salted fish.",
+    "value": 40,
+    "gear": {
+     "category": "consumable",
+     "stackable": true,
+     "weight": 0.4
+    }
+   }
+  },
+  {
+   "id": "market:pawnbroker",
+   "kind": "npc",
+   "data": {
+    "name": "the pawnbroker",
+    "keywords": [
+     "pawnbroker",
+     "broker"
+    ],
+    "description": "A thin man who appraises you as you come in."
+   }
+  },
+  {
+   "id": "market:fishmonger",
+   "kind": "npc",
+   "data": {
+    "name": "the fishmonger",
+    "keywords": [
+     "fishmonger",
+     "trader"
+    ],
+    "description": "A weathered trader smelling of brine."
+   }
+  },
+  {
+   "id": "market:clerk",
+   "kind": "npc",
+   "data": {
+    "name": "a shop clerk",
+    "keywords": [
+     "clerk",
+     "assistant"
+    ],
+    "description": "A young clerk looking for work.",
+    "flags": [
+     "hireable"
+    ]
+   }
+  },
+  {
+   "id": "market:wheat",
+   "kind": "item",
+   "data": {
+    "name": "a sheaf of wheat",
+    "keywords": [
+     "wheat",
+     "sheaf"
+    ],
+    "description": "A sheaf of ripe wheat.",
+    "value": 4,
+    "gear": {
+     "category": "material",
+     "stackable": true,
+     "weight": 0.5
+    }
+   }
+  },
+  {
+   "id": "market:flour",
+   "kind": "item",
+   "data": {
+    "name": "a sack of flour",
+    "keywords": [
+     "flour",
+     "sack"
+    ],
+    "description": "A small sack of milled flour.",
+    "value": 12,
+    "gear": {
+     "category": "material",
+     "stackable": true,
+     "weight": 1
+    }
+   }
+  },
+  {
+   "id": "market:farmer",
+   "kind": "npc",
+   "data": {
+    "name": "the farmer",
+    "keywords": [
+     "farmer"
+    ],
+    "description": "A sunburnt farmer with a sickle."
+   }
+  },
+  {
+   "id": "market:miller",
+   "kind": "npc",
+   "data": {
+    "name": "the miller",
+    "keywords": [
+     "miller"
+    ],
+    "description": "The miller, dusted white from head to foot."
+   }
+  }
+ ],
+ "resets": [
+  {
+   "id": "teller1",
+   "type": "npc",
+   "proto": "market:teller",
+   "room": "market:bank",
+   "limit": 1
+  },
+  {
+   "id": "grocer1",
+   "type": "npc",
+   "proto": "market:grocer",
+   "room": "market:stall",
+   "limit": 1
+  },
+  {
+   "id": "pawn1",
+   "type": "npc",
+   "proto": "market:pawnbroker",
+   "room": "market:pawnshop",
+   "limit": 1
+  },
+  {
+   "id": "fish1",
+   "type": "npc",
+   "proto": "market:fishmonger",
+   "room": "market:harbor",
+   "limit": 1
+  },
+  {
+   "id": "clerk1",
+   "type": "npc",
+   "proto": "market:clerk",
+   "room": "market:shopfront",
+   "limit": 1
+  },
+  {
+   "id": "farmer1",
+   "type": "npc",
+   "proto": "market:farmer",
+   "room": "market:farm",
+   "limit": 1
+  },
+  {
+   "id": "miller1",
+   "type": "npc",
+   "proto": "market:miller",
+   "room": "market:mill",
+   "limit": 1
+  }
+ ],
+ "records": {
+  "shop": {
+   "stall": {
+    "name": "The Grocer's Stall",
+    "keeper": "market:grocer",
+    "room": "market:stall",
+    "sells": [
+     "market:loaf",
+     "market:fish"
+    ],
+    "buys": [
+     "market:loaf",
+     "market:fish"
+    ],
+    "currency": "crowns",
+    "wallet": 5000,
+    "stock": {
+     "market:loaf": 20,
+     "market:fish": 10
+    },
+    "max_stock": 40,
+    "restock_every": 600,
+    "restock_amount": 5,
+    "pricing": "dynamic",
+    "target": 20,
+    "wholesale": {
+     "10": "90",
+     "25": "80"
+    },
+    "haggle": 10,
+    "orders": true
+   },
+   "pawnshop": {
+    "name": "The Pawnbroker's",
+    "keeper": "market:pawnbroker",
+    "room": "market:pawnshop",
+    "buys": [
+     "all"
+    ],
+    "refuse": [
+     "category:currency"
+    ],
+    "markdown": 0.4,
+    "markup": 1.25,
+    "currency": "crowns",
+    "wallet": 20000,
+    "instances": true,
+    "max_instances": 200,
+    "buyback": 1800,
+    "consignment": 10
+   },
+   "fish": {
+    "name": "Fish barrow",
+    "keeper": "market:fishmonger",
+    "room": "market:harbor",
+    "sells": [
+     "market:fish"
+    ],
+    "buys": [
+     "market:fish"
+    ],
+    "currency": "crowns",
+    "wallet": 3000,
+    "stock": {
+     "market:fish": 30
+    },
+    "restock_every": 600,
+    "restock_amount": 10
+   },
+   "granary": {
+    "name": "The Granary",
+    "room": "market:granary",
+    "sells": [
+     "market:wheat",
+     "market:flour"
+    ],
+    "buys": [
+     "market:wheat",
+     "market:flour"
+    ],
+    "currency": "crowns",
+    "wallet": 2000,
+    "stock": {
+     "market:wheat": 20,
+     "market:flour": 10
+    },
+    "max_stock": 200,
+    "markup": 1.2
+   }
+  }
+ }
+}

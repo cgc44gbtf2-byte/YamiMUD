@@ -111,6 +111,10 @@ module YamiMUD
           @engine.vehicles.check_records(geo.records).each { |p| @errors << "vehicles: #{p}" }
           @warnings << "vehicle records have no effect: no content pack declares vehicle definitions" unless @engine.vehicles.pack_enabled?
         end
+        economy_types = Economy::RECORD_TYPES.keys
+        if geo.records.any? { |t, recs| economy_types.include?(t) && recs.is_a?(Hash) && !recs.empty? }
+          @engine.economy.check_records(geo.records).each { |p| @errors << "economy: #{p}" }
+        end
         Report.new(@errors, @warnings)
       ensure
         @geo = nil

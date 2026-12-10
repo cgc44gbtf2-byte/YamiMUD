@@ -154,6 +154,7 @@ module YamiMUD
         @engine.gear.check_pack(name, ctx.gear_ops, ctx.gear_hooks).each { |p| problems << "equipment: #{p}" }
         @engine.combat.check_pack(name, ctx.combat_ops, ctx.combat_hooks).each { |p| problems << "combat: #{p}" }
         @engine.vehicles.check_pack(name, ctx.vehicle_ops, ctx.vehicle_hooks).each { |p| problems << "vehicles: #{p}" }
+        @engine.economy.check_pack(name, ctx.economy_ops, ctx.economy_hooks).each { |p| problems << "economy: #{p}" }
         return true if problems.empty?
 
         raise ContentError, "content pack #{name} failed validation:\n  #{problems.join("\n  ")}"
@@ -171,6 +172,7 @@ module YamiMUD
         @engine.gear.pack_unloaded(name)
         @engine.combat.pack_unloaded(name)
         @engine.vehicles.pack_unloaded(name)
+        @engine.economy.pack_unloaded(name)
         @loaded.delete(name)
         @engine.content_changed if @engine.respond_to?(:content_changed)
       end
@@ -187,7 +189,7 @@ module YamiMUD
           next unless File.directory?(dir)
 
           Dir.glob(File.join(dir, "*.json")).sort.each do |file|
-            doc = JSON.parse(File.read(file), max_nesting: 64)
+            doc = JSON.parse(File.read(file, encoding: "UTF-8"), max_nesting: 64)
             key = doc["key"].to_s
             next if seeded.key?(key) || !ID.key?(key)
 
@@ -210,7 +212,7 @@ module YamiMUD
         Pinning.verify!(@engine.config, name, dir)
         ctx = PackContext.new(name, dir)
         file = File.join(dir, "pack.rb")
-        ctx.instance_eval(File.read(file), file, 1)
+        ctx.instance_eval(File.read(file, encoding: "UTF-8"), file, 1) # (packs may name things in any script: "₵")
         ctx
       end
 
@@ -234,6 +236,7 @@ module YamiMUD
         @engine.gear.pack_loaded(name, ctx.gear_ops, ctx.gear_hooks)
         @engine.combat.pack_loaded(name, ctx.combat_ops, ctx.combat_hooks)
         @engine.vehicles.pack_loaded(name, ctx.vehicle_ops, ctx.vehicle_hooks)
+        @engine.economy.pack_loaded(name, ctx.economy_ops, ctx.economy_hooks)
         @engine.content_changed if @engine.respond_to?(:content_changed)
       end
     end

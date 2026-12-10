@@ -208,7 +208,8 @@ module YamiMUD
             [ref, eco.stock(shop, ref) || "unlimited", eco.limited?(shop) ? eco.max_stock(shop, ref) : "-",
              p ? gp.commerce.buy_price(shop, p, ctx.actor) : "?", eco.supply_factor(shop, ref).round(2)]
           end
-          ctx.reply("#{next_line}#{shop.name}: wallet #{st['wallet'] || 'unlimited'}, spent #{st['spent']}#{shop['budget'] ? "/#{shop['budget']}" : ''}\n" +
+          money = eco.wallet(shop)
+          ctx.reply("#{next_line}#{shop.name}: wallet #{money ? ctx.engine.economy.fmt(shop['currency'], money) : 'unlimited'}, spent #{st['spent']}#{shop['budget'] ? "/#{shop['budget']}" : ''}\n" +
                     Views.table(rows, %w[item stock max price supply]))
         end
       end

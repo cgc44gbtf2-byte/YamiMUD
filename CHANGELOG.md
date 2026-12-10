@@ -2,6 +2,102 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 0.20.0 — Economy: production, logistics, Studio, protocols (stage 4 of 4, release)
+
+The economy is complete: stages 1–3 (0.20.0.pre1–pre3, below) plus this stage. Built on 0.15.8 and benchmarked against it.
+
+**New** ([docs/ECONOMY.md](docs/ECONOMY.md))
+- **Production facilities**: a room, an operator NPC, recipes or a vehicle blueprint, a schedule, working hours, storage, source and supplied shops, running costs. Runs go through the existing crafting and vehicle-construction systems (no second crafting system). Extraction and farming draw on a region's `resources` and run dry when overworked. Player businesses add facilities of their own (`business facility`).
+- **Warehouses**: per-owner (player or business) storage spaces in the vault, with daily fees into a treasury.
+- **Freight**: shipments with fees, carrier deposits, deadlines and insurance; goods bound to the carrier in transit and loadable into vehicles; delivery into a warehouse space or a collection; late, lost, stolen and destroyed goods handled by policy; transport businesses paid into their account. Commands `shipment`, `freight`, `warehouse`, `facility`.
+- **Trade routes**: NPC caravans moving stock between shops, paid till to till, with travel time, capacity and risk.
+- **Studio Economy tab**: every economy definition as a record (kept apart from balances), a quote and currency preview against live or draft definitions, and live figures for admins.
+- **GMCP**: `Economy.Shop`, `Economy.Trade`, `Economy.Market`, `Economy.Business`, `Economy.Shipment`, `Economy.Notice`, each to the player concerned only (`Char.Wallet` from stage 1).
+- **Staff tools**: `ledger escrow`, `anomalies`, `duplicates`, `reconcile`, `market`, `facilities`, `shipments`.
+- **Shortcuts**: `shop`, `offer`, `accept`, `cancel`, `bid`, `buyout`, `stock`, `price`, `payroll`.
+- **Integration interfaces** for systems not built here (factions, territory, housing, skills, quests, transformation): classless `requires` with `economy_requirement`, `production` and `freight` formulas, premises checks, contract conditions, events.
+- **Example pack**: a farm → mill → bakery chain, a warehouse with insured freight, a fish-cart trade route.
+
+**Performance**: `bench/economy.rb` measures small, medium and large economies on 0.15.8 and on 0.20.0 with the economy pack off and on. Ledger snapshots of touched accounts no longer use Marshal; the shard index, pricing settings and stockroom keys are cached; player lookups by id are O(1); sealed history is serialized once. Results and the comparison are in [docs/ECONOMY.md](docs/ECONOMY.md#performance).
+
+**Fixed**
+- A TERM signal that arrived while the server was still booting (or restoring a copyover) killed it with an unhandled `SignalException` instead of shutting it down cleanly: signal handlers are now installed at the start of boot. Seen once as an intermittent failure of a copyover test.
+- Production listened for a `constructed` event; vehicles publish `vehicle_constructed`.
+- The new freight integration test waited on a stale prompt and could send `deliver` before an admin's `transfer` had moved the carrier (1 failure in 4 runs); it now waits for the transfer message (6 of 6 runs pass).
+
+**Tests**: 16 new (15 unit, including a 400-step randomized whole-economy run with restart equivalence, clean over 25 seeds; 1 real-server freight test through SIGKILL with GMCP). Full suite 665 runs, no failures, on both reactors.
+
+## 0.20.0.pre3 — Economy, stage 3 of 4: marketplaces, auctions, businesses, contracts
+
+**New** ([docs/ECONOMY.md](docs/ECONOMY.md))
+- **Escrow and collections**: listed, ordered, lent and delivered items wait in a vault that no player or other system can reach; money waits in ledger escrow accounts. Both are saved in the same snapshot as the items and the ledger. Whatever is due to someone (proceeds, refunds, purchases, goods won) waits in their collection at that place, collected with `collect`, or is delivered at once where the place allows. `ledger orphans` finds anything held for nothing.
+- **Marketplaces** (local, regional or global): fixed prices and sell orders; private offers; auctions with minimum bids, increments, held bids, refunds when outbid, buyouts and late-bid extension; buy orders; listing fees and commissions (to a treasury, a business, or destroyed); commission taxes; automatic settlement; search; offline buyers and sellers.
+- **Shops**: consignment (`consign`; goods sold through the shop's list, the shop keeps a commission) and special orders (`order`: paid now, filled at the next restock, collected at the shop).
+- **Player businesses**, founded by anyone on premises:
+  - shared ownership and dividends; roles and permissions; invited members and hired NPCs; payroll, upkeep and business taxes (never paying what it can't afford);
+  - its own account, stock (the very items) and prices; a storefront using the usual `list` and `buy`; statements and history from the ledger;
+  - ownership transfer or sale through a trade; auction houses that run a marketplace;
+  - hooks for future property and organisation systems.
+- **Contracts**: delivery, procurement, manufacturing, commissions, repair, service, employment, equipment and vehicle rental. Escrowed pay and deposits; deadlines; lent items bound to their holder and taken back if overdue; cancellation penalties. Independent of quests, with events and a condition hook for them.
+- **Supply** reports money stored in accounts and reserved in holds and escrow.
+- **Example pack**: the market boards (local, crowns), the Orbital Exchange (global, credits, delivers at once), consignment at the pawnbroker, special orders at the grocer, an empty shopfront with a clerk to hire, a founding fee and upkeep.
+
+**Fixed**
+- Buying part of a listed stack failed: the escrow reservation blocked the split.
+- Lent items could have been sold where a game allows selling bound items.
+- A wage paid by a business was folded into the hourly NPC-wage aggregate, so it never appeared in statements.
+
+**Tests**: 24 new (22 unit for stage 3, including a 500-step randomized services run, clean over 30 seeds; 1 real-server test of markets, consignment, a business and a contract through SIGKILL; plus a listing surviving a copyover in the existing copyover test). Full suite 649 runs, no failures, on both reactors.
+
+## 0.20.0.pre2 — Economy, stage 2 of 4: merchants, regions, taxes, dynamic prices, trading
+
+**New** ([docs/ECONOMY.md](docs/ECONOMY.md))
+- **Merchants**:
+  - kinds: NPCs, vending machines, travelling traders, player-owned (`owner`) and organisation or government shops (`treasury`);
+  - finite capital (they can't buy what they can't afford);
+  - buying by prototype, category or flag, with `refuse` and `requires` (classless);
+  - wholesale tiers, discounts by requirement, haggling through a game formula;
+  - **item instances**: a shop with `instances` keeps the very items it buys (quality, durability, enhancements, sockets, history) in a persistent stockroom and sells them on;
+  - **buyback** for the seller, for what they were paid.
+- **Prices** are one exact calculation (worth, currency, region factors, dynamic factor, shop factors, formulas), rounded once. Selling never pays more than buying back costs, nor more than the customer recently paid, so no buy-sell loop makes money.
+- **Regions**: local currency; price factors by item, category or flag down a region hierarchy; restricted goods; shortages (staff command or world events); simulated demand that keeps stock and prices moving with few players.
+- **Dynamic prices** (opt-in, per shop or region): bounded, damped steps; a floor and a ceiling; reversion when trade stops. Saved with the snapshot.
+- **Taxes**:
+  - kinds: sales (inclusive or not), import and export (by where goods came from), transaction (player payments and trades), employment (wages), banking (interest), exchange;
+  - exemptions by requirement; revenue to treasuries or destroyed, in the same transaction as what is taxed;
+  - `register_policy_source` is the interface for future factions, governments and territory.
+- **Secure trading**: items, stacks, coins, account money and vehicles, both ways. Everything offered is reserved (items), held (account money) or in escrow (coins). Any change withdraws both acceptances, and completion is all-or-nothing through the world's transfer rules. Configurable fees and cancellation on moving, disconnecting or dying; trades expire. After a crash or copyover everything goes back to its owner.
+- **Commands**: `buyback`, `haggle`, `trade`; `list`, `buy`, `sell` and `value` show money and taxes in the currency's own terms. Staff `ledger`: `treasury`, `prices`, `shortage`. Games without the economy pack see the same shop messages as before.
+- **Example pack**: the grocer has dynamic prices, wholesale tiers and haggling; a pawnbroker keeps instances and allows buyback; a harbour has its own region, cheaper fish and an import duty; the townsfolk buy bread.
+
+**Fixed**
+- Coins could be counted twice when one payment nested in another in the same unit (a tax on a purchase): coins the first payment had set aside were taken again, leaving coins the ledger didn't know about. Found by the new tests; regression test added.
+- Item origins were dropped on load (`org` was not a known gear key).
+
+**Benchmark baseline**: the stage-4 comparison will be against 0.15.8 (no longer 0.15.5). With no 0.15.8 copy on disk, it was reconstructed from this tree by removing the economy: files the economy touched were restored from 0.15.5, with the 0.15.6–0.15.8 fixes in them reapplied. Its own suite passes: 580 runs, as recorded for 0.15.8.
+
+**Tests**: 23 new (1 stage-1 regression; 21 unit for stage 2, including a vehicle sold through a trade and an 800-step randomized commerce run, clean over 40 seeds; 1 real-server test of shops and trading through SIGKILL). Full suite 626 runs, no failures, on both reactors.
+
+## 0.20.0.pre1 — Economy, stage 1 of 4: currencies, the ledger, coins, banks
+
+The first stage of the Universal Economy, Commerce and Logistics System ([docs/ECONOMY.md](docs/ECONOMY.md)). Stages 2–4 (merchants and dynamic prices, taxes, secure trading; marketplaces, auctions, businesses, contracts; production, logistics, the Studio tab, protocols, benchmarks) follow before 0.20.0.
+
+**New**
+- **Currencies defined by content**: denominations or decimals, coins or account money (`counter`, `digital`, `physical`, `hybrid`), relative values, per-currency transfer fees, issue caps and maximum supply. Undefined ids (the old `gold`) still work as implicit currencies, so games without the pack are unchanged.
+- **One double-entry ledger** for every amount in the game: purses, bank accounts, shop tills, escrow. Integer amounts, exact rational rates, balanced transactions, holds, freezing, atomic groups with full rollback (ledger and coin items), idempotent operation ids, history in sealed segments with archiving, and everything saved in the same snapshot transaction as the characters and items concerned.
+- **Physical coins** as stackable items, tracked by the ledger (coins that appear or vanish outside the economy are recorded), paid with exact change in the fewest coins, lootable, droppable, destructible.
+- **Banks**: in rooms or remote, personal/joint/business accounts with shared permissions, lazy exact interest, periodic and deposit fees, daily withdrawal limits, transfers to players who are away (with a note at their next login), currency exchange with a spread. Economic regions set the local currency and rates.
+- **Commands**: `wallet`, `currencies`, `pay`, `give <amount> to`, `deposit`, `withdraw`, `bank`, `exchange`, `transactions`; staff `ledger` (supply, accounts, transactions, audit, coin audit, orphaned holds, issue/remove, freeze, corrections, stats), all audited. GMCP `Char.Wallet`, MSDP `MONEY`.
+- **Migration**: 0.15 purses and shop wallets move into the ledger once, the first time they are seen. Every money call site (shops, crafting fees, repairs, quests, dialogue, scripts, wages, vehicle refuelling, repair, purchase and sale, combat loot) now goes through the ledger.
+- Example pack `economy`: crowns (gold, silver, copper coins), credits (digital), the Royal Bank, a remote credit union, a region and a tax policy, and the `market` area.
+
+**Fixed along the way**
+- `give` split a stack twice when giving part of it (a second piece was left behind as a separate stack).
+- Content packs and area files are read as UTF-8, so a pack can use non-ASCII names and symbols (`₵`); before, such a pack failed to load.
+- `World#spawn` takes a block to prepare an entity before it is placed (used to set a coin stack's size before it can merge).
+
+**Tests**: 23 new (21 unit including a 600-step randomized fuzz with audits and restart equivalence; 2 real-server: SIGKILL in the middle of a burst of payments, and copyover). Full suite 603 runs, no failures, on both reactors.
+
 ## 0.15.8 — Integration tests fail on swallowed server errors
 
 - **Gap closed**: errors the server catches, logs and carries on from (`Log.exception`, `best_effort`) were only checked in a few hand-written places. A real server started by an integration test could log one and the test would still pass.

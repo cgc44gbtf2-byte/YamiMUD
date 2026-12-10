@@ -21,7 +21,13 @@ module YamiMUD
                   "faction" => :id, "min_standing" => :int, "stock" => :hash, "unlimited" => :bool,
                   "max_stock" => :int, "restock_every" => :num, "restock_amount" => :int, "wallet" => :int,
                   "budget" => :int, "dynamic" => :bool, "elasticity" => :num, "repairs" => :bool,
-                  "repair_markup" => :num, "appraises" => :bool, "crafts" => :list, "craft_fee" => :int, "notes" => :text },
+                  "repair_markup" => :num, "appraises" => :bool, "crafts" => :list, "craft_fee" => :int,
+                  # 0.20 economy (docs/ECONOMY.md, Merchants)
+                  "kind" => :string, "owner" => :string, "treasury" => :string, "refuse" => :list, "requires" => :list_text,
+                  "wholesale" => :hash, "discounts" => :json, "pricing" => :string, "price_min" => :num, "price_max" => :num,
+                  "sensitivity" => :num, "max_move" => :num, "target" => :int, "instances" => :bool, "max_instances" => :int,
+                  "buyback" => :int, "haggle" => :num, "tax_exempt" => :bool, "consignment" => :num, "orders" => :bool,
+                  "notes" => :text },
       "quest" => { "name" => :string, "giver" => :ref, "summary" => :text, "steps" => :list_text,
                    "objectives" => :list_text, "requires" => :list_text, "rewards" => :hash, "repeatable" => :bool,
                    "notes" => :text },
@@ -48,7 +54,7 @@ module YamiMUD
         @custom = types.to_h { |name, fields| [name.to_s, fields.to_h { |k, v| [k.to_s, v.to_sym] }] }.freeze
       end
 
-      def types = BUILTIN.merge(RPG::RECORD_TYPES).merge(Gear::RECORD_TYPES).merge(Combat::RECORD_TYPES).merge(Vehicles::RECORD_TYPES).merge(@custom)
+      def types = BUILTIN.merge(RPG::RECORD_TYPES).merge(Gear::RECORD_TYPES).merge(Combat::RECORD_TYPES).merge(Vehicles::RECORD_TYPES).merge(Economy::RECORD_TYPES).merge(@custom)
       def type?(type) = types.key?(type.to_s)
       def fields(type) = types.fetch(type.to_s) { raise ValidationError, "unknown record type '#{type}' (#{types.keys.join(', ')})" }
 
@@ -65,6 +71,7 @@ module YamiMUD
         return Gear.check_record(type.to_s, out) if Gear::RECORD_TYPES.key?(type.to_s)
         return Combat.check_record(type.to_s, out) if Combat::RECORD_TYPES.key?(type.to_s)
         return Vehicles.check_record(type.to_s, out) if Vehicles::RECORD_TYPES.key?(type.to_s)
+        return Economy.check_record(type.to_s, out) if Economy::RECORD_TYPES.key?(type.to_s)
 
         BUILTIN.key?(type.to_s) ? Gameplay::Rules.check_record(type.to_s, out) : out
       end

@@ -9,6 +9,10 @@ module YamiMUD
         raise Error, "engine already booted" unless @state == :new
 
         setup_logging
+        # Signals are queued from the start: a TERM while booting (or while
+        # a copyover restores) shuts down cleanly once the loop runs,
+        # instead of killing the process half-booted.
+        install_signal_handlers if @install_signals
         Log.info("YamiMUD #{VERSION} booting (Ruby #{RUBY_VERSION}, root #{config.root})")
         File.umask(0o077) if config["security.restrict_permissions"]
         apply_sandbox
@@ -89,7 +93,6 @@ module YamiMUD
         @copyover = Copyover.new(self)
         @copyover.restore!(@copyover_state) if @copyover_state
         @copyover_state = nil
-        install_signal_handlers if @install_signals
         @started_at = Time.now
         @state = :running
         @events.publish(:boot, engine: self)
@@ -246,6 +249,9 @@ module YamiMUD
         Commands::Builtin::Equipment.register(@commands)
         Commands::Builtin::Combat.register(@commands, config["combat.commands"] || {})
         Commands::Builtin::Vehicles.register(@commands)
+        Commands::Builtin::EconomyCommands.register(@commands)
+        Commands::Builtin::EconomyServiceCommands.register(@commands)
+        Commands::Builtin::EconomyLogisticsCommands.register(@commands)
         @channels.register("chat", description: "Global out-of-character chat.")
         @channels.register("buildnet", capability: "build", color: "green", description: "Builders' channel.")
         @channels.register("adminnet", capability: "admin", color: "red", description: "Administrators' channel.")

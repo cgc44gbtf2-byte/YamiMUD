@@ -1,5 +1,5 @@
 # frozen_string_literal: true
 
 module YamiMUD
-  VERSION = "0.15.8"
+  VERSION = "0.20.0"
 end

@@ -16,6 +16,9 @@ module YamiMUD
 
     def path(name) = PlayerStore.path_for(name)
 
+    # Every saved character's name.
+    def names = @store.list(DIR).map { |p| File.basename(p, ".json") }
+
     def exists?(name) = Character.valid_name?(name) && @store.exist?(path(name))
 
     def load(name)

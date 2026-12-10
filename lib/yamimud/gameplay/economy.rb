@@ -54,7 +54,7 @@ module YamiMUD
         @state[shop.key] ||= begin
           save!
           { "stock" => limited?(shop) ? shop["stock"].transform_values(&:to_i) : {},
-            "wallet" => shop["wallet"]&.to_i, "spent" => 0, "restocked" => Time.now.to_f.round(1) }.compact
+            "spent" => 0, "restocked" => Time.now.to_f.round(1), "ledger" => true }.compact
         end
       end
 
@@ -64,7 +64,25 @@ module YamiMUD
         state(shop)["stock"][proto].to_i
       end
 
-      def wallet(shop) = own_money?(shop) ? state(shop)["wallet"].to_i : nil
+      # The shop's money: its ledger account (0.20; engine.economy).
+      def wallet(shop)
+        return nil unless own_money?(shop)
+
+        eco = @engine.economy
+        id = eco.merchant_account(shop)
+        eco.ledger.available(id, shop["currency"] || eco.default_currency)
+      end
+
+      # Money a shop kept here before 0.20, once (it moves into the ledger).
+      def legacy_wallet(shop)
+        st = @state[shop.key] or return nil
+        return nil if st["ledger"]
+
+        n = st.delete("wallet")
+        st["ledger"] = true
+        save!
+        n&.to_i
+      end
 
       # Price factor from supply (1.0 without dynamic pricing).
       def supply_factor(shop, proto)
@@ -87,7 +105,7 @@ module YamiMUD
 
           st["stock"][proto] = st["stock"][proto].to_i - qty
         end
-        st["wallet"] = st["wallet"].to_i + total if own_money?(shop)
+        _ = total # (the money itself moves in the ledger: Commerce#buy)
         save!
       end
 
@@ -97,7 +115,7 @@ module YamiMUD
 
         st = state(shop)
         if own_money?(shop)
-          raise ValidationError, "#{shop.name} can't afford it right now." if st["wallet"].to_i < price
+          raise ValidationError, "#{shop.name} can't afford it right now." if wallet(shop) < price
           if shop["budget"] && st["spent"].to_i + price > shop["budget"].to_i
             raise ValidationError, "#{shop.name} isn't buying any more today."
           end
@@ -107,19 +125,26 @@ module YamiMUD
         raise ValidationError, "#{shop.name} has plenty of those already."
       end
 
-      # The merchant bought an item. Returns true if it joins the stock.
-      def bought!(shop, proto, price)
+      # The merchant bought an item. Returns true if it joins the counted
+      # stock (count: false: the shop keeps the instance itself).
+      def bought!(shop, proto, price, count: true)
         return false unless tracked?(shop)
 
         st = state(shop)
-        if own_money?(shop)
-          st["wallet"] = st["wallet"].to_i - price
-          st["spent"] = st["spent"].to_i + price
-        end
-        stocked = limited?(shop) && Array(shop["sells"]).include?(proto)
+        st["spent"] = st["spent"].to_i + price if own_money?(shop) # (the money moves in the ledger: Commerce#sell)
+        stocked = count && limited?(shop) && Array(shop["sells"]).include?(proto)
         st["stock"][proto] = st["stock"][proto].to_i + 1 if stocked
         save!
         stocked
+      end
+
+      # A customer bought back what it had sold (it had joined the stock).
+      def bought_back!(shop, proto, qty)
+        return unless limited?(shop) && Array(shop["sells"]).include?(proto)
+
+        st = state(shop)
+        st["stock"][proto] = [st["stock"][proto].to_i - qty, 0].max
+        save!
       end
 
       # -- production (Gear: NPC crafting) ----------------------------------------------

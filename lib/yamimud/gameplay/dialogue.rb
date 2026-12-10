@@ -289,12 +289,12 @@ module YamiMUD
           @world.transfer(item, turn.npc, actor: p, reason: :dialogue)
           out << "You hand over #{item.name}."
         when "pay"
-          p.adjust_balance(cur, v.to_i)
-          out << "You receive #{v} #{cur}."
+          n = @engine.economy.issue(to: p, cur: cur, amount: v.to_i, source: "dialogue:#{turn.dialogue}")
+          out << "You receive #{@engine.economy.fmt(cur, n)}."
         when "charge"
-          p.adjust_balance(cur, -v.to_i)
-          turn.npc.adjust_balance(cur, v.to_i, soft: true)
-          out << "You pay #{v} #{cur}."
+          @engine.economy.pay(from: p, to: turn.npc, cur: cur, amount: v.to_i, type: "payment", by: p, fee: false,
+                              meta: { "dialogue" => turn.dialogue })
+          out << "You pay #{@engine.economy.fmt(cur, v.to_i)}."
         when "reputation"
           f, n = v.split(":", 2)
           @system.factions.adjust(p, f, n.to_i, reason: :dialogue)

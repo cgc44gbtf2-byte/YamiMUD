@@ -48,7 +48,7 @@ module YamiMUD
     def to_h
       h = super.merge("proto_id" => proto_id, "behaviors" => behaviors, "spawned_by" => spawned_by,
                       "home_id" => home_id, "contents" => items_to_h).compact
-      h["wallet"] = wallet unless wallet.empty?
+      h["wallet"] = legacy_wallet if legacy_wallet && !legacy_wallet.empty? # (not yet in a ledger)
       h["mind"] = @mind_state if @mind_state
       h["crafting"] = craft_h if craft_data?
       h["combat"] = combat_h if combat_data?

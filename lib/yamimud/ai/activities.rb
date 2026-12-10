@@ -106,7 +106,9 @@ module YamiMUD
         def finish(ctx, hours)
           ctx.satisfy(:purpose, 20 * hours)
           wage = ctx.spec["wage"] || ctx.occupation&.[](:wage)
-          ctx.npc.adjust_balance(ctx.currency, (wage.to_f * hours).round, soft: true) if wage.to_f.positive?
+          if wage.to_f.positive?
+            ctx.engine.economy.issue(to: ctx.npc, cur: ctx.currency, amount: (wage.to_f * hours).round, source: "wage", type: "wage")
+          end
         end
       end
 

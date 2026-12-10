@@ -349,9 +349,15 @@ module YamiMUD
                   end
         weights = eligible.transform_values { 1.0 } if weights.empty?
         given = {}
+        eco = @engine.economy
         if rp["purse"] != false && victim.respond_to?(:wallet)
-          victim.wallet.dup.each do |cur, amount|
-            split_money(weights, amount) { |c, n| move_money(victim, c, cur, n, given) }
+          # The purse (coins are items: they fall with the body as loot);
+          # digital money is not carried and can't be taken.
+          eco.ledger.balances(eco.wallet_id(victim)).each do |cur, amount|
+            next if eco.currency(cur).digital?
+
+            amount -= eco.ledger.held(eco.wallet_id(victim), cur)
+            split_money(weights, amount) { |c, n| move_money(victim, c, cur, n, given, defeat_id) }
           end
         end
         (rp["mint"] || {}).each do |cur, range|
@@ -361,8 +367,9 @@ module YamiMUD
           split_money(weights, amount) do |c, n|
             next unless c.respond_to?(:adjust_balance)
 
-            c.adjust_balance(cur, n)
-            (given[c] ||= {})[cur] = given.dig(c, cur).to_i + n
+            n = eco.issue(to: c, cur: cur, amount: n, source: "combat", op: "defeat:#{defeat_id}:mint:#{c.id}:#{cur}",
+                          meta: { "victim" => victim.name })
+            (given[c] ||= {})[cur] = given.dig(c, cur).to_i + n if n.positive?
           end
         end
         corpse = @corpses.values.find { |x| x.world && x["corpse"]&.[]("defeat") == defeat_id }
@@ -383,7 +390,7 @@ module YamiMUD
             @engine.gameplay&.quests&.note_kill(c, victim.proto_id)
           end
           got = given[c] || {}
-          tell(c, "{green}You receive #{got.map { |cur, n| "#{n} #{cur}" }.join(', ')}.{x}") unless got.empty?
+          tell(c, "{green}You receive #{got.map { |cur, n| eco.fmt(cur, n) }.join(', ')}.{x}") unless got.empty?
         end
         @stats[:rewards] += 1
         publish(:combat_reward_distributed, victim: victim, defeat: defeat_id, shares: weights.transform_keys(&:id),
@@ -404,14 +411,15 @@ module YamiMUD
         end
       end
 
-      def move_money(from, to, cur, n, given)
+      def move_money(from, to, cur, n, given, defeat_id)
         return unless to.respond_to?(:adjust_balance)
 
-        n = [n, from.balance(cur)].min
+        eco = @engine.economy
+        n = [n, eco.ledger.available(eco.wallet_id(from), cur)].min
         return unless n.positive?
 
-        from.adjust_balance(cur, -n)
-        to.adjust_balance(cur, n)
+        eco.pay(from: eco.wallet_id(from), to: to, cur: cur, amount: n, type: "loot", fee: false,
+                op: "defeat:#{defeat_id}:purse:#{to.id}:#{cur}", meta: { "victim" => from.name })
         (given[to] ||= {})[cur] = given.dig(to, cur).to_i + n
       end
     end
