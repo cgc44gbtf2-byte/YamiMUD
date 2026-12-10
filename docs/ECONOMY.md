@@ -1,6 +1,6 @@
 # Economy
 
-Pack: `economy` (example definitions; the engine part is always loaded). Status: **0.20.0**, all four stages:
+Pack: `economy` (example definitions; the engine part is always loaded). Status: **0.21.0**, all four stages, plus banks run by players and tolls (0.21):
 - stage 1: currencies, the ledger and its transaction engine, purses, physical coins, banks, exchange, issue limits, staff tools and audits;
 - stage 2: merchants (item instances, buyback, capital, categories, wholesale, discounts, haggling), regions (prices, restrictions, shortages, demand), taxes into treasuries, dynamic prices, secure trading;
 - stage 3: escrow and collections, marketplaces and auctions, consignment and special orders, player businesses, contracts, supply reporting;
@@ -21,7 +21,7 @@ and `ledger audit` checks exactly that, plus no negative balance, holds consiste
   - every account touched, and every coin made or taken (change split off and spent in the same unit included);
   - every item moved into, out of or within escrow (including a part split off an escrowed stack, and goods handed to someone, which join their stacks only when the unit succeeds);
   - every record the unit changed: listings, contracts, shipments, businesses, with their history lines.
-  Nested blocks join the outer one. What the world hears waits for the outermost unit to succeed and is dropped if it fails: economy events (`economy_transaction`, `economy_market_*`, ...), messages about money and goods, and `Economy.Notice`. A quest or faction never reacts to a payment that was rolled back. Code can hook in with `economy.after_commit { }`, `economy.on_rollback { }` and `economy.guard(record)`.
+  Nested blocks join the outer one. A trade's vehicles and businesses change hands in the trade's unit too, so a transfer refused at the last moment (a business pledged since it was offered, say) moves nothing, money included. Vehicle events (`vehicle_owner_changed`, ...) and ownership audit lines raised inside a unit also wait for it. What the world hears waits for the outermost unit to succeed and is dropped if it fails: economy events (`economy_transaction`, `economy_market_*`, ...), messages about money and goods, and `Economy.Notice`. A quest or faction never reacts to a payment that was rolled back. Code can hook in with `economy.after_commit { }`, `economy.on_rollback { }` and `economy.guard(record)`. **Item events** (`transferred`, `entity_spawned`, `entity_destroying`, `entity_destroyed`) raised inside a unit reach content packs' hooks only once it succeeds, in the order they happened, and not at all if it fails (nor the moves that put things back). Engine subscribers (stacking, reservations, indexes) still hear them at once. Pack hooks are `transactional` subscriptions (`events.subscribe(..., transactional: true)`). A trade refused at the end is put back by its unit (money, items, vehicles, businesses): goods that would have joined the other side's stack join it only when the unit succeeds, so a refused trade returns every item, and packs hear nothing of it. A trade cancelled inside a unit (someone walked away during one) ends whatever the unit does: if the unit fails, the money it rolled back into the trade's escrow, and the holds, are returned at once.
 - **Idempotent.** An operation can carry an id (`op:`); a second transaction with the same id does nothing, within a window of the last `idempotency_segments × history_segment` transactions. Combat loot, quest rewards and crafting fees use this, so a retry after a crash can't pay twice. Long-lived agreements don't depend on that window. Each step of a contract (every wage period, completion), shipment (delivery, failure) or auction (settlement) runs through `economy.settle_once(record, step)`. The record keeps the steps it has settled (`settled`), saved in the same snapshot as the money, so a step runs at most once however long the agreement lasts. Every transaction a step makes names it (`"settlement": "<record>:<step>"` in its meta), so an audit can match money to steps.
 - **Durable.** The ledger is saved in the same snapshot transaction as the characters and items it concerns. A crash or SIGKILL therefore always rolls back consistently: coins are never in a player's file without the ledger knowing, or the reverse. With `storage.durable_ack` (on by default), nothing a player is told about money is lost. The reply ("You pay Bree...") is held until the snapshot holding the change is on disk, so a crash can only lose changes nobody was told about. This is tested on a real server: acknowledged payments and deposits survive a SIGKILL sent the moment the reply arrives, with no save in between, and the same test loses them all with `durable_ack` off. With it off, the server warns at start-up that up to `storage.snapshot_delay` of acknowledged payments can be lost.
 
@@ -40,6 +40,8 @@ and `ledger audit` checks exactly that, plus no negative balance, holds consiste
 
 Accounts have an owner, members with permissions (`view deposit withdraw manage`), optional *holds* (money reserved for a purpose: available = balance − held) and can be *frozen* by staff (no money out; money in is allowed unless frozen with `credits: false`, so refunds still land). Offline players get notes ("Bram sent you 2 gold crowns") shown at their next login.
 
+
+Players act only on **bank accounts** (personal, joint and business accounts at a bank). Purses are spent by paying, and escrow (bids, buy orders, shipment fees, deposits, pledged collateral, collections), tills, treasuries and the system accounts are moved only by what holds them. Their owners can see them (`bank accounts`, `transactions`), but `bank transfer`, `withdraw`, `bank share` and `bank close` refuse them, and `bank transfer ... to <account>` only reaches bank accounts (or players).
 ### Representations
 
 | Representation | Lives in | Lootable | Example |
@@ -214,6 +216,45 @@ A business has:
 
 With `economy_policy business: { close_unpaid: N }` a business also **closes by itself** after N payroll periods in a row without paying its upkeep or taxes (the owners are warned each period); its goods go to the largest owner. Events: `economy_business_offered`, `economy_business_transferred` (with `price` when sold by offer), `economy_business_closed`. A business has an `org` field for a future organisation system; the engine doesn't use it.
 
+### Banks run by players
+
+A business of the kind `bank` is a bank at its premises (`pb-<business id>`). It is open while someone who may sell for it, or its hired NPC, is there (or always, with `business vending on`). Customers use it like any bank: `bank open`, `deposit`, `withdraw`, `bank transfer`, `bank accounts`.
+- **Terms**, set by an owner or manager with `business bank`: `interest <percent a year>`, `fee <amount> every <days>`, `deposit_fee <percent>`, `limit <amount>` (withdrawals a day), `currencies <a,b>`. `business bank` alone shows the terms, the accounts and what they hold, and the bank's own money.
+- **Deposits stay the depositors'**, in their own accounts (`b:pb-<id>:<owner>`). The owners can't spend them (`business withdraw` only reaches the business's account), and they never count as the bank's money.
+- **Fees** (maintenance and deposit fees) go to the business's account. **Interest** is paid from that account, never created, so a player bank adds no money to the economy (tested against the issued supply). What it can't pay is owed to the account and paid first next time.
+- **Loans** come from the bank's own money, and every loan is **secured by collateral**: there are no unsecured loans.
+  1. An owner or manager offers one: `business lend <player> <amount> [interest <percent of the loan>] [days <n>] [secured <value>]`. The pledge must be worth at least `collateral` percent of the loan (`economy_policy business: { collateral: "100" }`); `secured` may ask for more, never less. The offer stands an hour, and the lender is shown the borrower's record.
+  2. The borrower takes it at the bank, pledging any mix of goods, money, vehicles and businesses: `bank borrow <loan> pledging <goods | money | vehicle <name> | business <name>>[, ...]` (for example `pledging sword, 3 gold, vehicle jeep, business Bram's Goods`). Each is valued in the loan's currency:
+     - **goods** at what they are worth there (what a buyer would give, never a shop's asking price); bound and no-trade goods can't be pledged;
+     - **money** at face value;
+     - **a vehicle** at what a dealer would give for it (its price, the dealer factor and its condition). It must be the borrower's alone and at the bank;
+     - **a business** at its money plus its stock, appraised. It must be wholly the borrower's, and not the lending bank.
+     Each thing can be pledged once (the same business, vehicle or item listed twice is refused), and pledged money must be carried in total.
+     Goods and money wait in escrow, where nobody can touch them. Vehicles and businesses stay with the borrower under a **lien**: they go on being used (driven, trading), but can't be sold, given, shared, traded, re-shared or closed until the lien is lifted. While the loan runs, the collateral is watched:
+     - Goods and money in escrow keep their pledged worth; vehicles and businesses are valued as they are now (a destroyed vehicle counts nothing).
+     - A pledged business can't pay out (`business withdraw`, `dividend`, `unstock`) anything that would take the loan's collateral below what it must be worth; what is above that line can go. Paying out other currencies doesn't count.
+     - Each sweep checks every secured loan. Short of its `secured` worth (wages, upkeep, a lost vehicle), the borrower and the bank get a **margin call** (event `economy_loan_margin_call`). Still short after `margin_grace` hours (`economy_policy business:`, 24; `-1` only warns), the loan falls due. `bank loans` lists the borrower's loans with their collateral, and `bank accounts` shows pledged money.
+  3. The borrower repays at the bank (`bank repay <loan> <amount>`), in the loan's currency (an amount in another currency is refused, never read as the loan's). Paid off, the pledge comes back (into their hands if they are there, else to collect there) and liens are lifted. A forgiven loan returns it too.
+  4. When the loan falls due, what is owed is first taken from the borrower's accounts at that bank. If that covers it, the pledge goes back. If not, the loan is **foreclosed**:
+     - the bank takes the pledged money (up to what is owed; the rest goes back) and the pledged goods (into its stock, to sell);
+     - pledged vehicles and businesses pass to the bank's largest owner, as a vehicle a business builds does;
+     - the loan is closed, and the foreclosure goes on the borrower's record, which every lender sees when lending.
+     A vehicle destroyed while pledged is simply gone from the pledge. Staff can take a pledged vehicle out of a loan only with an explicit override (`vehicleadmin owner <id> <player|none> override`): audited, written into the vehicle's history, and recorded on the loan (`lost`), which then counts it no more. Pledging, lifting and seizing happen in the loan's settlement steps, so they are undone with them if a step fails: no lien is left behind, the vehicle's ownership and history are restored, and vehicle events wait for the step to succeed, and the audit reports a lien whose loan is over.
+  5. **Managing the collateral while the loan runs:**
+     - `bank pledge <loan> <goods | money | vehicle <name> | business <name>>[, ...]` adds collateral at the bank, to answer a margin call or get ahead of one.
+     - `bank release <loan> <thing | amount>` takes some back, if what is left is still worth what the loan requires.
+     - `business release <loan> <thing | amount>` lets the bank (an owner or manager) give back any of it.
+     - A release checks first that what is given back is still held for that loan (the item still exists and sits in that loan's escrow; the money is in its escrow; the vehicle still carries its lien). If not, nothing is delivered, and only the bank can remove the stale entry.
+     - **Basis:** what a loan must keep is its `secured` until it is repaid (basis `loan`), or that in proportion to what is still owed (basis `outstanding`: repaying half frees half). It is fixed when the loan is offered, from `economy_policy business: { collateral_basis: }` (`loan` by default) or the offer's own `business lend ... basis outstanding`. Margin calls, the stripping line and releases all use it.
+  `business loans` lists a bank's loans with their collateral, and `business forgive <loan>` writes one off. A borrower has one loan at a time from each bank. Lending, release and the due date are settlement steps, so each happens once.
+- **Selling** a bank keeps its depositors and loans. **Closing** it waits for active loans to be repaid or forgiven; it pays every depositor their balance (interest due first), closes their accounts, and withdraws its open offers. This all happens in the same all-or-nothing unit as the rest of the closure.
+- Events: `economy_loan_taken` (with the collateral's worth), `economy_loan_pledged`, `economy_loan_released`, `economy_loan_repaid`, `economy_loan_foreclosed` (with what was seized), `economy_loan_defaulted` (loans made unsecured, below).
+
+**Loans saved by older versions** are brought up to date once, when `businesses.json` (format 1) is loaded, and saved as format 2:
+- **0.21.0** made unsecured loans. An open offer gets the collateral the policy asks today. An active loan stays unsecured (`legacy`), with nothing to pledge or watch; if it falls due unpaid, it is a **default** on the borrower's record, as it was when made, not a foreclosure, and it can still be repaid or forgiven. Such a loan takes no collateral (`bank pledge` is refused: repay it, or ask the bank to forgive it), and a default returns anything a loan from an earlier build still had pledged.
+- **0.21.1-0.21.2** saved pledged goods without their value. Valued again where the bank is: they had counted as nothing, which would have made margin calls on fully secured loans.
+- Every loan gets the basis `loan`. GMCP `Economy.Business` carries a bank's terms, account count and loans (with `view`).
+
 ## Contracts
 
 `contract post <kind> <term: value; ...>`, `contract board`, `contract show <id>`, `contract accept <id>`, then `deliver`, `return`, `complete` or `cancel`.
@@ -280,10 +321,37 @@ A **trade route** moves goods between two shops on its own, as an NPC caravan:
 
 ```ruby
 trade_route :fish_cart, name: "The fish cart", from: "market:fish", to: "market:stall", goods: %w[market:fish],
-                        every: 1800, travel: 600, capacity: 10, keep: 5, margin: "10", risk: "5", cost: 3, method: "handcart"
+                        every: 1800, travel: 600, capacity: 10, keep: 5, margin: "10", risk: "5", cost: 3, method: "handcart",
+                        tolls: %w[harbor_lane]
 ```
 
-Every `every` seconds, if the destination has fewer than `keep` of a good, a caravan takes up to `capacity` from the source's stock. The destination's till pays the source's till the unit price plus `margin` percent, and the trip `cost` is destroyed. After `travel` seconds it arrives and the goods join the destination's stock, unless the trip is lost (`risk` percent, a deterministic roll per trip). No money or items are created: a till that can't pay means no trip. `freight routes` lists the routes and trips on the way. Events: `economy_caravan_departed`, `_arrived`, `_lost`. `economy_formula(:freight)` changes trip costs.
+Every `every` seconds a caravan takes up to `capacity` of the goods from the source's stock. It leaves the source at least `keep` of each and takes no more than the destination has room for. The destination's till pays:
+- the source's till the unit price plus `margin` percent;
+- the trip `cost` (destroyed);
+- the `tolls` on the way (into their treasuries).
+
+Departure is planned first and paid in one unit: a till that can't pay for all of it, or a trip with nothing to carry, costs nothing. After `travel` seconds the caravan arrives and the goods join the destination's stock, unless the trip is lost (`risk` percent, a deterministic roll per trip). No money or items are created. `freight routes` lists the routes and trips on the way. Events: `economy_caravan_departed` (with the tolls paid), `_arrived`, `_lost`. `economy_formula(:freight)` changes trip costs.
+
+**Freight in prices (landed cost).** Each unit a caravan brings carries its landed cost: its price with the margin, plus its share of the trip's cost and tolls. The destination shop keeps the landed cost of its stock (a running average, weighted by quantity) and never asks less than that for the goods while it holds them; the price shows "carried here" when this applies. Markups, standing, wholesale and discounts apply on top. So a toll raised on a road, or a longer, costlier trip, shows in the shelf price at the far end. Turn it off with `economy_policy logistics: { landed_costs: false }`.
+
+## Tolls
+
+A **toll** is a fixed charge for entering rooms or passing exits:
+
+```ruby
+toll :harbor_lane, name: "The harbour lane toll", exits: %w[market:square:down], amount: 2, currency: :crowns,
+                   per: :both, treasury: "harbor", exempt: %w[flag:harbor_pass]
+toll :city_gate, rooms: %w[city:gate], amount: 5          # entering the room from outside it
+```
+
+- `exits` are `"area:room:direction"`, and `rooms` charge for entering from outside (not for moving about inside).
+- `per`: `person` (walking), `vehicle` (the driver pays once for the vehicle; on autopilot or remote control the owner pays, if in the game), or `both`.
+- Characters pay; NPCs only with `npcs: true`.
+- `exempt` takes classless requirements (`flag:courier`, `role:builder`, or a pack's `economy_requirement` kinds): whoever meets them all passes free.
+- The toll is paid at the gate, as the move starts, into the `treasury` (or out of the economy without one), and the payer is told. A move that doesn't stop at the gate (fleeing or pursuing a fight) is charged on arrival instead; whoever can't pay slips through unpaid, told so, and the game hears of it (`economy_toll_evaded`: guards, a fine).
+- A mover who can't pay is turned back, with the reason ("The harbour lane toll charges 2 copper bits; you have nothing."). Tolls are checked after every other rule about the move, so a move refused anyway costs nothing.
+- Trade routes list the tolls on their way (`tolls:`), and each caravan pays them (above).
+- Event: `economy_toll_paid`. `economy_policy logistics: { tolls: false }` turns tolls off. Tolls are economy definitions like the others, edited in the Studio's Economy tab.
 
 ## Studio
 
@@ -320,7 +388,7 @@ Every amount that comes into existence is an issue from `sys:issuer` with a reco
 | `currencies` | the currencies, their coins, and what they are worth here |
 | `pay <someone> <amount>`, `give <amount> to <someone>` | hand money over (coins with change, or a transfer) |
 | `deposit <amount> [into <account>]`, `withdraw <amount> [from <account>]` | at a bank |
-| `bank [accounts \| open [joint\|business] [name] \| close \| share \| unshare \| transfer <amount> from <account> to <account\|player>]` | accounts, shared access, transfers (also to players who are away) |
+| `bank [accounts \| open [joint\|business] [name] \| close \| share \| unshare \| transfer <amount> from <account> to <account\|player> \| loans \| borrow <loan> pledging <goods or money> \| repay <loan> <amount>]` | accounts, shared access, transfers (also to players who are away); secured loans from player banks |
 | `exchange <amount> for <currency>` | at a bank or changer that exchanges, at the region's rate less the spread |
 | `transactions [account] [count]` (`statement`) | history |
 | `list`, `buy`, `sell`, `value` | shops: prices and taxes shown in the currency's own terms |
@@ -331,7 +399,7 @@ Every amount that comes into existence is an issue from `sys:issuer` with a reco
 | `collect` | what is waiting for you here |
 | `consign <[n] item> for <price>` | leave goods with the shop here to sell |
 | `order [<item> [n] \| cancel <n>]` | special orders at the shop here |
-| `business ...` | found, staff, stock, price, account, statement, share, transfer, vending, auction, facility, `sell <price> [to <player>]`, `sell off`, `forsale`, `buy <name>`, `close [confirm]` (above) |
+| `business ...` | found, staff, stock, price, account, statement, share, transfer, vending, auction, facility, `sell <price> [to <player>]`, `sell off`, `forsale`, `buy <name>`, `close [confirm]`; a bank: `bank [terms]`, `lend`, `loans`, `forgive` (above) |
 | `contract ...` | post, take and keep contracts (above) |
 | `warehouse [list \| store <[n] item> [for <business>] \| take <number> [n] [for <business>]]` | storage at a warehouse |
 | `shipment [<id> \| post ... \| cancel <id>]` | send goods (above) |
@@ -452,6 +520,6 @@ Optimisations made in this stage, each measured: undo snapshots copy only what t
 ## What is not done yet
 
 - Large economies (thousands of players trading continuously) cost about twice the CPU of 0.15.8 and 2.5× the memory ([Performance](#performance)).
-- Banks as player businesses: a business may be of the kind `bank`, but deposit accounts are still the defined banks'.
-- Tolls on routes and travel, and transport costs feeding into regional prices automatically (a pack can do the latter with `economy_formula(:price)`).
+- Player banks lend only their own money (full reserve): deposits are never lent out. Collateral can't be a bank account (pledge the money itself) or a share of a business (only a wholly owned one).
+- Landed costs come from caravans. Goods players carry and sell don't set them: a shop's price for those follows its usual pricing, and a pack can add more with `economy_formula(:price)`.
 - Factions, territory, housing, skills, quests and transformation are not part of the economy; they connect through the [integration interfaces](#integration-interfaces).

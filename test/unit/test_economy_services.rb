@@ -475,6 +475,8 @@ class TestEconomyServices < TestEconomyCommerce
 
   # -- randomized -------------------------------------------------------------------------------------------
 
+  def item_count = (n = 0; @world.each_entity { |e| n += 1 if e.is_a?(Item) }; n)
+
   def test_services_fuzz_keeps_every_invariant
     eboot
     rng = Random.new(Integer(ENV.fetch("FUZZ_SEED", "20261211")))
@@ -520,7 +522,7 @@ class TestEconomyServices < TestEconomyCommerce
         when 14 # a unit that fails after market business: everything as it was
           l = mk.search(x).sample(random: rng) or next
           before = [Economy::Ledger.dcopy(mk.listings), Economy::Ledger.dcopy(@eco.vault.records), crowns(x), x.items.size,
-                    @world.entity_count]
+                    item_count] # (items: the escrow room itself may be made on first use, and stays)
           begin
             @eco.atomic do
               case l["kind"]
@@ -533,7 +535,7 @@ class TestEconomyServices < TestEconomyCommerce
           rescue RuntimeError
             nil
           end
-          assert_equal before, [mk.listings, @eco.vault.records, crowns(x), x.items.size, @world.entity_count], "aborted #{l['kind']}, step #{step}"
+          assert_equal before, [mk.listings, @eco.vault.records, crowns(x), x.items.size, item_count], "aborted #{l['kind']}, step #{step}"
           assert_equal mk.listings.values.count { |o| o["seller"] == x.id && o["state"] == "open" }, mk.open_listings(x.id)
         end
         ok += 1

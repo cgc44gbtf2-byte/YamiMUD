@@ -206,6 +206,11 @@ module YamiMUD
           return [p.to_i, ["set by #{shop.name}"]]
         end
         v *= dynamic_factor(shop, pid, region)
+        # what it cost to bring here (a caravan's price, margin, trip and tolls) is the least it goes for
+        if side == :buy && pid && (lc = logistics.landed_cost(shop, pid)) && v < lc
+          v = Rational(lc)
+          notes << "carried here"
+        end
         if side == :buy
           v *= exact(shop["markup"] || 1) * standing_factor(shop, actor)
           w = wholesale_factor(shop, qty)

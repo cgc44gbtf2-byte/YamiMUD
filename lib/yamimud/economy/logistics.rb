@@ -521,6 +521,10 @@ module YamiMUD
         save! if changed
       end
 
+      # A caravan sets out: planned first (what fits, what the destination
+      # can afford with the trip's cost and tolls), then paid and loaded in
+      # one unit, or not at all. Each unit's landed cost (its price, the
+      # margin, and its share of the trip's cost and tolls) travels with it.
       def depart(r, gp)
         from = gp.index.get("shop", r["from"]) or return nil
         to = gp.index.get("shop", r["to"]) or return nil
@@ -531,43 +535,67 @@ module YamiMUD
         keep = r["keep"].to_i
         margin = r["margin"] ? Economy.rational(r["margin"], "margin", max: 1000) : Rational(0)
         from_room = gp.commerce.home_room(from)
-        cur = @s.shop_currency(to, gp.commerce.home_room(to))
+        to_room = gp.commerce.home_room(to)
+        cur = @s.shop_currency(to, to_room)
         payer = @s.merchant_account(to)
         seller = @s.merchant_account(from)
         cost = r["cost"].to_i
-        if cost.positive?
-          return nil if payer && ledger.available(payer, cur) < cost
+        tolls = @s.tolls.on? ? @s.tolls.route_tolls(r) : []
+        toll_cost = tolls.sum { |t| t["amount"].to_i } # (in the destination's currency)
+        budget = payer ? ledger.available(payer, cur) - cost - toll_cost : nil
+        return nil if budget && budget.negative?
 
-          @s.destroy(from: payer, cur: cur, amount: cost, sink: "transport", meta: { "route" => r.id }) if payer
-        end
-        goods = {}
+        plan = {}
         Array(r["goods"]).each do |proto|
           p = world.prototype(proto) or next
-          room_for = ge.max_stock(to, proto) - ge.stock(to, proto).to_i - goods.values.sum
-          n = [cap - goods.values.sum, ge.stock(from, proto).to_i - keep, room_for].min
+          room_for = ge.max_stock(to, proto) - ge.stock(to, proto).to_i - plan.values.sum { |n, _| n }
+          n = [cap - plan.values.sum { |q, _| q }, ge.stock(from, proto).to_i - keep, room_for].min
           next unless n.positive?
 
           unit = (Rational(@s.unit_price(from, from_room, nil, proto: p, side: :buy).first) * (100 + margin) / 100).ceil
-          if payer
-            afford = unit.positive? ? ledger.available(payer, cur) / unit : n
-            n = [n, afford].min
+          if budget
+            n = [n, unit.positive? ? budget / unit : n].min
             next unless n.positive?
-          end
-          next unless ge.consume_stock!(from, proto, n)
 
-          if payer && unit.positive?
-            seller ? @s.pay(from: payer, to: seller, cur: cur, amount: unit * n, type: "payment", fee: false, meta: { "route" => r.id, "item" => proto }) :
-                     @s.destroy(from: payer, cur: cur, amount: unit * n, sink: "caravan_purchase", meta: { "route" => r.id })
-          elsif seller && unit.positive?
-            @s.issue(to: seller, cur: cur, amount: unit * n, source: "caravan", meta: { "route" => r.id })
+            budget -= unit * n
           end
-          goods[proto] = n
+          plan[proto] = [n, unit]
         end
-        return nil if goods.empty?
+        return nil if plan.empty?
 
+        units = plan.values.sum { |n, _| n }
         id = "cv#{(@seq += 1).to_s(36)}"
-        @s.events.publish(:economy_caravan_departed, route: r.id, trip: id, goods: goods)
-        { "id" => id, "goods" => goods, "left" => now.round, "arrives" => (now + r["travel"].to_i).round }
+        @s.atomic do
+          if cost.positive? && payer
+            @s.destroy(from: payer, cur: cur, amount: cost, sink: "transport", meta: { "route" => r.id, "trip" => id })
+          end
+          tolls.each do |t|
+            next unless payer
+
+            tre = t["treasury"] && @s.treasury!(@s.treasury_id(t["treasury"]))
+            tre ? @s.pay(from: payer, to: tre, cur: cur, amount: t["amount"].to_i, type: "payment", fee: false, meta: { "for" => "toll", "toll" => t.id, "route" => r.id }) :
+                  @s.destroy(from: payer, cur: cur, amount: t["amount"].to_i, sink: "toll", meta: { "toll" => t.id, "route" => r.id })
+          end
+          plan.each do |proto, (n, unit)|
+            if payer && unit.positive?
+              seller ? @s.pay(from: payer, to: seller, cur: cur, amount: unit * n, type: "payment", fee: false, meta: { "route" => r.id, "item" => proto }) :
+                       @s.destroy(from: payer, cur: cur, amount: unit * n, sink: "caravan_purchase", meta: { "route" => r.id })
+            elsif seller && unit.positive?
+              @s.issue(to: seller, cur: cur, amount: unit * n, source: "caravan", meta: { "route" => r.id })
+            end
+            raise ValidationError, "#{from.name} has run short of #{proto}" unless ge.consume_stock!(from, proto, n)
+
+            @s.on_rollback { (st = ge.state(from))["stock"][proto] = st["stock"][proto].to_i + n }
+          end
+        end
+        extra = Rational(cost + toll_cost, units)
+        landed = plan.to_h { |proto, (_, unit)| [proto, (unit + extra).ceil] }
+        @s.events.publish(:economy_caravan_departed, route: r.id, trip: id, goods: plan.transform_values(&:first), tolls: tolls.map(&:id))
+        { "id" => id, "goods" => plan.transform_values(&:first), "landed" => landed, "cur" => cur,
+          "left" => now.round, "arrives" => (now + r["travel"].to_i).round }
+      rescue ValidationError => e
+        Log.warn("caravan #{r.id}: #{e.message}")
+        nil
       end
 
       def arrive(r, trip, gp)
@@ -579,10 +607,38 @@ module YamiMUD
           @history << { "id" => trip["id"], "route" => r.id, "state" => "lost", "ended" => now.round }
           return
         end
-        trip["goods"].each { |proto, n| gp.economy.produced!(to, proto, n) } if to
+        if to
+          trip["goods"].each do |proto, n|
+            have = gp.economy.stock(to, proto).to_i
+            got = gp.economy.produced!(to, proto, n)
+            note_landed(gp, to, proto, trip.dig("landed", proto), have, got) if got.positive?
+          end
+        end
         @s.events.publish(:economy_caravan_arrived, route: r.id, trip: trip["id"], goods: trip["goods"])
         @history << { "id" => trip["id"], "route" => r.id, "state" => "arrived", "ended" => now.round }
         @history.shift while @history.size > settings["history"].to_i
+      end
+
+      # The landed cost of a shop's stock of `proto`: what bringing it there
+      # cost a unit, averaged over the stock (what was there already keeps
+      # its own cost). Pricing asks at least this (logistics landed_costs).
+      def note_landed(gp, shop, proto, unit, had, got)
+        return unless unit.to_i.positive?
+
+        st = gp.economy.state(shop)
+        lc = (st["landed"] ||= {})
+        old = lc[proto].to_i
+        lc[proto] = had.positive? && old.positive? ? ((old * had) + (unit.to_i * got) + had + got - 1) / (had + got) : unit.to_i
+        gp.economy.save!
+      end
+
+      def landed_cost(shop, proto)
+        return nil if settings["landed_costs"] == false
+
+        gp = @s.engine.gameplay or return nil
+        st = gp.economy.instance_variable_get(:@state)&.[](shop.key) or return nil
+        n = st.dig("landed", proto).to_i
+        n.positive? && gp.economy.stock(shop, proto).to_i.positive? ? n : nil
       end
 
       # -- views ---------------------------------------------------------------------------------------

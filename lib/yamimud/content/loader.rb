@@ -227,7 +227,7 @@ module YamiMUD
         end
         ctx.channels.each { |cname, opts| @engine.channels.register(cname, owner: owner, **opts) }
         ctx.commands.each { |cname, opts, block| @engine.commands.register(cname, owner: owner, **opts, &block) }
-        ctx.hooks.each { |event, priority, block| @engine.events.subscribe(event, priority: priority, owner: owner, &block) }
+        ctx.hooks.each { |event, priority, block| @engine.events.subscribe(event, priority: priority, owner: owner, transactional: true, &block) }
         ctx.msdp_variables.each { |vname, block| @engine.register_msdp_variable(vname, owner: owner, &block) }
         ctx.timers.each do |interval, tname, block|
           @engine.scheduler.every(interval, owner: owner, name: tname || "#{name} timer") { block.call(@engine.api) }

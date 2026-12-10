@@ -64,7 +64,7 @@ module YamiMUD
             end
           end
           r.register("vehicleadmin", aliases: %w[vadmin], capability: "build", abbrev: false, category: "building",
-                                     usage: "vehicleadmin [list|show <id>|spawn <prototype>|owner <id> <player|none>|repair <id>|" \
+                                     usage: "vehicleadmin [list|show <id>|spawn <prototype>|owner <id> <player|none> [override]|repair <id>|" \
                                             "wreck <id>|destroy <id>|power <id> on|off|stats]",
                                      help: "Inspect and manage vehicles (audited).") do |ctx|
             staff(ctx)
@@ -536,10 +536,15 @@ module YamiMUD
             ctx.reply("Spawned #{x.name} (#{x.id}).")
           when "owner"
             x = v.(ctx.arg(1))
+            # a pledged vehicle changes owner only with an explicit, audited override
+            force = ctx.arg(3).to_s.downcase == "override"
+            if (l = s.lien(x)) && !force
+              ctx.fail!("#{x.name} is pledged as collateral (#{l['for']}). Add 'override' to take it from the loan anyway (audited).")
+            end
             if ctx.arg(2).to_s.downcase == "none"
-              s.clear_owner(x, by: me)
+              s.clear_owner(x, by: me, force: force)
             else
-              s.set_owner(x, ctx.world.character(ctx.arg(2).to_s.downcase) || (ctx.arg(2).to_s.include?(":") ? ctx.arg(2).to_s : "c:#{ctx.arg(2).to_s.downcase}"), by: me)
+              s.set_owner(x, ctx.world.character(ctx.arg(2).to_s.downcase) || (ctx.arg(2).to_s.include?(":") ? ctx.arg(2).to_s : "c:#{ctx.arg(2).to_s.downcase}"), by: me, force: force)
             end
             Log.audit("VEHICLE owner #{x.id} -> #{ctx.arg(2)} by #{me.name}")
             ctx.reply("#{x.name}: owner #{s.owner_name(x)}.")

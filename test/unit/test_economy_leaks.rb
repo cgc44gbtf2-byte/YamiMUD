@@ -103,6 +103,26 @@ class TestEconomyLeaks < TestEconomyLogistics
     bs.buy(biz, b)
     bs.close(biz, b)
     out << s3
+    # a bank: Ben deposits, borrows and repays; Ana closes it (the deposit goes back)
+    bank = bs.create(a, "Ana's Bank", kind: "bank")
+    bs.deposit(bank, a, "crowns", 300)
+    pb = @eco.businesses.bank_def(bank)
+    acct = @eco.open_account(b, pb)
+    @eco.deposit(b, acct, "crowns", 50)
+    l, = bs.offer_loan(bank, a, b, 100, "crowns", rate: "10", days: 1)
+    jeep = @world.spawn("motorpool:jeep", into: b.room)
+    @engine.vehicles.prepare(jeep)
+    @engine.vehicles.set_owner(jeep, b)
+    bs.borrow(b, l["id"], goods: [(pledged = thing(b))], vehicles: [jeep])
+    bs.add_pledge(b, l["id"], money: [["crowns", 40]])
+    bs.release_part(b, bank, l, [:money, 40])
+    bs.repay(b, l["id"], 110)
+    @world.destroy(jeep)
+    out.push(pledged, jeep)
+    bs.close(bank, a)
+    # the harbour lane toll, both ways
+    @world.move_actor(a, @world.room("market:square"))
+    @engine.events.publish(:before_move, actor: a, from: a.room, to: @world.room("market:harbor"), exit: a.room.get_exit("down"))
     [a, b].each { |x| @world.move_actor(x, @world.room("market:square")) }
     advance_time(3_700, step: 300) # the auction ends
     mk.settle!

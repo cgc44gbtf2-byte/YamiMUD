@@ -69,6 +69,9 @@ module YamiMUD
       end
 
       def check_access!(actor, v, access)
+        if access.to_s == "transfer" && (l = lien(v))
+          raise ValidationError, "#{v.name} is pledged as collateral (#{l['for']}): it can't change hands until that is settled."
+        end
         return if allowed?(actor, v, access)
 
         what = { "board" => "board", "drive" => "take the controls of", "cargo" => "use the cargo of", "crew" => "crew",
@@ -94,9 +97,13 @@ module YamiMUD
 
       # Sets the owner (an actor, or "f:<faction>"). Registration follows
       # the vehicle, not the owner.
-      def set_owner(v, who, by: nil)
+      def set_owner(v, who, by: nil, force: false)
         r = who.is_a?(String) ? who : ref(who)
         raise ValidationError, "An owner is a character, an NPC or a faction (f:<id>)." unless r.match?(/\A[cnf]:[a-z0-9_\-]+\z/)
+        if (l = lien(v)) && !force
+          raise ValidationError, "#{v.name} is pledged as collateral (#{l['for']}): it can't change hands until that is settled."
+        end
+        lien_overridden(v, l, by) if l && force && !by.to_s.start_with?("bank:")
 
         before = own(v)["o"]
         h = own_h(v)
@@ -106,15 +113,66 @@ module YamiMUD
         h.delete("rent")
         register!(v)
         history!(v, by || "system", "owner #{before || 'none'} -> #{r}")
-        Log.audit("VEHICLE owner #{v.id} #{before.inspect} -> #{r} by #{by.respond_to?(:name) ? by.name : by}")
+        audit("VEHICLE owner #{v.id} #{before.inspect} -> #{r} by #{by.respond_to?(:name) ? by.name : by}")
         publish(:owner_changed, vehicle: v, from: before, to: r, by: by)
         dirty(v)
         mark(v)
         r
       end
 
-      def clear_owner(v, by: nil)
+      # A lien: the vehicle is pledged (a loan's collateral). Its owner keeps
+      # using it; nobody can sell, give, share or trade it until the lien is
+      # lifted (repaid, forgiven) or the lender takes it (set_owner force:).
+      #   lien(v) => {"ref" => "loan:<id>", "for" => "loan ln3 from Aria's Bank"} or nil
+      def lien(v) = own(v)["lien"]
+
+      def set_lien(v, ref, text)
+        raise ValidationError, "#{v.name} is already pledged (#{lien(v)['for']})." if lien(v)
+
+        own_h(v)["lien"] = { "ref" => ref.to_s, "for" => text.to_s }
+        history!(v, "system", "pledged: #{text}")
+        dirty(v)
+      end
+
+      # Staff overrode a lien (an owner change or clearing it, with force):
+      # recorded, audited, and the lender's loan told it lost this collateral.
+      def lien_overridden(v, l, by)
+        who = by.respond_to?(:name) ? by.name : by.to_s
+        own_h(v).delete("lien")
+        history!(v, who, "LIEN OVERRIDDEN (#{l['for']})")
+        Log.audit("VEHICLE lien override #{v.id} (#{l['ref']}: #{l['for']}) by #{who}")
+        @engine.economy&.businesses&.collateral_lost(l["ref"], v.id, "overridden by #{who}")
+      end
+
+      # What a rollback of the economy unit needs to put the vehicle's
+      # ownership and history back as they were.
+      def ownership_snapshot(v) = { "own" => YamiMUD::Economy::Ledger.dcopy(vd(v)["own"]), "hist" => YamiMUD::Economy::Ledger.dcopy(vd(v)["hist"]) }
+
+      def restore_ownership(v, snap)
+        %w[own hist].each { |k| snap[k].nil? ? vd(v).delete(k) : vd(v)[k] = snap[k] }
+        dirty(v)
+        mark(v)
+      end
+
+      def lift_lien(v, ref = nil)
+        return unless (l = lien(v)) && (ref.nil? || l["ref"] == ref.to_s)
+
+        own_h(v).delete("lien")
+        history!(v, "system", "lien lifted (#{l['for']})")
+        dirty(v)
+      end
+
+      # What a dealer here would give for it (its collateral value), in the vehicles' currency.
+      def trade_in_value(v)
+        (price(world.prototype(v.proto_id)) * policy("economy")["sell_factor"].to_f * condition_factor(v)).floor
+      end
+
+      def clear_owner(v, by: nil, force: false)
+        if (l = lien(v)) && !force
+          raise ValidationError, "#{v.name} is pledged as collateral (#{l['for']}): settle the loan first, or override (audited)."
+        end
         before = own(v)["o"]
+        lien_overridden(v, l, by) if l
         vd(v).delete("own")
         history!(v, by || "system", "owner #{before} -> none")
         publish(:owner_changed, vehicle: v, from: before, to: nil, by: by)

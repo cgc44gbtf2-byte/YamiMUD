@@ -32,7 +32,13 @@ module YamiMUD
       def cancelled? = @cancelled
     end
 
-    Subscription = Struct.new(:event, :priority, :seq, :owner, :callable, :failures, :label)
+    Subscription = Struct.new(:event, :priority, :seq, :owner, :callable, :failures, :label, :transactional)
+
+    # Item events that a transaction (an economy unit) can undo: a
+    # transactional subscriber (content packs' hooks) hears them only once
+    # the transaction succeeds, and not at all if it fails. Engine
+    # subscribers (stacking, reservations, indexes) always hear them at once.
+    HOLDABLE = %i[transferred entity_spawned entity_destroying entity_destroyed].freeze
 
     # Nested publish limits: total depth, and re-entry of the same event
     # (a handler that publishes the event it handles would otherwise recurse
@@ -44,6 +50,9 @@ module YamiMUD
 
     attr_reader :error_count, :suppressed_count
     attr_accessor :metrics
+    # -> nil, or a callable taking a block to run once the open transaction
+    # succeeds (set by the economy).
+    attr_accessor :hold
 
     def initialize
       @subs = {}
@@ -55,11 +64,11 @@ module YamiMUD
       @metrics = nil
     end
 
-    def subscribe(event, priority: 0, owner: nil, &block)
+    def subscribe(event, priority: 0, owner: nil, transactional: false, &block)
       raise ArgumentError, "subscribe requires a block" unless block
 
       sub = Subscription.new(event.to_sym, priority, @seq += 1, owner, block, 0,
-                             "event #{event} (#{owner || 'core'})".freeze)
+                             "event #{event} (#{owner || 'core'})".freeze, transactional)
       # Lists are replaced, never changed in place, so publishing can walk
       # them without copying (an event a second per moving NPC adds up).
       @subs[sub.event] = ((@subs[sub.event] || []) + [sub]).sort_by { |s| [-s.priority, s.seq] }.freeze
@@ -91,11 +100,16 @@ module YamiMUD
       end
       @depth += 1
       @active[event.name] += 1
+      held = HOLDABLE.include?(event.name) && @hold&.call
       begin
         list.each do |sub|
           break if event.cancelled?
 
-          deliver(sub, event)
+          if held && sub.transactional
+            held.call { deliver(sub, event) if @subs[event.name]&.include?(sub) }
+          else
+            deliver(sub, event)
+          end
         end
       ensure
         @depth -= 1

@@ -115,7 +115,14 @@ production_facility :bakery, name: "The grocer's oven", room: "market:stall", op
                              every: 900, storage: 60, sources: %w[market:granary], supplies: %w[market:stall], hours: "5-20"
 
 trade_route :fish_cart, name: "The fish cart", from: "market:fish", to: "market:stall", goods: %w[market:fish],
-                        every: 1800, travel: 600, capacity: 10, keep: 5, margin: "10", risk: "5", cost: 3, method: "handcart"
+                        every: 1800, travel: 600, capacity: 10, keep: 5, margin: "10", risk: "5", cost: 3, method: "handcart",
+                        tolls: %w[harbor_lane]
+
+# The lane down to the harbour is tolled (the harbour master's men stand at
+# the top): 2 copper bits on foot or by cart, into the harbour's treasury.
+# Couriers carry a pass.
+toll :harbor_lane, name: "The harbour lane toll", exits: %w[market:square:down], amount: 2, currency: :crowns,
+                   per: :both, treasury: "harbor", exempt: %w[flag:harbor_pass]
 
 warehouse :harbor_warehouse, name: "The Harbour Warehouse", rooms: %w[market:warehouse], fee: 1, currency: "crowns",
                              capacity: 500, treasury: "harbor"

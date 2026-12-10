@@ -16,12 +16,14 @@ class TestEconomyCommandFuzz < TestEconomyLogistics
 
   WORDS = ["", "x", "0", "-5", "1", "3g2s", "999999999999999999999", "1e9", "1.5", "₵12.50", "gold", "all", "Bram", "aria",
            "sh1", "l1", "ct1", "1 2 3", "for", "to", "from", "into", "with", "fee", "deposit", "hours -1", "hours 999999",
-           "ünïcødé ☃", "'quoted'", "%s%n", "\\", "a" * 300, "99999999999999999999.sword", "2.gem", "1 999999999999999999999", "x 5"].freeze
+           "ünïcødé ☃", "'quoted'", "%s%n", "\\", "a" * 300, "99999999999999999999.sword", "2.gem", "1 999999999999999999999", "x 5",
+           "e:lst:ls1", "e:bid:ls1:c-bram", "e:loan:ln1", "sys:issuer", "sys:sink", "t:crown", "w:c-aria", "c:market:square:c-bram",
+           "2 gold from e:lst:ls1 to Aria", "1 gold from w:c-aria to Bram", "5 from t:crown to Bram"].freeze
 
   SUBS = %w[accounts open close share unshare transfer offer item money accept cancel show mine sell auction want buy bid fill
             post take deliver confirm found hire fire role stock price account statement share dividend vending auction facility
             add remove list store board load abandon routes supply tx history audit coins orphans issue freeze unfreeze correct
-            treasury prices shortage stats escrow anomalies duplicates reconcile market facilities shipments forsale sell off close confirm].freeze
+            treasury prices shortage stats escrow anomalies duplicates reconcile market facilities shipments forsale sell off close confirm lend loans forgive borrow repay interest deposit_fee limit currencies].freeze
 
   def run_line(actor, line, role)
     sess = Struct.new(:lines) do
@@ -66,6 +68,12 @@ class TestEconomyCommandFuzz < TestEconomyLogistics
       end
     end
     assert_empty errors.uniq.first(30), "#{errors.uniq.size} of #{n} lines broke a command"
+    # what players typed never moved money out of escrow, a till, a treasury or the system
+    mk.listings.each_value do |l|
+      next unless l["kind"] == "buy" && l["state"] == "open"
+
+      assert_equal l["price"] * l["qty"], @l.balance("e:lst:#{l['id']}", l["cur"]), "buy order #{l['id']} still fully held"
+    end
     clean!
     assert_empty @eco.orphaned_holds
   end

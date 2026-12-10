@@ -56,7 +56,7 @@ LAYERS = {
   "vehicles" => %w[vehicles/schema vehicles/registry vehicles/dsl vehicles/occupancy vehicles/ownership vehicles/components
                    vehicles/power vehicles/movement vehicles/interiors vehicles/sensors vehicles/combat_link vehicles/behavior
                    vehicles/autonomy vehicles/construction vehicles/presentation vehicles/designer vehicles/system],
-  "economy" => %w[economy/schema economy/currency economy/registry economy/dsl economy/ledger economy/banking economy/taxes economy/price_index economy/pricing economy/trading economy/vault economy/markets economy/businesses economy/contracts economy/production economy/logistics economy/audit economy/system],
+  "economy" => %w[economy/schema economy/currency economy/registry economy/dsl economy/ledger economy/banking economy/taxes economy/price_index economy/pricing economy/trading economy/vault economy/markets economy/businesses economy/contracts economy/production economy/logistics economy/tolls economy/audit economy/system],
   "content" => %w[content/definition content/registry content/pack_context content/pinning content/loader
                   content/script_api content/behavior_runner],
   "commands" => %w[commands/command commands/context commands/views commands/dispatcher commands/channels

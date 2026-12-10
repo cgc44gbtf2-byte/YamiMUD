@@ -20,6 +20,33 @@ module YamiMUD
 
       def bank_capital(bank) = "bk:#{bank.id}"
 
+      # Banks are defined (packs, the Studio) or run by players: a business
+      # of the kind "bank" is a bank at its premises ("pb-<business id>"),
+      # open while someone minds it. See Businesses for what differs.
+      def bank_def(id)
+        return nil if id.nil?
+
+        @defs.bank(id) || (id.to_s.start_with?("pb-") && (b = businesses.get(id.to_s.delete_prefix("pb-"))) && businesses.bank_def(b)) || nil
+      end
+
+      def all_banks = @defs.all(:bank).values + businesses.all.select { |b| b["kind"] == "bank" }.map { |b| businesses.bank_def(b) }
+
+      def find_bank(name)
+        @defs.find(:bank, name) || begin
+          b = businesses.find(name)
+          b && b["kind"] == "bank" ? businesses.bank_def(b) : nil
+        end
+      end
+
+      # Where a bank's fees go, and its interest comes from: a defined
+      # bank's reserves, or a player bank's own account.
+      def bank_income(bank)
+        return "bz:#{bank['player']}" if bank["player"]
+
+        @ledger.open(bank_capital(bank), kind: "system", name: "#{bank.name} reserves")
+        bank_capital(bank)
+      end
+
       # Banks the actor can use where it stands.
       def banks_here(actor)
         room = actor.room or return []
@@ -28,6 +55,9 @@ module YamiMUD
           next if list.include?(b) || Array(b["keepers"]).empty?
 
           list << b if room.actors.any? { |a| a.is_a?(Mobile) && Array(b["keepers"]).include?(a.proto_id) }
+        end
+        if (pb = businesses.at(room)) && pb["kind"] == "bank" && businesses.storefront_in(room)
+          list << businesses.bank_def(pb)
         end
         list
       end
@@ -38,7 +68,7 @@ module YamiMUD
       # actor has an account with.
       def pick_bank(actor, name = nil)
         if name
-          b = @defs.find(:bank, name) or raise ValidationError, "There is no bank called #{name}."
+          b = find_bank(name) or raise ValidationError, "There is no bank called #{name}."
           raise ValidationError, "You need to be at #{b.name} for that." unless banks_here(actor).include?(b) || remote_bank?(b)
 
           return b
@@ -47,7 +77,7 @@ module YamiMUD
         return here.first if here.size == 1
         raise ValidationError, "Several banks are here: #{here.map(&:name).join(', ')}. Say which." if here.size > 1
 
-        mine = accounts_of(actor).filter_map { |a| a["bank"] && @defs.bank(a["bank"]) }.uniq.select { |b| remote_bank?(b) }
+        mine = accounts_of(actor).filter_map { |a| a["bank"] && bank_def(a["bank"]) }.uniq.select { |b| remote_bank?(b) }
         return mine.first if mine.size == 1
 
         raise ValidationError, "There is no bank here."
@@ -61,7 +91,16 @@ module YamiMUD
         own + shared
       end
 
+      # Bank accounts (personal, joint, business at a bank) are the only ones
+      # a player acts on. Escrow (bids, orders, fees, deposits, pledges,
+      # collections), purses, tills and treasuries are moved only by what
+      # holds them: their owners may look, never withdraw, transfer, share or close.
+      BANK_ACCOUNT_KINDS = %w[personal joint business].freeze
+
+      def bank_account?(account) = account && account["bank"] && BANK_ACCOUNT_KINDS.include?(account["kind"])
+
       def can?(actor, account, perm)
+        return false if perm.to_s != "view" && !bank_account?(account)
         return true if account["owner"] == actor.id
         return true if staff?(actor) && perm == "view"
 
@@ -108,7 +147,7 @@ module YamiMUD
       # -- interest and fees (lazy) --------------------------------------------------------------
 
       def accrue(account)
-        bank = account["bank"] && @defs.bank(account["bank"]) or return
+        bank = account["bank"] && bank_def(account["bank"]) or return
         now = wall_now.round
         last = (account["accrued"] || account["opened"] || now).to_i
         dt = now - last
@@ -117,6 +156,7 @@ module YamiMUD
         rate = bank["interest"] ? Economy.rational(bank["interest"], "interest") : Rational(0)
         rate = Economy.rational(formula(:interest, rate, account, bank).to_s, "interest") unless rate.zero? && @defs.hooks.dig(:formulas, :interest).to_a.empty?
         changed = false
+        earned = {}
         if rate.positive?
           frac = account["frac"] || {}
           account["bal"].each do |cur, bal|
@@ -127,11 +167,22 @@ module YamiMUD
             frac[cur] = (r - whole).to_s
             next unless whole.positive?
 
-            issue(to: account["id"], cur: cur, amount: whole, source: "interest", meta: { "bank" => bank.id })
+            if bank["player"]
+              earned[cur] = whole
+            else
+              issue(to: account["id"], cur: cur, amount: whole, source: "interest", meta: { "bank" => bank.id })
+            end
           end
           account["frac"] = frac.reject { |_, v| v == "0/1" }
           account.delete("frac") if account["frac"].empty?
           changed = true
+        end
+        # a player bank: interest earned now, and what it still owes, from its own account
+        if bank["player"]
+          due = earned.dup
+          (account["owed"] || {}).each_key { |cur| due[cur] ||= 0 }
+          due.each { |cur, n| pay_player_interest(bank, account, cur, n) }
+          changed ||= !due.empty?
         end
         fee = bank["fee"] || {}
         if fee["amount"].to_i.positive?
@@ -143,8 +194,7 @@ module YamiMUD
             due = periods * fee["amount"].to_i
             n = [due, @ledger.available(account["id"], cur)].min
             if n.positive?
-              @ledger.open(bank_capital(bank), kind: "system", name: "#{bank.name} reserves")
-              @ledger.transact(legs: [[account["id"], cur, -n], [bank_capital(bank), cur, n]], type: "bank_fee", by: "bank:#{bank.id}",
+              @ledger.transact(legs: [[account["id"], cur, -n], [bank_income(bank), cur, n]], type: "bank_fee", by: "bank:#{bank.id}",
                                meta: { "periods" => periods })
             end
             account["fee_at"] = since + (periods * every)
@@ -159,7 +209,7 @@ module YamiMUD
 
       def deposit(actor, account, cur, amount)
         c = currency(cur)
-        bank = @defs.bank(account["bank"]) or raise ValidationError, "That account isn't at a bank."
+        bank = bank_def(account["bank"]) or raise ValidationError, "That account isn't at a bank."
         raise ValidationError, "You may not deposit into that account." unless can?(actor, account, "deposit")
 
         check_bank_currency!(bank, c)
@@ -167,11 +217,10 @@ module YamiMUD
         pct = bank["deposit_fee"] ? Economy.rational(bank["deposit_fee"], "deposit_fee") : 0
         fee = Economy.percent_of(amount, pct)
         atomic do
-          @ledger.open(bank_capital(bank), kind: "system", name: "#{bank.name} reserves") if fee.positive?
           pay(from: actor, to: account["id"], cur: c.id, amount: amount, type: "deposit", by: actor, fee: false,
               meta: { "bank" => bank.id })
           if fee.positive?
-            @ledger.transact(legs: [[account["id"], c.id, -fee], [bank_capital(bank), c.id, fee]], type: "bank_fee",
+            @ledger.transact(legs: [[account["id"], c.id, -fee], [bank_income(bank), c.id, fee]], type: "bank_fee",
                              by: "bank:#{bank.id}", meta: { "deposit_fee" => true })
           end
         end
@@ -180,7 +229,7 @@ module YamiMUD
 
       def withdraw(actor, account, cur, amount)
         c = currency(cur)
-        bank = @defs.bank(account["bank"]) or raise ValidationError, "That account isn't at a bank."
+        bank = bank_def(account["bank"]) or raise ValidationError, "That account isn't at a bank."
         raise ValidationError, "You may not withdraw from that account." unless can?(actor, account, "withdraw")
 
         check_bank_currency!(bank, c)
@@ -219,6 +268,10 @@ module YamiMUD
       def transfer_target(account, target)
         if target.is_a?(String) && @ledger.exist?(target)
           a = @ledger.account(target)
+          # (into a bank account only: escrow, tills, treasuries and the system
+          # accounts hold what their purpose says, and nothing more)
+          raise ValidationError, "You can transfer to a bank account or a player, not to #{a['name'] || target}." unless bank_account?(a)
+
           return [target, a["name"] || target]
         end
         char = target.is_a?(Character) ? target : find_character(target.to_s)
@@ -280,6 +333,18 @@ module YamiMUD
       end
 
       private
+
+      # A player bank pays interest from its own account, never new money:
+      # what it can't pay now is owed to the account and paid first next time.
+      def pay_player_interest(bank, account, cur, whole)
+        src = bank_income(bank)
+        owed = (account["owed"] ||= {})
+        due = whole + owed[cur].to_i
+        n = [due, @ledger.exist?(src) ? @ledger.available(src, cur) : 0].min
+        @ledger.transact(legs: [[src, cur, -n], [account["id"], cur, n]], type: "interest", by: "bank:#{bank.id}", meta: { "bank" => bank.id }) if n.positive?
+        due - n > 0 ? owed[cur] = due - n : owed.delete(cur)
+        account.delete("owed") if owed.empty?
+      end
 
       def check_bank_currency!(bank, c)
         list = Array(bank["currencies"])

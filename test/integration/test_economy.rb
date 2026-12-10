@@ -345,4 +345,50 @@ class TestEconomyCrash < TestCrash
       sound!(a)
     end
   end
+  # A bank run by a player, over telnet: terms, a deposit, a loan taken,
+  # and the server killed (no save) with all of it open; then the harbour
+  # lane toll on foot.
+  def test_a_player_bank_and_a_toll_through_sigkill
+    a = owner(first: true)
+    b = create("Bob", "Bree")
+    a.cmd("goto market:shopfront", "> ")
+    a.cmd("transfer bree market:shopfront", "> ")
+    a.cmd("ledger issue aria 50 gold for seed", "Issued")
+    a.cmd("ledger issue bree 20 gold for seed", "Issued")
+    a.cmd("business found Aria's Bank bank", "You found Aria's Bank, a bank")
+    a.cmd("business hire npc clerk", "a shop clerk now works for Aria's Bank.")
+    a.cmd("business deposit 30 gold", "You put 30 gold crowns into Aria's Bank's account.")
+    assert_match(/Interest: 5% a year/, a.cmd("business bank interest 5", /Its own money[^\n]*\n/))
+    b.cmd("bank open", "You open")
+    b.cmd("deposit 6 gold", "You deposit 6 gold crowns")
+    out = a.cmd("business lend Bree 10 gold interest 10 days 3", /loan (ln\w+)/)
+    lid = out[/loan (ln\w+)/, 1]
+    b.drain
+    b.cmd("bank borrow #{lid}", "Loans are secured")
+    b.cmd("bank borrow #{lid} pledging 10 gold", "You pledge 10 gold crowns (10 gold crowns) and borrow 10 gold crowns from Aria's Bank")
+    b.cmd("bank repay #{lid} 2 gold", "You repay 2 gold crowns")
+    stop_server("KILL") # (no save: what was acknowledged is on disk)
+    start_server
+    a = owner
+    b = login("Bob", "Bree")
+    assert_match(/Aria's Bank personal account \(Bree\): 6 gold crowns/, b.cmd("bank accounts", /Bree\)[^\n]*\n/))
+    b.drain
+    assert_match(/#{lid}\s+Aria's Bank\s+10 gold crowns\s+2 gold crowns of 11 gold crowns\s+active.*10 gold crowns \(10 gold crowns\)/,
+                 b.cmd("bank loans", /#{lid}[^\n]*\n/))
+    assert_equal 20 * 100 - 600 - 1_000 + 1_000 - 200, carried(b)
+    assert_match(/Accounts: 1, holding 6 gold crowns/, a.cmd("business bank", /Its own money[^\n]*\n/))
+    sound!(a)
+    # the toll
+    a.cmd("transfer bree market:square", "> ")
+    b.drain
+    b.cmd("down", "You pay 2 copper bits at The harbour lane toll.")
+    assert_equal 20 * 100 - 600 - 1_000 + 1_000 - 200 - 2, carried(b)
+    # repaid at the bank, the pledge comes back
+    a.cmd("transfer bree market:shopfront", "> ")
+    b.drain
+    b.cmd("bank repay #{lid} 9 gold", "the loan is paid off")
+    assert_equal 20 * 100 - 600 - 200 - 2 - 900 + 1_000, carried(b)
+    sound!(a)
+    sound!(a)
+  end
 end

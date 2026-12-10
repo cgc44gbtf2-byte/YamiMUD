@@ -86,7 +86,9 @@ module YamiMUD
                                         "fire <name> | role <role> [perms...] | stock <item> [price <amount>] | unstock <n> | price <n> <amount> | inventory | " \
                                         "deposit <amount> | withdraw <amount> | dividend <amount> | statement [days] | history | share <player> <percent> | " \
                                         "transfer <player> | vending on|off | auction on [commission <pct>] | auction off | facility [add <recipe | blueprint:id> [every <hours>] [count <n>] | remove <n>] | " \
-                                        "sell <price> [to <player>] | sell off | forsale | buy <name> | close [confirm]]",
+                                        "sell <price> [to <player>] | sell off | forsale | buy <name> | close [confirm] | " \
+                                        "bank [interest <pct> | fee <amount> every <days> | deposit_fee <pct> | limit <amount> | currencies <a,b>] | " \
+                                        "lend <player> <amount> [interest <pct>] [days <n>] [secured <value>] [basis loan|outstanding] | loans | release <loan> <thing | amount> | forgive <loan>]",
                                  help: "Found and run a business: staff, stock, prices, payroll, accounts and statements.") do |ctx|
             business_command(ctx)
           rescue ValidationError => e
@@ -462,6 +464,73 @@ module YamiMUD
             s = b["sale"] || ctx.fail!("#{b['name']} isn't for sale.")
             bs.buy(b, ctx.actor)
             ctx.reply("You buy #{b['name']} for #{eco.fmt(s['cur'], s['price'])}. It is yours: 'business info'.")
+          when "bank"
+            b = business!(ctx)
+            words = rest.split
+            unless words.empty?
+              key = words.shift.downcase
+              val = words.join(" ")
+              terms = case key
+                      when "interest", "deposit_fee" then { key => val.delete("%") }
+                      when "fee"
+                        m = val.match(/\A(.+?)\s+every\s+(\d+(?:\.\d+)?)\z/i) or ctx.fail!("business bank fee <amount> every <days>")
+                        c, n = eco.parse_money(m[1], at: ctx.actor) || ctx.fail!("How much?")
+                        { "fee" => { "amount" => n, "currency" => c.id, "every" => (m[2].to_f * 86_400).round } }
+                      when "limit"
+                        c, n = eco.parse_money(val, at: ctx.actor) || ctx.fail!("How much a day?")
+                        { "withdraw_limit" => ((b["bank"] || {})["withdraw_limit"] || {}).merge(c.id => n) }
+                      when "currencies" then { "currencies" => val.split(/[\s,]+/).map { |x| eco.currency(x).id } }
+                      else ctx.fail!("Terms: interest, fee, deposit_fee, limit, currencies.")
+                      end
+              bs.set_bank_terms(b, ctx.actor, terms)
+            end
+            ctx.fail!("#{b['name']} isn't a bank.") unless bs.bank?(b)
+            bs.can!(b, ctx.actor, "view")
+            cfg = b["bank"] || {}
+            cur = b["currency"]
+            accts = bs.bank_accounts(b)
+            held = accts.each_with_object(Hash.new(0)) { |a, h| a["bal"].each { |c, n| h[c] += n } }
+            lines = ["{bwhite}#{b['name']}{x}, a bank at #{ctx.world.room(b['room'])&.name}",
+                     "Interest: #{cfg['interest'] || 0}% a year (paid from #{b['name']}'s account)",
+                     "Fee: #{cfg['fee'] ? "#{eco.fmt(cfg['fee']['currency'] || cur, cfg['fee']['amount'])} every #{(cfg['fee']['every'].to_i / 86_400.0).round(1)} days" : 'none'}; " \
+                     "deposit fee #{cfg['deposit_fee'] || 0}%#{"; at most #{cfg['withdraw_limit'].map { |c, n| eco.fmt(c, n) }.join(', ')} a day out" if cfg['withdraw_limit']}",
+                     "Currencies: #{(Array(cfg['currencies']).empty? ? [cur] : cfg['currencies']).join(', ')}",
+                     "Accounts: #{accts.size}, holding #{held.empty? ? 'nothing' : held.map { |c, n| eco.fmt(c, n) }.join(', ')} (the depositors' money)",
+                     "Its own money: #{eco.ledger.balances(bs.account(b)).map { |c, n| eco.fmt(c, n) }.join(', ').then { |x| x.empty? ? 'none' : x }}"]
+            ctx.reply(lines.join("\n"))
+          when "lend"
+            b = business!(ctx)
+            basis = rest[/\s+basis\s+(loan|outstanding)\b/i, 1]&.downcase
+            rest = rest.sub(/\s+basis\s+(loan|outstanding)\b/i, "")
+            m = rest.match(/\A(\S+)\s+(.+?)(?:\s+interest\s+(\d+(?:\.\d+)?)%?)?(?:\s+days\s+(\d+(?:\.\d+)?))?(?:\s+secured\s+(.+?))?\z/i) or ctx.usage!
+            who = ctx.world.character(m[1]) or ctx.fail!("#{m[1]} isn't in the game.")
+            cur, amount = eco.parse_money(m[2], at: ctx.actor) || ctx.fail!("How much?")
+            secured = m[5] && (eco.parse_money(m[5], default: cur.id, at: ctx.actor) || ctx.fail!("Secured by how much?"))[1]
+            l, record = bs.offer_loan(b, ctx.actor, who, amount, cur.id, rate: m[3] || "0", days: (m[4] || 7).to_f, secured: secured, basis: basis)
+            ctx.reply("#{b['name']} offers #{who.name} #{eco.fmt(cur.id, amount)}, #{eco.fmt(cur.id, l['owed'])} to repay within #{l['days'].round(1)} days, " \
+                      "secured by #{eco.fmt(cur.id, l['secured'])} of collateral#{', less as it is repaid' if l['basis'] == 'outstanding'} " \
+                      "(loan #{l['id']}; the offer stands an hour)." \
+                      "#{" #{who.name}'s record: #{record['foreclosures']} foreclosure(s)." if record['foreclosures'].to_i.positive?}")
+          when "loans"
+            b = business!(ctx)
+            bs.can!(b, ctx.actor, "view")
+            rows = bs.loans(b).values.map do |l|
+              [l["id"], l["borrower_name"], eco.fmt(l["cur"], l["principal"]), "#{eco.fmt(l['cur'], l['repaid'])} of #{eco.fmt(l['cur'], l['owed'])}",
+               l["state"], l["due"] && l["state"] == "active" ? "#{((l['due'] - eco.wall_now) / 86_400.0).round(1)}d" : "", pledge_text(eco, l)]
+            end
+            ctx.reply(rows.empty? ? "#{b['name']} has lent nothing." : Views.table(rows, %w[loan borrower lent repaid state due collateral]))
+          when "release" # the bank gives back some collateral (or all of it)
+            b = business!(ctx)
+            lid, thing = rest.split(/\s+/, 2)
+            l = bs.loan!(b, lid.to_s)
+            what = EconomyCommands.pledged_thing(ctx, eco, l, thing)
+            kind, entry, value = bs.release_part(ctx.actor, b, l, what, by_bank: true)
+            ctx.reply("#{b['name']} gives back #{kind == :money ? eco.fmt(l['cur'], value) : entry[1]} from loan #{l['id']} " \
+                      "(collateral now #{eco.fmt(l['cur'], bs.collateral_now(b, l))} of #{eco.fmt(l['cur'], bs.required_collateral(l))} needed).")
+          when "forgive"
+            b = business!(ctx)
+            l = bs.forgive(b, ctx.actor, rest)
+            ctx.reply("Loan #{l['id']} to #{l['borrower_name']} is #{l['state']}.")
           when "close"
             b = business!(ctx)
             unless rest.casecmp?("confirm")
@@ -474,6 +543,7 @@ module YamiMUD
                        "  its stock (#{pv['stock']} lot(s)) and warehouse goods (#{pv['stored']}) come to you, to collect here and at the warehouses;"]
               lines << "  its #{pv['listings']} open auction(s) and order(s) are cancelled;" if pv["listings"].positive?
               lines << "  its #{pv['facilities']} facility(ies) stop;" if pv["facilities"].positive?
+              lines << "  its #{pv['deposits']} customer account(s) are paid out to their owners;" if pv["deposits"].positive?
               lines << "  its #{pv['staff']} member(s) and hired NPC(s) are let go."
               lines << "Type 'business close confirm' to close it."
               return ctx.reply(lines.join("\n"))
@@ -484,6 +554,15 @@ module YamiMUD
           else
             ctx.usage!
           end
+        end
+
+        def pledge_text(eco, l)
+          pl = l["pledge"] or return "#{eco.fmt(l['cur'], l['secured'])} needed"
+          parts = pl["items"].map { |_, name, q| q > 1 ? "#{q} x #{name}" : name }
+          parts.concat(Array(pl["vehicles"]).map { |_, name, _| "#{name} (vehicle)" })
+          parts.concat(Array(pl["businesses"]).map { |_, name, _| "#{name} (business)" })
+          parts << eco.fmt(l["cur"], pl["money"]) if pl["money"].to_i.positive?
+          "#{parts.join(', ')} (#{eco.fmt(l['cur'], pl['worth'])})"
         end
 
         # -- contracts ------------------------------------------------------------------------------------

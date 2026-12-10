@@ -163,6 +163,7 @@ module YamiMUD
         t = trade!(char)
         present!(t)
         raise ValidationError, "You don't own all of #{b['name']}." unless b["owners"] == { char.id => 100 }
+        @s.businesses.lien!(b)
         raise ValidationError, "#{b['name']} is already offered." if t.sides[char]["businesses"].include?(b["id"])
 
         t.sides[char]["businesses"] << b["id"]
@@ -295,8 +296,7 @@ module YamiMUD
 
         t.accepted[char] = t.version
         if t.accepted[t.other(char)] == t.version
-          complete(t)
-          :done
+          complete(t) ? :done : :refused
         else
           t.other(char).send_text("{yellow}#{char.name} accepts the trade ('trade accept' to agree, 'trade' to review).{x}")
           push(t)
@@ -335,7 +335,6 @@ module YamiMUD
           end
         end
         moves = money_moves(t)
-        moved = []
         begin
           @s.atomic do
             moves.each do |giver, recv, cur, n, taxes, fee|
@@ -360,38 +359,55 @@ module YamiMUD
             t.members.each do |giver|
               recv = t.other(giver)
               t.sides[giver]["items"].each do |i|
+                # Joined to the receiver's stacks only once the unit succeeds
+                # (merged at once, a refused trade couldn't give it back); if
+                # it fails, back to the giver, still reserved for the trade.
+                # Both through the unit, so packs hear the move once, or never.
+                stackable = gear.enabled? && gear.gear?(i) && gear.view(i).stackable
+                @s.on_rollback do
+                  i.remove_instance_variable(:@merge_later) if i.instance_variable_defined?(:@merge_later)
+                  next unless i.world
+
+                  world.transfer(i, giver, reason: :admin) unless i.location.equal?(giver)
+                  Gear::ItemData.change(i) { |g| g["rsv"] = t.rsv }
+                end
                 Gear::ItemData.change(i) { |g| g.delete("rsv") }
                 i.gear_changed! if i.respond_to?(:gear_changed!)
+                if stackable
+                  i.instance_variable_set(:@merge_later, true)
+                  @s.unit_merge(recv, i)
+                end
                 world.transfer(i, recv, actor: giver, reason: :trade)
-                moved << [i, giver]
               end
             end
+            # Vehicles and businesses change hands in the same unit: refused
+            # (pledged since it was offered, an owner at their limit...),
+            # nothing moves, money and items included.
             t.members.each do |giver|
               t.sides[giver]["vehicles"].each do |v|
-                raise ValidationError, "#{v.name} isn't here any more." unless v.room.equal?(giver.room)
+                raise ValidationError, "#{v.name} isn't here any more." unless v.world && v.room.equal?(giver.room)
 
                 engine.vehicles.check_access!(giver, v, "transfer")
+                @s.guard_vehicle(v)
+                engine.vehicles.set_owner(v, t.other(giver), by: giver)
               end
               t.sides[giver]["businesses"].each do |id|
                 b = @s.businesses.get(id)
                 raise ValidationError, "#{giver.name} no longer owns that business." unless b && b["owners"] == { giver.id => 100 }
+
+                @s.guard(b) { |r| @s.businesses.all_h[r["id"]] = r }
+                @s.businesses.transfer!(b, giver, t.other(giver))
               end
             end
           end
         rescue ValidationError => e
-          moved.reverse_each { |i, giver| world.transfer(i, giver, reason: :admin) if i.world }
-          t.members.each { |c| t.sides[c]["items"].each { |i| Gear::ItemData.change(i) { |g| g["rsv"] = t.rsv } if i.world } }
+          # (the unit put everything back: money, items, vehicles, businesses)
           t.accepted.clear
           t.members.each { |c| c.send_text("{red}The trade can't go through: #{e.message} (Change the offers, or cancel.){x}") }
           @stats[:refused] += 1
           return false
         end
-        t.members.each { |giver| t.sides[giver]["vehicles"].each { |v| engine.vehicles.set_owner(v, t.other(giver), by: giver) } }
-        t.members.each do |giver|
-          t.sides[giver]["businesses"].each { |id| @s.businesses.transfer!(@s.businesses.get(id), giver, t.other(giver)) }
-        end
         t.members.each do |c|
-          t.sides[c]["items"].each { |i| gear.merge_stack(t.other(c), i) if i.world && gear.enabled? && gear.gear?(i) && gear.view(i).stackable }
           ledger.close(escrow_id(t, c)) if ledger.exist?(escrow_id(t, c)) && ledger.balances(escrow_id(t, c)).values.all?(&:zero?)
         end
         summary = t.members.map { |c| "#{c.name}: #{entries(t.sides[c]).map { |e| e[1] }.join(', ').then { |x| x.empty? ? 'nothing' : x }}" }.join("; ")
@@ -408,6 +424,10 @@ module YamiMUD
       def cancel(t, why, by: nil)
         return unless live?(t.id)
 
+        # Cancelled inside a unit (someone moved, died or left during one):
+        # the trade ends whatever the unit does, so if the unit fails, the
+        # refunds it rolled back are made again, outside it.
+        @s.on_rollback { t.members.each { |c| return_leftovers(t, c) } } if @s.in_unit?
         t.members.each do |c|
           s = t.sides[c]
           gear.release_reserved(c, t.rsv, s["items"].map(&:id)) if c.world || c.respond_to?(:items)
@@ -417,6 +437,21 @@ module YamiMUD
         t.members.each { |c| c.send_text("{yellow}#{by ? "#{by.name} cancels the trade." : why} Everything offered is returned.{x}") }
         finish(t)
         @stats[:cancelled] += 1
+      end
+
+      # What a trade that ended still holds for a side (money in its
+      # escrow, holds on its wallet) goes back to that side.
+      def return_leftovers(t, c)
+        w = @s.wallet_id(c)
+        ledger.holds(w).select { |_, h| h["purpose"] == "trade" && h["ref"] == t.id }.each_key { |hid| ledger.release(w, hid) } if ledger.exist?(w)
+        id = escrow_id(t, c)
+        return unless ledger.exist?(id)
+
+        ledger.balances(id).each do |cur, n|
+          @s.pay(from: id, to: c, cur: cur, amount: n, type: "refund", fee: false, meta: { "trade" => t.id }) if n.positive?
+        end
+        ledger.close(id) if ledger.balances(id).values.all?(&:zero?)
+        @stats[:returned_after_rollback] += 1
       end
 
       def finish(t)

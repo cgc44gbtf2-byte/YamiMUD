@@ -123,7 +123,7 @@ module YamiMUD
             ctx.reply("#{acct['name'] || 'Your purse'}:\n" + Views.table(rows, %w[id when what amount]))
           end
 
-          r.register("bank", **opts, usage: "bank [accounts | open [joint|business] [name] | close <account> | share <account> <player> [view,deposit,withdraw,manage] | unshare <account> <player> | transfer <amount> from <account> to <account|player>]",
+          r.register("bank", **opts, usage: "bank [accounts | open [joint|business] [name] | close <account> | share <account> <player> [view,deposit,withdraw,manage] | unshare <account> <player> | transfer <amount> from <account> to <account|player> | loans | borrow <loan> pledging <goods | money | vehicle <name> | business <name>>[, ...] | pledge <loan> <...> | release <loan> <thing | amount> | repay <loan> <amount>]",
                              help: "Banking: your accounts here, opening, sharing and closing accounts, transfers.") do |ctx|
             eco = ctx.engine.economy
             sub = ctx.arg(0).to_s.downcase
@@ -146,6 +146,7 @@ module YamiMUD
             when "close"
               acct = guarded(ctx) { eco.account_for(ctx.actor, nil, ctx.rest(1)) }
               ctx.fail!("Only its owner can close it.") unless acct["owner"] == ctx.actor.id
+              ctx.fail!("#{acct['name']} isn't a bank account; it closes by itself when what it holds for is over.") unless eco.bank_account?(acct)
               eco.accrue(acct)
               ctx.fail!("Withdraw everything first.") unless acct["bal"].empty?
               guarded(ctx) { eco.ledger.close(acct["id"]) }
@@ -170,12 +171,54 @@ module YamiMUD
                 ctx.reply("#{who.name} no longer has access to #{acct['name']}.")
               end
               Log.audit("BANK #{sub} #{acct['id']} #{who.name} by #{ctx.actor.name}")
+            when "loans"
+              list = eco.businesses.loans_of(ctx.actor).reject { |_, l| %w[expired withdrawn].include?(l["state"]) }
+              ctx.fail!("You have no loans.") if list.empty?
+              rows = list.map do |b, l|
+                [l["id"], b["name"], eco.fmt(l["cur"], l["principal"]), "#{eco.fmt(l['cur'], l['repaid'])} of #{eco.fmt(l['cur'], l['owed'])}", l["state"],
+                 l["state"] == "active" ? "#{((l['due'] - eco.wall_now) / 86_400.0).round(1)}d" : (l["state"] == "offered" ? "'bank borrow #{l['id']} pledging ...'" : ""),
+                 EconomyServiceCommands.pledge_text(eco, l)]
+              end
+              ctx.reply(Views.table(rows, %w[loan bank amount repaid state due collateral]))
+            when "borrow"
+              lid = ctx.arg(1).to_s
+              m = ctx.rest(2).to_s.match(/\A(?:pledging|against|with)\s+(.+)\z/i)
+              ctx.fail!("Loans are secured: 'bank borrow #{lid} pledging <goods or money>[, ...]' ('bank loans' shows what each needs).") unless m
+              goods, money, vehicles, firms = EconomyCommands.parse_pledge(ctx, eco, m[1])
+              b, l = guarded(ctx) { eco.businesses.borrow(ctx.actor, lid, goods: goods, money: money, vehicles: vehicles, businesses: firms) }
+              ctx.reply("You pledge #{EconomyServiceCommands.pledge_text(eco, l)} and borrow #{eco.fmt(l['cur'], l['principal'])} from #{b['name']}: " \
+                        "#{eco.fmt(l['cur'], l['owed'])} to repay within #{l['days'].round(1)} days ('bank repay #{l['id']} <amount>' there). " \
+                        "Repaid, your collateral comes back; unpaid, the bank keeps it.")
+            when "pledge" # more collateral for an active loan
+              lid = ctx.arg(1).to_s
+              list = ctx.rest(2).to_s.sub(/\A(?:pledging|with)\s+/i, "")
+              ctx.fail!("bank pledge <loan> <goods | money | vehicle <name> | business <name>>[, ...]") if list.strip.empty?
+              goods, money, vehicles, firms = EconomyCommands.parse_pledge(ctx, eco, list)
+              b, l, worth = guarded(ctx) { eco.businesses.add_pledge(ctx.actor, lid, goods: goods, money: money, vehicles: vehicles, businesses: firms) }
+              ctx.reply("You pledge #{eco.fmt(l['cur'], worth)} more to loan #{l['id']} from #{b['name']}: its collateral is worth " \
+                        "#{eco.fmt(l['cur'], eco.businesses.collateral_now(b, l))} of #{eco.fmt(l['cur'], eco.businesses.required_collateral(l))} needed.")
+            when "release" # collateral back, if what is left is enough
+              lid = ctx.arg(1).to_s
+              b, l = eco.businesses.loan_for(ctx.actor, lid)
+              what = EconomyCommands.pledged_thing(ctx, eco, l, ctx.rest(2).to_s)
+              kind, entry, value = guarded(ctx) { eco.businesses.release_part(ctx.actor, b, l, what) }
+              ctx.reply("You take back #{kind == :money ? eco.fmt(l['cur'], value) : entry[1]} from loan #{l['id']}" \
+                        "#{"; collect it here ('collect')" if kind == :item || kind == :money}. What is left is worth " \
+                        "#{eco.fmt(l['cur'], eco.businesses.collateral_now(b, l))} of #{eco.fmt(l['cur'], eco.businesses.required_collateral(l))} needed.")
+            when "repay"
+              cur_amt = ctx.rest(2).to_s
+              b, l, = eco.businesses.loan_for(ctx.actor, ctx.arg(1).to_s)
+              c, n = eco.parse_money(cur_amt, default: l["cur"], at: ctx.actor) || ctx.fail!("How much? ('bank repay #{l['id']} 5 gold')")
+              # (a loan is repaid in its own currency: '5 credits' is never read as 5 of something else)
+              ctx.fail!("Loan #{l['id']} is repaid in #{eco.currency(l['cur']).plural}, not #{c.plural}.") unless c.id == l["cur"]
+              _, l, paid = guarded(ctx) { eco.businesses.repay(ctx.actor, l["id"], n, cur: c.id) }
+              ctx.reply("You repay #{eco.fmt(l['cur'], paid)} to #{b['name']}#{l['state'] == 'repaid' ? '; the loan is paid off' : "; #{eco.fmt(l['cur'], l['owed'] - l['repaid'])} to go"}.")
             when "transfer"
               m = ctx.rest(1).match(/\A(.+?)\s+from\s+(.+?)\s+to\s+(.+)\z/i) or ctx.fail!("Usage: bank transfer <amount> from <account> to <account|player>")
               cur, amount = eco.parse_money(m[1], at: ctx.actor) || ctx.fail!("How much?")
               acct = guarded(ctx) { eco.account_for(ctx.actor, nil, m[2]) }
               target = eco.ledger.exist?(m[3]) ? m[3] : m[3].strip
-              bank = eco.defs.bank(acct["bank"])
+              bank = eco.bank_def(acct["bank"])
               ctx.fail!("You need to be at #{bank.name} for that.") if bank && !eco.remote_bank?(bank) && !eco.banks_here(ctx.actor).include?(bank)
               _, label = guarded(ctx) { eco.bank_transfer(ctx.actor, acct, target, cur.id, amount) }
               ctx.reply("You transfer #{cur.format(amount)} from #{acct['name']} to #{label}.")
@@ -404,6 +447,51 @@ module YamiMUD
           yield
         rescue ValidationError => e
           ctx.fail!(e.message)
+        end
+
+        # "sword, 3 gold, vehicle jeep, business Bram's Goods" -> [goods, money, vehicles, businesses]
+        def parse_pledge(ctx, eco, text)
+          goods = []
+          money = []
+          vehicles = []
+          firms = []
+          text.split(/\s*,\s*|\s+and\s+/i).each do |part|
+            if (vm = part.match(/\A(?:vehicle|ship|mount)\s+(.+)\z/i))
+              v = Targeting.find(ctx.room.contents.grep(Vehicle), vm[1]) or ctx.fail!("There is no #{vm[1]} here.")
+              vehicles << v
+            elsif (bm = part.match(/\A(?:business|biz)\s+(.+)\z/i))
+              firms << (eco.businesses.find(bm[1]) || ctx.fail!("There is no business called #{bm[1]}."))
+            elsif part.match?(/\d/) && (pm = eco.parse_money(part, at: ctx.actor)) &&
+                  ctx.actor.items.none? { |i| i.matches?(part.sub(/\A\d+\s+/, "")) && !eco.coin_currency(i) }
+              money << [pm[0].id, pm[1]]
+            else
+              item = Targeting.find(ctx.actor.items.reject { |i| eco.coin_currency(i) }, part) or ctx.fail!("You aren't carrying #{part}.")
+              ctx.fail!("Pledge #{item.name} once.") if goods.include?(item)
+              goods << item
+            end
+          end
+          [goods, money, vehicles, firms]
+        end
+
+        # A pledged thing named by a player: "sword", "vehicle jeep", "business X", or an amount ("3 gold").
+        def pledged_thing(ctx, eco, l, text)
+          text = text.to_s.strip
+          ctx.fail!("Take back what? ('bank loans' lists the collateral)") if text.empty?
+          pl = l["pledge"] || {}
+          if (vm = text.match(/\A(?:vehicle|ship|mount)\s+(.+)\z/i))
+            e = Array(pl["vehicles"]).find { |id, name, _| (v = ctx.world.find(id)) ? v.matches?(vm[1]) : name.downcase.include?(vm[1].downcase) }
+            return e ? e[0] : ctx.fail!("Loan #{l['id']} holds no #{vm[1]}.")
+          end
+          if (bm = text.match(/\A(?:business|biz)\s+(.+)\z/i))
+            e = Array(pl["businesses"]).find { |_, name, _| name.casecmp?(bm[1]) }
+            return e ? e[0] : ctx.fail!("Loan #{l['id']} holds no business called #{bm[1]}.")
+          end
+          if text.match?(/\d/) && (pm = eco.parse_money(text, default: l["cur"], at: ctx.actor))
+            ctx.fail!("Loan #{l['id']}'s collateral money is in #{eco.currency(l['cur']).plural}.") unless pm[0].id == l["cur"]
+            return [:money, pm[1]]
+          end
+          items = Array(pl["items"]).filter_map { |id, *| ctx.world.find(id) }
+          (i = Targeting.find(items, text)) ? i.id : ctx.fail!("Loan #{l['id']} holds no #{text}.")
         end
 
         def account_line(eco, a)

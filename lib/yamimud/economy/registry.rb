@@ -15,7 +15,7 @@ module YamiMUD
         def empty = new([], {}, {})
       end
 
-      ORDER = %i[currency tax region bank market facility warehouse route].freeze
+      ORDER = %i[currency tax region bank market facility warehouse route toll].freeze
 
       attr_reader :version, :problems, :overridden, :hooks, :policy
 
@@ -81,6 +81,7 @@ module YamiMUD
       def facility(id) = get(:facility, id)
       def warehouse(id) = get(:warehouse, id)
       def route(id) = get(:route, id)
+      def toll(id) = get(:toll, id)
       def banks_in(room_id) = @rooms[room_id.to_s] || []
 
       # A currency in force: defined, or implicit (whole units, the purse).
@@ -372,6 +373,15 @@ module YamiMUD
 
         Economy.rational(data["risk"], "risk (percent)", max: 100) if data["risk"]
         Economy.rational(data["margin"], "margin (percent)", max: 1000) if data["margin"]
+      end
+
+      def check_toll(_id, data)
+        raise ValidationError, "a toll needs rooms or exits (\"room:direction\")" if Array(data["rooms"]).empty? && Array(data["exits"]).empty?
+        raise ValidationError, "a toll needs an amount" unless data["amount"].to_i.positive?
+
+        Array(data["exits"]).each do |e|
+          raise ValidationError, "exits: #{e} should be \"area:room:direction\"" unless e.to_s.count(":") >= 2
+        end
       end
 
       def check_bank(_id, data)

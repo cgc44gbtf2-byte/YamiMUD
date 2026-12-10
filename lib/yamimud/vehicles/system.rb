@@ -370,7 +370,21 @@ module YamiMUD
         dirty(e)
       end
 
-      def publish(name, data = {}) = @engine.events.publish(:"vehicle_#{name}", data)
+      # Inside an economy unit (a trade, a loan), events wait for it to
+      # succeed and are dropped if it fails.
+      def publish(name, data = {})
+        eco = @engine.economy
+        return eco.after_commit { @engine.events.publish(:"vehicle_#{name}", data) } if eco.respond_to?(:in_unit?) && eco.in_unit?
+
+        @engine.events.publish(:"vehicle_#{name}", data)
+      end
+
+      def audit(text)
+        eco = @engine.economy
+        return eco.after_commit { Log.audit(text) } if eco.respond_to?(:in_unit?) && eco.in_unit?
+
+        Log.audit(text)
+      end
 
       # -- requirements (classless: statistics, items, flags, factions...) -----------------
 

@@ -2,6 +2,157 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 0.21.6 — Trade rollback, legacy loans, release checks
+
+The three reported findings were checked; all three were real, and the first was worse than reported. A fourth bug turned up in the fuzz.
+
+**A refused trade could give items away (high, worse than reported).** Item moves inside the trade's unit were deferred for packs, but the trade put its items back by hand after the unit had failed, so packs heard items return that they never saw leave. Worse: a stackable item offered to someone holding the same kind merged into their stack inside the unit, and a refused trade then left it there. Measured before the fix: Bram 3 apples and Cy 2 became Bram 0, Cy 5. Now the putting back is the unit's own `on_rollback`, and stacks join only when the unit succeeds. A refused trade leaves Bram 3 and Cy 2, and packs hear nothing.
+
+**Unsecured legacy loans took collateral (medium).** `bank pledge` accepted collateral for a loan migrated from 0.21.0 as unsecured, whose default branch never returned or seized it. Collateral is now refused for these loans, and their default also returns anything already pledged (a safety net for loans saved in between).
+
+**Release didn't check the collateral was still held (medium).** A release now checks that the item exists and sits in that loan's escrow, that the money is in the loan's escrow, and that the vehicle still carries the loan's lien, before delivering anything.
+
+**Trade money stuck after a failed unit (medium, found by the fuzz).** A trade cancelled inside an economy unit (an actor moved during one) refunded its escrow and ended. If the unit then failed, its rollback put the money back into an escrow whose trade no longer existed, until the owner logged in again. Now the refund is made again after a rollback, holds included.
+
+**Tests.** There are 4 new regression tests (each fails without its fix), for 716 runs on both reactors. The finance fuzz now counts apples (conservation), has business owners trade their businesses, and pledges an offered business mid-trade so that trades are refused. 60 seeds were run with no failures. The fourth bug failed 3 of 40 seeds before its fix.
+
+## 0.21.5 — Collateral management, loan migration, item events held for packs
+
+The four outstanding items, checked and done.
+
+**Loans saved by older versions** ([docs/ECONOMY.md](docs/ECONOMY.md#banks-run-by-players)). There was no migration, and two problems were confirmed:
+- a 0.21.0 offer had no `secured`, so taking it raised an error;
+- goods pledged under 0.21.1-0.21.2 were saved without their value, counted as nothing, so fully secured loans got margin calls and fell due after the grace period.
+
+`businesses.json` now has format 2. Format 1 is brought up to date once at load:
+- offers get today's collateral requirement;
+- active unsecured loans stay unsecured (`legacy`) and default as they did;
+- pledged goods are valued again;
+- every loan gets a collateral basis.
+
+`defaulted` loans can be repaid and forgiven again.
+
+**Item events held for packs during transactions.** Escrow moves, coins and trades inside an economy unit published `transferred`, `entity_spawned`, `entity_destroying` and `entity_destroyed` at once, so a pack's hook heard moves that a failed unit then undid.
+- Pack hooks are now `transactional` subscriptions. Inside a unit these events reach them only once it succeeds, in order (a coin made and merged away as the unit finishes is heard made, then gone), and not at all if it fails, including the moves that put things back.
+- Engine subscribers (stacking, reservations) still hear them at once.
+- `EventBus#subscribe(..., transactional:)` and `EventBus#hold`.
+
+**Collateral after partial repayments.** A loan's collateral basis is `loan` (all of it until repaid, as before) or `outstanding` (in proportion to what is still owed). It comes from policy `business.collateral_basis` or the offer (`business lend ... basis outstanding`), and is fixed with the loan. Margin calls, the stripping line and releases use it.
+
+**More collateral, and some back.**
+- `bank pledge <loan> ...` adds collateral to an active loan and clears a margin call it answers.
+- `bank release <loan> <thing | amount>` returns what isn't needed (refused below the requirement).
+- `business release <loan> <thing | amount>` lets the bank give back anything, lifting liens.
+- Events `economy_loan_pledged` and `economy_loan_released`.
+
+**Tests**: 4 new:
+- a margin call answered, then releases (refused below the line);
+- bank releases;
+- the outstanding and loan bases, and the policy default;
+- a format-1 file rewritten as the old versions left it, then loaded, migrated, kept from false margin calls, the unsecured loan defaulting;
+- pack hooks hearing item events only for units that succeed, in order.
+
+The finance fuzz now also pledges more, releases (borrower and bank) and offers outstanding-basis loans: clean over 40 seeds, with 7 to 10 top-ups and 3 to 4 releases a run. The leak scenario pledges and releases every round. Full suite 712 runs, no failures, on both reactors.
+
+## 0.21.4 — Economy audit: escrow, tolls, a finance fuzz
+
+A second audit of the economy, aimed at what 0.21 added (player banks, secured loans, liens, tolls, the trade and rollback changes).
+
+**Fixed**
+- **Escrow could be emptied by its owner (serious).** Escrow accounts belong to whoever paid into them, and `bank transfer` only checked ownership. So a player could move out the money behind their own buy orders, bids, shipment fees, contract deposits or a loan's pledged money, leaving the order or pledge with nothing behind it. `bank transfer ... to <account>` could also push money into any account, someone's escrow or `sys:issuer` included. Players now act only on bank accounts: they can see escrow, purses, tills, treasuries and system accounts, but can't withdraw, transfer, share or close them, and transfers reach only bank accounts (or players).
+- **Fleeing skipped tolls.** Moving through an exit in a fight (fleeing, pursuing) doesn't stop at the gate, so a toll was never charged. It is now charged on arrival. Whoever can't pay slips through, told so, and `economy_toll_evaded` lets a game react; a fight isn't blocked by a gate.
+- A test was too strict: the escrow storeroom, created on first use inside a unit that then failed, was counted as left behind (it is made once and kept). The aborted-unit check in the services fuzz counts items.
+
+**Tests**: 
+- **A new randomized finance run** (`test_economy_finance_fuzz.rb`, 400 steps). It covers bank deposits and withdrawals, terms and interest; loans offered, taken with random pledges (goods, money, vehicles, businesses, duplicates), repaid (sometimes in the wrong currency), forgiven, falling due, margin calls and foreclosures; stripping attempts; trades with vehicles and businesses; standing sales; destroyed collateral and staff overrides; tolls walking and fleeing; closures; aborted units; time passing.
+  - Every 10 steps it checks ledger, coins, escrow, liens, duplicates and every loan's pledge (active loans hold all of it, finished ones none), and ends with a restart that must reproduce the finances.
+  - About 20 to 25 loans and 4 to 9 foreclosures a run. Clean over 65 seeds (and 16 more before it was tuned toward loans).
+- Regression tests for the escrow and flee findings.
+- The command fuzz now also tries escrow, purse, treasury and system account ids and transfers between them, and checks that buy orders stay fully held.
+- The four older randomized runs over 25 more seeds each: clean (apart from the over-strict check above).
+- Full suite 708 runs, no failures, on both reactors.
+
+## 0.21.3 — Collateral review: fixes
+
+All six findings of a review of 0.21.2 were confirmed and fixed, each with a test (`test/unit/test_economy_collateral_review.rb`).
+
+**Fixed**
+- **Duplicate collateral.** The same business, vehicle or item could be pledged several times in one loan and counted each time (a business worth 800 counted as 2,400). Each thing is now pledged once. Pledged money is checked as a total: two pledges of 6,000 from 10,000 carried used to pass one at a time.
+- **Trades changed ownership outside their unit.** Vehicles and businesses changed hands after the money and items had moved and committed. A business pledged after being offered was refused at that point, so the buyer had paid and got nothing. Ownership now moves inside the trade's unit, so a late refusal moves nothing, money included. `trades.accept` also returned `:done` for a refused trade; it now returns `:refused`.
+- **Stripping a pledged business.** Its owner could withdraw its money or unstock its goods after pledging it. Now:
+  - a pledged business can't pay out (withdraw, dividend, unstock) what would take its loan's collateral below what it must be worth;
+  - collateral is valued as it stands (vehicles and businesses now, escrowed goods and money as pledged);
+  - a loan that falls short gets a margin call (`economy_loan_margin_call`) and falls due after `business.margin_grace` hours (24; `-1` only warns).
+- **Repayment currency.** `bank repay` dropped the currency it parsed: `bank repay ln1 5 credits` on a crowns loan repaid 5 copper bits. A repayment in another currency is now refused.
+- **Vehicle rollback.** A failed pledge or foreclosure restored a vehicle's owner and lien but not its history, and published vehicle events before the step succeeded. Units now guard a vehicle's ownership and history together (`economy.guard_vehicle`); vehicle events and ownership audit lines raised inside a unit wait for it, and are dropped if it fails.
+- **Staff could clear a lien.** `clear_owner` deleted a pledged vehicle's ownership, lien included. Both `clear_owner` and `set_owner` now refuse a pledged vehicle without `force:`. The staff command needs an explicit `override` (`vehicleadmin owner <id> <player|none> override`), which is audited, written into the vehicle's history, and recorded on the loan as collateral lost.
+- Rolled-back records are restored in place: nested records (a loan inside its bank) keep their identity instead of being replaced by copies that callers don't hold.
+
+**Tests**: 6 new, one per finding (including a foreclosure made to fail part-way, after which the jeep's owner, lien and history are exactly as before and no owner change was announced). Full suite 705 runs, no failures, on both reactors.
+
+## 0.21.2 — Vehicles and businesses as collateral
+
+**New** ([docs/ECONOMY.md](docs/ECONOMY.md#banks-run-by-players))
+- **A loan from a player bank can be secured by vehicles and businesses**, alongside goods and money: `bank borrow <loan> pledging vehicle jeep, business Bram's Goods, 3 gold`.
+  - **A vehicle** is valued at what a dealer would give for it (price, dealer factor, condition); it must be wholly the borrower's and at the bank.
+  - **A business** is valued at its money plus its appraised stock; it must be wholly the borrower's, and not the lending bank.
+- **Liens.** Pledged vehicles and businesses stay with the borrower and keep working (driven, trading), but can't change hands. Refused while the lien stands:
+  - vehicles: `transfer`, dealer sales, sharing, co-ownership, trade offers, any change of owner;
+  - businesses: standing sales, `trade offer business`, `business transfer`, share changes, closing (including closing by itself).
+  - Repaid or forgiven, the lien is lifted. Foreclosed, the vehicles and businesses pass to the bank's largest owner, with whatever the business holds.
+- Pledging, lifting and seizing are part of the loan's settlement steps and are undone with them: a borrow refused inside its unit leaves no lien. The escrow audit reports a lien whose loan is over.
+- Vehicle API: `lien`, `set_lien`, `lift_lien`, `trade_in_value`; `set_owner(..., force:)` for the lender ([docs/VEHICLES.md](docs/VEHICLES.md)).
+
+**Tests**: 3 new:
+- a vehicle under a lien: refused in a frozen unit with no lien left; still drivable; transfer, owner change, co-owning and trade refused; lifted when repaid, then transferable;
+- a foreclosure taking a pledged jeep and business (the business refusing sale, gift, share change, closing and trade while pledged, and trading on meanwhile);
+- the audit finding a lien without a loan.
+
+The leak scenario pledges a jeep every round. Full suite 699 runs, no failures, on both reactors.
+
+## 0.21.1 — Player bank loans are secured by collateral
+
+**Changed** ([docs/ECONOMY.md](docs/ECONOMY.md#banks-run-by-players))
+- **Every loan from a player bank is secured; unsecured lending is gone.**
+  - **The offer** names what the pledge must be worth: at least `collateral` percent of the loan (policy `business.collateral`, 100 by default), or more with `business lend ... secured <value>`.
+  - **Borrowing:** the borrower pledges goods and/or money with `bank borrow <loan> pledging <goods or money>[, ...]`. Goods are appraised at what they are worth there (never a shop's asking price), money at face value. Bound and no-trade goods can't be pledged.
+  - **Escrow:** the pledge waits in escrow, untouchable.
+  - **Repaid or forgiven:** the pledge comes back.
+  - **Due unpaid:** what is owed comes from the borrower's accounts at the bank first. If that isn't enough, the loan is **foreclosed**: the bank takes the pledged money (up to what is owed) and the pledged goods (into its stock), and the foreclosure goes on the borrower's record for every lender. Unpaid unsecured "defaults" no longer exist.
+- `bank loans` and `business loans` show each loan's collateral; `bank accounts` shows pledged money. Event `economy_loan_foreclosed` (with what was seized) replaces `economy_loan_defaulted`; `economy_loan_taken` carries the collateral's worth.
+- The escrow audit knows pledges: collateral held for a live loan is not an orphan, and collateral left behind by a loan that is over is reported.
+
+**Tests**: the loan tests are rewritten for secured lending:
+- refused without a pledge or with too little;
+- a pledge of goods and money held in escrow, then returned in full on repayment;
+- a due loan repaid from the borrower's deposits, its pledge waiting at the bank;
+- a foreclosure that keeps the goods and money and records it;
+- bound, no-trade, wrong-currency and short pledges refused;
+- forgiving returns the pledge;
+- closing waits for loans.
+
+The real-server test pledges, borrows, repays after a SIGKILL and gets the pledge back. The leak scenario pledges and redeems every round. Full suite 696 runs, no failures, on both reactors.
+
+## 0.21.0 — Banks run by players; tolls; freight costs in prices
+
+**New** ([docs/ECONOMY.md](docs/ECONOMY.md))
+- **Banks run by players.** A business of the kind `bank` is a bank at its premises, open while someone minds it, used with the usual `bank open`, `deposit`, `withdraw` and `bank transfer`.
+  - **Terms:** owners set them with `business bank`: interest a year, a maintenance fee, a deposit fee, a daily withdrawal limit, currencies.
+  - **Deposits** stay in the depositors' own accounts; the owners can't spend them.
+  - **Fees and interest:** fees go to the business, and interest is paid from the business's own money, never created. What it can't pay is owed, and paid first next time.
+  - **Loans** of its own money: `business lend`, then `bank borrow` and `bank repay` at the bank, plus `business loans` and `business forgive`. When a loan falls due, what is owed is taken from the borrower's accounts at that bank, and the rest is a **default** on the borrower's record, shown to every lender.
+  - **Selling** a bank keeps its depositors and loans. **Closing** one waits for active loans, then pays every depositor back, in the same all-or-nothing unit as the rest of the closure.
+- **Tolls**, a new definition kind (`toll`): fixed charges for entering rooms or passing exits, on foot and/or by vehicle (the driver pays), into a treasury, with classless exemptions. A mover who can't pay is turned back. Tolls are checked after every other rule about the move, so a move refused anyway costs nothing. Trade routes list the tolls on their way, and caravans pay them. In the Studio's Economy tab like every other definition.
+- **Freight costs in prices.** Each unit a caravan brings carries its landed cost: price, margin, and its share of the trip's cost and tolls. The destination shop keeps an average over its stock and never asks less while it holds the goods. A toll raised on a road shows in the shelf price at the far end. `economy_policy logistics: { tolls:, landed_costs: }` turn them off.
+- **Example pack:** the harbour lane toll (2 copper bits on foot or by cart, couriers with `flag:harbor_pass` free), paid by the fish cart too.
+- Events `economy_toll_paid`, `economy_loan_taken`, `economy_loan_repaid`, `economy_loan_defaulted`; GMCP `Economy.Business` carries a bank's terms and loans.
+
+**Fixed**
+- **A caravan with nothing to carry still paid its trip cost**, which was destroyed before the goods were counted. Departure is now planned, then paid and loaded in one unit.
+- `trade_route` docs said `keep` was the destination's level; it is what the source keeps.
+
+**Tests**: 8 new: a player bank's deposits, fees and interest (no new money: the issued supply is unchanged), owed interest, and the bank closing when nobody minds it; loans repaid, taken when due, defaulted and on record, and closing a bank that has depositors; a bank sold with its depositors; the lane toll on foot (paid, turned back, exempt, NPCs free); by vehicle; caravans paying tolls, with the landed cost in the shelf price; a caravan with nothing to carry; and, on a real server, a player bank with a deposit and a loan through SIGKILL, then the toll over telnet. The leak scenario now also runs a bank (a deposit, a loan borrowed and repaid, closing) and a toll every round (clean at 12 and 30 rounds). The four randomized economy runs, over 20 more seeds each: clean. Full suite 694 runs, no failures, on both reactors.
+
 ## 0.20.3 — Economy transactions: all or nothing, events after commit, settlement steps
 
 From a review of the economy's transaction guarantees.

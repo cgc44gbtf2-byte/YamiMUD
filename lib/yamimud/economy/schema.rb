@@ -97,7 +97,15 @@ module YamiMUD
         "goods" => { type: :list }, "every" => { type: :int, min: 60, max: 86_400 * 30 }, "travel" => { type: :int, min: 1, max: 86_400 * 30 },
         "capacity" => { type: :int, min: 1, max: 100_000 }, "keep" => { type: :int, min: 0, max: 100_000 }, "risk" => { type: :string },
         "cost" => { type: :int, min: 0, max: MAX_AMOUNT }, "method" => { type: :string }, "margin" => { type: :string },
-        "order" => { type: :int }
+        "tolls" => { type: :ids }, "order" => { type: :int }
+      } },
+      # A toll: a fixed charge for entering rooms or passing exits
+      # ("room:direction"), on foot and/or by vehicle, into a treasury.
+      toll: { record: "toll", dsl: :toll, fields: {
+        "name" => { type: :string }, "description" => { type: :text }, "rooms" => { type: :refs }, "exits" => { type: :list },
+        "amount" => { type: :int, min: 1, max: MAX_AMOUNT }, "currency" => { type: :id },
+        "per" => { type: :choice, in: %w[person vehicle both] }, "treasury" => { type: :string }, "exempt" => { type: :list },
+        "npcs" => { type: :bool }, "enabled" => { type: :bool }, "order" => { type: :int }
       } },
       policy: { record: "economy_policy", dsl: nil, fields: {
         "default_currency" => { type: :id }, "history_segment" => { type: :int, min: 16, max: 5000 },
@@ -132,12 +140,21 @@ module YamiMUD
                       "payroll_every" => 86_400, "treasury" => nil, "hire_npcs" => true,
                       # closing: the share an owner needs to close it; after how many payroll periods in a
                       # row without paying its upkeep or taxes it closes by itself (0: never)
-                      "close_share" => 51, "close_unpaid" => 0 },
+                      "close_share" => 51, "close_unpaid" => 0,
+                      # a player bank's loans are secured: the pledge is worth at least this percent of the loan
+                      "collateral" => "100",
+                      # what collateral a loan must keep as it is repaid: "loan" (all of it until repaid) or
+                      # "outstanding" (in proportion to what is still owed; offers may choose)
+                      "collateral_basis" => "loan",
+                      # hours a secured loan may stay short of its collateral before it falls due (-1: only warn)
+                      "margin_grace" => 24 },
       # Production facilities (Economy::Production).
       "production" => { "tick" => 30, "pay_costs" => true, "respect_storage" => true, "respect_materials" => true, "history" => 50 },
       # Freight, warehouses and trade routes (Economy::Logistics).
       "logistics" => { "tick" => 60, "max_hours" => 720, "insurance" => "5", "insurer" => nil, "insure_from_nothing" => false,
-                       "on_late" => "forfeit", "on_lost" => "forfeit", "recover_goods" => true, "max_items" => 50, "history" => 200 },
+                       "on_late" => "forfeit", "on_lost" => "forfeit", "recover_goods" => true, "max_items" => 50, "history" => 200,
+                       # tolls on foot and by vehicle; what caravans' goods cost to bring is the least a shop asks for them
+                       "tolls" => true, "landed_costs" => true },
       # Contracts (Economy::Contracts).
       "contracts" => { "max_open" => 10, "max_hours" => 720, "posting_fee" => 0, "sweep_interval" => 60, "deliver" => "collect" },
       # Secure trading between players (Economy::Trades).

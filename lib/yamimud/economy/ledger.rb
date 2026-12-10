@@ -578,6 +578,21 @@ module YamiMUD
         end
       end
 
+      # Puts `copy` (a deep copy made earlier) back into `target` in place:
+      # nested hashes that exist in both keep their identity (a loan record
+      # held by a caller is restored, not replaced by a copy).
+      def self.restore_into(target, copy)
+        target.each_key.to_a.each { |k| target.delete(k) unless copy.key?(k) }
+        copy.each do |k, v|
+          if v.is_a?(Hash) && target[k].is_a?(Hash) && !target[k].equal?(v)
+            restore_into(target[k], v)
+          else
+            target[k] = v
+          end
+        end
+        target
+      end
+
       def begin_change = nil
 
       def rollback(u)

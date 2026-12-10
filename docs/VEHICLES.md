@@ -72,6 +72,9 @@ These are separate and never inferred from each other:
 
 An occupant's own record carries `"aboard": {"v": id, "p": position}` so a restart restores both sides. A controller never lends a vehicle their statistics: only explicit control-policy weights let a pilot's value through (see below).
 
+
+**Liens (0.21.2).** A vehicle pledged as collateral for a loan from a player bank carries a lien (`own.lien`: the loan and its lender). Its owner keeps every use of it, but nothing can make it change hands: `transfer`, selling it to a dealer, sharing or co-owning, and offering it in a trade are refused, and so is `set_owner` (except the lender taking it on foreclosure, with `force:`). `vehicles.lien(v)`, `set_lien`, `lift_lien` and `trade_in_value(v)` (what a dealer would give: its collateral value) are the API. See [ECONOMY.md](ECONOMY.md#banks-run-by-players).
+
 ## Statistics and resources
 
 Machines have **statistic profiles** (RPG library, `stat_profile`): only the statistics and resources a profile lists, with their own starting values and caps. Statistics declared with `scope: :profile` exist only for entities whose profile lists them: no character ever has Reactor Output, and with `exclusive: true` no machine has Strength or Stamina. Profiles say how statistics grow: `training` (characters, mounts), `upgrades` (machines: `progress(..., via: :upgrade)`; training is refused), or `none`.

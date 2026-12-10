@@ -44,6 +44,7 @@ module YamiMUD
       def contracts = (@contracts ||= Contracts.new(self))
       def production = (@production ||= Production.new(self))
       def logistics = (@logistics ||= Logistics.new(self))
+      def tolls = (@tolls ||= Tolls.new(self))
 
       # Structured data to a character's own client (GMCP), never anyone else's.
       def gmcp(char, package, data)
@@ -107,7 +108,7 @@ module YamiMUD
 
       # Is an escrow reference (a listing, an order, a contract) still live?
       def escrow_live?(ref)
-        markets.live?(ref) || contracts.live?(ref) || logistics.live?(ref)
+        markets.live?(ref) || contracts.live?(ref) || logistics.live?(ref) || (ref.to_s.start_with?("loan:", "ln") && businesses.loan_live?(ref))
       end
 
       def world = @engine.world
@@ -216,6 +217,12 @@ module YamiMUD
 
       def start
         world.economy = self
+        # item events inside a unit reach packs' hooks only once it succeeds
+        @engine.events.hold = lambda do
+          if @unit then method(:after_commit)
+          elsif @finishing then ->(&blk) { @finishing << blk } # (while a unit finishes: in order, or dropped with it)
+          end
+        end
         unless @engine.config["storage.durable_ack"]
           Log.warn("economy: storage.durable_ack is off: players may be told of payments that a crash then loses " \
                    "(up to storage.snapshot_delay). Turn it on for money.")
@@ -233,6 +240,7 @@ module YamiMUD
         contracts.start
         production.start
         logistics.start
+        tolls.start
         if gear.respond_to?(:register_reservation_owner)
           gear.register_reservation_owner(:vault, live: ->(_actor, rid) { rid.to_s.start_with?("vt-") }, cancel: ->(*_) {})
         end
@@ -354,7 +362,7 @@ module YamiMUD
           if a["kind"] == "escrow" && a["bal"].values.any?(&:positive?) && (ref = a["id"][/\Ae:trade:([^:]+):/, 1]) && !trades.live?(ref)
             out << "#{a['id']}: escrow of a trade that ended (returned when its owner comes back)"
           end
-          if a["kind"] == "escrow" && a["bal"].values.any?(&:positive?) && (ref = a["id"][/\Ae:(?:bid|lst|ord|ct|sh):([^:]+)/, 1]) && !escrow_live?(ref)
+          if a["kind"] == "escrow" && a["bal"].values.any?(&:positive?) && (ref = a["id"][/\Ae:(?:bid|lst|ord|ct|sh|loan):([^:]+)/, 1]) && !escrow_live?(ref)
             out << "#{a['id']}: escrow of a listing, order or contract that is gone"
           end
           a["holds"].each do |hid, h|
@@ -365,7 +373,7 @@ module YamiMUD
             out << "#{a['id']} hold #{hid}: #{fmt(h['cur'], h['amount'])} for #{h['purpose']} #{h['ref']} (gone)" if alive == false
           end
         end
-        out + vault.orphans
+        out + vault.orphans + businesses.orphan_liens
       end
 
       # A purpose of holds says whether a hold's reference still exists.
@@ -505,7 +513,7 @@ module YamiMUD
       def withheld(applies, to, c, n)
         actor = actor?(to) ? to : nil
         room = actor&.room
-        room ||= (a = @ledger.account(to)) && a["bank"] && (b = @defs.bank(a["bank"])) && b["rooms"]&.first && world.room(b["rooms"].first)
+        room ||= (a = @ledger.account(to)) && a["bank"] && (b = bank_def(a["bank"])) && b["rooms"]&.first && world.room(b["rooms"].first)
         list = taxes_for(applies, cur: c.id, amount: n, room: room, actor: actor)
         [n - list.sum(&:amount), list]
       end
@@ -696,17 +704,40 @@ module YamiMUD
         copy = Ledger.dcopy(record)
         @unit[:guarded][record] = true
         on_rollback do
-          record.replace(copy)
+          Ledger.restore_into(record, copy)
           back&.call(record)
         end
       end
 
+      # A vehicle whose ownership (owner, lien, history) the unit changes
+      # comes back as it was if the unit fails.
+      def guard_vehicle(v)
+        return unless @unit && v
+        return if @unit[:guarded].key?(v)
+
+        @unit[:guarded][v] = true
+        vs = @engine.vehicles
+        snap = vs.ownership_snapshot(v)
+        on_rollback { vs.restore_ownership(v, snap) if v.world }
+      end
+
       def finish_unit(u, ok)
-        finish_coins(u, ok)
+        @finishing = ok ? u[:after] : []
+        begin
+          finish_coins(u, ok)
+        ensure
+          @finishing = nil
+        end
         if ok
           u[:after].each { |blk| YamiMUD.best_effort("economy: after commit") { blk.call } }
         else
-          u[:undo].reverse_each { |blk| YamiMUD.best_effort("economy: undo") { blk.call } }
+          # (putting things back moves them: packs never heard them go, so they don't hear them come back)
+          @finishing = []
+          begin
+            u[:undo].reverse_each { |blk| YamiMUD.best_effort("economy: undo") { blk.call } }
+          ensure
+            @finishing = nil
+          end
         end
       end
 

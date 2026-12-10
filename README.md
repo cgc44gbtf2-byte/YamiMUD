@@ -4,7 +4,7 @@ A modular, content-agnostic MUD engine in pure Ruby.
 
 YamiMUD keeps the live world in memory, serves many players from a single non-blocking event loop, and persists everything to flat JSON files through a write-ahead journal. The engine itself ships with **no gameplay**: statistics, resources, equipment, combat and vehicles are optional systems switched on by content packs written in a Ruby DSL, so one engine can host very different universes.
 
-- **Version:** 0.20.3 (the economy) ([changelog](CHANGELOG.md))
+- **Version:** 0.21.6 (the economy, with player banks and tolls) ([changelog](CHANGELOG.md))
 - **Requires:** Ruby 3.1+ and its standard library only. No database, no gems.
 - **Clients:** any Telnet MUD client (Mudlet gets GMCP, maps and auto-login), TLS, WebSocket and a built-in browser client.
 
@@ -36,7 +36,7 @@ More: [running a server](docs/OPERATIONS.md) (launcher options, hot reboot, back
 | **Equipment** (pack `equipment`) | slots, durability, sets, crafting, loot, merchants | [Equipment](docs/EQUIPMENT.md) |
 | **Combat** (pack `combat`) | timed actions, ranged fire across rooms, projectiles, injuries, AI, simulator | [Combat](docs/COMBAT.md) |
 | **Vehicles** (pack `vehicles`) | mounts, vehicles, mechs, ships with interiors, drones | [Vehicles](docs/VEHICLES.md) |
-| **Economy** (pack `economy`) | currencies and a double-entry ledger, banks, merchants, taxes, trading, marketplaces and auctions, businesses, contracts, production, warehouses and freight, trade routes | [Economy](docs/ECONOMY.md) |
+| **Economy** (pack `economy`) | currencies and a double-entry ledger, banks, merchants, taxes, trading, marketplaces and auctions, businesses and player banks, contracts, production, warehouses and freight, trade routes and tolls | [Economy](docs/ECONOMY.md) |
 
 Every system is tested at unit level and over real connections; measured performance (on 2 vCPUs) is in each document and in [Capacity](docs/CAPACITY.md).
 
@@ -83,7 +83,7 @@ contrib/        hardened systemd unit
 ## Testing
 
 ```sh
-rake test                                 # everything (~400 s): 686 runs, about 970,000 assertions, no warnings
+rake test                                 # everything (~400 s): 716 runs, about 970,000 assertions, no warnings
 YAMIMUD_TEST_SELECTOR=select rake test    # the same on the IO.select fallback reactor
 rake test:unit
 rake test:integration                     # real clients against a live engine
