@@ -27,7 +27,7 @@ module YamiMUD
 
               next unless moved?(ctx, item) { ctx.world.transfer(item, ctx.room, actor: ctx.actor, reason: :drop) }
               ctx.reply("You drop #{label(item)}.")
-              ctx.room.broadcast("#{ctx.actor.name} drops #{label(item)}.", except: ctx.actor)
+              ctx.room.broadcast("#{ctx.actor.pn} drops #{label(item)}.", except: ctx.actor)
             end
           end
 
@@ -50,7 +50,7 @@ module YamiMUD
                 next
               end
               ctx.reply("You put #{label(item)} in #{container.name}.")
-              ctx.room&.broadcast("#{ctx.actor.name} puts #{label(item)} in #{container.name}.", except: ctx.actor)
+              ctx.room&.broadcast("#{ctx.actor.pn} puts #{label(item)} in #{container.name}.", except: ctx.actor)
             end
           end
 
@@ -76,9 +76,9 @@ module YamiMUD
               rescue ValidationError => e
                 ctx.fail!(e.message)
               end
-              ctx.reply("You give #{cur.format(amount)} to #{target.name}.")
+              ctx.reply("You give #{cur.format(amount)} to #{target.pn}.")
               target.send_text("#{ctx.actor.name} gives you #{cur.format(amount)}.")
-              ctx.room.broadcast("#{ctx.actor.name} gives some money to #{target.name}.", except: [ctx.actor, target])
+              ctx.room.broadcast("#{ctx.actor.pn} gives some money to #{target.pn}.", except: [ctx.actor, target])
               next
             end
             raise failure if failure
@@ -90,9 +90,9 @@ module YamiMUD
                 next
               end
               next unless moved?(ctx, item) { ctx.world.transfer(item, target, actor: ctx.actor, reason: :give) }
-              ctx.reply("You give #{label(item)} to #{target.name}.")
+              ctx.reply("You give #{label(item)} to #{target.pn}.")
               target.send_text("#{ctx.actor.name} gives you #{label(item)}.")
-              ctx.room.broadcast("#{ctx.actor.name} gives #{label(item)} to #{target.name}.", except: [ctx.actor, target])
+              ctx.room.broadcast("#{ctx.actor.pn} gives #{label(item)} to #{target.pn}.", except: [ctx.actor, target])
               ctx.engine.events.publish(:given, actor: ctx.actor, target: target, item: item, room: ctx.room)
             end
           end
@@ -185,7 +185,7 @@ module YamiMUD
             next unless moved?(ctx, item) { ctx.world.transfer(item, ctx.actor, actor: ctx.actor, reason: :get) }
             from = container ? " from #{container.name}" : ""
             ctx.reply("You get #{label(item)}#{from}.")
-            ctx.room.broadcast("#{ctx.actor.name} gets #{label(item)}#{from}.", except: ctx.actor)
+            ctx.room.broadcast("#{ctx.actor.pn} gets #{label(item)}#{from}.", except: ctx.actor)
           end
         end
       end

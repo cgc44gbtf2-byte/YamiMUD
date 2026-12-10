@@ -14,7 +14,7 @@ module YamiMUD
           reg.("equipment", %w[eq worn], "equipment", "What you are wearing and wielding, slot by slot, with your item sets.") { |ctx| equipment(ctx) }
           reg.("wear", %w[wield hold equip don], "wear <item> [on <slot>]", "Wear, wield or hold something you carry.") { |ctx| wear(ctx) }
           reg.("remove", %w[unequip doff unwield], "remove <item|all>", "Take off something you are wearing or wielding.") { |ctx| remove(ctx) }
-          reg.("inspect", %w[identify], "inspect <item>", "Look closely at an item: what it is made of, its condition, what it does and needs.") { |ctx| inspect_item(ctx) }
+          reg.("inspect", %w[identify], "inspect <item | someone>", "Look closely at an item (what it is made of, its condition, what it does and needs) or at someone (voice, bearing, what they wear layer by layer).") { |ctx| inspect_item(ctx) }
           reg.("compare", %w[cmp], "compare <item> [with <item>]", "Compare an item with what you wear in its place (or another item).") { |ctx| compare(ctx) }
           reg.("sets", %w[itemsets], "sets [set]", "Item sets: pieces you wear, active bonuses and the next one.") { |ctx| sets(ctx) }
           reg.("craft", %w[make forge brew], "craft <recipe> [x<count>] | craft cancel [job]", "Make something from a recipe you know, here at a suitable station.") { |ctx| craft(ctx) }
@@ -105,7 +105,7 @@ module YamiMUD
           keys = guarded(ctx) { g.equip(ctx.actor, item, at: at&.strip) }
           verb = g.view(item).weapon ? "wield" : "wear"
           ctx.reply("You #{verb} #{item.name} (#{keys.map { |k| g.slot_name(k).downcase }.join(', ')}).")
-          ctx.room&.broadcast("#{ctx.actor.name} #{verb}s #{item.name}.", except: ctx.actor) unless g.view(item).conceal
+          ctx.room&.broadcast("#{ctx.actor.pn} #{verb}s #{item.name}.", except: ctx.actor) unless g.view(item).conceal
         end
 
         def remove(ctx)
@@ -123,9 +123,11 @@ module YamiMUD
         # -- items ------------------------------------------------------------------------
 
         def inspect_item(ctx)
-          g = sys(ctx)
           ctx.require_args!
           item = ctx.find_target(ctx.args) or ctx.fail!("You don't see that here.")
+          # (a person or a vehicle: looked over closely, as Appearance allows)
+          return ctx.reply(Views.entity(item, ctx.actor, detail: :examine)) if !item.is_a?(Item) && ctx.engine.appearance.active?
+          g = sys(ctx)
           ctx.fail!("That is not an item.") unless item.is_a?(Item)
           ctx.reply(describe(g, item, ctx.actor))
         end
@@ -320,7 +322,7 @@ module YamiMUD
           rescue ValidationError => e
             ctx.fail!(e.message)
           end
-          ctx.room&.broadcast("#{ctx.actor.name} sets to work on #{r.name.downcase}.", except: ctx.actor) if job && job["ends"]
+          ctx.room&.broadcast("#{ctx.actor.pn} sets to work on #{r.name.downcase}.", except: ctx.actor) if job && job["ends"]
         end
 
         def recipes(ctx)

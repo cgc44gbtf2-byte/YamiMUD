@@ -145,9 +145,9 @@ module YamiMUD
       # target's (grapple.defend); both bodies, so both combatants'.
       def start_grapple(a)
         t = a.target or return
-        return tell(a.actor, "#{t.name} is out of reach.") unless t.room.equal?(a.actor.room)
+        return tell(a.actor, "#{t.pn} is out of reach.") unless t.room.equal?(a.actor.room)
         return tell(a.actor, "You are already grappling.") if fighter(a.actor).grapple
-        return tell(a.actor, "#{t.name} is already held.") if fighter(t).grapple
+        return tell(a.actor, "#{t.pn} is already held.") if fighter(t).grapple
 
         gp = policy("grapple")
         mine = Formulas.weighted(self, a.side, gp["attack"])
@@ -161,15 +161,15 @@ module YamiMUD
           set_band(a.actor, t, 0) if bands?
           set_state(t, "restrained", source: "grapple:#{a.actor.id}") if @defs.state("restrained")
           interrupt(t)
-          tell(a.actor, "You seize #{t.name}!")
-          tell(t, "{red}#{a.actor.name} seizes you!{x}")
-          tell_room(a.actor.room, "#{a.actor.name} seizes #{t.name}.", except: listeners(a.actor) + listeners(t))
+          tell(a.actor, "You seize #{t.pn}!")
+          tell(t, "{red}#{a.actor.pn} seizes you!{x}")
+          tell_room(a.actor.room, "#{a.actor.pn} seizes #{t.pn}.", except: listeners(a.actor) + listeners(t))
           publish(:combat_grapple_started, holder: a.actor, held: t)
           @stats[:grapples] += 1
           schedule_grapple_upkeep(a.actor, t, now)
         else
-          tell(a.actor, "#{t.name} slips your grasp.")
-          tell(t, "#{a.actor.name} tries to seize you, but you slip free.")
+          tell(a.actor, "#{t.pn} slips your grasp.")
+          tell(t, "#{a.actor.pn} tries to seize you, but you slip free.")
         end
       end
 
@@ -206,7 +206,7 @@ module YamiMUD
           tell(a.actor, "You break free!")
           publish(:combat_grapple_escaped, actor: a.actor, from: other)
         else
-          tell(a.actor, "You struggle, but #{other.name} holds on.")
+          tell(a.actor, "You struggle, but #{other.pn} holds on.")
         end
       end
 
@@ -221,8 +221,8 @@ module YamiMUD
         held = g[:role] == "held" ? actor : other
         clear_state(held, "restrained") if held && has_state?(held, "restrained")
         unless quiet
-          tell(actor, "You let go of #{other.name}.") if g[:role] == "holder"
-          tell(other, "#{actor.name} lets go of you.") if g[:role] == "holder"
+          tell(actor, "You let go of #{other.pn}.") if g[:role] == "holder"
+          tell(other, "#{actor.pn} lets go of you.") if g[:role] == "holder"
         end
         publish(:combat_grapple_ended, actor: actor, other: other)
       end

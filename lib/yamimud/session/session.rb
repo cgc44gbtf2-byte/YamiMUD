@@ -72,6 +72,7 @@ module YamiMUD
 
     def gmcp(package, data = nil)
       p = protocols
+      data = appearance_resolver.resolve_data(data, character) if data && appearance_resolver&.active?
       p&.gmcp_send(package, data) if p&.gmcp_supports?(package)
     end
 
@@ -118,6 +119,7 @@ module YamiMUD
       return if closed?
 
       text = text.to_s
+      text = appearance_resolver.resolve(text, character) if text.include?(Appearance::MARK_OPEN) && appearance_resolver
       text = "\n#{text}" if @at_prompt
       connection.write(ANSI.render(text, mode: color_mode, mxp: mxp?))
       @at_prompt = false
@@ -125,6 +127,10 @@ module YamiMUD
     end
 
     def send_line(text = "") = write("#{text}\n")
+
+    # Person references in text resolve for this session's character (or,
+    # before one is chosen, to plain names).
+    def appearance_resolver = character&.world&.appearance
 
     def needs_prompt!
       @needs_prompt = true

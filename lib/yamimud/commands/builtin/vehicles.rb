@@ -275,7 +275,7 @@ module YamiMUD
           t ||= s.scan(v).map(&:entity).find { |e| e.matches?(name) }
           ctx.fail!("#{v.name} has nothing called #{name} in range.") unless t
           s.gun(me, t, hardpoint: hp)
-          ctx.reply("You open fire on #{t.name}.")
+          ctx.reply("You open fire on #{t.pn}.")
         end
 
         def cmd_ram(ctx, s, me)
@@ -448,7 +448,7 @@ module YamiMUD
           if %w[release off stop].include?(ctx.arg(0).downcase)
             t = s.towed(v) or ctx.fail!("You aren't towing anything.")
             s.untow(v)
-            return ctx.reply("You release #{t.name}.")
+            return ctx.reply("You release #{t.pn}.")
           end
           other = find(ctx, s, me, ctx.argv)
           s.tow(me, v, other)

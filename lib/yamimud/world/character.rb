@@ -31,6 +31,7 @@ module YamiMUD
       char.load_craft(h)
       char.load_combat(h)
       char.load_aboard(h)
+      char.load_appearance(h)
       char
     end
 
@@ -110,7 +111,11 @@ module YamiMUD
     def can_hold?(entity) = entity.is_a?(Item)
     def online? = !session.nil?
     def linkdead? = session.nil? && !world.nil?
-    def send_text(message) = session&.send_line(message)
+    def send_text(message)
+      s = session or return
+      message = world.appearance.resolve(message, self) if message.is_a?(String) && message.include?(Appearance::MARK_OPEN) && world&.appearance
+      s.send_line(message)
+    end
 
     def setting(key, default = nil)
       v = @settings[key.to_s]
@@ -138,6 +143,7 @@ module YamiMUD
       h["crafting"] = craft_h if craft_data?
       h["combat"] = combat_h if combat_data?
       h["aboard"] = aboard if aboard
+      h["appearance"] = appearance_h if appearance_data?
       h
     end
   end

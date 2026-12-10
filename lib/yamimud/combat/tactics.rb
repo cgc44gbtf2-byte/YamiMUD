@@ -24,7 +24,7 @@ module YamiMUD
         when "intercept"
           ally = act&.target
           f.guarding = ally
-          tell(actor, ally ? "You stand ready to intercept attacks on #{ally.name}." : "You stand ready to intercept.")
+          tell(actor, ally ? "You stand ready to intercept attacks on #{ally.pn}." : "You stand ready to intercept.")
         when "cover"
           take_cover(actor)
         end
@@ -49,7 +49,7 @@ module YamiMUD
           next unless Formulas.roll(a.rng || rng_for(a), policy("random")) < c
 
           tell(g, "{green}You throw yourself in the way!{x}")
-          tell_room(room, "#{g.name} intercepts the attack on #{target.name}!", except: listeners(g))
+          tell_room(room, "#{g.pn} intercepts the attack on #{target.pn}!", except: listeners(g))
           publish(:combat_projectile_intercepted, interceptor: g, target: target, act: a) if via
           publish(:combat_attack_intercepted, interceptor: g, target: target, act: a)
           @stats[:intercepts] += 1
@@ -74,7 +74,7 @@ module YamiMUD
 
           per = stat(t, "perception")
           sees = Formulas.ratio(per, Formulas.weighted(self, a.side, policy("detection")["stealth"]), ref) >= 0.4
-          tell(t, "{red}#{a.actor.name} #{a.defn['messages']&.[]('incoming') || "swings at you!"}{x}") if sees && a.data.dig(:timing, :exec).to_f >= 0.4
+          tell(t, "{red}#{a.actor.pn} #{a.defn['messages']&.[]('incoming') || "swings at you!"}{x}") if sees && a.data.dig(:timing, :exec).to_f >= 0.4
         end
       end
 
@@ -84,7 +84,7 @@ module YamiMUD
         t = a.target or return
         f = fighter(a.actor)
         f.aim = { target: t, bonus: (a.defn["aim"] || policy("accuracy")["aim"]).to_f, until: clock_now + 15, part: a.data[:part] }
-        tell(a.actor, "You take aim at #{t.name}#{a.data[:part] ? "'s #{part_name(t, a.data[:part])}" : ''}.")
+        tell(a.actor, "You take aim at #{t.pn}#{a.data[:part] ? "'s #{part_name(t, a.data[:part])}" : ''}.")
       end
 
       # The aim bonus applies once, to the next attack on the same target.
@@ -119,7 +119,7 @@ module YamiMUD
           c = Formulas.chance(fp["base"], Formulas.ratio(mine, theirs, ref), 0.6, 0.05, 0.95)
           unless Formulas.roll(a.rng || rng_for(a), policy("random")) < c
             tell(actor, "{yellow}You try to flee, but can't get away!{x}")
-            tell_room(room, "#{actor.name} tries to flee!", except: listeners(actor))
+            tell_room(room, "#{actor.pn} tries to flee!", except: listeners(actor))
             return
           end
         end
@@ -153,7 +153,7 @@ module YamiMUD
         eng = engagement_of(actor)
         opponents(actor).each { |o| eng.calm(actor, o) }
         tell(actor, "You disengage.")
-        tell_room(actor.room, "#{actor.name} disengages.", except: listeners(actor))
+        tell_room(actor.room, "#{actor.pn} disengages.", except: listeners(actor))
         leave(actor, reason: :disengaged)
       end
     end

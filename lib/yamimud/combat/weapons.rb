@@ -333,7 +333,7 @@ module YamiMUD
         end
         gear.change_item(w) { |g| g["ld"] = [proto, have + got] }
         tell(actor, "You load #{got} into #{w.name} (#{have + got}/#{cap}).")
-        tell_room(actor.room, "#{actor.name} reloads #{w.name}.", except: [actor])
+        tell_room(actor.room, "#{actor.pn} reloads #{w.name}.", except: [actor])
         publish(:combat_reloaded, actor: actor, item: w, count: got)
       end
 

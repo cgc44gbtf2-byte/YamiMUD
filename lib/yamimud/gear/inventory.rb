@@ -389,9 +389,12 @@ module YamiMUD
 
         v = view(item)
         key = stack_key(item)
+        # (never into a stack an economy unit has set aside: coins about to
+        # be spent go when it commits, and so would anything merged into them;
+        # goods waiting to join a stack join it when the unit succeeds)
         target = holder.items.find do |o|
           !o.equal?(item) && o.proto_id == item.proto_id && !ItemData.worn?(o) && !ItemData.reserved(o) && stack_key(o) == key &&
-            ItemData.qty(o) < v.stack_limit
+            ItemData.qty(o) < v.stack_limit && !o.instance_variable_get(:@value_moved) && !o.instance_variable_get(:@merge_later)
         end
         return unless target
 

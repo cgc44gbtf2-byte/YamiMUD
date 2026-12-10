@@ -269,7 +269,7 @@ module YamiMUD
             e = ctx.world.spawn(proto.id, into: into)
             Log.info("#{ctx.actor.name} spawned #{e.id} (#{proto.id})")
             ctx.reply("You create #{e.name}.")
-            ctx.room.broadcast("#{ctx.actor.name} creates #{e.name}.", except: ctx.actor)
+            ctx.room.broadcast("#{ctx.actor.pn} creates #{e.name}.", except: ctx.actor)
           end
 
           r.register("purge", **opts, usage: "purge <target | all>",
@@ -322,9 +322,9 @@ module YamiMUD
             dest = ctx.world.room(ID.qualify(ctx.arg(0), ctx.room&.area&.key || "limbo"))
             dest ||= ctx.world.character(ctx.arg(0))&.room
             ctx.fail!("No such room or player.") unless dest
-            ctx.room&.broadcast("#{ctx.actor.name} vanishes.", except: ctx.actor)
+            ctx.room&.broadcast("#{ctx.actor.pn} vanishes.", except: ctx.actor)
             ctx.world.move_actor(ctx.actor, dest, silent: true)
-            dest.broadcast("#{ctx.actor.name} appears.", except: ctx.actor)
+            dest.broadcast("#{ctx.actor.pn} appears.", except: ctx.actor)
             ctx.reply(Views.room(dest, ctx.actor, builder: true))
           end
 

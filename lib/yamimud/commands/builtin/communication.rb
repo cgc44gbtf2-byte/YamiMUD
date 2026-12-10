@@ -12,10 +12,10 @@ module YamiMUD
                             help: "Speak to everyone in the room.") do |ctx|
             ctx.require_args!
             ctx.reply("{yellow}You say, '#{ctx.args}'{x}")
-            ctx.room.broadcast("{yellow}#{ctx.actor.name} says, '#{ctx.args}'{x}", except: ctx.actor)
+            ctx.room.broadcast("{yellow}#{ctx.actor.pn} says, '#{ctx.args}'{x}", except: ctx.actor)
             ctx.room.characters.each do |c|
-              line = c.equal?(ctx.actor) ? "You say, '#{ctx.args}'" : "#{ctx.actor.name} says, '#{ctx.args}'"
-              ctx.engine.gmcp_channel_text(c, "say", ctx.actor.name, line)
+              line = c.equal?(ctx.actor) ? "You say, '#{ctx.args}'" : "#{ctx.actor.pn} says, '#{ctx.args}'"
+              ctx.engine.gmcp_channel_text(c, "say", ctx.actor.pn, line)
             end
             ctx.engine.events.publish(:said, actor: ctx.actor, room: ctx.room, message: ctx.args)
           end
@@ -23,7 +23,7 @@ module YamiMUD
           r.register("emote", aliases: %w[me], category: "communication", usage: "emote <action>  (or : <action>)",
                               help: "Perform a free-form action, e.g. ': waves.'") do |ctx|
             ctx.require_args!
-            text = "#{ctx.actor.name} #{ctx.args}"
+            text = "#{ctx.actor.pn} #{ctx.args}"
             ctx.reply(text)
             ctx.room.broadcast(text, except: ctx.actor)
             ctx.engine.events.publish(:emoted, actor: ctx.actor, room: ctx.room, message: ctx.args)

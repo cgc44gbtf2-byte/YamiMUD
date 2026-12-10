@@ -1,0 +1,551 @@
+{
+ "format": 1,
+ "key": "wardrobe",
+ "name": "The Wardrobe",
+ "builders": [],
+ "reset_interval": 600,
+ "flags": [],
+ "props": {},
+ "rooms": [
+  {
+   "kind": "room",
+   "id": "wardrobe:dressing",
+   "name": "The Dressing Room",
+   "description": "Mirrors line the walls; racks of coats, hoods and masks crowd the corners.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "environment": "indoors"
+   },
+   "exits": [
+    {
+     "direction": "east",
+     "to": "wardrobe:barbershop",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "wardrobe:barbershop",
+   "name": "Mirela's Barbershop",
+   "description": "A chair, a basin, a tray of scissors, needles and little pots of dye.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "environment": "indoors"
+   },
+   "exits": [
+    {
+     "direction": "west",
+     "to": "wardrobe:dressing",
+     "flags": []
+    }
+   ]
+  }
+ ],
+ "prototypes": [
+  {
+   "id": "wardrobe:black_coat",
+   "kind": "item",
+   "data": {
+    "name": "a weathered black coat",
+    "keywords": [
+     "coat",
+     "black",
+     "weathered"
+    ],
+    "description": "A long coat of black oilcloth, worn soft at the cuffs.",
+    "value": 30,
+    "appearance": {
+     "worn": "a weathered black coat",
+     "closable": true,
+     "closed_covers": [
+      "chest",
+      "waist"
+     ],
+     "colors": [
+      "black"
+     ],
+     "material": "oilcloth",
+     "conditions": {
+      "worn": "a frayed black coat",
+      "damaged": "a torn and frayed black coat",
+      "critical": "a ragged black coat, more holes than cloth",
+      "broken": "the tattered remains of a black coat"
+     }
+    },
+    "gear": {
+     "category": "clothing",
+     "material": "cloth",
+     "slots": [
+      [
+       "chest"
+      ]
+     ],
+     "layer": 3,
+     "covers": [
+      "arms",
+      "back"
+     ],
+     "weight": 2,
+     "durability": 80
+    }
+   }
+  },
+  {
+   "id": "wardrobe:leather_vest",
+   "kind": "item",
+   "data": {
+    "name": "a reinforced leather vest",
+    "keywords": [
+     "vest",
+     "leather"
+    ],
+    "description": "Boiled leather, riveted at the seams.",
+    "value": 40,
+    "appearance": {
+     "worn": "a reinforced leather vest"
+    },
+    "gear": {
+     "category": "armor",
+     "material": "leather",
+     "slots": [
+      [
+       "chest"
+      ]
+     ],
+     "layer": 2,
+     "covers": [
+      "chest"
+     ],
+     "weight": 4,
+     "durability": 120,
+     "armor": {
+      "protection": {
+       "chest": 3
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "wardrobe:linen_shirt",
+   "kind": "item",
+   "data": {
+    "name": "a linen shirt",
+    "keywords": [
+     "shirt",
+     "linen"
+    ],
+    "description": "A plain shirt.",
+    "value": 5,
+    "appearance": {
+     "worn": "a plain linen shirt",
+     "colors": [
+      "white"
+     ]
+    },
+    "gear": {
+     "category": "clothing",
+     "material": "cloth",
+     "slots": [
+      [
+       "chest"
+      ]
+     ],
+     "layer": 1,
+     "covers": [
+      "chest",
+      "arms"
+     ],
+     "weight": 0.5
+    }
+   }
+  },
+  {
+   "id": "wardrobe:iron_mask",
+   "kind": "item",
+   "data": {
+    "name": "an iron mask",
+    "keywords": [
+     "mask",
+     "iron"
+    ],
+    "description": "A blank iron face with narrow eye-slits.",
+    "value": 25,
+    "appearance": {
+     "covers": [
+      "face"
+     ],
+     "adjective": "masked",
+     "disguise": "mask",
+     "worn": "a blank iron mask"
+    },
+    "gear": {
+     "category": "clothing",
+     "material": "iron",
+     "slots": [
+      [
+       "face"
+      ]
+     ],
+     "layer": 1,
+     "weight": 1
+    }
+   }
+  },
+  {
+   "id": "wardrobe:deep_hood",
+   "kind": "item",
+   "data": {
+    "name": "a deep hood",
+    "keywords": [
+     "hood",
+     "deep"
+    ],
+    "description": "A cowl that shadows the whole head.",
+    "value": 8,
+    "appearance": {
+     "covers": [
+      "head"
+     ],
+     "adjective": "hooded",
+     "worn": "a deep grey hood",
+     "colors": [
+      "grey"
+     ]
+    },
+    "gear": {
+     "category": "clothing",
+     "material": "cloth",
+     "slots": [
+      [
+       "head"
+      ]
+     ],
+     "layer": 1,
+     "weight": 0.3
+    }
+   }
+  },
+  {
+   "id": "wardrobe:great_helm",
+   "kind": "item",
+   "data": {
+    "name": "a great helm",
+    "keywords": [
+     "helm",
+     "helmet",
+     "great"
+    ],
+    "description": "A barrel of steel with a narrow visor.",
+    "value": 60,
+    "appearance": {
+     "covers": [
+      "head",
+      "face",
+      "eyes"
+     ],
+     "adjective": "armored",
+     "worn": "a closed great helm"
+    },
+    "gear": {
+     "category": "armor",
+     "material": "steel",
+     "slots": [
+      [
+       "head"
+      ]
+     ],
+     "layer": 2,
+     "covers": [
+      "head",
+      "face"
+     ],
+     "weight": 4,
+     "armor": {
+      "protection": {
+       "head": 6
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "wardrobe:plate_armor",
+   "kind": "item",
+   "data": {
+    "name": "a suit of plate armor",
+    "keywords": [
+     "plate",
+     "armor",
+     "suit"
+    ],
+    "description": "Overlapping steel plates.",
+    "value": 300,
+    "appearance": {
+     "covers": [
+      "chest",
+      "arms",
+      "legs",
+      "back",
+      "shoulders",
+      "waist"
+     ],
+     "adjective": "armored",
+     "worn": "a suit of steel plate"
+    },
+    "gear": {
+     "category": "armor",
+     "material": "steel",
+     "slots": [
+      [
+       "chest"
+      ]
+     ],
+     "layer": 2,
+     "covers": [
+      "chest",
+      "arms",
+      "legs",
+      "back"
+     ],
+     "weight": 25,
+     "armor": {
+      "protection": {
+       "chest": 8,
+       "arms": 6,
+       "legs": 6
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "wardrobe:silk_veil",
+   "kind": "item",
+   "data": {
+    "name": "a silk veil",
+    "keywords": [
+     "veil",
+     "silk"
+    ],
+    "description": "Gauze so fine the face beneath shows through.",
+    "value": 20,
+    "appearance": {
+     "covers": [
+      "face"
+     ],
+     "transparency": 0.8,
+     "worn": "a sheer silk veil",
+     "colors": [
+      "ivory"
+     ]
+    },
+    "gear": {
+     "category": "clothing",
+     "material": "cloth",
+     "slots": [
+      [
+       "face"
+      ]
+     ],
+     "layer": 1,
+     "weight": 0.1
+    }
+   }
+  },
+  {
+   "id": "wardrobe:sheathed_dagger",
+   "kind": "item",
+   "data": {
+    "name": "a sheathed dagger",
+    "keywords": [
+     "dagger",
+     "sheathed"
+    ],
+    "description": "A plain dagger in a belt sheath.",
+    "value": 15,
+    "appearance": {
+     "covers": [
+      "waist"
+     ],
+     "visibility": "concealable",
+     "worn": "a dagger sheathed at the hip"
+    },
+    "gear": {
+     "category": "accessory",
+     "material": "steel",
+     "slots": [
+      [
+       "waist"
+      ]
+     ],
+     "layer": 1,
+     "weight": 0.5
+    }
+   }
+  },
+  {
+   "id": "wardrobe:undershift",
+   "kind": "item",
+   "data": {
+    "name": "a linen undershift",
+    "keywords": [
+     "undershift",
+     "shift"
+    ],
+    "description": "Plain linen next to the skin.",
+    "value": 3,
+    "appearance": {
+     "visibility": "hidden"
+    },
+    "gear": {
+     "category": "clothing",
+     "material": "cloth",
+     "slots": [
+      [
+       "chest"
+      ]
+     ],
+     "layer": 0,
+     "covers": [
+      "chest"
+     ],
+     "weight": 0.2
+    }
+   }
+  },
+  {
+   "id": "wardrobe:disguise_kit",
+   "kind": "item",
+   "data": {
+    "name": "a disguise kit",
+    "keywords": [
+     "kit",
+     "disguise"
+    ],
+    "description": "Greasepaint, putty, false brows and a little mirror.",
+    "value": 50,
+    "appearance": {}
+   }
+  },
+  {
+   "id": "wardrobe:wig_black",
+   "kind": "item",
+   "data": {
+    "name": "a black wig",
+    "keywords": [
+     "wig",
+     "black"
+    ],
+    "description": "Long black hair on a cap.",
+    "value": 15,
+    "appearance": {
+     "covers": [],
+     "disguise": "wig",
+     "worn": "long black hair"
+    },
+    "gear": {
+     "category": "clothing",
+     "material": "cloth",
+     "slots": [
+      [
+       "head"
+      ]
+     ],
+     "layer": 0,
+     "weight": 0.2
+    }
+   }
+  },
+  {
+   "id": "wardrobe:barber",
+   "kind": "npc",
+   "data": {
+    "name": "Mirela the barber",
+    "keywords": [
+     "mirela",
+     "barber"
+    ],
+    "description": "A brisk woman with scissors at her belt and dye on her fingers.",
+    "appearance": {
+     "template": "human",
+     "known": true,
+     "attributes": {
+      "presentation": "woman",
+      "height": 165,
+      "build": "wiry",
+      "hair_color": "copper",
+      "hair_length": "short",
+      "eye_color": "green",
+      "apparent_age": "middle-aged"
+     },
+     "services": [
+      "haircut",
+      "restyle",
+      "hair_dye",
+      "tattoo",
+      "piercing",
+      "prosthetic_hand"
+     ]
+    }
+   }
+  },
+  {
+   "id": "wardrobe:mercenary",
+   "kind": "npc",
+   "data": {
+    "name": "Varek",
+    "keywords": [
+     "varek",
+     "mercenary"
+    ],
+    "description": "",
+    "equip": [
+     "wardrobe:black_coat",
+     "wardrobe:leather_vest"
+    ],
+    "appearance": {
+     "template": "human",
+     "known": false,
+     "mode": "generated",
+     "attributes": {
+      "presentation": "man",
+      "height": 192,
+      "build": "broad-shouldered",
+      "hair_color": "silver",
+      "eye_color": "pale blue",
+      "apparent_age": "in the prime of life",
+      "scars": [
+       {
+        "text": "a scar",
+        "part": "left_cheek"
+       }
+      ]
+     },
+     "features": {
+      "right_hand": "prosthetic_hand"
+     }
+    }
+   }
+  }
+ ],
+ "resets": [
+  {
+   "id": "barber1",
+   "type": "npc",
+   "proto": "wardrobe:barber",
+   "room": "wardrobe:barbershop",
+   "limit": 1
+  },
+  {
+   "id": "merc1",
+   "type": "npc",
+   "proto": "wardrobe:mercenary",
+   "room": "wardrobe:dressing",
+   "limit": 1
+  }
+ ]
+}

@@ -187,6 +187,23 @@ module YamiMUD
 
     def load_aboard(h) = (@aboard = h["aboard"] if h["aboard"].is_a?(Hash))
 
+    # Appearance and identity (Appearance::System, docs/APPEARANCE.md): what
+    # this entity looks like beyond its prototype, its descriptions,
+    # disguises and transformations, and (for characters) whom it has met.
+    # Saved with characters, NPCs and vehicles.
+    attr_writer :appearance_data
+
+    def appearance_data = (@appearance_data ||= {})
+    def appearance_data? = !(@appearance_data.nil? || @appearance_data.empty?)
+    def load_appearance(h) = (@appearance_data = h["appearance"] if h["appearance"].is_a?(Hash))
+    def appearance_h = appearance_data? ? JSON.parse(JSON.generate(@appearance_data)) : nil
+
+    # How text names this entity: a person reference each reader sees in
+    # their own way (a name, the name they know, or what they see), or the
+    # plain name where appearance is not in use. See Appearance::Identity.
+    def pn = world&.appearance ? world.appearance.ref(self) : name
+    def pn_s = world&.appearance ? world.appearance.ref_possessive(self) : (name.end_with?("s") ? "#{name}'" : "#{name}'s")
+
     def load_stats(h) = (@stats = h["stats"] if h["stats"].is_a?(Hash))
     def stats_h = @stats.is_a?(Hash) ? @stats : @stats&.to_h
 

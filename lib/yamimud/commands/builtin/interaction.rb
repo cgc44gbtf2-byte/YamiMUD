@@ -35,7 +35,7 @@ module YamiMUD
                 ctx.fail!(e.message)
               end
               ctx.reply("You #{pos} on #{item.name}.")
-              ctx.room.broadcast("#{ctx.actor.name} #{pos}s on #{item.name}.", except: ctx.actor)
+              ctx.room.broadcast("#{ctx.actor.pn} #{pos}s on #{item.name}.", except: ctx.actor)
             end
           end
           r.register("stand", **opts, help: "Get up from furniture.") do |ctx|
@@ -57,7 +57,7 @@ module YamiMUD
             end
             fixed = sys(ctx).repair(ctx.actor, item)
             ctx.reply("You repair #{fixed.name}.")
-            ctx.room.broadcast("#{ctx.actor.name} repairs #{fixed.name}.", except: ctx.actor)
+            ctx.room.broadcast("#{ctx.actor.pn} repairs #{fixed.name}.", except: ctx.actor)
           rescue ValidationError => e
             ctx.fail!(e.message)
           end

@@ -58,3 +58,4 @@ pre { white-space: pre-wrap; font-size: 12px; background: #111318; padding: 6px;
 /* statistics designer */
 .ladder { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 12px; }
 .ladder .chip { font-variant-numeric: tabular-nums; }
+pre.preview { white-space: pre-wrap; background: #1b1f27; padding: 8px; border-radius: 4px; max-width: 70em; }

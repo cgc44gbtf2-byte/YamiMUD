@@ -123,7 +123,7 @@ module YamiMUD
 
       def died!(entity, pol, record, by)
         tell(entity, "{red}#{pol['message'] || 'You have been slain!'}{x}")
-        tell_room(entity.room, "#{entity.name} is slain!", except: listeners(entity))
+        tell_room(entity.room, "#{entity.pn} is slain!", except: listeners(entity))
         publish(:combat_character_died, entity: entity, by: by, defeat: record["id"])
         corpse = make_corpse(entity, pol, record) if pol["corpse"] != false
         if Combatant.player?(entity)
@@ -145,7 +145,7 @@ module YamiMUD
         state = outcome == "unconscious" ? "unconscious" : "incapacitated"
         set_state(entity, state, source: "defeat:#{record['id']}", duration: pol["recovery"].to_f) if @defs.state(state)
         tell(entity, "{red}#{pol['message'] || (outcome == 'unconscious' ? 'You lose consciousness.' : 'You collapse, unable to fight on.')}{x}")
-        tell_room(entity.room, "#{entity.name} #{outcome == 'unconscious' ? 'falls unconscious' : 'collapses'}.", except: listeners(entity))
+        tell_room(entity.room, "#{entity.pn} #{outcome == 'unconscious' ? 'falls unconscious' : 'collapses'}.", except: listeners(entity))
         publish(:combat_character_incapacitated, entity: entity, defeat: record["id"], outcome: outcome)
         record["until"] = (wall_now + pol["recovery"].to_f).round(1)
         entity.combat_data["def"] = record
@@ -305,7 +305,7 @@ module YamiMUD
         foes = eng.hostiles_of(entity)
         foes.each { |b| eng.calm(entity, b) }
         tell(entity, "You surrender.")
-        tell_room(entity.room, "#{entity.name} surrenders.", except: listeners(entity))
+        tell_room(entity.room, "#{entity.pn} surrenders.", except: listeners(entity))
         publish(:combat_surrendered, entity: entity, to: foes)
         set_state(entity, "surrendered", source: "surrender") if @defs.state("surrendered")
         f = fighter(entity)

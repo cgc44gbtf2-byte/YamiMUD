@@ -75,7 +75,7 @@ module YamiMUD
           @scheduler.cancel(char.linkdead_task)
           char.linkdead_task = nil
           attach(session, char)
-          char.room&.broadcast("#{char.name} has reconnected.", except: char)
+          char.room&.broadcast("#{char.pn} has reconnected.", except: char)
           Log.info("#{char.name} reconnected from #{session.host}")
           @events.publish(:character_reconnect, character: char, session: session)
         else
@@ -88,7 +88,7 @@ module YamiMUD
           room = @world.room(char.room_id) || @world.room(config["game.start_room"])
           @world.place_character(char, room)
           attach(session, char)
-          room.broadcast("#{char.name} has entered the world.", except: char)
+          room.broadcast("#{char.pn} has entered the world.", except: char)
           Log.info("#{char.name} entered the game from #{session.host}")
           @events.publish(:character_login, character: char, session: session)
           arrived = room
@@ -129,7 +129,7 @@ module YamiMUD
           return
         end
         save_character(char)
-        char.room&.broadcast("#{char.name} has lost their link.", except: char)
+        char.room&.broadcast("#{char.pn} has lost their link.", except: char)
         @events.publish(:character_linkdead, character: char)
         Log.info("#{char.name} went link-dead")
         schedule_linkdead(char)

@@ -27,7 +27,7 @@ module YamiMUD
       # Sentences start with a capital, after any colour code.
       def cap(text) = text.sub(/\A((?:\{[a-z]+\})*)([a-z])/) { "#{Regexp.last_match(1)}#{Regexp.last_match(2).upcase}" }
 
-      def possessive(e) = e.name.end_with?("s") ? "#{e.name}'" : "#{e.name}'s"
+      def possessive(e) = e.respond_to?(:pn_s) ? e.pn_s : (e.name.end_with?("s") ? "#{e.name}'" : "#{e.name}'s")
 
       SEVERITY_WORDS = [[0, "barely scratches"], [3, "grazes"], [8, "hits"], [15, "wounds"], [25, "badly wounds"],
                         [40, "devastates"]].freeze
@@ -55,14 +55,14 @@ module YamiMUD
                     t = thing || "The attack"
                     [["#{t.capitalize} #{w} #{tpart}.#{own}", "{red}#{t.capitalize} #{w} #{dpart}!#{own}{x}", "#{t.capitalize} #{w} #{tpart}."]]
                   else
-                    [["Your #{verb} #{w} #{tpart}.#{own}", "{red}#{attacker.name}'s #{verb} #{w} #{dpart}!#{own}{x}", "#{attacker.name}'s #{verb} #{w} #{tpart}."]]
+                    [["Your #{verb} #{w} #{tpart}.#{own}", "{red}#{possessive(attacker)} #{verb} #{w} #{dpart}!#{own}{x}", "#{possessive(attacker)} #{verb} #{w} #{tpart}."]]
                   end
-                when "dodged" then [["#{d.name} dodges your #{verb}.", "You dodge #{remote ? 'it' : "#{possessive(attacker)} #{verb}"}.", "#{d.name} dodges #{remote ? 'an attack' : "#{possessive(attacker)} #{verb}"}."]]
-                when "blocked" then [["#{d.name} blocks your #{verb}.", "You block #{remote ? 'it' : "#{possessive(attacker)} #{verb}"}.", "#{d.name} blocks #{remote ? 'an attack' : "#{possessive(attacker)} #{verb}"}."]]
-                when "parried" then [["#{d.name} parries your #{verb}.", "You parry #{remote ? 'it' : "#{possessive(attacker)} #{verb}"}.", "#{d.name} parries #{remote ? 'an attack' : "#{possessive(attacker)} #{verb}"}."]]
-                when "obstacle" then [["Your #{verb} strikes cover.", "Your cover takes the blow.", "An attack strikes cover near #{d.name}."]]
+                when "dodged" then [["#{d.pn} dodges your #{verb}.", "You dodge #{remote ? 'it' : "#{possessive(attacker)} #{verb}"}.", "#{d.pn} dodges #{remote ? 'an attack' : "#{possessive(attacker)} #{verb}"}."]]
+                when "blocked" then [["#{d.pn} blocks your #{verb}.", "You block #{remote ? 'it' : "#{possessive(attacker)} #{verb}"}.", "#{d.pn} blocks #{remote ? 'an attack' : "#{possessive(attacker)} #{verb}"}."]]
+                when "parried" then [["#{d.pn} parries your #{verb}.", "You parry #{remote ? 'it' : "#{possessive(attacker)} #{verb}"}.", "#{d.pn} parries #{remote ? 'an attack' : "#{possessive(attacker)} #{verb}"}."]]
+                when "obstacle" then [["Your #{verb} strikes cover.", "Your cover takes the blow.", "An attack strikes cover near #{d.pn}."]]
                 when "prevented" then [[o.chances[:prevented] || "Something prevents the attack.", nil, nil]]
-                else [["Your #{verb} misses #{d.name}.", remote ? nil : "#{attacker.name}'s #{verb} misses you.", remote ? nil : "#{attacker.name}'s #{verb} misses #{d.name}."]]
+                else [["Your #{verb} misses #{d.pn}.", remote ? nil : "#{possessive(attacker)} #{verb} misses you.", remote ? nil : "#{possessive(attacker)} #{verb} misses #{d.pn}."]]
                 end
         mine, theirs, others = lines.first
         if remote && !visible_in?(controller_of(attacker), d, o.rooms.to_i)
@@ -144,9 +144,13 @@ module YamiMUD
         if t
           dist = band_between(cb, t)
           rooms = t.room.equal?(cb.room) ? 0 : (f.last_known[t.id] ? distance_rooms(cb, t) : nil)
-          out["target"] = { "name" => t.name, "distance" => dist ? @defs.bands[dist]&.name : nil, "rooms" => rooms,
+          out["target"] = { "name" => t.pn, "distance" => dist ? @defs.bands[dist]&.name : nil, "rooms" => rooms,
                             "direction" => rooms.to_i.positive? ? (locate_any(cb, t, policy("max_rooms").to_i)&.first) : nil,
                             "condition" => condition_word(t) }.compact
+          app = @engine.appearance
+          if app.active? && !app.perceives?(char, t) # (a target gone from sight: its name only, "someone")
+            out["target"] = { "name" => t.pn }
+          end
         end
         if cur
           span = [cur.recover_end.to_f - cur.declared.to_f, 0.001].max

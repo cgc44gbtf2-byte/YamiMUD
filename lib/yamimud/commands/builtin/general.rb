@@ -17,7 +17,7 @@ module YamiMUD
                                 help: "Look closely at something.") do |ctx|
             ctx.require_args!
             target = ctx.find_target(ctx.args) or ctx.fail!("You don't see that here.")
-            ctx.reply(Views.entity(target, ctx.actor))
+            ctx.reply(Views.entity(target, ctx.actor, detail: :examine))
           end
 
           r.register("exits", priority: 20, help: "List the exits from this room.") do |ctx|
@@ -30,6 +30,11 @@ module YamiMUD
 
           r.register("who", priority: 10, help: "List players in the game.") do |ctx|
             players = ctx.world.players.sort_by(&:name)
+            app = ctx.engine.appearance
+            if app.active? && app.policy("who_names") == false && !ctx.builder?
+              # (introductions: who is online is no way to learn names)
+              next ctx.reply("#{players.size} player#{'s' unless players.size == 1} online.")
+            end
             lines = ["{bwhite}Players online:{x}"]
             players.each do |c|
               role = c.session&.account&.role

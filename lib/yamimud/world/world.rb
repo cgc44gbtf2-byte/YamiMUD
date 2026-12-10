@@ -103,6 +103,10 @@ module YamiMUD
     attr_accessor :vehicle_index
     # Vehicles::System while vehicles are enabled: extra room-view lines.
     attr_accessor :view_extension
+    # The Appearance::System (always set once world systems start; dormant
+    # unless a pack defines appearance): person references in text are
+    # resolved through it.
+    attr_accessor :appearance
 
     def unregister(entity)
       drop_fragment(entity)
@@ -308,7 +312,7 @@ module YamiMUD
     def move_actor(actor, destination, direction: nil, silent: false, leave_msg: nil, arrive_msg: nil)
       from = actor.room
       unless silent || from.nil? || !from.any_character?
-        text = leave_msg ? leave_msg.gsub("$n", actor.name) : "#{actor.name} #{Directions.departure_phrase(direction)}."
+        text = leave_msg ? leave_msg.gsub("$n", actor.pn) : "#{actor.pn} #{Directions.departure_phrase(direction)}."
         from.broadcast(text, except: actor)
       end
       actor.move_to(destination)
@@ -319,7 +323,7 @@ module YamiMUD
       @events.publish(:actor_left, actor: actor, room: from, direction: direction) if from
       unless silent || !destination.any_character?
         phrase = Directions.arrival_phrase(direction)
-        text = arrive_msg ? arrive_msg.gsub("$n", actor.name) : "#{actor.name} arrives#{phrase ? " #{phrase}" : ''}."
+        text = arrive_msg ? arrive_msg.gsub("$n", actor.pn) : "#{actor.pn} arrives#{phrase ? " #{phrase}" : ''}."
         destination.broadcast(text, except: actor)
       end
       @events.publish(:actor_entered, actor: actor, room: destination, from: from, direction: direction)

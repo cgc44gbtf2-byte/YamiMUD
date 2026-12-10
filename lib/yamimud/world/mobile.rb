@@ -25,6 +25,7 @@ module YamiMUD
       npc.load_combat(h)
       npc.load_vehicle(h)
       npc.load_aboard(h)
+      npc.load_appearance(h)
       npc
     end
 
@@ -54,6 +55,7 @@ module YamiMUD
       h["combat"] = combat_h if combat_data?
       h["vehicle"] = vehicle_h if vehicle_data?
       h["aboard"] = aboard if aboard
+      h["appearance"] = appearance_h if appearance_data?
       h
     end
   end

@@ -19,6 +19,8 @@ module YamiMUD
       def vehicles = (@vehicles ||= Vehicles::System.new(self))
       # Money: currencies, the ledger, banks and every payment (Economy::System).
       def economy = (@economy ||= Economy::System.new(self))
+      # Appearance, descriptions, identity and recognition (Appearance::System); dormant without definitions.
+      def appearance = (@appearance ||= Appearance::System.new(self))
 
       def content_changed
         Records.custom = @content.all(:record_type).to_h { |d| [d.id, record_fields(d)] }
@@ -27,6 +29,7 @@ module YamiMUD
         combat.rebuild!
         vehicles.rebuild!
         economy.rebuild!
+        appearance.rebuild!
         @world&.geo_changed! # terrain definitions may have changed
         @gameplay&.records_changed! # record types may have changed
         @world_systems_ready && restart_world_systems
@@ -68,6 +71,7 @@ module YamiMUD
         vehicles.start
         vehicles.register_msdp
         economy.start
+        appearance.start
         @world_systems_ready = true
         restart_world_systems
         @world.routine_runner = @routines if config["world.routines"] != false
@@ -92,6 +96,7 @@ module YamiMUD
         @combat&.definitions_changed!
         @vehicles&.definitions_changed!
         @economy&.definitions_changed!
+        @appearance&.definitions_changed!
         return unless @world_systems_ready
 
         @world_events.start

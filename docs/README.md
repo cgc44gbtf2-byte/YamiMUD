@@ -30,6 +30,7 @@ Each is a content pack; each document covers design, configuration, the DSL, com
 | [EQUIPMENT.md](EQUIPMENT.md) | `equipment` | equipment, crafting, item sets, loot |
 | [COMBAT.md](COMBAT.md) | `combat` | combat and projectiles |
 | [VEHICLES.md](VEHICLES.md) | `vehicles` | mounts, vehicles, mechs, ships, drones |
+| [APPEARANCE.md](APPEARANCE.md) | `appearance` | attributes and templates, anatomy and body features, generated descriptions, clothing layers and concealment, identity and recognition, introductions, disguises, transformations, modifications, visibility and senses, visible conditions, mounts and vehicles, commands, events, GMCP, Studio (0.22.0) |
 | [ECONOMY.md](ECONOMY.md) | `economy` | currencies, coins, the ledger, banks, merchants, regions, taxes, dynamic prices, trading, marketplaces and auctions, businesses, contracts, production, warehouses and freight, trade routes, player banks and loans, tolls (0.21.0) |
 
 ## Developing

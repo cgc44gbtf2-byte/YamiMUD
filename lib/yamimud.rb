@@ -57,6 +57,9 @@ LAYERS = {
                    vehicles/power vehicles/movement vehicles/interiors vehicles/sensors vehicles/combat_link vehicles/behavior
                    vehicles/autonomy vehicles/construction vehicles/presentation vehicles/designer vehicles/system],
   "economy" => %w[economy/schema economy/currency economy/registry economy/dsl economy/ledger economy/banking economy/taxes economy/price_index economy/pricing economy/trading economy/vault economy/markets economy/businesses economy/contracts economy/production economy/logistics economy/tolls economy/audit economy/system],
+  "appearance" => %w[appearance/schema appearance/registry appearance/dsl appearance/grammar appearance/profile
+                     appearance/coverage appearance/visibility appearance/physical appearance/identity appearance/renderer
+                     appearance/disguise appearance/transforms appearance/modifications appearance/protocol appearance/system],
   "content" => %w[content/definition content/registry content/pack_context content/pinning content/loader
                   content/script_api content/behavior_runner],
   "commands" => %w[commands/command commands/context commands/views commands/dispatcher commands/channels
@@ -64,10 +67,11 @@ LAYERS = {
                    commands/builtin/communication commands/builtin/building commands/builtin/admin
                    commands/builtin/world_building commands/builtin/mapping commands/builtin/gameplay
                    commands/builtin/interaction commands/builtin/statistics
-                   commands/builtin/resources commands/builtin/equipment commands/builtin/combat commands/builtin/vehicles commands/builtin/economy commands/builtin/economy_services commands/builtin/economy_logistics],
+                   commands/builtin/resources commands/builtin/equipment commands/builtin/combat commands/builtin/vehicles commands/builtin/economy commands/builtin/economy_services commands/builtin/economy_logistics
+                   commands/builtin/appearance],
   "session" => %w[session/handlers session/handlers/form_editor session/handlers/conversation session/session],
   "studio" => %w[studio/sessions studio/history studio/preview studio/endpoints/world studio/endpoints/content
-                  studio/endpoints/live studio/endpoints/drafts studio/endpoints/stats studio/endpoints/resources studio/endpoints/gear studio/endpoints/combat studio/endpoints/vehicles studio/endpoints/economy studio/api studio/http],
+                  studio/endpoints/live studio/endpoints/drafts studio/endpoints/stats studio/endpoints/resources studio/endpoints/gear studio/endpoints/combat studio/endpoints/vehicles studio/endpoints/economy studio/endpoints/appearance studio/api studio/http],
   "engine" => %w[engine/lifecycle engine/game_loop engine/sessions engine/persistence engine/auth
                  engine/rate_limit_state engine/networking engine/tls_front_support engine/copyover
                  engine/copyover_support engine/protocol_support engine/instrumentation engine/world_systems engine],

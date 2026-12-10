@@ -134,9 +134,9 @@ module YamiMUD
         ev = events.publish(:vehicle_boarding, actor: actor, vehicle: v, position: nil)
         raise ValidationError, (ev.cancel_reason || "You can't board #{v.name}.") if ev.cancelled?
 
-        actor.room&.broadcast("#{actor.name} boards #{v.name}.", except: actor)
+        actor.room&.broadcast("#{actor.pn} boards #{v.name}.", except: actor)
         world.move_actor(actor, hatch, silent: true)
-        hatch.broadcast("#{actor.name} comes aboard.", except: actor)
+        hatch.broadcast("#{actor.pn} comes aboard.", except: actor)
         actor.send_text(Commands::Views.room(hatch, actor)) if actor.is_a?(Character)
         publish(:entered, actor: actor, vehicle: v)
         hatch
@@ -154,9 +154,9 @@ module YamiMUD
           raise ValidationError, "There is nothing out there but #{world.terrain_of(out).name.downcase}."
         end
         leave(actor, reason: :exited, out: false, silent: true) if @aboard[actor]
-        actor.room.broadcast("#{actor.name} leaves #{v.name}.", except: actor)
+        actor.room.broadcast("#{actor.pn} leaves #{v.name}.", except: actor)
         world.move_actor(actor, out, silent: true)
-        out.broadcast("#{actor.name} comes out of #{v.name}.", except: actor)
+        out.broadcast("#{actor.pn} comes out of #{v.name}.", except: actor)
         actor.send_text(Commands::Views.room(out, actor)) if actor.is_a?(Character)
         publish(:exited, actor: actor, vehicle: v)
         out

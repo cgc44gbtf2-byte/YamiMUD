@@ -32,9 +32,12 @@ module YamiMUD
         lines << exits(room, builder, viewer)
         grouped(room.items).each { |name, n| lines << "  #{name}#{n > 1 ? " (x#{n})" : ''}" }
         ext = world&.view_extension
+        app = world&.appearance
+        app = nil unless app&.active? && viewer
         lines.concat(ext.room_lines(room, viewer)) if ext && !room.vehicles.empty?
         room.actors.each do |a|
           next if a.equal?(viewer)
+          next if app && !builder && !app.perceives?(viewer, a)
 
           if ext && a.aboard && (line = ext.actor_line(a, viewer))
             lines << line unless line == :hide
@@ -43,7 +46,8 @@ module YamiMUD
 
           tag = a.is_a?(Character) && a.linkdead? ? " {dim}(link-dead){x}" : ""
           color = a.is_a?(Mobile) ? "{yellow}" : "{bwhite}"
-          lines << "#{color}#{a.name} is here.{x}#{tag}"
+          line = app ? (app.room_line(a, viewer) || "Someone is here.") : "#{a.name} is here."
+          lines << "#{color}#{line}{x}#{tag}"
         end
         lines.join("\n")
       end
@@ -89,9 +93,16 @@ module YamiMUD
         lines.join("\n")
       end
 
-      def entity(target, viewer)
+      def entity(target, viewer, detail: :look)
+        app = viewer&.world&.appearance
+        if app&.active? && viewer && (target.is_a?(Actor) || target.is_a?(Vehicle))
+          text = app.describe(target, viewer, detail: detail) || "You can't make that out."
+          app.send_look(viewer, target, text)
+          return text
+        end
         lines = ["{bwhite}#{target.name}{x}"]
         lines << (target.description.empty? ? "You see nothing special." : target.description)
+        lines.concat(app.item_lines(target)) if app&.active? && target.is_a?(Item)
         if target.is_a?(Item) && target.container?
           if target.closed?
             lines << "It is closed."

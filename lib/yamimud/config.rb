@@ -114,6 +114,9 @@ module YamiMUD
         "max_busy_seconds" => 900,
         "danger_conditions" => {}       # condition name => danger weight (also condition_type "danger")
       },
+      "appearance" => {                  # appearance, descriptions and identity (docs/APPEARANCE.md)
+        "enabled" => true                # master switch (dormant unless a pack declares definitions)
+      },
       "vehicles" => {                    # mounts, vehicles and mechanical entities (docs/VEHICLES.md)
         "enabled" => true,               # master switch (dormant unless a pack declares definitions)
         "gmcp" => true                   # Char.Vehicle to those aboard

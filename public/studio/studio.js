@@ -144,16 +144,20 @@ async function showZone(key) {
 
 // ---------------------------------------------------------------- tabs
 const TABS = [["map", "Map"], ["objects", "Objects"], ["npcs", "NPCs"], ["dialogue", "Dialogue"], ["quests", "Quests"],
-  ["economy", "Economy"], ["mechanisms", "Mechanisms"], ["environment", "Environment"], ["statistics", "Statistics"],
-  ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["vehicles", "Vehicles & Mounts"], ["economy", "Economy"], ["drafts", "Drafts"]];
+  ["mechanisms", "Mechanisms"], ["environment", "Environment"], ["statistics", "Statistics"],
+  ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["vehicles", "Vehicles & Mounts"], ["economy", "Economy"],
+  ["appearance", "Appearance"], ["drafts", "Drafts"]];
+const VIEWS = { map: () => viewMap(), objects: () => viewObjects(), npcs: () => viewNpcs(), dialogue: () => viewDialogue(), quests: () => viewQuests(),
+  mechanisms: () => viewMechanisms(), environment: () => viewEnvironment(), statistics: () => viewStatistics(), resources: () => viewResources(),
+  equipment: () => viewEquipment(), combat: () => viewCombat(), vehicles: () => viewVehicles(), economy: () => viewEconomy(),
+  appearance: () => viewAppearance(), drafts: () => viewDrafts() };
 function renderTabs() {
   const nav = clear($("tabs"));
   for (const [id, label] of TABS) nav.append(el("button", { class: S.tab === id ? "active" : "", onclick: () => showTab(id) }, label));
 }
 function showTab(id) {
   S.tab = id; renderTabs(); clearInterval(S.poll); S.poll = null;
-  ({ map: viewMap, objects: viewObjects, npcs: viewNpcs, dialogue: viewDialogue, quests: viewQuests, economy: viewEconomy,
-     mechanisms: viewMechanisms, environment: viewEnvironment, statistics: viewStatistics, resources: viewResources, equipment: viewEquipment, combat: viewCombat, vehicles: viewVehicles, economy: viewEconomy, drafts: viewDrafts })[id]();
+  VIEWS[id]();
 }
 async function openArea(key) {
   S.area = key; S.sel.clear(); S.room = null; S.z = 0; S.view = { x: 0, y: 0, scale: 40 };
@@ -615,9 +619,8 @@ async function editQuest(id, where) {
     } }, "Save"), el("button", { class: "danger", onclick: () => confirm(`Delete quest ${id}?`) && api("/api/record/delete", { type: "quest", id, where }).then(viewQuests) }, "Delete")));
 }
 
-// ---------------------------------------------------------------- economy manager
-async function viewEconomy() {
-  const v = clear($("view"));
+// ---------------------------------------------------------------- economy: shops (the Economy tab's "Shops" view)
+async function ecoShops(v) {
   const e = await get("/api/economy", { limit: 200 });
   v.append(el("div", { class: "toolbar" }, el("strong", {}, "Economy"), el("span", { class: "muted" }, `currencies: ${e.currencies.join(", ")} · ${e.total} shops`)));
   const t = el("table", {}, el("tr", {}, ...["shop", "where", "stock / price", "wallet", "spent / budget", "restock", ""].map((h) => el("th", {}, h))));
@@ -625,7 +628,7 @@ async function viewEconomy() {
     t.append(el("tr", {}, el("td", {}, el("a", { href: "#", onclick: (ev) => { ev.preventDefault(); editShop(s); } }, s.name)), el("td", {}, s.where),
       el("td", {}, ...s.items.map((i) => el("div", {}, `${i.name || i.proto}: ${i.stock ?? "∞"}${i.max ? "/" + i.max : ""} @ ${i.price ?? "?"}${s.dynamic ? ` (×${i.supply})` : ""}`))),
       el("td", {}, s.own_money ? String(s.wallet) : "∞"), el("td", {}, s.budget ? `${s.spent}/${s.budget}` : "-"), el("td", {}, s.restock_every ? `every ${s.restock_every}s` : "-"),
-      el("td", {}, s.limited || s.own_money ? el("button", { onclick: () => api("/api/economy/restock", { shop: s.key }).then(viewEconomy) }, "Restock now") : "")));
+      el("td", {}, s.limited || s.own_money ? el("button", { onclick: () => api("/api/economy/restock", { shop: s.key }).then(() => showTab("economy")) }, "Restock now") : "")));
   }
   v.append(t, el("h3", {}, "Resource nodes"), el("table", {}, el("tr", {}, ...["area", "yields", "nodes", "quantity / max", "empty"].map((h) => el("th", {}, h))),
     ...e.resources.map((r) => el("tr", {}, el("td", {}, r.area), el("td", {}, r.yields), el("td", {}, String(r.nodes)), el("td", {}, `${r.quantity}/${r.max}`), el("td", {}, String(r.empty))))));
@@ -634,7 +637,7 @@ async function viewEconomy() {
     const a = await get("/api/economy/activity", { limit: 50 });
     clear(feed).append(...a.events.map((x) => el("tr", {}, el("td", { class: "muted" }, x.at.slice(11, 19)), el("td", {}, x.event), el("td", {}, x.who || ""), el("td", {}, x.shop || x.item || ""), el("td", {}, x.total != null ? `${x.total} ${x.currency || ""}` : ""))));
   };
-  refresh(); S.poll = setInterval(() => { if (S.tab === "economy") refresh(); }, 3000);
+  refresh(); clearInterval(S.poll); S.poll = setInterval(() => { if (S.tab === "economy" && S.ecoView === "shops") refresh(); }, 3000);
 }
 async function editShop(s) {
   const rec = await get("/api/record", { type: "shop", id: s.key.split(":").pop(), where: s.where });
@@ -872,7 +875,7 @@ function statInspector(body, d) {
   };
   body.append(el("div", { class: "row" }, who, el("button", { class: "primary", onclick: load }, "Inspect")), out);
   if (S.statsEntity) load();
-  S.poll = setInterval(() => { if (S.tab === "statistics" && S.statsView === "inspector" && S.statsEntity && !document.activeElement.closest("#view input, #view select")) load(); }, 3000);
+  clearInterval(S.poll); S.poll = setInterval(() => { if (S.tab === "statistics" && S.statsView === "inspector" && S.statsEntity && !document.activeElement.closest("#view input, #view select")) load(); }, 3000);
 }
 
 // ---------------------------------------------------------------- resource designer
@@ -998,7 +1001,7 @@ function resInspector(body, d) {
   };
   body.append(el("div", { class: "row" }, who, el("button", { class: "primary", onclick: load }, "Inspect")), out);
   if (S.resEntity) load();
-  S.poll = setInterval(() => { if (S.tab === "resources" && S.resView === "inspector" && S.resEntity && !document.activeElement.closest("#view input, #view select")) load(); }, 3000);
+  clearInterval(S.poll); S.poll = setInterval(() => { if (S.tab === "resources" && S.resView === "inspector" && S.resEntity && !document.activeElement.closest("#view input, #view select")) load(); }, 3000);
 }
 
 // ---------------------------------------------------------------- equipment, crafting and sets
@@ -1533,10 +1536,11 @@ async function vehLive(body) {
 async function viewEconomy() {
   const v = clear($("view"));
   S.ecoView = S.ecoView || "definitions";
-  const views = [["definitions", "Designer"], ["preview", "Price preview"], ["live", "Live (admin)"]];
+  const views = [["definitions", "Designer"], ["preview", "Price preview"], ["shops", "Shops"], ["live", "Live (admin)"]];
   v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
     el("button", { class: "tool" + (S.ecoView === id ? " active" : ""), onclick: () => { S.ecoView = id; showTab("economy"); } }, label))));
   const body = el("div"); v.append(body);
+  if (S.ecoView === "shops") return ecoShops(body);
   const d = await get("/api/economy/defs");
   ({ definitions: ecoDefinitions, preview: ecoPreview, live: ecoLive })[S.ecoView](body, d);
 }
@@ -1623,4 +1627,152 @@ async function ecoLive(body) {
   body.append(el("h3", {}, "Businesses"), el("table", {}, ...r.businesses.map((b) => el("tr", {}, el("td", {}, b.name), el("td", {}, b.kind), el("td", {}, b.owners.join(", ")), el("td", {}, b.balance)))));
   body.append(el("h3", {}, "Production"), el("table", {}, ...r.facilities.map((f) => el("tr", {}, el("td", {}, f.name), el("td", {}, f.makes.join(" ")), el("td", {}, `${f.runs} runs, ${f.made} made`), el("td", { class: "muted" }, f.why || "")))));
   body.append(el("h3", {}, "Shipments"), el("table", {}, ...r.shipments.map((x) => el("tr", {}, el("td", {}, x.id), el("td", {}, x.state), el("td", {}, x.to), el("td", {}, x.where || "")))));
+}
+
+// ---------------------------------------------------------------- appearance
+// Definitions are global records (drafts, revisions, publish, rollback as
+// everywhere); a prototype's appearance is its "appearance" field (area
+// drafts). The preview is text only: what players would read, from several
+// points of view. Nothing is spawned, saved or drawn.
+async function viewAppearance() {
+  const v = clear($("view"));
+  S.appView = S.appView || "definitions";
+  const views = [["definitions", "Designer"], ["prototypes", "NPCs, mounts, vehicles, items"], ["preview", "Preview"]];
+  v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
+    el("button", { class: "tool" + (S.appView === id ? " active" : ""), onclick: () => { S.appView = id; showTab("appearance"); } }, label))));
+  const body = el("div"); v.append(body);
+  let d;
+  try { d = await get("/api/appearance/defs"); } catch (e) { body.append(el("p", { class: "error" }, e.message || String(e))); return; }
+  S.appDefs = d;
+  if (!d.enabled) body.append(el("p", { class: "warn" }, "Appearance is not enabled (add the \"appearance\" pack, or one of your own, to game.content_packs). Drafts can still be previewed."));
+  ({ definitions: appDefinitions, prototypes: appPrototypes, preview: appPreview })[S.appView](body, d);
+}
+const APP_KINDS = [["appearance_attribute", "Attributes"], ["appearance_template", "Templates"], ["body_feature", "Anatomical features"],
+  ["disguise_template", "Disguises"], ["appearance_transformation", "Transformations"], ["appearance_mod", "Modifications"],
+  ["visible_condition", "Visible conditions"]];
+function appSummary(type, x) {
+  switch (type) {
+    case "appearance_attribute": return [x.type, x.section, x.part && `on ${x.part}`, x.short_rank != null && `short #${x.short_rank}`, x.editable].filter(Boolean).join(", ");
+    case "appearance_template": return [x.inherits && `inherits ${x.inherits}`, (x.applies || []).join(" "), x.noun && `noun ${x.noun}`, x.enclosure].filter(Boolean).join(", ");
+    case "body_feature": return [x.kind, x.part && `on ${x.part}`, x.visible].filter(Boolean).join(", ");
+    case "disguise_template": return [x.kind, x.identity ? "hides identity" : "", x.difficulty != null && `difficulty ${x.difficulty}`, (x.defeated_by || []).length ? `beaten by ${x.defeated_by.join(" ")}` : ""].filter(Boolean).join(", ");
+    case "appearance_transformation": return [x.template && `as ${x.template}`, x.group && `group ${x.group} (${x.conflict || "replace"})`, x.recognition, x.permanent ? "permanent" : (x.duration ? `${x.duration}s` : "")].filter(Boolean).join(", ");
+    case "appearance_mod": return [x.choose && `choose ${x.choose}`, x.add_mark && `adds ${x.add_mark.attribute}`, x.cost && `${x.cost.amount} ${x.cost.currency}`, x.permanent === false || x.duration ? `${x.duration}s` : "permanent", (x.sources || []).join(" ")].filter(Boolean).join(", ");
+    case "visible_condition": return [x.source, (x.ids || []).join(" "), x.below != null && `below ${x.below}%`, x.group].filter(Boolean).join(", ");
+    default: return x.description ? String(x.description).slice(0, 60) : "";
+  }
+}
+function appDefinitions(body, d) {
+  const defs = d.draft || d.live;
+  body.append(el("p", { class: "muted" }, `definitions version ${d.live.version}` +
+    (d.draft ? " · showing the geography draft (publish or discard it in Drafts → Geography draft; revisions keep every published version for rollback)" : " · live (edits start a geography draft)") +
+    (d.can_edit ? "" : " · read-only: definitions are global records (admins)")));
+  const problems = [...(defs.problems || []), ...((d.draft && d.draft.new_problems) || []).map((p) => `draft: ${p}`)];
+  if (problems.length) body.append(el("ul", {}, ...problems.map((p) => el("li", { class: "error" }, p))));
+  const pol = defs.policy || {};
+  body.append(el("h3", {}, "Recognition policy"),
+    el("p", {}, `recognition: ${pol.recognition} · NPC names: ${pol.npc_names} · who shows names: ${pol.who_names ? "yes" : "no"} · default template: ${pol.default_template || "-"} · ` +
+      `descriptions: ${pol.description_mode} · dim below light ${pol.dim_light}`),
+    d.can_edit ? el("div", { class: "toolbar" }, el("button", { onclick: () => statRecord("appearance_policy", "default") }, "Edit policy…")) : "");
+  for (const [type, label] of APP_KINDS) {
+    const list = defs[type] || [];
+    const det = el("details", { open: type === "appearance_template" }, el("summary", {}, `${label} (${list.length})`));
+    if (d.can_edit) det.append(el("button", { onclick: () => formModal(`New ${label.toLowerCase().replace(/s$/, "")}`, [["id", ""]], (val) => statRecord(type, val.id.trim())) }, "+ new"));
+    det.append(el("table", {}, ...list.map((x) => el("tr", { title: x.description || "" },
+      el("td", {}, x.id), el("td", {}, x.name || ""), el("td", { class: "muted" }, appSummary(type, x)),
+      el("td", {}, el("span", { class: "chip" }, x.origin || "?")),
+      el("td", {}, d.can_edit ? el("button", { onclick: () => statRecord(type, x.id) }, "Edit") : "")))));
+    body.append(det);
+  }
+  const t = defs.templates || {};
+  body.append(el("h3", {}, "Templates as resolved (inheritance applied)"), el("table", {}, el("tr", {}, ...["template", "noun", "attributes", "features"].map((h) => el("th", {}, h))),
+    ...Object.values(t).map((x) => el("tr", {}, el("td", {}, x.id), el("td", {}, x.noun || (x.noun_attribute ? `by ${x.noun_attribute}` : "-")),
+      el("td", { class: "muted" }, Object.keys(x.attrs || {}).join(" ")), el("td", {}, Object.entries(x.features || {}).map(([p, f]) => `${p}: ${f}`).join(", "))))));
+}
+const APP_ROLES = [["npc", "NPCs"], ["mount", "Mounts"], ["vehicle", "Vehicles and mechs"], ["item", "Equipment: coverage and cosmetics"]];
+const APP_EXAMPLE = {
+  npc: { template: "human", known: false, attributes: { presentation: "man", height: 185, hair_color: "black" }, features: {}, mode: "hybrid", services: [] },
+  mount: { template: "horse", attributes: { coat_color: "bay", size: "large" } },
+  vehicle: { template: "vehicle", enclosure: "windowed", attributes: { chassis: "jeep", color_scheme: "olive-drab", paint_finish: "weathered" } },
+  item: { worn: "a long grey coat", layer: 3, covers: ["arms", "back"], closable: true, closed_covers: ["chest", "waist"], transparency: 0, colors: ["grey"], material: "wool" }
+};
+function appPrototypes(body, d) {
+  body.append(el("p", { class: "muted" }, "A prototype's appearance is its \"appearance\" field, saved to its area's draft (publish it with the area). " +
+    `Keys: ${d.proto_keys.join(", ")}.`));
+  for (const [role, label] of APP_ROLES) {
+    const list = d.prototypes.filter((p) => p.role === role);
+    const det = el("details", { open: role === "npc" }, el("summary", {}, `${label} (${list.length}, ${list.filter((p) => p.has_appearance).length} with an appearance)`));
+    det.append(el("table", {}, ...list.map((p) => el("tr", {}, el("td", {}, p.id), el("td", {}, p.name), el("td", { class: "muted" }, p.has_appearance ? (p.template || "look set") : "none"),
+      el("td", {}, d.can_edit_prototypes ? el("button", { onclick: () => appEditProto(p, role) }, "Edit appearance") : ""),
+      el("td", {}, role === "item" ? "" : el("button", { onclick: () => { S.appPreviewProto = p.id; S.appView = "preview"; showTab("appearance"); } }, "Preview"))))));
+    body.append(det);
+  }
+}
+async function appEditProto(p, role) {
+  const info = await get("/api/proto", { id: p.id });
+  const box = clear($("inspector"));
+  const current = (info.data && info.data.appearance) || null;
+  const text = el("textarea", { rows: 16, cols: 60 }, JSON.stringify(current || APP_EXAMPLE[role], null, 2));
+  const msg = el("p", { class: "muted" }, current ? "Edit the JSON; it is checked when saved." : "No appearance yet: an example to start from.");
+  const save = async (value) => {
+    try { await api("/api/proto/set", { id: p.id, field: "appearance", value, etag: info.etag }); toast("appearance saved to the draft"); refreshBadge(); appEditProto(p, role); }
+    catch (e) { msg.textContent = e.message || String(e); msg.className = "error"; }
+  };
+  box.append(el("h2", {}, `${p.name}`), el("p", { class: "muted" }, `${p.id} · ${role}`), text, msg,
+    el("div", { class: "row" }, el("button", { class: "primary", onclick: () => { try { JSON.parse(text.value); } catch (e) { msg.textContent = `not valid JSON: ${e.message}`; msg.className = "error"; return; } save(text.value); } }, "Save"),
+      current ? el("button", { class: "danger", onclick: () => confirm("Remove this prototype's appearance?") && save("none") }, "Remove") : "",
+      role === "item" ? "" : el("button", { onclick: () => { S.appPreviewProto = p.id; S.appUnsaved = text.value; S.appView = "preview"; showTab("appearance"); } }, "Preview these changes")));
+}
+function appPreview(body, d) {
+  const defs = d.draft || d.live;
+  const people = d.prototypes.filter((p) => p.role !== "item");
+  const items = d.prototypes.filter((p) => p.role === "item");
+  const protoSel = el("select", {}, ...people.map((p) => el("option", { value: p.id, selected: p.id === S.appPreviewProto }, `${p.name} (${p.id})`)));
+  const unsaved = el("textarea", { rows: 6, cols: 60, placeholder: "unsaved appearance changes, merged over the prototype's: {\"attributes\": {\"hair_color\": \"red\"}}" }, S.appUnsaved || "");
+  const wearing = el("select", { multiple: true, size: 6 }, ...items.map((p) => el("option", { value: p.id, selected: (S.appWearing || []).includes(p.id) }, `${p.name} (${p.id})`)));
+  const disguises = el("select", { multiple: true, size: 4 }, ...(defs.disguise_template || []).map((x) => el("option", { value: x.id, selected: (S.appDisguises || []).includes(x.id) }, x.name || x.id)));
+  const tfs = el("select", { multiple: true, size: 4 }, ...(defs.appearance_transformation || []).map((x) => el("option", { value: x.id, selected: (S.appTfs || []).includes(x.id) }, x.name || x.id)));
+  const light = el("select", {}, ...["lit", "dim", "dark"].map((l) => el("option", { value: l, selected: l === (S.appLight || "lit") }, l)));
+  const knownAs = el("input", { value: S.appKnownAs || "", placeholder: "the name acquaintances know (default: its name)" });
+  const useDraft = el("input", { type: "checkbox", checked: !!d.draft, disabled: !d.draft });
+  const out = el("div");
+  const picked = (sel) => [...sel.selectedOptions].map((o) => o.value);
+  const run = async () => {
+    S.appPreviewProto = protoSel.value; S.appUnsaved = unsaved.value; S.appWearing = picked(wearing); S.appDisguises = picked(disguises);
+    S.appTfs = picked(tfs); S.appLight = light.value; S.appKnownAs = knownAs.value;
+    clear(out);
+    let changes;
+    if (unsaved.value.trim()) { try { changes = JSON.parse(unsaved.value); } catch (e) { out.append(el("p", { class: "error" }, `unsaved changes: not valid JSON (${e.message})`)); return; } }
+    let r;
+    try {
+      r = await api("/api/appearance/preview", { prototype: protoSel.value, appearance: changes, wearing: S.appWearing, disguises: S.appDisguises,
+        transformations: S.appTfs, light: light.value, known_as: knownAs.value || undefined, draft: useDraft.checked }, { quiet: true });
+    } catch (e) { out.append(el("p", { class: "error" }, e.message || String(e))); return; }
+    appRenderPreview(out, r);
+  };
+  body.append(el("p", { class: "muted" }, "What players would read, from several points of view, against the live (or draft) definitions. Nothing is spawned, saved or drawn."),
+    el("div", { class: "row" }, el("label", {}, "who ", protoSel), el("label", {}, " light ", light), el("label", {}, " draft definitions ", useDraft)),
+    el("div", { class: "row" }, el("label", {}, "wearing ", wearing), el("label", {}, " disguises ", disguises), el("label", {}, " transformations ", tfs)),
+    el("div", {}, unsaved), el("div", { class: "row" }, knownAs, el("button", { class: "primary", onclick: run }, "Preview")), out);
+  protoSel.onchange = run;
+  if (people.length) run();
+}
+function appRenderPreview(out, r) {
+  if (r.problems && r.problems.length) out.append(el("ul", {}, ...r.problems.map((p) => el("li", { class: "error" }, p))));
+  const pre = (t) => el("pre", { class: "preview" }, t);
+  out.append(el("h3", {}, `${r.short}${r.disguised ? " (disguised)" : ""} · ${r.light} light`),
+    el("table", {}, el("tr", {}, ...["", "in the room", ""].map((h) => el("th", {}, h))),
+      el("tr", {}, el("td", {}, "a stranger"), el("td", {}, r.room.stranger)),
+      el("tr", {}, el("td", {}, "an acquaintance"), el("td", {}, r.room.acquaintance), el("td", { class: "muted" }, r.disguised ? "taken in by the disguise" : "")),
+      el("tr", {}, el("td", {}, "an acquaintance who sees through it"), el("td", {}, r.room.discerning)),
+      el("tr", {}, el("td", {}, "as a shape (dim light, a room away)"), el("td", {}, r.vague))),
+    el("h4", {}, "look (a stranger)"), pre(r.look), el("h4", {}, "examine / inspect"), pre(r.examine),
+    el("h4", {}, "look (an acquaintance)"), pre(r.acquaintance));
+  if (r.disguised) out.append(el("h4", {}, "look (an acquaintance who sees through it)"), pre(r.discerning));
+  if (r.equipment.length) {
+    out.append(el("h4", {}, "Layers"), el("table", {}, el("tr", {}, ...["item", "worn as", "layer", "covers", "shows"].map((h) => el("th", {}, h))),
+      ...r.equipment.map((w) => el("tr", {}, el("td", {}, w.item), el("td", {}, w.worn), el("td", {}, w.layer), el("td", {}, w.covers.join(" ")),
+        el("td", { class: w.visible ? "" : "muted" }, w.visible ? "yes" : "hidden")))),
+      el("p", { class: "muted" }, `covered parts: ${r.covered.join(", ") || "none"}`));
+  }
 }

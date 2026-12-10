@@ -30,13 +30,13 @@ module YamiMUD
 
       def say(actor, message)
         room = actor.room or return
-        room.broadcast("{yellow}#{actor.name} says, '#{message}'{x}", except: actor)
+        room.broadcast("{yellow}#{actor.pn} says, '#{message}'{x}", except: actor)
         @engine.events.publish(:said, actor: actor, room: room, message: message)
       end
 
       def emote(actor, message)
         room = actor.room or return
-        room.broadcast("#{actor.name} #{message}", except: actor)
+        room.broadcast("#{actor.pn} #{message}", except: actor)
         @engine.events.publish(:emoted, actor: actor, room: room, message: message)
       end
 
@@ -172,6 +172,7 @@ module YamiMUD
       def set_mechanism(item, state, actor: nil) = @engine.interactions.set_state(item, state.to_s, actor: actor)
       def damage(item, amount, actor: nil) = @engine.interactions.damage(item, amount, actor: actor)
       def gear = @engine.gear # equipment, crafting, sets, loot (docs/EQUIPMENT.md)
+      def appearance = @engine.appearance # looks, descriptions, identity, disguises, transformations (docs/APPEARANCE.md)
       def combat = @engine.combat # combat and projectiles (docs/COMBAT.md)
       def vehicles = @engine.vehicles # mounts, vehicles and mechanical entities (docs/VEHICLES.md)
       def weather(room) = @engine.environment&.weather(room) # the weather state where a room is ("clear", "storm"...)

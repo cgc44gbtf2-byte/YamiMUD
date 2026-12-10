@@ -137,8 +137,8 @@ module YamiMUD
             id = t.room.equal?(cb.room) ? s.policy("basic_action") : action_id(s, "ranged_attack", "shoot")
             a = s.act(me, id, target: t, data: part ? { part: part } : nil)
           end
-          ctx.reply("You attack #{t.name}#{part ? " (aiming for the #{part})" : ''}!") if a || part.nil?
-          s.tell_room(cb.room, "#{cb.name} attacks #{t.name}!", except: s.listeners(cb) + s.listeners(t)) if t.room.equal?(cb.room)
+          ctx.reply("You attack #{t.pn}#{part ? " (aiming for the #{part})" : ''}!") if a || part.nil?
+          s.tell_room(cb.room, "#{cb.pn} attacks #{t.pn}!", except: s.listeners(cb) + s.listeners(t)) if t.room.equal?(cb.room)
         end
 
         def find_part_owner(ctx, s, me, words)
@@ -153,16 +153,16 @@ module YamiMUD
           ctx.require_args!
           t = find(ctx, s, ctx.argv, me)
           s.set_target(s.combatant_of(me), t)
-          ctx.reply("You turn your attention to #{t.name}.")
+          ctx.reply("You turn your attention to #{t.pn}.")
         end
 
         def cmd_assist(ctx, s, me)
           ctx.require_args!
           ally = find(ctx, s, ctx.argv, me)
           foe = ally.fighter&.target
-          ctx.fail!("#{ally.name} isn't fighting anyone.") unless foe && s.hostile?(ally, foe)
+          ctx.fail!("#{ally.pn} isn't fighting anyone.") unless foe && s.hostile?(ally, foe)
           s.engage(me, foe)
-          ctx.reply("You join #{ally.name} against #{foe.name}!")
+          ctx.reply("You join #{ally.pn} against #{foe.pn}!")
         end
 
         def cmd_defend(ctx, s, me)
@@ -338,7 +338,7 @@ module YamiMUD
             lines << "Fighting (#{s.defs.mode(eng.mode)&.name || eng.mode}):"
             s.opponents(cb).each do |o|
               where = o.room.equal?(cb.room) ? (s.bands? ? s.band_name(cb, o) : "here") : "away"
-              lines << "  #{o.name}#{o.equal?(f.target) ? ' (target)' : ''}: #{s.condition_word(o)}, #{where}"
+              lines << "  #{o.pn}#{o.equal?(f.target) ? ' (target)' : ''}: #{s.condition_word(o)}, #{where}"
             end
           else
             lines << "You aren't fighting."
@@ -359,13 +359,13 @@ module YamiMUD
           ctx.require_args!
           t = find(ctx, s, ctx.argv, me)
           weapons = s.wielded_weapons(t).map(&:name)
-          lines = ["#{t.name} looks #{s.condition_word(t)}."]
+          lines = ["#{t.pn} looks #{s.condition_word(t)}."]
           lines << "Wielding #{weapons.join(' and ')}." unless weapons.empty?
           sh = s.shields(t)
           lines << "Carrying a shield." unless sh.empty?
           inj = s.injuries(t).select { |i| %w[severe critical].include?(i["sev"]) }
           lines << "Visibly hurt: #{inj.map { |i| s.defs.injury(i['type'])&.name&.downcase }.join(', ')}." unless inj.empty?
-          lines << "#{t.name} is fighting." if s.engaged?(t)
+          lines << "#{t.pn} is fighting." if s.engaged?(t)
           ctx.reply(lines.join("\n"))
         end
 
@@ -374,7 +374,7 @@ module YamiMUD
           if ctx.arg(0)
             t = find(ctx, s, ctx.argv, me)
             vis = s.injuries(t).select { |i| %w[moderate severe critical].include?(i["sev"]) }
-            return ctx.reply(vis.empty? ? "#{t.name} has no injuries you can see." : "#{t.name}: #{vis.map { |i| s.defs.injury(i['type'])&.name&.downcase }.join(', ')}.")
+            return ctx.reply(vis.empty? ? "#{t.pn} has no injuries you can see." : "#{t.pn}: #{vis.map { |i| s.defs.injury(i['type'])&.name&.downcase }.join(', ')}.")
           end
           inj = s.injuries(cb)
           return ctx.reply("You are unhurt.") if inj.empty?
@@ -396,8 +396,8 @@ module YamiMUD
           ctx.fail!("#{ctx.arg(0)} isn't here.") unless other && other.room.equal?(me.room)
           if s.instance_variable_get(:@offers).key?([me, other])
             s.accept(me, other, kind)
-            ctx.reply("You accept #{other.name}'s #{kind}!")
-            other.send_text("#{me.name} accepts your #{kind}!")
+            ctx.reply("You accept #{other.pn_s} #{kind}!")
+            other.send_text("#{me.pn} accepts your #{kind}!")
           else
             s.offer(me, other, kind)
           end

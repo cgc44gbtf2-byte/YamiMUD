@@ -36,6 +36,13 @@ module YamiMUD
         end
       end
 
+      # Appearance (docs/APPEARANCE.md): NPCs, mounts and vehicles (template,
+      # attributes, features, descriptions, known, enclosure, services) and
+      # worn items (look, layer, coverage, transparency, colours, disguise).
+      APPEARANCE_FIELD = Field.new(name: "appearance", help: 'appearance: {"template":"human","attributes":{"hair_color":"red"}} or, worn, {"worn":"a black coat","layer":3,"covers":["chest"]} (docs/APPEARANCE.md)',
+                                   get: ->(p) { p["appearance"] },
+                                   set: ->(p, v, _c) { p["appearance"] = none?(v) ? nil : Appearance.check_proto!(v.is_a?(Hash) ? v : json(v)) })
+
       def json(text)
         JSON.parse(text.to_s, max_nesting: 16)
       rescue JSON::ParserError => e
@@ -258,7 +265,8 @@ module YamiMUD
             Field.new(name: "equip", help: "item prototypes it is spawned wearing: area:sword area:helm",
                       get: ->(p) { p["equip"] }, set: ->(p, v, c) { p["equip"] = none?(v) ? nil : v.to_s.split(/[\s,]+/).map { |r| ID.qualify(r.downcase, c.scope.area.key) } }),
             Field.new(name: "dialogue", help: "dialogue id (record or content pack) used by talk",
-                      get: ->(p) { p["dialogue"] }, set: ->(p, v, _c) { p["dialogue"] = none?(v) ? nil : v.to_s.downcase })
+                      get: ->(p) { p["dialogue"] }, set: ->(p, v, _c) { p["dialogue"] = none?(v) ? nil : v.to_s.downcase }),
+            APPEARANCE_FIELD
           ]
         else
           common + [
@@ -273,7 +281,8 @@ module YamiMUD
             Field.new(name: "resource", help: '{"yields":"a:ore","quantity":10,"regen":{"amount":1,"every":300},...} or a content id',
                       get: ->(p) { p["resource"] }, set: ->(p, v, _c) { p["resource"] = none?(v) ? nil : json_or_id(v) }),
             Field.new(name: "gear", help: 'equipment and crafting data: {"category":"weapon","material":"steel","weapon":{"class":"sword"},...} (docs/EQUIPMENT.md)',
-                      get: ->(p) { p["gear"] }, set: ->(p, v, _c) { p["gear"] = none?(v) ? nil : json(v) })
+                      get: ->(p) { p["gear"] }, set: ->(p, v, _c) { p["gear"] = none?(v) ? nil : json(v) }),
+            APPEARANCE_FIELD
           ]
         end
       end

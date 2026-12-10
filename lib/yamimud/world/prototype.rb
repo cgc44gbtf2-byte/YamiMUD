@@ -7,11 +7,11 @@ module YamiMUD
     KINDS = %w[item npc vehicle].freeze
     DATA_KEYS = %w[name description keywords flags props capacity key behaviors contents routine route reactions
                    speed value faction greeting mind dialogue mechanism resource stats resources gear
-                   layout loot equip combat stat_profile vehicle].freeze
+                   layout loot equip combat stat_profile vehicle appearance].freeze
     ROUTINE_KEYS = %w[routine route reactions].freeze
     # Fields with a checked shape (see Prototype.check_field).
     CHECKED_KEYS = %w[speed value faction greeting mind dialogue mechanism resource stats resources gear layout loot
-                      equip combat stat_profile vehicle].freeze
+                      equip combat stat_profile vehicle appearance].freeze
     NPC_KEYS = (ROUTINE_KEYS + %w[speed faction greeting mind dialogue]).freeze
     ITEM_KEYS = %w[value mechanism resource gear].freeze
     # Fields NPCs and vehicles share (statistics, resources, equipment, combat).
@@ -25,6 +25,7 @@ module YamiMUD
     # greeting: what an NPC says when talked to
     def self.check_field(key, value)
       case key
+      when "appearance" then Appearance.check_proto!(value) # (any kind: NPCs, vehicles, worn items)
       when "speed"
         v = Float(value, exception: false)
         raise ValidationError, "speed is seconds per step (0.5-60)" unless v && v >= 0.5 && v <= 60

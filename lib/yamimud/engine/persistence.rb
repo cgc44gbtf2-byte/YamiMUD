@@ -282,7 +282,7 @@ module YamiMUD
       end
 
       def finish_removal(char, departure)
-        char.room&.broadcast("#{char.name} #{departure}", except: char)
+        char.room&.broadcast("#{char.pn} #{departure}", except: char)
         @events.publish(:character_logout, character: char)
         @world.extract_character(char)
         char.session = nil

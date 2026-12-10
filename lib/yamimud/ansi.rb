@@ -129,7 +129,9 @@ module YamiMUD
     def clean_input(str)
       s = str.to_s.dup.force_encoding(Encoding::UTF_8)
       s = s.scrub("?") unless s.valid_encoding?
-      s.gsub(CONTROL, "").rstrip
+      # (the private-use characters of person references: players can't
+      # forge one to learn who someone is; see Appearance::Identity)
+      s.gsub(CONTROL, "").delete("\uE000\uE001").rstrip
     end
 
     # -- colour conversion --------------------------------------------------

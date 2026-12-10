@@ -202,24 +202,24 @@ module YamiMUD
 
       def cross_room!(a, t, prof)
         r = prof["range"]
-        raise ValidationError, "#{t.name} is out of reach." unless r
+        raise ValidationError, "#{t.pn} is out of reach." unless r
 
         max = max_rooms_of(prof)
         arcing = projectile_def(a)&.[]("behavior") == "arcing"
         hit = locate(a.actor, t, policy("max_rooms").to_i, arcing: arcing)
-        raise ValidationError, "You can't see #{t.name} from here." unless hit
+        raise ValidationError, "You can't see #{t.pn} from here." unless hit
 
         dir, path, rooms = hit
-        raise ValidationError, "#{t.name} is too far away." if rooms > max
+        raise ValidationError, "#{t.pn} is too far away." if rooms > max
         meters = path.last.meters
         if %w[physical hybrid].include?(policy("range_model")) && r["max_m"] && meters > r["max_m"].to_f
-          raise ValidationError, "#{t.name} is too far away."
+          raise ValidationError, "#{t.pn} is too far away."
         end
         blocked = path.find { |s| !s.effect }
         raise ValidationError, "#{blocked.why ? blocked.why.capitalize : 'Something'} is in the way." if blocked
 
         min = (r["min"] || 0).to_i
-        raise ValidationError, "#{t.name} is too close for that." if rooms < min
+        raise ValidationError, "#{t.pn} is too close for that." if rooms < min
 
         a.dir = dir
         a.data[:rooms] = rooms
@@ -304,15 +304,15 @@ module YamiMUD
           theirs = Formulas.weighted(self, side_for(t), mp["against"])
           c = Formulas.chance(0.6, Formulas.ratio(mine, theirs, ref), 0.6, 0.05, 0.95)
           unless (a.rng || rng_for(a)).rand < c
-            tell(a.actor, "#{t.name} keeps pace with you.")
+            tell(a.actor, "#{t.pn} keeps pace with you.")
             return
           end
         end
         max = room_band_limit(a.actor.room)
         set_band(a.actor, t, [cur + delta, max].min)
         word = delta.negative? ? "closes in on" : "backs away from"
-        tell(a.actor, "You #{delta.negative? ? 'close in on' : 'back away from'} #{t.name} (#{band_name(a.actor, t)}).")
-        tell_room(a.actor.room, "#{a.actor.name} #{word} #{t.name}.", except: [a.actor])
+        tell(a.actor, "You #{delta.negative? ? 'close in on' : 'back away from'} #{t.pn} (#{band_name(a.actor, t)}).")
+        tell_room(a.actor.room, "#{a.actor.pn} #{word} #{t.pn}.", except: [a.actor])
         a.actor.fighter.moving_until = clock_now + 1.0
       end
 
@@ -347,7 +347,7 @@ module YamiMUD
         f.cover = avail.clamp(0, 100)
         set_state(actor, "in_cover", source: "cover") if @defs.state("in_cover")
         tell(actor, "You take cover.")
-        tell_room(room, "#{actor.name} takes cover.", except: [actor])
+        tell_room(room, "#{actor.pn} takes cover.", except: [actor])
         publish(:combat_cover_taken, actor: actor)
       end
 

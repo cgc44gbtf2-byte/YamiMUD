@@ -6,6 +6,35 @@ module YamiMUD
   module Targeting
     module_function
 
+    # The actor a command runs for: people are matched by what they see of
+    # them (Appearance: a stranger by their looks, an acquaintance by the
+    # name they know, nobody by a name they haven't learned).
+    def as(viewer)
+      was = Thread.current[:yamimud_viewer]
+      Thread.current[:yamimud_viewer] = viewer
+      yield
+    ensure
+      Thread.current[:yamimud_viewer] = was
+    end
+
+    def viewer = Thread.current[:yamimud_viewer]
+
+    def match?(e, word, viewer = self.viewer)
+      app = viewer && viewer.world&.appearance
+      return e.matches?(word) unless app&.active? && (e.is_a?(Actor) || e.is_a?(Vehicle))
+
+      app.matches_for?(e, viewer, word)
+    end
+
+    # Whether the viewer perceives a person at all ("all" means everyone
+    # they can see).
+    def visible?(e, viewer = self.viewer)
+      app = viewer && viewer.world&.appearance
+      return true unless app&.active? && e.is_a?(Actor) && !e.equal?(viewer)
+
+      app.perceives?(viewer, e)
+    end
+
     def parse(spec)
       s = spec.to_s.strip.downcase
       return [:all, nil] if s == "all"
@@ -23,13 +52,13 @@ module YamiMUD
       n, word = parse(spec)
       return nil if n == :all || n < 1 || word.to_s.empty?
 
-      list.select { |e| e.matches?(word) }[n - 1]
+      list.select { |e| match?(e, word) }[n - 1]
     end
 
     def find_all(list, spec)
       n, word = parse(spec)
       if n == :all
-        word ? list.select { |e| e.matches?(word) } : list.dup
+        word ? list.select { |e| match?(e, word) } : list.select { |e| visible?(e) }
       else
         [find(list, spec)].compact
       end

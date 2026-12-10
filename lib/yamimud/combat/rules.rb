@@ -14,10 +14,10 @@ module YamiMUD
         cb = combatant || combatant_of(controller)
         return "That isn't there." unless target&.world && target.room
         return "You can't attack yourself." if target.equal?(cb) || target.equal?(controller)
-        return "#{target.name} can't be attacked." unless Combatant.valid?(target)
-        return "#{target.name} can't be attacked." if protected?(target)
+        return "#{target.pn} can't be attacked." unless Combatant.valid?(target)
+        return "#{target.pn} can't be attacked." if protected?(target)
         return "This is a safe place." if safe_room?(cb.room) || safe_room?(target.room)
-        return "#{target.name} is beyond this world's reach." if universe(cb.room) != universe(target.room)
+        return "#{target.pn} is beyond this world's reach." if universe(cb.room) != universe(target.room)
 
         tc = controller_of(target)
         if Combatant.player?(controller) && Combatant.player?(tc) && !controller.equal?(tc)
@@ -59,19 +59,19 @@ module YamiMUD
 
       def offer(challenger, other, kind)
         raise ValidationError, "You can't challenge yourself." if challenger.equal?(other)
-        raise ValidationError, "#{other.name} isn't a player." unless Combatant.player?(other)
+        raise ValidationError, "#{other.pn} isn't a player." unless Combatant.player?(other)
 
         prune_consent!
         @offers[[other, challenger]] = { kind: kind, until: clock_now + 60 }
-        tell(other, "{yellow}#{challenger.name} challenges you to a #{kind}. Type '#{kind} #{challenger.name.downcase}' to accept.{x}")
-        tell(challenger, "You challenge #{other.name} to a #{kind}.")
+        tell(other, "{yellow}#{challenger.pn} challenges you to a #{kind}. Type '#{kind} #{challenger.name.downcase}' to accept.{x}")
+        tell(challenger, "You challenge #{other.pn} to a #{kind}.")
       end
 
       # Accepting an offer starts the fight (the engagement remembers its
       # kind: duel and spar defeats follow their own death policies).
       def accept(acceptor, challenger, kind)
         o = @offers.delete([acceptor, challenger])
-        raise ValidationError, "#{challenger.name} hasn't challenged you to a #{kind}." unless o && o[:kind] == kind && o[:until] >= clock_now
+        raise ValidationError, "#{challenger.pn} hasn't challenged you to a #{kind}." unless o && o[:kind] == kind && o[:until] >= clock_now
 
         prune_consent!
         @consent[pair_key(acceptor, challenger)] = { kind: kind, until: clock_now + 3600 }

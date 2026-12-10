@@ -77,9 +77,9 @@ module YamiMUD
       def invite(from, to)
         raise ValidationError, "You can't trade with yourself." if from.equal?(to)
         raise ValidationError, "You can only trade with other players." unless to.is_a?(Character)
-        raise ValidationError, "#{to.name} isn't here." unless together?(from, to)
+        raise ValidationError, "#{to.pn} isn't here." unless together?(from, to)
         raise ValidationError, "You are already trading#{" with #{of(from).other(from).name}" if of(from)} ('trade cancel')." if of(from)
-        raise ValidationError, "#{to.name} is busy trading." if of(to)
+        raise ValidationError, "#{to.pn} is busy trading." if of(to)
 
         if (inv = @invites.delete([to, from]))
           inv[1]&.cancel!
@@ -90,7 +90,7 @@ module YamiMUD
         secs = settings["invite_timeout"].to_i.clamp(5, 3600)
         task = engine.scheduler.after(secs, owner: :economy_trade, name: "trade invite") { @invites.delete([from, to]) }
         @invites[[from, to]] = [@s.wall_now + secs, task]
-        to.send_text("{yellow}#{from.name} would like to trade with you ('trade #{from.name.downcase}' to begin).{x}")
+        to.send_text("{yellow}#{from.pn} would like to trade with you ('trade #{from.pn}' to begin).{x}")
         :invited
       end
 
@@ -104,7 +104,7 @@ module YamiMUD
         @by_char[b] = t
         touch(t)
         @stats[:opened] += 1
-        [a, b].each { |c| c.send_text("{yellow}You are now trading with #{t.other(c).name}. ('trade offer <item or amount>', 'trade', 'trade accept', 'trade cancel'){x}") }
+        [a, b].each { |c| c.send_text("{yellow}You are now trading with #{t.other(c).pn}. ('trade offer <item or amount>', 'trade', 'trade accept', 'trade cancel'){x}") }
         t
       end
 
@@ -260,7 +260,7 @@ module YamiMUD
       def payload(t, c)
         other = t.other(c)
         side = ->(x) { entries(t.sides[x]).map { |kind, label, _| { "kind" => kind.to_s, "text" => label } } }
-        { "id" => t.id, "with" => other.name, "mine" => side.(c), "theirs" => side.(other),
+        { "id" => t.id, "with" => other.pn, "mine" => side.(c), "theirs" => side.(other),
           "accepted" => { "me" => t.accepted[c] == t.version, "them" => t.accepted[other] == t.version } }
       end
 
@@ -272,7 +272,7 @@ module YamiMUD
         t.accepted.clear
         touch(t)
         other = t.other(char)
-        other.send_text("{yellow}#{char.name} #{what}.#{' Both acceptances are withdrawn.' if had}{x}")
+        other.send_text("{yellow}#{char.pn} #{what}.#{' Both acceptances are withdrawn.' if had}{x}")
         push(t)
       end
 
@@ -298,7 +298,7 @@ module YamiMUD
         if t.accepted[t.other(char)] == t.version
           complete(t) ? :done : :refused
         else
-          t.other(char).send_text("{yellow}#{char.name} accepts the trade ('trade accept' to agree, 'trade' to review).{x}")
+          t.other(char).send_text("{yellow}#{char.pn} accepts the trade ('trade accept' to agree, 'trade' to review).{x}")
           push(t)
           :waiting
         end
@@ -330,7 +330,7 @@ module YamiMUD
         t.members.each do |c|
           t.sides[c]["items"].each do |i|
             unless i.world && i.location.equal?(c) && Gear::ItemData.reserved(i) == t.rsv
-              raise ValidationError, "#{c.name} no longer has #{i.name}."
+              raise ValidationError, "#{c.pn} no longer has #{i.name}."
             end
           end
         end
@@ -365,15 +365,20 @@ module YamiMUD
                 # Both through the unit, so packs hear the move once, or never.
                 stackable = gear.enabled? && gear.gear?(i) && gear.view(i).stackable
                 @s.on_rollback do
-                  i.remove_instance_variable(:@merge_later) if i.instance_variable_defined?(:@merge_later)
                   next unless i.world
 
-                  world.transfer(i, giver, reason: :admin) unless i.location.equal?(giver)
-                  if live?(t.id)
-                    Gear::ItemData.change(i) { |g| g["rsv"] = t.rsv } # (refused: still offered)
-                  elsif stackable
-                    gear.merge_stack(giver, i) # (the trade ended in a unit that then failed: back in its stack)
+                  # Protected from merging the whole way back (an offered part
+                  # of a stack must not join the rest of it on arrival), and
+                  # reserved again on arrival if the trade is still open (not
+                  # before: a reserved item moving away cancels its reservation).
+                  i.instance_variable_set(:@merge_later, true)
+                  begin
+                    world.transfer(i, giver, reason: :admin) unless i.location.equal?(giver)
+                    Gear::ItemData.change(i) { |g| g["rsv"] = t.rsv } if live?(t.id) # (refused: still offered)
+                  ensure # (never left unmergeable if the move back fails)
+                    i.remove_instance_variable(:@merge_later) if i.instance_variable_defined?(:@merge_later)
                   end
+                  gear.merge_stack(giver, i) if stackable && !live?(t.id) # (the trade ended in a unit that then failed)
                 end
                 Gear::ItemData.change(i) { |g| g.delete("rsv") }
                 i.gear_changed! if i.respond_to?(:gear_changed!)
@@ -434,7 +439,7 @@ module YamiMUD
           s["money"].each { |cur, m| YamiMUD.best_effort("trade: return money") { release_money(t, c, cur, m) } }
           ledger.close(escrow_id(t, c)) if ledger.exist?(escrow_id(t, c)) && ledger.balances(escrow_id(t, c)).values.all?(&:zero?)
         end
-        t.members.each { |c| c.send_text("{yellow}#{by ? "#{by.name} cancels the trade." : why} Everything offered is returned.{x}") }
+        t.members.each { |c| c.send_text("{yellow}#{by ? "#{by.pn} cancels the trade." : why} Everything offered is returned.{x}") }
         finish(t)
         @stats[:cancelled] += 1
       end

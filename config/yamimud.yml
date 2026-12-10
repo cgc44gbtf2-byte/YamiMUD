@@ -93,10 +93,13 @@ game:
     # - equipment            # equipment, crafting, item sets (docs/EQUIPMENT.md)
     # - combat               # combat and projectiles (docs/COMBAT.md)
     # - vehicles             # mounts, vehicles, mechs, ships, drones (docs/VEHICLES.md); after the packs above
+    # - appearance           # looks, descriptions, introductions, disguises (docs/APPEARANCE.md); after the packs above
   strict_content: false      # true = refuse to boot if any pack fails to load
   content_pinning: "auto"    # auto: if data/content.lock exists, refuse changed packs (bin/yamimud --pin-content)
                              # required: refuse any unpinned pack; off: never check
 
+appearance:                  # appearance, descriptions and identity (docs/APPEARANCE.md); dormant unless a pack declares them
+  enabled: true              # false: keep the definitions but show everyone by name, as before 0.22
 vehicles:                    # mounts, vehicles and mechanical entities (docs/VEHICLES.md); dormant unless a pack declares them
   enabled: true              # false: keep the definitions but switch the system off
 gear:                        # equipment, crafting and item sets (docs/EQUIPMENT.md); dormant unless a pack declares them

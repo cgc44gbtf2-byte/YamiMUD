@@ -213,8 +213,8 @@ module YamiMUD
 
     def perform(npc, step)
       room = npc.room or return
-      room.broadcast("#{npc.name} says, '#{step['say']}'") if step["say"]
-      room.broadcast("#{npc.name} #{step['emote']}") if step["emote"]
+      room.broadcast("#{npc.pn} says, '#{step['say']}'") if step["say"]
+      room.broadcast("#{npc.pn} #{step['emote']}") if step["emote"]
       npc.set_flag(step["set_flag"]) if step["set_flag"]
       npc.clear_flag(step["clear_flag"]) if step["clear_flag"]
       if step["action"]

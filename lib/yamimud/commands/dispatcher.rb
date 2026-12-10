@@ -41,7 +41,7 @@ module YamiMUD
       def execute(ctx)
         t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         @engine.metrics&.increment("commands.executed")
-        Security::Guard.section("command #{ctx.command.name}") { ctx.command.call(ctx) }
+        Targeting.as(ctx.actor) { Security::Guard.section("command #{ctx.command.name}") { ctx.command.call(ctx) } }
       rescue ScriptTimeout => e
         incident = Log.exception(e, "command '#{ctx.command.name}' timed out")
         ctx.reply("{red}That command took too long and was stopped (incident #{incident}).{x}")

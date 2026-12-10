@@ -296,12 +296,12 @@ module YamiMUD
             if (m = rest.match(/\Anpc\s+(.+)\z/i))
               npc = Targeting.find(ctx.room.actors.select { |a| a.is_a?(Mobile) }, m[1]) or ctx.fail!("They aren't here.")
               bs.hire_npc(b, ctx.actor, npc, wage: wage)
-              return ctx.reply("#{npc.name} now works for #{b['name']}.")
+              return ctx.reply("#{npc.pn} now works for #{b['name']}.")
             end
             who, role = rest.split
             target = Targeting.find(ctx.room.actors.select { |a| a.is_a?(Character) }, who.to_s) or ctx.fail!("They aren't here.")
             bs.invite(b, ctx.actor, target, (role || "employee").downcase, wage: wage)
-            ctx.reply("You offer #{target.name} a place as #{role || 'employee'}.")
+            ctx.reply("You offer #{target.pn} a place as #{role || 'employee'}.")
           when "fire"
             b = business!(ctx)
             id = b["names"].find { |_, n| n.downcase.start_with?(rest.downcase) }&.first or ctx.fail!("No one called #{rest} works here.")
@@ -386,7 +386,7 @@ module YamiMUD
             target = Targeting.find(ctx.room.actors.select { |a| a.is_a?(Character) && !a.equal?(ctx.actor) }, rest) or ctx.fail!("They aren't here.")
             bs.transfer!(b, ctx.actor, target)
             target.send_text("{yellow}#{ctx.actor.name} gives you #{b['name']}.{x}")
-            ctx.reply("#{b['name']} now belongs to #{target.name}.")
+            ctx.reply("#{b['name']} now belongs to #{target.pn}.")
           when "facility", "facilities", "production"
             b = business!(ctx)
             prod = eco.production
@@ -507,10 +507,10 @@ module YamiMUD
             cur, amount = eco.parse_money(m[2], at: ctx.actor) || ctx.fail!("How much?")
             secured = m[5] && (eco.parse_money(m[5], default: cur.id, at: ctx.actor) || ctx.fail!("Secured by how much?"))[1]
             l, record = bs.offer_loan(b, ctx.actor, who, amount, cur.id, rate: m[3] || "0", days: (m[4] || 7).to_f, secured: secured, basis: basis)
-            ctx.reply("#{b['name']} offers #{who.name} #{eco.fmt(cur.id, amount)}, #{eco.fmt(cur.id, l['owed'])} to repay within #{l['days'].round(1)} days, " \
+            ctx.reply("#{b['name']} offers #{who.pn} #{eco.fmt(cur.id, amount)}, #{eco.fmt(cur.id, l['owed'])} to repay within #{l['days'].round(1)} days, " \
                       "secured by #{eco.fmt(cur.id, l['secured'])} of collateral#{', less as it is repaid' if l['basis'] == 'outstanding'} " \
                       "(loan #{l['id']}; the offer stands an hour)." \
-                      "#{" #{who.name}'s record: #{record['foreclosures']} foreclosure(s)." if record['foreclosures'].to_i.positive?}")
+                      "#{" #{who.pn_s} record: #{record['foreclosures']} foreclosure(s)." if record['foreclosures'].to_i.positive?}")
           when "loans"
             b = business!(ctx)
             bs.can!(b, ctx.actor, "view")

@@ -133,8 +133,10 @@ module YamiMUD
       def room_lines(room, viewer)
         room.vehicles.map do |v|
           riders = occupants_by_position(v).values.flatten.reject { |o| inside?(o, v) }
+          app = world.appearance
+          riders = riders.select { |o| o.equal?(viewer) || app.perceives?(viewer, o) } if app&.active? && viewer
           tag = destroyed?(v) ? " {red}(wrecked){x}" : (parked?(v) ? " {dim}(parked){x}" : "")
-          on = riders.empty? ? "" : " #{riders.map { |o| o.equal?(viewer) ? 'you' : o.name }.join(', ')} #{riders.size == 1 && !riders.first.equal?(viewer) ? 'is' : 'are'} aboard."
+          on = riders.empty? ? "" : " #{riders.map { |o| o.equal?(viewer) ? 'you' : o.pn }.join(', ')} #{riders.size == 1 && !riders.first.equal?(viewer) ? 'is' : 'are'} aboard."
           "{cyan}#{v.name} is here.#{tag}{x}#{on}"
         end
       end
@@ -145,7 +147,7 @@ module YamiMUD
           return :hide if v.is_a?(Vehicle) || actor.equal?(viewer)
 
           verb = biological?(v) ? "riding" : "aboard"
-          return "{bwhite}#{actor.name} is here, #{verb} #{v.name}.{x}"
+          return "{bwhite}#{actor.pn} is here, #{verb} #{v.name}.{x}"
         end
         nil
       end
@@ -162,7 +164,7 @@ module YamiMUD
           out["resources"] = rpg.block(v).resource_ids.to_h { |id| [id, [rpg.resource_value(v, id).to_f.round(1), rpg.resource_max(v, id).to_f.round(1)]] }
         end
         out["power"] = allocation(v) unless channels(v).empty?
-        out["crew"] = occupants_by_position(v).transform_values { |l| l.map(&:name) }.reject { |_, l| l.empty? }
+        out["crew"] = occupants_by_position(v).transform_values { |l| l.map(&:pn) }.reject { |_, l| l.empty? }
         out["components"] = components(v).map { |i, keys, d, f| { "slot" => keys.first, "name" => i.name, "kind" => d["kind"], "ok" => f.positive?, "condition" => (f * 100).round } }
         out["cargo"] = cargo_items(v).size
         out["disabled"] = Array(vd(v)["dis"]) unless Array(vd(v)["dis"]).empty?

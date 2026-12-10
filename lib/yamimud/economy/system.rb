@@ -705,12 +705,23 @@ module YamiMUD
       # A record (a contract, shipment, listing, business) changed inside
       # the unit comes back as it was if the unit fails. `back` puts it back
       # where it was removed from.
+      #
+      # Each savepoint guards for itself: a record the outer unit already
+      # guarded gets a fresh copy when a nested unit guards it, so a failed
+      # nested unit puts back exactly what it changed (its undo runs at
+      # once), and the outer unit, if it fails later, still puts back the
+      # record as it was before it began (undo runs newest first, so the
+      # oldest copy is restored last).
+      def guard_frame = (@unit[:frames]&.last || @unit)
+
       def guard(record, &back)
         return unless @unit && record.is_a?(Hash)
-        return if @unit[:guarded].key?(record)
+
+        frame = guard_frame
+        return if frame[:guarded].key?(record)
 
         copy = Ledger.dcopy(record)
-        @unit[:guarded][record] = true
+        frame[:guarded][record] = true
         on_rollback do
           Ledger.restore_into(record, copy)
           back&.call(record)
@@ -721,9 +732,11 @@ module YamiMUD
       # comes back as it was if the unit fails.
       def guard_vehicle(v)
         return unless @unit && v
-        return if @unit[:guarded].key?(v)
 
-        @unit[:guarded][v] = true
+        frame = guard_frame
+        return if frame[:guarded].key?(v)
+
+        frame[:guarded][v] = true
         vs = @engine.vehicles
         snap = vs.ownership_snapshot(v)
         on_rollback { vs.restore_ownership(v, snap) if v.world }
@@ -732,26 +745,48 @@ module YamiMUD
       def savepoint
         u = @unit
         mark = { made: u[:made].size, destroy: u[:destroy].size, merge: u[:merge].size, after: u[:after].size, undo: u[:undo].size }
-        guarded = u[:guarded].dup
+        frame = { guarded: {}.compare_by_identity }
+        (u[:frames] ||= []) << frame
         ok = false
         result = @ledger.atomically { yield } # (the ledger's own savepoint: its changes go back first)
         ok = true
         result
       ensure
-        undo_savepoint(u, mark, guarded) if u && mark && !ok
+        u[:frames].pop if frame && u[:frames]&.last.equal?(frame)
+        undo_savepoint(u, mark) if u && mark && !ok
       end
 
-      def undo_savepoint(u, mark, guarded)
+      def undo_savepoint(u, mark)
         made = u[:made].slice!(mark[:made]..)
         destroy = u[:destroy].slice!(mark[:destroy]..)
         merge = u[:merge].slice!(mark[:merge]..)
         u[:after].slice!(mark[:after]..) # (events and messages of what didn't happen)
         undo = u[:undo].slice!(mark[:undo]..)
-        u[:guarded].keys.each { |k| u[:guarded].delete(k) unless guarded.key?(k) } # (guarded again if changed again)
+        # A part split, inside this savepoint, off coins made before it
+        # (change from an earlier payment of the outer unit) goes back into
+        # them: they outlive the savepoint, so destroying it would lose its
+        # value. Parts of coins made inside the savepoint go with them.
+        older = u[:made]
+        rejoin = made.select do |i|
+          src = u[:split_from]&.[](i)
+          src && older.any? { |m| m.equal?(src) }
+        end
+        made -= rejoin
         coins_quietly do
+          # (back into the very coins it was split from, so it shares their
+          # fate: kept if the outer unit succeeds, gone with them if not)
+          rejoin.each do |i|
+            src = u[:split_from][i]
+            next unless i.world && src.world
+
+            gear.change_item(src) { |g| g["n"] = Gear::ItemData.qty(src) + Gear::ItemData.qty(i) }
+            track_coins(src)
+            value_moved!(i)
+            world.destroy(i)
+          end
           made.each { |i| value_moved!(i); world.destroy(i) if i.world }
           destroy.each do |i|
-            next if made.any? { |m| m.equal?(i) }
+            next if made.any? { |m| m.equal?(i) } || rejoin.any? { |m| m.equal?(i) }
 
             i.remove_instance_variable(:@value_moved) if i.instance_variable_defined?(:@value_moved)
             track_coins(i)
@@ -771,12 +806,16 @@ module YamiMUD
         @stats[:savepoint_rollbacks] += 1
       end
 
+      # @finishing is put back as it was, not cleared: a unit can finish
+      # while another is being put back (a refund made by an undo), and the
+      # outer rollback must stay quiet after it.
       def finish_unit(u, ok)
+        outer = @finishing
         @finishing = ok ? u[:after] : []
         begin
           finish_coins(u, ok)
         ensure
-          @finishing = nil
+          @finishing = outer
         end
         if ok
           u[:after].each { |blk| YamiMUD.best_effort("economy: after commit") { blk.call } }
@@ -786,7 +825,7 @@ module YamiMUD
           begin
             u[:undo].reverse_each { |blk| YamiMUD.best_effort("economy: undo") { blk.call } }
           ensure
-            @finishing = nil
+            @finishing = outer
           end
         end
       end
@@ -1054,7 +1093,10 @@ module YamiMUD
         # Spent when the unit succeeds. A part split off coins made in this
         # unit (change from an earlier payment) was made in it too: if the
         # unit fails it goes with them, not back into a purse.
-        @unit[:made] << part if !part.equal?(item) && @unit[:made].any? { |m| m.equal?(item) }
+        if !part.equal?(item) && @unit[:made].any? { |m| m.equal?(item) }
+          @unit[:made] << part
+          (@unit[:split_from] ||= {}.compare_by_identity)[part] = item # (a savepoint may need to put it back)
+        end
         @unit[:destroy] << part
       end
 

@@ -447,7 +447,7 @@ module YamiMUD
         attacker = a.actor
         where = p[:dir] ? (%w[up down].include?(p[:dir]) ? p[:dir] : "toward the #{p[:dir]}") : "at #{a.target&.name}"
         tell(attacker, "You release #{a_noun(p)} #{where}.")
-        tell_room(attacker.room, "#{attacker.name} releases #{a_noun(p)} #{where}.", except: listeners(attacker))
+        tell_room(attacker.room, "#{attacker.pn} releases #{a_noun(p)} #{where}.", except: listeners(attacker))
       end
 
       # Observers in rooms the projectile passes through notice it only if

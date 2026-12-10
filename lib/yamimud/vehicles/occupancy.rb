@@ -125,7 +125,7 @@ module YamiMUD
         unless silent
           verb = verb_for(v, pos)
           actor.send_text("You #{verb[0]} #{v.name}#{" (#{position_name(v, pos)})" if positions(v).size > 1}.") if actor.is_a?(Character)
-          tell_room_of(v, "#{actor.name} #{verb[1]} #{v.name}.", except: actor)
+          tell_room_of(v, "#{actor.pn} #{verb[1]} #{v.name}.", except: actor)
         end
         @stats[:boarded] += 1
         history!(v, actor, "boarded at #{pos}") if controls?(v, pos)
@@ -271,7 +271,7 @@ module YamiMUD
         unless silent
           verb = biological?(v) ? %w[dismount dismounts] : %w[climb\ out\ of climbs\ out\ of]
           actor.send_text("You #{verb[0]} #{v.name}.") if actor.is_a?(Character) && reason != :ejected
-          tell_room_of(v, "#{actor.name} #{verb[1]} #{v.name}.", except: actor) if reason != :ejected
+          tell_room_of(v, "#{actor.pn} #{verb[1]} #{v.name}.", except: actor) if reason != :ejected
         end
         publish(:left, actor: actor, vehicle: v, position: pos, reason: reason)
         mark(v)
@@ -299,7 +299,7 @@ module YamiMUD
           end
         end
         actor.send_text(reason == :thrown ? "{red}You are thrown from #{v.name}!{x}" : "{yellow}You eject from #{v.name}!{x}") if actor.is_a?(Character)
-        outside&.broadcast("#{actor.name} #{reason == :thrown ? 'is thrown from' : 'ejects from'} #{v.name}!", except: actor)
+        outside&.broadcast("#{actor.pn} #{reason == :thrown ? 'is thrown from' : 'ejects from'} #{v.name}!", except: actor)
         @stats[:ejections] += 1
         publish(:ejected, actor: actor, vehicle: v, reason: reason)
         v

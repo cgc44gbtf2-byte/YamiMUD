@@ -106,8 +106,8 @@ module YamiMUD
       # `controller` now operates `combatant` (a mount, a vehicle...). The
       # combatant's statistics, equipment and resources stay its own.
       def control(controller, combatant)
-        raise ValidationError, "#{combatant.name} can't be controlled." unless Combatant.valid?(combatant)
-        raise ValidationError, "#{combatant.name} is already controlled." if (c = controller_of(combatant, own: false)) && !c.equal?(controller)
+        raise ValidationError, "#{combatant.pn} can't be controlled." unless Combatant.valid?(combatant)
+        raise ValidationError, "#{combatant.pn} is already controlled." if (c = controller_of(combatant, own: false)) && !c.equal?(controller)
 
         release_control(controller)
         @controls[combatant] = controller

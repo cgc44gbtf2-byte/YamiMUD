@@ -61,7 +61,7 @@ module YamiMUD
 
       def emote(text)
         r = room or return
-        r.broadcast("#{@npc.name.sub(/\A./, &:upcase)} #{text}") if @brain.watched?(r)
+        r.broadcast("#{@npc.pn.sub(/\A./, &:upcase)} #{text}") if @brain.watched?(r)
       end
 
       def say(text) = emote("says, '#{text}'")

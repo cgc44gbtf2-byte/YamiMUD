@@ -110,7 +110,7 @@ module YamiMUD
 
           found.each { |ex| ctx.actor.discover!(room.id, ex.direction) if ctx.actor.is_a?(Character) }
           ctx.reply("You discover #{found.map { |ex| "a way #{ex.direction}" }.join(' and ')}!")
-          room.broadcast("#{ctx.actor.name} searches the area carefully.", except: ctx.actor)
+          room.broadcast("#{ctx.actor.pn} searches the area carefully.", except: ctx.actor)
         end
 
         def find_door(ctx, word)
@@ -156,7 +156,7 @@ module YamiMUD
             set_door(ctx, ex) { |e| e.clear_flag("locked") }
           end
           ctx.reply("You #{action} the #{name}.")
-          ctx.room.broadcast("#{ctx.actor.name} #{action}s the #{name}.", except: ctx.actor)
+          ctx.room.broadcast("#{ctx.actor.pn} #{action}s the #{name}.", except: ctx.actor)
         end
 
         # Applies a change to a door and mirrors it on the other side.
@@ -190,7 +190,7 @@ module YamiMUD
             item.clear_flag("locked")
           end
           ctx.reply("You #{action} #{item.name}.")
-          ctx.room&.broadcast("#{ctx.actor.name} #{action}s #{item.name}.", except: ctx.actor)
+          ctx.room&.broadcast("#{ctx.actor.pn} #{action}s #{item.name}.", except: ctx.actor)
         end
       end
     end

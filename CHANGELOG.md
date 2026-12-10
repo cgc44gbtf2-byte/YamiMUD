@@ -2,6 +2,147 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 0.22.1 — Stabilisation: visibility, savepoints, trade rollback, the Studio's Appearance tab
+
+All five reported issues were reproduced by tests before any change; each fix is shown by those tests. The work found more: player-facing replies that named people, and two savepoint coin bugs found by a new fuzz. Full report: [docs/reports/0.22.1-stabilization.md](docs/reports/0.22.1-stabilization.md).
+
+**GMCP visibility and identity correlation (high, confirmed).**
+- In dim light, `Char.Look` sent a shape's full short description ("a very tall, red-haired woman").
+- References were the same for a person seen fully, as a shape, as a stranger and as someone known, so a client could connect what its player couldn't.
+- Every GMCP field is now built at the observer's level of perception (no look at all for someone unperceived).
+- References are stable only for people seen fully and recognised. Otherwise they are per sighting and per level of sight.
+- A combat target gone from sight is sent as "someone", without condition or direction.
+- The GMCP audit of combat, communication, vehicles, equipment and economy found no other field beyond what text shows.
+
+**Targeting under partial visibility (medium, confirmed).**
+- A shape in dim light could be targeted by a known name or by its hidden hair colour, and `all` included invisible people.
+- Targeting now distinguishes full, vague and none: shapes match only their vague words, and `all`/`all.x`/`2.x` count only those perceived.
+- Senses still target normally.
+- **Found by the audit:** player-facing replies named the target by their real name, teaching it to anyone who targeted a stranger by their looks. Fixed in give, pay, trade, talk, hire, business sale, loans, combat attack/assist/consider/challenge, and vehicle fire, release and sensor locks.
+
+**Nested savepoints and guarded records (high, confirmed).**
+- Guards were tracked for the whole unit, so a nested unit guarding a record (or vehicle ownership, or appearance data) the outer unit had guarded took no copy. If it failed, its changes survived.
+- Each savepoint now guards for itself, at any depth, and undo runs newest first, so an outer failure still restores the oldest copy.
+- **Found by the new savepoint fuzz** (coins and change):
+  - a failed savepoint's restored coins could merge into a stack the outer unit had set aside to spend (lost when it committed);
+  - change split off coins made by the outer unit was destroyed on a nested failure (lost), or, once kept, outlived its source when the outer unit failed (created).
+- Now stacks set aside by an open unit are never merge targets, and split change rejoins the coins it came from.
+
+**Partial-stack trade rollback (high, confirmed).**
+- A refused trade of part of a stack let the returned part merge into the giver's other items before its reservation was restored, so the open trade referenced a destroyed item.
+- Now the part stays protected from merging the whole way back, and is reserved again on arrival (not before: a reserved item moving away cancels its trade).
+- **Nested refund suppression (confirmed):** a refund made while an outer unit rolled back reset the event suppression, letting the rollback's item moves reach packs. The previous state is now restored.
+
+**The Studio's Appearance tab (medium, confirmed).** The 0.22.0 changelog claimed it, but the front end had none. It is now in `public/studio/studio.js`:
+- **Designer** for every appearance record type and the recognition policy, through drafts, publishing and rollback;
+- **appearance editor** for NPC, mount, vehicle and mech prototypes and worn items (coverage and cosmetics), via the new prototype field `appearance`, checked when saved;
+- **text preview** from a stranger's, an acquaintance's and a discerning acquaintance's points of view, with unsaved changes, layered clothing, disguises, transformations, lit, dim or dark light, and live or draft definitions, reporting validation problems.
+
+The duplicate Economy tab is removed. Its first `viewEconomy` (the shop manager) had been shadowed by the second; it is now the Economy tab's Shops view.
+
+**Tests.**
+- New: `test_appearance_visibility.rb` (GMCP and targeting), `test_economy_savepoints.rb` (savepoints, coins, partial-stack trades, event suppression), `test_economy_savepoint_fuzz.rb` (randomized nested units with a record model and every invariant), and `test/integration/test_appearance_studio.rb`. The last runs the real `studio.js` under Node with a small fake DOM (`test/studio_harness.js`) against a real Studio server.
+- **Results (measured):**
+  - the full suite: 813 runs, 0 failures, on both reactors;
+  - the savepoint fuzz: 0 of 100 seeds failed (before the coin fixes, 37 of 40);
+  - the finance fuzz: 0 of 30;
+  - the command fuzz: 0 of 15.
+- **Performance (measured, against 0.22.0):**
+  - a GMCP person reference costs 12.5 µs instead of 5 µs (it now checks perception);
+  - a look payload 35 µs instead of 29 µs;
+  - targeting, listings, name resolution and the economy bench are unchanged within noise.
+- `bench/appearance_bench.rb` no longer crashes after printing.
+- **Review fixes:**
+  - a failed move back in a trade rollback no longer leaves the item unmergeable (tested);
+  - two hand-built possessives now use `pn_s`;
+  - Studio views that poll clear any previous poll first.
+
+## 0.22.0 — Appearance and identity
+
+A modular appearance and identity system ([docs/APPEARANCE.md](docs/APPEARANCE.md)), pack `appearance`. It is text only, genre-neutral, data-driven and dormant without the pack: without it, every entity is shown by its name, exactly as before.
+
+**Appearance.**
+- Attributes are definitions with types (choice, text, number with bands, marks, bool), sections, phrases, short-description ranks, body parts and edit rights (player, creation, staff, none). The pack defines the 19 requested attributes, plus a presentation attribute that picks the noun and pronouns, and attributes for beasts and vehicles.
+- Templates inherit and carry defaults, options, ranges, required attributes, anatomical features, formats and data-only validation rules. They apply to species, NPCs, mounts, vehicles and transformations, and are not classes.
+- Appearance never reads or changes statistics.
+
+**Anatomy.** Body features (wings, tails, horns, claws, fangs, extra limbs, prosthetics, implants, organs) sit on the existing anatomy:
+- missing parts come from combat's lost parts, and damaged ones from injuries;
+- replaced, concealed and transformed parts come from features, coverage and transformations.
+
+No second anatomy is kept.
+
+**Descriptions.**
+- Short, room, look and examine text is generated per observer.
+- Modes: generated, custom or hybrid (authored text is hidden while a disguise hides who someone is).
+- Grammar handles missing attributes, pronoun and verb agreement, merged phrases ("long silver hair worn in a braid"), no repetition, and a length limit cut at a sentence. The brief's example reads as written: "Varek is a tall, broad-shouldered man with silver hair and pale blue eyes. … A scar runs across his left cheek. He wears a weathered black coat over a reinforced leather vest. His right hand is replaced by a mechanical prosthetic."
+
+**Clothing layers.**
+- Items have a worn description, layer, coverage, transparency, visibility (visible, hidden, concealable), concealed attributes, open or closed state, material, colours, condition-dependent text, adjectives ("masked", "heavily armored") and a disguise.
+- Everything else comes from the equipment system.
+- Outer layers hide what they cover: a closed coat hides a vest and a sheathed dagger, a helmet hides hair and face, and armour over face and chest makes "a figure" (with "they").
+- Hidden items never show in look, examine, inspect, listings or GMCP.
+
+**Identity.**
+- Internal id, actual name, presented persona and per-observer recognition are separate.
+- Modes are `names` (traditional) and `introductions` (strangers shown by their looks).
+- Commands: `introduce self [as <alias>] [to <someone>]`, `remember`, `forget`, `recognize`, `identities`.
+- Records are kept per observer, by persona id, so renames don't break them.
+- Text names people through person references, resolved for each reader as their output is written, in text and GMCP alike. Movement, speech, emotes, socials, combat narration, NPC routines, mounting, boarding and trade all use them.
+- Targeting matches people by what the actor sees: a real name never learned matches nothing.
+- Player input can't forge a reference.
+
+**Disguises.**
+- Worn disguises (masks, helmets, hoods, wigs) and applied ones (makeup, prosthetics, voice modulators, illusions, abilities, devices) have kits, requirements, attribute choices and expiry.
+- Seeing through a disguise is by sense, by one passive check per observer from the game's own statistics, by `recognize` after a cooldown, or by watching it go on.
+- A failed check reveals nothing.
+- Introducing yourself masked teaches the mask's name.
+
+**Transformations.** Layered overlays (vampirism, wolf shape, demonic taint, mutation, cybernetic conversion, polymorph) with priorities, conflict groups (replace, refuse, stack), expiry that survives restarts and full restoration. They grant senses and change recognition. Mechanical effects stay with their systems, through the events.
+
+**Modifications.** Haircuts, dye, restyling, tattoos, piercings, scars, ageing, prosthetics, implants, glamours and corruption go through one path:
+- they come from NPC services, items, quests, crafting, abilities, the environment or staff;
+- each has requirements, sources, permissions, permanent or temporary duration, and validation;
+- costs are charged in the same economy unit as the change.
+
+**Visibility.** Darkness, dim light, weather and distance, blindness (a flag or a blinding combat state), invisibility, hiding (a flag or combat's hidden state, with a spot check), vehicle enclosure (open, windowed, tinted, sealed) and senses (darkvision, thermal, truesight, scent, sensors) are decided in one place, which every name, description, listing, target and client message asks.
+
+**Visible conditions** come from combat (injuries, bleeding, disabled limbs, states), resources (health, stamina), the weather and flags, one per group.
+
+**Mounts, vehicles, mechs.**
+- They have separate profiles (chassis, colour scheme, paint, decals, insignia, markings; species, size, coat).
+- Their components, weapons and damage come from their systems.
+- Pilot and vehicle never share appearance.
+- Occupants are seen as the enclosure and the observer's senses allow.
+
+**Commands.** `appearance` (set, options, done, open/close, services, order, preview, and `for <someone> …` for staff, audited, builders for NPCs and admins for players), `describe`, `visible`, `introduce`, `remember`, `forget`, `recognize`, `identities`, `disguise`, `undisguise`. `look`, `examine` and `inspect` (which now also inspects people) render through the system, and `who` can hide names.
+
+**Builders.** Eight record types in the Studio, an Appearance tab with a preview (a prototype or unsaved data, wearing chosen items, as a stranger and as an acquaintance see it), prototype `appearance` data for NPCs, vehicles and worn items, and pack hooks for validators, conditions and detection.
+
+**Events.** `appearance_changed`, `description_changed`, `identity_introduced`, `identity_recognized`, `identity_forgotten`, `disguise_applied`, `disguise_removed`, `disguise_detected`, `transformation_applied`, `transformation_removed`, `body_feature_changed`, `equipment_visibility_changed`. Inside an economy unit, appearance data is restored if the unit fails, and the events wait for it (or are dropped).
+
+**GMCP.** `Char.Appearance`, `Room.Occupants`, `Char.Look`, with opaque references per observer and persona. Existing messages naming people (`Comm.Channel.Text`, `Char.Combat`, `Char.Vehicle`, `Economy.Trade`) now carry person references, resolved per reader.
+
+**Persistence.** `appearance` in character, NPC and vehicle files (format 1), and cosmetic item state in item properties. Older entities get template defaults and keep their descriptions; nothing is created by reading.
+
+**Performance, measured** (`bench/appearance_bench.rb`, median of three runs, 20 people):
+
+| Operation | First build | After optimisation |
+|---|---|---|
+| a name | 70 µs | 7–8 µs |
+| a 20-person room listing | 2.2–2.5 ms | 0.33–0.38 ms |
+| a message resolved for 50 readers | 3.4–3.7 ms | 0.59–0.63 ms |
+| a line with no reference | – | 0.1 µs |
+
+**Engine changes.**
+- `Targeting` matches as the command's actor sees.
+- `Session#write`, `Session#gmcp` and `Character#send_text` resolve person references, and `ANSI.clean_input` removes their characters.
+- `Entity#pn`/`#pn_s`; `World#appearance`; prototype field `appearance`.
+- Gear's `inspect` also inspects people.
+- Combat, vehicle, economy and command messages use person references.
+
+**Tests.** There are 3 new test files: 67 tests and 611 assertions. The full suite is 786 runs, 0 failures, on both reactors. The work found and fixed two regressions in existing code: `inspect` was briefly shadowed by a duplicate command (now merged), and one combat line wrongly gave a definition a person reference. See [docs/reports/0.22.0-appearance.md](docs/reports/0.22.0-appearance.md).
+
 ## 0.21.7 — Nested units are savepoints; partial stacks put back
 
 Both reported findings were checked. Both were real, and the second was worse than reported.

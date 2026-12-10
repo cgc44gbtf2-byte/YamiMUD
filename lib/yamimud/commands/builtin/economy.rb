@@ -97,7 +97,7 @@ module YamiMUD
               eco.pay(from: ctx.actor, to: target, cur: cur.id, amount: amount, type: "transfer", by: ctx.actor,
                       meta: { "to" => target.name })
             end
-            ctx.reply("You pay #{target.name} #{cur.format(amount)}.")
+            ctx.reply("You pay #{target.pn} #{cur.format(amount)}.")
             if target.respond_to?(:session) && target.session && target.world
               target.send_text("#{ctx.actor.name} pays you #{cur.format(amount)}.")
             else
@@ -163,12 +163,12 @@ module YamiMUD
                 (acct["users"] ||= {})[who.id] = perms
                 eco.ledger.dirty(acct["id"])
                 eco.ledger.notify(eco.wallet_id(who), "#{ctx.actor.name} shared #{acct['name']} with you (#{perms.join(', ')}).")
-                ctx.reply("#{who.name} may now #{perms.join(', ')} on #{acct['name']}.")
+                ctx.reply("#{who.pn} may now #{perms.join(', ')} on #{acct['name']}.")
               else
                 (acct["users"] || {}).delete(who.id)
                 acct.delete("users") if acct["users"]&.empty?
                 eco.ledger.dirty(acct["id"])
-                ctx.reply("#{who.name} no longer has access to #{acct['name']}.")
+                ctx.reply("#{who.pn} no longer has access to #{acct['name']}.")
               end
               Log.audit("BANK #{sub} #{acct['id']} #{who.name} by #{ctx.actor.name}")
             when "loans"
@@ -278,13 +278,13 @@ module YamiMUD
               ctx.reply(tr.look(ctx.actor, rest))
             when "accept", "agree", "ok"
               who = tr.of(ctx.actor)&.other(ctx.actor)
-              ctx.reply("You accept; waiting for #{who.name}.") if tr.accept(ctx.actor) == :waiting
+              ctx.reply("You accept; waiting for #{who.pn}.") if tr.accept(ctx.actor) == :waiting
             when "cancel", "stop", "decline"
               t = tr.of(ctx.actor) or ctx.fail!("You aren't trading.")
               tr.cancel(t, nil, by: ctx.actor)
             else
               target = Targeting.find(ctx.room.actors.reject { |a| a.equal?(ctx.actor) }, ctx.args) or ctx.fail!("They aren't here.")
-              ctx.reply("You offer to trade with #{target.name}.") if tr.invite(ctx.actor, target) == :invited
+              ctx.reply("You offer to trade with #{target.pn}.") if tr.invite(ctx.actor, target) == :invited
             end
           rescue ValidationError => e
             ctx.fail!(e.message)

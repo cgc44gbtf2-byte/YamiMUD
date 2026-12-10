@@ -122,17 +122,17 @@ module YamiMUD
           raise ValidationError, "#{v.name}'s sensors are #{why}."
         end
 
-        c = scan(v).find { |x| x.entity.equal?(target) } or raise ValidationError, "#{v.name}'s sensors don't show #{target.name}."
+        c = scan(v).find { |x| x.entity.equal?(target) } or raise ValidationError, "#{v.name}'s sensors don't show #{target.respond_to?(:pn) ? target.pn : target.name}."
         base = (@defs.sensor(c.sensor)&.[]("lock") || policy("sensors")["lock"]).to_f
         assist = mapped_value(v, "perception")
         seconds = (base / (1.0 + (assist / 50.0))).round(2)
         vd(v)["lk"] = { "t" => target.id, "ready" => (wall_now + seconds).round(2), "s" => c.sensor }
         dirty(v, soft: true)
-        actor.send_text("Locking on to #{target.name} (#{seconds}s)...") if actor.is_a?(Character)
+        actor.send_text("Locking on to #{target.respond_to?(:pn) ? target.pn : target.name} (#{seconds}s)...") if actor.is_a?(Character)
         @engine.scheduler.after(seconds, owner: v, name: "lock #{v.id}") do
           lk = vd(v)["lk"]
           if lk && lk["t"] == target.id && target.world
-            tell_occupants(v, "{bgreen}Target locked: #{target.name}.{x}", controller_too: true)
+            tell_occupants(v, "{bgreen}Target locked: #{target.respond_to?(:pn) ? target.pn : target.name}.{x}", controller_too: true)
             publish(:locked, vehicle: v, target: target)
             mark(v)
           end

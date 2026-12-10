@@ -127,7 +127,7 @@ module YamiMUD
           r.register("talk", **opts, usage: "talk <someone>", help: "Talk to someone: greetings and quests.") do |ctx|
             ctx.require_args!
             npc = Targeting.find(ctx.room.actors.reject { |a| a.equal?(ctx.actor) }, ctx.args) or ctx.fail!("They aren't here.")
-            ctx.fail!("#{npc.name} is a player; just say something.") if npc.is_a?(Character)
+            ctx.fail!("#{npc.pn} is a player; just say something.") if npc.is_a?(Character)
             # A branching dialogue takes over when the NPC has one.
             if ctx.session && (lines_conv = ctx.engine.gameplay.dialogue.start(ctx.actor, npc))
               lines, conv = lines_conv
@@ -139,12 +139,12 @@ module YamiMUD
             proto = npc.proto_id && ctx.world.prototype(npc.proto_id)
             lines = []
             greeting = proto&.[]("greeting")
-            lines << (greeting ? "#{npc.name} says, '#{greeting}'" : "#{npc.name} has nothing to say.")
+            lines << (greeting ? "#{npc.pn} says, '#{greeting}'" : "#{npc.pn} has nothing to say.")
             q.note(ctx.actor, "talk", npc.proto_id) if npc.proto_id
             ready = q.active(ctx.actor).select { |quest| quest["giver"] == npc.proto_id }
-            ready.each { |quest| lines << "{cyan}#{npc.name} asks about #{quest.name}.{x} (quest complete #{quest.id})" }
+            ready.each { |quest| lines << "{cyan}#{npc.pn} asks about #{quest.name}.{x} (quest complete #{quest.id})" }
             offered = q.offered_by(ctx.actor, npc)
-            offered.each { |quest| lines << "{cyan}#{npc.name} offers: #{quest.name}{x} - #{quest['summary'].to_s[0, 120]} (quest accept #{quest.id})" }
+            offered.each { |quest| lines << "{cyan}#{npc.pn} offers: #{quest.name}{x} - #{quest['summary'].to_s[0, 120]} (quest accept #{quest.id})" }
             ctx.engine.events.publish(:talked, actor: ctx.actor, npc: npc, room: ctx.room)
             ctx.reply(lines.join("\n"))
           end
@@ -203,7 +203,7 @@ module YamiMUD
           eco = ctx.engine.economy
           what = items.size == 1 ? c.label(items.first) : "#{items.size} x #{offer.name}"
           ctx.reply("You buy #{what} for #{eco.fmt(cur, total)}. (#{left(eco, cur, ctx.actor.balance(cur))} left)")
-          ctx.room.broadcast("#{ctx.actor.name} buys #{what}.", except: ctx.actor)
+          ctx.room.broadcast("#{ctx.actor.pn} buys #{what}.", except: ctx.actor)
         end
 
         def shop!(ctx)

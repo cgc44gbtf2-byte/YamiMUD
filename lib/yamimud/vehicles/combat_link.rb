@@ -430,7 +430,7 @@ module YamiMUD
       # speed (collision policy), through the normal damage pipeline as a
       # "ram" action when combat defines one, else directly.
       def ram(actor, v, target)
-        raise ValidationError, "#{target.name} isn't here." unless target.room.equal?(v.room)
+        raise ValidationError, "#{target.respond_to?(:pn) ? target.pn : target.name} isn't here." unless target.room.equal?(v.room)
         raise ValidationError, "#{v.name} can't ram while #{restriction(v, 'move')}." if restriction(v, "move")
 
         if combat.enabled? && (d = combat.defs.action("ram"))
@@ -449,7 +449,7 @@ module YamiMUD
         end
         hit.call(target, dmg)
         hit.call(v, (dmg * cp["self"].to_f).round(1))
-        tell_room_of(v, "{red}#{v.name} rams #{target.name}!{x}")
+        tell_room_of(v, "{red}#{v.name} rams #{(target.respond_to?(:pn) ? target.pn : target.name)}!{x}")
         publish(:rammed, vehicle: v, target: target, damage: dmg, actor: actor)
         [combat.check_defeat(target, by: v, act: nil), combat.check_defeat(v, by: target, act: nil)] if combat.enabled?
         dmg
@@ -467,7 +467,7 @@ module YamiMUD
         hatch = hatch_room(target_vehicle)
         leave(actor, reason: :boarding, out: false, silent: true) if @aboard[actor]
         world.move_actor(actor, hatch, silent: true)
-        hatch.broadcast("{red}#{actor.name} forces the hatch and boards!{x}", except: actor)
+        hatch.broadcast("{red}#{actor.pn} forces the hatch and boards!{x}", except: actor)
         actor.send_text(Commands::Views.room(hatch, actor)) if actor.is_a?(Character)
         publish(:boarded_hostile, actor: actor, vehicle: target_vehicle)
         hatch

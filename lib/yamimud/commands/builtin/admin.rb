@@ -28,9 +28,9 @@ module YamiMUD
             target = ctx.world.character(ctx.arg(0)) or ctx.fail!("No such player online.")
             dest = ctx.arg(1) ? ctx.world.room(ctx.arg(1)) : ctx.room
             ctx.fail!("No such room.") unless dest
-            target.room&.broadcast("#{target.name} is pulled away.", except: target)
+            target.room&.broadcast("#{target.pn} is pulled away.", except: target)
             ctx.world.move_actor(target, dest, silent: true)
-            dest.broadcast("#{target.name} appears.", except: target)
+            dest.broadcast("#{target.pn} appears.", except: target)
             target.send_text("You have been transferred by #{ctx.actor.name}.")
             target.send_text(Views.room(dest, target))
             ctx.reply("Transferred #{target.name} to #{dest.id}.")

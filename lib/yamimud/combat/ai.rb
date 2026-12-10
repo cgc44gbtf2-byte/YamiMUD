@@ -42,7 +42,7 @@ module YamiMUD
 
           begin
             engage(c, attacker, quiet: true)
-            tell_room(room, "#{c.name} comes to #{target.name}'s aid!")
+            tell_room(room, "#{c.pn} comes to #{target.pn_s} aid!")
             ai_think_soon(c, 0.3)
           rescue ValidationError
             nil
@@ -227,8 +227,8 @@ module YamiMUD
 
             begin
               engage(npc, actor)
-              tell_room(npc.room, "#{npc.name} attacks #{actor.name}!", except: [actor])
-              tell(actor, "{red}#{npc.name} attacks you!{x}")
+              tell_room(npc.room, "#{npc.pn} attacks #{actor.pn}!", except: [actor])
+              tell(actor, "{red}#{npc.pn} attacks you!{x}")
               kick_auto(npc)
             rescue ValidationError
               nil

@@ -31,7 +31,7 @@ module YamiMUD
         d = action_def(action) or raise ValidationError, "There is no such combat action."
         actor = as || combatant_of(who)
         if !actor.equal?(who) && !controller_of(actor).equal?(who) && !ext_value(:authorize?, who, actor, channel)
-          raise ValidationError, "You aren't in control of #{actor.name}."
+          raise ValidationError, "You aren't in control of #{actor.pn}."
         end
         flood!(who) unless by == :auto || by == :ai
         f = fighter(actor)
@@ -49,7 +49,7 @@ module YamiMUD
           raise ValidationError, "That weapon system is still busy." if f0.channel_busy?(a.channel)
 
           limit = (ext_value(:max_channels, actor) || 0).to_i
-          raise ValidationError, "#{actor.name} can't work that many systems at once." if f0.channels.size >= limit
+          raise ValidationError, "#{actor.pn} can't work that many systems at once." if f0.channels.size >= limit
         end
         validate!(a, declaring: true)
         ev = publish(:combat_action_declared, act: a, actor: actor)
@@ -129,8 +129,8 @@ module YamiMUD
         end
         a.profile = attack_profile(actor, a.defn, a.weapon) if declaring || a.profile.nil?
         a.targets.each do |t|
-          raise ValidationError, "#{t.name} is no longer here." unless t.world && t.room
-          raise ValidationError, "#{t.name} is already beaten." unless alive?(t)
+          raise ValidationError, "#{t.pn} is no longer here." unless t.world && t.room
+          raise ValidationError, "#{t.pn} is already beaten." unless alive?(t)
           raise ValidationError, "You can't attack yourself." if t.equal?(actor)
           if (why = restriction(actor, t))
             raise ValidationError, why
@@ -220,7 +220,7 @@ module YamiMUD
         elsif a.data[:launch] == false && (a.profile || {})["range"] && (gone = a.targets.reject { |t| t.room.equal?(a.actor.room) }).any?
           # Shot at someone beside you who stepped out before it was loosed:
           # it goes where they were (a miss), not after them.
-          gone.each { |t| a.actor.send_text("#{t.name} is no longer there.") if a.actor.respond_to?(:send_text) }
+          gone.each { |t| a.actor.send_text("#{t.pn} is no longer there.") if a.actor.respond_to?(:send_text) }
           (a.targets - gone).each { |t| (a.defn["hits"] || 1).to_i.times { |n| strike(a, t, hit: n) } }
         elsif area_action?(a)
           area_attack(a)
@@ -592,7 +592,7 @@ module YamiMUD
         return unless a.kind == "attack" && a.data[:timing][:prep] >= 0.5
 
         verb = a.defn["messages"]&.[]("prepare") || "prepares to #{a.name.downcase}"
-        tell_room(a.actor.room, "#{a.actor.name} #{verb}.", except: [a.actor])
+        tell_room(a.actor.room, "#{a.actor.pn} #{verb}.", except: [a.actor])
       end
     end
   end
