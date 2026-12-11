@@ -16,6 +16,7 @@ module YamiMUD
           ["GET", "/api/gear/defs", :gear_defs], ["POST", "/api/gear/preview/item", :gear_preview_item],
           ["POST", "/api/gear/preview/set", :gear_preview_set], ["POST", "/api/gear/preview/recipe", :gear_preview_recipe],
           ["POST", "/api/gear/preview/loot", :gear_preview_loot], ["POST", "/api/gear/preview/enhancement", :gear_preview_enhancement],
+          ["POST", "/api/gear/preview/advancement", :gear_preview_advancement], ["POST", "/api/gear/preview/resonance", :gear_preview_resonance],
           ["GET", "/api/gear/entity", :gear_entity], ["POST", "/api/gear/entity", :gear_change, true]
         ].freeze
 
@@ -23,7 +24,7 @@ module YamiMUD
 
         def gear_registry(p)
           draft = ws.geo_draft
-          p["draft"] && draft ? YamiMUD::Gear::Registry.build(gear.flat_ops, draft.geo.records) : gear.defs
+          p["draft"] && draft ? YamiMUD::Gear::Registry.build(gear.flat_ops, draft.geo.records, hooks: gear.merged_hooks) : gear.defs
         end
 
         def gear_defs(ctx, _p)
@@ -118,6 +119,106 @@ module YamiMUD
             { "level" => l, "chance" => ((e["chance"] || 1.0) + (e["chance_step"] || 0.0) * (l - 1)).clamp(0, 1).round(3),
               "mods" => Array(e["levels"]).first(l).flat_map { |x| Array(x["mods"]) } }
           end }
+        end
+
+        # Equipment advancement (docs/ADVANCEMENT.md): an item from a
+        # prototype taken from one level of a track to another, with what
+        # every level costs (materials, money, resources, chance, failure,
+        # services) and the item before and after. Throwaway items only,
+        # never in the world; draft definitions when asked.
+        def gear_preview_advancement(_ctx, p)
+          reg = gear_registry(p)
+          t = reg.enhancement(str(p, "track")) or raise NotFound, "no enhancement #{p['track']}"
+          proto = preview_proto(p)
+          gear.with_defs(reg) do
+            max = gear.track_max(t)
+            from = (p["from"] || 0).to_i.clamp(0, max)
+            to = (p["to"] || (from + 1)).to_i.clamp(from, max)
+            raise ValidationError, "at most 100 levels at a time" if to - from > 100
+
+            item = preview_item(proto, p, { t.id => from })
+            ok, why = gear.eligible?(item, t)
+            rows = (from + 1..to).map do |l|
+              YamiMUD::Gear::ItemData.change(item) { |g| l > 1 ? (g["enh"] ||= {})[t.id] = l - 1 : g["enh"]&.delete(t.id) }
+              q = gear.advancement_quote(nil, item, t)
+              { "level" => l, "tier" => q["tier"]&.[]("name"), "chance" => q["chance"], "on_failure" => q["on_failure"],
+                "materials" => q["materials"].map { |m| gear.input_label(m) }, "money" => q["money"], "resources" => q["resources"],
+                "service" => gear.needs_service?(t, l) ? (Array(t["services"]) | Array(gear.tier_for(t, l)&.[]("services"))) : [] }
+            end
+            before = preview_item(proto, p, { t.id => from })
+            after = preview_item(proto, p, { t.id => to })
+            totals = { "money" => Hash.new(0), "resources" => Hash.new(0.0) }
+            rows.each do |r|
+              r["money"].each { |c, n| totals["money"][c] += n }
+              r["resources"].each { |c, n| totals["resources"][c] += n }
+            end
+            { "track" => t.to_h, "max" => max, "from" => from, "to" => to, "eligible" => ok, "why" => why,
+              "tiers" => gear.track_tiers(t).map { |x| x.slice("index", "name", "description", "min", "max", "scale", "services") },
+              "levels" => rows, "totals" => totals,
+              "before" => gear.preview_attrs(gear.view(before)), "after" => gear.preview_attrs(gear.view(after)) }
+          end
+        end
+
+        # Resonance for a set of items worn together: {"items": [{"proto",
+        # "levels": {"refinement": 5}, "slots": ["primary_hand"], "quality"}]}.
+        # Points per category, each item's share and weight, thresholds
+        # reached and what they give. Requirements on the wearer are listed,
+        # not checked (there is no wearer).
+        def gear_preview_resonance(_ctx, p)
+          reg = gear_registry(p)
+          list = Array(p["items"])
+          raise ValidationError, "at most 24 items" if list.size > 24
+
+          gear.with_defs(reg) do
+            built = list.map do |h|
+              raise ValidationError, "each item needs a proto" unless h.is_a?(Hash) && h["proto"]
+
+              proto = preview_proto(h)
+              item = preview_item(proto, h, (h["levels"] || {}).to_h { |k, v| [k.to_s, v.to_i.clamp(0, 1000)] })
+              v = gear.view(item)
+              keys = h["slots"].is_a?(Array) && !h["slots"].empty? ? h["slots"].map(&:to_s) : Array(v.slots.first)
+              [item, v, keys]
+            end
+            reg.all(:resonance).values.map do |c|
+              contrib = built.filter_map do |item, v, keys|
+                next unless v.functional
+                next if c["applies"] && (c["applies"] & v.categories).empty?
+
+                pts = gear.item_points(c, item, v, nil)
+                pts.positive? ? { "proto" => item.proto_id, "name" => item.name, "points" => pts.round(4), "weight" => gear.slot_weight(c, keys), "slots" => keys } : nil
+              end
+              total = contrib.sum { |x| x["points"] * x["weight"] }
+              total = [total, c["max_points"].to_f].min if c["max_points"]
+              enough = contrib.size >= (c["min_items"] || 1)
+              reached = enough ? c["thresholds"].keys.select { |k| k.to_f <= total + 1e-9 } : []
+              reached = [reached.max_by(&:to_f)].compact if c["mode"] == "replace"
+              steps = enough && c["progressive"] ? (total / c["progressive"]["every"].to_f).floor : 0
+              steps = [steps, c["progressive"]["max_steps"].to_i].min if c["progressive"]&.[]("max_steps")
+              { "category" => c.to_h, "points" => total.round(4), "items" => contrib, "enough" => enough,
+                "thresholds" => reached, "next" => c["thresholds"].keys.find { |k| k.to_f > total },
+                "bonuses" => reached.map { |k| c["thresholds"][k].merge("points" => k) }, "steps" => steps,
+                "requires" => c["requires"] }
+            end
+          end.then { |cats| { "categories" => cats } }
+        end
+
+        def preview_proto(p)
+          proto = world.prototype(str(p, "proto")) or raise NotFound, "no prototype #{p['proto']}"
+          raise ValidationError, "#{proto.id} is not an item" unless proto.kind == "item"
+
+          proto
+        end
+
+        def preview_item(proto, p, levels)
+          o = {}
+          %w[material quality rarity].each { |k| o[k] = p[k] if p[k] && p[k] != "" }
+          g = {}
+          g["o"] = YamiMUD::Gear.check_item!(o, "preview") unless o.empty?
+          lv = levels.reject { |_, n| n.to_i <= 0 }
+          g["enh"] = lv unless lv.empty?
+          item = Item.new(id: "i-preview-#{proto.id}", name: proto.name, proto_id: proto.id)
+          item.gear = g.empty? ? nil : g
+          item
         end
 
         def gear_entity(ctx, p)

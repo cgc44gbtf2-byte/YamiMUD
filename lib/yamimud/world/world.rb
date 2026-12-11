@@ -311,9 +311,12 @@ module YamiMUD
 
     def move_actor(actor, destination, direction: nil, silent: false, leave_msg: nil, arrive_msg: nil)
       from = actor.room
+      # (appearance effects that trail after whoever moves: each observer's
+      # own line, rate-limited; nil when there is nothing to add)
+      fx = silent || @appearance.nil? || !@appearance.respond_to?(:motion_flourish) ? nil : @appearance.motion_flourish(actor)
       unless silent || from.nil? || !from.any_character?
         text = leave_msg ? leave_msg.gsub("$n", actor.pn) : "#{actor.pn} #{Directions.departure_phrase(direction)}."
-        from.broadcast(text, except: actor)
+        fx ? from.broadcast_each(text, except: actor, &fx) : from.broadcast(text, except: actor)
       end
       actor.move_to(destination)
       if actor.is_a?(Character)
@@ -324,7 +327,7 @@ module YamiMUD
       unless silent || !destination.any_character?
         phrase = Directions.arrival_phrase(direction)
         text = arrive_msg ? arrive_msg.gsub("$n", actor.pn) : "#{actor.pn} arrives#{phrase ? " #{phrase}" : ''}."
-        destination.broadcast(text, except: actor)
+        fx ? destination.broadcast_each(text, except: actor, &fx) : destination.broadcast(text, except: actor)
       end
       @events.publish(:actor_entered, actor: actor, room: destination, from: from, direction: direction)
       destination

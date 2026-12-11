@@ -79,7 +79,9 @@ module YamiMUD
       # whenever the entity is looked at): say so once.
       def expired(e, key, x)
         case key
-        when "tf" then transformation_ended(e, x, reason: :expired)
+        when "tf"
+          transformation_ended(e, x, reason: :expired)
+          fx_check(e) if effects_on? && (e.is_a?(Actor) || e.is_a?(Vehicle)) # (an effect it turned on turns off, announced once)
         when "dg" then emit(:disguise_removed, entity: e, disguise: x["dg"], reason: :expired)
         when "mods"
           d = @defs.modification(x["mod"])

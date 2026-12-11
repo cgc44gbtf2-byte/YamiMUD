@@ -93,7 +93,6 @@ module YamiMUD
 
       # For cache keys: what the conditions depend on, cheaply.
       def condition_signature(e)
-        c = @engine.combat
         cs = e.combat_data? ? [Array(e.combat_data["inj"]).size, e.combat_data["st"]&.keys, Array(e.combat_data["disabled"]).size, Array(e.combat_data["lost"]).size] : nil
         pct = vital_pct(e)
         [cs, pct && (pct / 5).floor, e.flags.size]

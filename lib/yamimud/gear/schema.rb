@@ -128,14 +128,43 @@ module YamiMUD
         "capacity" => { type: :int, min: 1, max: 100 }, "recipes" => { type: :ids }, "environment" => COND,
         "fuel" => { type: :hash }, "portable" => { type: :bool }
       } },
+      # Advancement (0.23.0, docs/ADVANCEMENT.md): reusable tier schemas and
+      # progression resources, built before the tracks that use them.
+      adv_schema: { record: "advancement_schema", dsl: :advancement_schema, fields: {
+        "name" => { type: :string }, "description" => { type: :text }, "tiers" => { type: :list },
+        "levels_per_tier" => { type: :int, min: 1, max: 1000 }, "max_level" => { type: :int, min: 1, max: 1000 }
+      } },
+      adv_resource: { record: "advancement_resource", dsl: :advancement_resource, fields: {
+        "name" => { type: :string }, "description" => { type: :text }, "capacity" => { type: :num, min: 0, max: 1e12 },
+        "overflow" => { type: :choice, in: %w[refuse cap lose convert] }, "overflow_to" => { type: :id },
+        "conversions" => { type: :hash }, "experience" => { type: :hash }, "sources" => { type: :ids },
+        "transferable" => { type: :bool }, "requires" => COND, "salvage" => { type: :num, min: 0, max: 1 },
+        "order" => { type: :int }
+      } },
+      # An enhancement is an advancement track: the 0.13 fields (one level
+      # at a time, levels' modifiers, chance, failure) plus, all optional,
+      # tiers (inline or a schema), formulas, progression resources,
+      # equipment attribute scaling, eligibility, services, prerequisites,
+      # transfer and lifecycle rules.
       enhancement: { record: "enhancement", dsl: :enhancement, fields: {
         "name" => { type: :string }, "description" => { type: :text }, "kind" => { type: :id }, "applies" => { type: :ids },
         "requires" => COND, "materials" => { type: :list }, "costs" => { type: :hash }, "money" => { type: :hash },
-        "duration" => { type: :num, min: 0, max: 604_800 }, "max_level" => { type: :int, min: 1, max: 100 },
+        "duration" => { type: :num, min: 0, max: 604_800 }, "max_level" => { type: :int, min: 1, max: 1000 },
         "chance" => { type: :num, min: 0, max: 1 }, "chance_step" => { type: :num, min: -1, max: 1 },
         "levels" => { type: :list }, "on_failure" => { type: :choice, in: %w[none materials durability level_down destroy] },
         "reversible" => { type: :bool }, "rarity" => { type: :id, ref: :rarity }, "station" => { type: :id, ref: :station },
-        "tools" => { type: :ids }, "durability_loss" => { type: :num, min: 0, max: 100 }, "uses_capacity" => { type: :bool }
+        "tools" => { type: :ids }, "durability_loss" => { type: :num, min: 0, max: 100 }, "uses_capacity" => { type: :bool },
+        "schema" => { type: :id, ref: :adv_schema }, "tiers" => { type: :list }, "levels_per_tier" => { type: :int, min: 1, max: 1000 },
+        "attributes" => { type: :list }, "resources" => { type: :hash }, "material_qty" => { type: :json },
+        "chance_formula" => { type: :json }, "eligible" => { type: :hash }, "services" => { type: :ids },
+        "service_required" => { type: :bool }, "prereq" => { type: :hash }, "transfer" => { type: :hash },
+        "lifecycle" => { type: :hash }, "order" => { type: :int }
+      } },
+      adv_service: { record: "advancement_service", dsl: :advancement_service, fields: {
+        "name" => { type: :string }, "description" => { type: :text }, "tracks" => { type: :ids, ref: :enhancement },
+        "fee" => { type: :hash }, "materials" => { type: :list }, "requires" => COND, "performer" => COND,
+        "npcs" => { type: :list }, "stations" => { type: :ids, ref: :station }, "chance_bonus" => { type: :num, min: -1, max: 1 },
+        "max_level" => { type: :int, min: 1, max: 1000 }, "currency" => { type: :id }
       } },
       attachment: { record: "attachment_type", dsl: :attachment_type, fields: {
         "name" => { type: :string }, "description" => { type: :text }, "applies" => { type: :ids },
@@ -149,6 +178,14 @@ module YamiMUD
         "name" => { type: :string }, "label" => { type: :string }, "description" => { type: :text },
         "mods" => { type: :list }, "applies" => { type: :ids }, "weight" => { type: :num, min: 0 },
         "min_rarity" => { type: :id, ref: :rarity }, "prefix" => { type: :bool }
+      } },
+      resonance: { record: "resonance_category", dsl: :resonance_category, fields: {
+        "name" => { type: :string }, "description" => { type: :text }, "applies" => { type: :ids, ref: :category },
+        "points" => { type: :hash }, "slot_weights" => { type: :hash }, "default_weight" => { type: :num, min: 0, max: 100 },
+        "combine" => { type: :choice, in: %w[sum max] }, "min_items" => { type: :int, min: 0, max: 64 },
+        "max_points" => { type: :num, min: 0, max: 1e9 }, "thresholds" => { type: :hash }, "progressive" => { type: :hash },
+        "mode" => { type: :choice, in: %w[cumulative replace] }, "requires" => COND,
+        "stacking" => { type: :choice, in: %w[stack highest] }, "order" => { type: :int }
       } },
       loot: { record: "loot_table", dsl: :loot_table, fields: {
         "name" => { type: :string }, "description" => { type: :text }, "rolls" => { type: :json },
@@ -166,7 +203,7 @@ module YamiMUD
         "max_history" => { type: :int, min: 0, max: 256 }, "sell_bound" => { type: :bool },
         "abstract_production" => { type: :bool }, "max_concurrent_crafts" => { type: :int, min: 1, max: 100 },
         "stack_limit" => { type: :int, min: 1, max: 1_000_000 },
-        "currency" => { type: :id }
+        "currency" => { type: :id }, "resonance" => { type: :bool }
       } }
     }.freeze
 
@@ -181,7 +218,7 @@ module YamiMUD
       "outcomes" => { "failure" => 0, "partial" => 20, "standard" => 35, "high" => 75, "exceptional" => 92 },
       "interrupt" => { "move" => "cancel", "logout" => "pause", "station_lost" => "cancel" },
       "enhancement" => true, "max_history" => 32, "sell_bound" => true, "abstract_production" => false,
-      "max_concurrent_crafts" => 3, "stack_limit" => 999, "currency" => nil
+      "max_concurrent_crafts" => 3, "stack_limit" => 999, "currency" => nil, "resonance" => true
     }.freeze
 
     OUTCOMES = %w[failure partial standard high exceptional].freeze
@@ -209,6 +246,19 @@ module YamiMUD
     # Who wears and carries equipment: players and NPCs, and vehicles (their
     # components and hardpoint weapons).
     def holder?(x) = x.is_a?(Actor) || x.is_a?(Vehicle)
+
+    # An advancement track with tiers, a schema, resources or attributes
+    # (0.23.0) rather than a 0.13 enhancement.
+    def new_style_track?(t) = !(t["tiers"] || t["schema"] || t["resources"] || t["attributes"]).nil?
+
+    # Whether a track's levels take up the item's capacity (shared with
+    # sockets): yes for 0.13 enhancements, no for advancement tracks,
+    # unless uses_capacity says. An unknown (removed) track still counts.
+    def capacity_track?(t)
+      return true if t.nil?
+
+      t["uses_capacity"].nil? ? !new_style_track?(t) : t["uses_capacity"] == true
+    end
 
     def deep_freeze(o)
       case o

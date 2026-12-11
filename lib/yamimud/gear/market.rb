@@ -66,10 +66,29 @@ module YamiMUD
         st = state(char)
         { "slots" => layout.map do |k, _|
           items = worn.select { |_, ks| ks.include?(k) }.keys
-          { "slot" => k, "name" => slot_name(k), "items" => items.map { |i| { "id" => i.id, "name" => i.name, "active" => st.active.include?(i) } } }
+          { "slot" => k, "name" => slot_name(k), "items" => items.map { |i| { "id" => i.id, "name" => i.name, "active" => st.active.include?(i), "effects" => own_effects_payload(i) }.compact } }
         end,
           "sets" => (st.sets || {}).map { |sid, i| { "id" => sid, "name" => @defs.set(sid)&.name, "count" => i["count"], "max" => i["max"], "active" => i["active"], "bonuses" => i["thresholds"], "next" => i["next"] } },
           "unlocks" => st.unlocks || [] }
+      end
+
+      # The wearer's own items' appearance effects (Appearance: the owner
+      # sees all of them, hidden ones marked; scores too).
+      def own_effects_payload(item)
+        app = @engine.appearance
+        return nil unless app&.effects_on?
+
+        list = app.known_item_effects(item, carrier_of(item) || item).map do |a|
+          names, = app.colors_of(a)
+          { "id" => a.id, "name" => a.defn.name, "category" => a.defn["category"], "colors" => names, "hidden" => a.hidden || nil,
+            "until" => a.until&.round, "text" => ANSI.strip(app.fx_text(a, "short", mode: "text") || app.fx_text(a, "text", mode: "text").to_s) }.compact
+        end
+        v = gear?(item) ? view(item) : nil
+        scores = app.item_scores(item, v, carrier_of(item), { wearer: false, env: false }).select { |sid, i| app.defs.score(sid)&.[]("visible") != false && i["points"].positive? }
+        out = {}
+        out["active"] = list unless list.empty?
+        out["scores"] = scores.transform_values { |i| i.slice("points", "thresholds") } unless scores.empty?
+        out.empty? ? nil : out
       end
 
       def inventory_payload(char)

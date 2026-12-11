@@ -39,6 +39,7 @@ module YamiMUD
 
       def perception(observer, target, distance: 0)
         return :full if observer.nil? || observer.equal?(target)
+        return :full if target.is_a?(Vehicle) && aboard_vehicle(observer).equal?(target) # (your own ride, dark or not)
         return :none if blind?(observer)
 
         if target.flag?("invisible") && !observer.flag?("see_invisible") && !sense_allows?(observer, "invisible")
@@ -77,6 +78,11 @@ module YamiMUD
       def combat_hidden?(e)
         c = @engine.combat
         c.enabled? && e.combat_data? && c.has_state?(e, "hidden")
+      end
+
+      def aboard_vehicle(actor)
+        vs = @engine.respond_to?(:vehicles) ? @engine.vehicles : nil
+        vs&.enabled? ? vs.vehicle_of(actor) : nil
       end
 
       def perceives?(observer, target, distance: 0) = perception(observer, target, distance: distance) != :none

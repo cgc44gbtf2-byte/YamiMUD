@@ -40,6 +40,9 @@ module YamiMUD
         def option(value, label: nil, short: nil) = (@attrs["options"] ||= []) << { "value" => value.to_s, "label" => label, "short" => short }.compact
         def band(limit, word) = (@attrs["bands"] ||= []) << [limit, word]
         def effect(text) = (@attrs["effects"] ||= []) << text.to_s
+        # appearance scores and effect styles (docs/EFFECTS.md)
+        def threshold(points, *effects) = (@attrs["thresholds"] ||= {})[points.to_s] = effects.flatten.map(&:to_s)
+        def style(id, **texts) = (@attrs["styles"] ||= {})[id.to_s] = Gear.json_value(texts, "style")
         def set(id, value) = (@attrs["set"] ||= {})[id.to_s] = Gear.json_value(value, "set")
         def override(id, value) = (@attrs["overrides"] ||= {})[id.to_s] = Gear.json_value(value, "override")
 
@@ -52,10 +55,10 @@ module YamiMUD
         def respond_to_missing?(_name, _private = false) = true
       end
 
-      HOOK_KINDS = %i[validators detection].freeze
+      HOOK_KINDS = %i[validators detection effect_owners].freeze
 
       def appearance_ops = (@appearance_ops ||= [])
-      def appearance_hooks = (@appearance_hooks ||= HOOK_KINDS.to_h { |k| [k, []] }.merge(conditions: {}))
+      def appearance_hooks = (@appearance_hooks ||= HOOK_KINDS.to_h { |k| [k, []] }.merge(conditions: {}, effect_conditions: {}, effect_roles: {}))
 
       KINDS.each do |kind, spec|
         dsl = spec[:dsl] or next
@@ -69,6 +72,26 @@ module YamiMUD
 
       def appearance_validator(&block) = appearance_hook(:validators, block)
       def detection_rule(&block) = appearance_hook(:detection, block)
+
+      # A trusted predicate for equipment effects ({"predicate": "moonlit_blade"}):
+      # called with the item, its wearer (or nil) and the API; truthy is met.
+      def effect_condition(name, &block)
+        raise ContentError, "#{pack_name}: effect_condition needs a block" unless block
+
+        appearance_hooks[:effect_conditions][Gear.id!(name, "effect condition")] = block
+      end
+
+      # A role entities can have, for effects' `entities` (0.25.0): a pet or
+      # familiar system names its own (effect_role(:familiar) { |e, api| ... }).
+      def effect_role(name, &block)
+        raise ContentError, "#{pack_name}: effect_role needs a block" unless block
+
+        appearance_hooks[:effect_roles][Gear.id!(name, "effect role")] = block
+      end
+
+      # Who owns an entity, for customizing its effects and seeing its
+      # scores (0.25.0): effect_owner { |entity, actor, api| true/false }.
+      def effect_owner(&block) = appearance_hook(:effect_owners, block)
 
       def appearance_condition(name, &block)
         raise ContentError, "#{pack_name}: appearance_condition needs a block" unless block

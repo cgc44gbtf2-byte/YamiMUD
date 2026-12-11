@@ -47,8 +47,9 @@ LAYERS = {
   "interact" => %w[interact/specs interact/system interact/dynamics],
   "rpg" => %w[rpg/definitions rpg/modifier rpg/calculator rpg/registry rpg/resource_block rpg/stat_block rpg/resource_ops rpg/transaction rpg/resource_service rpg/library rpg/offline
                rpg/dsl],
-  "gear" => %w[gear/schema gear/registry gear/item_schema gear/conditions gear/dsl gear/item_data gear/view gear/equipment
-               gear/inventory gear/crafting gear/workshop gear/loot gear/market gear/uniques gear/system],
+  "gear" => %w[gear/schema gear/registry gear/item_schema gear/conditions gear/dsl gear/item_data gear/formula gear/advancement
+               gear/resonance gear/view gear/equipment gear/inventory gear/crafting gear/workshop gear/loot gear/market gear/uniques
+               gear/system],
   "combat" => %w[combat/schema combat/registry combat/dsl combat/formulas combat/context combat/engagement combat/engagements
                  combat/actions combat/weapons combat/resolution combat/ranged combat/projectiles combat/area combat/body
                  combat/states combat/defeat combat/rules combat/ai combat/tactics combat/presentation combat/system
@@ -59,7 +60,8 @@ LAYERS = {
   "economy" => %w[economy/schema economy/currency economy/registry economy/dsl economy/ledger economy/banking economy/taxes economy/price_index economy/pricing economy/trading economy/vault economy/markets economy/businesses economy/contracts economy/production economy/logistics economy/tolls economy/audit economy/system],
   "appearance" => %w[appearance/schema appearance/registry appearance/dsl appearance/grammar appearance/profile
                      appearance/coverage appearance/visibility appearance/physical appearance/identity appearance/renderer
-                     appearance/disguise appearance/transforms appearance/modifications appearance/protocol appearance/system],
+                     appearance/disguise appearance/transforms appearance/modifications appearance/protocol appearance/effects
+                     appearance/system],
   "content" => %w[content/definition content/registry content/pack_context content/pinning content/loader
                   content/script_api content/behavior_runner],
   "commands" => %w[commands/command commands/context commands/views commands/dispatcher commands/channels
@@ -67,7 +69,7 @@ LAYERS = {
                    commands/builtin/communication commands/builtin/building commands/builtin/admin
                    commands/builtin/world_building commands/builtin/mapping commands/builtin/gameplay
                    commands/builtin/interaction commands/builtin/statistics
-                   commands/builtin/resources commands/builtin/equipment commands/builtin/combat commands/builtin/vehicles commands/builtin/economy commands/builtin/economy_services commands/builtin/economy_logistics
+                   commands/builtin/resources commands/builtin/equipment commands/builtin/advancement commands/builtin/effects commands/builtin/combat commands/builtin/vehicles commands/builtin/economy commands/builtin/economy_services commands/builtin/economy_logistics
                    commands/builtin/appearance],
   "session" => %w[session/handlers session/handlers/form_editor session/handlers/conversation session/session],
   "studio" => %w[studio/sessions studio/history studio/preview studio/endpoints/world studio/endpoints/content

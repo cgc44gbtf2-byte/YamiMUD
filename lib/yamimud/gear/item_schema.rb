@@ -35,7 +35,12 @@ module YamiMUD
       "ammo" => { type: :hash },
       # vehicle component data (docs/VEHICLES.md): {"kind": "reactor", "mass": 800, "power": 120,
       # "draw": 10, "heat": 4, "cooling": 6, "sensor": {...}, "size": "medium", ...}
-      "vehicle" => { type: :hash }
+      "vehicle" => { type: :hash },
+      # equipment advancement (docs/ADVANCEMENT.md): {"store": {"essence": 500}
+      # (resources it can hold), "grants": {"essence": 25} (a consumable),
+      # "tracks": [...] / "exclude": [...] (which tracks it takes),
+      # "resonance": {"attunement": 3} (special points), "transfer": false}
+      "advancement" => { type: :hash }
     }.freeze
 
     EFFECT_KINDS = %w[passive temporary environmental custom triggered].freeze
@@ -111,6 +116,7 @@ module YamiMUD
         raise ValidationError, "#{what}.bind.on: acquire, equip or craft" if b["on"] && !%w[acquire equip craft].include?(b["on"].to_s)
       end
       Array(out["salvage"]).each_with_index { |o, i| check_output!(o, "#{what}.salvage[#{i}]") }
+      Advancement.check_item_field!(out["advancement"], "#{what}.advancement") if out["advancement"]
       out
     end
 

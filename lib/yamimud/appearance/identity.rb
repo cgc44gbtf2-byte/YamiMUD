@@ -179,7 +179,7 @@ module YamiMUD
       # everything visible for someone seen fully (senses that let an
       # observer see in the dark or through walls make it full).
       def matches_for?(e, observer, word)
-        return e.matches?(word) unless active? && e.is_a?(Actor) && observer && !observer.equal?(e)
+        return e.matches?(word) unless active? && (e.is_a?(Actor) || e.is_a?(Vehicle)) && observer && !observer.equal?(e)
 
         level = perception(observer, e)
         return false if level == :none
@@ -187,6 +187,7 @@ module YamiMUD
         w = word.to_s.downcase
         return false if w.empty?
         return words_match?([short(e, observer, vague: true)], w) if level == :vague
+        return e.matches?(word) unless e.is_a?(Actor) # (a vehicle seen clearly: its name and keywords)
 
         p = persona_for(observer, e)
         names = []

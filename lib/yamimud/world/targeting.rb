@@ -26,11 +26,11 @@ module YamiMUD
       app.matches_for?(e, viewer, word)
     end
 
-    # Whether the viewer perceives a person at all ("all" means everyone
-    # they can see).
+    # Whether the viewer perceives a person or vehicle at all ("all" means
+    # everything they can see).
     def visible?(e, viewer = self.viewer)
       app = viewer && viewer.world&.appearance
-      return true unless app&.active? && e.is_a?(Actor) && !e.equal?(viewer)
+      return true unless app&.active? && (e.is_a?(Actor) || e.is_a?(Vehicle)) && !e.equal?(viewer)
 
       app.perceives?(viewer, e)
     end

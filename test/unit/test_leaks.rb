@@ -82,6 +82,64 @@ class TestLeaks < Minitest::Test
     end
   end
 
+  # Equipment appearance effects (0.24.0): per-item caches, published
+  # activation state, temporary effects with their timers, customization
+  # through the economy, descriptions cached per observer.
+  def test_equipment_effects
+    vboot(%w[appearance economy advancement effects])
+    app = @engine.appearance
+    # (bounded by design: the description cache, at most its policy size;
+    # the ledger's open segment, until it is rotated)
+    check_leaks("effects", ignore: [/\Aengine\.@appearance\.@cache/, /@ledger\.@(seg_cache|current)/]) do |i|
+      a = vchar("Aria#{i}", "mechbay")
+      b = vchar("Bram#{i}", "mechbay")
+      @engine.economy.issue(to: a, cur: "crowns", amount: 100, source: "test", force: true)
+      s = @world.spawn("armory:steel_sword", into: a)
+      @g.equip(a, s, force: true)
+      @g.change_item(s) { |g| g["enh"] = { "refinement" => 15, "ascension" => 1 } }
+      app.customize_effect(a, s, :ascendant_flame, colors: %w[azure])
+      app.apply_effect(s, :oil_sheen, duration: 30)
+      app.apply_wearer_effect(a, :potion_glow, duration: 30)
+      app.describe(a, b)
+      app.look_payload(b, a, "x")
+      app.combat_flourish(a, s)
+      tick(40)
+      app.describe(a, b)
+      [a, b].each { |c| logout(c) }
+      tick(1)
+      [a, b, s]
+    end
+  end
+
+  # Entity appearance effects (0.25.0): companions, mounts and mechs with
+  # their own effects, moving, summoned, described, then gone.
+  def test_entity_effects
+    vboot(%w[appearance economy advancement effects])
+    app = @engine.appearance
+    # (the scheduler's per-owner lists drop finished tasks in batches, at
+    # twice what was live plus 16: bounded, but growing between batches)
+    check_leaks("entity effects", ignore: [/\Aengine\.@appearance\.@cache/, /@ledger\.@(seg_cache|current)/, /\Aengine\.@scheduler\.@by_owner/]) do |i|
+      a = vchar("Aria#{i}", "stable")
+      b = vchar("Bram#{i}", "stable")
+      w = @world.spawn("effects:shadow_wolf", into: a.room)
+      w["owner"] = a.id
+      h = vspawn("horse", "stable", owner: a)
+      h["evolution"] = 4
+      m = vspawn("war_mech", "stable", owner: a)
+      @v.power_on(m)
+      app.apply_entity_effect(a, :radiant_halo)
+      app.apply_wearer_effect(w, :potion_glow, duration: 20)
+      @engine.events.publish(:entity_summoned, entity: w)
+      @world.move_actor(w, mp("yard"), direction: "south")
+      [a, w, h, m].each { |e| app.describe(e, b) && app.look_payload(b, e, "x") }
+      tick(30)
+      [a, b].each { |c| logout(c) }
+      [w, h, m].each { |e| @world.destroy(e) if e.world }
+      tick(1)
+      [a, b, w, h, m]
+    end
+  end
+
   def test_crafting_and_construction
     vboot
     check_leaks("crafting") do |i|

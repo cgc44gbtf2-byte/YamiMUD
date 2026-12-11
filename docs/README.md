@@ -28,8 +28,10 @@ Each is a content pack; each document covers design, configuration, the DSL, com
 | [RPG.md](RPG.md) | `rpg` | statistics, modifiers, ranks, stat profiles |
 | [RESOURCES.md](RESOURCES.md) | `resources` | Health, Stamina, Energy and others |
 | [EQUIPMENT.md](EQUIPMENT.md) | `equipment` | equipment, crafting, item sets, loot |
+| [ADVANCEMENT.md](ADVANCEMENT.md) | `advancement` | advancement tracks, tiers and formulas, equipment attribute scaling, progression resources, services, transfer, resonance, vehicle components, lifecycle, transactions and events, commands, Studio (0.23.0) |
 | [COMBAT.md](COMBAT.md) | `combat` | combat and projectiles |
 | [VEHICLES.md](VEHICLES.md) | `vehicles` | mounts, vehicles, mechs, ships, drones |
+| [EFFECTS.md](EFFECTS.md) | `effects` | appearance effects of equipment, characters, NPCs, companions, mounts, vehicles and mechs: categories, effects and scores, conditions, roles, attachment points, intensity, states, movement and action lines, stacking, combined set and resonance effects, who sees what, display modes and accessibility, customization and unlocks, temporary effects, events, GMCP, Studio (0.24.0; entities 0.25.0) |
 | [APPEARANCE.md](APPEARANCE.md) | `appearance` | attributes and templates, anatomy and body features, generated descriptions, clothing layers and concealment, identity and recognition, introductions, disguises, transformations, modifications, visibility and senses, visible conditions, mounts and vehicles, commands, events, GMCP, Studio (0.22.0) |
 | [ECONOMY.md](ECONOMY.md) | `economy` | currencies, coins, the ledger, banks, merchants, regions, taxes, dynamic prices, trading, marketplaces and auctions, businesses, contracts, production, warehouses and freight, trade routes, player banks and loans, tolls (0.21.0) |
 

@@ -47,6 +47,52 @@ module YamiMUD
         end
       end
 
+      # What a contact is called on a reader's screen (0.22.2). Sensors
+      # identify vehicles by type; people and creatures are shown as the
+      # reader sees them at that distance ("Cy" only to someone who knows
+      # her, a description to a stranger), and as a bare signature when
+      # they can't be seen at all: a sensor finds them, it doesn't recognise
+      # them.
+      def contact_label(c, viewer)
+        e = c.entity
+        app = world.appearance
+        return e.name unless viewer && app&.active? && e.is_a?(Actor) && !e.equal?(viewer)
+
+        if app.perceives?(viewer, e, distance: c.rooms)
+          ANSI.strip(app.display_name(e, viewer, distance: c.rooms))
+        else
+          signature_kinds(e).include?("biological") ? "a life sign" : "a contact"
+        end
+      end
+
+      # A locked target named to the whole crew: as each sees them when it
+      # shares the vehicle's room, otherwise by its signature (0.22.2).
+      def lock_name(v, target)
+        return target.name unless target.is_a?(Actor)
+        return target.pn if target.room.equal?(v.room)
+
+        signature_kinds(target).include?("biological") ? "a life sign" : "a contact"
+      end
+
+      # The contact a reader means by `spec` ("2.life", "red-haired",
+      # "jeep"): matched against what their screen shows, never against a
+      # name they don't know. Vehicles keep their names and keywords.
+      def sensor_find(v, viewer, spec)
+        n, word = Targeting.parse(spec)
+        return nil if n == :all || n.to_i < 1 || word.to_s.empty?
+
+        app = world.appearance
+        hits = scan(v).select do |c|
+          e = c.entity
+          if viewer && app&.active? && e.is_a?(Actor) && !e.equal?(viewer)
+            app.words_match?([contact_label(c, viewer)], word.downcase)
+          else
+            e.matches?(word)
+          end
+        end
+        hits[n - 1]
+      end
+
       # Contacts within the suite's ranges, nearest first.
       def scan(v, max: nil)
         suite = sensor_suite(v)
@@ -128,11 +174,11 @@ module YamiMUD
         seconds = (base / (1.0 + (assist / 50.0))).round(2)
         vd(v)["lk"] = { "t" => target.id, "ready" => (wall_now + seconds).round(2), "s" => c.sensor }
         dirty(v, soft: true)
-        actor.send_text("Locking on to #{target.respond_to?(:pn) ? target.pn : target.name} (#{seconds}s)...") if actor.is_a?(Character)
+        actor.send_text("Locking on to #{contact_label(c, actor)} (#{seconds}s)...") if actor.is_a?(Character)
         @engine.scheduler.after(seconds, owner: v, name: "lock #{v.id}") do
           lk = vd(v)["lk"]
           if lk && lk["t"] == target.id && target.world
-            tell_occupants(v, "{bgreen}Target locked: #{target.respond_to?(:pn) ? target.pn : target.name}.{x}", controller_too: true)
+            tell_occupants(v, "{bgreen}Target locked: #{lock_name(v, target)}.{x}", controller_too: true)
             publish(:locked, vehicle: v, target: target)
             mark(v)
           end

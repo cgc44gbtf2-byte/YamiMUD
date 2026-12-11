@@ -177,7 +177,13 @@ A `power_system` names its resource (fuel, battery, reactor energy, mana...), he
 
 ## Sensors
 
-`sensor_type`s detect natures through a medium up to a range in rooms, with acquisition, lock time, through-walls and what counters them (`ecm`); a `sensor_profile` gives a vehicle its sensors. A sweep (`sensors`) is bounded (`sensors.max_rooms`) and scales detection by signature and scale; stealth and ECM components reduce it. A pilot's Perception never extends range: sensor performance is the vehicle's statistic.
+`sensor_type`s detect natures through a medium up to a range in rooms, with acquisition, lock time, through-walls and what counters them (`ecm`); a `sensor_profile` gives a vehicle its sensors. A sweep (`sensors`) is bounded (`sensors.max_rooms`) and scales detection by signature and scale; stealth and ECM components reduce it. A pilot's Perception never extends range: sensor performance is the vehicle's statistic. Sensors detect, they don't recognise (0.22.2):
+
+- **Display:** vehicles show by type. People and creatures show as the reader sees them at that distance, or as "a life sign" or "a contact" when unseen.
+- **Targeting:** `lockon` and `gun` match what the screen shows (`lockon 2.life`), never a name the crew member hasn't learned.
+- **Crew lists:** the vehicle's crew list and `Char.Vehicle` name people as each reader knows them; an offline crew member is "someone (away)".
+
+See [APPEARANCE.md](APPEARANCE.md).
 
 ## Requirements
 

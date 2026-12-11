@@ -664,6 +664,10 @@ module YamiMUD
       # moved in escrow). Outside one, after_commit runs at once.
       def in_unit? = !@unit.nil?
 
+      # While a failed unit is being put back: states passed through then
+      # were never real, so nothing announces them (Gear: sets, resonance).
+      def rolling_back? = @rolling_back == true
+
       def after_commit(&blk)
         return blk.call unless @unit
 
@@ -822,10 +826,13 @@ module YamiMUD
         else
           # (putting things back moves them: packs never heard them go, so they don't hear them come back)
           @finishing = []
+          was = @rolling_back
+          @rolling_back = true
           begin
             u[:undo].reverse_each { |blk| YamiMUD.best_effort("economy: undo") { blk.call } }
           ensure
             @finishing = outer
+            @rolling_back = was
           end
         end
       end
@@ -1083,6 +1090,18 @@ module YamiMUD
 
         credit_coins(actor, c, taken - amount) if taken > amount # change
       end
+
+      # Goods a unit uses up (an advancement's materials, a consumable, an
+      # item destroyed by a failed attempt): set aside now (n of a stack is
+      # split off), destroyed when the outermost unit commits, back where
+      # they were (and in their stack) if it fails.
+      def set_aside(item, n)
+        raise ValidationError, "goods can be set aside only inside an economy unit" unless @unit
+        raise ValidationError, "nothing to set aside" unless n.to_i.positive? && n.to_i <= Gear::ItemData.qty(item)
+
+        take_item_qty(item, n.to_i)
+      end
+      public :set_aside
 
       def take_item_qty(item, n)
         q = Gear::ItemData.qty(item)

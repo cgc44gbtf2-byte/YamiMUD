@@ -30,10 +30,10 @@ module YamiMUD
           lines << "{dim}#{sky}{x}"
         end
         lines << exits(room, builder, viewer)
-        grouped(room.items).each { |name, n| lines << "  #{name}#{n > 1 ? " (x#{n})" : ''}" }
         ext = world&.view_extension
         app = world&.appearance
         app = nil unless app&.active? && viewer
+        tagged(room.items, app, viewer).each { |name, n| lines << "  #{name}#{n > 1 ? " (x#{n})" : ''}" }
         lines.concat(ext.room_lines(room, viewer)) if ext && !room.vehicles.empty?
         room.actors.each do |a|
           next if a.equal?(viewer)
@@ -77,12 +77,23 @@ module YamiMUD
       # [name, count] (stacks count their quantity).
       def grouped(items) = items.group_by(&:name).map { |name, list| [name, list.sum { |i| Gear::ItemData.qty(i) }] }
 
+      # Like grouped, with each item's appearance effects as a brief tag
+      # ("a steel sword (wreathed in crimson flame)"); items that look
+      # different never group together.
+      def tagged(items, app, viewer)
+        return grouped(items) unless app&.effects_on? && viewer
+
+        items.group_by { |i| [i.name, app.item_tag(i, viewer)] }
+             .map { |(name, tag), list| ["#{name}#{tag ? " {dim}(#{tag}){x}" : ''}", list.sum { |i| Gear::ItemData.qty(i) }] }
+      end
+
       def inventory(actor)
         gear = actor.world&.script_api && actor.world.script_api.engine.gear
         gear = nil unless gear&.enabled?
         items = gear ? gear.loose_items(actor) : actor.items
         lines = items.empty? ? ["You are carrying nothing#{' else' if gear && !actor.items.empty?}."] : ["You are carrying:"]
-        lines += grouped(items).map { |n, c| "  #{n}#{c > 1 ? " (x#{c})" : ''}" }
+        app = actor.world&.appearance
+        lines += tagged(items, app&.active? ? app : nil, actor).map { |n, c| "  #{n}#{c > 1 ? " (x#{c})" : ''}" }
         if gear
           worn = actor.items.size - items.size
           enc = gear.encumbrance(actor)
@@ -102,7 +113,7 @@ module YamiMUD
         end
         lines = ["{bwhite}#{target.name}{x}"]
         lines << (target.description.empty? ? "You see nothing special." : target.description)
-        lines.concat(app.item_lines(target)) if app&.active? && target.is_a?(Item)
+        lines.concat(app.item_lines(target, viewer)) if app&.active? && target.is_a?(Item)
         if target.is_a?(Item) && target.container?
           if target.closed?
             lines << "It is closed."

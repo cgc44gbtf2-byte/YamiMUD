@@ -833,16 +833,16 @@ class TestVehicles < Minitest::Test
   end
 
   def test_migration_to_schema_8
-    assert_equal 8, Migrator::CURRENT
+    assert_operator Migrator::CURRENT, :>=, 8 # (0.23.0: 9, equipment advancement)
     store = Store.new(tmpdir)
     store.write_json("meta.json", { "schema" => 7, "snapshot_seq" => 2 })
     state = { "format" => 2, "area" => "x", "snapshot" => 2, "rooms" => { "x:a" => { "items" => [], "npcs" => [] } } }
     store.write_json("world/state/x.json", state)
     m = Migrator.new(store)
-    assert_equal [7], m.migrate!
-    assert_equal 8, m.schema
+    assert_equal (7...Migrator::CURRENT).to_a, m.migrate!
+    assert_equal Migrator::CURRENT, m.schema
     assert_equal state, store.read_json("world/state/x.json"), "nothing rewritten"
-    store.write_json("meta.json", { "schema" => 9 })
+    store.write_json("meta.json", { "schema" => Migrator::CURRENT + 1 })
     assert_raises(StandardError) { Migrator.new(store).migrate! } # newer data is refused
   end
 

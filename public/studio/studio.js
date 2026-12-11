@@ -1012,7 +1012,7 @@ async function viewEquipment() {
   const v = clear($("view"));
   S.gearView = S.gearView || "definitions";
   const views = [["definitions", "Definitions"], ["item", "Item preview"], ["sets", "Sets"], ["crafting", "Crafting"],
-    ["enhance", "Enhancements"], ["loot", "Loot"], ["inspector", "Live inspector"]];
+    ["enhance", "Enhancements"], ["advancement", "Advancement"], ["resonance", "Resonance"], ["loot", "Loot"], ["inspector", "Live inspector"]];
   v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
     el("button", { class: "tool" + (S.gearView === id ? " active" : ""), onclick: () => { S.gearView = id; showTab("equipment"); } }, label))));
   const body = el("div"); v.append(body);
@@ -1020,7 +1020,7 @@ async function viewEquipment() {
   S.gearDefs = d;
   if (!d.pack_enabled) body.append(el("p", { class: "warn" }, "No content pack declares equipment definitions (add \"equipment\", or a pack of your own, to game.content_packs)."));
   ({ definitions: gearDefinitions, item: gearItemPreview, sets: gearSetPreview, crafting: gearCraftPreview, enhance: gearEnhancePreview,
-     loot: gearLootPreview, inspector: gearInspector })[S.gearView](body, d);
+     advancement: gearAdvancePreview, resonance: gearResonancePreview, loot: gearLootPreview, inspector: gearInspector })[S.gearView](body, d);
 }
 function gearDefsOf(d) { return d.draft || d.live; }
 function gearDefinitions(body, d) {
@@ -1053,6 +1053,15 @@ function gearSummary(type, x) {
     case "recipe": return `${x.discipline || ""} ${x.station ? `at ${x.station}` : ""} ${x.duration ? `${x.duration}s` : ""}`;
     case "loot_table": return `${(x.entries || []).length} entries${x.guaranteed ? `, ${x.guaranteed.length} guaranteed` : ""}`;
     case "weapon_class": return `${x.hands ?? 1}-handed, ${Object.keys(x.profiles || {}).join(", ")}`;
+    case "enhancement": return [x.kind, x.schema && `tiers: ${x.schema}`, x.tiers && `${x.tiers.length} tiers`, `max ${x.max_level || "?"}`,
+      x.resources && `costs ${Object.keys(x.resources).join(", ")}`, x.attributes && `${x.attributes.length} attributes`,
+      (x.service_required || x.services) && "service", x.transfer && "transferable", x.duration && `${x.duration}s job`].filter(Boolean).join(", ");
+    case "advancement_schema": return `${(x.tiers || []).map((t) => t.name || t.key).join(" → ")}${x.levels_per_tier ? `, ${x.levels_per_tier} levels each` : ""}`;
+    case "advancement_resource": return [x.capacity != null && `holds ${x.capacity}`, `overflow ${x.overflow || "refuse"}`,
+      x.conversions && `converts to ${Object.keys(x.conversions).join(", ")}`, x.experience && `from ${x.experience.resource}`].filter(Boolean).join(", ");
+    case "advancement_service": return [`${(x.tracks || []).join(", ")}`, x.npcs && `by ${x.npcs.join(", ")}`, x.stations && `at ${x.stations.join(", ")}`,
+      x.performer && "qualified players", x.fee && `fee ${Object.keys(x.fee).join(", ")}`].filter(Boolean).join("; ");
+    case "resonance_category": return `thresholds ${Object.keys(x.thresholds || {}).join(", ")}${x.progressive ? `, every ${x.progressive.every}` : ""}${x.min_items ? `, ${x.min_items}+ items` : ""}`;
     default: return "";
   }
 }
@@ -1136,6 +1145,83 @@ function gearEnhancePreview(body, d) {
   };
   sel.addEventListener("change", run);
   body.append(sel, out); run();
+}
+// Equipment advancement (docs/ADVANCEMENT.md): an item from a prototype
+// taken through a track's levels (costs per level, tiers, chance) and the
+// item before and after; resonance for items worn together. Nothing is
+// created; draft definitions when a geography draft is open.
+function gearAdvancePreview(body, d) {
+  const defs = gearDefsOf(d);
+  if (!defs.enhancement.length) { body.append(el("p", {}, "No advancement tracks (enhancements).")); return; }
+  const proto = el("input", { value: S.advProto || "", placeholder: "item prototype id (area:key)" });
+  const track = el("select", {}, ...gearOpts(defs.enhancement));
+  if (S.advTrack) track.value = S.advTrack;
+  const from = el("input", { value: S.advFrom || "0", size: 4 }), to = el("input", { value: S.advTo || "5", size: 4 });
+  const qual = el("select", {}, ...gearOpts(defs.quality_level, "(its own quality)"));
+  const out = el("div");
+  const cost = (m) => Object.entries(m || {}).map(([k, v]) => `${Math.round(v * 100) / 100} ${k}`).join(", ");
+  const run = async () => {
+    Object.assign(S, { advProto: proto.value.trim(), advTrack: track.value, advFrom: from.value, advTo: to.value });
+    const r = await api("/api/gear/preview/advancement", { proto: S.advProto, track: track.value, from: from.value, to: to.value, quality: qual.value, draft: !!d.draft });
+    const diff = [];
+    const walk = (a, b, pre) => {
+      for (const k of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) {
+        const x = (a || {})[k], y = (b || {})[k];
+        if (JSON.stringify(x) === JSON.stringify(y) || k === "level") continue;
+        if (x && y && typeof x === "object" && !Array.isArray(x)) walk(x, y, `${pre}${k}.`);
+        else diff.push(el("tr", {}, el("td", {}, `${pre}${k}`), el("td", {}, JSON.stringify(x ?? "—")), el("td", {}, JSON.stringify(y ?? "—"))));
+      }
+    };
+    walk(r.before, r.after, "");
+    clear(out).append(
+      r.eligible ? "" : el("p", { class: "warn" }, `Not eligible: ${r.why}`),
+      el("p", {}, `${r.track.name || r.track.id}: levels ${r.from} → ${r.to} (most ${r.max})`),
+      r.tiers.length ? el("p", { class: "muted" }, `tiers: ${r.tiers.map((t) => `${t.name} ${t.min}-${t.max}${t.scale ? ` ×${t.scale}` : ""}`).join(" · ")}`) : "",
+      el("table", {}, el("tr", {}, ...["level", "tier", "chance", "on failure", "materials", "money", "resources", "service"].map((h) => el("th", {}, h))),
+        ...r.levels.map((l) => el("tr", {}, el("td", {}, String(l.level)), el("td", {}, l.tier || ""), el("td", {}, `${Math.round(l.chance * 100)}%`),
+          el("td", {}, l.on_failure), el("td", {}, l.materials.join(", ")), el("td", {}, cost(l.money)), el("td", {}, cost(l.resources)),
+          el("td", {}, (l.service || []).join(" or "))))),
+      el("p", {}, `in all: ${[cost(r.totals.money), cost(r.totals.resources)].filter(Boolean).join("; ") || "materials only"}`),
+      el("h3", {}, "Before and after"),
+      diff.length ? el("table", {}, el("tr", {}, el("th", {}, "attribute"), el("th", {}, `level ${r.from}`), el("th", {}, `level ${r.to}`)), ...diff)
+        : el("p", { class: "muted" }, "No attribute changes."));
+  };
+  body.append(el("div", { class: "fields" }, el("label", {}, "prototype"), proto, el("label", {}, "track"), track,
+    el("label", {}, "from level"), from, el("label", {}, "to level"), to, el("label", {}, "quality"), qual),
+    el("button", { class: "primary", onclick: run }, "Preview"), out);
+  if (S.advProto) run();
+}
+function gearResonancePreview(body, d) {
+  const defs = gearDefsOf(d);
+  if (!(defs.resonance_category || []).length) { body.append(el("p", {}, "No resonance categories.")); return; }
+  const rows = el("div");
+  const tracks = defs.enhancement.map((t) => t.id);
+  const addRow = (proto = "", levels = "", slots = "") => {
+    const p = el("input", { value: proto, placeholder: "prototype (area:key)" });
+    const l = el("input", { value: levels, placeholder: `levels, e.g. ${tracks[0] || "track"}=5` });
+    const s = el("input", { value: slots, placeholder: "slots (empty: its first)" });
+    const row = el("div", { class: "row" }, p, l, s, el("button", { onclick: () => row.remove() }, "×"));
+    row.read = () => ({ proto: p.value.trim(), slots: s.value.split(/[\s,]+/).filter(Boolean),
+      levels: Object.fromEntries(l.value.split(/[\s,]+/).filter((x) => x.includes("=")).map((x) => { const [k, v] = x.split("="); return [k, Number(v)]; })) });
+    rows.append(row);
+  };
+  (S.resRows || [["", "", ""], ["", "", ""]]).forEach((r) => addRow(...r));
+  const out = el("div");
+  const run = async () => {
+    const items = [...rows.children].map((r) => r.read()).filter((x) => x.proto);
+    S.resRows = items.map((x) => [x.proto, Object.entries(x.levels).map(([k, v]) => `${k}=${v}`).join(" "), x.slots.join(" ")]);
+    const r = await api("/api/gear/preview/resonance", { items, draft: !!d.draft });
+    clear(out).append(...r.categories.map((c) => el("div", {},
+      el("h3", {}, `${c.category.name || c.category.id}: ${Math.round(c.points * 100) / 100} points${c.enough ? "" : ` (needs ${c.category.min_items} items)`}`),
+      el("table", {}, el("tr", {}, el("th", {}, "item"), el("th", {}, "points"), el("th", {}, "weight"), el("th", {}, "slots")),
+        ...c.items.map((i) => el("tr", {}, el("td", { title: i.proto }, i.name), el("td", {}, String(i.points)), el("td", {}, `×${i.weight}`), el("td", {}, i.slots.join("+"))))),
+      el("p", {}, `reached: ${c.thresholds.join(", ") || "none"}${c.next ? ` · next at ${c.next}` : ""}${c.steps ? ` · ${c.steps} progressive steps` : ""}`),
+      el("ul", {}, ...c.bonuses.map((b) => el("li", {}, `${b.points}: ${b.name || ""} ${(b.mods || []).map((m) => `${m.stat || m.resource} ${m.op || "add"} ${m.value}`).join(", ")}` +
+        `${(b.unlocks || []).length ? ` · unlocks ${b.unlocks.join(", ")}` : ""}${b.per_item ? " · per item" : ""}`))),
+      c.requires ? el("p", { class: "muted" }, `the wearer must meet: ${JSON.stringify(c.requires)}`) : "")));
+  };
+  body.append(el("p", { class: "muted" }, "Items worn together, with their track levels: what each adds, and the bonuses the total unlocks."),
+    rows, el("div", { class: "row" }, el("button", { onclick: () => addRow() }, "+ item"), el("button", { class: "primary", onclick: run }, "Calculate")), out);
 }
 function gearLootPreview(body, d) {
   const defs = gearDefsOf(d);
@@ -1637,7 +1723,7 @@ async function ecoLive(body) {
 async function viewAppearance() {
   const v = clear($("view"));
   S.appView = S.appView || "definitions";
-  const views = [["definitions", "Designer"], ["prototypes", "NPCs, mounts, vehicles, items"], ["preview", "Preview"]];
+  const views = [["definitions", "Designer"], ["effects", "Equipment effects"], ["scene", "Scene"], ["prototypes", "NPCs, mounts, vehicles, items"], ["preview", "Preview"]];
   v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
     el("button", { class: "tool" + (S.appView === id ? " active" : ""), onclick: () => { S.appView = id; showTab("appearance"); } }, label))));
   const body = el("div"); v.append(body);
@@ -1645,7 +1731,209 @@ async function viewAppearance() {
   try { d = await get("/api/appearance/defs"); } catch (e) { body.append(el("p", { class: "error" }, e.message || String(e))); return; }
   S.appDefs = d;
   if (!d.enabled) body.append(el("p", { class: "warn" }, "Appearance is not enabled (add the \"appearance\" pack, or one of your own, to game.content_packs). Drafts can still be previewed."));
-  ({ definitions: appDefinitions, prototypes: appPrototypes, preview: appPreview })[S.appView](body, d);
+  ({ definitions: appDefinitions, effects: appEffects, scene: appScene, prototypes: appPrototypes, preview: appPreview })[S.appView](body, d);
+}
+// A scene (0.25.0): several characters, NPCs, companions, mounts (ridden or
+// not), vehicles and mechs together, each with props, flags,
+// transformations, own effects, a kit at chosen advancement levels and
+// states; lit, dim or dark; seen by an observer with chosen flags and
+// display mode; live or draft definitions.
+function appSceneParseKV(text) {
+  const out = {};
+  String(text || "").split(/\s+/).filter(Boolean).forEach((w) => {
+    const i = w.indexOf("=");
+    if (i > 0) { const k = w.slice(0, i); const v = w.slice(i + 1); out[k] = v !== "" && !isNaN(Number(v)) ? Number(v) : v; }
+  });
+  return out;
+}
+function appSceneKit(text) {
+  return String(text || "").split(";").map((l) => l.trim()).filter(Boolean).map((l) => {
+    const [proto, ...rest] = l.split(/\s+/);
+    const enh = {}; const effects = [];
+    rest.forEach((w) => { if (w.startsWith("+")) effects.push(w.slice(1)); else if (w.includes("=")) { const [k, v] = w.split("="); enh[k] = Number(v); } });
+    return { proto, enh, effects };
+  });
+}
+function appScene(body, d) {
+  const people = d.prototypes.filter((p) => p.role !== "item");
+  S.sceneRows = S.sceneRows || [
+    { who: "character", name: "Aria", props: "", flags: "", tfs: "", states: "", rides: "", kit: "", effects: "", powered: false },
+    { who: (people.find((p) => p.role === "mount") || {}).id || "", name: "", props: "evolution=2", flags: "", tfs: "", states: "moving", rides: "", kit: "", effects: "", powered: false }
+  ];
+  const rowsBox = el("div");
+  const words = (t) => String(t || "").split(/[\s,]+/).filter(Boolean);
+  const drawRows = () => {
+    clear(rowsBox);
+    S.sceneRows.forEach((r, i) => {
+      const who = el("select", { onchange: (e) => { r.who = e.target.value; } }, el("option", { value: "character", selected: r.who === "character" }, "a player character"),
+        ...people.map((p) => el("option", { value: p.id, selected: p.id === r.who }, `${p.name} (${p.role}, ${p.id})`)));
+      const inp = (key, ph, size) => el("input", { value: r[key] || "", placeholder: ph, size: size || 14, oninput: (e) => { r[key] = e.target.value; } });
+      const rides = el("select", { onchange: (e) => { r.rides = e.target.value; } }, el("option", { value: "" }, "on foot"),
+        ...S.sceneRows.map((_, j) => j === i ? null : el("option", { value: String(j), selected: String(j) === String(r.rides) }, `riding #${j + 1}`)).filter(Boolean));
+      const powered = el("input", { type: "checkbox", checked: !!r.powered, onchange: (e) => { r.powered = e.target.checked; } });
+      rowsBox.append(el("div", { class: "row" }, el("b", {}, `#${i + 1} `), who, inp("name", "name"), inp("props", "props: stage=shadow bond=60", 22),
+        inp("flags", "flags"), inp("tfs", "transformations"), inp("effects", "own effects"), inp("states", "states: moving running"),
+        rides, el("label", {}, " powered ", powered),
+        el("button", { onclick: () => { S.sceneRows.splice(i, 1); drawRows(); } }, "remove")),
+      el("div", { class: "row" }, inp("kit", "kit: armory:steel_sword refinement=15 ascension=1; armory:mail_hauberk", 70)));
+    });
+  };
+  drawRows();
+  const light = el("select", {}, ...["lit", "dim", "dark"].map((l) => el("option", { value: l, selected: l === (S.sceneLight || "lit") }, l)));
+  const obsFlags = el("input", { value: S.sceneObs || "", placeholder: "observer flags: sense_magic spirit_sight", size: 30 });
+  const mode = el("select", {}, ...["full", "simple", "color", "text", "off"].map((m) => el("option", { value: m, selected: m === (S.sceneMode || "full") }, m)));
+  const useDraft = el("input", { type: "checkbox", checked: !!d.draft, disabled: !d.draft });
+  const out = el("div");
+  const run = async () => {
+    S.sceneLight = light.value; S.sceneObs = obsFlags.value; S.sceneMode = mode.value;
+    clear(out);
+    const entities = S.sceneRows.map((r) => {
+      const e = r.who === "character" ? { character: true } : { prototype: r.who };
+      if (r.name) e.name = r.name;
+      const props = appSceneParseKV(r.props); if (Object.keys(props).length) e.props = props;
+      if (words(r.flags).length) e.flags = words(r.flags);
+      if (words(r.tfs).length) e.transformations = words(r.tfs);
+      if (words(r.effects).length) e.effects = words(r.effects);
+      if (words(r.states).length) e.states = words(r.states);
+      if (r.rides !== "" && r.rides != null) e.rides = Number(r.rides);
+      if (r.powered) e.powered = true;
+      const kit = appSceneKit(r.kit); if (kit.length) e.wearing = kit;
+      e.equipped = true;
+      return e;
+    });
+    let r;
+    try { r = await api("/api/appearance/scene_preview", { entities, light: light.value, observer: { flags: words(obsFlags.value), mode: mode.value }, draft: useDraft.checked }, { quiet: true }); }
+    catch (e) { out.append(el("p", { class: "error" }, e.message || String(e))); return; }
+    out.append(el("h4", {}, `In the room (${r.light})`), el("pre", { class: "preview" }, r.listing.join("\n")));
+    r.entities.forEach((x, i) => {
+      out.append(el("h4", {}, `#${i + 1} ${x.name}`), el("p", { class: "muted" }, `roles: ${x.roles.join(", ")} · states: ${x.states.join(", ")}`),
+        el("pre", { class: "preview" }, x.look));
+      if (x.own.length) out.append(el("table", {}, el("tr", {}, ...["own effect", "from", "on", "intensity", "text"].map((h) => el("th", {}, h))),
+        ...x.own.map((a) => el("tr", {}, el("td", {}, a.name), el("td", { class: "muted" }, a.sources.join(", ")),
+          el("td", {}, a.part ? `${a.part}${a.part_state !== "ok" ? ` (${a.part_state})` : ""}` : ""), el("td", {}, String(a.intensity || 1)), el("td", {}, a.text || "")))));
+      if (x.items.length) out.append(el("p", {}, `Equipment: ${x.items.map((a) => `${a.item}: ${a.name}`).join("; ")}`));
+      if (Object.keys(x.scores).length) out.append(el("p", { class: "muted" }, `Scores: ${Object.entries(x.scores).map(([k, s]) => `${k} ${s.points}`).join(", ")}`));
+      if (x.movement) out.append(el("p", {}, `Moving: ${x.movement}`));
+      if (x.actions.length) out.append(el("p", { class: "muted" }, `Action lines: ${x.actions.join(", ")}`));
+      out.append(el("details", {}, el("summary", {}, "GMCP (what the observer perceives)"), el("pre", { class: "preview" }, JSON.stringify(x.gmcp, null, 2))));
+    });
+  };
+  body.append(el("p", { class: "muted" }, "Several entities together, as an observer would read them. Throwaway objects only: nothing is spawned, saved or announced."),
+    rowsBox, el("div", { class: "row" }, el("button", { onclick: () => { S.sceneRows.push({ who: "character", name: "", props: "", flags: "", tfs: "", states: "", rides: "", kit: "", effects: "", powered: false }); drawRows(); } }, "+ entity"),
+      el("label", {}, " light ", light), el("label", {}, " observer ", obsFlags), el("label", {}, " mode ", mode), el("label", {}, " draft ", useDraft),
+      el("button", { class: "primary", onclick: run }, "Preview")), out);
+  if (S.sceneAuto) run();
+}
+// Equipment appearance effects (docs/EFFECTS.md): categories, effects and
+// scores as records (drafts, publishing, rollback as for every record),
+// a previewer for one effect in every display mode, and a fully equipped
+// preview (items at chosen advancement levels) from an observer's view.
+const FX_KINDS = [["effect_category", "Categories"], ["appearance_effect", "Effects"], ["appearance_score", "Appearance scores"]];
+function fxSummary(type, x) {
+  const cond = (c) => c ? Object.keys(c).join(" ") : "";
+  switch (type) {
+    case "effect_category": return [x.visibility, x.short].filter(Boolean).join(", ");
+    case "appearance_effect": return [x.category, x.scope === "wearer" || x.scope === "entity" ? "entity" : "", x.auto ? "automatic" : "", (x.applies || []).join(" "),
+      (x.entities || []).length ? `for ${x.entities.join(" ")}` : "", (x.attach || []).length ? `on ${x.attach.join("/")}` : "",
+      (x.states || []).length ? `while ${x.states.join("/")}` : "", x.intensity_from ? `intensity by ${x.intensity_from.from}` : "", x.move ? "trail" : "",
+      x.when && `when ${cond(x.when)}`, x.group && `group ${x.group}`, x.priority != null && `priority ${x.priority}`, x.visibility,
+      x.duration ? `${x.duration}s` : "", x.customize ? "customizable" : "", x.unlock ? "unlockable" : ""].filter(Boolean).join(", ");
+    case "appearance_score": return [(x.applies || []).join(" "), (x.entities || []).length ? `entities ${x.entities.join(" ")}` : "", Object.keys(x.points || {}).join(" "),
+      `thresholds ${Object.entries(x.thresholds || {}).map(([k, v]) => `${k}: ${[].concat(v).join(" ")}`).join("; ")}`].join(", ");
+    default: return "";
+  }
+}
+function appEffects(body, d) {
+  const defs = d.draft || d.live;
+  if (d.draft && d.draft.new_problems && d.draft.new_problems.length) body.append(el("ul", {}, ...d.draft.new_problems.map((p) => el("li", { class: "error" }, p))));
+  body.append(el("p", { class: "muted" }, "Effects are cosmetic: they describe equipment and never change what it does. " +
+    "Conditions read advancement, rarity, quality, sockets, sets, resonance, the environment and more; " +
+    "visibility follows light, coverage and senses. Edits go to the draft; publish or roll back as usual."));
+  for (const [type, label] of FX_KINDS) {
+    const list = defs[type] || [];
+    const det = el("details", { open: type === "appearance_effect" }, el("summary", {}, `${label} (${list.length})`));
+    if (d.can_edit) det.append(el("button", { onclick: () => formModal(`New ${label.toLowerCase().replace(/s$/, "")}`, [["id", ""]], (val) => statRecord(type, val.id.trim())) }, "+ new"));
+    det.append(el("table", {}, ...list.map((x) => el("tr", { title: x.description || "" },
+      el("td", {}, x.id), el("td", {}, x.name || ""), el("td", { class: "muted" }, fxSummary(type, x)),
+      el("td", {}, el("span", { class: "chip" }, x.origin || "?")),
+      el("td", {}, d.can_edit ? el("button", { onclick: () => statRecord(type, x.id) }, "Edit") : ""),
+      el("td", {}, type === "appearance_effect" ? el("button", { onclick: () => { S.fxEffect = x.id; fxPreviewOne(one, d); } }, "Preview") : "")))));
+    body.append(det);
+  }
+  const one = el("div");
+  const full = el("div");
+  body.append(el("h3", {}, "One effect"), one, el("h3", {}, "Fully equipped"), full);
+  fxPreviewOne(one, d);
+  fxPreviewFull(full, d);
+}
+function fxPreviewOne(box, d) {
+  clear(box);
+  const defs = d.draft || d.live;
+  const effects = defs.appearance_effect || [];
+  const items = d.prototypes.filter((p) => p.role === "item");
+  const effSel = el("select", {}, ...effects.map((x) => el("option", { value: x.id, selected: x.id === S.fxEffect }, x.name || x.id)));
+  const itemSel = el("select", {}, el("option", { value: "" }, "(no item)"), ...items.map((p) => el("option", { value: p.id, selected: p.id === S.fxItem }, `${p.name} (${p.id})`)));
+  const colors = el("input", { placeholder: "colours, e.g. azure gold", value: S.fxColors || "" });
+  const style = el("input", { placeholder: "style", value: S.fxStyle || "", size: 10 });
+  const useDraft = el("input", { type: "checkbox", checked: !!d.draft, disabled: !d.draft });
+  const out = el("div");
+  const run = async () => {
+    S.fxEffect = effSel.value; S.fxItem = itemSel.value; S.fxColors = colors.value; S.fxStyle = style.value;
+    clear(out);
+    if (!effSel.value) return;
+    let r;
+    try {
+      r = await api("/api/appearance/effect_preview", { effect: effSel.value, item: itemSel.value || undefined,
+        colors: colors.value.trim() ? colors.value.trim().split(/[\s,]+/) : undefined, style: style.value.trim() || undefined, draft: useDraft.checked }, { quiet: true });
+    } catch (e) { out.append(el("p", { class: "error" }, e.message || String(e))); return; }
+    const modes = Object.keys(r.texts);
+    const keys = [...new Set(modes.flatMap((m) => Object.keys(r.texts[m])))];
+    out.append(el("p", { class: "muted" }, `seen: ${r.visibility} · colours: ${(r.colors || []).join(", ") || "none"}`),
+      el("table", {}, el("tr", {}, el("th", {}, ""), ...modes.map((m) => el("th", {}, m))),
+        ...keys.map((k) => el("tr", {}, el("td", {}, k), ...modes.map((m) => el("td", {}, r.texts[m][k] || ""))))));
+    if (r.on_item) out.append(el("p", {}, r.on_item.active ? "Showing on this item." : `Not showing on this item: ${r.on_item.why.join("; ")}.`));
+    if (r.problems && r.problems.length) out.append(el("ul", {}, ...r.problems.map((p) => el("li", { class: "error" }, p))));
+  };
+  [effSel, itemSel].forEach((s) => { s.onchange = run; });
+  box.append(el("div", { class: "row" }, el("label", {}, "effect ", effSel), el("label", {}, " on ", itemSel), colors, style,
+    el("label", {}, " draft ", useDraft), el("button", { class: "primary", onclick: run }, "Preview")), out);
+  if (effects.length) run();
+}
+function fxPreviewFull(box, d) {
+  const people = d.prototypes.filter((p) => p.role !== "item");
+  const items = d.prototypes.filter((p) => p.role === "item");
+  const who = el("select", {}, ...people.map((p) => el("option", { value: p.id, selected: p.id === S.fxWho }, `${p.name} (${p.role}, ${p.id})`)));
+  const kit = el("textarea", { rows: 5, cols: 70, placeholder: `items worn, one a line: <prototype> [track=level ...] [+effect ...]\ne.g. ${items[0] ? items[0].id : "area:sword"} refinement=15 ascension=1` }, S.fxKit || "");
+  const light = el("select", {}, ...["lit", "dim", "dark"].map((l) => el("option", { value: l, selected: l === (S.fxLight || "lit") }, l)));
+  const useDraft = el("input", { type: "checkbox", checked: !!d.draft, disabled: !d.draft });
+  const out = el("div");
+  const parse = () => kit.value.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
+    const [proto, ...rest] = l.split(/\s+/);
+    const enh = {}; const effects = [];
+    rest.forEach((w) => { if (w.startsWith("+")) effects.push(w.slice(1)); else if (w.includes("=")) { const [k, v] = w.split("="); enh[k] = Number(v); } });
+    return { proto, enh, effects };
+  });
+  const run = async () => {
+    S.fxWho = who.value; S.fxKit = kit.value; S.fxLight = light.value;
+    clear(out);
+    let r;
+    try { r = await api("/api/appearance/preview", { prototype: who.value, wearing: parse(), equipped: true, light: light.value, draft: useDraft.checked }, { quiet: true }); }
+    catch (e) { out.append(el("p", { class: "error" }, e.message || String(e))); return; }
+    const fx = r.effects;
+    out.append(el("h4", {}, "look (a stranger)"), el("pre", { class: "preview" }, r.look));
+    if (!fx) { out.append(el("p", { class: "muted" }, "Effects are off in this game.")); return; }
+    if (fx.room) out.append(el("p", {}, `In the room: … is here, ${fx.room}.`));
+    out.append(el("h4", {}, "By item"), el("table", {}, el("tr", {}, ...["item", "effects", "scores", "listed as"].map((h) => el("th", {}, h))),
+      ...fx.items.map((i) => el("tr", {}, el("td", {}, i.name), el("td", {}, i.effects.map((e) => `${e.name} (${e.sources.join(", ")})`).join("; ") || "-"),
+        el("td", { class: "muted" }, Object.entries(i.scores).map(([k, s]) => `${k} ${s.points}${s.thresholds.length ? ` ≥ ${s.thresholds.join(", ")}` : ""}`).join("; ")),
+        el("td", {}, i.tag || "")))));
+    if (fx.wearer.length) out.append(el("p", {}, `Around the wearer: ${fx.wearer.map((e) => e.name).join(", ")}`));
+    out.append(el("h4", {}, "As each display mode shows it"), el("table", {}, ...Object.entries(fx.modes).map(([m, l]) => el("tr", {}, el("td", {}, m), el("td", {}, l.join(" ") || "(nothing)")))),
+      el("h4", {}, "GMCP (what the observer perceives)"), el("pre", { class: "preview" }, JSON.stringify(fx.seen, null, 2)));
+  };
+  box.append(el("div", { class: "row" }, el("label", {}, "who ", who), el("label", {}, " light ", light), el("label", {}, " draft ", useDraft)),
+    kit, el("div", {}, el("button", { class: "primary", onclick: run }, "Preview")), out);
+  if (people.length && kit.value.trim()) run();
 }
 const APP_KINDS = [["appearance_attribute", "Attributes"], ["appearance_template", "Templates"], ["body_feature", "Anatomical features"],
   ["disguise_template", "Disguises"], ["appearance_transformation", "Transformations"], ["appearance_mod", "Modifications"],

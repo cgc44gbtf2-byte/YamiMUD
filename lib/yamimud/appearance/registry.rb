@@ -14,7 +14,7 @@ module YamiMUD
         def empty = new([], {}, {})
       end
 
-      ORDER = %i[attribute feature template disguise transformation modification condition].freeze
+      ORDER = %i[attribute feature template disguise transformation modification condition effect_category effect score].freeze
       PRONOUNS = {
         "he" => { "he" => "he", "him" => "him", "his" => "his", "himself" => "himself", "plural" => false },
         "she" => { "he" => "she", "him" => "her", "his" => "her", "himself" => "herself", "plural" => false },
@@ -171,6 +171,10 @@ module YamiMUD
       end
 
       # -- per-kind checks -----------------------------------------------------------------------
+
+      def check_effect_category(_id, d) = Effects.check_texts!(d)
+      def check_effect(id, d) = Effects.check_effect!(id, d, @defs)
+      def check_score(_id, d) = Effects.check_score!(d, @defs)
 
       def check_attribute(_id, d)
         type = d["type"] ||= "text"

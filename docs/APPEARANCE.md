@@ -12,6 +12,13 @@ Five rules hold throughout:
 - **One place decides what is seen.** Names, descriptions, room listings, targeting and client messages all ask the same functions, so no command can show more than the player could see.
 - **Dormant until used.** Without an appearance pack, every entity is shown by its name and every description is what it was before 0.22.0.
 
+Equipment appearance effects (0.24.0) are part of this system, documented in [EFFECTS.md](EFFECTS.md). They add three record types (`effect_category`, `appearance_effect`, `appearance_score`) and two prototype appearance keys:
+
+- `effects`: effect ids, or `{id, when}`;
+- `unlocks`: cosmetics a consumable teaches.
+
+They also add a `fx` key in an item's `appearance` property (its own effect state) and in a character's appearance data (unlocked cosmetics, display mode, hidden and temporary wearer effects). Descriptions, room lines, item looks, listings and `Char.Look` include effects through the same perception filter as everything else.
+
 ## Turning it on
 
 Add the pack after the ones it describes:
@@ -90,6 +97,23 @@ Targeting follows perception exactly as text does:
 - **None:** nothing.
 
 A real name the viewer never learned matches nothing. `all` and `all.<word>` include only people the viewer perceives, and numbered targets (`2.woman`) count only them. Senses that let an observer see in the dark or into vehicles make perception full, so they target normally.
+
+**Vehicles (0.22.2)** follow the same levels. A vehicle in a dark room or flagged hidden is neither listed nor targeted, and `all` leaves it out. In dim light it is a shape: "A vehicle is here.", targeted as `vehicle`. A template's `unknown_noun` names that shape instead. Seen clearly, a vehicle keeps its name and keywords. You always see a vehicle you are aboard.
+
+**Sensors** are a sense; they find contacts without recognising them:
+
+- Vehicles show by type ("an olive jeep") in the dark too.
+- People and creatures show as the reader sees them at that distance ("Cy" only to someone who knows her, a description to a stranger), or as "a life sign" (or "a contact" for a machine) when they can't be seen at all.
+- `lockon` and `gun` match what the screen shows, with numbers (`lockon 2.life`), never a name the reader hasn't learned.
+- The crew's "Target locked" message names a target in the vehicle's own room as each crew member sees them, and gives one further off as its signature.
+
+**Combat (0.22.2)**: a fighter sees their foe at the level appearance allows at that distance: a room away a shape at best, further off nothing.
+
+- **Clear sight, same room:** condition and position.
+- **A shape:** position (range band, rooms, direction) but no condition. `consider` says it is "too indistinct to size up".
+- **Out of sight:** "someone", in `Char.Combat` and in `combat` status ("someone (out of sight)").
+- **Sensors:** a vehicle whose sensors hold the contact sees it as a shape: where it is, not how it looks.
+- **History:** `combat history` names people as the reader knows them.
 
 Replies to the acting player name the target as that player sees them ("You give a kit to a very tall, red-haired woman"). This covers giving, paying, trading, talking, hiring, selling and lending, attacking and considering in combat, and vehicle weapons and sensor locks.
 
@@ -448,7 +472,7 @@ Every field is built at the observer's level of perception, by the same function
 - invisible people;
 - staff information.
 
-Every other GMCP message that names someone (`Comm.Channel.Text` for `say`, `Char.Combat`'s target, `Char.Vehicle`'s crew, `Economy.Trade`'s partner) carries person references, resolved per reader. A combat target that can no longer be perceived is sent as its name only ("someone"), without its condition or direction. Telnet clients get the same information as text.
+Every other GMCP message that names someone (`Comm.Channel.Text` for `say`, `Char.Combat`'s target, `Char.Vehicle`'s crew and sensor lock, `Economy.Trade`'s partner) carries person references or labels resolved per reader. A combat target that can no longer be perceived is sent as "someone" alone. A shape (dim light, a room away, held only by sensors) is sent with its position but no condition (0.22.2). Telnet clients get the same information as text.
 
 ## Studio
 

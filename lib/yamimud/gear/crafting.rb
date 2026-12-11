@@ -164,7 +164,10 @@ module YamiMUD
         problems << why if why
         tools = find_tools(actor, Array(r["tools"]))
         tools.each { |tag, t| problems << "You need a #{tag.tr('_', ' ')}." unless t }
-        pool = (inventory || actor.items).select { |i| gear?(i) || i.proto_id }.reject { |i| ItemData.worn?(i) || ItemData.reserved(i) || tools.value?(i) }
+        # (goods an open economy unit has already set aside are spoken for:
+        # choosing them again would spend them twice)
+        pool = (inventory || actor.items).select { |i| gear?(i) || i.proto_id }
+                                         .reject { |i| ItemData.worn?(i) || ItemData.reserved(i) || tools.value?(i) || i.instance_variable_get(:@value_moved) }
         avail = pool.to_h { |i| [i, ItemData.qty(i)] }.compare_by_identity
         takes = []
         missing = []

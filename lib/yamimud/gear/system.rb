@@ -14,6 +14,8 @@ module YamiMUD
       include Market
       include Protocols
       include Uniques
+      include Advancement
+      include Resonance
 
       attr_reader :defs, :stats, :engine
 
@@ -56,7 +58,7 @@ module YamiMUD
       end
 
       def merged_hooks(pack_hooks = @pack_hooks)
-        out = PackDSL::HOOK_KINDS.to_h { |k| [k, []] }.merge(requirements: {}, conditions: {})
+        out = PackDSL::HOOK_KINDS.to_h { |k| [k, []] }.merge(requirements: {}, conditions: {}, formulas: {})
         rpg.ordered_packs(pack_hooks.keys).each do |p|
           pack_hooks[p].each { |k, v| v.is_a?(Hash) ? out[k].merge!(v) : out[k].concat(v) }
         end
@@ -69,6 +71,7 @@ module YamiMUD
       def craft_score_rules = @defs.hooks[:craft_score] || NO_HOOKS
       def requirement_types = @defs.hooks[:requirements] || {}
       def conditions = @defs.hooks[:conditions] || {}
+      def formula_rules = @defs.hooks[:formulas] || {}
 
       def live_records = world ? world.geography.records : {}
 
@@ -99,6 +102,20 @@ module YamiMUD
 
       def definitions_changed! = rebuild!
 
+      # The Studio's previews under other definitions (a draft): swapped in
+      # for the block, on the one thread the game runs on; views made meanwhile
+      # are of throwaway items, cached under the draft's own version.
+      def with_defs(reg)
+        was = @defs
+        wb = @builder
+        @defs = reg
+        @builder = ViewBuilder.new(self, reg)
+        yield
+      ensure
+        @defs = was
+        @builder = wb
+      end
+
       # -- item views (cached) ----------------------------------------------------------
 
       # The item's effective properties (Gear::View), cached on the item.
@@ -106,7 +123,7 @@ module YamiMUD
       # (most items: fresh from a prototype, merely worn, owned or reserved)
       # share one view per prototype, so 100,000 such items cost one view
       # each per prototype instead of ~20 objects each.
-      VIEW_KEYS = %w[o n dur dloss enh sock comp aff name].freeze # ("ld", loaded ammunition, changes no view)
+      VIEW_KEYS = %w[o n dur dloss enh sock comp aff name advr].freeze # ("ld", loaded ammunition, changes no view)
 
       def view(item)
         pdata = item.proto_id && world&.prototype(item.proto_id)&.data
@@ -160,9 +177,16 @@ module YamiMUD
       # and the holder's load (only if the encumbrance state moves).
       def item_changed(item)
         @engine.economy.coin_changed(item) if item.proto_id && @engine.economy.defs.coin?(item.proto_id)
+        app = @engine.appearance
+        app.fx_item_changed(item) if item["appearance"] && app&.respond_to?(:effects_on?) && app.effects_on? # (a temporary effect's timer)
         holder = carrier_of(item) or return
         inventory_changed(holder)
-        ItemData.worn?(item) ? refresh(holder) : encumbrance_check(holder)
+        if ItemData.worn?(item)
+          refresh(holder)
+        else
+          encumbrance_check(holder)
+          appearance_effects_check(holder) # (a carried item's effects: an advanced sword in the pack)
+        end
       end
 
       # The actor carrying an item, through containers.

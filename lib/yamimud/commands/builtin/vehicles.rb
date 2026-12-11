@@ -254,14 +254,14 @@ module YamiMUD
           if (why = s.restriction(v, "sensors"))
             ctx.fail!("#{v.name}'s sensors are #{why}.")
           end
-          ctx.reply(s.sensors_text(v))
+          ctx.reply(s.sensors_text(v, me))
         end
 
         def cmd_lockon(ctx, s, me)
           ctx.require_args!
           v = current(ctx, s, me)
           name = ctx.args
-          c = s.scan(v).find { |x| x.entity.matches?(name) } or ctx.fail!("#{v.name}'s sensors don't show #{name}.")
+          c = s.sensor_find(v, me, name) or ctx.fail!("#{v.name}'s sensors don't show #{name}.")
           s.lockon(me, v, c.entity)
         end
 
@@ -272,7 +272,7 @@ module YamiMUD
           hp = words.size > 1 && s.installed(v).any? { |_, ks| ks.any? { |k| k.start_with?(words.last.downcase) } } ? words.pop.downcase : nil
           name = words.join(" ")
           t = Targeting.find(v.room.contents.select { |c| c.is_a?(Actor) || c.is_a?(Vehicle) } - [v, me] - s.occupants_of(v), name)
-          t ||= s.scan(v).map(&:entity).find { |e| e.matches?(name) }
+          t ||= s.sensor_find(v, me, name)&.entity
           ctx.fail!("#{v.name} has nothing called #{name} in range.") unless t
           s.gun(me, t, hardpoint: hp)
           ctx.reply("You open fire on #{t.pn}.")

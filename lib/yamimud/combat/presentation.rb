@@ -73,6 +73,18 @@ module YamiMUD
         except = listeners(attacker) + listeners(d)
         tell_room(d.room, others, except: except) if others
         tell_room(attacker.room, others, except: except) if others && !remote && !attacker.room.equal?(d.room)
+        weapon_flourish(attacker, a) if %w[hit glancing partial].include?(o.contact)
+      end
+
+      # Appearance effects on the weapon (cosmetic: words only; damage is
+      # the weapon's own).
+      def weapon_flourish(attacker, a)
+        app = @engine.appearance
+        return unless app&.respond_to?(:effects_on?) && app.effects_on?
+
+        id = (a.profile || {})["item"] or return
+        item = world.find(id) or return
+        YamiMUD.best_effort("combat: flourish") { app.combat_flourish(attacker, item) }
       end
 
       def projectiles_noun(o)
@@ -144,13 +156,13 @@ module YamiMUD
         if t
           dist = band_between(cb, t)
           rooms = t.room.equal?(cb.room) ? 0 : (f.last_known[t.id] ? distance_rooms(cb, t) : nil)
-          out["target"] = { "name" => t.pn, "distance" => dist ? @defs.bands[dist]&.name : nil, "rooms" => rooms,
-                            "direction" => rooms.to_i.positive? ? (locate_any(cb, t, policy("max_rooms").to_i)&.first) : nil,
-                            "condition" => condition_word(t) }.compact
-          app = @engine.appearance
-          if app.active? && !app.perceives?(char, t) # (a target gone from sight: its name only, "someone")
-            out["target"] = { "name" => t.pn }
-          end
+          level = target_view(char, cb, t, rooms)
+          out["target"] = if level == :none then { "name" => "someone" } # (gone from sight)
+                          else
+                            { "name" => target_label(char, t, level, rooms), "distance" => dist ? @defs.bands[dist]&.name : nil, "rooms" => rooms,
+                              "direction" => rooms.to_i.positive? ? (locate_any(cb, t, policy("max_rooms").to_i)&.first) : nil,
+                              "condition" => level == :full ? condition_word(t) : nil }.compact
+                          end
         end
         if cur
           span = [cur.recover_end.to_f - cur.declared.to_f, 0.001].max
@@ -168,6 +180,40 @@ module YamiMUD
         out["incoming"] = f ? f.incoming.size : 0
         out["actions"] = available_action_ids(cb)
         out.compact
+      end
+
+      # How `char` sees a foe of the combatant they fight as (0.22.2): what
+      # appearance allows at that distance (a room away a shape at best,
+      # further off nothing), raised to a shape for a vehicle whose sensors
+      # hold the contact (they give where it is, not how it looks). Text
+      # and GMCP both show condition only at :full, position from :vague.
+      def target_view(char, cb, t, rooms = :unknown)
+        app = @engine.appearance
+        return :full unless app&.active? && char.is_a?(Actor)
+        return :full if t.equal?(char)
+
+        rooms = t.room.equal?(cb.room) ? 0 : distance_rooms(cb, t) if rooms == :unknown
+        level = rooms.nil? ? :none : app.perception(char, t, distance: rooms)
+        level = :vague if level == :none && sensed?(cb, t)
+        level
+      end
+
+      # The foe's name at that level: the person reference in the same room
+      # seen clearly (resolved for each reader), a shape otherwise.
+      def target_label(char, t, level, rooms)
+        app = @engine.appearance
+        return t.pn if level == :full && rooms.to_i.zero?
+        return ANSI.strip(app.display_name(t, char, distance: rooms.to_i)) if level == :full
+
+        shape = app.perceives?(char, t, distance: rooms.to_i) ? app.short(t, char, vague: true) : nil
+        shape ? Appearance::Grammar.with_article(shape) : "a contact"
+      end
+
+      def sensed?(cb, t)
+        vs = @engine.respond_to?(:vehicles) ? @engine.vehicles : nil
+        return false unless vs&.enabled? && cb.is_a?(Vehicle)
+
+        YamiMUD.best_effort("combat: sensors") { vs.scan(cb).any? { |c| c.entity.equal?(t) } } || false
       end
 
       # Words, not numbers, for others' condition.

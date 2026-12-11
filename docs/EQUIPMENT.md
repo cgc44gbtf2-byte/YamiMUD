@@ -641,6 +641,8 @@ components cannot stack without limit.
 
 ## Enhancements, sockets and attachments
 
+Since 0.23.0 an enhancement is also an **advancement track**: optional tiers and schemas, formulas, progression resources, equipment attribute scaling, services, transfer and lifecycle rules, and equipment resonance. Everything below still holds. See [ADVANCEMENT.md](ADVANCEMENT.md).
+
 **Enhancements** (`enhancement`) — sharpening, reinforcement, refinement,
 tempering, enchanting, infusion, engraving, material upgrades, reforging —
 have:

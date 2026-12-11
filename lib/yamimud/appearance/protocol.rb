@@ -65,6 +65,12 @@ module YamiMUD
           cov = cached_coverage(target)
           out["equipment"] = cov.items.select(&:visible).map { |w| plain(worn_text(w.item, w.look)) }
         end
+        # (what this observer perceives of its effects, from the same
+        # filter as the text: nothing hidden, covered or out of sight)
+        fx = effects_on? ? effects_payload(target, observer, level) : []
+        out["effects"] = fx unless fx.empty? || fx_mode(observer) == "off"
+        sc = level == :full && effects_on? ? scores_payload(target, observer) : {}
+        out["effect_scores"] = sc unless sc.empty? # (their own mount's, companion's or vehicle's only)
         out
       end
 

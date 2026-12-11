@@ -125,7 +125,13 @@ module YamiMUD
         "enabled" => true,               # master switch (dormant unless a pack declares definitions)
         "protocol_interval" => 0.5,      # seconds between change-only GMCP updates
         "gmcp" => true,
-        "msdp" => true
+        "msdp" => true,
+        # equipment advancement's players' commands (docs/ADVANCEMENT.md):
+        # their names and aliases ("enhance" itself is the 0.13 command)
+        "advancement_commands" => {
+          "resonance" => "resonance", "resonance_aliases" => ["attunement"],
+          "advancement" => "advancement", "advancement_aliases" => ["upgrades"]
+        }
       },
       "rpg" => {
         "enabled" => true,              # master switch; the library also needs statistics from a content pack

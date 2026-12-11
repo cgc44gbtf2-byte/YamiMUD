@@ -1,0 +1,17 @@
+baseline describe (cached)                  19.1 us
+baseline describe (rebuilt)                194.2 us
+baseline refresh                            69.2 us
+baseline stack key (plain)                   0.3 us
+effects describe (cached)                   37.2 us
+effects describe (rebuilt)                 410.7 us
+effects refresh                            103.3 us
+effects stack key (plain)                    0.3 us
+effects stack key (customized)               1.3 us
+effects floor item tag, observer            16.2 us
+effects floor item look lines, observer     17.8 us
+effects item effects (cached)                1.1 us
+effects item effects (rebuilt)              56.3 us
+effects wearer effects                       9.5 us
+effects visible to an observer              20.2 us
+effects GMCP payload                        99.5 us
+effects activation check                    22.5 us

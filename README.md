@@ -4,7 +4,7 @@ A modular, content-agnostic MUD engine in pure Ruby.
 
 YamiMUD keeps the live world in memory, serves many players from a single non-blocking event loop, and persists everything to flat JSON files through a write-ahead journal. The engine itself ships with **no gameplay**: statistics, resources, equipment, combat and vehicles are optional systems switched on by content packs written in a Ruby DSL, so one engine can host very different universes.
 
-- **Version:** 0.22.1 (appearance and identity, stabilised) ([changelog](CHANGELOG.md))
+- **Version:** 0.23.0 (equipment advancement) ([changelog](CHANGELOG.md))
 - **Requires:** Ruby 3.1+ and its standard library only. No database, no gems.
 - **Clients:** any Telnet MUD client (Mudlet gets GMCP, maps and auto-login), TLS, WebSocket and a built-in browser client.
 
@@ -37,6 +37,8 @@ More: [running a server](docs/OPERATIONS.md) (launcher options, hot reboot, back
 | **Combat** (pack `combat`) | timed actions, ranged fire across rooms, projectiles, injuries, AI, simulator | [Combat](docs/COMBAT.md) |
 | **Vehicles** (pack `vehicles`) | mounts, vehicles, mechs, ships with interiors, drones | [Vehicles](docs/VEHICLES.md) |
 | **Economy** (pack `economy`) | currencies and a double-entry ledger, banks, merchants, taxes, trading, marketplaces and auctions, businesses and player banks, contracts, production, warehouses and freight, trade routes and tolls | [Economy](docs/ECONOMY.md) |
+| **Equipment advancement** (pack `advancement`) | data-driven advancement tracks (refinement, ascension, augmentation, anything a game names) with tiers, formulas, progression resources stored by characters, items and containers, equipment attribute scaling, services by NPCs, stations and qualified players, transfer between items, vehicle component upgrades, and cumulative equipment resonance with slot weighting; all atomic in the economy's transactions | [Advancement](docs/ADVANCEMENT.md) |
+| **Appearance effects** (pack `effects`) | one data-driven framework for the visible effects of equipment, characters, NPCs, companions, mounts, vehicles and mechs (flames, glows, runes, auras, shadows, trails, sounds) that follow advancement, sets, resonance, species, transformations, an entity's own state and the environment; attachment points, intensity stages, movement states, trails and action lines; seen only as perception, clothing, disguises and enclosure allow; display modes for every client; customization and unlockable cosmetics through the economy; never a gameplay change | [Effects](docs/EFFECTS.md) |
 | **Appearance and identity** (pack `appearance`) | configurable looks and templates, generated descriptions, clothing layers and concealment, observer-dependent visibility, introductions and recognition, disguises and their detection, transformations, appearance services, mounts and vehicles, GMCP that shows only what a player can see | [Appearance](docs/APPEARANCE.md) |
 
 Every system is tested at unit level and over real connections; measured performance (on 2 vCPUs) is in each document and in [Capacity](docs/CAPACITY.md).
@@ -84,7 +86,7 @@ contrib/        hardened systemd unit
 ## Testing
 
 ```sh
-rake test                                 # everything (~480 s): 813 runs, about 970,000 assertions, no warnings
+rake test                                 # everything (~400 s): 860 runs, about 1,000,000 assertions, no warnings
 YAMIMUD_TEST_SELECTOR=select rake test    # the same on the IO.select fallback reactor
 rake test:unit
 rake test:integration                     # real clients against a live engine

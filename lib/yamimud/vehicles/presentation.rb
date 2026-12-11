@@ -53,7 +53,7 @@ module YamiMUD
           lines << "Power: #{allocation(v).map { |c, n| "#{c} #{n.round}%" }.join(', ')} (balance #{(power_balance(v) * 100).round}%)"
         end
         crew = occupants_by_position(v).reject { |_, l| l.empty? }
-        lines << "Aboard: #{crew.map { |p, l| "#{position_name(v, p)}: #{l.map(&:name).join(', ')}" }.join('; ')}" unless crew.empty?
+        lines << "Aboard: #{crew.map { |p, l| "#{position_name(v, p)}: #{l.map(&:pn).join(', ')}" }.join('; ')}" unless crew.empty?
         free = positions(v).keys.select { |k| seat_free?(v, k) }
         lines << "Free: #{free.map { |k| position_name(v, k) }.join(', ')}" unless free.empty?
         if (nav = vd(v)["nav"])
@@ -107,7 +107,7 @@ module YamiMUD
       def crew_text(v)
         lines = ["{bwhite}#{v.name}: positions{x}"]
         positions(v).each do |pos, p|
-          people = Array(vd(v).dig("occ", pos)).map { |r| resolve(r)&.name || "#{r[2..].to_s.capitalize} (away)" }
+          people = Array(vd(v).dig("occ", pos)).map { |r| resolve(r)&.pn || "someone (away)" } # (names as each reader knows them)
           caps = capabilities(v, pos)
           lines << format("  %-14s %-24s %s%s", position_name(v, pos), people.empty? ? "-" : people.join(", "), caps.join(" "),
                           p["room"] ? " [#{interior_room_for(v, pos)&.name}]" : "")
@@ -115,14 +115,14 @@ module YamiMUD
         lines.join("\n")
       end
 
-      def sensors_text(v)
+      def sensors_text(v, viewer = nil)
         contacts = scan(v)
         return "#{v.name}'s sensors show nothing." if contacts.empty?
 
         lock = vd(v).dig("lk", "t")
         (["{bwhite}Contacts{x}"] + contacts.first(20).map do |c|
           where = c.rooms.zero? ? "here" : "#{c.rooms} #{c.direction}"
-          format("  %-28s %-12s %-8s %3d%%%s", c.entity.name, where, c.sensor, (c.strength * 100).round, c.entity.id == lock ? " {bgreen}[locked]{x}" : "")
+          format("  %-28s %-12s %-8s %3d%%%s", contact_label(c, viewer), where, c.sensor, (c.strength * 100).round, c.entity.id == lock ? " {bgreen}[locked]{x}" : "")
         end).join("\n")
       end
 
@@ -130,14 +130,22 @@ module YamiMUD
 
       # World view extension (Commands::Views.room): vehicles here, and who
       # rides what. Riders are listed with their mount, not on their own.
+      # Vehicles follow perception as people do (0.22.2): none unlisted
+      # (dark, hidden), a shape in dim light ("A vehicle is here.").
       def room_lines(room, viewer)
-        room.vehicles.map do |v|
+        app = world.appearance
+        seeing = app&.active? && viewer
+        room.vehicles.filter_map do |v|
+          level = seeing ? app.perception(viewer, v) : :full
+          next if level == :none
+
           riders = occupants_by_position(v).values.flatten.reject { |o| inside?(o, v) }
-          app = world.appearance
-          riders = riders.select { |o| o.equal?(viewer) || app.perceives?(viewer, o) } if app&.active? && viewer
-          tag = destroyed?(v) ? " {red}(wrecked){x}" : (parked?(v) ? " {dim}(parked){x}" : "")
+          riders = riders.select { |o| o.equal?(viewer) || app.perceives?(viewer, o) } if seeing
+          tag = level == :vague ? "" : (destroyed?(v) ? " {red}(wrecked){x}" : (parked?(v) ? " {dim}(parked){x}" : ""))
           on = riders.empty? ? "" : " #{riders.map { |o| o.equal?(viewer) ? 'you' : o.pn }.join(', ')} #{riders.size == 1 && !riders.first.equal?(viewer) ? 'is' : 'are'} aboard."
-          "{cyan}#{v.name} is here.#{tag}{x}#{on}"
+          name = seeing ? Appearance::Grammar.cap(app.display_name(v, viewer)) : v.name
+          fx = seeing && level == :full && app.effects_on? ? app.room_phrase(v, viewer, level) : nil # (its own effects)
+          "{cyan}#{name} is here#{fx ? ", #{fx}{cyan}" : ''}.#{tag}{x}#{on}"
         end
       end
 
@@ -147,7 +155,9 @@ module YamiMUD
           return :hide if v.is_a?(Vehicle) || actor.equal?(viewer)
 
           verb = biological?(v) ? "riding" : "aboard"
-          return "{bwhite}#{actor.pn} is here, #{verb} #{v.name}.{x}"
+          app = world.appearance
+          fx = app&.active? && app.effects_on? && app.perception(viewer, actor) == :full ? app.room_phrase(actor, viewer, :full) : nil
+          return "{bwhite}#{actor.pn} is here, #{verb} #{v.name}#{fx ? ", #{fx}{bwhite}" : ''}.{x}" # (the rider's own effects)
         end
         nil
       end
@@ -169,7 +179,8 @@ module YamiMUD
         out["cargo"] = cargo_items(v).size
         out["disabled"] = Array(vd(v)["dis"]) unless Array(vd(v)["dis"]).empty?
         if (t = lock_target(v))
-          out["lock"] = t.name
+          c = t.is_a?(Actor) ? scan(v).find { |x| x.entity.equal?(t) } : nil
+          out["lock"] = c ? contact_label(c, viewer) : (t.is_a?(Actor) ? t.pn : t.name)
         end
         out["weapons"] = Array(weapon_items(v)).map(&:name) unless biological?(v)
         out["combat"] = combat.enabled? && combat.engaged?(v)

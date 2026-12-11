@@ -340,8 +340,6 @@ module YamiMUD
         out
       end
 
-      attr_reader :segment
-
       # -- atomic units -------------------------------------------------------------
 
       # Runs the block; if it raises, every account change it made is put

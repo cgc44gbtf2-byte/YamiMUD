@@ -58,7 +58,7 @@ module YamiMUD
       # are left out). `p` is a pronoun set (Registry::PRONOUNS).
       def fill(text, p, vars = {})
         plural = p["plural"]
-        text.to_s.gsub(/\{([A-Za-z_]+)\}/) do
+        text.to_s.gsub(/\{([A-Za-z_][A-Za-z0-9_]*)\}/) do
           tok = Regexp.last_match(1)
           low = tok.downcase
           val = if %w[he him his himself].include?(low) then p[low]

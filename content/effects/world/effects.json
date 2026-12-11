@@ -1,0 +1,92 @@
+{
+  "format": 1,
+  "key": "effects",
+  "name": "Cosmetics",
+  "builders": [],
+  "reset_interval": 600,
+  "flags": [],
+  "props": {},
+  "rooms": [],
+  "prototypes": [
+    {
+      "id": "effects:runed_blade",
+      "kind": "item",
+      "data": {
+        "name": "a runed blade",
+        "keywords": [
+          "blade",
+          "runed",
+          "sword"
+        ],
+        "description": "A straight blade with old marks cut along the fuller.",
+        "gear": {
+          "category": "weapon",
+          "subcategory": "sword",
+          "material": "steel",
+          "weight": 3,
+          "durability": 100,
+          "weapon": {
+            "class": "sword"
+          },
+          "sockets": {
+            "gem": 1
+          }
+        },
+        "appearance": {
+          "effects": [
+            "old_runes"
+          ]
+        },
+        "value": 120
+      }
+    },
+    {
+      "id": "effects:starlight_scroll",
+      "kind": "item",
+      "data": {
+        "name": "a scroll of starlight",
+        "keywords": [
+          "scroll",
+          "starlight"
+        ],
+        "description": "A scroll that teaches an item to shimmer with starlight.",
+        "gear": {
+          "category": "consumable",
+          "weight": 0.1
+        },
+        "appearance": {
+          "unlocks": [
+            "starlight"
+          ]
+        },
+        "value": 40
+      }
+    },
+    {
+      "id": "effects:shadow_wolf",
+      "kind": "npc",
+      "data": {
+        "name": "a shadow wolf",
+        "keywords": [
+          "wolf",
+          "shadow"
+        ],
+        "description": "A lean wolf with midnight-black fur.",
+        "flags": [
+          "companion"
+        ],
+        "props": {
+          "stage": "shadow",
+          "bond": 60
+        },
+        "combat": {
+          "anatomy": "quadruped"
+        },
+        "appearance": {
+          "template": "wolf"
+        }
+      }
+    }
+  ],
+  "resets": []
+}

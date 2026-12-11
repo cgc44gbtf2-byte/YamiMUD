@@ -376,7 +376,19 @@ module YamiMUD
 
       def stack_key(item)
         g = item.gear || {}
-        [item.proto_id, item.name, g.except("n", "hist").hash]
+        [item.proto_id, item.name, g.except("n", "hist").hash, cosmetic_stack_key(item)]
+      end
+
+      # An item's own appearance (0.24.1): dyes, effects added or switched
+      # off, customization, hidden effects. Items stack only with the same;
+      # an item with a temporary effect never stacks (each keeps its own
+      # end). nil for items with none, so ordinary stacks are as before.
+      def cosmetic_stack_key(item)
+        look = item["appearance"]
+        return nil unless look.is_a?(Hash) && !look.empty?
+        return [:own, item.id] if look["fx"].is_a?(Hash) && !Array(look["fx"]["temp"]).empty?
+
+        look.hash
       end
 
       # Joins an item to an identical stack in the same place.
@@ -415,8 +427,11 @@ module YamiMUD
         n = n.to_i
         raise ValidationError, "Split between 1 and #{q - 1}." unless n.between?(1, q - 1)
         raise ValidationError, "#{item.name} is being used for crafting." if ItemData.reserved(item)
+        # (resources stored in an item belong to it: a copy would double them)
+        raise ValidationError, "#{item.name} holds stored resources and can't be split." unless (ItemData.get(item)["advr"] || {}).empty?
 
         copy = Item.from_h(item.to_h.merge("id" => YamiMUD::ID.generate("i")))
+        copy["appearance"] = Gear.deep_copy(item["appearance"]) if item["appearance"].is_a?(Hash) # (its own state, not shared)
         ItemData.change(copy) { |g| g["n"] = n; g.delete("hist") }
         world.register(copy)
         copy.move_to(item.location)

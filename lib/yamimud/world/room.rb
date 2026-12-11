@@ -95,6 +95,17 @@ module YamiMUD
       end
     end
 
+    # Like broadcast, each character's own line (`text` passed through
+    # the block: an appearance effect seen by some and not others).
+    def broadcast_each(message, except: nil)
+      contents.each do |c|
+        next unless c.is_a?(Character)
+        next if except.equal?(c) || (except.is_a?(Array) && except.include?(c))
+
+        c.send_text(yield(c, message))
+      end
+    end
+
     def any_character? = contents.any?(Character)
 
     def to_h

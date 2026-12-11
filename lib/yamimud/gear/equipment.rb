@@ -14,7 +14,8 @@ module YamiMUD
     # behind, and wearing the same thing twice gives nothing twice.
     module Equipment
       State = Struct.new(:worn, :active, :inactive, :sets, :unlocks, :effects, :encumbrance, :weight, :volume,
-                         :equipped_weight, :signature, :conditional, :requirements, :blocked, :fresh, keyword_init: true)
+                         :equipped_weight, :signature, :conditional, :requirements, :blocked, :fresh,
+                         :resonance, :resonance_sig, :resonance_pub, :sets_sig, :sets_pub, keyword_init: true)
 
       MOD_CATEGORY = "equipment"
 
@@ -262,6 +263,10 @@ module YamiMUD
         sets, set_mods, unlocks, set_effects = compute_sets(actor, active)
         desired.merge!(set_mods)
         effects.concat(set_effects)
+        res, res_mods, res_unlocks, res_effects = compute_resonance(actor, active)
+        desired.merge!(res_mods)
+        effects.concat(res_effects)
+        unlocks = (unlocks | res_unlocks)
         enc, enc_mods = encumbrance_state(actor)
         desired.merge!(enc_mods)
         old_sets = st.sets
@@ -274,7 +279,10 @@ module YamiMUD
         st.conditional = conditional
         # Statistics changes matter to this actor's equipment only if an
         # item or a set bonus has requirements.
-        st.requirements = requirements || sets.any? { |sid, _| (s = @defs.set(sid)) && (s["requires"] || s["bonuses"].any? { |_, b| b["requires"] }) }
+        st.requirements = requirements || sets.any? { |sid, _| (s = @defs.set(sid)) && (s["requires"] || s["bonuses"].any? { |_, b| b["requires"] }) } ||
+                          res.any? { |cid, _| (c = @defs.resonance(cid)) && (c["requires"] || c["thresholds"].any? { |_, b| b["requires"] }) }
+        st.resonance = res
+        st.resonance_sig = res.transform_values { |i| [i["points"], i["thresholds"]] }
         st.encumbrance = enc
         @applying = actor
         begin
@@ -284,6 +292,8 @@ module YamiMUD
         end
         equipment_changed(actor)
         set_changes(actor, old_sets, sets)
+        resonance_changes(actor)
+        appearance_effects_check(actor)
         @stats[:refreshes] += 1
         st
       end
@@ -313,7 +323,7 @@ module YamiMUD
         return if st.signature == sig
 
         b = rpg.block(actor)
-        have = b ? b.modifiers.select { |m| m.category == MOD_CATEGORY && m.source.start_with?("item:", "set:", "encumbrance") } : []
+        have = b ? b.modifiers.select { |m| m.category == MOD_CATEGORY && m.source.start_with?("item:", "set:", "encumbrance", Resonance::MOD_PREFIX) } : []
         return st.signature = sig if have.empty? && desired.empty?
 
         keep = {}
@@ -450,19 +460,47 @@ module YamiMUD
         [count, pieces]
       end
 
-      def set_changes(actor, old, now)
-        (old.keys | now.keys).each do |sid|
-          a = old[sid]&.[]("thresholds") || []
-          b = now[sid]&.[]("thresholds") || []
+      # Appearance effects that depend on equipment (Appearance::Effects):
+      # re-checked when it changes.
+      def appearance_effects_check(holder)
+        app = @engine.appearance
+        app.fx_check(holder) if app&.respond_to?(:effects_on?) && app.effects_on?
+      end
+
+      # Set bonus changes are announced once they are final (0.23.1): at
+      # once outside an economy unit, when one commits, never while one is
+      # rolled back; compared with what was last announced, so a state that
+      # was undone is never told about, and nothing twice.
+      def set_changes(actor, _old, now)
+        st = state(actor)
+        st.sets_sig = now.to_h { |sid, i| [sid, [i["thresholds"] || [], i["count"] || 0]] }
+        return if (st.sets_pub || {}) == st.sets_sig
+
+        eco = @engine.economy
+        return if eco.rolling_back?
+
+        eco.in_unit? ? eco.after_commit { publish_sets(actor) } : publish_sets(actor)
+      end
+
+      def publish_sets(actor)
+        st = state(actor)
+        now = st.sets_sig || {}
+        was = st.sets_pub || {}
+        return if now == was
+
+        st.sets_pub = now
+        (was.keys | now.keys).each do |sid|
+          a = was[sid]&.first || []
+          b = now[sid]&.first || []
           next if a == b
 
           gained = b - a
           lost = a - b
-          s = @defs.set(sid)
+          s = @defs.set(sid) or next
           gained.each { |c| actor.send_text("{cyan}#{s.name}: #{c}-piece bonus active.{x}") }
           lost.each { |c| actor.send_text("{cyan}#{s.name}: #{c}-piece bonus lost.{x}") }
           events.publish(:set_bonus_changed, actor: actor, set: sid, thresholds: b, gained: gained, lost: lost,
-                                             count: now[sid]&.[]("count") || 0)
+                                             count: now[sid]&.last || 0)
         end
       end
 

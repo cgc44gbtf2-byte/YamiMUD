@@ -308,10 +308,12 @@ module YamiMUD
         from = v.room
         verb = @defs.mode(mode || current_mode(v))&.[]("verb") || (biological?(v) ? "rides" : "moves")
         riders = occupants_of(v).reject { |o| inside?(o, v) }
+        app = world.appearance
+        fx = app.respond_to?(:motion_flourish) ? app.motion_flourish(v) : nil # (a mount's flaming hooves: its own, not its rider's)
         if from&.any_character?
           names = riders.map(&:name)
           text = "#{v.name}#{" (#{names.join(', ')})" unless names.empty?} #{verb} #{direction || 'away'}."
-          from.broadcast(text, except: riders)
+          fx ? from.broadcast_each(text, except: riders, &fx) : from.broadcast(text, except: riders)
         end
         v.move_to(dest)
         (@moving_occupants ||= {}.compare_by_identity)
@@ -334,7 +336,8 @@ module YamiMUD
         end
         if dest.any_character?
           arr = Directions.arrival_phrase(direction)
-          dest.broadcast("#{v.name} arrives#{arr ? " #{arr}" : ''}.", except: riders)
+          text = "#{v.name} arrives#{arr ? " #{arr}" : ''}."
+          fx ? dest.broadcast_each(text, except: riders, &fx) : dest.broadcast(text, except: riders)
         end
         riders.each { |o| o.send_text(Commands::Views.room(dest, o)) if o.is_a?(Character) }
         if (c = controller(v)) && c.is_a?(Character) && !riders.include?(c)

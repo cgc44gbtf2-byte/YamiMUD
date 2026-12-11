@@ -2,6 +2,205 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 0.25.0 — Universal appearance effects
+
+The equipment appearance effects framework now covers everything that can be described:
+
+- characters and NPCs;
+- companions, pets, familiars, summons and constructs;
+- mounts;
+- vehicles and mechs;
+- objects.
+
+It remains one framework, `Appearance::Effects` (docs/EFFECTS.md), now split into a file per responsibility. Each entity has its own effects, independent of its owner, rider or pilot. No pet, evolution or bonding system is added: those are an entity's own state, which conditions read.
+
+- **Entity effects** (`scope: entity`; `wearer` still works). Roles: kind, vehicle category, role flags, pack `effect_role` hooks. Sources:
+  - automatic definitions;
+  - entity prototypes' appearance `effects`;
+  - templates' (species') and transformations' new `fx`;
+  - the entity's own added, switched-off, temporary, customized and hidden effects;
+  - entity scores.
+- **Conditions:** `role`, `template`, `trait`, `feature`, `status` (flags, combat and vehicle states), `powered`, `occupied`, `entity_prop` (a companion's stage or bond, a mount's evolution), `vital`, `motion`.
+- **Entity scores:** `appearance_score` with `entities`, from props, resources, transformations, templates, roles, worn items' scores and resonance; thresholds turn on effects.
+- **Attachment points** (`attach`, in order: relocation) from:
+  - the combat anatomy (lost parts gone, disabled parts damaged);
+  - body features and template attribute parts;
+  - equipment and component slots.
+  Missing, damaged and covered points each have a rule (`when_missing`, `when_damaged`, `when_covered`) and texts of their own. Nothing assumes a humanoid body.
+- **Intensity** 1–10 from a score, track, level, prop or resource (`intensity_from`), or the player's choice. `stages` replace texts and colours as it rises.
+- **States:** idle, moving, walking, running, the movement mode, flying, swimming, mounted, unmounted, powered, combat, injured, exhausted, summoned and dismissed. They limit when an effect shows (`states`, `not_states`) and choose its words (`state_text`). Only states that definitions name are worked out.
+- **Movement and action lines:**
+  - `move` phrases join arrival and departure lines per observer, for people, mounts and vehicles, rate-limited;
+  - `actions`, `summon` and `dismiss` lines come from combat actions, vehicle modes, power and states, and the `entity_summoned` and `entity_dismissed` events a pet system can publish.
+  Words only: no trail is left in the world.
+- **Visibility:**
+  - observer-specific effects (`visibility: observer` with `observers` conditions);
+  - those fooled by a disguise don't see the disguised person's own effects;
+  - effects on covered points follow coverage;
+  - owners know their companions', mounts' and vehicles' hidden effects;
+  - everything else follows the 0.24.1 resolver.
+- **Ownership and customization:** owners (vehicle owners, `owner`, `companion_of`, `master` or `bonded_to` props, or a pack's `effect_owner` hook) can:
+  - customize colours, style, text, intensity and place;
+  - hide effects;
+  - put cosmetics on their entities.
+  Unlocks can be earned by conditions (`unlock.when`) by the entity that meets them.
+- **Events:** every `equipment_effect_*` event is also published as `appearance_effect_*`, with `entity` and `source`; `combined_appearance_effect_changed` is new; entity score events. All are published after commit, as before.
+- **GMCP:** `Char.Look` effects carry `intensity`, `part` and `on` (self or equipment); `effect_scores` goes to owners only.
+- **Room listings:** vehicles, and riders with their mounts, show their own effects.
+- **Commands:**
+  - `effects self`;
+  - `effects inspect` takes any target (all of it for owners, what you perceive otherwise);
+  - customize, hide, show and use work on yourself and your entities, with `intensity` and `place`;
+  - staff `apply`, `remove` and `test` work on entities.
+- **Studio:** a Scene view and `POST /api/appearance/scene_preview` show several entities together, as described in the Scene entry in docs/STUDIO.md. The effects table lists the entity fields.
+- **Example content:** crimson eyes, flaming hooves, drifting shadows, reactor conduits, a radiant halo, a spirit tether, frost steps and a shadow-wolf companion.
+- **Persistence:** an entity's own state lives in its existing appearance data. No migration is needed.
+- **Performance** (measured): one look at a busy room of 15 entities costs 1.4 ms (0.24 ms without effects); every description there, cached, 0.9 ms. Dependency signatures cover only what definitions read, and a refresh that changes nothing no longer rebuilds an entity's effects. Single-wearer figures: a cached description costs 49 µs, up from 37; an activation check 48 µs, up from 22.
+
+## 0.24.1 — Equipment effects: stabilization
+
+These are fixes for five issues found in a review of 0.24.0's equipment appearance effects. Each was reproduced by a test in `test/unit/test_effects_review.rb` before it was fixed. The report is `docs/reports/0.24.1-effects-fixes.md`.
+
+- **Transformation conditions never matched.** The `transformation` condition compared the transformation *instance's* id (`id`) instead of the transformation's (`tf`), so no effect tied to a transformation ever turned on. It now reads the transformations in force (several at once, ended ones excluded even before their timer). The wearer cache key includes them, and an expiring transformation re-checks effects, so the deactivation is announced once. Instance ids are unchanged.
+- **Ground items kept stale environmental effects.** The environment was part of an item's effect cache only when someone carried the item. An item on the ground or in an unowned container kept the effects of the light it was first seen in. The key now uses the room the item is actually in, wherever that is.
+- **Item tags and item looks skipped the visibility rules.**
+  - Listings and looks ignored senses, darkness, blindness, partial perception and category defaults. Owner-only and hidden effects showed on items nobody carried.
+  - One resolver now decides for every path: room, inventory and equipment listings, item looks, character, mount and vehicle descriptions, combat lines, activation messages, `Char.Look` and `Char.Equipment`.
+  - Effects that need a sense the owner lacks are no longer listed to the owner either, in `effects`, `effects inspect` or `Char.Equipment`.
+  - Studio previews still hear sounds.
+- **Stacks merged different cosmetic states.** An item's own appearance state is now part of its stack key, and items with live temporary effects never merge. Ordinary items stack as before. A split gives each part its own copy of the state. Customizing an item of a stack, or putting an unlocked cosmetic on one, now splits that one item off first (undone with a failed unit), so one fee or unlock decorates one item.
+- **Temporary effects after a restart.**
+  - Only the earliest end per entity got a timer, holders were not primed, timers were duplicated on every application, outlived their items and survived failed units.
+  - Now each item or wearer has exactly one timer for its next end. It is set again after every change, cancelled when nothing is left or the entity is destroyed, and set only on commit inside a unit.
+  - At startup and at login, holders are primed silently and ended entries are removed.
+  - Each deactivation is announced once.
+- **Event payloads.** Found by the new randomized test: when an item left its holder (merged into a stack, destroyed), its effect's deactivation was published with `item: nil`, as if it were a wearer effect. A deactivation could then be announced as the wearer's own. Activation and deactivation events now carry `item_id`. Items that leave are deactivated quietly.
+- **Performance** (measured): a floor item's tag costs 16.2 µs, up from 10.7 µs (it now checks perception); a customized item's stack key 1.3 µs, up from 0.3 µs; plain stack keys are unchanged. Descriptions, refreshes and activation checks are unchanged within noise.
+
+## 0.24.0 — Equipment appearance effects
+
+A data-driven framework for the visible effects of equipment (docs/EFFECTS.md): flames along an ascended blade, a glow that shows through clothing, runes, an aura when equipment resonates, a mech's reactor glow and hum. It extends the appearance system: effects are appearance records, rendered by the same renderer and filtered by the same perception rules, and they read advancement, sets and resonance from the equipment system without recomputing them. Effects are cosmetic: none changes a statistic, damage, light or anything else that plays.
+
+- **Definitions.** Three new record types (DSL, Studio, `configure_`/`remove_`):
+  - `effect_category`: games define their own families;
+  - `appearance_effect`: texts for every context, colour names with ANSI codes through a palette, conditions, priority, stacking, exclusive groups, replacements, suppression, temporary overrides, duration, visibility, senses, suppressibility, customization rules, styles, unlocks;
+  - `appearance_score`: points from quality, rarity, levels, tiers, sockets, materials, tags, props and resonance, with thresholds that turn on effects.
+  All of them are validated, including injection, control characters, unknown codes and nesting.
+- **Sources and conditions.** Effects come from prototypes, from an item instance's own state (one sword's change never touches another), from automatic definitions, from score thresholds, and from temporary applications. Conditions cover:
+  - the item: rarity, quality, category, tag, material, track levels and tiers, attributes, sockets, condition, durability, broken, props, flags, scores, worn, slot, prototype;
+  - the wearer: sets, resonance, abilities, transformations, unlocks, other worn items;
+  - the environment: light, weather, outdoors;
+  - everything the equipment conditions read;
+  - `all`, `any` and `not`, and trusted pack predicates (`effect_condition`).
+- **Activation.** Effects turn on and off automatically, never per tick: on equipment refreshes, item changes, appearance changes, moves, environment events, timers and effect operations.
+- **Who sees what.** Effects follow light, darkness, distance, blindness, invisibility, vehicle enclosure, senses and clothing coverage. Visibility is `exposed`, `transparent`, `opaque` (with a covered text), `senses`, `audible`, `projected` or `owner`. Text, room lines, listings, activation and combat messages, Studio previews and GMCP share one filter.
+- **Text.** Effects appear in descriptions (two at most, then a summary line), examine (all of them), room lines, item looks, inventory, equipment and floor listings (brief tags), activation messages and rate-limited combat lines.
+- **Display modes** per observer: full, simple, colour, text and off. Colour mode falls back to words for clients without colour, and every colour is also a word.
+- **Mounts, vehicles and mechs.** A vehicle's components carry its effects, independent of its pilot, whose own effects follow the cockpit's enclosure.
+- **Customization and unlocks.** Players can choose colours and styles and write their own text (sanitized and bounded), hide effects, and choose a display mode. Cosmetics are unlocked from NPC services, consumable items or advancement. Fees go through economy units.
+- **Events**, published only after commit and never for rolled-back changes: `equipment_effect_activated`, `equipment_effect_deactivated`, `equipment_effect_applied`, `equipment_effect_removed`, `equipment_effect_unlocked`, `equipment_effect_customized`, `appearance_score_changed`, `appearance_threshold_reached`, `combined_equipment_effect_changed`.
+- **GMCP.** `Char.Look` gains `effects` (only what the observer perceives, without ids). `Char.Equipment` gains each item's own `effects` and visible scores.
+- **Commands.** `effects` (alias `cosmetics`): inspect, hide, show, toggle, mode, preview, customize, unlocked, use, remove, learn, buy; staff apply, remove, aura, unlock, test.
+- **Studio.** An Equipment effects view in the Appearance tab:
+  - definitions;
+  - a one-effect previewer for every text in every mode;
+  - a fully equipped previewer for NPCs, mounts, vehicles and mechs at chosen advancement levels, with combined effects, modes and GMCP.
+  Routes: `POST /api/appearance/effect_preview`, and the appearance preview with `equipped` and item specs.
+- **Persistence.** An item's own effect state and a character's unlocks, mode, hidden and temporary effects are saved in existing appearance data. Derived effects are never saved. No migration is needed.
+- **Performance** (measured, `bench/effects_bench.rb`):
+  - a cached description costs 35 µs, against 19 µs without effects;
+  - an equipment refresh costs 105 µs, against 72 µs;
+  - an item's cached effects cost 1.2 µs.
+  Caches are per item and per wearer, and descriptions are cached per observer.
+- **Example pack** `effects`.
+
+### Fixed (review of 0.23.0)
+
+Each was reproduced by a test before its fix (`test/unit/test_advancement_review.rb`):
+
+- Two resources whose overflow converts into each other recursed until the stack overflowed. A conversion back into a resource already in the chain is now refused.
+- A pack's `advancement_formula` that raised, or returned a non-finite number, broke every view of the item. It is now skipped, and logged once.
+- Resonance and set changes made inside an economy unit that then failed were still announced. Both are now announced on commit, and never during a rollback (new `economy.rolling_back?`).
+- Resource amounts are now checked: finite, positive, and at most 10^12.
+- A player doing their own advancement work paid themselves a service fee. A service fee now goes to the NPC's shop, or nowhere.
+- The scaling memo could serve one item's scaled view to another item with different state.
+- An item's used capacity counted the levels of advancement tracks that don't use capacity, so a sword at refinement 14 could take no gem. Found while testing this release.
+
+The Grammar placeholder pattern now allows digits (`{color2}`).
+
+## 0.23.0 — Equipment advancement
+
+A data-driven equipment advancement framework (docs/ADVANCEMENT.md). It extends the 0.13 enhancements rather than adding a competing system: an `enhancement` is an advancement track, levels stay in the item's own state, `enhance` stays the command, and statistic bonuses still flow through the equipment modifiers. Every name, tier, material, currency, resource, limit and formula is content.
+
+- **Tracks.** Optional new enhancement fields:
+  - tiers, inline or from a reusable `advancement_schema` (levels per tier, materials, costs, chance, scale, prerequisites, services, failure);
+  - formulas (linear, exponential, stepped, table, or a pack's `advancement_formula`) for costs, quantities and chances;
+  - progression resource costs, eligibility filters and prerequisites between tracks;
+  - services, transfer rules and lifecycle rules.
+  The most a track can go is now 1000 levels (was 100).
+- **Equipment attribute scaling.** Protection, damage, durability, value, weight, capacity, shield, props and vehicle component data scale with levels:
+  - flat additions, percentages that add up (never compound), multipliers, derived properties and item-conditional modifiers;
+  - once per view, from base values, only on what the item already has unless a modifier says `create`;
+  - never on character statistics.
+- **Progression resources** (`advancement_resource`):
+  - held by characters, NPCs and vehicles, stored in items and containers (`advancement.store`), granted by consumables (`advancement.grants`);
+  - capacity with overflow (refuse, cap, lose, convert), conversions, optional experience conversion from an RPG resource, source restrictions;
+  - salvage returns stored resources.
+- **Services** (`advancement_service`): NPCs, stations, or qualified players by condition, with fees (to the NPC's shop, to another player, or out of the economy), materials, chance bonuses and level limits.
+- **Transfer** of advancement between compatible items: fees, level and resource losses, a cap, source destruction, binding and ownership rules.
+- **Resonance** (`resonance_category`):
+  - points from worn items (levels, tiers, quality, rarity, category, material, tags, an item's own points, or a pack rule) times slot weights. A two-handed weapon counts both hands, and an item never counts twice;
+  - thresholds (cumulative or highest), progressive steps, per-item bonuses, effects and unlocks, minimum items and requirements;
+  - derived in the equipment refresh like set bonuses, never saved. Vehicles resonate with their own components.
+- **Vehicles and mechs:** advancing components changes the vehicle's own properties and statistics, never the pilot's.
+- **Lifecycle:** defined for damage, breaking (`on_break`), repair, other tracks, transformation and reforging (`g.transform_item`, `on_transform`), salvage (`salvage_refund`), sale, trade, drop, collateral, transfer and destruction. Advancement belongs to the item instance; different states never stack; an item holding resources never stacks or splits.
+- **Transactions:** every advancement, transfer and resource operation is one economy unit:
+  - materials are set aside (new public `economy.set_aside`) and destroyed only on commit;
+  - money goes through the ledger; resources, item state and RPG costs are guarded;
+  - nested units are savepoints;
+  - events are published only after the outermost unit commits. New events: `equipment_advanced`, `advancement_failed`, `advancement_tier_reached`, `advancement_transferred`, `advancement_resource_stored`, `advancement_resource_consumed`, `resonance_changed`, `resonance_threshold_reached`.
+- **Fixed** (found by the new randomized test): goods an open economy unit had set aside could be chosen again as materials inside a nested savepoint. When the savepoint failed, the outer unit spent one item less than its committed events said. Crafting's planner now never offers set-aside goods (regression test `test_goods_set_aside_are_not_chosen_again_inside_the_unit`, which fails without the fix).
+- **Warnings:** two Ruby warnings under `RUBYOPT=-W2`, present since 0.22.0, are gone (an unused variable in `appearance/physical.rb`, a duplicate `attr_reader` in `economy/ledger.rb`). The full suite again runs without warnings.
+- **Commands:**
+  - `enhance inspect`, `requirements`, `preview`, `transfer ... [confirm]` and `at <provider>`;
+  - `resonance [bonuses]`;
+  - `advancement [resources | absorb | deposit | withdraw | convert | experience]`.
+  Names and aliases come from `gear.advancement_commands`.
+- **Studio:** the Equipment tab's **Advancement** and **Resonance** views (item before and after, costs per level, resonance of items worn together); the four new record types in Definitions with summaries; drafts, publishing, rollback, permissions and validation as for every global record.
+- **Example pack** `advancement` with the `forgehall` area.
+- **Persistence:** item state `"advr"`, balances in `craft_data["advr"]`; attribute scaling and resonance are derived. Data schema 9 (the migration rewrites nothing; the bump stops an older engine from dropping stored resources).
+- **Tests:** 37 new runs in `test_advancement.rb` (26), `test_resonance.rb` (8), `test_advancement_fuzz.rb` (1, randomized) and `test/integration/test_advancement_studio.rb` (2).
+  - The full suite: 860 runs, 0 failures, on both reactors.
+  - The randomized test passed 100 of 100 seeds (300 steps) and 30 of 30 long runs (1,000 steps) after the fix above; before it, 1 of 20 long runs failed.
+  - One existing test changed: `test_migration_to_schema_8` no longer pins the current schema.
+- **Performance (measured):** a full refresh of 5 advanced worn items with resonance takes 112 µs (47 µs without advancement); a view rebuild with two scaling tracks 87 µs (45 µs plain; 230 µs the first time for given levels); an advancement 470–500 µs. Without the advancement pack nothing measurable changes against 0.22.2.
+
+## 0.22.2 — Vehicles, sensors and combat follow perception
+
+Two concerns raised after 0.22.1 were confirmed by failing tests, and the audit found four more of the same kind. Each is fixed and tested in `test/unit/test_appearance_visibility_vehicles.rb` (10 tests; all failed before the fixes). Report: [docs/reports/0.22.2-visibility.md](docs/reports/0.22.2-visibility.md).
+
+- **Vehicles bypassed visibility (reported).**
+  - Targeting and `all` matched a vehicle in a dark room or flagged hidden by name.
+  - The room listing showed hidden vehicles, and showed a vehicle in dim light by its full name.
+  - Now vehicles follow perception: unseen ones are neither listed nor targeted, and a shape is "a vehicle" (or its template's `unknown_noun`). You always see the vehicle you are aboard.
+- **Combat target details under vague perception (reported).**
+  - `Char.Combat`, `combat` status and `consider` gave a shape's condition; `consider` also gave its weapons and injuries.
+  - The check ignored distance, so a target a room away counted as clearly seen.
+  - Now condition shows only at full sight in the same room. A shape gets position (range band, rooms, direction), as ranged combat needs. Sensors holding a contact give position, not condition. Out of sight is "someone".
+- **Sensors (found by the audit).**
+  - The contact list showed strangers by their real name, and `lockon`/`gun` matched contacts by it.
+  - Now contacts are labelled as the reader sees them ("a life sign" when unseen) and matched by what shows, with numbers (`2.life`). Vehicles keep their type names.
+- **Real names elsewhere (found by the audit).**
+  - `combat history` named everyone by real name.
+  - The vehicle crew list did too, and an offline crew member appeared by character id.
+  - `Char.Vehicle`'s `lock` gave the real name, and lock-on messages described a target a room away as if it stood next to you.
+
+Results (measured):
+
+- the full suite: 823 runs, 0 failures, on both reactors;
+- a vehicle room listing: about 12 µs more per vehicle (6 vehicles: 15 µs → 85 µs);
+- the sensors list: 134 µs → about 180 µs.
+
 ## 0.22.1 — Stabilisation: visibility, savepoints, trade rollback, the Studio's Appearance tab
 
 All five reported issues were reproduced by tests before any change; each fix is shown by those tests. The work found more: player-facing replies that named people, and two savepoint coin bugs found by a new fuzz. Full report: [docs/reports/0.22.1-stabilization.md](docs/reports/0.22.1-stabilization.md).

@@ -146,6 +146,10 @@ module YamiMUD
 
       def default_noun(e) = e.is_a?(Character) ? "figure" : nil
 
+      # What a shape is called when nothing more shows (a template's
+      # unknown_noun overrides it): a vehicle is not a figure (0.22.2).
+      def vague_noun(e) = e.is_a?(Vehicle) ? "vehicle" : "figure"
+
       # -- short ------------------------------------------------------------------------------------
 
       def short(e, observer = nil, vague: false)
@@ -162,10 +166,10 @@ module YamiMUD
         if look.short_override && !vague && hiding.nil?
           return look.short_override.to_s
         end
-        return (vague ? "figure" : e.name) if tmpl.nil? && !e.is_a?(Character)
+        return (vague ? vague_noun(e) : e.name) if tmpl.nil? && !e.is_a?(Character)
 
         hidden = hidden_attrs(look, cov)
-        noun = if noun_hidden?(look, cov) || vague then tmpl&.[]("unknown_noun") || "figure"
+        noun = if noun_hidden?(look, cov) || vague then tmpl&.[]("unknown_noun") || vague_noun(e)
                else noun_of(look) || tmpl&.[]("unknown_noun") || default_noun(e) || "figure"
                end
         words = []
@@ -334,7 +338,7 @@ module YamiMUD
         return nil if level == :none
 
         sig = [:desc, detail, level, observer&.id, appearance_gen(observer || e), appearance_gen(e), worn_signature(e),
-               condition_signature(e), @defs.version, persona_for(observer, e).key, light_sig(e)]
+               condition_signature(e), @defs.version, persona_for(observer, e).key, light_sig(e), fx_desc_sig(e, observer)]
         cached(e, observer, sig) { build_description(e, observer, detail, level) }
       end
 
@@ -353,7 +357,8 @@ module YamiMUD
                end
         title = "{bwhite}#{Grammar.cap(name)}{x}"
         if level == :vague
-          return "#{title}\n#{Grammar.paragraph(["You can make out only #{Grammar.with_article(short(e, observer, vague: true))}."])}"
+          glimpse = effect_sentences(e, observer, look, detail, :vague) # (a glow or a hum even a shape gives off)
+          return "#{title}\n#{Grammar.paragraph(["You can make out only #{Grammar.with_article(short(e, observer, vague: true))}."] + glimpse)}"
         end
 
         hidden = hidden_attrs(look, cov)
@@ -376,6 +381,7 @@ module YamiMUD
           sentences << Grammar.fill("#{what}.", look.pronoun)
         end
         sentences.concat(equipment_sentences(e, look, cov))
+        sentences.concat(effect_sentences(e, observer, look, detail, level)) unless detail == :examine
         sentences.concat(physical_conditions(e, look))
         sentences.concat(vehicle_sentences(e, observer, look)) if e.is_a?(Vehicle) || kind_of(e) == "mount"
         max = (look.template&.[]("max_length") || 1500).to_i
@@ -391,6 +397,8 @@ module YamiMUD
         if detail == :examine
           lines = worn_lines(cov)
           parts << "Visible equipment:\n#{lines.join("\n")}" unless lines.empty?
+          fx = effect_sentences(e, observer, look, detail, level)
+          parts << "Effects:\n#{fx.map { |t| "  #{t}" }.join("\n")}" unless fx.empty?
         end
         parts.join("\n")
       end
@@ -482,22 +490,37 @@ module YamiMUD
         return nil if level == :none
 
         name = display_name(e, observer)
-        "#{Grammar.cap(name)} is here."
+        fx = effects_on? && level == :full ? room_phrase(e, observer, level) : nil
+        "#{Grammar.cap(name)} is here#{fx ? ", #{fx}" : ''}."
       end
 
       # An item looked at: its look, for anyone (items keep no secrets of
       # their own; worn items others can't see are never listed).
-      def item_lines(item)
+      def item_lines(item, viewer = nil)
         look = item_look(item)
-        return [] if look.empty?
+        fx = item_effect_lines(item, viewer)
+        return fx if look.empty?
 
         lines = []
         lines << "It is #{Grammar.list(look['colors'].first(2))}." if look["colors"].is_a?(Array) && !look["colors"].empty?
         lines << "It is made of #{look['material']}." if look["material"]
         lines << "It can be worn open or closed (it is #{closed?(item, look) ? 'closed' : 'open'})." if look["closable"]
         lines << "Worn, it is #{layer_name(look.key?('layer') ? layer_number(look['layer']) : 1)}." if look.key?("layer")
-        lines
+        lines + fx
       end
+
+      # What a description's text depends on from effects: the wearer's
+      # effects in force, and how this observer wants them shown.
+      def fx_desc_sig(e, observer)
+        return nil unless effects_on?
+
+        list = wearer_effects(e)
+        [list.object_id, observer ? fx_mode(observer) : nil, fx_uses[:states] && list.any? { |a| state_bound?(a.defn) } ? entity_states(e) : nil,
+         observer && Gear.holder?(e) ? sense_sig(observer) : nil,
+         observer && fx_uses[:observer] ? observer.instance_variable_get(:@flags).hash : nil] # (effects only some observers see)
+      end
+
+      def sense_sig(o) = o.respond_to?(:flags) ? o.flags.to_a.grep(/\Asense_|\Adeaf\z/).sort.hash : nil
     end
   end
 end

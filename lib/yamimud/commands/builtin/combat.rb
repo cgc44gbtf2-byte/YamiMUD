@@ -327,7 +327,9 @@ module YamiMUD
           "#{who.(e['combatant'])} -> #{who.(e['target'])}: #{e['action']} #{e['contact']}#{dmg}"
         end
 
-        def ctx_name(s, id) = s.engine.world.find(id)&.name
+        # A person reference (each reader sees the name they know), not the
+        # real name (0.22.2).
+        def ctx_name(s, id) = s.engine.world.find(id)&.pn
 
         def status(s, cb, me)
           f = s.fighter(cb)
@@ -337,8 +339,14 @@ module YamiMUD
           if eng
             lines << "Fighting (#{s.defs.mode(eng.mode)&.name || eng.mode}):"
             s.opponents(cb).each do |o|
+              mark = o.equal?(f.target) ? " (target)" : ""
+              rooms = o.room.equal?(cb.room) ? 0 : s.distance_rooms(cb, o)
+              level = s.target_view(me, cb, o, rooms)
+              next lines << "  someone#{mark} (out of sight)" if level == :none
+
               where = o.room.equal?(cb.room) ? (s.bands? ? s.band_name(cb, o) : "here") : "away"
-              lines << "  #{o.pn}#{o.equal?(f.target) ? ' (target)' : ''}: #{s.condition_word(o)}, #{where}"
+              name = s.target_label(me, o, level, rooms)
+              lines << (level == :full ? "  #{name}#{mark}: #{s.condition_word(o)}, #{where}" : "  #{name}#{mark}: #{where}")
             end
           else
             lines << "You aren't fighting."
@@ -358,6 +366,10 @@ module YamiMUD
         def cmd_consider(ctx, s, me)
           ctx.require_args!
           t = find(ctx, s, ctx.argv, me)
+          cb = s.combatant_of(me)
+          level = s.target_view(me, cb, t)
+          return ctx.reply("#{s.target_label(me, t, level, t.room.equal?(cb.room) ? 0 : 1)} is too indistinct to size up.") unless level == :full
+
           weapons = s.wielded_weapons(t).map(&:name)
           lines = ["#{t.pn} looks #{s.condition_word(t)}."]
           lines << "Wielding #{weapons.join(' and ')}." unless weapons.empty?

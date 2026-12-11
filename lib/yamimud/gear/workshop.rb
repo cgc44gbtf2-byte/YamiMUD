@@ -37,6 +37,7 @@ module YamiMUD
         if was_functional && !nv.functional
           holder&.send_text("{red}#{item.name} is broken.{x}")
           events.publish(:item_broken, item: item, actor: holder, destroyed: false)
+          advancement_broke(item) # (each track's lifecycle on_break rule)
         elsif v.condition&.id != nv.condition&.id && nv.condition
           holder&.send_text("#{item.name} is now #{nv.condition.name.downcase}.") if nv.condition["message"].nil?
           holder&.send_text(nv.condition["message"]) if nv.condition["message"]
@@ -109,7 +110,7 @@ module YamiMUD
         lvl = enhancement_level(item, e.id)
         max = e["max_level"] || 1
         raise ValidationError, "#{item.name} is already at #{e.name} #{lvl} (the most)." if lvl >= max
-        if e["uses_capacity"] != false && v.used_capacity >= v.capacity
+        if Gear.capacity_track?(e) && v.used_capacity >= v.capacity
           raise ValidationError, "#{item.name} can take no more enhancements (#{v.used_capacity}/#{v.capacity})."
         end
         ok, why = Conditions.check(@engine, actor, e["requires"])
@@ -118,19 +119,22 @@ module YamiMUD
         lvl
       end
 
-      # Enhances an item (immediately, or as a timed job when the
-      # enhancement has a duration). Success follows the enhancement's
-      # chance (seeded); failure has its configured consequence.
-      def enhance(actor, item, enhancement_id, seed: nil, by: nil)
-        e = @defs.enhancement(enhancement_id) || @defs.find(:enhancement, enhancement_id) or raise ValidationError, "There is no enhancement #{enhancement_id}."
-        raise ValidationError, "You aren't carrying #{item.name}." unless carrier_of(item).equal?(actor)
-        raise ValidationError, "#{item.name} is being used for crafting." if ItemData.reserved(item)
+      # Enhances an item one level (Gear::Advancement#advance: immediately,
+      # in one economy unit; or as a timed crafting job when the enhancement
+      # has a duration). Success follows the quote's chance (seeded);
+      # failure has its configured consequence.
+      def enhance(actor, item, enhancement_id, seed: nil, by: nil, service: nil)
+        advance(actor, item, enhancement_id, service: service, seed: seed, by: by)
+      end
 
-        enhance_check(actor, item, e)
-        r = Def.new(:recipe, "enh_#{e.id}", { "name" => e.name, "inputs" => e["materials"] || [], "tools" => e["tools"],
-                                              "station" => e["station"], "costs" => e["costs"], "money" => e["money"],
+      # The 0.13 timed path: a crafting job holding the materials, the fee
+      # in escrow; the quote's formulas give its fixed costs.
+      def enhance_job(actor, item, e, seed: nil, by: nil)
+        q = advancement_quote(actor, item, e)
+        r = Def.new(:recipe, "enh_#{e.id}", { "name" => e.name, "inputs" => q["materials"], "tools" => e["tools"],
+                                              "station" => e["station"], "costs" => e["costs"], "money" => q["money"],
                                               "duration" => e["duration"], "outputs" => [] }, "enhancement")
-        pl = plan(actor, r)
+        pl = plan(actor, r, inventory: actor.items.reject { |i| i.equal?(item) })
         raise ValidationError, pl.problems.first unless pl.problems.empty?
 
         job = { "id" => YamiMUD::ID.generate("cj"), "kind" => "enhance", "recipe" => "enh_#{e.id}", "enh" => e.id,
@@ -162,9 +166,10 @@ module YamiMUD
         end
         rng = Random.new(job["seed"])
         lvl = enhancement_level(item, e.id)
-        chance = ((e["chance"] || 1.0) + (e["chance_step"] || 0.0) * lvl).clamp(0, 1)
+        q = advancement_quote(actor, item, e)
+        chance = q["chance"]
         success = rng.rand < chance
-        consume_materials = success || e["on_failure"] != "none"
+        consume_materials = success || q["on_failure"] != "none"
         reserved.each do |i, n|
           ItemData.change(i) { |g| g.delete("rsv") }
           consume_materials ? take_units(i, n) : item_changed(i)
@@ -178,17 +183,29 @@ module YamiMUD
                     actor.send_text("{green}#{item.name}: #{e.name} #{lvl + 1}.{x}")
                     "success"
                   else
-                    failure_consequence(actor, item, e, lvl)
+                    failure_consequence(actor, item, e, lvl, q["on_failure"])
                   end
         events.publish(:item_enhanced, actor: actor, item: item, enhancement: e.id, level: enhancement_level(item, e.id),
                                        success: success, outcome: outcome)
+        if success
+          events.publish(:equipment_advanced, actor: actor, item: item, track: e.id, level: lvl + 1, tier: tier_for(e, lvl + 1)&.[]("index"),
+                                              service: nil, provider: nil, quote: q)
+          a = tier_for(e, lvl)
+          b = tier_for(e, lvl + 1)
+          if b && a && a["index"] != b["index"]
+            events.publish(:advancement_tier_reached, actor: actor, item: item, track: e.id, tier: b["index"], name: b["name"], level: lvl + 1)
+          end
+        else
+          events.publish(:advancement_failed, actor: actor, item: item, track: e.id, level: item.world ? enhancement_level(item, e.id) : 0,
+                                              outcome: outcome, quote: q)
+        end
         Log.audit("GEAR enhance #{item.id} #{e.id} #{outcome} by #{job['by']}") if job["by"]
         @stats[:"enhance_#{success ? 'success' : 'failure'}"] += 1
         job["result"] = { "outcome" => outcome, "level" => item.world ? enhancement_level(item, e.id) : 0 }
       end
 
-      def failure_consequence(actor, item, e, lvl)
-        case e["on_failure"]
+      def failure_consequence(actor, item, e, lvl, rule = nil)
+        case rule || e["on_failure"]
         when "durability"
           degrade(item, (view(item).max_durability || 0) * (e["durability_loss"] || 10).to_f / 100.0)
           actor.send_text("{yellow}The work goes wrong and #{item.name} is damaged.{x}")
@@ -360,6 +377,7 @@ module YamiMUD
         (g["sock"] || []).each { |s| recovered << s["item"] }
         made = []
         name = item.name
+        salvage_advancement(actor, item) # (stored resources, and refunds the tracks allow)
         world.destroy(item)
         out.each do |proto, n|
           next unless world.prototype(proto)

@@ -73,6 +73,15 @@ module YamiMUD
         def level(**spec) = (@attrs["levels"] ||= []) << Gear.json_value(spec, "level")
         def resist(dtype, **spec) = ((@attrs["damage"] ||= {})[dtype.to_s] ||= {}).merge!(Gear.json_value(spec, "resist"))
         def mod(**spec) = (@attrs["mods"] ||= []) << Gear.json_value(spec, "mod")
+        # advancement: tiers of a track or schema, attribute scaling,
+        # resonance thresholds (docs/ADVANCEMENT.md)
+        def tier(key, **spec)
+          spec = { key: key.to_s, name: key.to_s.tr("_", " ").capitalize }.merge(spec)
+          (@attrs["tiers"] ||= []) << Gear.json_value(spec, "tier")
+        end
+        def attribute(path, **spec) = (@attrs["attributes"] ||= []) << Gear.json_value(spec.merge(path: path.to_s), "attribute")
+        def threshold(points, **spec) = (@attrs["thresholds"] ||= {})[points.to_s] = Gear.json_value(spec, "threshold")
+        def resource_cost(res, formula) = (@attrs["resources"] ||= {})[res.to_s] = Gear.json_value(formula, "resource cost")
 
         def method_missing(name, *args)
           return super if args.size != 1 || name.end_with?("=", "?", "!")
@@ -86,7 +95,7 @@ module YamiMUD
       HOOK_KINDS = %i[capacity property craft_score].freeze
 
       def gear_ops = (@gear_ops ||= [])
-      def gear_hooks = (@gear_hooks ||= HOOK_KINDS.to_h { |k| [k, []] }.merge(requirements: {}, conditions: {}))
+      def gear_hooks = (@gear_hooks ||= HOOK_KINDS.to_h { |k| [k, []] }.merge(requirements: {}, conditions: {}, formulas: {}))
 
       KINDS.each do |kind, spec|
         dsl = spec[:dsl] or next
@@ -106,6 +115,16 @@ module YamiMUD
         raise ContentError, "#{pack_name}: requirement_type needs a block" unless block
 
         gear_hooks[:requirements][Gear.id!(name, "requirement type")] = block
+      end
+
+      # A named formula for advancement costs, chances, quantities, scaling
+      # or resonance points ({"type": "custom", "rule": "name"}): called with
+      # the formula's variables (level:, tier:, tier_level:, current:,
+      # quality:, rarity:, points:) and a context (item:, actor:, track:, api:).
+      def advancement_formula(name, &block)
+        raise ContentError, "#{pack_name}: advancement_formula needs a block" unless block
+
+        gear_hooks[:formulas][Gear.id!(name, "formula")] = block
       end
 
       def gear_condition(name, &block)

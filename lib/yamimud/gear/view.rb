@@ -46,6 +46,11 @@ module YamiMUD
       end
     end
 
+    # What an attribute modifier's "if" filter reads while the view is
+    # still being built (Advancement#filter_match? takes it like a View).
+    FilterView = Struct.new(:categories, :tags, :materials, :rarity, :quality_rank, :slots, :gear_data)
+    NO_MODS = [].freeze
+
     # Builds the view (no cache: Gear::System#view caches).
     class ViewBuilder
       def initialize(system, defs)
@@ -98,9 +103,19 @@ module YamiMUD
         end
 
         power = (quality ? quality.fetch("power", 1.0) : 1.0) * (rarity ? rarity.fetch("power", 1.0) : 1.0)
+        # advancement: equipment attribute scaling (Gear::Advancement), from
+        # the item's track levels; nothing when it has none
+        amods = if g["enh"] && !g["enh"].empty?
+                  fv = FilterView.new(cat_ids, (Array(d["tags"]) + cat_ids).uniq, materials, rarity,
+                                      quality ? (quality["rank"] || 0) : 0, d["slots"] ? Array(d["slots"]).map { |a| Array(a) } : [], d)
+                  @system.attribute_mods(g["enh"], fv, item)
+                else
+                  NO_MODS
+                end
         maxd = d["durability"]&.to_f
         if maxd
           maxd *= mf.("durability") * (quality ? quality.fetch("durability", 1.0) : 1.0)
+          maxd = Advancement.scale_scalar(maxd, amods, "durability") unless amods.empty?
           maxd = [maxd - g["dloss"].to_f, 0].max
         end
         cur = maxd && (g["dur"] || maxd).to_f.clamp(0, maxd)
@@ -129,7 +144,7 @@ module YamiMUD
         (g["sock"] || []).each do |s|
           ai = Item.from_h(s["item"]) rescue next # rubocop:disable Style/RescueModifier
           av = build(ai, nil, depth + 1)
-          socketed << { "type" => s["type"], "name" => ai.name, "item" => ai.id, "value" => av.base_value }
+          socketed << { "type" => s["type"], "name" => ai.name, "item" => ai.id, "proto" => ai.proto_id, "value" => av.base_value }
           Array(av.attachment && av.attachment["mods"]).each { |m| mods << m.merge("label" => ai.name) }
           base_value += av.base_value
         end
@@ -147,9 +162,24 @@ module YamiMUD
         weapon = d["weapon"] && weapon_view(d["weapon"], wclass, power * factor)
         armor = d["armor"] && scaled_armor(d["armor"], power * factor, mat)
         sockets = (d["sockets"] || {}).transform_values(&:to_i)
-        stackable = d["stackable"] == true && maxd.nil? && sockets.empty?
+        # (an item holding progression resources never stacks: a split would copy them)
+        stackable = d["stackable"] == true && maxd.nil? && sockets.empty? && (g["advr"].nil? || g["advr"].empty?)
         set_ids = (Array(@defs.proto_sets[item.proto_id]) + Array(d["sets"])).uniq
 
+        unless amods.empty?
+          tree = { "value" => value, "weight" => weight, "volume" => volume, "capacity" => capacity,
+                   "weapon" => weapon && Gear.deep_copy(weapon), "armor" => armor && Gear.deep_copy(armor),
+                   "shield" => d["shield"] && Gear.deep_copy(d["shield"]), "props" => Gear.deep_copy(d["props"] || {}),
+                   "vehicle" => d["vehicle"] && Gear.deep_copy(d["vehicle"]) }
+          Advancement.apply_attributes(tree, amods.reject { |m| m[:path] == "durability" })
+          value = tree["value"].to_f
+          weight = [tree["weight"].to_f, 0].max
+          volume = [tree["volume"].to_f, 0].max
+          capacity = tree["capacity"].to_f.round
+          weapon = tree["weapon"]
+          armor = tree["armor"]
+          d = d.merge("shield" => tree["shield"], "props" => tree["props"], "vehicle" => tree["vehicle"]).compact
+        end
         v = {
           item: shared ? nil : item, proto_id: item.proto_id, name: g["name"] || item.name, category: base["category"], categories: cat_ids,
           subcategory: d["subcategory"], materials: materials, material: mat[:primary], quality: quality, rarity: rarity,
@@ -165,7 +195,7 @@ module YamiMUD
           enhancements: enh, bind: d["bind"], no_trade: d["no_trade"] == true, no_drop: d["no_drop"] == true,
           no_destroy: d["no_destroy"] == true, unique: d["unique"], sets: set_ids, teaches: d["teaches"], salvage: d["salvage"],
           props: d["props"] || {}, broken: broken_policy, capacity: capacity,
-          used_capacity: enh.values.sum + socketed.size, loot: d["loot"], damage_props: mat[:damage], ammo: d["ammo"], gear_data: d
+          used_capacity: enh.sum { |tid, l| Gear.capacity_track?(@defs.enhancement(tid)) ? l : 0 } + socketed.size, loot: d["loot"], damage_props: mat[:damage], ammo: d["ammo"], gear_data: d
         }
         out = View.new(**v)
         @system.property_rules.each do |hook|

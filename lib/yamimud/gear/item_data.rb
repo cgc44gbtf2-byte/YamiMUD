@@ -19,11 +19,12 @@ module YamiMUD
     #   "hist"   creation and modification history [[time, event, detail], ...]
     #   "ld"     loaded ammunition of a weapon with a capacity: [proto id, count] (Combat reload)
     #   "org"    the economic region it was bought or made in (Economy: import and export taxes)
+    #   "advr"   progression resources stored in it {"essence": 120} (Advancement, 0.23.0)
     #
     # The prototype is never changed through an item: an item's differences
     # live here, so items made from one prototype stay independent.
     module ItemData
-      KEYS = %w[o n dur dloss worn own enh sock comp aff rsv name desc crafted hist ld org].freeze
+      KEYS = %w[o n dur dloss worn own enh sock comp aff rsv name desc crafted hist ld org advr].freeze
 
       module_function
 
@@ -51,6 +52,8 @@ module YamiMUD
           when "worn" then out["worn"] = Array(v).map(&:to_s).first(16) unless Array(v).empty?
           when "enh" then out["enh"] = v.to_h { |a, b| [a.to_s, b.to_i] }.select { |_, b| b.positive? } if v.is_a?(Hash)
           when "aff" then out["aff"] = Array(v).map(&:to_s).first(16)
+          when "advr" # (stored progression resources: {"essence": 120})
+            out["advr"] = v.to_h { |a, b| [a.to_s, Float(b, exception: false).to_f] }.select { |_, b| b.finite? && b.positive? } if v.is_a?(Hash)
           else out[k] = v
           end
         end

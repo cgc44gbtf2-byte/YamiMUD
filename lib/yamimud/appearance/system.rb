@@ -23,6 +23,7 @@ module YamiMUD
       include Transforms
       include Modifications
       include Protocol
+      include Effects
 
       attr_reader :defs, :stats, :engine
       attr_writer :rng
@@ -65,7 +66,7 @@ module YamiMUD
       end
 
       def merged_hooks(pack_hooks = @pack_hooks)
-        out = PackDSL::HOOK_KINDS.to_h { |k| [k, []] }.merge(conditions: {})
+        out = PackDSL::HOOK_KINDS.to_h { |k| [k, []] }.merge(conditions: {}, effect_conditions: {}, effect_roles: {})
         @engine.rpg.ordered_packs(pack_hooks.keys).each do |p|
           pack_hooks[p].each { |k, v| v.is_a?(Hash) ? out[k].merge!(v) : out[k].concat(v) }
         end
@@ -107,6 +108,7 @@ module YamiMUD
 
       def start
         @engine.scheduler.cancel_owner(:appearance)
+        @engine.scheduler.cancel_owner(:appearance_fx) # (set again below, one per entity)
         @engine.events.unsubscribe_owner(:appearance)
         @started = true
         world.appearance = self if world.respond_to?(:appearance=)
@@ -118,6 +120,7 @@ module YamiMUD
         ev.subscribe(:character_login, owner: :appearance) do |e|
           c = e[:character]
           (at = next_expiry(c)) && schedule_expiry(c, at)
+          schedule_all_fx_expiries([c]) # (their effects as they are, and timers for what is temporary)
           send_self(c)
           send_occupants(c)
         end
@@ -127,7 +130,26 @@ module YamiMUD
           refresh_watchers(e[:room])
         end
         ev.subscribe(:actor_left, owner: :appearance) { |e| refresh_watchers(e[:room]) }
+        # equipment effects that depend on where someone is, the hour, the
+        # weather or a world condition; unlocks earned by advancement
+        ev.subscribe(:actor_entered, owner: :appearance) { |e| fx_check(e[:actor]) if env_dependent? }
+        %i[time_phase weather_changed condition_changed].each { |n| ev.subscribe(n, owner: :appearance) { fx_env_changed } }
+        ev.subscribe(:equipment_advanced, owner: :appearance) { |e| fx_advanced(e[:actor], e[:track], e[:level]) }
+        ev.subscribe(:entity_destroyed, owner: :appearance) { |e| fx_timer_cancel(e[:entity]) }
+        # (0.25.0) movement states and action flourishes: through the
+        # movement, combat and vehicle events; summon and dismiss are
+        # events a pet or summoning system publishes (entity_summoned,
+        # entity_dismissed, with `entity`)
+        ev.subscribe(:actor_entered, owner: :appearance) { |e| fx_moved(e[:actor]) }
+        ev.subscribe(:vehicle_moved, owner: :appearance) { |e| fx_moved(e[:vehicle]) }
+        ev.subscribe(:combat_action_completed, owner: :appearance) { |e| (a = e[:act]) && effect_action(e[:actor], a.defn.id) }
+        ev.subscribe(:vehicle_mode_changed, owner: :appearance) { |e| effect_action(e[:vehicle], "mode_#{e[:mode]}") }
+        ev.subscribe(:vehicle_powered, owner: :appearance) { |e| effect_action(e[:vehicle], e[:on] ? "power_on" : "power_off") }
+        ev.subscribe(:vehicle_state_changed, owner: :appearance) { |e| e[:active] && effect_action(e[:vehicle], "state_#{e[:state]}") }
+        ev.subscribe(:entity_summoned, owner: :appearance) { |e| effect_action(e[:entity], "summon") }
+        ev.subscribe(:entity_dismissed, owner: :appearance) { |e| effect_action(e[:entity], "dismiss") }
         schedule_all_expiries
+        schedule_all_fx_expiries
       end
 
       def worn_changed(actor, item, on)
@@ -158,6 +180,7 @@ module YamiMUD
         d["v"] = Profile::FORMAT
         touched(e)
         emit(event, entity: e, **info) if event && !quiet
+        fx_check(e) if effects_on? && (e.is_a?(Actor) || e.is_a?(Vehicle)) # (a transformation can turn an effect on)
         d
       end
 
@@ -172,10 +195,20 @@ module YamiMUD
 
         eco = @engine.economy
         if eco.in_unit?
-          eco.after_commit { @engine.events.publish(name, payload) }
+          eco.after_commit { publish_named(name, payload) }
         else
-          @engine.events.publish(name, payload)
+          publish_named(name, payload)
         end
+      end
+
+      # equipment_effect_* events are published as appearance_effect_*
+      # too (0.25.0), naming the entity: an item's holder, or the entity.
+      def publish_named(name, payload)
+        @engine.events.publish(name, payload)
+        return unless name.to_s.start_with?("equipment_effect_")
+
+        ent = payload[:entity] || (payload[:item] && @engine.gear.enabled? ? @engine.gear.carrier_of(payload[:item]) : nil)
+        @engine.events.publish(:"appearance_effect_#{name.to_s.delete_prefix('equipment_effect_')}", payload.merge(entity: ent))
       end
 
       def tell(e, text)
@@ -278,6 +311,7 @@ module YamiMUD
           bump(holder)
           emit(:equipment_visibility_changed, entity: holder, item: item, by: by)
           refresh_watchers(holder.room) if holder.room
+          fx_check(holder) if effects_on? # (dyed or closed: an effect may depend on it)
         end
         item
       end

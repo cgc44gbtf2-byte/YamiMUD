@@ -1,0 +1,12 @@
+baseline describe (cached)         19.4 us
+baseline describe (rebuilt)       202.4 us
+baseline refresh                   71.6 us
+effects describe (cached)          35.4 us
+effects describe (rebuilt)        412.3 us
+effects refresh                   105.4 us
+effects item effects (cached)       1.2 us
+effects item effects (rebuilt)     60.4 us
+effects wearer effects              8.4 us
+effects visible to an observer     16.7 us
+effects GMCP payload               92.4 us
+effects activation check           22.1 us

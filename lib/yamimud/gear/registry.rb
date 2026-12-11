@@ -44,9 +44,10 @@ module YamiMUD
         @defs = {}
         # Order matters: kinds referred to are built first.
         %i[slot layout category damage quality rarity condition encumbrance material weapon_class station discipline
-           component attachment affix recipe enhancement set loot].each do |kind|
+           component attachment affix recipe adv_schema adv_resource enhancement adv_service set resonance loot].each do |kind|
           @defs[kind] = build_all(raw[kind], kind)
         end
+        Advancement.cross_check(@defs).each { |p| @problems << p }
         @policy = build_policy(policy)
         @hooks = hooks.freeze
         @proto_sets = index_sets
@@ -307,7 +308,18 @@ module YamiMUD
 
           Gear.check_mods!(l["mods"] || [], "levels[#{i}].mods")
         end
+        Advancement.check_track!(data, @defs)
       end
+
+      def check_adv_schema(_id, data)
+        raise ValidationError, "needs tiers" if Array(data["tiers"]).empty?
+
+        Advancement.check_tiers!(data["tiers"], "tiers", @defs)
+      end
+
+      def check_adv_resource(id, data) = Advancement.check_resource!(id, data)
+      def check_adv_service(_id, data) = Advancement.check_service!(data)
+      def check_resonance(_id, data) = Advancement.check_resonance!(data, @defs)
 
       def check_set(id, data)
         pieces = Array(data["pieces"])

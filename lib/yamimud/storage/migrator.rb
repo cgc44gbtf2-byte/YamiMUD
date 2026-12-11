@@ -12,7 +12,7 @@ module YamiMUD
   # Adding a migration: register `MIGRATIONS[n] = ->(store, tx, meta) { ... }`
   # upgrading schema n to n+1, bump CURRENT, and add a test.
   class Migrator
-    CURRENT = 8
+    CURRENT = 9
     META = "meta.json"
 
     MIGRATIONS = {
@@ -76,7 +76,13 @@ module YamiMUD
       # interiors are ordinary areas named after their vehicle. Nothing
       # older is rewritten; the bump stops older engines from loading these
       # files and silently dropping vehicles (and everything inside them).
-      7 => ->(_store, _tx, _meta) {}
+      7 => ->(_store, _tx, _meta) {},
+      # 8 -> 9: equipment advancement (0.23.0). Items may carry "advr"
+      # (progression resources stored in them) and characters, NPCs and
+      # vehicles "crafting.advr" (their balances). Nothing is rewritten: data
+      # without them behaves as before. The bump stops an older engine from
+      # loading this data and silently dropping stored resources.
+      8 => ->(_store, _tx, _meta) {}
     }.freeze
 
     def initialize(store, backups: nil)

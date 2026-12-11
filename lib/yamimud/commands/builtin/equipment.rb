@@ -21,7 +21,10 @@ module YamiMUD
           reg.("recipes", %w[recipe], "recipes [recipe|learn <item>]", "Recipes you know, what they need, and whether you have it.") { |ctx| recipes(ctx) }
           reg.("crafting", %w[progress jobs], "crafting", "What you are making and how far along it is.") { |ctx| crafting(ctx) }
           reg.("salvage", %w[dismantle scrap], "salvage <item>", "Take an item apart for materials (and its components and attachments).") { |ctx| salvage(ctx) }
-          reg.("enhance", %w[improve], "enhance <item> <enhancement> | enhance <item> remove <enhancement>", "Improve an item (sharpen, reinforce, ...).") { |ctx| enhance(ctx) }
+          reg.("enhance", %w[improve], "enhance <item> <enhancement> [at <who|service>] | enhance <item> remove <enhancement> | " \
+                                       "enhance inspect <item> | enhance requirements <item> <enhancement> | enhance preview <item> <enhancement> | " \
+                                       "enhance transfer <enhancement> from <item> to <item> [confirm]",
+               "Improve an item (sharpen, reinforce, refine, ascend...): what it needs, what it would become, moving advancement between items.") { |ctx| enhance(ctx) }
           reg.("socket", %w[attach], "socket <attachment> in <item>", "Set a gem, rune or other attachment into an item.") { |ctx| socket(ctx) }
           reg.("detach", %w[unsocket], "detach <attachment> from <item>", "Take an attachment out of an item.") { |ctx| detach(ctx) }
           reg.("appraise", %w[value_of], "appraise <item>", "What an item is worth.") { |ctx| appraise(ctx) }
@@ -94,6 +97,9 @@ module YamiMUD
           tags = []
           tags << "{red}#{st.inactive[i]}{x}" if st.inactive[i]
           tags << v.condition.name.downcase if v.condition && v.condition.id != "pristine"
+          app = g.engine.appearance
+          fx = app&.active? ? app.item_tag(i, g.carrier_of(i)) : nil
+          tags << fx if fx
           "#{v.name}#{" (#{tags.join(', ')})" unless tags.empty?}"
         end
 
@@ -391,15 +397,14 @@ module YamiMUD
         def enhance(ctx)
           g = sys(ctx)
           ctx.require_args!(2)
+          return if AdvancementCommands.enhance_sub(ctx)
+
           if ctx.arg(1).casecmp?("remove")
             item = carried(ctx, ctx.arg(0))
             lvl = guarded(ctx) { g.revert_enhancement(ctx.actor, item, ctx.argv.drop(2).join("_")) }
             return ctx.reply("You undo some of the work on #{item.name} (now level #{lvl}).")
           end
-          item = carried(ctx, ctx.arg(0))
-          name = ctx.argv.drop(1).join(" ")
-          e = g.defs.find(:enhancement, name) or ctx.fail!("There is no enhancement #{name}.")
-          guarded(ctx) { g.enhance(ctx.actor, item, e.id) }
+          AdvancementCommands.advance(ctx)
         end
 
         def socket(ctx)

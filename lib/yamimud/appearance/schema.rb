@@ -17,6 +17,13 @@ module YamiMUD
     # Field specs use Gear's types (Gear.field): string, text, num, int,
     # bool, id, ids, ref, hash, list, json, choice.
     COND = { type: :json }.freeze
+    # Who can see an effect (docs/EFFECTS.md): exposed (the item uncovered by
+    # anything), transparent (through clear layers, as worn items are seen),
+    # opaque (even through opaque layers: its "covered" text), senses (only
+    # with one of its senses), audible (heard: its "sound"), projected
+    # (around the wearer, seen whenever they are), owner (the wearer only).
+    EFFECT_VISIBILITY = %w[exposed transparent opaque senses audible projected owner observer].freeze
+    EFFECT_MODES = %w[full simple color text off].freeze
 
     KINDS = {
       attribute: { record: "appearance_attribute", dsl: :appearance_attribute, fields: {
@@ -40,7 +47,7 @@ module YamiMUD
         "max_adjectives" => { type: :int, min: 0, max: 4 }, "max_length" => { type: :int, min: 80, max: 8000 },
         "rules" => { type: :list }, "enclosure" => { type: :choice, in: %w[open windowed tinted sealed] },
         "identity_parts" => { type: :ids }, "noun_parts" => { type: :ids }, "unknown_noun" => { type: :string },
-        "order" => { type: :int }
+        "fx" => { type: :ids }, "order" => { type: :int }
       } },
       feature: { record: "body_feature", dsl: :body_feature, fields: {
         "name" => { type: :string }, "description" => { type: :text },
@@ -66,7 +73,7 @@ module YamiMUD
         "priority" => { type: :int, min: -100, max: 100 }, "group" => { type: :id },
         "conflict" => { type: :choice, in: %w[replace refuse stack] }, "duration" => { type: :num, min: 0, max: 31_536_000 },
         "permanent" => { type: :bool }, "message_on" => { type: :string }, "message_off" => { type: :string },
-        "order" => { type: :int }
+        "fx" => { type: :ids }, "order" => { type: :int }
       } },
       modification: { record: "appearance_mod", dsl: :appearance_mod, fields: {
         "name" => { type: :string }, "description" => { type: :text }, "kind" => { type: :id },
@@ -84,6 +91,40 @@ module YamiMUD
         "weather" => { type: :ids }, "outdoors" => { type: :bool }, "text" => { type: :string },
         "group" => { type: :id }, "priority" => { type: :int }, "applies" => { type: :ids }, "order" => { type: :int }
       } },
+      # Equipment appearance effects (0.24.0, docs/EFFECTS.md): text and
+      # colour shown on and around equipment. Cosmetic only: an effect
+      # changes no damage, light or statistic; it may describe mechanics
+      # other systems provide (its conditions can read them).
+      effect_category: { record: "effect_category", dsl: :effect_category, fields: {
+        "name" => { type: :string }, "description" => { type: :text }, "visibility" => { type: :choice, in: EFFECT_VISIBILITY },
+        "colors" => { type: :ids }, "short" => { type: :string }, "order" => { type: :int }
+      } },
+      effect: { record: "appearance_effect", dsl: :appearance_effect, fields: {
+        "name" => { type: :string }, "description" => { type: :text }, "category" => { type: :id, ref: :effect_category },
+        "scope" => { type: :choice, in: %w[item wearer entity] }, "auto" => { type: :bool }, "applies" => { type: :ids },
+        "entities" => { type: :ids }, "attach" => { type: :ids }, "when_missing" => { type: :choice, in: %w[hide text] },
+        "when_covered" => { type: :choice, in: %w[follow hide text show] }, "when_damaged" => { type: :choice, in: %w[show hide text] },
+        "missing" => { type: :string }, "concealed" => { type: :string }, "damaged" => { type: :string },
+        "intensity" => { type: :int, min: 1, max: 10 }, "intensity_from" => { type: :hash }, "stages" => { type: :hash },
+        "states" => { type: :ids }, "not_states" => { type: :ids }, "state_text" => { type: :hash },
+        "move" => { type: :string }, "actions" => { type: :hash }, "summon" => { type: :string }, "dismiss" => { type: :string },
+        "identifying" => { type: :bool }, "observers" => COND,
+        "colors" => { type: :ids }, "ansi" => { type: :list }, "style" => { type: :ids },
+        "short" => { type: :string }, "text" => { type: :text }, "detail" => { type: :text }, "worn" => { type: :text },
+        "room" => { type: :string }, "vague" => { type: :string }, "sound" => { type: :string }, "covered" => { type: :string },
+        "activate" => { type: :string }, "deactivate" => { type: :string }, "combat" => { type: :string },
+        "when" => COND, "off_when" => COND, "priority" => { type: :int, min: -1000, max: 1000 },
+        "duration" => { type: :num, min: 0, max: 31_536_000 }, "stacking" => { type: :choice, in: %w[unique stack] },
+        "group" => { type: :id }, "replaces" => { type: :ids }, "suppressed_by" => { type: :ids }, "override" => { type: :bool },
+        "visibility" => { type: :choice, in: EFFECT_VISIBILITY }, "senses" => { type: :ids },
+        "suppressible" => { type: :bool }, "customize" => { type: :hash }, "styles" => { type: :hash },
+        "unlock" => { type: :hash }, "tags" => { type: :ids }, "order" => { type: :int }
+      } },
+      score: { record: "appearance_score", dsl: :appearance_score, fields: {
+        "name" => { type: :string }, "description" => { type: :text }, "applies" => { type: :ids }, "entities" => { type: :ids },
+        "points" => { type: :hash }, "thresholds" => { type: :hash }, "mode" => { type: :choice, in: %w[cumulative replace] },
+        "visible" => { type: :bool }, "order" => { type: :int }
+      } },
       policy: { record: "appearance_policy", dsl: nil, fields: {
         "recognition" => { type: :choice, in: %w[names introductions] },
         "npc_names" => { type: :choice, in: %w[visible introductions] }, "who_names" => { type: :bool },
@@ -96,7 +137,16 @@ module YamiMUD
         "identity_parts" => { type: :ids }, "cover_difficulty" => { type: :num, min: 0, max: 1000 },
         "max_equipment" => { type: :int, min: 1, max: 40 }, "unlock_flag" => { type: :id },
         "cache" => { type: :bool }, "cache_size" => { type: :int, min: 0, max: 1_000_000 },
-        "recognize_cooldown" => { type: :num, min: 0, max: 86_400 }, "senses" => { type: :hash }
+        "recognize_cooldown" => { type: :num, min: 0, max: 86_400 }, "senses" => { type: :hash },
+        "effects" => { type: :bool }, "max_item_effects" => { type: :int, min: 1, max: 20 },
+        "max_wearer_effects" => { type: :int, min: 1, max: 40 }, "max_effect_sentences" => { type: :int, min: 0, max: 10 },
+        "effect_display" => { type: :choice, in: EFFECT_MODES }, "palette" => { type: :hash },
+        "customization" => { type: :bool }, "custom_text_max" => { type: :int, min: 0, max: 300 },
+        "combat_flourish" => { type: :num, min: 0, max: 86_400 }, "max_unlocked" => { type: :int, min: 0, max: 10_000 },
+        "role_flags" => { type: :ids }, "motion_window" => { type: :num, min: 0, max: 3600 }, "run_modes" => { type: :ids },
+        "flying_terrains" => { type: :ids }, "swimming_terrains" => { type: :ids }, "injured_below" => { type: :num, min: 0, max: 100 },
+        "exhausted_below" => { type: :num, min: 0, max: 100 }, "movement_flourish" => { type: :num, min: 0, max: 86_400 },
+        "action_flourish" => { type: :num, min: 0, max: 86_400 }, "disguise_hides_effects" => { type: :bool }
       } }
     }.freeze
 
@@ -117,7 +167,17 @@ module YamiMUD
       # senses): what each lets an observer do.
       "senses" => { "darkvision" => { "dark" => true }, "thermal" => { "dark" => true, "enclosed" => true },
                     "truesight" => { "invisible" => true, "illusion" => true },
-                    "scent" => { "identity" => true }, "sensor" => { "enclosed" => true } }
+                    "scent" => { "identity" => true }, "sensor" => { "enclosed" => true } },
+      # Equipment appearance effects (docs/EFFECTS.md).
+      "effects" => true, "max_item_effects" => 3, "max_wearer_effects" => 6, "max_effect_sentences" => 2,
+      "effect_display" => "full", "palette" => {}, "customization" => true, "custom_text_max" => 120,
+      "combat_flourish" => 10.0, "max_unlocked" => 500,
+      # Entity effects (0.25.0): roles from flags, movement and condition
+      # states, flourish limits, disguises.
+      "role_flags" => %w[companion pet familiar summon construct mount], "motion_window" => 10.0, "run_modes" => %w[run running gallop galloping sprint charge],
+      "flying_terrains" => %w[air sky orbit space], "swimming_terrains" => %w[water river lake sea ocean underwater],
+      "injured_below" => 50.0, "exhausted_below" => 20.0, "movement_flourish" => 20.0, "action_flourish" => 10.0,
+      "disguise_hides_effects" => true
     }.freeze
 
     KIND_BY_RECORD = KINDS.to_h { |k, v| [v[:record], k] }.freeze
@@ -142,7 +202,7 @@ module YamiMUD
     # Keys of the "appearance" field of prototypes (NPCs, vehicles, items).
     PROTO_KEYS = %w[template attributes features short description mode known enclosure
                     name worn layer covers transparency visibility conceals closable closed_covers material
-                    colors conditions adjective disguise services].freeze
+                    colors conditions adjective disguise services effects unlocks].freeze
 
     # Person references in text ("\uE000<id>\uE001", possessive with a
     # trailing "'" before the close): resolved for each reader when the text
@@ -171,6 +231,13 @@ module YamiMUD
         f = spec[k] or next
         field(k, f, v)
       end
+      # (effects: texts, colours and conditions checked as the record is
+      # saved; references to other records when the draft is built)
+      case kind
+      when :effect_category then Effects.check_texts!(rec)
+      when :effect then Effects.check_effect!(nil, rec, nil)
+      when :score then Effects.check_score!(rec, nil)
+      end
       rec
     end
 
@@ -188,7 +255,7 @@ module YamiMUD
       %w[attributes features conditions].each do |k|
         raise ValidationError, "appearance #{k} must be an object" if v.key?(k) && !v[k].is_a?(Hash)
       end
-      %w[covers conceals closed_covers colors].each do |k|
+      %w[covers conceals closed_covers colors effects unlocks].each do |k|
         raise ValidationError, "appearance #{k} must be a list" if v.key?(k) && !v[k].is_a?(Array)
       end
       v
