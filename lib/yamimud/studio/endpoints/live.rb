@@ -154,7 +154,7 @@ module YamiMUD
 
         def economy_activity(ctx, p)
           visible = ->(e) { ctx.can?("admin") || e["area"].nil? || ((a = world.areas[e["area"]]) && area_visible?(ctx, a)) }
-          list = @activity.select(&visible).last((p["limit"] || 100).to_i.clamp(1, 500)).reverse
+          list = @activity.select(&visible).last(int(p, "limit", 100).clamp(1, 500)).reverse
           { "events" => list }
         end
 
@@ -225,7 +225,7 @@ module YamiMUD
             { "cleared" => env.clear_condition(scope, name) }
           else
             v = p["intensity"].nil? ? true : Float(p["intensity"].to_s).clamp(1, 100).round(1)
-            env.set_condition(scope, name, v, seconds: p["seconds"] && p["seconds"].to_f)
+            env.set_condition(scope, name, v, seconds: num(p, "seconds")&.to_f)
             { "scope" => scope, "name" => name, "value" => v }
           end
         end
@@ -238,8 +238,8 @@ module YamiMUD
 
         def env_time(ctx, p)
           ctx.require!("admin")
-          @engine.environment.set_time(str(p, "calendar"), hour: p["hour"]&.to_i, day: p["day"]&.to_i, month: p["month"]&.to_i,
-                                                           year: p["year"]&.to_i)
+          @engine.environment.set_time(str(p, "calendar"), hour: int(p, "hour"), day: int(p, "day"), month: int(p, "month"),
+                                                           year: int(p, "year"))
           { "calendar" => p["calendar"], "time" => @engine.environment.clock(p["calendar"]).time_string }
         end
 

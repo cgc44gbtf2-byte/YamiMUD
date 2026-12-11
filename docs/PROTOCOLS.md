@@ -1,6 +1,6 @@
 # Client protocols
 
-What clients can negotiate, and the Mudlet and MUD-directory integrations. Each system adds its own GMCP packages and MSDP variables (see its document).
+What clients can negotiate, and the Mudlet and MUD-directory integrations. Each system adds its own GMCP packages and MSDP variables (see its document); companions, for example, send `Companion.*` to their owners ([COMPANIONS.md](COMPANIONS.md#gmcp)).
 
 Everything is negotiated per connection. Plain Telnet clients see none of it.
 

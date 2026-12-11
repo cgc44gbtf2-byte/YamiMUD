@@ -76,7 +76,7 @@ module YamiMUD
         def combat_preview_attack(ctx, p)
           ctx.require!("build")
           params = p.slice("attacker", "defender", "action", "rooms", "room", "trials", "seed", "defense", "part")
-          params["trials"] = (p["trials"] || 300).to_i.clamp(1, 2000)
+          params["trials"] = int(p, "trials", 300).clamp(1, 2000)
           combat_remote("attack", params, draft: p["draft"])
         end
 
@@ -109,7 +109,7 @@ module YamiMUD
 
         def combat_simulate(ctx, p)
           ctx.require!("build")
-          battles = (p["battles"] || 100).to_i.clamp(1, 100_000)
+          battles = int(p, "battles", 100).clamp(1, 100_000)
           params = { "scenario" => str(p, "scenario"), "battles" => battles, "seed" => p["seed"] }
           return combat_remote("simulate", params, draft: p["draft"]) if battles <= DIRECT_BATTLES
 
@@ -143,7 +143,7 @@ module YamiMUD
 
         def combat_replay(ctx, p)
           ctx.require!("build")
-          combat_remote("replay", { "scenario" => str(p, "scenario"), "seed" => p["seed"].to_i, "index" => p["index"].to_i },
+          combat_remote("replay", { "scenario" => str(p, "scenario"), "seed" => int(p, "seed", 0), "index" => int(p, "index", 0) },
                         draft: p["draft"])
         end
 

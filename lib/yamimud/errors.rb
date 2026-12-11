@@ -25,6 +25,14 @@ module YamiMUD
   # Content code attempted a restricted operation (shell, fork, exec...).
   # A StandardError on purpose, so every isolation boundary contains it.
   class ContentSecurityError < Error; end
+
+  # Content code raised something no boundary expects: a bare Exception,
+  # Interrupt or another SignalException (the engine traps its own signals,
+  # so inside content these come from code), NoMemoryError, SecurityError.
+  # Guard.section turns them into this, so they are contained like any
+  # other content failure instead of stopping the game loop. The original
+  # is its cause.
+  class ContentFailure < Error; end
 end
 
 module YamiMUD

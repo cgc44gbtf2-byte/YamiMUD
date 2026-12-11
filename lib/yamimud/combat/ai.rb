@@ -13,7 +13,9 @@ module YamiMUD
     # "somewhere to the east", not a name and a room.
     module AI
       def behavior(entity)
-        id = proto_combat(entity)["behavior"] || entity["combat_behavior"]
+        # (a companion's own behavior, set by its mode and personality, comes first)
+        own = entity.respond_to?(:flag?) && entity.flag?("companion") ? entity["combat_behavior"] : nil
+        id = own || proto_combat(entity)["behavior"] || entity["combat_behavior"]
         @defs.behavior(id) || @defs.behavior("balanced")
       end
 
@@ -51,6 +53,11 @@ module YamiMUD
       end
 
       def helps?(helper, victim)
+        # (an extension may decide: a companion takes its owner's side, by its mode, not its kin's)
+        unless @extensions.empty?
+          v = ext_value(:helps?, helper, victim)
+          return v unless v.nil?
+        end
         pc = proto_combat(helper)
         return true if victim.respond_to?(:proto_id) && (Array(pc["assist"]).include?(victim.proto_id) || Array(pc["allies"]).include?(victim.proto_id))
         return true if victim.respond_to?(:proto_id) && helper.respond_to?(:proto_id) && helper.proto_id == victim.proto_id && pc["assist"] != []
@@ -184,9 +191,10 @@ module YamiMUD
           return nil
         end
         # Only a ranged weapon in hand: shoot, even at close quarters.
-        return @defs.actions_in("ranged_attack").first&.id if !melee_ready?(actor) && ranged_ready?(actor) && Array(proto_combat(actor)["actions"]).empty?
+        return @defs.actions_in("ranged_attack").first&.id if !melee_ready?(actor) && ranged_ready?(actor) && Array(proto_combat(actor)["actions"]).empty? && (@extensions.empty? || Array(ext_value(:extra_actions, actor)).empty?)
 
         list = Array(proto_combat(actor)["actions"])
+        list += Array(ext_value(:extra_actions, actor)) unless @extensions.empty?
         unless list.empty?
           ready = list.select { |id| (d = @defs.action(id)) && cooldown_left(actor, d).zero? }
           return ready[(engagement_of(actor)&.rolls || 0) % ready.size] unless ready.empty?

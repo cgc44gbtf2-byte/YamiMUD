@@ -69,7 +69,7 @@ module YamiMUD
           s = reg.set(str(p, "set")) or raise NotFound, "no item set #{p['set']}"
           max = s["max"] || s["pieces"].size
           counts = if p["protos"].is_a?(Array)
-                     have = p["protos"].map(&:to_s)
+                     have = Array(p["protos"]).map(&:to_s)
                      n = s["pieces"].count { |pc| !(pc["protos"] & have).empty? }
                      [n]
                    else
@@ -95,10 +95,10 @@ module YamiMUD
             pl = gear.plan(e, r)
             out["plan"] = { "problems" => pl.problems, "station" => pl.station&.name, "missing" => pl.missing,
                             "tools" => pl.tools.transform_values { |t| t&.name } }
-            out["odds"] = gear.outcome_odds(e, r, samples: (p["samples"] || 1000).to_i.clamp(10, 20_000), seed: (p["seed"] || 1).to_i)
+            out["odds"] = gear.outcome_odds(e, r, samples: int(p, "samples", 1000).clamp(10, 20_000), seed: int(p, "seed", 1))
           else
             stand = Character.new(id: "c-preview", name: "Preview", account_name: "preview")
-            out["odds"] = gear.outcome_odds(stand, r, samples: (p["samples"] || 1000).to_i.clamp(10, 20_000), seed: (p["seed"] || 1).to_i)
+            out["odds"] = gear.outcome_odds(stand, r, samples: int(p, "samples", 1000).clamp(10, 20_000), seed: int(p, "seed", 1))
             out["odds_note"] = "for someone with no materials, tools or station bonuses"
           end
           out["thresholds"] = gear.defs.policy["outcomes"]
@@ -109,7 +109,7 @@ module YamiMUD
           t = str(p, "table")
           raise NotFound, "no loot table #{t}" unless gear.defs.loot(t)
 
-          gear.loot_odds(t, samples: (p["samples"] || 2000).to_i.clamp(10, 50_000), seed: (p["seed"] || 1).to_i)
+          gear.loot_odds(t, samples: int(p, "samples", 2000).clamp(10, 50_000), seed: int(p, "seed", 1))
         end
 
         def gear_preview_enhancement(_ctx, p)
@@ -132,7 +132,7 @@ module YamiMUD
           proto = preview_proto(p)
           gear.with_defs(reg) do
             max = gear.track_max(t)
-            from = (p["from"] || 0).to_i.clamp(0, max)
+            from = int(p, "from", 0).clamp(0, max)
             to = (p["to"] || (from + 1)).to_i.clamp(from, max)
             raise ValidationError, "at most 100 levels at a time" if to - from > 100
 

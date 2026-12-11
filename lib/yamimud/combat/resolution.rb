@@ -481,10 +481,21 @@ module YamiMUD
         o.components = comps
         publish(:combat_damage_calculated, outcome: o)
         publish(:combat_damage_mitigated, outcome: o)
+        shares = nil
         if total.positive? && (vital = vital_id(defender)) && rpg.resources? && rpg.block(defender)&.has_resource?(vital)
           op = "hit#{@op_prefix}#{a.id}#{defender.id}#{hit}#{o.projectile ? o.projectile[:id] : ''}".gsub(/[^a-zA-Z0-9]/, "")[0, 60]
+          # An extension may take part of the blow on another entity (a
+          # synchronized companion): [[entity, resource, amount]], amounts it
+          # can actually lose. The defender takes the rest; one transaction,
+          # so the damage is split, never added to or healed.
+          shares = @extensions.empty? ? nil : Array(ext_value(:share_damage, defender, total.to_f, a)).select { |_, _, n| n.to_f.positive? }
           rpg.atomic(reason: :damage, op_id: op) do |x|
-            x.on(defender).consume(vital, total.to_f, partial: true)
+            taken = total.to_f
+            shares&.each do |e, res, n|
+              x.on(e).consume(res, n.to_f)
+              taken -= n.to_f
+            end
+            x.on(defender).consume(vital, taken, partial: true) if taken.positive?
           end
           @stats[:damage] += total
         end
@@ -501,6 +512,7 @@ module YamiMUD
           o.injury = injure!(defender, o, comps) if injuries_enabled? && (@extensions.empty? || ext_value(:injuries?, defender) != false)
           stagger!(a, o)
         end
+        shares&.each { |e, _, _| check_defeat(e, by: a.actor, act: a) }
         check_defeat(defender, by: a.actor, act: a)
       rescue RPG::ResourceService::DuplicateOperation
         @stats[:duplicate_hits] += 1

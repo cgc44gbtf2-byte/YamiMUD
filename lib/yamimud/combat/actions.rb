@@ -233,6 +233,8 @@ module YamiMUD
       # Non-attack actions take effect at the end of their execution.
       def perform(a)
         return if a.cancelled
+        # (an actor no longer in the world, or nowhere, does nothing)
+        return cancel(a, reason: :gone) unless a.actor.world && a.actor.room
 
         d = a.defn
         if d["defense"]

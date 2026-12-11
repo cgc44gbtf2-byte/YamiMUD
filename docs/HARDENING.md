@@ -64,6 +64,8 @@ They then swap. If registration still fails (for example a fault injected during
 ### Script safeguards
 
 - Every content entry point is a guarded section: commands, event handlers, timers, NPC behaviours, MSDP variables and session input handlers. Each catches `StandardError`, `ScriptError`, `SystemStackError`, `SystemExit` and `ScriptTimeout`.
+- *(0.27.0)* Anything else content raises (a bare `Exception`, `Interrupt` or another `SignalException`, `NoMemoryError`, `SecurityError`) is turned into `ContentFailure` (a `StandardError`) by `Guard.section` itself, so every boundary contains it. Before, it passed them all and the game loop's own rescue, and stopped the server. The engine traps INT and TERM itself, so inside content these come from code, not signals.
+- *(0.27.0)* The OS restrictions also cover `Signal.trap` (content could replace the engine's shutdown handlers), `Thread#kill`/`exit`/`terminate` (the loop thread, or the watchdog's, which would lift every time limit) and `Thread#raise` on another thread.
 - `ScriptTimeout` deliberately does not inherit from `StandardError`, so a script's own `rescue => e` cannot swallow it.
 - **Watchdog:** a guarded section running longer than `scripts.watchdog_seconds` (default 10) is interrupted, and interrupted again if it stays stuck. Loop stalls longer than `scripts.stall_warning` are logged.
 - **Event bus:** nested publish depth is capped at 32, and re-entry of the same event at 8. A handler that fails 10 times in a row is unsubscribed.

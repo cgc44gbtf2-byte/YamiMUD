@@ -67,7 +67,7 @@ module YamiMUD
               shop = @engine.gameplay&.index&.get("shop", key) or raise NotFound, "no shop #{key}"
               proto = world.prototype(str(p, "prototype")) or raise NotFound, "no prototype #{p['prototype']}"
               room = p["room"] ? world.room(p["room"].to_s) : @engine.gameplay.commerce.home_room(shop)
-              qty = p["qty"].to_i.clamp(1, 100)
+              qty = int(p, "qty", 0).clamp(1, 100)
               buy = s.quote(shop, room, nil, proto: proto, side: :buy, qty: qty)
               unit_sell = s.unit_price(shop, room, nil, proto: proto, side: :sell).first
               sell = s.quote(shop, room, nil, proto: proto, side: :sell, qty: qty, unit: unit_sell)

@@ -30,7 +30,8 @@ module YamiMUD
     #
     # OS restrictions (`scripts.restrict_os`): inside sections, process and
     # shell control (system, backticks, exec, fork, spawn, popen, kill,
-    # exit!, abort, trap, Thread.new, pipe-open) raises ContentSecurityError. This
+    # exit!, abort, trap and Signal.trap, Thread.new, ending a thread,
+    # raising in another thread, pipe-open) raises ContentSecurityError. This
     # prevents accidents and obvious abuse by content code; it is not a
     # sandbox for hostile code, which Ruby cannot provide in-process.
     module Guard
@@ -67,9 +68,23 @@ module YamiMUD
 
         def section(label, &block)
           w = @watchdog
-          return yield unless w && Thread.current.equal?(w.target)
+          return contain(label, &block) unless w && Thread.current.equal?(w.target)
 
-          w.enter(label, &block)
+          contain(label) { w.enter(label, &block) }
+        end
+
+        # What the boundaries that run content rescue, and so let pass.
+        EXPECTED = [StandardError, ScriptError, SystemStackError, SystemExit, ScriptTimeout].freeze
+
+        # Anything else content raises would pass every boundary and the
+        # game loop's own rescue, and stop the server: it becomes a
+        # ContentFailure (found by the 0.27.0 hostile-content test).
+        def contain(label)
+          yield
+        rescue *EXPECTED
+          raise
+        rescue Exception => e # rubocop:disable Lint/RescueException
+          raise ContentFailure, "#{label}: #{e.class}: #{e.message}", cause: e
         end
 
         # Engine operations: never interrupted half-way. The loop's default
@@ -163,6 +178,30 @@ module YamiMUD
           end
         end
         ::Thread.singleton_class.prepend(thread)
+        # (0.27.0) Signal handlers are the engine's (graceful shutdown,
+        # reload); and threads other than its own, and its own thread's
+        # life, are not content's to end: killing the loop thread stops the
+        # server, killing the watchdog lifts every time limit.
+        signal = Module.new do
+          define_method(:trap) do |*args, &blk|
+            Restrictions.denied!("Signal.trap") if Guard.restricted?
+            super(*args, &blk)
+          end
+        end
+        ::Signal.singleton_class.prepend(signal)
+        threads = Module.new do
+          %i[kill exit terminate].each do |m|
+            define_method(m) do |*args|
+              Restrictions.denied!("Thread##{m}") if Guard.restricted?
+              super(*args)
+            end
+          end
+          define_method(:raise) do |*args, **kw|
+            Restrictions.denied!("Thread#raise on another thread") if Guard.restricted? && !equal?(::Thread.current)
+            super(*args, **kw)
+          end
+        end
+        ::Thread.prepend(threads)
       end
     end
 

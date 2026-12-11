@@ -28,7 +28,7 @@ module YamiMUD
     # classes, transformations, abilities) apply their modifiers under these
     # categories; packs may declare more (modifier_source).
     SOURCE_CATEGORIES = %w[permanent temporary equipment passive trait race class transformation ability
-                           environment admin].freeze
+                           environment admin companion].freeze
     MAX_ABS = 1.0e12
     MAX_DURATION = 10 * 365 * 86_400.0 # ten years
 

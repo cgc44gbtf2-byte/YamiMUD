@@ -1,0 +1,31 @@
+baseline: after_move event (no companions system)                 26.9
+baseline: scheduler tasks (count)                                 34.0
+boot with the companions pack (ms)                               242.4
+definitions rebuild (ms)                                           2.1
+1000 companions acquired (ms, total)                             896.2
+companions in the world (count)                                 1000.0
+companion timers while idle (count)                                0.0
+reindex + refresh of every companion (ms)                         11.4
+system start with every companion (ms)                            15.8
+companion timers after start (count)                               0.0
+ten idle minutes of game time, scheduler (ms)                      3.1
+scheduler tasks added in those minutes, all systems (count)        2.0
+companion timers after them (count)                                0.0
+after_move event, owner of nothing (compare with baseline)        24.3
+owner walks with 2 followers (per step)                          141.5
+owner without companions walks (per step)                         25.1
+companions_of (5 companions)                                       2.2
+status text                                                       31.4
+need (lazy care)                                                   0.8
+obedience                                                          5.2
+bond change                                                        6.9
+experience (no level)                                              7.5
+apply modifiers (unchanged)                                       12.2
+refresh (derived props, modifiers, mount)                         13.2
+feed (one economy unit)                                          298.7
+extra combat actions (per AI decision)                             3.8
+combat side lookup (owner_of)                                      2.5
+hostility with companions around (no assist)                       6.0
+protocol payloads for an owner (5 companions)                    246.4
+summon + dismiss                                                 602.0
+leave + return (stow and unstow 2)                               551.7

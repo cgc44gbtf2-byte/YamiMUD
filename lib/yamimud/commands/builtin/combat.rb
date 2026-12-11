@@ -422,16 +422,23 @@ module YamiMUD
           w = ctx.arg(1).to_s
           ctx.usage! if w.empty?
           me = ctx.actor
-          return me if me && (%w[me self].include?(w.downcase) || me.name.casecmp?(w))
-
-          ctx.find_target(w) || ctx.engine.world.players.find { |c| c.name.casecmp?(w) } || ctx.fail!("No #{w} here.")
+          t = if me && (%w[me self].include?(w.downcase) || me.name.casecmp?(w))
+                me
+              else
+                ctx.find_target(w) || ctx.engine.world.players.find { |c| c.name.casecmp?(w) } || ctx.fail!("No #{w} here.")
+              end
+          StaffAccess.entity!(ctx, t, t.name) # (players and what they carry: admins; NPCs: their area's builders)
+          t
         end
 
         def staff(ctx)
           s = sys(ctx)
           by = "#{ctx.account&.name || 'system'} (#{ctx.role})"
+          sub = ctx.arg(0)&.downcase
+          # (who may: StaffAccess; fights as a whole are admins', as in the Studio)
+          ctx.require!("admin") if [nil, "engagements", "show", "log", "sim"].include?(sub)
           guarded(ctx) do
-            case ctx.arg(0)&.downcase
+            case sub
             when nil, "engagements"
               list = s.engagements
               ctx.reply(list.empty? ? "No fights." : list.map { |e| "#{e.id} #{e.kind} #{e.mode}: #{e.actors.map { |a| "#{a.name}[#{a.room&.id}]" }.join(', ')}" }.join("\n"))
@@ -442,6 +449,7 @@ module YamiMUD
               ctx.reply(s.export_log(ctx.arg(1)).lines.last(20).join)
             when "peace"
               targets = ctx.arg(1) == "here" || ctx.arg(1).nil? ? ctx.room.contents.select { |c| c.is_a?(Actor) } : [ctx.find_target(ctx.arg(1)) || ctx.fail!("No #{ctx.arg(1)} here.")]
+              targets.select { |t| s.engaged?(t) }.each { |t| StaffAccess.entity!(ctx, t, t.name) }
               n = 0
               targets.each do |t|
                 next unless s.engaged?(t)

@@ -198,6 +198,14 @@ module YamiMUD
     def load_appearance(h) = (@appearance_data = h["appearance"] if h["appearance"].is_a?(Hash))
     def appearance_h = appearance_data? ? JSON.parse(JSON.generate(@appearance_data)) : nil
 
+    # Companion data (0.26.0): owner, template, bond, progress (Companions).
+    attr_writer :companion_data
+
+    def companion_data = (@companion_data ||= {})
+    def companion_data? = !(@companion_data.nil? || @companion_data.empty?)
+    def load_companion(h) = (@companion_data = h["companion"] if h["companion"].is_a?(Hash))
+    def companion_h = companion_data? ? JSON.parse(JSON.generate(@companion_data)) : nil
+
     # How text names this entity: a person reference each reader sees in
     # their own way (a name, the name they know, or what they see), or the
     # plain name where appearance is not in use. See Appearance::Identity.

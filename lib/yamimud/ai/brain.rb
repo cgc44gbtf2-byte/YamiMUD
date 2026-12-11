@@ -98,6 +98,8 @@ module YamiMUD
       end
 
       def attach(npc)
+        return detach(npc) if npc.flag?("companion") # (its owner and its mode decide: Companions)
+
         proto = npc.proto_id && @world.prototype(npc.proto_id)
         spec = proto&.[]("mind")
         return detach(npc) unless spec

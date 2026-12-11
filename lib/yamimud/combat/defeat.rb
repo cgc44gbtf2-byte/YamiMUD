@@ -333,18 +333,19 @@ module YamiMUD
         total = dmg.values.sum
         shares = {}.compare_by_identity
         dmg.each do |att, n|
-          c = controller_of(att)
+          c = reward_recipient(att)
           shares[c] = (shares[c] || 0.0) + n
         end
-        shares[controller_of(by)] ||= 0.0 if by
+        by = reward_recipient(by) if by
+        shares[by] ||= 0.0 if by
         min = rp["min_share"].to_f
-        eligible = shares.select { |c, n| c.world && (total.zero? || 100.0 * n / total >= min || (by && c.equal?(controller_of(by)))) }
+        eligible = shares.select { |c, n| c.world && (total.zero? || 100.0 * n / total >= min || (by && c.equal?(by))) }
         eligible = eligible.select { |c, _| Combatant.player?(c) } if rp["players_only"]
         return if eligible.empty?
 
         weights = case rp["distribution"]
                   when "equal" then eligible.transform_values { 1.0 }
-                  when "killer" then eligible.select { |c, _| by && c.equal?(controller_of(by)) }.transform_values { 1.0 }
+                  when "killer" then eligible.select { |c, _| by && c.equal?(by) }.transform_values { 1.0 }
                   else eligible.transform_values { |n| [n, 0.0001].max }
                   end
         weights = eligible.transform_values { 1.0 } if weights.empty?
@@ -395,6 +396,13 @@ module YamiMUD
         @stats[:rewards] += 1
         publish(:combat_reward_distributed, victim: victim, defeat: defeat_id, shares: weights.transform_keys(&:id),
                                             given: given.transform_keys(&:id), damage: dmg.transform_keys(&:id))
+      end
+
+      # Who is rewarded for a combatant's share: its controller, or whom an
+      # extension names (a companion's owner); nobody is rewarded twice.
+      def reward_recipient(att)
+        c = controller_of(att)
+        @extensions.empty? ? c : (ext_value(:reward_to, c) || c)
       end
 
       def split_money(weights, amount)

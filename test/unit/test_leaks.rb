@@ -140,6 +140,50 @@ class TestLeaks < Minitest::Test
     end
   end
 
+  # Companions (0.26.0): acquired, fed, trained, bonded, summoned,
+  # synchronized, stabled and taken out, defeated and recovered, evolved,
+  # fused, sent away with their owner, then gone; their index, timers,
+  # offers, attempts and protocol state must go with them.
+  def test_companions
+    vboot(%w[appearance economy companions])
+    cs = @engine.companions
+    cs.rng = Object.new.tap { |r| def r.rand(*) = 0.05 } # (every chance succeeds)
+    eco = @engine.economy
+    check_leaks("companions", ignore: [/\Aengine\.@appearance\.@cache/, /@ledger\.@(seg_cache|current)/, /\Aengine\.@scheduler\.@by_owner/]) do |i|
+      a = char("Aria#{i}", room_id: "companions:stable")
+      b = char("Bram#{i}", room_id: "companions:stable")
+      eco.atomic { eco.issue(to: a, cur: "crowns", amount: 500, source: "test") }
+      @rpg.set_resource(a, :energy, 100)
+      w = cs.grant!(a, "wolf_pup")
+      g1 = cs.grant!(a, "clay_golem")
+      g2 = cs.grant!(a, "clay_golem")
+      meat = @world.spawn("companions:raw_meat", into: a)
+      cs.feed!(a, w, meat)
+      cs.change_bond(w, 60, :test)
+      cs.add_xp!(w, 3000)
+      cs.synchronize!(a, w)
+      cs.summon!(a, "fire_sprite")
+      cs.store!(a, w)
+      cs.retrieve!(a, w)
+      cs.offer!(a, w, b)
+      tick(30)
+      @world.move_actor(a, @world.room("companions:workshop"), silent: true)
+      cs.place_with(g1, a)
+      cs.place_with(g2, a)
+      iron = cs.fuse!(a, [g1, g2])
+      @c.defeat!(iron, by: nil)
+      cs.restore!(a, iron)
+      @c.defeat!(w, by: nil)
+      tick(125)
+      list = cs.companions_of(a)
+      logout(a)
+      logout(b)
+      list.each { |c| @world.destroy(c) if c.world }
+      tick(1)
+      [a, b, w, g1, g2, iron, meat, *list]
+    end
+  end
+
   def test_crafting_and_construction
     vboot
     check_leaks("crafting") do |i|

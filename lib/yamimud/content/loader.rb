@@ -156,6 +156,7 @@ module YamiMUD
         @engine.vehicles.check_pack(name, ctx.vehicle_ops, ctx.vehicle_hooks).each { |p| problems << "vehicles: #{p}" }
         @engine.economy.check_pack(name, ctx.economy_ops, ctx.economy_hooks).each { |p| problems << "economy: #{p}" }
         @engine.appearance.check_pack(name, ctx.appearance_ops, ctx.appearance_hooks).each { |p| problems << "appearance: #{p}" }
+        @engine.companions.check_pack(name, ctx.companion_ops, ctx.companion_hooks).each { |p| problems << "companions: #{p}" }
         return true if problems.empty?
 
         raise ContentError, "content pack #{name} failed validation:\n  #{problems.join("\n  ")}"
@@ -175,6 +176,7 @@ module YamiMUD
         @engine.vehicles.pack_unloaded(name)
         @engine.economy.pack_unloaded(name)
         @engine.appearance.pack_unloaded(name)
+        @engine.companions.pack_unloaded(name)
         @loaded.delete(name)
         @engine.content_changed if @engine.respond_to?(:content_changed)
       end
@@ -240,6 +242,7 @@ module YamiMUD
         @engine.vehicles.pack_loaded(name, ctx.vehicle_ops, ctx.vehicle_hooks)
         @engine.economy.pack_loaded(name, ctx.economy_ops, ctx.economy_hooks)
         @engine.appearance.pack_loaded(name, ctx.appearance_ops, ctx.appearance_hooks)
+        @engine.companions.pack_loaded(name, ctx.companion_ops, ctx.companion_hooks)
         @engine.content_changed if @engine.respond_to?(:content_changed)
       end
     end

@@ -92,7 +92,7 @@ The tests set each of the required lopsided combinations, such as high Strength 
 
 **Separate mechanics** are not statistics and are not implemented here: health, stamina, energy reserves and capacity, regeneration, accuracy, evasion, critical chance, weapon and technique mastery, resistances, experience, races, classes, traits and transformations. Their future systems connect through:
 
-- **Modifier source categories.** `equipment`, `passive`, `trait`, `race`, `class`, `transformation`, `ability`, `environment`, `temporary`, `permanent` and `admin`; packs may add more with `modifier_source`. A system applies its modifiers under its category and removes them by source, as in `remove_modifiers(entity, source: "item:n-12")`.
+- **Modifier source categories.** `equipment`, `passive`, `trait`, `race`, `class`, `transformation`, `ability`, `environment`, `temporary`, `permanent`, `admin` and `companion` (0.26.0: the companion system's abilities, mastery, milestones, evolution, rebirth, synchronization); packs may add more with `modifier_source`. A system applies its modifiers under its category and removes them by source, as in `remove_modifiers(entity, source: "item:n-12")`.
 - **Events.** `:stat_changed` and `:stat_rank_changed`.
 - **Hooks.** `progression_rule`, `starting_stats` and `migrate_stats`.
 - **API.** `api.rpg` (below).

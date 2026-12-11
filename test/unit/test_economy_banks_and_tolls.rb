@@ -20,6 +20,11 @@ class TestEconomyBanksAndTolls < TestEconomyLogistics
       def character = nil
       def gmcp(*) = nil
     end.new(out)
+    # (the role reaches permission checks: a staff account of that role)
+    if role != "player"
+      acct = Struct.new(:role, :name) { def allowed?(cap) = YamiMUD::Permissions.allowed?(role, cap) }.new(role, "Staff")
+      sess.define_singleton_method(:account) { acct }
+    end
     verb, args = line.split(" ", 2)
     command = @engine.commands.lookup(verb, role)
     ctx = Commands::Context.new(engine: @engine, session: sess, actor: actor, command: command, verb: verb, args: args.to_s)

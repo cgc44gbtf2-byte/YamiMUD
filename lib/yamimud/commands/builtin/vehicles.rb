@@ -32,14 +32,14 @@ module YamiMUD
           "takeoff" => [%w[], "takeoff", "Take off (to the vehicle's air movement)."],
           "eject" => [%w[bail], "eject", "Eject: leave at once, wherever the vehicle is."],
           "sensors" => [%w[contacts], "sensors", "What the vehicle's sensors show."],
-          "lockon" => [%w[lock], "lockon <contact>", "Lock the sensors on a contact (aimed attacks at it are easier)."],
+          "lockon" => [%w[], "lockon <contact>", "Lock the sensors on a contact (aimed attacks at it are easier)."],
           "gun" => [%w[fireat], "gun <target> [hardpoint]", "Fire a mounted weapon at a target (gunners: your own station's weapon)."],
           "ram" => [%w[], "ram <target>", "Ram someone or something with the vehicle you control."],
-          "vehicle" => [%w[veh mech], "vehicle [status|history|mode <m>|move <mode>|shutdown|list|buy <x>|rent <x> <days>|sell|share <who> <access>|" \
+          "vehicle" => [%w[veh], "vehicle [status|history|mode <m>|move <mode>|shutdown|list|buy <x>|rent <x> <days>|sell|share <who> <access>|" \
                                        "revoke <who>|transfer <who>|register|repair [part]|salvage <wreck>] [vehicle]",
                         "Your vehicle: status, history and ownership."],
           "crew" => [%w[positions seat], "crew [position]", "Who is where aboard (or move to a position)."],
-          "cargo" => [%w[hold], "cargo [put <item> | get <item>]", "The vehicle's cargo."],
+          "cargo" => [%w[], "cargo [put <item> | get <item>]", "The vehicle's cargo."],
           "refuel" => [%w[], "refuel [resource] [item]", "Refuel at a station (or from a can you carry)."],
           "recharge" => [%w[], "recharge [resource]", "Recharge batteries or energy at a charging station."],
           "install" => [%w[], "install <component> [slot]", "Install a component on the vehicle (at a workshop)."],
@@ -78,6 +78,9 @@ module YamiMUD
         end
 
         def run(ctx, name)
+          # (tame and feed: a companion acquisition's creature, or a companion, is the companion system's)
+          return if %w[tame feed].include?(name) && CompanionCommands.intercept(ctx, name)
+
           s = sys(ctx)
           send(:"cmd_#{name}", ctx, s, ctx.actor)
         rescue ValidationError, RPG::InsufficientResource => e
@@ -523,13 +526,18 @@ module YamiMUD
         def staff(ctx)
           s = sys(ctx)
           me = ctx.actor
-          v = ->(id) { s.vehicle(id.to_s) || s.vehicles.find { |x| x.matches?(id.to_s) } || ctx.fail!("No vehicle #{id}.") }
-          case ctx.arg(0)&.downcase
+          find = ->(id) { s.vehicle(id.to_s) || s.vehicles.find { |x| x.matches?(id.to_s) } || ctx.fail!("No vehicle #{id}.") }
+          # (a player's vehicle: admins; any other: its area's builders; see StaffAccess)
+          v = ->(id) { find.(id).tap { |x| StaffAccess.vehicle!(ctx, x) } }
+          sub = ctx.arg(0)&.downcase
+          ctx.require!("admin") if [nil, "list", "owner"].include?(sub) # (every vehicle and its owner; ownership: admins, as in the Studio)
+          case sub
           when nil, "list"
             ctx.reply(s.vehicles.first(100).map { |x| format("  %-14s %-26s %-24s %s", x.id, x.name, x.room&.id, s.owner_name(x)) }
                       .unshift("#{s.count} vehicles").join("\n"))
           when "show" then ctx.reply("#{s.status_text(v.(ctx.arg(1)), nil)}\n#{s.diagnostics_text(v.(ctx.arg(1)))}")
           when "spawn"
+            ctx.fail!("You don't build this area.") unless StaffAccess.can_build_area?(ctx, me.room&.area)
             x = ctx.world.spawn(ctx.arg(1).to_s, into: me.room, spawned_by: "staff:#{me.name}")
             s.prepare(x)
             Log.audit("VEHICLE spawn #{x.id} by #{me.name}")

@@ -20,6 +20,14 @@ module YamiMUD
         return "#{target.pn} is beyond this world's reach." if universe(cb.room) != universe(target.room)
 
         tc = controller_of(target)
+        # A companion fights for its owner: player-against-player rules
+        # apply between owners (and nobody turns on their own side).
+        unless @extensions.empty?
+          controller = ext_value(:owner_of, controller) || controller
+          tc = ext_value(:owner_of, tc) || tc
+          return "#{target.pn} is on your side." if controller.equal?(tc) && !target.equal?(controller) && !cb.equal?(controller) && Combatant.player?(controller)
+          return "You can't attack your own companion." if controller.equal?(tc) && cb.equal?(controller) && !target.equal?(controller)
+        end
         if Combatant.player?(controller) && Combatant.player?(tc) && !controller.equal?(tc)
           unless pvp_allowed?(cb.room, target.room) || consented?(controller, tc)
             return "You can't attack other players here."

@@ -88,7 +88,7 @@ module YamiMUD
           kind = (p["kind"] || "room").to_s
           scanned = 0
           out = []
-          want = (p["limit"] || 100).to_i.clamp(1, 500)
+          want = int(p, "limit", 100).clamp(1, 500)
           visible_areas(ctx).each do |a|
             case kind
             when "room"
@@ -171,9 +171,9 @@ module YamiMUD
         def map(ctx, p)
           key = key!(p)
           area = view_area(ctx, key)
-          z = p["z"].to_i
+          z = int(p, "z", 0)
           pos = positions(area)
-          x0, y0, x1, y1 = %w[x0 y0 x1 y1].map { |k| p[k]&.to_i }
+          x0, y0, x1, y1 = %w[x0 y0 x1 y1].map { |k| int(p, k) }
           window = x0 && y0 && x1 && y1
           sel = pos.select { |_, c| c[2] == z && (!window || (c[0].between?(x0, x1) && c[1].between?(y0, y1))) }
           truncated = sel.size > MAP_LIMIT
@@ -465,7 +465,7 @@ module YamiMUD
           raise NotFound, "no room #{room} in the draft" unless scope.area.rooms.key?(room)
 
           proto = scope.find_proto(ref!(p, "proto")) or raise NotFound, "no prototype #{p['proto']}"
-          limit = (p["limit"] || 1).to_i.clamp(1, 100)
+          limit = int(p, "limit", 1).clamp(1, 100)
           reset = { "id" => SecureRandom.hex(4), "type" => proto.kind, "proto" => proto.id, "room" => room, "limit" => limit }
           change(ctx, key, "place #{proto.id} in #{room}", [[:meta]]) do
             scope.area.resets << reset

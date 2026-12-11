@@ -75,6 +75,7 @@ module YamiMUD
       include Endpoints::Vehicles
       include Endpoints::Economy
       include Endpoints::Appearance
+      include Endpoints::Companions
 
       WB = Commands::Builtin::WorldBuilding
       ROUTES = {}
@@ -84,7 +85,8 @@ module YamiMUD
       end
 
       [Endpoints::World, Endpoints::Content, Endpoints::Live, Endpoints::Drafts, Endpoints::Stats, Endpoints::Resources, Endpoints::Gear,
-       Endpoints::Combat, Endpoints::Vehicles, Endpoints::Economy, Endpoints::Appearance].each do |m|
+       Endpoints::Combat, Endpoints::Vehicles, Endpoints::Economy, Endpoints::Appearance,
+       Endpoints::Companions].each do |m|
         m::ROUTES.each { |verb, path, method, write| route(verb, path, method, write: write ? true : false) }
       end
 
@@ -237,6 +239,27 @@ module YamiMUD
         v&.to_s
       end
 
+      # A number from a request: a JSON number or a numeric string, else
+      # nothing given (the default); anything else (an array, an object, a
+      # word) is a bad request, never a crash.
+      def num(p, key, default = nil)
+        v = p[key]
+        return default if v.nil? || v == ""
+
+        case v
+        when Numeric then v.to_f.finite? ? v : raise(BadRequest, "#{key} must be a number")
+        when String
+          f = Float(v.strip, exception: false)
+          f && f.finite? ? f : raise(BadRequest, "#{key} must be a number")
+        else raise BadRequest, "#{key} must be a number"
+        end
+      end
+
+      def int(p, key, default = nil)
+        v = num(p, key, default)
+        v.nil? ? nil : v.to_f.clamp(-(2**53), 2**53).to_i
+      end
+
       def key!(p, name = "area")
         k = str(p, name).downcase
         raise BadRequest, "#{name}: not a valid key" unless ID.key?(k) || k == YamiMUD::World::GEO_KEY
@@ -252,8 +275,8 @@ module YamiMUD
       end
 
       def page(p, list, default: 100, max: 500)
-        offset = p["offset"].to_i.clamp(0, 10_000_000)
-        limit = (p["limit"] || default).to_i.clamp(1, max)
+        offset = int(p, "offset", 0).clamp(0, 10_000_000)
+        limit = int(p, "limit", default).clamp(1, max)
         { "total" => list.size, "offset" => offset, "limit" => limit, "items" => list[offset, limit] || [] }
       end
 

@@ -68,7 +68,7 @@ module YamiMUD
             ctx.fail!(e.message)
           end
 
-          r.register("warehouse", aliases: %w[storage], **opts,
+          r.register("warehouse", **opts,
                                   usage: "warehouse [list | store <[n] item> [for <business>] | take <number> [n] [for <business>]]",
                                   help: "Store goods safely at a warehouse (a fee per day when you take them out).") do |ctx|
             warehouse(ctx)

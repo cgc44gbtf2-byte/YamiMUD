@@ -146,11 +146,11 @@ async function showZone(key) {
 const TABS = [["map", "Map"], ["objects", "Objects"], ["npcs", "NPCs"], ["dialogue", "Dialogue"], ["quests", "Quests"],
   ["mechanisms", "Mechanisms"], ["environment", "Environment"], ["statistics", "Statistics"],
   ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["vehicles", "Vehicles & Mounts"], ["economy", "Economy"],
-  ["appearance", "Appearance"], ["drafts", "Drafts"]];
+  ["appearance", "Appearance"], ["companions", "Companions"], ["drafts", "Drafts"]];
 const VIEWS = { map: () => viewMap(), objects: () => viewObjects(), npcs: () => viewNpcs(), dialogue: () => viewDialogue(), quests: () => viewQuests(),
   mechanisms: () => viewMechanisms(), environment: () => viewEnvironment(), statistics: () => viewStatistics(), resources: () => viewResources(),
   equipment: () => viewEquipment(), combat: () => viewCombat(), vehicles: () => viewVehicles(), economy: () => viewEconomy(),
-  appearance: () => viewAppearance(), drafts: () => viewDrafts() };
+  appearance: () => viewAppearance(), companions: () => viewCompanions(), drafts: () => viewDrafts() };
 function renderTabs() {
   const nav = clear($("tabs"));
   for (const [id, label] of TABS) nav.append(el("button", { class: S.tab === id ? "active" : "", onclick: () => showTab(id) }, label));
@@ -2063,4 +2063,127 @@ function appRenderPreview(out, r) {
         el("td", { class: w.visible ? "" : "muted" }, w.visible ? "yes" : "hidden")))),
       el("p", { class: "muted" }, `covered parts: ${r.covered.join(", ") || "none"}`));
   }
+}
+
+// ---------------------------------------------------------------- companions
+// Companions (0.26.0, docs/COMPANIONS.md): every companion definition is a
+// global record (geography draft); the preview shows a template at a level,
+// rebirth count and bond against the live or draft definitions (nothing is
+// spawned); Live lists companions in the world (admins).
+async function viewCompanions() {
+  const v = clear($("view"));
+  S.compView = S.compView || "definitions";
+  const views = [["definitions", "Designer"], ["preview", "Template preview"], ["live", "Live (admin)"]];
+  v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
+    el("button", { class: "tool" + (S.compView === id ? " active" : ""), onclick: () => { S.compView = id; showTab("companions"); } }, label))));
+  const body = el("div"); v.append(body);
+  const d = await get("/api/companions/defs");
+  S.compDefs = d;
+  if (!d.enabled) body.append(el("p", { class: "warn" }, "Companions are not enabled (add the \"companions\" pack, or one of your own, to game.content_packs)."));
+  ({ definitions: compDefinitions, preview: compPreview, live: compLive })[S.compView](body, d);
+}
+function compSummary(type, x) {
+  switch (type) {
+    case "companion_category": return [x.capacity && `capacity ${x.capacity}`, x.max_active != null && `${x.max_active} active`, x.temporary && "temporary", x.telepathic && "telepathic", x.recovery && `recovery ${x.recovery}`].filter(Boolean).join(", ");
+    case "companion_template": return [x.category, x.inherits && `inherits ${x.inherits}`, x.proto, x.growth && `growth ${x.growth}`, (x.abilities || []).length && `${x.abilities.length} abilities`].filter(Boolean).join(", ");
+    case "companion_acquisition": return [x.method, (x.templates || []).join("/"), (x.targets || []).join("/")].filter(Boolean).join(" · ");
+    case "companion_evolution": return `${(x.from || []).join("/")} → ${x.to}${x.reversible ? " (reversible)" : ""}`;
+    case "companion_ability": return [x.kind || "active", x.action && `action ${x.action}`, (x.mods || []).length && `${x.mods.length} modifiers`].filter(Boolean).join(", ");
+    case "companion_recovery": return [x.outcome, x.delay && `${x.delay}s`, x.permanent && "permanent"].filter(Boolean).join(", ");
+    case "companion_summon": return [x.template, x.duration && `${x.duration}s`, x.upkeep && `upkeep ${x.upkeep.amount} ${x.upkeep.resource}`].filter(Boolean).join(", ");
+    case "companion_fusion": return `${x.kind || "fusion"}: ${(x.sources || []).join("/")}${x.result ? ` → ${x.result}` : ""}${x.item ? ` with ${x.item}` : ""}`;
+    case "companion_breeding": return `${(x.templates || []).join("/")} → ${x.result || "-"}${x.egg ? ` (egg ${x.egg})` : ""}`;
+    case "companion_storage": return [(x.rooms || []).join(" "), x.capacity && `${x.capacity} places`, x.fee && Object.entries(x.fee).map(([c, n]) => `${n} ${c}/day`).join(" ")].filter(Boolean).join(", ");
+    default: return x.description ? String(x.description).slice(0, 60) : "";
+  }
+}
+function compDefinitions(body, d) {
+  const defs = d.draft || d.live;
+  body.append(el("p", { class: "muted" }, `definitions version ${d.live.version}` +
+    (d.draft ? " · showing the geography draft (publish or discard it in Drafts → Geography draft; revisions keep every published version for rollback)" : " · live (edits start a geography draft)") +
+    (d.can_edit ? "" : " · read-only: definitions are global records (admins)")));
+  const problems = [...(defs.problems || []), ...((d.draft && d.draft.new_problems) || []).map((p) => `draft: ${p}`)];
+  if (problems.length) body.append(el("ul", {}, ...problems.map((p) => el("li", { class: "error" }, p))));
+  if (d.can_edit) body.append(el("div", { class: "toolbar" }, el("button", { onclick: () => statRecord("companion_policy", "default") }, "Policy…")));
+  body.append(el("p", { class: "muted" }, `Modes: ${d.modes.join(", ")} · acquisition: ${d.methods.join(", ")} · defeat: ${d.outcomes.join(", ")}`));
+  for (const [type] of Object.entries(d.kinds)) {
+    if (type === "companion_policy") continue;
+    const list = defs[type] || [];
+    const det = el("details", { open: type === "companion_template" }, el("summary", {}, `${type.replace(/^companion_/, "").replace(/_/g, " ")} (${list.length})`));
+    if (d.can_edit) det.append(el("button", { onclick: () => formModal(`New ${type.replace(/_/g, " ")}`, [["id", ""]], (val) => statRecord(type, val.id.trim())) }, "+ new"));
+    det.append(el("table", {}, ...list.map((x) => el("tr", { title: x.description || "" },
+      el("td", {}, x.id), el("td", {}, x.name || ""), el("td", { class: "muted" }, compSummary(type, x)),
+      el("td", {}, el("span", { class: "chip" }, x.origin || "?")),
+      el("td", {}, type === "companion_template" ? el("button", { onclick: () => { S.compPreviewTemplate = x.id; S.compView = "preview"; showTab("companions"); } }, "Preview") : ""),
+      el("td", {}, d.can_edit ? el("button", { onclick: () => statRecord(type, x.id) }, "Edit") : "")))));
+    body.append(det);
+  }
+}
+function compTable(rows, head) {
+  return el("table", {}, head ? el("tr", {}, ...head.map((h) => el("th", {}, h))) : "", ...rows.map((r) => el("tr", {}, ...r.map((c) => el("td", {}, c == null ? "-" : String(c))))));
+}
+function compRange(v) { return Array.isArray(v) ? (v.length > 1 ? `${v[0]}–${v[1]}` : String(v[0])) : String(v ?? "-"); }
+function compTree(list, depth) {
+  return el("ul", {}, ...(list || []).map((e) => el("li", {}, `${e.to_name || e.to} (${e.id})${e.reversible ? ", reversible" : ""}` +
+    `${e.requires ? ` — needs ${JSON.stringify(e.requires)}` : ""}${e.cost_text && e.cost_text !== "nothing" ? `, costs ${e.cost_text}` : ""}` +
+    `${(e.grants || []).length ? `, grants ${e.grants.join(", ")}` : ""}`, depth < 8 && e.next && e.next.length ? compTree(e.next, depth + 1) : "")));
+}
+function compPreview(body, d) {
+  const defs = d.draft || d.live;
+  const templates = defs.companion_template || [];
+  if (!templates.length) { body.append(el("p", {}, "No companion templates.")); return; }
+  const sel = el("select", {}, ...templates.map((t) => el("option", { value: t.id, selected: t.id === S.compPreviewTemplate }, `${t.name || t.id} (${t.id})`)));
+  const level = el("input", { type: "number", min: 1, value: S.compLevel || 10, size: 5 });
+  const rebirths = el("input", { type: "number", min: 0, value: S.compRebirths || 0, size: 3 });
+  const ascension = el("input", { type: "number", min: 0, value: S.compAscension || 0, size: 3 });
+  const bond = el("input", { type: "number", min: 0, value: S.compBond || 0, size: 5 });
+  const useDraft = el("input", { type: "checkbox", checked: !!d.draft, disabled: !d.draft });
+  const out = el("div");
+  const run = async () => {
+    S.compPreviewTemplate = sel.value; S.compLevel = level.value; S.compRebirths = rebirths.value; S.compAscension = ascension.value; S.compBond = bond.value;
+    clear(out);
+    let r;
+    try { r = await api("/api/companions/preview", { template: sel.value, level: Number(level.value), rebirths: Number(rebirths.value), ascension: Number(ascension.value), bond: Number(bond.value), draft: useDraft.checked }, { quiet: true }); }
+    catch (e) { out.append(el("p", { class: "error" }, e.message || String(e))); return; }
+    compRenderPreview(out, r);
+  };
+  body.append(el("div", { class: "row" }, el("label", {}, "template ", sel), el("label", {}, " level ", level), el("label", {}, " rebirths ", rebirths),
+    el("label", {}, " ascension ", ascension), el("label", {}, " bond ", bond), el("label", {}, " draft definitions ", useDraft),
+    el("button", { onclick: run }, "Preview")),
+  el("p", { class: "muted" }, "Worked out from the definitions: nothing is spawned. Random growth shows its range."), out);
+  sel.onchange = run;
+  run();
+}
+function compRenderPreview(out, r) {
+  const t = r.template;
+  out.append(el("h3", {}, `${t.name || t.id} · ${r.category ? r.category.name || r.category.id : t.category} · level ${r.level}/${r.cap}`));
+  if (t.inherits) out.append(el("p", { class: "muted" }, `inherits ${t.inherits}`));
+  out.append(el("h4", {}, "Statistics"), compTable(Object.entries(r.statistics).map(([k, s]) => [k, compRange(s.start), compRange(s.at_level), compRange(s.per_level), s.cap ?? "-", s.training ?? "-"]),
+    ["statistic", "level 1", `level ${r.level}`, "per level", "cap", "training"]));
+  out.append(el("h4", {}, "Experience"), el("p", {}, `${r.total_xp} experience to reach level ${r.level}`),
+    compTable(r.curve.slice(0, 20).map(([l, n]) => [`${l} → ${l + 1}`, n == null ? "-" : Math.round(n)]), ["level", "experience"]));
+  out.append(el("h4", {}, "Evolution"), r.evolution.length ? compTree(r.evolution, 0) : el("p", { class: "muted" }, "no further forms"));
+  out.append(el("h4", {}, `Abilities${r.slots != null ? ` (${r.slots} slots)` : ""}`), compTable(r.abilities.map((a) => [a.name, a.kind, a.action || "", a.starting ? "starting" : (a.learn ? JSON.stringify(a.learn) : "any time"), a.slots,
+    (a.mods || []).map((m) => `${m.stat || m.resource} ${m.op || "+"}${m.value}`).join(" "), (a.mastery || []).map((m) => `${m.uses}: ${m.name || ""}`).join(", ")]),
+  ["ability", "kind", "action", "learned", "slots", "modifiers", "mastery"]));
+  if (r.bond) out.append(el("h4", {}, `Bond (max ${r.bond.max})`), compTable(r.bond.milestones.map((m) => [m.at, m.name || "", JSON.stringify(m.unlocks || {}), r.bond.at >= m.at ? "reached" : ""]), ["at", "milestone", "unlocks", ""]),
+    el("p", { class: "muted" }, `gains: ${Object.entries(r.bond.gains || {}).map(([k, n]) => `${k} ${n}`).join(", ")} · losses: ${Object.entries(r.bond.losses || {}).map(([k, n]) => `${k} ${n}`).join(", ") || "none"}`));
+  if (r.care.length) out.append(el("h4", {}, "Care"), compTable(r.care.map((c) => [c.name || c.id, c.max, `${c.decay}/hour`, c.low ?? "-", c.hours_to_low ?? "-", (c.foods || []).join(" ")]), ["need", "max", "falls", "low below", "hours to low", "foods"]));
+  if (r.acquisition.length) out.append(el("h4", {}, "Acquisition"), compTable(r.acquisition.map((a) => [a.name || a.id, a.method, a.cost_text, (a.targets || []).join(" "), (a.npcs || []).join(" ") || a.station || ""]), ["", "method", "costs", "targets", "where"]));
+  if (r.rebirth) out.append(el("p", {}, `Rebirth ${r.rebirth.count}/${r.rebirth.max || "∞"}: keeps ${Math.round((r.rebirth.retain || 0) * 100)}% of growth, +${Math.round((r.rebirth.growth_bonus || 0) * 100)}% growth each; costs ${r.rebirth.cost_text}`));
+  if (r.ascension) out.append(el("p", {}, `Ascension tier ${r.ascension.tier}/${r.ascension.max || "∞"}: ${Object.entries(r.ascension.mods || {}).map(([k, n]) => `${k} +${n}`).join(", ") || "no modifiers"}; costs ${r.ascension.cost_text}`));
+  if (r.recovery) out.append(el("p", {}, `Defeat: ${r.recovery.name || r.recovery.id} (${r.recovery.outcome}${r.recovery.delay ? `, ${r.recovery.delay}s` : ""})`));
+  if (r.sync.length) out.append(el("p", {}, `Synchronization: ${r.sync.map((s) => `${s.name || s.id} (${s.duration}s${s.bond ? `, bond ${s.bond}` : ""})`).join("; ")}`));
+  if (r.fusion.length) out.append(el("p", {}, `Fusion and augmentation: ${r.fusion.map((f) => compSummary("companion_fusion", f)).join("; ")}`));
+  if (r.breeding.length) out.append(el("p", {}, `Breeding: ${r.breeding.map((b) => compSummary("companion_breeding", b)).join("; ")}`));
+  out.append(el("h4", {}, "Body and appearance"), el("p", {}, `${r.appearance.name || r.appearance.prototype || "no prototype"}${r.appearance.description ? ` — ${r.appearance.description}` : ""}`),
+    el("p", { class: "muted" }, `equipment slots: ${r.equipment.join(", ") || "none"}${(r.appearance.fx || []).length ? ` · effects ${r.appearance.fx.join(", ")}` : ""}${r.appearance.props ? ` · props ${JSON.stringify(r.appearance.props)}` : ""}`));
+}
+async function compLive(body, d) {
+  let r;
+  try { r = await get("/api/companions/live"); } catch (e) { body.append(el("p", { class: "error" }, e.message || String(e))); return; }
+  body.append(el("p", { class: "muted" }, `${r.companions.length} companions · ${Object.entries(r.stats).map(([k, n]) => `${k} ${n}`).join(", ")}`),
+    compTable(r.companions.map((c) => [c.id, c.name, c.template, c.owner || "-", c.status, c.mode, c.level, c.bond, c.room || "-", c.temporary ? "summoned" : "", (c.timers || []).join(" ")]),
+      ["id", "name", "template", "owner", "status", "mode", "level", "bond", "room", "", "timers"]));
+  void d;
 }

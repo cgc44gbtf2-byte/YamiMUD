@@ -90,6 +90,7 @@ module YamiMUD
                                 help: "Set a condition with an intensity (simulated if a condition_type exists).") do |ctx|
             ctx.require_args!(3)
             scope, name, val = ctx.argv
+            StaffAccess.scope!(ctx, scope)
             if val.casecmp?("clear")
               ok = ctx.engine.environment.clear_condition(scope, name.downcase)
               next ctx.reply(ok ? "Cleared." : "No such condition.")
@@ -133,6 +134,7 @@ module YamiMUD
           brain = ctx.engine.brain or ctx.fail!("Autonomous NPCs are off (ai.enabled).")
           npc = Targeting.find(ctx.room.actors.grep(Mobile), ctx.arg(0)) || ctx.world.find(ctx.arg(0))
           ctx.fail!("No such NPC here.") unless npc.is_a?(Mobile)
+          StaffAccess.entity!(ctx, npc, npc.name)
           mind = brain.mind(npc) or ctx.fail!("#{npc.name} has no mind (medit <proto> set mind {...}).")
           case ctx.arg(1)&.downcase
           when "think"
@@ -164,6 +166,7 @@ module YamiMUD
           s = sys(ctx)
           item = Targeting.find(ctx.room.items + ctx.actor.items, ctx.arg(0)) || ctx.world.find(ctx.arg(0))
           ctx.fail!("No such object.") unless item.is_a?(Item)
+          StaffAccess.entity!(ctx, item, item.name)
           case ctx.arg(1)&.downcase
           when "state"
             spec = s.mech_spec(item) or ctx.fail!("Not a mechanism.")
@@ -196,6 +199,7 @@ module YamiMUD
           ctx.require_args!
           gp = ctx.engine.gameplay or ctx.fail!("Gameplay is off.")
           shop = gp.index.get("shop", ctx.arg(0)) or ctx.fail!("No shop '#{ctx.arg(0)}'.")
+          StaffAccess.shop!(ctx, shop)
           eco = gp.economy
           ctx.fail!("#{shop.name} has unlimited stock and money.") unless eco.tracked?(shop)
           if ctx.arg(1)&.casecmp?("restock")

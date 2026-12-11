@@ -3,7 +3,7 @@
 The whole suite runs with the Ruby standard library (`minitest`, `rake`).
 
 ```sh
-rake test               # everything (~400 s): 860 runs, about 1,000,000 assertions, no warnings (also with RUBYOPT=-W2)
+rake test               # everything (~570 s): 1,050 runs, about 1,080,000 assertions, no warnings (also with RUBYOPT=-W2)
 YAMIMUD_TEST_SELECTOR=select rake test   # same suite on the IO.select fallback reactor
 rake test:unit          # subsystems in isolation
 rake test:integration   # real TCP clients against a live engine
@@ -29,6 +29,25 @@ Entity appearance effects (0.25.0) have:
 
 `bench/effects_bench.rb` measures them, including a busy 15-entity room. Shared helpers are in `test/effects_support.rb`. See [EFFECTS.md](EFFECTS.md#tests).
 
+Companions (0.26.0) have `test/unit/test_companions.rb` (definitions, acquisition, ownership, care, bond, progression, abilities, evolution, rebirth, fusion, breeding, and rollback of failed units), `test/unit/test_companions_world.rb` (following, modes, combat and player-versus-player rules, recovery, summons, synchronization, mounts, stables, logout, restarts with timers once, GMCP, commands), `test/unit/test_companions_review.rb` (0.26.1 review fixes: fusion ingredients, synchronization cleanup, damage sharing, temporary control, capacity, offer revalidation), `test/unit/test_companions_random.rb` (randomized operations with invariants after every step; `COMPANION_SEEDS`, `COMPANION_STEPS`, `COMPANION_REPORT`), `test/integration/test_companions_studio.rb` (the Companions tab and its API) and a round in `test_leaks.rb`. `bench/companions_bench.rb` measures idle cost, owner actions and scale (`COMPANIONS_BENCH_OWNERS`). Shared helpers are in `test/companion_support.rb`. See [COMPANIONS.md](COMPANIONS.md#tests).
+
 Appearance and identity have three files: `test/unit/test_appearance.rb` (data, templates, descriptions, layers, visibility, caching, persistence, permissions, rollback), `test_appearance_identity.rb` (recognition, introductions, aliases, disguises and detection, transformations, person references, targeting, commands, GMCP security, pilots and mechs) and `test_appearance_integration.rb` (pack hooks, the Studio preview, combat narration, real sessions, `who`, events). `test_appearance_visibility_vehicles.rb` (0.22.2) covers vehicles in the dark, hidden and in dim light, sensors (contact labels, locks by what shows, in the dark), crew lists and the GMCP lock, combat condition at each level and at range, and combat history. `test_appearance_visibility.rb` (0.22.1) checks that GMCP and targeting follow perception exactly as text does. `test/integration/test_appearance_studio.rb` runs the Studio's real front end (`public/studio/studio.js`) under Node in a small fake DOM (`test/studio_harness.js`) against a real Studio server: the Appearance tab's views, editing a prototype through the UI, the preview, draft definitions, publishing and rollback, permissions and validation. It is skipped when `node` isn't installed. `bench/appearance_bench.rb` measures names, descriptions, listings and resolution. See [APPEARANCE.md](APPEARANCE.md#tests).
 
 The economy has randomized runs of its own, each auditing the ledger, coins, holds, escrow and the vault as it goes: `test/unit/test_economy.rb` (600 steps of money), `test_economy_commerce.rb` (800 steps of shops and trades), `test_economy_services.rb` (500 steps of markets, contracts and businesses) and `test_economy_logistics.rb` (400 steps of the whole economy with production and freight, ending with a restart that must reproduce it exactly) and `test_economy_finance_fuzz.rb` (400 steps of player banks, secured loans, liens, foreclosures, trades of vehicles and businesses and tolls, also ending with a restart). `test_economy_savepoints.rb` (0.22.1) covers savepoints: guarded records and vehicle ownership at several depths, rollback order, events of failed units, change, partial-stack trades and event suppression during refunds. It includes 300 random nested payments. `test_economy_savepoint_fuzz.rb` runs 250 random steps: nested units that fail at random depths, guarded records checked against a model, partial-stack trades opened, refused, cancelled and completed inside failing units, and appearance changes. After every step it checks the ledger, coins, holds, reservations and goods conservation. Pick a seed with `FUZZ_SEED=n`. See [ECONOMY.md](ECONOMY.md#tests).
+
+## Integration and security tests (0.27.0)
+
+- `test/integration/test_permission_audit.rb` holds who may do what as tables: every command's capability and every Studio route's level (anyone, area builders, admins), each with a real request.
+  - Everyone below a route's level must be refused (401 or 403) and someone allowed must succeed.
+  - Staff commands are tried inside and outside their user's areas.
+  - A new staff command, route or shared alias fails until it is classified.
+- `test/integration/test_whole_engine_random.rb` runs three players over telnet through every system at once.
+  - After every burst it checks world integrity, the ledger, companions, combat and resources.
+  - Every second burst it restarts the engine and compares each player's money, items, room and companions.
+  - Settings: `WHOLE_SEEDS` (e.g. `1-6`), `WHOLE_STEPS` (default 120), `WHOLE_REPORT=1` to print the events seen.
+- `test/integration/test_hostile_input.rb` fuzzes the telnet parser, real hostile connections (after which a clean player must still play) and every Studio route. Settings: `HOSTILE_ROUNDS`, `HOSTILE_SEED`.
+- `test/integration/test_hostile_content.rb` sends 27 kinds of misbehaving content code through an event handler, a scheduled task and a pack command. The server must keep serving, the world must stay whole, and each failure must be logged against its content.
+- `YAMIMUD_SWALLOWED=path` writes every error the engine caught and carried on from, with a backtrace, to `path`. Integration tests already fail on any such error. This is for finding the cause in long randomized runs.
+
+See [reports/0.27.0-integration-security.md](reports/0.27.0-integration-security.md) for what these found.
+

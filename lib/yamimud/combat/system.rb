@@ -233,6 +233,9 @@ module YamiMUD
         ev.subscribe(:before_move, owner: :combat, priority: -4) { |e| check_move(e) }
         ev.subscribe(:entity_destroying, owner: :combat) { |e| gone(e[:entity]) }
         ev.subscribe(:character_leaving, owner: :combat) { |e| gone(e[:character]) }
+        # (and again as it is taken out of the world: whatever it was given
+        # to do while its save ran, an auto-flee say, goes with it)
+        ev.subscribe(:character_logout, owner: :combat) { |e| gone(e[:character]) }
         ev.subscribe(:character_login, owner: :combat) { |e| logged_in(e[:character], e[:session]) }
         ev.subscribe(:character_restored, owner: :combat) { |e| logged_in(e[:character], e[:session]) }
         ev.subscribe(:character_reconnect, owner: :combat) do |e|
@@ -355,6 +358,9 @@ module YamiMUD
         return unless entity.respond_to?(:fighter) && entity.fighter
 
         leave(entity, reason: :left) if entity.fighter.engagement
+        # (what it had queued outside a fight, a flee typed after the fight
+        # ended, goes too: it must never run once it has gone)
+        cancel_all(entity, reason: :left)
         release_control(entity)
         if (c = @controls[entity])
           release_control(c)

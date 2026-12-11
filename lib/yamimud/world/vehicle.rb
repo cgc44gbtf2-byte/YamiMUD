@@ -40,6 +40,7 @@ module YamiMUD
       v.load_craft(h)
       v.load_vehicle(h)
       v.load_appearance(h)
+      v.load_companion(h)
       v
     end
 
@@ -68,6 +69,7 @@ module YamiMUD
       h["crafting"] = craft_h if craft_data?
       h["vehicle"] = vehicle_h if vehicle_data?
       h["appearance"] = appearance_h if appearance_data?
+      h["companion"] = companion_h if companion_data?
       h
     end
   end

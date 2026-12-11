@@ -206,11 +206,11 @@ module YamiMUD
           key = key!(p)
           return { "diff" => draft_diff(ctx, p), "validation" => report_json(ws.validate_geo) } if geo?(key)
 
-          d = ws.draft(key)
+          d = ws.draft(key) or raise NotFound, "no draft of #{key}"
+          v = draft_validate(ctx, p) # (checks who may see it, before anything about it is worked out)
           live = world.areas[key]
           removed = live ? live.rooms.keys - d.area.rooms.keys : []
           occupants = removed.flat_map { |id| live.rooms[id].contents.map { |e| { "id" => e.id, "name" => e.name, "room" => id } } }
-          v = draft_validate(ctx, p)
           diff = begin
             draft_diff(ctx, p)
           rescue Accepted => e

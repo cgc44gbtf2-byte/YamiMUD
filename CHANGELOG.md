@@ -2,6 +2,126 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 0.27.0 — Integration and security testing
+
+The first step of the road to 1.0: the engine tested as a whole and as an attacker would test it. Each bug below was found by one of the new tests, reproduced by a test that fails without the fix, and fixed. Full report: [docs/reports/0.27.0-integration-security.md](docs/reports/0.27.0-integration-security.md).
+
+- **New tests:**
+  - a permission audit: every command and every Studio route as tables of who may use them;
+  - a whole-engine randomized test: three telnet players, every system, invariants after every burst, and restarts compared before and after;
+  - hostile input: telnet bytes, hostile TCP connections and fuzzed Studio payloads;
+  - hostile content: 27 kinds of misbehaving content code through three entry points;
+  - `test/unit/test_found_027.rb`, one small regression test per bug.
+- **Staff commands follow the Studio's rules.** Builders' `stat`, `combatadmin`, `vehicleadmin`, `envcond`, `mind`, `mech` and the shop staff commands worked anywhere, players included. They now act only in areas their user builds (`Commands::Builtin::StaffAccess`). Players, what players carry and players' vehicles are admins'.
+  - `companionadmin` is now admin-only.
+  - `vehicleadmin` with no argument, `list` and `owner` are admin-only too.
+- **Ambiguous aliases removed.** These words each named two commands:
+  - `cadmin` is now only `combatadmin`; `companionadmin` is `compadmin`.
+  - `lock` is the door command, not `lockon`.
+  - `mech` is the mechanism command, not `vehicle`.
+  - `hold` no longer opens `cargo`.
+  - `storage` is the admin storage-status command, not `warehouse`.
+- **Studio:**
+  - Previewing a missing draft was an internal error; it is now a 404, checked for permission first.
+  - Numeric fields sent as arrays or objects crashed routes; all 19 are now validated (400). A non-numeric string is now a 400 instead of being read as 0.
+- **Combat:** a flee executing when its fighter left the world ran with no room and failed. Pending actions are now cancelled when a character is removed, and an action whose actor has no room is cancelled.
+- **Content safeguards:**
+  - Content raising a bare `Exception`, `Interrupt`, `SignalException`, `NoMemoryError` or `SecurityError` got past every boundary and stopped the server. `Guard.section` now contains these as `ContentFailure`.
+  - `Signal.trap`, ending threads and raising in other threads are now refused inside content, like the other OS restrictions.
+  - The measured cost to `Guard.section` is within noise.
+- **Tests:** an economy test helper ignored the role it was given; it passes it through now.
+- **Results:** 1,048 runs, 0 failures on both reactors (1,093,551 and 1,093,982 assertions).
+
+## 0.26.2 — Companion review fixes, second round
+
+Three more reported issues. Each was reproduced by a failing test first: 4 of the 6 new tests in `test/unit/test_companions_review.rb` failed on 0.26.1, and the other 2 guard behaviour that was already right.
+
+- **Resurrection can't exceed ownership limits.** A dead companion that can be brought back is now counted as held: permanent death destroys the companion, so every dead one is recoverable. Before, it was left out of the count, so an owner at the limit could lose a companion, acquire another, then resurrect the first. Restoring (`companion restore`) now checks capacity before anything is paid or changed.
+- **Legacy synchronizations are upgraded.** A running synchronization saved by 0.26.0 has no partner recorded. When it is restored, its owner is now recorded and the companion marked for saving, so damage sharing works for it as for new ones. Before, it gave its bonuses but shared no damage.
+- **Release removes companion modifiers.** Releasing a companion now removes every companion modifier at once: passive abilities, mastery, milestones, evolutions, rebirth, ascension and augmentations. Synchronization modifiers already went in 0.26.1. Before, they stayed until the next restart, so a released NPC's statistics differed before and after one. If the unit fails, the guard's refresh puts them back.
+- **Randomized test:** wolves now die and are resurrected during runs. Two new invariants are checked after every step: nobody holds more than the limit (dead companions included), and no NPC that isn't a companion keeps companion modifiers. With either fix undone, the matching invariant fails (seed 1 for release modifiers, seed 24 for resurrection).
+
+## 0.26.1 — Companion review fixes
+
+Six reported issues in the companion framework. Each was reproduced by a failing test first (`test/unit/test_companions_review.rb`, 18 tests; 14 of the 17 written against 0.26.0 failed on it, and the other 3 guard behaviour that was already right) and is now fixed. The randomized test gained the operations and invariants that cover them.
+
+- **Fusion ingredients are distinct.** One companion named twice (`companion fuse golem golem confirm`) is refused before anything happens. Before, the same golem counted as two ingredients and its growth was inherited twice.
+- **Synchronization ends with ownership.** The synchronization records the character it joined, and `end_sync!` is the one way it ends, on that character. It is called by release, transfer (before the owner changes), fusion, storage, dismissal, defeat, permanent loss, logout, and direct destruction of the entity (`entity_destroyed`).
+  - Before, release, transfer and destruction left the old owner with the modifiers, the sense flags and the reference, and damage sharing followed the companion to its new owner.
+  - Inside an economy unit that fails, the synchronization comes back with its effects and timer. Release and transfer also restart the companion's other timers when their unit fails.
+- **Damage sharing conserves damage.** Sharing moved from an after-the-fact heal (`combat_damage_applied`) into combat's damage application, as a new combat extension hook, `share_damage`.
+  - The companion's share is capped at the health it has left, and the owner takes the rest, in one resource transaction. Nothing is restored, so overkill can't become healing.
+  - A companion brought to 0 is defeated by combat's own defeat check, which applies its recovery policy.
+  - Only the character the synchronization joined, while they still own the companion, shares harm.
+- **Temporary control commands, it does not own.** `require_owner!` guards every permanent change in the system and in the commands: equipment, abilities, evolution, devolution, rebirth, ascension, synchronization, training, renaming, storage, restoring, dismissing, trade, lending, release, fusion, augmentation and breeding. A borrower is told the companion isn't theirs. Modes, following, attacking, guarding, scouting, patrols and feeding stay open to them.
+- **One capacity check on the final state.** `capacity_after(owner, gain:, lose:, change:)` replaces the per-operation checks. A limit is broken only when the final state is over it and worse than now. It is used by every acquisition, retrieval (no longer refused at the ownership limit for a companion already owned), evolution (the same companion, counted once in its new group), devolution (now checked), fusion (the sources' places freed, the result's group checked), breeding, offers and acceptance, recovery, login and calling back.
+  - Found by the randomized test while making this change: a recovering companion was marked active before the check, so a second mount could join. It now waits until there is room.
+- **Offers are revalidated.** `transfer_check!` runs when a companion is offered and again inside the unit when the offer is accepted. It checks that the giver still owns it, both players are in the world and in the same room, it can still change hands (not bound, summoned, fighting or untransferable), and the taker has room. A refused acceptance pays nothing.
+- **Tests:** a 0.26.0 mount test depended on the vehicle system's unseeded cooperation roll; the companion test support now seeds it. The shared-damage test now uses combat's damage application instead of the removed event path.
+
+## 0.26.0 — Companions, pets and summons
+
+One data-driven framework (`Companions::System`, docs/COMPANIONS.md) for every kind of companion: pets, wild beasts, familiars, summons, spirits, undead, constructs, golems, robots, drones, mercenaries, recruited and rescued NPCs, and rideable companions. A companion is an ordinary world entity (an NPC, or an NPC with a vehicle spec) with companion data of its own. Its statistics, resources, equipment, combat, riding and looks are the existing systems'. No competing NPC, combat, equipment, resource, transformation, mount or appearance system is added. Without definitions the system is dormant.
+
+- **Definitions:** 17 kinds, each a pack DSL method and a global record type:
+  - categories (with capacity groups) and templates (with inheritance; not classes);
+  - acquisition methods, personalities, growth profiles, care needs, bond profiles, abilities;
+  - evolutions, rebirth and ascension, fusion and augmentation, breeding;
+  - summons, synchronization, recovery policies, storage, and the policy.
+  Validation covers shapes, references and inheritance loops. Hooks: `companion_growth_rule`, `companion_condition`.
+- **Statistics:** the eight default statistics (no luck), the companion's own; fixed or rolled per template.
+- **Acquisition** (13 methods), each one economy unit:
+  - taming with trust over timed, interruptible attempts and bait;
+  - capture with tools;
+  - eggs that incubate and hatch exactly once;
+  - buying from sellers; crafting and manufacture at stations;
+  - recruiting, contracts with wages, rescue;
+  - quests and staff grants; summoning; breeding.
+- **Ownership:** `max_owned`; `max_active` per capacity group; companions that wait when there is no room; transfers with a price; temporary control (`companion lend`); binding; release; ownership history.
+- **Care, personality, bond:**
+  - optional needs that fall lazily (slower offline and when stabled) and cost obedience and bond when low; feeding and tending;
+  - personalities (obedience, following, assisting, fighting style, favourite foods);
+  - bond milestones that unlock abilities, modes, synchronization and declared modifiers. Bond is never turned into statistics by itself.
+- **Progression:**
+  - levels on a formula curve, and fixed or random growth with affinities and caps;
+  - training with diminishing returns and limits;
+  - abilities (active, passive, cooperative) in slots, learned by requirements or by themselves, active ones as existing combat actions; mastery by use.
+- **Evolution:**
+  - branching and reversible (prototype, name, layout, appearance template and statistics change; equipment the new body can't wear comes off);
+  - rebirth with retained growth and a growth bonus; ascension tiers;
+  - fusion and augmentation (transactional); breeding with cooldowns, generation limits, inheritance and mutation, live young or eggs.
+- **Behaviour:**
+  - modes: passive, defensive, aggressive, protective, support, autonomous, manual, guard, scout, patrol;
+  - obedience with refusal cooldowns;
+  - following through exits under the same rules as anyone (no passing closed doors);
+  - scouting reports; patrols on one timer each.
+- **Combat** through a combat extension:
+  - player-against-player rules and safe rooms apply between owners;
+  - nobody's companion turns on its own side;
+  - rewards for a companion's share go to its owner once;
+  - abilities add actions;
+  - companions take their owner's side by mode on `combat_hostility`;
+  - wild calls for help never recruit companions;
+  - experience once per defeat.
+  Combat gained the extension hooks `owner_of`, `reward_to`, `extra_actions` and `helps?`, and a companion's own combat behavior comes first.
+- **Defeat and recovery:** incapacitate, retreat, injury, recall, dismiss, reconstruct, death (or permanent death) and terminate; restoration by NPCs, stations, items and costs.
+- **Summoning:** costs, requirements, environment, duration, upkeep, limits, no recursion. Summons are ephemeral (never saved, so a restart can't duplicate them); familiars are called and dismissed by name.
+- **Synchronization:** declared modifiers on owner and companion, senses as owner flags, shared harm, cooldowns. Everything is cleaned up on expiry, defeat, storage, dismissal, release and logout, and running ones are restored at boot.
+- **Mounts** through the vehicle system's ownership while a template's `mount` condition holds. **Appearance** through flags, props, template `fx` and the summon and dismiss events.
+- **Storage:** stables, kennels and workshops with categories, capacity, daily fees and slower care, used where the companion is (nothing teleports). Owners who log out have their companions stowed in a limbo room and back at login or reconnection.
+- **Persistence:** companion data is saved with the entity (`"companion"`). The owner index, derived state and modifiers are rebuilt at boot, and pending timers are restarted once each. Ids are entity ids, and companions are never copied.
+- **Transactions and events:** every operation that pays, consumes or creates is an economy unit (guarded data and base statistics, spawned entities destroyed, items and resources back). 22 `companion_*` events are published after commit.
+- **GMCP:** `Companion.List`, `Status`, `Stats`, `Resources`, `Abilities`, `Equipment`, `Bond`, `Progression` and `Appearance`, to the owner only, coalesced, and only when changed.
+- **Commands:**
+  - `companions`;
+  - `companion` with 46 subcommand words (a few are aliases), irreversible ones asking for `confirm`;
+  - `tame` (shared with the vehicle commands), `capture`, `hatch`;
+  - staff `companionadmin`.
+- **Studio:** a Companions tab: designer; template preview (statistics by level, curve, evolution tree, abilities, bond, care, costs, recovery, slots, appearance); live list. Routes `GET /api/companions/defs`, `POST /api/companions/preview`, `GET /api/companions/live`.
+- **Example content:** the `companions` pack and area (see docs/CONTENT_PACKS.md).
+- **RPG:** `companion` is a built-in modifier source category.
+- **Performance** (measured): 1,000 companions have 0 timers and add nothing to an idle world. A step with 2 followers costs 142 µs (25 µs alone). System start costs 16 ms with 1,000 companions and 198 ms with 5,000.
+
 ## 0.25.0 — Universal appearance effects
 
 The equipment appearance effects framework now covers everything that can be described:

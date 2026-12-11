@@ -332,6 +332,7 @@ module YamiMUD
             ctx.require_args!
             target = ctx.arg(0) == "here" ? here(ctx).last : (ctx.world.find(ctx.arg(0)) || ctx.find_target(ctx.args))
             ctx.fail!("Nothing like that.") unless target
+            StaffAccess.entity!(ctx, target, target.name) # (players' records, account included: admins)
             data = target.to_h
             data.delete("contents")
             data["location"] = target.location&.id
