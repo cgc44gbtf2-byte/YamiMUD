@@ -26,7 +26,7 @@ module YamiMUD
             end
             eco.gmcp(ctx.actor, "Economy.Shop", { "name" => shop.name, "keeper" => keeper&.name, "currency" => cur,
                                                   "items" => offers.each_with_index.map { |o, i| { "n" => i + 1, "name" => o.name, "item" => o.proto.id, "price" => o.price, "price_text" => eco.fmt(cur, o.price), "stock" => o.stock }.compact } })
-            head = "{bwhite}#{shop.name}{x}#{keeper ? " (#{keeper.name})" : ''}"
+            head = Views.heading(ctx.actor, shop.name, keeper&.name)
             buys = Array(shop["buys"]).empty? ? "It buys nothing." : "It also buys things (sell <item>, value <item>)."
             taxes = eco.taxes_for("buy", cur: cur, amount: 10_000, room: ctx.room, actor: ctx.actor, exempt: shop["tax_exempt"] == true)
             tax = taxes.empty? ? "" : "\nPrices are before #{taxes.map(&:name).join(', ')}."
@@ -240,7 +240,7 @@ module YamiMUD
               "#{quest.name} [#{quest.id}] - #{st.count(&:done)}/#{st.size} done"
             end
             offered = givers.flat_map { |g| q.offered_by(ctx.actor, g).map { |quest| [quest, g] } }
-            out = lines.empty? ? ["You have no quests."] : ["{bwhite}Your quests{x}", *lines]
+            out = lines.empty? ? ["You have no quests."] : [Views.heading(ctx.actor, "Quests", "#{lines.size} active"), *lines]
             unless offered.empty?
               out << "{bwhite}Offered here{x}"
               offered.each { |quest, g| out << "#{quest.name} [#{quest.id}] from #{g.name}" }

@@ -31,7 +31,7 @@ module YamiMUD
         @timers = []
         @msdp_variables = []
         @included = Set.new
-        (Registry::BUILTIN_KINDS - [:help_topic]).each { |k| add_kind_method(k) }
+        (Registry::BUILTIN_KINDS - %i[help_topic help_category presentation_theme message_template]).each { |k| add_kind_method(k) }
       end
 
       # -- definitions -------------------------------------------------------
@@ -55,10 +55,30 @@ module YamiMUD
         kind
       end
 
-      # help_topic :rules, "Be kind."  or  help_topic :rules, summary: "...", text: "..."
+      # help_topic :rules, "Be kind."  or  help_topic :rules, summary: "...", text: "...",
+      # (1.0.0) title:, aliases: [...], category: :roleplay, syntax: [...],
+      # arguments: { "<name>" => "..." }, requirements: "...", examples: [...],
+      # related: [...], keywords: [...], permission: :build (docs/HELP.md)
       def help_topic(id, text = nil, **attrs, &block)
         text = attrs.delete(:text) || text
         define(:help_topic, id, text: text, **attrs, &block)
+      end
+
+      # A help category (1.0.0): help_category :crafting, title: "Crafting", order: 70
+      def help_category(id, title: nil, order: nil, description: nil)
+        define(:help_category, id, title: title, order: order, description: description)
+      end
+
+      # A colour theme (1.0.0): presentation_theme :ember, base: :default,
+      # roles: { heading: "{bold}{bred}", border: "{red}" } (docs/PRESENTATION.md)
+      def presentation_theme(id, roles:, base: :default, description: nil)
+        define(:presentation_theme, id, roles: Presentation::Theme.check!(roles, "theme #{id}"), base: base.to_s, description: description)
+      end
+
+      # A message template overriding the engine's (1.0.0):
+      # message_template "combat.defeat.you", "{bad}You fall.{x}" (docs/PRESENTATION.md)
+      def message_template(id, text)
+        define(:message_template, id.to_s, text: Presentation::Messages.check!(text.to_s))
       end
 
       # -- engine extension points ------------------------------------------

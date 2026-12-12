@@ -182,7 +182,7 @@ module YamiMUD
         def table(l, entity, title, staff: false)
           rows = l.sheet(entity) or return "#{title} has no statistics."
           show_prog = staff || l.config("show_progression", true)
-          lines = ["{bwhite}Statistics of #{title}{x}"]
+          lines = [Views.heading(entity, "Statistics of #{title}")]
           by_cat = rows.group_by { |r| r["category"] }
           order = l.defs.categories.keys + [nil]
           order.each do |cat|

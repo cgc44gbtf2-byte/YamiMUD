@@ -13,7 +13,19 @@ module YamiMUD
         i.between?(1, list.size) ? list[i - 1] : nil
       end
 
-      def room(room, viewer, builder: false)
+      # The view on arriving somewhere (walking, riding, being moved): the
+      # viewer's autolook and brief preferences (prefs) decide how much.
+      def arrival(room, viewer, builder: false, engine: nil)
+        return room(room, viewer, builder: builder) unless viewer.respond_to?(:setting)
+
+        if Presentation::Prefs.get(engine, viewer, "autolook") == "off"
+          return "{bcyan}#{room&.name}{x}" if room
+        end
+        room(room, viewer, builder: builder, brief: Presentation::Prefs.get(engine, viewer, "brief") == "on")
+      end
+
+      # brief: without the room's description.
+      def room(room, viewer, builder: false, brief: false)
         return "You are floating in nothingness." unless room
 
         lines = []
@@ -25,7 +37,7 @@ module YamiMUD
         title = "{bcyan}#{room.name}{x}"
         title += " {dim}[#{room.id}]{x}" if builder
         lines << title
-        lines << room.description unless room.description.empty?
+        lines << room.description unless brief || room.description.empty?
         if world&.environment && (sky = world.environment.sky_line(room))
           lines << "{dim}#{sky}{x}"
         end
@@ -91,7 +103,11 @@ module YamiMUD
         gear = actor.world&.script_api && actor.world.script_api.engine.gear
         gear = nil unless gear&.enabled?
         items = gear ? gear.loose_items(actor) : actor.items
-        lines = items.empty? ? ["You are carrying nothing#{' else' if gear && !actor.items.empty?}."] : ["You are carrying:"]
+        lines = if items.empty?
+                  ["You are carrying nothing#{' else' if gear && !actor.items.empty?}."]
+                else
+                  [heading(actor, "Inventory", "#{items.size} item#{'s' unless items.size == 1}"), "You are carrying:"]
+                end
         app = actor.world&.appearance
         lines += tagged(items, app&.active? ? app : nil, actor).map { |n, c| "  #{n}#{c > 1 ? " (x#{c})" : ''}" }
         if gear
@@ -130,11 +146,27 @@ module YamiMUD
         lines.join("\n")
       end
 
-      def table(rows, headers)
-        widths = headers.each_index.map { |i| ([headers[i]] + rows.map { |r| r[i].to_s }).map(&:length).max }
-        fmt = ->(r) { r.each_with_index.map { |c, i| c.to_s.ljust(widths[i]) }.join("  ").rstrip }
-        ([fmt.(headers), widths.map { |w| "-" * w }.join("  ")] + rows.map(&fmt)).join("\n")
+      # A table with a rule under its headers (Presentation::Format#table;
+      # viewer: their theme, width and screen reader).
+      def table(rows, headers, viewer: nil)
+        f = viewer ? format_for(viewer) : PLAIN
+        f.table(rows.map { |r| r.map(&:to_s) }, headers: headers.map(&:to_s), indent: 0, rule: true, wrap: false)
       end
+
+      PLAIN = Presentation::Format.new(Presentation::Style.new(theme: Presentation::Theme::BUILTIN["plain"], width: 1000, unicode: false,
+                                                                screen_reader: false, detail: "standard", page: 0))
+
+      # The engine an actor lives in (nil outside one).
+      def engine_of(actor) = actor.respond_to?(:world) && actor.world&.script_api ? actor.world.script_api.engine : nil
+
+      # The formatter for an actor (their preferences; defaults otherwise).
+      def format_for(viewer)
+        e = engine_of(viewer)
+        e ? e.presentation.format_for(viewer) : Presentation::Format.plain(width: 80)
+      end
+
+      # A screen's heading line, for one viewer.
+      def heading(viewer, title, right = nil) = format_for(viewer).header(title, right)
 
       def duration(seconds)
         s = seconds.to_i

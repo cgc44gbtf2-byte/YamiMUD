@@ -190,6 +190,7 @@
     "gear_hooks",
     "gear_ops",
     "gear_policy",
+    "help_category",
     "help_topic",
     "hit_anatomy",
     "hooks",
@@ -204,6 +205,7 @@
     "loot_table",
     "marketplace",
     "material",
+    "message_template",
     "migrate_stats",
     "modifier_source",
     "mount_behavior",
@@ -225,6 +227,7 @@
     "on_vehicle_event",
     "pack_name",
     "power_system",
+    "presentation_theme",
     "production_facility",
     "progression_rule",
     "projectile_type",
@@ -434,6 +437,7 @@
       "generate_loot"
     ],
     "rpg": [
+      "apply_modifier",
       "exert",
       "explain",
       "resettle",
@@ -797,6 +801,16 @@
     "network.max_queued_lines",
     "network.port",
     "network.selector",
+    "presentation.autolook",
+    "presentation.brief",
+    "presentation.charset",
+    "presentation.combat",
+    "presentation.detail",
+    "presentation.page",
+    "presentation.prompt",
+    "presentation.screenreader",
+    "presentation.theme",
+    "presentation.width",
     "protocols.charset",
     "protocols.eor",
     "protocols.gmcp",
@@ -1333,6 +1347,9 @@
     "mind": [
 
     ],
+    "more": [
+
+    ],
     "mount": [
       "ride"
     ],
@@ -1401,10 +1418,16 @@
     "powerdown": [
       "shutoff"
     ],
+    "prefs": [
+      "preferences"
+    ],
     "press": [
 
     ],
     "price": [
+
+    ],
+    "prompt": [
 
     ],
     "pset": [
@@ -1642,6 +1665,9 @@
     ],
     "template": [
 
+    ],
+    "theme": [
+      "themes"
     ],
     "throw": [
 

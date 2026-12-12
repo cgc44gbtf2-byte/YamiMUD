@@ -1,5 +1,33 @@
 # Documentation
 
+Start with the guide for what you are doing; each links to the detailed documents below. Search everything: [the index](INDEX.md).
+
+## Guides
+
+| Guide | For |
+|---|---|
+| [Player Guide](guides/PLAYER_GUIDE.md) | playing: help, preferences, prompts, combat messages, accessibility |
+| [Builder Guide](guides/BUILDER_GUIDE.md) | building in a running game and the Studio: the world, systems, help files, themes, messages |
+| [Content Pack Development](guides/CONTENT_PACK_DEVELOPMENT.md) | writing packs: the DSL, systems' definitions, help and presentation, checking |
+| [Engine Development](guides/ENGINE_DEVELOPMENT.md) | working on the engine: architecture, systems, output, tests, compatibility |
+| [Server Administration](guides/SERVER_ADMINISTRATION.md) | running a server: operation, configuration, clients, security, capacity |
+
+## References
+
+| Reference | |
+|---|---|
+| [API Reference](reference/API_REFERENCE.md) | the pack DSL and script API with parameters, events, GMCP, launcher options, commands (generated) |
+| [Configuration Reference](reference/CONFIGURATION.md) | every setting with its default (generated) |
+| [COMMANDS.md](COMMANDS.md) | every command, by role and purpose (generated) |
+| [INDEX.md](INDEX.md) | every section of every document, A to Z (generated) |
+
+## Interface
+
+| Document | |
+|---|---|
+| [PRESENTATION.md](PRESENTATION.md) | the formatting framework, themes, player preferences, prompts, combat message modes, message templates, Studio, clients and accessibility (1.0.0) |
+| [HELP.md](HELP.md) | the help system: categories, entries, search, permissions, writing help files (1.0.0) |
+
 ## Using and running
 
 | Document | |

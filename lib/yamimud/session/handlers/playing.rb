@@ -21,8 +21,9 @@ module YamiMUD
           end
         end
 
-        # Resource values or bars before the prompt (rpg.prompt).
-        def prompt(session) = "#{session.engine.rpg.prompt_for(session.character)}{x}> "
+        # The player's prompt (prefs prompt): by default 'classic', the
+        # resource values or bars of rpg.prompt.
+        def prompt(session) = "#{session.engine.presentation.prompt(session)}{x}"
 
         def handle(session, line)
           session.engine.dispatcher.dispatch(session, line)

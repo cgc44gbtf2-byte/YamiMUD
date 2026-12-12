@@ -537,8 +537,14 @@ module YamiMUD
                       .unshift("#{s.count} vehicles").join("\n"))
           when "show" then ctx.reply("#{s.status_text(v.(ctx.arg(1)), nil)}\n#{s.diagnostics_text(v.(ctx.arg(1)))}")
           when "spawn"
+            # 1.0.0: both the prototype's own area and the room's (as 'spawn'): a builder can't copy another
+            # area's vehicle into theirs, nor put their own into someone else's
+            ctx.fail!("Usage: vehicleadmin spawn <prototype>") if ctx.arg(1).to_s.empty?
+            proto = ctx.world.prototype(ID.qualify(ctx.arg(1).to_s, me.room&.area&.key || "limbo")) or ctx.fail!("No such prototype '#{ctx.arg(1)}'.")
+            ctx.fail!("#{proto.id} is not a vehicle or mount.") unless proto.data.is_a?(Hash) && proto.data["vehicle"].is_a?(Hash)
+            ctx.fail!("You don't build the area of #{proto.id} (#{proto.area_key}).") unless StaffAccess.can_build_area?(ctx, ctx.world.areas[proto.area_key])
             ctx.fail!("You don't build this area.") unless StaffAccess.can_build_area?(ctx, me.room&.area)
-            x = ctx.world.spawn(ctx.arg(1).to_s, into: me.room, spawned_by: "staff:#{me.name}")
+            x = ctx.world.spawn(proto.id, into: me.room, spawned_by: "staff:#{me.name}")
             s.prepare(x)
             Log.audit("VEHICLE spawn #{x.id} by #{me.name}")
             ctx.reply("Spawned #{x.name} (#{x.id}).")

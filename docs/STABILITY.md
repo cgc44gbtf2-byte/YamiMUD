@@ -13,14 +13,14 @@ Everything below is recorded in `test/fixtures/api.json`, read from the code by 
 
 | Surface | At 1.0.0 | Where it is described |
 |---|---|---|
-| **Pack DSL**: what `pack.rb` can call | 364 methods | [CONTENT_PACKS.md](CONTENT_PACKS.md), `examples/dsl_reference.rb`, each system's document |
+| **Pack DSL**: what `pack.rb` can call | 367 methods | [CONTENT_PACKS.md](CONTENT_PACKS.md), `examples/dsl_reference.rb`, each system's document |
 | **Script API**: what a hook's `api` offers | 57 methods | `lib/yamimud/content/script_api.rb`, [CONTENT_PACKS.md](CONTENT_PACKS.md) |
 | **System methods for packs**: the documented calls on `api.rpg`, `api.gear`, `api.appearance`, `api.vehicles` | 9 methods | the systems' documents |
 | **Events**: what packs subscribe to with `on`, the extension hooks | 241 events | `examples/dsl_reference.rb`, each system's document |
 | **GMCP packages** clients read | 44 packages | [PROTOCOLS.md](PROTOCOLS.md) and each system's document |
-| **Settings** in `config/yamimud.yml` | 180 settings | `config/yamimud.yml` (every one annotated; `test_docs.rb`) |
+| **Settings** in `config/yamimud.yml` | 190 settings | `config/yamimud.yml` (every one annotated; `test_docs.rb`) |
 | **Launcher options** of `bin/yamimud` | 11 options | [OPERATIONS.md](OPERATIONS.md) |
-| **Commands and aliases** | 266 commands | [COMMANDS.md](COMMANDS.md) |
+| **Commands and aliases** | 270 commands | [COMMANDS.md](COMMANDS.md) |
 | **Data format**: schema 10 and the saved fields of every entity | | [OPERATIONS.md](OPERATIONS.md#upgrading), `test_save_format.rb` |
 
 ## What is promised

@@ -111,22 +111,23 @@ module YamiMUD
           all = s.companions_of(me)
           return ctx.reply("You have no companions.") if all.empty?
 
-          lines = ["Your companions:"]
-          all.each_with_index do |c, i|
+          f = Views.format_for(me)
+          rows = all.each_with_index.map do |c, i|
             t = s.template_of(c)
             where = s.status(c) == "active" ? (c.room.equal?(me.room) ? "here" : c.room&.name.to_s) : s.status(c)
-            lines << format("  %<n>2d. %<name>-20s %<kind>-16s lvl %<lvl>-3d bond %<bond>5.1f  %<mode>-10s %<where>s",
-                            n: i + 1, name: c.name[0, 20], kind: (t&.name || "?")[0, 16], lvl: s.level(c), bond: s.bond(c),
-                            mode: s.mode(c), where: where)
+            ["#{i + 1}.", c.name, t&.name || "?", s.level(c).to_s, format("%.1f", s.bond(c)), s.mode(c).to_s, where]
           end
-          lines << "(#{all.count { |c| s.status(c) == 'active' }} active)"
-          ctx.reply(lines.join("\n"))
+          active = all.count { |c| s.status(c) == "active" }
+          ctx.reply(f.lines(f.header("Your companions", "#{active} active"),
+                            f.table(rows, headers: %w[# Name Kind Level Bond Mode Where], align: %i[r l l r r l l]),
+                            "", f.hint("'companion status <name>' for one.")))
         end
 
         def status_text(s, c, me)
           t = s.template_of(c)
           s.settle_care(c)
-          out = ["#{c.name} — #{t&.name} (#{s.category_of(c)&.name || t&.[]('category')})"]
+          f = Views.format_for(me)
+          out = [f.header(c.name, "#{t&.name} (#{s.category_of(c)&.name || t&.[]('category')})")]
           out << "  Status: #{s.status(c)}#{s.temporary?(c) ? ', summoned' : ''}#{c.room.equal?(me.room) ? ', here' : " (#{c.room&.name})"}"
           out << "  Mode: #{s.mode(c)}, #{s.cd(c)['f'] ? 'following you' : 'staying'}; obedience #{(s.obedience(c, me) * 100).round}%"
           out << "  Personality: #{s.personality(c)&.name || 'none'}"
@@ -135,7 +136,7 @@ module YamiMUD
           lvl << ", rebirths #{s.cd(c)['rb']}" if s.cd(c)["rb"].to_i.positive?
           lvl << ", ascension #{s.cd(c)['as']}" if s.cd(c)["as"].to_i.positive?
           out << lvl
-          out << "  Health: #{s.health_pct(c).round}%" if ctx_combat?(s)
+          out << "  #{f.bar(s.health_pct(c), 100, label: 'Health:')}" if ctx_combat?(s)
           out << "  Bond: #{s.bond(c).round(1)}/#{s.bond_max(c).round}"
           needs = s.needs(c)
           out << "  Needs: #{needs.map { |k, v| "#{s.defs.care(k)&.name || k} #{v.round}" }.join(', ')}" unless needs.empty?

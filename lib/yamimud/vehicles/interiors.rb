@@ -137,7 +137,7 @@ module YamiMUD
         actor.room&.broadcast("#{actor.pn} boards #{v.name}.", except: actor)
         world.move_actor(actor, hatch, silent: true)
         hatch.broadcast("#{actor.pn} comes aboard.", except: actor)
-        actor.send_text(Commands::Views.room(hatch, actor)) if actor.is_a?(Character)
+        actor.send_text(Commands::Views.arrival(hatch, actor, engine: @engine)) if actor.is_a?(Character)
         publish(:entered, actor: actor, vehicle: v)
         hatch
       end
@@ -157,7 +157,7 @@ module YamiMUD
         actor.room.broadcast("#{actor.pn} leaves #{v.name}.", except: actor)
         world.move_actor(actor, out, silent: true)
         out.broadcast("#{actor.pn} comes out of #{v.name}.", except: actor)
-        actor.send_text(Commands::Views.room(out, actor)) if actor.is_a?(Character)
+        actor.send_text(Commands::Views.arrival(out, actor, engine: @engine)) if actor.is_a?(Character)
         publish(:exited, actor: actor, vehicle: v)
         out
       end

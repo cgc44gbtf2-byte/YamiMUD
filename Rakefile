@@ -30,6 +30,14 @@ task "docs:commands" do
   ruby "bin/gen-command-docs"
 end
 
+desc "Regenerate docs/reference/API_REFERENCE.md, docs/reference/CONFIGURATION.md and docs/INDEX.md"
+task "docs:reference" do
+  ruby "bin/gen-reference"
+end
+
+desc "Regenerate every generated document"
+task docs: %w[docs:commands docs:reference]
+
 # The same suite in several processes (0.28.0), one per CPU unless given:
 # `rake test:parallel` or `rake test:parallel[4]`. Files are dealt out
 # longest first, by test/timings.json (per-file seconds from a verbose run;

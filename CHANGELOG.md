@@ -7,18 +7,55 @@ Each system has its own document in [docs/](docs/README.md), with its design, co
 The end of the road from 0.26.2: the systems tested together and as an attacker would (0.27), measured and fixed under load (0.28), made dependable to upgrade, back up and extend (0.29), and now frozen. Report: [docs/reports/1.0.0-stable.md](docs/reports/1.0.0-stable.md).
 
 - **What 1.x keeps stable** ([docs/STABILITY.md](docs/STABILITY.md)), recorded in `test/fixtures/api.json` and read from the code by `YamiMUD::APISurface`:
-  - the pack DSL (364 methods);
+  - the pack DSL (367 methods);
   - the script API (57) and the documented methods of `api.rpg` and the others (9);
   - the events packs subscribe to (241) and the GMCP packages clients read (44);
-  - the settings (180), launcher options (11) and commands with their aliases (266);
+  - the settings (190), launcher options (11) and commands with their aliases (270);
   - data schema 10.
 
   `test/unit/test_public_api.rb` fails if anything recorded disappears or is renamed, or if anything new isn't recorded (`bin/gen-api-manifest`, `rake api:manifest`).
 - **Deprecations are visible.** A deprecated setting still works and logs what replaces it (`Config::DEPRECATED`). The one so far is `security.first_account_owner`, now `dev_first_account_owner`.
 - **The content guard kept Kernel's methods private.** Since 0.4 its restrictions were redefined with `define_method`, which made `system`, `spawn`, `fork`, `exec`, `abort`, `open` and the others public on every object. They are private again, as Ruby's own are, and still refused inside content. Found because the public-surface test lost `ScriptAPI#spawn` from its list in the full suite, once an earlier test had installed the guard.
 - **Ready for Minitest 6.** The suite printed one Minitest 6 deprecation (`assert_equal` with a `nil` expected value); it is fixed. The test helper now fails such an assertion, as Minitest 6 will, and no other test reaches one.
-- **Results:** 1,075 runs, 0 failures and no deprecation warnings on both reactors (1,093,828 and 1,080,896 assertions).
 - **Measured once more**, with every pack and 1,000 busy players on the 2-CPU host: 35% CPU, round trip p50 3.1 ms, p99 33 ms, no connections lost (0.28.0: 43%, 4.0 ms, 43 ms; within run-to-run variation).
+
+### Fixed before the public release
+
+Each fix has a regression test in `test/unit/test_release_fixes.rb`. Each test was checked by removing its fix and seeing it fail.
+
+1. **Effect administration.** `effects staff` used its own ownership checks, which let a builder change items bound to a player that were lying on the ground. It now uses the shared staff rules (`StaffAccess`, `YamiMUD::Ownership`), like every other builder command: a player's companions, vehicles, bound items (anywhere), corpse and what those hold take `admin`. A builder may still change themselves and what they carry. Players' own changes ask one central question (`Ownership.owned_by?`), so another player's companion is never yours, whatever its props say.
+2. **Vehicle spawning.** `vehicleadmin spawn` checked only the destination room. It now needs builder rights over the prototype's own area too, as `spawn` does, and refuses prototypes that aren't vehicles or mounts.
+3. **Safe restores.** `--restore` copies the backup to a staging directory and checks it there; any error leaves everything unchanged. Only then are the directories swapped. A failure during the swap is rolled back. A restore killed part-way is finished or undone, from a journal, by the next `--restore` and by the next server start, before anything opens or creates the data directory. The data check now reports a document that isn't a JSON object as an error rather than crashing on it. `test_storage.rb`'s restore test used a bare `1` as a player file; it now uses a player object.
+4. **Prompt perception.** `%{target}` now follows combat's perception rules (sight, distance, darkness, concealment, a vehicle's sensors): a name and condition only at full view, a shape when glimpsed, "someone" out of sight. Before, it named any opponent and gave their condition.
+5. **Prompt conditions.** `%{target}` and `%{companion}` use the combat system's vital resource for each creature, mount, vehicle or mech (`combat.vital` or a pack's extension), not the first prompt resource.
+6. **Help permissions.** A topic, a pack's or a Studio record can no longer lower an entry's permission: the stricter one stands, so a topic named after an admin command stays admin-only. The Studio's help index, categories and previews now show only what the signed-in role may read.
+
+### Interface: readability, organization and consistency
+
+How the game is shown, made consistent and adjustable, with no change to what happens in it. Report: [docs/reports/1.0.0-interface.md](docs/reports/1.0.0-interface.md); design: [docs/PRESENTATION.md](docs/PRESENTATION.md), [docs/HELP.md](docs/HELP.md).
+
+- **One formatter.** `engine.presentation.format_for(viewer)` lays out every screen: headers, tables, lists, key-value pairs, bars, dividers, messages, wrapping and pages. Widths are measured without colour tags, and output follows each viewer's theme, width, character set and screen reader. `Views.table` is now this table, so columns no longer shift around coloured text. Help, `commands`, inventory, equipment, statistics, resources, recipes, shops, quests, companions, vehicle status and combat status use it.
+- **Themes.** 22 semantic roles; `default`, `muted`, `high_contrast` and `plain`; more from packs (`presentation_theme`) and the Studio.
+- **Preferences** (`prefs`, `theme`): theme, width, detail, prompt, combat messages, ASCII or Unicode, paging (`more`), screen reader, autolook and brief rooms. They are kept in the character's settings (no schema change), with server defaults in `presentation.*`.
+- **Prompts** (`prompt`): `classic` (the old prompt, still the default), `minimal`, `standard`, `detailed`, `off`, or a template of 15 tokens with sections that show only when they apply. Resources come from the game's own definitions.
+- **Combat messages** are told to the attacker, the defender and onlookers as before, with the same perception. Each reader now gets them in their own colours, in `compact`, `standard` or `detailed` form, with companions' attacks told apart. The wording lives in message templates that packs (`message_template`) and the Studio can change.
+- **Companions and mounts in combat.** Owners and riders hear their companion's or living mount's fight by name, injuries and bleeding included, in their own colours and with the amounts. A machine's pilot still hears "you". The prompt follows the fight of the mount you ride. Found by watching live fights.
+- **Detailed look.** `prefs detail detailed` lays out a person you look at: description, one coloured line per effect you perceive, equipment by slot in the colour of its strongest effect. The prose view is unchanged.
+- **Help.**
+  - 16 categories.
+  - Command entries are generated from the commands' metadata; topics come from the engine, packs and the Studio.
+  - Entries have titles, aliases, syntax, arguments, requirements, examples, related entries and permissions.
+  - Search is ranked; also new: `help newplayer`, `help topics`, `help command <name>`, and `help_category` for packs.
+- **Studio: Presentation tab.**
+  - Help files and categories, with previews.
+  - A theme editor with a live sample screen; message templates; a prompt designer; an output preview.
+  - Previews are rendered by the server in any width, character set and screen-reader mode.
+- **Documentation reorganized:**
+  - five guides: player, builder, content packs, engine, server administration;
+  - generated API and configuration references, and an A-Z index of every section;
+  - tests keep them current.
+- **Public surface:** 3 DSL methods, 4 commands and 10 settings added (recorded in `test/fixtures/api.json`); nothing removed.
+- **Results:** 1,116 runs (41 more than before these sections), 0 failures and no deprecation warnings on both reactors (1,088,653 assertions on epoll, 1,094,186 on select).
 
 ## 0.29.0 — Documentation, deployment and developer experience
 

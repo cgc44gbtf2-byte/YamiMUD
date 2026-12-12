@@ -86,7 +86,7 @@ class TestBackups < Minitest::Test
     root = tmpdir
     data = File.join(root, "data")
     FileUtils.mkdir_p(File.join(data, "players"))
-    File.write(File.join(data, "players", "a.json"), "1")
+    File.write(File.join(data, "players", "a.json"), '{"id":"c-a","snapshot":1}') # (1.0.0: restores are checked; a player is an object)
     File.write(File.join(data, ".running"), "x")
     File.write(File.join(data, "yamimud.lock"), "")
     mgr = YamiMUD::BackupManager.new(data_dir: data, backup_dir: File.join(root, "backups"), retention: 2)
@@ -104,7 +104,7 @@ class TestBackups < Minitest::Test
 
     File.write(File.join(data, "players", "a.json"), "changed")
     aside = mgr.restore!(mgr.list.first)
-    assert_equal "1", File.read(File.join(data, "players", "a.json"))
+    assert_equal '{"id":"c-a","snapshot":1}', File.read(File.join(data, "players", "a.json"))
     assert File.directory?(aside)
   end
 

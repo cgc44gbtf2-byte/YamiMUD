@@ -134,6 +134,13 @@ module YamiMUD
           "advancement" => "advancement", "advancement_aliases" => ["upgrades"]
         }
       },
+      # How the game is shown (1.0.0, docs/PRESENTATION.md): the defaults
+      # of players' preferences ('prefs'), which each player may change.
+      "presentation" => {
+        "theme" => "default", "width" => "auto", "detail" => "standard", "prompt" => "classic",
+        "combat" => "standard", "charset" => "auto", "page" => "0", "screenreader" => "auto",
+        "autolook" => "on", "brief" => "off"
+      },
       "rpg" => {
         "enabled" => true,              # master switch; the library also needs statistics from a content pack
         "command" => "stats",           # the players' command (and its aliases)

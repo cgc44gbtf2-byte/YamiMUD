@@ -468,7 +468,7 @@ module YamiMUD
         leave(actor, reason: :boarding, out: false, silent: true) if @aboard[actor]
         world.move_actor(actor, hatch, silent: true)
         hatch.broadcast("{red}#{actor.pn} forces the hatch and boards!{x}", except: actor)
-        actor.send_text(Commands::Views.room(hatch, actor)) if actor.is_a?(Character)
+        actor.send_text(Commands::Views.arrival(hatch, actor, engine: @engine)) if actor.is_a?(Character)
         publish(:boarded_hostile, actor: actor, vehicle: target_vehicle)
         hatch
       end

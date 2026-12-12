@@ -142,7 +142,7 @@ module YamiMUD
           return "#{title} has no resources." if rows.empty?
 
           width = l.config("bar_width", 10).to_i.clamp(3, 40) * 2
-          out = ["{bwhite}#{title}: resources{x}"]
+          out = [Views.heading(entity, "#{title}: resources")]
           rows.each do |r|
             d = l.defs.resource(r["id"])
             extra = []

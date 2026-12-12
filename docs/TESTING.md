@@ -74,6 +74,12 @@ See [reports/0.27.0-integration-security.md](reports/0.27.0-integration-security
   - `docs/COMMANDS.md` matches the code;
   - the README names this version.
 
+## Presentation (1.0.0)
+
+- **Unit** (`test/unit/test_presentation.rb`): headers, tables, bars, wrapping and pages measured without colour tags, in Unicode, ASCII and screen-reader modes; themes and their validation; preferences stored, validated, reset and saved with the character; server defaults; prompts from the game's own resources, with sections that disappear out of combat; message templates (engine, pack, Studio record); help (categories, aliases, commands from their metadata, search, permissions, compact mode, pack topics and categories); combat lines by viewpoint, role and mode; HTML previews.
+- **Over real connections** (`test/integration/test_presentation_clients.rb`): widths from NAWS and from the preference; a client that refuses UTF-8 and announces a screen reader; preferences and a custom prompt kept across logins; brief room views; help by role and paging; WebSocket with GMCP unchanged.
+- **The Studio** (`test/integration/test_presentation_studio.rb`): the Presentation tab in the real front end under Node (help, themes, messages, prompt designer, output preview), and admins' help files and message records through drafts, validation and publishing. The new routes are in the permission audit and the hostile-input sweep.
+
 ## Stability (1.0.0)
 
 - **The public surface:** `test/unit/test_public_api.rb` compares it with `test/fixtures/api.json` ([STABILITY.md](STABILITY.md)). Anything removed or renamed fails it as a breaking change. Anything added fails it until recorded with `bin/gen-api-manifest`. Deprecated settings must still work and warn.

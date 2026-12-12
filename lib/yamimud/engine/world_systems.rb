@@ -23,6 +23,8 @@ module YamiMUD
       def appearance = (@appearance ||= Appearance::System.new(self))
       # Companions, pets and summons (Companions::System); dormant without definitions.
       def companions = (@companions ||= Companions::System.new(self))
+      # Themes, formatting, preferences, help, prompts and message templates (Presentation::System).
+      def presentation = (@presentation ||= Presentation::System.new(self))
 
       def content_changed
         Records.custom = @content.all(:record_type).to_h { |d| [d.id, record_fields(d)] }
@@ -35,6 +37,7 @@ module YamiMUD
         companions.rebuild!
         @world&.geo_changed! # terrain definitions may have changed
         @gameplay&.records_changed! # record types may have changed
+        @presentation&.records_changed!
         @world_systems_ready && restart_world_systems
       end
 
@@ -95,6 +98,7 @@ module YamiMUD
       # After builders publish or edit records/prototypes.
       def world_definitions_changed
         @gameplay&.records_changed!
+        @presentation&.records_changed!
         @rpg&.definitions_changed!
         @gear&.definitions_changed!
         @combat&.definitions_changed!

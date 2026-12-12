@@ -534,7 +534,7 @@ Derived effects (from prototypes, conditions, scores, sets and resonance) are ne
 | `effects customize <target> <effect> color <c> [<c2>]` \| `style <s>` \| `text <words>` \| `intensity <n>` \| `place <point>` \| `reset` | Change an effect's colours, style, description, intensity or place. |
 | `effects unlocked`, `effects use <effect> on <target>`, `effects remove <effect> from <item>` | Your cosmetics. |
 | `effects learn <item>`, `effects buy <effect>` | Unlock a cosmetic. |
-| Staff (`build`): `effects staff apply\|remove <effect> on <target> [seconds]`, `aura <effect> on <someone> <seconds>`, `unlock <effect> for <someone>` (admin), `test <effect> on <target>` | Targets are items or entities. Changing a player, or a player's equipment, takes `admin`; NPCs, mounts, vehicles and their equipment need the area's builder rights. Audited. |
+| Staff (`build`): `effects staff apply\|remove <effect> on <target> [seconds]`, `aura <effect> on <someone> <seconds>`, `unlock <effect> for <someone>` (admin), `test <effect> on <target>` | Targets are items or entities. The shared staff rules apply (`YamiMUD::Ownership`, as for every builder command): anything a player has takes `admin`, wherever it is. That covers the player, their companions, vehicles they own, co-own or rent, items bound to them (on them or on the ground), their corpse, and anything those hold. Other NPCs, mounts, vehicles and objects need the area's builder rights. A builder may still change themselves and what they carry. Audited. |
 
 `look`, `examine`, `inventory`, `equipment` and the room listing show effects as described above.
 

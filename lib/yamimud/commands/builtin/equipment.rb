@@ -74,7 +74,7 @@ module YamiMUD
           a = ctx.actor
           worn = g.worn_items(a)
           st = g.state(a)
-          lines = ["{bwhite}You are using:{x}"]
+          lines = [Views.heading(a, "Equipment"), "You are using:"]
           g.slot_keys(a).each_key do |k|
             items = worn.select { |_, ks| ks.include?(k) }.keys
             next if items.empty? && !ctx.argv.include?("all")
@@ -344,7 +344,7 @@ module YamiMUD
           end
           list = g.known_recipes(ctx.actor).reject { |r| r["repair"] }
           ctx.fail!("You know no recipes.") if list.empty?
-          lines = ["{bwhite}Recipes you know:{x}"]
+          lines = [Views.heading(ctx.actor, "Recipes", "#{list.size} known")]
           list.group_by { |r| r["discipline"] }.each do |d, rs|
             lines << "#{g.defs.discipline(d)&.name || d || 'General'}:"
             rs.each do |r|

@@ -71,7 +71,15 @@ module YamiMUD
       nil
     end
 
-    def load_docs(dir) = @store.list(dir).to_h { |rel| [rel, read(rel)] }.compact
+    # (1.0.0: a document that isn't a JSON object is reported, not a crash)
+    def load_docs(dir)
+      @store.list(dir).to_h { |rel| [rel, read(rel)] }.compact.select do |rel, doc|
+        next true if doc.is_a?(Hash)
+
+        add(:error, rel, "not a JSON object (#{doc.class.name.downcase})")
+        false
+      end
+    end
 
     def load_areas
       @store.list(World::AREA_DIR).filter_map { |rel| read(rel) }.flat_map { |a| Array(a["rooms"]).map { |r| r["id"] } }.to_set

@@ -76,7 +76,7 @@ module YamiMUD
           ex = plan.exit
           world.move_actor(actor, plan.to, direction: ex.direction, leave_msg: ex.leave_msg, arrive_msg: ex.arrive_msg)
           engine.events.publish(:after_move, actor: actor, from: plan.from, to: plan.to, exit: ex, cost: plan.cost)
-          actor.send_text(Views.room(plan.to, actor, builder: builder)) if actor.is_a?(Character)
+          actor.send_text(Views.arrival(plan.to, actor, builder: builder, engine: engine)) if actor.is_a?(Character)
         end
 
         # Timed travel: the actor stays in place until arrival, cannot start

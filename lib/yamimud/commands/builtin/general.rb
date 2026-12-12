@@ -46,15 +46,6 @@ module YamiMUD
             ctx.reply(lines.join("\n"))
           end
 
-          r.register("help", aliases: %w[?], priority: 10, usage: "help [command | topic]",
-                             help: "Show available commands or help on a command or topic.") do |ctx|
-            help(ctx)
-          end
-
-          r.register("commands", help: "List the commands available to you.") do |ctx|
-            help(ctx, list_only: true)
-          end
-
           r.register("color", aliases: %w[colour], usage: "color [on|off|auto|16|256|truecolor]",
                               help: "Set colour: auto-detected from your client, or forced to 16, 256 or truecolor.") do |ctx|
             s = ctx.session
@@ -139,77 +130,6 @@ module YamiMUD
           text = ex.description.empty? ? "You see nothing special that way." : ex.description
           text += "\nThe #{ex.name} is #{ex.closed? ? 'closed' : 'open'}." if ex.door?
           ctx.reply(text)
-        end
-
-        CATEGORY_TITLES = {
-          "general" => "General", "character" => "Your character", "movement" => "Movement", "objects" => "Objects",
-          "communication" => "Communication", "information" => "The world", "gameplay" => "Shops, factions and quests",
-          "equipment" => "Equipment and crafting", "combat" => "Combat", "vehicles" => "Mounts and vehicles",
-          "building" => "Building", "admin" => "Administration"
-        }.freeze
-
-        # help                 commands by category, then help topics
-        # help <topic>         a topic (and the command of that name, if any)
-        # help <command>       usage, help and aliases
-        # help <word>          otherwise: topics and commands that mention it
-        def help(ctx, list_only: false)
-          word = ctx.args.downcase.strip
-          return help_index(ctx, list_only) if word.empty? || list_only
-          return help_topics(ctx) if word == "topics"
-
-          cmd = ctx.engine.commands.lookup(word, ctx.role)
-          topic = ctx.engine.content.get(:help_topic, word.tr(" ", "_"))
-          parts = []
-          parts << "{bwhite}#{word.upcase}{x}\n#{topic[:text].to_s.rstrip}" if topic
-          if cmd
-            aliases = cmd.aliases.empty? ? "" : "\nAliases: #{cmd.aliases.join(', ')}"
-            parts << "{bwhite}#{cmd.usage}{x}\n#{cmd.help}#{aliases}"
-          end
-          return ctx.reply(parts.join("\n\n")) unless parts.empty?
-
-          hits = help_search(ctx, word)
-          ctx.fail!("No help found for '#{word}'. Type 'help' for commands, 'help topics' for topics.") if hits.empty?
-          ctx.reply("No help on '#{word}' itself. Related: #{hits.first(15).join(', ')}.")
-        end
-
-        def help_index(ctx, list_only)
-          lines = []
-          ctx.engine.commands.available_to(ctx.role).group_by(&:category)
-             .sort_by { |cat, _| [CATEGORY_TITLES.keys.index(cat) || 99, cat] }.each do |cat, cmds|
-            lines << "{bwhite}#{CATEGORY_TITLES[cat] || cat.tr('_', ' ').capitalize}:{x}"
-            cmds.map(&:name).sort.each_slice(6) { |slice| lines << "  #{slice.map { |n| n.ljust(12) }.join.rstrip}" }
-          end
-          unless list_only
-            topics = ctx.engine.content.ids(:help_topic).map(&:to_s).sort
-            lines << "{bwhite}Topics:{x} #{topics.join(', ')}" unless topics.empty?
-          end
-          lines << "Type 'help <command>' or 'help <topic>'#{list_only ? '' : ", 'help topics' for summaries"}."
-          ctx.reply(lines.join("\n"))
-        end
-
-        def help_topics(ctx)
-          content = ctx.engine.content
-          ids = content.ids(:help_topic).map(&:to_s).sort
-          return ctx.reply("There are no help topics.") if ids.empty?
-
-          lines = ["{bwhite}Help topics:{x}"]
-          ids.each do |id|
-            d = content.get(:help_topic, id)
-            first = d[:summary] || d[:text].to_s.strip.split(/(?<=[.!?])\s/, 2).first.to_s.tr("\n", " ").squeeze(" ")
-            lines << format("  %-14s %s", id, first.length > 64 ? "#{first[0, 61]}..." : first)
-          end
-          ctx.reply(lines.join("\n"))
-        end
-
-        def help_search(ctx, word)
-          content = ctx.engine.content
-          topics = content.ids(:help_topic).map(&:to_s).select do |id|
-            id.include?(word) || content.get(:help_topic, id)[:text].to_s.downcase.include?(word)
-          end
-          cmds = ctx.engine.commands.available_to(ctx.role).select do |c|
-            c.name.include?(word) || c.aliases.any? { |a| a.include?(word) } || c.help.downcase.include?(word)
-          end
-          topics.map { |t| "#{t} (topic)" } + cmds.map(&:name).sort
         end
       end
     end

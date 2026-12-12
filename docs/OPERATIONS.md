@@ -104,7 +104,9 @@ bin/yamimud --restore NAME                # the current data directory is moved 
 systemctl start yamimud
 ```
 
-- **Moved aside:** `--restore` moves the current data to `data.pre-restore-<time>` and reports where. Keep it until you're satisfied.
+- **Staged and checked (1.0.0):** `--restore` first copies the backup to `data.restore-staging` and runs the data check (`fsck`) on that copy. If the check finds an error, the copy is removed and nothing has changed. Only then does it swap the directories: the current data to `data.pre-restore-<time>`, the checked copy into `data`.
+- **Rolled back or recovered:** if the swap fails part-way, everything is moved back. If the process is killed during the swap, `data.restore-journal` records where things were. The next `--restore` and the next server start finish the restore if the backup was already in place, or put the previous data back if not, before anything opens the data directory.
+- **Moved aside:** the previous data stays in `data.pre-restore-<time>`, and `--restore` reports where. Keep it until you're satisfied.
 - **Older backups:** a backup from an older release (lower schema) is migrated on the next start, after another backup.
 - **Newer backups:** a backup written by a newer engine than the one you're running is refused before anything is changed. Restore it with the release that wrote it.
 - **After starting:** check the world with the `integrity` and `ledger audit` admin commands.

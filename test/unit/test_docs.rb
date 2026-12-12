@@ -67,6 +67,27 @@ class TestDocs < Minitest::Test
     assert_match(/^## #{Regexp.escape(YamiMUD::VERSION)} /, File.read(File.join(ROOT, "CHANGELOG.md"), encoding: "utf-8"), "a CHANGELOG entry for #{YamiMUD::VERSION}")
   end
 
+  # 1.0.0: the API and configuration references and the index are generated.
+  def test_the_generated_references_are_current
+    Dir.mktmpdir do |dir|
+      log, st = Open3.capture2e({ "REFERENCE_OUT" => dir }, RbConfig.ruby, File.join(ROOT, "bin", "gen-reference"))
+      assert st.success?, log
+      %w[reference/API_REFERENCE.md reference/CONFIGURATION.md INDEX.md].each do |rel|
+        assert File.read(File.join(dir, rel)) == File.read(File.join(ROOT, "docs", rel)), "docs/#{rel} is out of date: run rake docs:reference"
+      end
+    end
+  end
+
+  # 1.0.0: the documentation is organised into these guides and references.
+  def test_the_guides_and_references_exist_and_are_linked
+    index = File.read(File.join(ROOT, "docs", "README.md"), encoding: "utf-8")
+    %w[guides/PLAYER_GUIDE.md guides/BUILDER_GUIDE.md guides/CONTENT_PACK_DEVELOPMENT.md guides/ENGINE_DEVELOPMENT.md
+       guides/SERVER_ADMINISTRATION.md reference/API_REFERENCE.md reference/CONFIGURATION.md INDEX.md PRESENTATION.md HELP.md].each do |rel|
+      assert File.exist?(File.join(ROOT, "docs", rel)), rel
+      assert_includes index, "(#{rel})", "docs/README.md links #{rel}"
+    end
+  end
+
   def test_the_command_reference_is_current
     Dir.mktmpdir do |dir|
       out = File.join(dir, "COMMANDS.md")

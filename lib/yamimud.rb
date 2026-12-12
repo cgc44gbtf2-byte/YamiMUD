@@ -66,10 +66,12 @@ LAYERS = {
                      companions/acquisition companions/care companions/bonding companions/progression companions/evolution
                      companions/behavior companions/summoning companions/synchronization companions/recovery
                      companions/storage companions/protocol companions/combat_link companions/system],
+  "presentation" => %w[presentation/theme presentation/prefs presentation/format presentation/messages
+                       presentation/help_topics presentation/help presentation/prompt presentation/html presentation/sample presentation/system],
   "content" => %w[content/definition content/registry content/pack_context content/pinning content/loader content/checker
                   content/script_api content/behavior_runner],
   "commands" => %w[commands/command commands/context commands/views commands/dispatcher commands/channels
-                   commands/builtin/general commands/builtin/movement commands/builtin/objects
+                   commands/builtin/general commands/builtin/interface commands/builtin/movement commands/builtin/objects
                    commands/builtin/communication commands/builtin/staff_access commands/builtin/building commands/builtin/admin
                    commands/builtin/world_building commands/builtin/mapping commands/builtin/gameplay
                    commands/builtin/interaction commands/builtin/statistics
@@ -77,7 +79,7 @@ LAYERS = {
                    commands/builtin/appearance commands/builtin/companions],
   "session" => %w[session/handlers session/handlers/form_editor session/handlers/conversation session/session],
   "studio" => %w[studio/sessions studio/history studio/preview studio/endpoints/world studio/endpoints/content
-                  studio/endpoints/live studio/endpoints/drafts studio/endpoints/stats studio/endpoints/resources studio/endpoints/gear studio/endpoints/combat studio/endpoints/vehicles studio/endpoints/economy studio/endpoints/appearance studio/endpoints/companions studio/api studio/http],
+                  studio/endpoints/live studio/endpoints/drafts studio/endpoints/stats studio/endpoints/resources studio/endpoints/gear studio/endpoints/combat studio/endpoints/vehicles studio/endpoints/economy studio/endpoints/appearance studio/endpoints/companions studio/endpoints/presentation studio/api studio/http],
   "engine" => %w[engine/lifecycle engine/game_loop engine/sessions engine/persistence engine/auth
                  engine/rate_limit_state engine/networking engine/tls_front_support engine/copyover
                  engine/copyover_support engine/protocol_support engine/instrumentation engine/world_systems engine],

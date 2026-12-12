@@ -118,6 +118,18 @@ gear:                        # equipment, crafting and item sets (docs/EQUIPMENT
     advancement: advancement
     advancement_aliases: [upgrades]
 
+presentation:                # how the game is shown (docs/PRESENTATION.md): defaults of players' 'prefs'
+  theme: default             # default, muted, high_contrast, plain, or a pack's or the Studio's theme
+  width: auto                # auto (the client's window, else 80) or 40-250 columns
+  detail: standard           # compact | standard | detailed
+  prompt: classic            # off | classic (rpg.prompt) | minimal | standard | detailed | custom
+  combat: standard           # combat messages: compact | standard | detailed
+  charset: auto              # auto | unicode | ascii (lines, bars and symbols)
+  page: "0"                  # lines per page of long output; 0: no paging
+  screenreader: auto         # auto (the client says, MTTS) | on | off
+  autolook: "on"             # the room when arriving
+  brief: "off"               # arriving shows rooms without their description
+
 rpg:                         # Universal RPG Library (docs/RPG.md); dormant unless a pack declares statistics
   enabled: true              # master switch
   command: stats             # the players' command

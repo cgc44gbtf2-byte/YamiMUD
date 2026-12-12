@@ -1,0 +1,83 @@
+# The help system
+
+One searchable, categorized index of everything a player can ask about (1.0.0). Related: [Presentation](PRESENTATION.md), [Player Guide](guides/PLAYER_GUIDE.md), [Commands](COMMANDS.md).
+
+- [Using help](#using-help)
+- [Entries](#entries)
+- [Categories](#categories)
+- [Writing help files](#writing-help-files)
+- [Permissions](#permissions)
+- [Search](#search)
+
+## Using help
+
+| Type | Shows |
+|---|---|
+| `help` | the categories, with how many entries each has |
+| `help newplayer` | the first steps (also `help basics`) |
+| `help <topic>` | a topic: title, summary, syntax, arguments, requirements, text, examples, aliases, related entries |
+| `help <command>` | a command, generated from its own metadata (and the command it abbreviates: `help inv`) |
+| `help <category>` | a category's topics and commands: `help combat`, `help companion`, `help mounts` |
+| `help command <name>` | a command when a topic or category shares its name: `help command combat` |
+| `help search <words>` | every entry that matches all the words, best first |
+| `help topics` | every topic, by category |
+| `commands [category]` | the commands you can use, by category |
+
+A word that is a topic, a category and a command shows the topic; one that is a category and a command shows the category with the command's syntax at the top. When a topic shares its word with a command (`help statistics`, a topic, is also an alias of `stats`), the topic's page ends with the command's syntax. Nothing found: the closest entries are suggested. Long pages follow the player's `prefs page`.
+
+## Entries
+
+| Field | |
+|---|---|
+| `title`, `aliases` | what it is called; every alias finds it |
+| `category` | one of the [categories](#categories) |
+| `summary` | one line, shown in lists and search results |
+| `text` | the body |
+| `syntax` | usage lines |
+| `arguments` | `{"<name>" => "what it is"}` |
+| `requirements` | what is needed to use it |
+| `examples` | lines a player can type |
+| `related` | other entries (shown only if the reader may see them) |
+| `keywords` | extra search words |
+| `permission` | `play` (default), `build`, `admin` or `owner` |
+
+Entries come from four places, merged by id, later winning:
+
+1. **Commands**, generated from their registration: name, aliases, usage (syntax and `<argument>` names), help text (the first sentence is the summary), capability (permission) and category; examples, related commands, arguments and requirements for the engine's main commands are in `Presentation::HelpTopics::COMMANDS`.
+2. **The engine's topics** (`Presentation::HelpTopics::TOPICS`): getting started, character creation, preferences, prompts, accessibility and one overview per system; a system's overview only when that system is on.
+3. **Packs' topics** (`help_topic`).
+4. **The Studio's records** (`help_topic`), which override anything.
+
+A topic merged over a command of the same name keeps the command's syntax and aliases.
+
+## Categories
+
+Getting Started, Character Creation, Statistics and Resources, Skills and Abilities, Combat, Equipment, Crafting, Economy, Companions and Summons, Mounts and Vehicles, Appearance, World Exploration, Communication, Roleplay, Building, Administration. A command's own category decides its help category (with a few names placed by subject: crafting, roleplay, abilities); builders' commands are Building, staff commands Administration. Packs and the Studio add categories (`help_category`) or retitle and reorder these.
+
+## Writing help files
+
+In a pack:
+
+```ruby
+help_topic :fishing, <<~TEXT,
+  Cast from any room by water. What bites depends on the water, the hour and your bait.
+TEXT
+  title: "Fishing", category: :exploration, summary: "Catching fish: where, when and with what.",
+  syntax: ["fish", "fish with <bait>"], arguments: { "<bait>" => "something edible you carry" },
+  requirements: "a rod, held", examples: ["fish", "fish with worm"], related: %w[gather cook],
+  keywords: %w[angling rod bait]
+
+help_category :seafaring, title: "Seafaring", order: 95, description: "Ships, ports and the sea."
+```
+
+In the Studio: Presentation → Help files → **+ new help file** (or **Override** on any entry), with a live preview of the page as players see it. A help file needs a text or a summary; a permission must be a capability.
+
+## Permissions
+
+An override never lowers who may read an entry. A topic, a pack's or a Studio record keeps the stricter of its own permission and that of the entry it replaces, so a topic named after an admin command stays an admin page (1.0.0). A stricter override does apply.
+
+Players see only entries their role allows: a builder's topic, a staff command and anything marked `permission: admin` are missing from their index, categories, search and suggestions, and `help <it>` answers as for an unknown word. `related` links to entries the reader cannot see are left out. The Studio's Presentation tab follows the same rule. Its help index, categories and previews (`help ...`, `commands`) are what the signed-in builder's role may read.
+
+## Search
+
+`help search <words>` matches every word against names and aliases (strongest), titles, keywords, summaries, then text, syntax and examples, and ranks topics above commands of equal score. The first 25 are shown.

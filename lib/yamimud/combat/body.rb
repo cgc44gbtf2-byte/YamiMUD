@@ -123,7 +123,10 @@ module YamiMUD
         dirty(entity)
         @stats[:injuries] += 1
         where = part ? " to your #{part_name(entity, part)}" : ""
-        tell(entity, "{red}#{inj['message'] || "You suffer #{a_word(inj.name.downcase)}#{where}."}{x}")
+        # (a rider or owner hears it of their mount or companion, by name)
+        theirs = part ? " to its #{part_name(entity, part)}" : ""
+        tell(entity, { "standard" => "{@hit_you}#{inj['message'] || "You suffer #{a_word(inj.name.downcase)}#{where}."}{x}",
+                       proxy: { "standard" => "{@hit_you}#{cap(entity.pn)} suffers #{a_word(inj.name.downcase)}#{theirs}.{x}" } })
         publish(:combat_injury_applied, entity: entity, injury: rec, by: by)
         rec
       end
@@ -222,7 +225,7 @@ module YamiMUD
           rescue ValidationError
             next # this interval's blood is already spilt
           end
-          tell(entity, "{red}You bleed.{x}")
+          tell(entity, { "standard" => "{@hit_you}You bleed.{x}", proxy: { "standard" => "{@hit_you}#{cap(entity.pn)} bleeds.{x}" } })
           publish(:combat_bleed, entity: entity, injury: rec, amount: amount)
           check_defeat(entity, by: nil, act: nil)
           @timeline.after(interval, order: 7, key: skey(entity), label: "bleed") { tick.call }

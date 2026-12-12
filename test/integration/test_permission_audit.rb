@@ -388,6 +388,7 @@ class PermissionAuditTest < Minitest::Test
       ["GET /api/appearance/defs", :any, {}],
       ["GET /api/companions/defs", :any, {}], ["POST /api/companions/preview", :any, { "template" => "wolf_pup" }],
       ["GET /api/companions/live", :admin, {}],
+      ["GET /api/presentation/defs", :any, {}], ["POST /api/presentation/preview", :any, { "kind" => "help", "query" => "combat" }],
       ["POST /api/logout", :any, {}]
     ]
   end

@@ -339,7 +339,7 @@ module YamiMUD
           text = "#{v.name} arrives#{arr ? " #{arr}" : ''}."
           fx ? dest.broadcast_each(text, except: riders, &fx) : dest.broadcast(text, except: riders)
         end
-        riders.each { |o| o.send_text(Commands::Views.room(dest, o)) if o.is_a?(Character) }
+        riders.each { |o| o.send_text(Commands::Views.arrival(dest, o, engine: @engine)) if o.is_a?(Character) }
         if (c = controller(v)) && c.is_a?(Character) && !riders.include?(c)
           c.send_text("{dim}#{v.name} is now in #{dest.name}.{x}")
         end

@@ -50,8 +50,6 @@ module YamiMUD
       names.first([names.size - @retention, 0].max).each { |n| FileUtils.rm_rf(File.join(@backup_dir, n)) }
     end
 
-    # Offline restore: moves the current data directory aside and copies the
-    # snapshot into place. Must not be called while a server is running.
     # What a backup holds (0.29.0): schema, snapshot, counts and size, for
     # choosing one to restore.
     def info(name)
@@ -83,22 +81,118 @@ module YamiMUD
       end
     end
 
+    # Offline restore (1.0.0: staged). Must not be called while a server
+    # is running. Nothing touches the data directory until the backup has
+    # been copied beside it and checked:
+    #
+    #   1. copy the backup to <data>.restore-staging (same filesystem);
+    #   2. check the copy (Fsck): any error, and the staging copy is removed
+    #      and nothing has changed;
+    #   3. write a journal (<data>.restore-journal), then move the data
+    #      directory aside (<data>.pre-restore-<time>) and the staging copy
+    #      into its place: two renames;
+    #   4. remove the journal.
+    #
+    # A failure in step 3 moves everything back (rollback). A restore cut
+    # off part-way (a crash, a kill) is finished or undone by
+    # recover_interrupted!, which the next restore and the engine's start
+    # both run first. Returns where the old data went (nil if there was
+    # none).
     def restore!(name)
       raise StorageError, "no such backup: #{name}" unless list.include?(name)
 
+      self.class.recover_interrupted!(@data_dir)
       schema = info(name)["schema"].to_i
       if schema > Migrator::CURRENT
         raise StorageError, "backup #{name} is schema #{schema}, newer than this engine (#{Migrator::CURRENT}); " \
                             "restore it with the release that wrote it. Nothing was changed."
       end
 
-      aside = nil
-      if File.directory?(@data_dir)
-        aside = "#{@data_dir}.pre-restore-#{Time.now.utc.strftime('%Y%m%d%H%M%S')}"
-        File.rename(@data_dir, aside)
+      staging = self.class.staging_path(@data_dir)
+      FileUtils.rm_rf(staging)
+      FileUtils.cp_r(File.join(@backup_dir, name), staging)
+      begin
+        fsck = Fsck.new(Store.new(staging, fsync: false)).run
+      rescue StandardError => e
+        FileUtils.rm_rf(staging)
+        raise StorageError, "backup #{name} could not be checked (#{e.class}: #{e.message}); nothing was changed."
       end
-      FileUtils.cp_r(File.join(@backup_dir, name), @data_dir)
+      unless fsck.errors.zero?
+        FileUtils.rm_rf(staging)
+        raise StorageError, "backup #{name} failed its check (#{fsck.errors} error#{'s' unless fsck.errors == 1}); " \
+                            "nothing was changed. Details: --check-backup #{name}.\n#{fsck.report}"
+      end
+
+      aside = File.directory?(@data_dir) ? "#{@data_dir}.pre-restore-#{Time.now.utc.strftime('%Y%m%d%H%M%S%L')}" : nil
+      journal = self.class.journal_path(@data_dir)
+      write_journal(journal, { "backup" => name, "staging" => staging, "aside" => aside, "state" => "swapping" })
+      begin
+        File.rename(@data_dir, aside) if aside
+        swap_hook&.call # (tests: a failure between the two renames)
+        File.rename(staging, @data_dir)
+      rescue StandardError, Interrupt
+        self.class.rollback!(staging, aside, @data_dir)
+        File.delete(journal) if File.exist?(journal)
+        raise StorageError, "restore of #{name} failed and was rolled back: #{$!.message}"
+      end
+      File.delete(journal)
       aside
+    end
+
+    # (tests only: called between the two renames)
+    attr_accessor :swap_hook
+
+    def self.staging_path(data_dir) = "#{File.expand_path(data_dir)}.restore-staging"
+    def self.journal_path(data_dir) = "#{File.expand_path(data_dir)}.restore-journal"
+
+    # A restore cut off part-way is put right before anything opens the data
+    # directory: if the backup was fully in place, it is kept; otherwise the
+    # previous data goes back where it was. Returns what was done (nil if
+    # there was nothing to do).
+    def self.recover_interrupted!(data_dir)
+      data_dir = File.expand_path(data_dir)
+      journal = journal_path(data_dir)
+      unless File.exist?(journal)
+        FileUtils.rm_rf(staging_path(data_dir)) if File.directory?(staging_path(data_dir)) # (a copy never swapped in)
+        return nil
+      end
+
+      j = begin
+        JSON.parse(File.read(journal))
+      rescue JSON::ParserError
+        {}
+      end
+      staging = j["staging"] || staging_path(data_dir)
+      aside = j["aside"]
+      outcome = if File.directory?(data_dir) && !File.directory?(staging)
+                  "completed" # (both renames happened; only the journal was left)
+                else
+                  rollback!(staging, aside, data_dir) # (the data directory is the old one, or missing)
+                  "rolled back"
+                end
+      File.delete(journal) if File.exist?(journal)
+      Log.warn("an interrupted restore of #{j['backup'] || 'a backup'} was #{outcome}") rescue nil
+      outcome
+    end
+
+    private
+
+    def write_journal(path, h)
+      File.open(path, "w") do |f|
+        f.write(JSON.generate(h))
+        f.flush
+        f.fsync
+      end
+    end
+
+    # Puts the previous data back: the half-restored directory (if any) is
+    # dropped, the one moved aside returns.
+    def self.rollback!(staging, aside, data_dir)
+      if aside && File.directory?(aside)
+        FileUtils.rm_rf(data_dir) if File.directory?(data_dir)
+        File.rename(aside, data_dir)
+      end
+      FileUtils.rm_rf(staging) if staging && File.directory?(staging)
     end
   end
 end

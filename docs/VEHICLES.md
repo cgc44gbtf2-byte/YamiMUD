@@ -232,7 +232,7 @@ None of these can be abbreviated, so no existing command's short form changes.
 
 ## Staff
 
-`vehicleadmin`/`vadmin [list | show <id> | spawn <prototype> | owner <id> <player|none> | repair <id> | wreck <id> | destroy <id> | power <id> on|off | stats]` (builders), audited.
+`vehicleadmin`/`vadmin [list | show <id> | spawn <prototype> | owner <id> <player|none> | repair <id> | wreck <id> | destroy <id> | power <id> on|off | stats]` (builders), audited. `spawn` needs builder rights over both the prototype's own area and the room it appears in (admins: anywhere), as `spawn` does.
 
 ## Content-pack DSL
 

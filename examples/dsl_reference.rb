@@ -132,6 +132,14 @@ end
 channel :newbie, description: "Help for new players."
 help_topic :rules, "Be kind. Have fun."
 
+# Help, colours and wording (1.0.0, docs/HELP.md, docs/PRESENTATION.md).
+help_category :lore, title: "Lore", order: 95, description: "The world's history."
+help_topic :founding, "The city was founded where two rivers meet.", title: "The founding", category: :lore,
+  summary: "How the city began.", aliases: ["history"], examples: ["look"], related: %w[look map], keywords: %w[river city]
+presentation_theme :ember, base: :default, description: "Warm tones",
+  roles: { "heading" => "{#ffb060}{bold}", "border" => "{#7a3b10}" }
+message_template "combat.critical", "{@critical}A telling blow!{x}"
+
 every 600, name: "weather" do |api|
   api.announce("A cold wind blows across the land.")
 end

@@ -74,7 +74,12 @@ module YamiMUD
 
           per = stat(t, "perception")
           sees = Formulas.ratio(per, Formulas.weighted(self, a.side, policy("detection")["stealth"]), ref) >= 0.4
-          tell(t, "{red}#{a.actor.pn} #{a.defn['messages']&.[]('incoming') || "swings at you!"}{x}") if sees && a.data.dig(:timing, :exec).to_f >= 0.4
+          next unless sees && a.data.dig(:timing, :exec).to_f >= 0.4
+
+          # (a rider or an owner hears it through their mount or companion: by its name)
+          own = a.defn["messages"]&.[]("incoming")
+          tell(t, { "standard" => "{@hit_you}#{a.actor.pn} #{own || 'swings at you!'}{x}",
+                    proxy: { "standard" => "{@hit_you}#{a.actor.pn} #{own ? "#{own.sub(/\byou\b/, t.name)}" : "swings at #{t.name}!"}{x}" } })
         end
       end
 

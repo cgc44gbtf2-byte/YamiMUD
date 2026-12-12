@@ -16,9 +16,11 @@ module YamiMUD
       def owns?(actor, e)
         return false unless actor && e
         return true if actor.equal?(e)
+        # 1.0.0: the shared answer (YamiMUD::Ownership): companions, vehicles, bound items
+        return true if Ownership.owned_by?(@engine, e, actor)
+        # someone else's companion or vehicle is never yours, whatever its props say
+        return false if Ownership.own_claim(@engine, e)
 
-        vs = @engine.vehicles
-        return true if vs.enabled? && vs.controllable?(e) && YamiMUD.best_effort("effects: owner") { vs.owner?(actor, e) }
         return true if e.respond_to?(:[]) && OWNER_PROPS.any? { |k| e[k].to_s == actor.id.to_s }
 
         Array(@defs.hooks.fetch(:effect_owners, [])).any? { |blk| YamiMUD.best_effort("effects: owner hook") { blk.call(e, actor, @engine.api) } }

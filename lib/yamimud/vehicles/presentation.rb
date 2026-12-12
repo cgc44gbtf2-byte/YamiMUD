@@ -39,7 +39,7 @@ module YamiMUD
 
       def status_text(v, viewer)
         sp = spec(v)
-        lines = ["{bwhite}#{v.name}{x} {dim}(#{category(v)&.name || noun(v)}, #{scale_def(v)&.name || sp['scale']})#{" reg #{own(v)['reg']}" if own(v)['reg']}{x}"]
+        lines = [Commands::Views.heading(viewer, v.name, "#{category(v)&.name || noun(v)}, #{scale_def(v)&.name || sp['scale']}#{" reg #{own(v)['reg']}" if own(v)['reg']}")]
         lines << "Owner: #{owner_name(v)}#{own(v)['rent'] ? " (rented by #{own(v)['rent']['to'].to_s[2..].to_s.capitalize})" : ''}"
         st = active_states(v)
         state = destroyed?(v) ? "{red}wrecked{x}" : (biological?(v) ? "alive" : (powered?(v) ? "{green}running{x}" : "{dim}off{x}"))

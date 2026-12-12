@@ -334,21 +334,25 @@ module YamiMUD
             ctx.find_target(spec, where: %i[room]) || ctx.fail!("Nothing here called #{spec}.")
         end
 
-        def staff_may!(ctx, item)
-          if !item.is_a?(Item) # (an entity: a player takes admin, anything else the area's builder)
-            return if item.equal?(ctx.actor) || ctx.can?("admin")
-            ctx.fail!("Changing a player takes the admin role.") if item.is_a?(Character)
+        # Who may change a target's effects (1.0.0): the shared staff rules
+        # (StaffAccess, YamiMUD::Ownership), as every builder command: what a
+        # player has (themselves, their companions, vehicles, bound items and
+        # corpse, anything those hold, on them or on the ground) is admins';
+        # anything else, its area's builders. A builder's own self and what
+        # they carry stay theirs to dress, as before.
+        def staff_may!(ctx, target)
+          return if target.equal?(ctx.actor) || StaffAccess.player_of(target).equal?(ctx.actor) && !foreign_stake?(ctx, target)
 
-            area = item.room&.area
-            ctx.fail!("You don't build that area.") unless area && Permissions.can_build_area?(ctx.account, area)
-            return
-          end
-          holder = ctx.engine.gear.carrier_of(item)
-          return if holder.nil? || holder.equal?(ctx.actor) || ctx.can?("admin")
+          StaffAccess.entity!(ctx, target, target.respond_to?(:name) ? target.name : "that")
+        end
 
-          ctx.fail!("Changing a player's equipment takes the admin role.") if holder.is_a?(Character)
-          area = holder.room&.area
-          ctx.fail!("You don't build that area.") unless area && Permissions.can_build_area?(ctx.account, area)
+        # (something a builder carries that is still another player's: bound to them)
+        def foreign_stake?(ctx, target)
+          return false unless target.is_a?(Item)
+
+          own = target.gear.is_a?(Hash) && target.gear["own"]
+          own.is_a?(Hash) && %w[character account].include?(own["mode"].to_s) &&
+            ![ctx.actor.id, ctx.actor.name, ctx.actor.account_name, ctx.account&.name].compact.map { |x| x.to_s.downcase }.include?(own["id"].to_s.downcase)
         end
       end
     end

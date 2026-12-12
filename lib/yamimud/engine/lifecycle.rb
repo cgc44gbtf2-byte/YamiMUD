@@ -26,6 +26,10 @@ module YamiMUD
           Log.info("resuming after copyover from pid #{@copyover_state['pid']}")
         end
         @data_dir = config.path_for("storage.data_dir")
+        # (1.0.0: a restore cut off part-way is finished or undone before anything opens or creates the data)
+        if (done = BackupManager.recover_interrupted!(@data_dir))
+          Log.warn("storage: an interrupted restore was #{done}")
+        end
         FileUtils.mkdir_p(@data_dir, mode: 0o700)
         secure_data_dir
         # The TLS front is forked before the data lock is taken, so it never
@@ -235,7 +239,7 @@ module YamiMUD
       end
 
       def register_core
-        [Commands::Builtin::General, Commands::Builtin::Movement, Commands::Builtin::Objects,
+        [Commands::Builtin::General, Commands::Builtin::Interface, Commands::Builtin::Movement, Commands::Builtin::Objects,
          Commands::Builtin::Communication, Commands::Builtin::Building, Commands::Builtin::Admin,
          Commands::Builtin::WorldBuilding, Commands::Builtin::Mapping].each do |mod|
           mod.register(@commands)

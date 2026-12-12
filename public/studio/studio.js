@@ -146,11 +146,11 @@ async function showZone(key) {
 const TABS = [["map", "Map"], ["objects", "Objects"], ["npcs", "NPCs"], ["dialogue", "Dialogue"], ["quests", "Quests"],
   ["mechanisms", "Mechanisms"], ["environment", "Environment"], ["statistics", "Statistics"],
   ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["vehicles", "Vehicles & Mounts"], ["economy", "Economy"],
-  ["appearance", "Appearance"], ["companions", "Companions"], ["drafts", "Drafts"]];
+  ["appearance", "Appearance"], ["companions", "Companions"], ["presentation", "Presentation"], ["drafts", "Drafts"]];
 const VIEWS = { map: () => viewMap(), objects: () => viewObjects(), npcs: () => viewNpcs(), dialogue: () => viewDialogue(), quests: () => viewQuests(),
   mechanisms: () => viewMechanisms(), environment: () => viewEnvironment(), statistics: () => viewStatistics(), resources: () => viewResources(),
   equipment: () => viewEquipment(), combat: () => viewCombat(), vehicles: () => viewVehicles(), economy: () => viewEconomy(),
-  appearance: () => viewAppearance(), companions: () => viewCompanions(), drafts: () => viewDrafts() };
+  appearance: () => viewAppearance(), companions: () => viewCompanions(), presentation: () => viewPresentation(), drafts: () => viewDrafts() };
 function renderTabs() {
   const nav = clear($("tabs"));
   for (const [id, label] of TABS) nav.append(el("button", { class: S.tab === id ? "active" : "", onclick: () => showTab(id) }, label));
@@ -2186,4 +2186,138 @@ async function compLive(body, d) {
     compTable(r.companions.map((c) => [c.id, c.name, c.template, c.owner || "-", c.status, c.mode, c.level, c.bond, c.room || "-", c.temporary ? "summoned" : "", (c.timers || []).join(" ")]),
       ["id", "name", "template", "owner", "status", "mode", "level", "bond", "room", "", "timers"]));
   void d;
+}
+
+// ---------------------------------------------------------------- presentation (1.0.0)
+// Help files and categories, colour themes, message templates and prompts:
+// records edited like every other (drafts, publishing, rollback), with live
+// previews rendered by the server exactly as a player's client shows them.
+async function viewPresentation() {
+  const v = clear($("view"));
+  S.presView = S.presView || "help";
+  const views = [["help", "Help files"], ["categories", "Help categories"], ["themes", "Themes"], ["messages", "Messages"], ["prompt", "Prompt designer"], ["preview", "Output preview"]];
+  v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
+    el("button", { class: "tool" + (S.presView === id ? " active" : ""), onclick: () => { S.presView = id; showTab("presentation"); } }, label))));
+  const body = el("div"); v.append(body);
+  const d = await get("/api/presentation/defs");
+  S.presDefs = d;
+  body.append(el("p", { class: "muted" }, d.can_edit ? "Edits are records in the geography draft: publish them from Drafts. Packs may also define help_topic, help_category, presentation_theme and message_template." :
+    "Read-only: presentation records are global (admins edit them)."));
+  ({ help: presHelp, categories: presCategories, themes: presThemes, messages: presMessages, prompt: presPrompt, preview: presOutput })[S.presView](body, d);
+}
+// Preview options (width, characters, screen reader, detail, theme) shared by every preview.
+function presOptions(d, onchange) {
+  S.presOpt = S.presOpt || { width: 80, charset: "unicode", screenreader: false, detail: "standard", theme: "default" };
+  const o = S.presOpt;
+  const theme = el("select", {}, ...Object.keys(d.themes).sort().map((t) => el("option", { value: t, selected: t === o.theme }, t)));
+  const width = el("input", { type: "number", min: 40, max: 250, value: o.width, size: 4 });
+  const charset = el("select", {}, ...["unicode", "ascii"].map((c) => el("option", { value: c, selected: c === o.charset }, c)));
+  const detail = el("select", {}, ...["compact", "standard", "detailed"].map((c) => el("option", { value: c, selected: c === o.detail }, c)));
+  const sr = el("input", { type: "checkbox", checked: o.screenreader });
+  const changed = () => { Object.assign(o, { theme: theme.value, width: Number(width.value), charset: charset.value, detail: detail.value, screenreader: sr.checked }); onchange(); };
+  [theme, width, charset, detail, sr].forEach((x) => x.addEventListener("change", changed));
+  return el("div", { class: "row" }, el("label", {}, "theme ", theme), el("label", {}, " width ", width), el("label", {}, " characters ", charset),
+    el("label", {}, " detail ", detail), el("label", {}, " screen reader ", sr));
+}
+async function presRender(out, req) {
+  clear(out);
+  let r;
+  try { r = await api("/api/presentation/preview", Object.assign({}, S.presOpt, req), { quiet: true }); }
+  catch (e) { out.append(el("p", { class: "error" }, e.message || String(e))); return; }
+  // (text and colours as nodes: the Studio never inserts HTML)
+  const pre = el("pre", { class: "terminal", style: `width:${r.width + 2}ch` }, ...r.segments.map(([t, css]) => css ? el("span", { style: css }, t) : t));
+  out.append(pre);
+}
+function presHelp(body, d) {
+  const q = el("input", { placeholder: "help <words>, as a player types it", value: S.presHelpQuery || "", size: 40 });
+  const out = el("div");
+  const run = () => { S.presHelpQuery = q.value; presRender(out, { kind: "help", query: q.value }); };
+  q.addEventListener("keydown", (ev) => { if (ev.key === "Enter") run(); });
+  const filter = el("input", { placeholder: "filter entries", size: 20 });
+  const table = el("table");
+  const fill = () => {
+    clear(table).append(el("tr", {}, ...["entry", "category", "kind", "source", "who", "summary", ""].map((h) => el("th", {}, h))));
+    for (const e of d.help.filter((x) => !filter.value || x.id.includes(filter.value) || x.summary.toLowerCase().includes(filter.value.toLowerCase()))) {
+      table.append(el("tr", {}, el("td", {}, e.id), el("td", {}, e.category), el("td", {}, e.kind), el("td", {}, el("span", { class: "chip" }, e.source)),
+        el("td", {}, e.permission), el("td", { class: "muted" }, e.summary.slice(0, 70)),
+        el("td", {}, el("button", { onclick: () => { q.value = e.id; run(); } }, "Preview"),
+          d.can_edit ? el("button", { onclick: () => statRecord("help_topic", e.id) }, e.source === "studio" ? "Edit" : "Override") : "")));
+    }
+  };
+  filter.addEventListener("input", fill);
+  body.append(presOptions(d, run), el("div", { class: "row" }, q, el("button", { onclick: run }, "Preview"),
+    d.can_edit ? el("button", { onclick: () => formModal("New help file", [["id", ""]], (v) => statRecord("help_topic", v.id.trim().toLowerCase())) }, "+ new help file") : ""),
+  out, el("h4", {}, `Entries (${d.help.length}): commands are generated from their metadata; topics come from the engine, packs and the Studio`), filter, table);
+  fill(); run();
+}
+function presCategories(body, d) {
+  const out = el("div");
+  body.append(presOptions(d, () => {}), el("table", {}, el("tr", {}, ...["id", "title", "order", "entries", ""].map((h) => el("th", {}, h))),
+    ...Object.entries(d.categories).map(([id, c]) => el("tr", {}, el("td", {}, id), el("td", {}, c.title), el("td", {}, String(c.order)),
+      el("td", {}, String(d.help.filter((e) => e.category === id).length)),
+      el("td", {}, el("button", { onclick: () => presRender(out, { kind: "help", query: id }) }, "Preview"),
+        d.can_edit ? el("button", { onclick: () => statRecord("help_category", id) }, "Edit") : "")))),
+  d.can_edit ? el("button", { onclick: () => formModal("New help category", [["id", ""]], (v) => statRecord("help_category", v.id.trim().toLowerCase())) }, "+ new category") : "", out);
+}
+function presThemes(body, d) {
+  const names = Object.keys(d.themes).sort();
+  S.presTheme = S.presTheme && d.themes[S.presTheme] ? S.presTheme : names[0];
+  const sel = el("select", {}, ...names.map((n) => el("option", { value: n, selected: n === S.presTheme }, n)));
+  const out = el("div");
+  const inputs = {};
+  const grid = el("div", { class: "fields" });
+  const run = () => {
+    const roles = {};
+    for (const [r, i] of Object.entries(inputs)) if (i.value !== (d.themes[S.presTheme][r] || "")) roles[r] = i.value;
+    presRender(out, { kind: "theme", theme: S.presTheme, roles });
+  };
+  const load = () => {
+    S.presTheme = sel.value; clear(grid);
+    for (const [r, help] of Object.entries(d.roles)) {
+      const i = el("input", { value: d.themes[S.presTheme][r] || "", title: help });
+      i.addEventListener("input", run); inputs[r] = i;
+      grid.append(el("label", { title: help }, r), i);
+    }
+    run();
+  };
+  sel.onchange = load;
+  body.append(presOptions(d, run), el("div", { class: "row" }, el("label", {}, "theme ", sel),
+    d.can_edit ? el("button", { onclick: () => statRecord("presentation_theme", S.presTheme) }, "Save as record…") : "",
+    d.can_edit ? el("button", { onclick: () => formModal("New theme", [["id", ""]], (v) => statRecord("presentation_theme", v.id.trim().toLowerCase())) }, "+ new theme") : ""),
+  el("p", { class: "muted" }, "Each role is colour tags ({bold}{red}, {#ff8800}, {c208}). Edit them here to try them; a record keeps only the roles it changes from its base."),
+  el("div", { class: "split" }, grid, out));
+  load();
+}
+function presMessages(body, d) {
+  const out = el("div");
+  const text = el("textarea", { rows: 3, cols: 80 });
+  let current = null;
+  const run = () => presRender(out, { kind: "message", id: current, text: text.value });
+  text.addEventListener("input", run);
+  body.append(presOptions(d, run), el("table", {}, el("tr", {}, ...["id", "source", "text", ""].map((h) => el("th", {}, h))),
+    ...Object.entries(d.messages).map(([id, m]) => el("tr", {}, el("td", {}, id), el("td", {}, el("span", { class: "chip" }, m.source)),
+      el("td", { class: "muted" }, m.text), el("td", {}, el("button", { onclick: () => { current = id; text.value = m.text; run(); } }, "Try"),
+        d.can_edit ? el("button", { onclick: () => statRecord("message_template", m.record) }, m.source === "studio" ? "Edit" : "Override") : "")))),
+  el("h4", {}, "Try a message"), el("p", { class: "muted" }, "%{name} values are filled with samples; {@role} takes the theme's colour."), text, out);
+}
+function presPrompt(body, d) {
+  const tpl = el("input", { size: 90, value: S.presPrompt || d.prompt.presets.standard });
+  const out = el("div");
+  const run = () => { S.presPrompt = tpl.value; presRender(out, { kind: "prompt", template: tpl.value }); };
+  tpl.addEventListener("input", run);
+  body.append(presOptions(d, run), el("div", { class: "row" }, ...Object.entries(d.prompt.presets).map(([n, t]) => el("button", { onclick: () => { tpl.value = t; run(); } }, n))),
+    tpl, out, el("p", { class: "muted" }, "Players set theirs with 'prompt custom <template>'. Sections %{?token}...%{/} show only when the token has something to show. Sample values stand in for a character."),
+    compTable(Object.entries(d.prompt.tokens).map(([k, h]) => [`%{${k}}`, h]), ["token", "shows"]));
+  run();
+}
+function presOutput(body, d) {
+  const kind = el("select", {}, ...["command", "text", "theme"].map((k) => el("option", { value: k }, k)));
+  const input = el("textarea", { rows: 4, cols: 80 });
+  input.value = S.presOutputText || "help newplayer";
+  const out = el("div");
+  const run = () => { S.presOutputText = input.value; presRender(out, kind.value === "command" ? { kind: "command", command: input.value } : { kind: kind.value, text: input.value }); };
+  kind.onchange = run; input.addEventListener("input", run);
+  body.append(presOptions(d, run), el("div", { class: "row" }, el("label", {}, "show ", kind)),
+    el("p", { class: "muted" }, "command: a read-only screen (help ..., commands). text: any text with colour tags. theme: a sample screen."), input, out);
+  run();
 }

@@ -334,7 +334,7 @@ module YamiMUD
         def status(s, cb, me)
           f = s.fighter(cb)
           eng = f.engagement
-          lines = []
+          lines = [Views.heading(me, "Combat", eng ? (s.defs.mode(eng.mode)&.name || eng.mode).to_s : nil)]
           lines << "You control #{cb.name}." unless cb.equal?(me)
           if eng
             lines << "Fighting (#{s.defs.mode(eng.mode)&.name || eng.mode}):"

@@ -1,0 +1,137 @@
+# frozen_string_literal: true
+
+module YamiMUD
+  module Presentation
+    # Records builders edit in the Studio (Presentation section).
+    RECORD_TYPES = {
+      "help_topic" => { "title" => :string, "aliases" => :list, "category" => :id, "summary" => :string, "text" => :text,
+                        "syntax" => :list, "arguments" => :hash, "requirements" => :text, "examples" => :list,
+                        "related" => :list, "keywords" => :list, "permission" => :id, "notes" => :text },
+      "help_category" => { "title" => :string, "order" => :int, "description" => :text, "notes" => :text },
+      "presentation_theme" => { "base" => :id, "roles" => :hash, "description" => :text, "notes" => :text },
+      "message_template" => { "text" => :text, "notes" => :text }
+    }.freeze
+
+    module_function
+
+    def check_record(type, rec)
+      case type
+      when "presentation_theme" then Theme.check!(rec["roles"] || {}, "theme")
+      when "message_template" then Messages.check!(rec["text"].to_s)
+      when "help_topic"
+        raise ValidationError, "help: a text or a summary" if rec["text"].to_s.strip.empty? && rec["summary"].to_s.strip.empty?
+        if rec["permission"] && !Permissions::CAPABILITIES.values.flatten.include?(rec["permission"].to_s)
+          raise ValidationError, "help: permission must be a capability (play, build, admin, owner)"
+        end
+      end
+      rec
+    end
+
+    # The engine's presentation (engine.presentation, 1.0.0): formatters
+    # for viewers, themes, message templates, the help index and prompts.
+    class System
+      attr_reader :engine
+
+      def initialize(engine)
+        @engine = engine
+      end
+
+      def config(key) = @engine.config["presentation.#{key}"]
+      # The world's records (the gameplay system's index; without one, our
+      # own, rebuilt when records change).
+      def records = (@engine.gameplay&.index || (@own_index ||= Gameplay::RecordIndex.new(@engine.world)))
+
+      def records_changed!
+        @own_index = nil
+        @themes = nil
+      end
+
+      # A character's theme (their preference, else the server's).
+      def theme_of(char) = theme(Prefs.get(@engine, char, "theme"))
+
+      # -- themes ------------------------------------------------------------------------------------
+
+      # Name => roles: built in, then packs', then the Studio's records (each
+      # on top of its base).
+      # (Kept until records or packs change: records_changed!.)
+      def themes
+        sig = records.object_id
+        return @themes[1] if @themes && @themes[0] == sig
+
+        out = Theme::BUILTIN.dup
+        add = lambda do |id, base, roles|
+          parent = out[base.to_s] || Theme::DEFAULT
+          out[id.to_s.downcase] = parent.merge(Theme.check!(roles || {}, "theme #{id}")).freeze
+        rescue ValidationError => e
+          Log.warn("presentation: #{e.message}")
+        end
+        @engine.content.all(:presentation_theme).each { |d| add.(d.id, d[:base] || "default", d[:roles]) }
+        records.all("presentation_theme").each { |r| add.(r.id, r["base"] || "default", r["roles"]) }
+        @themes = [sig, out.freeze]
+        out
+      end
+
+      def theme_names = themes.keys.sort
+      def theme(name) = themes[name.to_s] || themes[config("theme").to_s] || Theme::DEFAULT
+
+      # -- viewers ------------------------------------------------------------------------------------
+
+      # The viewer's style: a session, a character, or nil (the defaults).
+      def style_for(viewer)
+        session = viewer.respond_to?(:connection) ? viewer : (viewer.respond_to?(:session) ? viewer.session : nil)
+        char = session.respond_to?(:character) ? session.character : (viewer.is_a?(Character) ? viewer : nil)
+        char ||= viewer if viewer.respond_to?(:setting)
+        pref = ->(k) { Prefs.get(@engine, char, k) }
+        proto = session.respond_to?(:protocols) ? session.protocols : nil
+        width = pref.("width")
+        width = width == "auto" ? (proto&.width.to_i >= 40 ? proto.width.to_i.clamp(40, 250) : 80) : width.to_i
+        unicode = case pref.("charset")
+                  when "unicode" then true
+                  when "ascii" then false
+                  else proto.nil? || !proto.respond_to?(:utf8?) || proto.utf8?
+                  end
+        sr = case pref.("screenreader")
+             when "on" then true
+             when "off" then false
+             else proto.respond_to?(:screen_reader?) && proto.screen_reader?
+             end
+        Style.new(theme: theme(pref.("theme")), width: width, unicode: unicode, screen_reader: sr, detail: pref.("detail"),
+                  page: pref.("page").to_i)
+      end
+
+      def format_for(viewer) = Format.new(style_for(viewer))
+
+      # -- messages ------------------------------------------------------------------------------------
+
+      def messages = (@messages ||= Messages.new(self))
+      def message(id, vars = {}) = messages.render(id, vars)
+
+      # -- help and prompts ------------------------------------------------------------------------------
+
+      def help = (@help ||= Help.new(self))
+      def prompt(session) = Prompt.new(self).render(session)
+
+      # Long output in pages (the viewer's page length): the first page now,
+      # the rest with 'more'. Returns the first page.
+      def paged(session, text)
+        f = format_for(session)
+        pages = f.pages(text)
+        return text if pages.size <= 1 || !session.respond_to?(:character) || session.character.nil?
+
+        session.character.instance_variable_set(:@pager, { "pages" => pages[1..], "total" => pages.size })
+        "#{pages.first}\n#{f.hint("-- page 1 of #{pages.size}: 'more' for the next, 'more stop' to stop --")}"
+      end
+
+      def more(char)
+        p = char.instance_variable_get(:@pager) or return nil
+        page = p["pages"].shift
+        char.instance_variable_set(:@pager, nil) if p["pages"].empty?
+        n = p["total"] - p["pages"].size
+        left = p["pages"].empty? ? "" : "\n-- page #{n} of #{p['total']}: 'more' for the next --"
+        "#{page}#{left}"
+      end
+
+      def stop_paging(char) = char.instance_variable_set(:@pager, nil)
+    end
+  end
+end

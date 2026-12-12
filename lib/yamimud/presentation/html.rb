@@ -1,0 +1,87 @@
+# frozen_string_literal: true
+
+require "cgi"
+
+module YamiMUD
+  module Presentation
+    # Text with colour tags as HTML (1.0.0): the Studio's live previews
+    # show exactly what a truecolor client would. Tags are rendered by ANSI
+    # first, so the result matches the game, then SGR codes become spans.
+    module HTML
+      SGR = /\e\[([0-9;]*)m/
+
+      module_function
+
+      def from_tags(text) = from_ansi(ANSI.render(text.to_s, mode: :truecolor))
+
+      def from_ansi(text)
+        segments_of(text).map { |t, css| css ? %(<span style="#{css}">#{CGI.escapeHTML(t)}</span>) : CGI.escapeHTML(t) }.join
+      end
+
+      # [[text, css or nil], ...]: for pages that build their own nodes (the
+      # Studio never inserts HTML).
+      def segments(text) = segments_of(ANSI.render(text.to_s, mode: :truecolor))
+
+      def segments_of(ansi)
+        st = { fg: nil, bg: nil, bold: false, under: false }
+        out = []
+        ansi.to_s.split(SGR, -1).each_with_index do |part, i|
+          if i.odd?
+            apply(st, part)
+          elsif !part.empty?
+            css = style(st)
+            if out.last && out.last[1] == css
+              out.last[0] += part
+            else
+              out << [+part, css]
+            end
+          end
+        end
+        out
+      end
+
+      def style(st)
+        css = []
+        fg = st[:fg]
+        fg = brighten(fg) if st[:bold] && fg.is_a?(Integer) && fg < 8
+        css << "color:#{css_colour(fg)}" if fg
+        css << "background:#{css_colour(st[:bg])}" if st[:bg]
+        css << "font-weight:bold" if st[:bold]
+        css << "text-decoration:underline" if st[:under]
+        css.empty? ? nil : css.join(";")
+      end
+
+      def brighten(n) = n + 8
+
+      def css_colour(c)
+        rgb = c.is_a?(Array) ? c : ANSI.xterm_to_rgb(c)
+        format("#%02x%02x%02x", *rgb)
+      end
+
+      def apply(st, codes)
+        list = codes.split(";").map(&:to_i)
+        list = [0] if list.empty?
+        until list.empty?
+          c = list.shift
+          case c
+          when 0 then st.merge!(fg: nil, bg: nil, bold: false, under: false)
+          when 1 then st[:bold] = true
+          when 4 then st[:under] = true
+          when 22 then st[:bold] = false
+          when 24 then st[:under] = false
+          when 30..37 then st[:fg] = c - 30
+          when 39 then st[:fg] = nil
+          when 40..47 then st[:bg] = c - 40
+          when 49 then st[:bg] = nil
+          when 90..97 then st[:fg] = c - 82
+          when 100..107 then st[:bg] = c - 92
+          when 38, 48
+            key = c == 38 ? :fg : :bg
+            mode = list.shift
+            st[key] = mode == 5 ? list.shift.to_i : list.shift(3).map(&:to_i)
+          end
+        end
+      end
+    end
+  end
+end

@@ -338,7 +338,7 @@ module YamiMUD
         return nil if level == :none
 
         sig = [:desc, detail, level, observer&.id, appearance_gen(observer || e), appearance_gen(e), worn_signature(e),
-               condition_signature(e), @defs.version, persona_for(observer, e).key, light_sig(e), fx_desc_sig(e, observer)]
+               condition_signature(e), @defs.version, persona_for(observer, e).key, light_sig(e), fx_desc_sig(e, observer), sheet?(e, observer, detail)]
         cached(e, observer, sig) { build_description(e, observer, detail, level) }
       end
 
@@ -381,11 +381,13 @@ module YamiMUD
           sentences << Grammar.fill("#{what}.", look.pronoun)
         end
         sentences.concat(equipment_sentences(e, look, cov))
-        sentences.concat(effect_sentences(e, observer, look, detail, level)) unless detail == :examine
+        sheet = sheet?(e, observer, detail)
+        sentences.concat(effect_sentences(e, observer, look, detail, level)) unless detail == :examine || sheet
         sentences.concat(physical_conditions(e, look))
         sentences.concat(vehicle_sentences(e, observer, look)) if e.is_a?(Vehicle) || kind_of(e) == "mount"
         max = (look.template&.[]("max_length") || 1500).to_i
         body = Grammar.paragraph(sentences, max: max)
+        return sheet_view(e, observer, look, cov, level, name, authored && mode == "custom" ? [authored, body] : [body, (authored if mode == "hybrid")]) if sheet
         parts = [title]
         if authored && mode == "custom"
           parts << authored
@@ -401,6 +403,50 @@ module YamiMUD
           parts << "Effects:\n#{fx.map { |t| "  #{t}" }.join("\n")}" unless fx.empty?
         end
         parts.join("\n")
+      end
+
+      # 1.0.0: a player who asked for detail (prefs detail detailed) sees
+      # people laid out: a heading, the description, each effect they can
+      # perceive on a line of its own in its colour, then what they can see
+      # worn and held by slot, each item in the colour of its strongest
+      # visible effect. Only what the prose would show: the same perception.
+      def sheet?(e, observer, detail)
+        detail == :look && observer.is_a?(Character) && !e.is_a?(Vehicle) &&
+          Presentation::Prefs.get(@engine, observer, "detail") == "detailed"
+      end
+
+      def sheet_view(e, observer, look, cov, level, name, bodies)
+        f = @engine.presentation.format_for(observer)
+        parts = [f.header(Grammar.cap(name))]
+        bodies.compact.reject(&:empty?).each { |b| parts << f.wrap(b) }
+        seen = visible_effects(e, observer, level: level)
+        fx = effect_sentences(e, observer, look, :examine, level)
+        unless fx.empty?
+          parts << ""
+          colours = seen.sort_by { |a, _| [-(a.defn["priority"] || 0), a.item ? 1 : 0] }.map { |a, _| colors_of(a).last.first }
+          fx.each_with_index { |t, i| parts << f.wrap(paint(ANSI.strip(t), colours[i] || colours.first, "full")) }
+        end
+        rows = sheet_rows(e, cov, seen)
+        unless rows.empty?
+          parts += ["", f.divider, f.subheader("Equipment"), f.table(rows)]
+        end
+        f.lines(*parts)
+      end
+
+      def sheet_rows(e, cov, seen)
+        g = @engine.gear
+        worn = g.enabled? ? g.worn_items(e) : {}
+        top = seen.select { |a, _| a.item }.sort_by { |a, _| -(a.defn["priority"] || 0) }
+        order = g.enabled? ? g.slot_keys(e).keys : []
+        rank = ->(w) { k = Array(worn[w.item]).first; [order.index(k) || order.size, w.hand ? 1 : 0, -w.layer] } # (head to foot, as slots are declared)
+        cov.items.select(&:visible).sort_by(&rank).map do |w|
+          keys = Array(worn[w.item])
+          slot = keys.empty? ? (w.hand ? "held" : layer_name(w.layer)) : g.slot_name(keys.first)
+          a = top.find { |x, _| x.item.equal?(w.item) }&.first
+          label = Grammar.cap(item_noun(w.item))
+          label = paint(label, colors_of(a).last.first, "full") if a
+          [Grammar.cap(slot.to_s), label]
+        end
       end
 
       def generated(e, observer, look, cov, hidden, detail, name)

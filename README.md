@@ -27,6 +27,7 @@ More: [running a server](docs/OPERATIONS.md) (launcher options, hot reboot, [bac
 |---|---|---|
 | **Engine** | event loop, transactional JSON persistence with durable acknowledgement, backups and crash recovery, hot reboot without disconnecting anyone (TLS included), fault isolation | [Architecture](docs/ARCHITECTURE.md) |
 | **Protocols** | Telnet with GMCP, MSDP, MSSP, MCCP2, MXP, MTTS, NAWS, CHARSET; TLS; WebSocket; Mudlet and MUD-directory integration | [Protocols](docs/PROTOCOLS.md) |
+| **Interface** | one formatting framework for every screen; colour themes; player preferences (width, detail, ASCII, paging, screen readers, brief rooms); prompt presets and templates; combat messages by viewpoint in compact, standard or detailed form; a searchable, categorized help system generated from the commands; all editable by packs and in the Studio | [Presentation](docs/PRESENTATION.md), [Help](docs/HELP.md) |
 | **Security** | scrypt in worker processes, rate limits, roles, a Landlock sandbox, content pinning, no in-game code execution | [Security](docs/SECURITY.md), [Hardening](docs/HARDENING.md) |
 | **World building** | geography and inheritance, terrain, rich exits, time and weather, maps, NPC routines, drafts, revisions, generation, shops, factions, quests | [World building](docs/WORLD_BUILDING.md) |
 | **Autonomous world** | NPCs with needs, personalities, memory and occupations; dialogue; economy; mechanisms; resources and spreading conditions | [Autonomy](docs/AUTONOMY.md) |
@@ -46,15 +47,15 @@ Every system is tested at unit level and over real connections; measured perform
 
 ## Documentation
 
-| For | Read |
-|---|---|
-| Players and staff | [Commands](docs/COMMANDS.md) (every command by role and purpose); in the game: `help`, `help topics` |
-| Operators | [Running a server](docs/OPERATIONS.md), [Security](docs/SECURITY.md), [Hardening](docs/HARDENING.md), [Capacity](docs/CAPACITY.md), [config/yamimud.yml](config/yamimud.yml) |
-| Builders | [World building](docs/WORLD_BUILDING.md), [Studio](docs/STUDIO.md), and the system documents above |
-| Game developers | [Content packs and the DSL](docs/CONTENT_PACKS.md), [examples/](examples/) (`dsl_reference.rb`, `vehicles_dsl.rb`), the system documents |
-| Engine developers | [Architecture](docs/ARCHITECTURE.md), [Testing](docs/TESTING.md), [Extending](#extending-the-engine), [Stability](docs/STABILITY.md) (what 1.x keeps) |
+| For | Start with | Then |
+|---|---|---|
+| Players | [Player Guide](docs/guides/PLAYER_GUIDE.md) | [Commands](docs/COMMANDS.md); in the game: `help`, `help newplayer` |
+| Builders | [Builder Guide](docs/guides/BUILDER_GUIDE.md) | [World building](docs/WORLD_BUILDING.md), [Studio](docs/STUDIO.md), the system documents above |
+| Game developers | [Content Pack Development](docs/guides/CONTENT_PACK_DEVELOPMENT.md) | [Content packs](docs/CONTENT_PACKS.md), [API Reference](docs/reference/API_REFERENCE.md), [examples/](examples/) |
+| Engine developers | [Engine Development](docs/guides/ENGINE_DEVELOPMENT.md) | [Architecture](docs/ARCHITECTURE.md), [Testing](docs/TESTING.md), [Extending](#extending-the-engine), [Stability](docs/STABILITY.md) |
+| Operators | [Server Administration](docs/guides/SERVER_ADMINISTRATION.md) | [Running a server](docs/OPERATIONS.md), [Configuration Reference](docs/reference/CONFIGURATION.md), [Security](docs/SECURITY.md), [Capacity](docs/CAPACITY.md) |
 
-All documents: [docs/README.md](docs/README.md).
+All documents: [docs/README.md](docs/README.md); every section A to Z: [docs/INDEX.md](docs/INDEX.md).
 
 ## Content packs
 
