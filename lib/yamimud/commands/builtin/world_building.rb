@@ -423,6 +423,10 @@ module YamiMUD
           ctx.fail!("Record ids are identifiers (letters, digits, _).") unless Attributes::ID.match?(id)
           container, label, on_change = record_container(ctx, where, type)
           recs = (container[type] ||= {})
+          # (1.0.0: help files as the Studio shows them: one the role may not read is "not there")
+          unless record_readable?(ctx, type, id, recs[id])
+            ctx.fail!(verb == "create" ? "You may not write help for #{id}." : "No #{type} #{id} in #{label}.")
+          end
           case verb
           when "create"
             ctx.fail!("#{type} #{id} already exists in #{label}.") if recs.key?(id)
@@ -480,13 +484,19 @@ module YamiMUD
           }]
         end
 
+        def record_readable?(ctx, type, id, rec) = Presentation::Help.record_readable?(ctx.engine, ->(cap) { ctx.can?(cap) }, type, id, rec)
+
         def record_list(ctx, type)
           rows = []
           add = lambda do |recs, where|
             recs.each do |t, list|
               next if type && t != type
 
-              list.each { |id, rec| rows << [t, id, where, (rec["name"] || rec["schedule"] || rec["kind"]).to_s[0, 40]] }
+              list.each do |id, rec|
+                next unless record_readable?(ctx, t, id, rec)
+
+                rows << [t, id, where, (rec["name"] || rec["schedule"] || rec["kind"]).to_s[0, 40]]
+              end
             end
           end
           add.(geo(ctx).records, "global")

@@ -263,6 +263,21 @@ module YamiMUD
 
       def self.stricter(a, b) = need(a) >= need(b) ? a : b
 
+      # Whether a role may read (and so list or edit) a record (1.0.0): the
+      # one rule for the Studio's record routes and the in-game record
+      # commands. A help file needs the strictest of its own permission, the
+      # entry in force under that id and the command of that name; any other
+      # record, nothing more than reaching it.
+      def self.record_readable?(engine, can, type, id, rec)
+        return true unless type.to_s == "help_topic"
+
+        id = id.to_s.downcase
+        perms = [rec.is_a?(Hash) ? rec["permission"] : nil, engine.presentation.help.entries[id]&.permission,
+                 engine.commands.find(id)&.capability]
+        need = perms.compact.map(&:to_s).reject(&:empty?).max_by { |c| need(c) }
+        need.nil? || can.call(need)
+      end
+
       # The help category a command is listed under.
       def category_of_command(c)
         meta = HelpTopics.command_meta(c.name)

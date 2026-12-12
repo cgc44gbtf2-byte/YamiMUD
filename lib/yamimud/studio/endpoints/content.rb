@@ -40,6 +40,8 @@ module YamiMUD
               next unless list.is_a?(Hash)
 
               list.each do |id, rec|
+                next unless record_readable?(ctx, t, id, rec)
+
                 name = rec.is_a?(Hash) ? (rec["name"] || id).to_s : id
                 rows << { "type" => t, "id" => id, "where" => where, "name" => name } if q.empty? || name.downcase.include?(q) || id.include?(q)
               end
@@ -93,15 +95,33 @@ module YamiMUD
           id = str(p, "id").downcase
           src = record_sources(ctx).find { |w, _| w == where } or raise PermissionDenied, where
           rec = src[1].dig(type, id) or raise NotFound, "no #{type} #{id} in #{where}"
+          raise NotFound, "no #{type} #{id} in #{where}" unless record_readable?(ctx, type, id, rec) # (as if it weren't there)
           holder = { data: rec }
           target = Struct.new(:fields, :object).new(Building::Forms.record(type), holder)
           { "type" => type, "id" => id, "where" => where, "data" => rec, "fields" => fields(target),
             "etag" => etag(JSON.generate(rec)) }
         end
 
+        # Records a role may read (1.0.0): help files are what the game
+        # would show that role (Presentation::Help), with the stricter of
+        # the record's own permission, the entry in force and the command
+        # of that name; every other record, as before.
+        def record_readable?(ctx, type, id, rec)
+          YamiMUD::Presentation::Help.record_readable?(@engine, ->(cap) { ctx.can?(cap) }, type, id, rec)
+        end
+
+        # (writing returns the record: the same rule, before anything changes)
+        def record_writable!(ctx, type, id, p)
+          src = record_sources(ctx).find { |w, _| w == p["where"].to_s }
+          rec = src && src[1].dig(type, id)
+          ok = record_readable?(ctx, type, id, rec) && record_readable?(ctx, type, id, p["data"].is_a?(Hash) ? p["data"] : nil)
+          raise PermissionDenied, "help file #{id}" unless ok
+        end
+
         def record_create(ctx, p)
           type = type!(p)
           id = str(p, "id").downcase
+          record_writable!(ctx, type, id, p)
           raise BadRequest, "record ids are identifiers" unless Attributes::ID.match?(id)
 
           container, _label, on_change, key, parts = record_target(ctx, p, type)
@@ -117,6 +137,7 @@ module YamiMUD
         def record_set(ctx, p)
           type = type!(p)
           id = str(p, "id").downcase
+          record_writable!(ctx, type, id, p)
           container, label, on_change, key, parts = record_target(ctx, p, type)
           recs = container[type] or raise NotFound, "no #{type} #{id}"
           raise NotFound, "no #{type} #{id}" unless recs.key?(id)
@@ -141,6 +162,7 @@ module YamiMUD
         def record_delete(ctx, p)
           type = type!(p)
           id = str(p, "id").downcase
+          record_writable!(ctx, type, id, p)
           container, _label, on_change, key, parts = record_target(ctx, p, type)
           change(ctx, key, "delete #{type} #{id}", parts) do
             container[type]&.delete(id) or raise NotFound, "no #{type} #{id}"

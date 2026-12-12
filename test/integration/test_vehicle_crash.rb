@@ -274,7 +274,8 @@ class TestVehicleCrash < TestCrash
   end
 
   # The whole staff list (up to the prompt after it).
-  def vlist(c) = c.cmd("vehicleadmin list", /\d+ vehicles\s*\n(?:\s+v-[^\n]*\n)+\s*<HP/)
+  # (other news, such as a construction finishing, may arrive between the list and the prompt)
+  def vlist(c) = c.cmd("vehicleadmin list", /\d+ vehicles\s*\n(?:\s+v-[^\n]*\n)+(?:[^\n]*\n)*?\s*<HP/)
 
   def wait_until(seconds)
     deadline = Time.now + seconds

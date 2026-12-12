@@ -26,16 +26,22 @@ module YamiMUD
           Log.info("resuming after copyover from pid #{@copyover_state['pid']}")
         end
         @data_dir = config.path_for("storage.data_dir")
-        # (1.0.0: a restore cut off part-way is finished or undone before anything opens or creates the data)
-        if (done = BackupManager.recover_interrupted!(@data_dir))
-          Log.warn("storage: an interrupted restore was #{done}")
+        # (1.0.0) The maintenance lock, from before the data directory is
+        # opened (or created) until the server holds its own data lock: no
+        # restore can swap the directory meanwhile, and a restore in
+        # progress stops the start (MaintenanceLock). A restore cut off
+        # part-way is finished or undone first.
+        MaintenanceLock.hold(@data_dir, what: "server start") do
+          if (done = BackupManager.recover_interrupted!(@data_dir))
+            Log.warn("storage: an interrupted restore was #{done}")
+          end
+          FileUtils.mkdir_p(@data_dir, mode: 0o700)
+          secure_data_dir
+          # The TLS front is forked before the data lock is taken, so it never
+          # holds the lock's file description.
+          start_tls_front if tls_front?
+          acquire_lock!
         end
-        FileUtils.mkdir_p(@data_dir, mode: 0o700)
-        secure_data_dir
-        # The TLS front is forked before the data lock is taken, so it never
-        # holds the lock's file description.
-        start_tls_front if tls_front?
-        acquire_lock!
         @store = Store.new(@data_dir, fsync: config["storage.fsync"], pretty: config["storage.pretty_json"],
                                       metrics: @metrics, fallback_dir: config.path_for("storage.fallback_dir"))
         @backups = BackupManager.new(data_dir: @data_dir, backup_dir: config.path_for("storage.backup_dir"),

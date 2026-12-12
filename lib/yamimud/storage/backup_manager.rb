@@ -61,6 +61,7 @@ module YamiMUD
       rescue Errno::ENOENT, JSON::ParserError
         {}
       end
+      meta = {} unless meta.is_a?(Hash) # (null or not an object: the check reports it)
       files = Dir.glob(File.join(dir, "**", "*"), File::FNM_DOTMATCH).select { |f| File.file?(f) }
       { "name" => name, "label" => name.split("-", 4)[3].to_s,
         "taken_at" => Time.strptime(name[0, 19], "%Y%m%d-%H%M%S-%L").utc.iso8601,
@@ -101,6 +102,17 @@ module YamiMUD
     def restore!(name)
       raise StorageError, "no such backup: #{name}" unless list.include?(name)
 
+      # (1.0.0: one restore at a time, and no server starting meanwhile; see MaintenanceLock)
+      MaintenanceLock.hold(@data_dir, what: "restore of #{name}") do
+        if MaintenanceLock.server_running?(@data_dir)
+          raise StorageError, "the server is running on #{@data_dir}; stop it before restoring. Nothing was changed."
+        end
+
+        restore_locked!(name)
+      end
+    end
+
+    def restore_locked!(name)
       self.class.recover_interrupted!(@data_dir)
       schema = info(name)["schema"].to_i
       if schema > Migrator::CURRENT
@@ -123,9 +135,9 @@ module YamiMUD
                             "nothing was changed. Details: --check-backup #{name}.\n#{fsck.report}"
       end
 
-      aside = File.directory?(@data_dir) ? "#{@data_dir}.pre-restore-#{Time.now.utc.strftime('%Y%m%d%H%M%S%L')}" : nil
+      aside = File.directory?(@data_dir) ? "#{@data_dir}#{ASIDE}#{Time.now.utc.strftime('%Y%m%d%H%M%S%L')}" : nil
       journal = self.class.journal_path(@data_dir)
-      write_journal(journal, { "backup" => name, "staging" => staging, "aside" => aside, "state" => "swapping" })
+      write_journal(journal, { "version" => 1, "backup" => name, "staging" => staging, "aside" => aside, "state" => "swapping" })
       begin
         File.rename(@data_dir, aside) if aside
         swap_hook&.call # (tests: a failure between the two renames)
@@ -139,6 +151,8 @@ module YamiMUD
       aside
     end
 
+    ASIDE = ".pre-restore-"
+
     # (tests only: called between the two renames)
     attr_accessor :swap_hook
 
@@ -149,30 +163,54 @@ module YamiMUD
     # directory: if the backup was fully in place, it is kept; otherwise the
     # previous data goes back where it was. Returns what was done (nil if
     # there was nothing to do).
+    #
+    # Holds the maintenance lock. The journal is trusted only if it is what
+    # a restore writes: a JSON object, state "swapping", its staging path
+    # this data directory's own, and the moved-aside directory (if any) a
+    # <data>.pre-restore-<time> sibling. Anything else (unreadable, null, a
+    # list, paths elsewhere) raises and touches nothing, leaving the journal
+    # for an operator: recovery renames and deletes directories, and must
+    # never be pointed at the wrong ones.
     def self.recover_interrupted!(data_dir)
       data_dir = File.expand_path(data_dir)
-      journal = journal_path(data_dir)
-      unless File.exist?(journal)
-        FileUtils.rm_rf(staging_path(data_dir)) if File.directory?(staging_path(data_dir)) # (a copy never swapped in)
-        return nil
-      end
+      MaintenanceLock.hold(data_dir, what: "restore recovery") do
+        journal = journal_path(data_dir)
+        unless File.exist?(journal)
+          FileUtils.rm_rf(staging_path(data_dir)) if File.directory?(staging_path(data_dir)) # (a copy never swapped in)
+          return nil
+        end
 
+        j = read_journal!(journal, data_dir)
+        staging = staging_path(data_dir)
+        aside = j["aside"]
+        outcome = if File.directory?(data_dir) && !File.directory?(staging)
+                    "completed" # (both renames happened; only the journal was left)
+                  else
+                    rollback!(staging, aside, data_dir) # (the data directory is the old one, or missing)
+                    "rolled back"
+                  end
+        File.delete(journal) if File.exist?(journal)
+        Log.warn("an interrupted restore of #{j['backup'] || 'a backup'} was #{outcome}") rescue nil
+        outcome
+      end
+    end
+
+    def self.read_journal!(journal, data_dir)
+      bad = ->(why) { raise StorageError, "#{journal} is not a restore journal this engine wrote (#{why}); nothing was done. Check #{data_dir} and its .pre-restore-* siblings by hand, then remove the journal." }
       j = begin
         JSON.parse(File.read(journal))
-      rescue JSON::ParserError
-        {}
+      rescue JSON::ParserError, EncodingError => e
+        bad.("unreadable: #{e.message[0, 80]}")
       end
-      staging = j["staging"] || staging_path(data_dir)
+      bad.("not a JSON object") unless j.is_a?(Hash)
+      bad.("state #{j['state'].inspect}") unless j["state"] == "swapping"
+      bad.("staging #{j['staging'].inspect}") unless j["staging"].nil? || File.expand_path(j["staging"].to_s) == staging_path(data_dir)
       aside = j["aside"]
-      outcome = if File.directory?(data_dir) && !File.directory?(staging)
-                  "completed" # (both renames happened; only the journal was left)
-                else
-                  rollback!(staging, aside, data_dir) # (the data directory is the old one, or missing)
-                  "rolled back"
-                end
-      File.delete(journal) if File.exist?(journal)
-      Log.warn("an interrupted restore of #{j['backup'] || 'a backup'} was #{outcome}") rescue nil
-      outcome
+      unless aside.nil? || (aside.is_a?(String) && File.dirname(File.expand_path(aside)) == File.dirname(data_dir) &&
+                            File.basename(aside).match?(/\A#{Regexp.escape(File.basename(data_dir) + ASIDE)}[0-9a-z_-]+\z/i))
+        bad.("aside #{aside.inspect}")
+      end
+      j
     end
 
     private

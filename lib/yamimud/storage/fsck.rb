@@ -33,7 +33,7 @@ module YamiMUD
       @findings.clear
       @repair = repair
       @changed = {}
-      meta = read("meta.json") || {}
+      meta = read_object("meta.json") || {}
       @seq = meta["snapshot_seq"].to_i
       if meta["schema"].to_i > Migrator::CURRENT
         add(:error, "meta.json", "schema #{meta['schema']} is newer than this engine (#{Migrator::CURRENT})")
@@ -71,18 +71,36 @@ module YamiMUD
       nil
     end
 
-    # (1.0.0: a document that isn't a JSON object is reported, not a crash)
-    def load_docs(dir)
-      @store.list(dir).to_h { |rel| [rel, read(rel)] }.compact.select do |rel, doc|
-        next true if doc.is_a?(Hash)
+    # (1.0.0) A document that must be a JSON object: one that is null, a
+    # list, a string or a number is an error (reported, never a crash, never
+    # skipped as if missing). A missing file is nil, as before.
+    def read_object(rel)
+      before = @findings.size
+      doc = read(rel)
+      return nil if @findings.size > before # (unreadable: already reported)
+      return doc if doc.is_a?(Hash)
+      return nil if doc.nil? && !@store.exist?(rel)
 
-        add(:error, rel, "not a JSON object (#{doc.class.name.downcase})")
-        false
-      end
+      add(:error, rel, "not a JSON object (#{doc.nil? ? 'null' : doc.class.name.downcase})")
+      nil
     end
 
+    def load_docs(dir) = @store.list(dir).to_h { |rel| [rel, read_object(rel)] }.compact
+
     def load_areas
-      @store.list(World::AREA_DIR).filter_map { |rel| read(rel) }.flat_map { |a| Array(a["rooms"]).map { |r| r["id"] } }.to_set
+      @store.list(World::AREA_DIR).filter_map { |rel| (a = read_object(rel)) && [rel, a] }.flat_map do |rel, a|
+        rooms = a["rooms"]
+        unless rooms.nil? || rooms.is_a?(Array)
+          add(:error, rel, "rooms is not a list")
+          next []
+        end
+        Array(rooms).filter_map do |r|
+          next r["id"] if r.is_a?(Hash)
+
+          add(:error, rel, "a room that is not a JSON object (#{r.nil? ? 'null' : r.class.name.downcase})")
+          nil
+        end
+      end.to_set
     end
 
     def check_snapshot_numbers(docs)

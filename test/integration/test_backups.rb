@@ -109,4 +109,53 @@ class TestBackups < Minitest::Test
     assert_equal before, Dir.glob(File.join(@root, "data", "**", "*")).sort, "the data directory is untouched"
     assert_empty Dir.glob("#{File.join(@root, 'data')}.pre-restore-*"), "nothing was moved aside"
   end
+
+  # (1.0.0) The offline tools hold the maintenance lock: refused while a
+  # restore (or a server's start) holds it, and they finish or undo an
+  # interrupted restore before touching the data.
+  def test_offline_tools_take_the_maintenance_lock
+    data = File.join(@root, "data")
+    lock = YamiMUD::MaintenanceLock.path(data)
+    release = "#{lock}.release-test"
+    ready_r, ready_w = IO.pipe
+    pid = fork do
+      ready_r.close
+      f = File.open(lock, File::RDWR | File::CREAT, 0o600)
+      f.flock(File::LOCK_EX)
+      f.write("restore of a test backup by process #{Process.pid}")
+      f.flush
+      ready_w.write("x")
+      ready_w.close
+      sleep 0.02 until File.exist?(release)
+    end
+    ready_w.close
+    ready_r.read(1)
+    begin
+      [["--fsck"], ["--fsck", "--repair"], ["--set-role", "pia=admin"]].each do |args|
+        out, code = launcher(*args)
+        assert_equal 1, code, "#{args.join(' ')}: #{out}"
+        assert_match(/busy \(restore of a test backup.*refused/m, out, args.join(" "))
+      end
+      out, code = Open3.capture2e(RbConfig.ruby, LAUNCHER, "--config", @cfg, "--root", @root, "--create-owner", "Root", stdin_data: "secret123\nsecret123\n")
+      assert_equal 1, code.exitstatus, out
+      assert_match(/busy/, out)
+    ensure
+      File.write(release, "")
+      Process.wait(pid)
+      FileUtils.rm_f(release)
+    end
+    out, code = launcher("--set-role", "pia=builder")
+    assert_equal 0, code, "free once the restore is done: #{out}"
+
+    # an interrupted restore is put right before the tool reads anything
+    aside = "#{data}.pre-restore-test"
+    File.rename(data, aside)
+    FileUtils.mkdir_p(YamiMUD::BackupManager.staging_path(data))
+    File.write(YamiMUD::BackupManager.journal_path(data), JSON.generate({ "state" => "swapping", "aside" => aside }))
+    out, code = launcher("--fsck")
+    assert_equal 0, code, out
+    assert File.directory?(File.join(data, "players")), "the previous data is back before the check, not an empty directory"
+    refute File.exist?(YamiMUD::BackupManager.journal_path(data))
+    refute File.directory?(aside)
+  end
 end

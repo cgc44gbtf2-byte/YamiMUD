@@ -76,7 +76,7 @@ In the Studio: Presentation → Help files → **+ new help file** (or **Overrid
 
 An override never lowers who may read an entry. A topic, a pack's or a Studio record keeps the stricter of its own permission and that of the entry it replaces, so a topic named after an admin command stays an admin page (1.0.0). A stricter override does apply.
 
-Players see only entries their role allows: a builder's topic, a staff command and anything marked `permission: admin` are missing from their index, categories, search and suggestions, and `help <it>` answers as for an unknown word. `related` links to entries the reader cannot see are left out. The Studio's Presentation tab follows the same rule. Its help index, categories and previews (`help ...`, `commands`) are what the signed-in builder's role may read.
+Players see only entries their role allows: a builder's topic, a staff command and anything marked `permission: admin` are missing from their index, categories, search and suggestions, and `help <it>` answers as for an unknown word. `related` links to entries the reader cannot see are left out. The Studio follows the same rule everywhere help records can be read. On the Presentation tab, and through the general record routes (`GET /api/records`, `GET /api/record`, and creating, changing or deleting a record), and in the game through `reclist` and `recedit` (show, set, create, delete), a `help_topic` record is only available to a role that may read it. The permission checked is the strictest of the record's own, the entry in force and the command of that name. To anyone else it doesn't exist (404) or can't be changed (403). Its help index, categories and previews (`help ...`, `commands`) are what the signed-in builder's role may read.
 
 ## Search
 

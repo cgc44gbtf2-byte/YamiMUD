@@ -84,9 +84,20 @@ backups = lambda do
                              retention: config["storage.backup_retention"])
 end
 
-# Offline account tools refuse to run while a server holds the data lock.
-offline_store = lambda do
+# Offline tools (--fsck, --create-owner, --set-role) refuse to run while a
+# server holds the data lock. Since 1.0.0 they also hold the maintenance
+# lock until they exit, as a server's start and a restore do: no restore
+# can swap the data directory under them, and none runs while a restore
+# does. An interrupted restore is finished or undone first.
+offline_store = lambda do |what|
   data_dir = config.path_for("storage.data_dir")
+  begin
+    YamiMUD::MaintenanceLock.acquire!(data_dir, what: what)
+    YamiMUD::BackupManager.recover_interrupted!(data_dir)
+  rescue YamiMUD::StorageError => e
+    warn e.message
+    exit 1
+  end
   FileUtils.mkdir_p(data_dir, mode: 0o700)
   lock = File.open(File.join(data_dir, YamiMUD::Engine::LOCK), File::RDWR | File::CREAT, 0o600)
   unless lock.flock(File::LOCK_EX | File::LOCK_NB)
@@ -120,12 +131,12 @@ when :pin_content
   lock["packs"].each { |n, e| puts "pinned #{n}: #{e['sha256']} (#{e['files']} files)" }
   exit 0
 when :fsck
-  fsck = YamiMUD::Fsck.new(offline_store.call).run(repair: options[:repair])
+  fsck = YamiMUD::Fsck.new(offline_store.call(options[:repair] ? "fsck --repair" : "fsck")).run(repair: options[:repair])
   puts fsck.report
   exit(fsck.ok? || options[:repair] ? 0 : 1)
 when :create_owner
   require "io/console"
-  store = offline_store.call
+  store = offline_store.call("create-owner")
   accounts = YamiMUD::AccountManager.new(store: store, config: config)
   ask = lambda do |prompt|
     print prompt
@@ -144,7 +155,7 @@ when :create_owner
 when :set_role
   name, role = restore_name.split("=", 2)
   abort "Unknown role #{role}; valid: #{YamiMUD::Permissions::ROLES.join(', ')}" unless YamiMUD::Permissions.valid_role?(role)
-  store = offline_store.call
+  store = offline_store.call("set-role")
   accounts = YamiMUD::AccountManager.new(store: store, config: config)
   account = accounts.find(name.to_s) or abort "No such account: #{name}"
   account.role = role

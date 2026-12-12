@@ -30,6 +30,18 @@ Each fix has a regression test in `test/unit/test_release_fixes.rb`. Each test w
 5. **Prompt conditions.** `%{target}` and `%{companion}` use the combat system's vital resource for each creature, mount, vehicle or mech (`combat.vital` or a pack's extension), not the first prompt resource.
 6. **Help permissions.** A topic, a pack's or a Studio record can no longer lower an entry's permission: the stricter one stands, so a topic named after an admin command stays admin-only. The Studio's help index, categories and previews now show only what the signed-in role may read.
 
+### Release hardening
+
+Each fix has regression tests in `test/unit/test_release_hardening.rb` (and, for the offline tools, `test/integration/test_backups.rb`). Each test was checked by removing its fix and seeing it fail.
+
+1. **Maintenance lock.** `data.maintenance.lock`, beside the data directory and outside the part a restore replaces. It is held by a restore from its first check to the swap, by the recovery of an interrupted restore, and by a server's start until the server holds its own data lock. Two restores can no longer run at once, and a server can't open or create the data directory while a restore changes it. A restore refuses while a server is running, checked under the same lock. The lock is re-entrant within one process and released when the process ends.
+2. **Validation.**
+   - The data check reports as an error any `null`, list, string or number where a player, account, area, world-state or `meta.json` document must be an object, and any area room that isn't an object. Before, `null` documents were silently skipped as if missing. A missing `meta.json` is still allowed.
+   - Recovery trusts a restore journal only if it is exactly what a restore writes, with its paths this data directory's own siblings. Otherwise recovery and the server's start stop and touch nothing.
+3. **Help records in the Studio.** The general record routes (`/api/records`, `/api/record`, create, set, delete) apply the effective help permissions to `help_topic` records, like the Presentation tab: a builder can't list, read or change a record for an admin command or an admin topic, whatever the record itself says.
+4. **Offline tools.** `--fsck`, `--fsck --repair`, `--create-owner` and `--set-role` hold the maintenance lock until they exit. They are refused while a restore or a server's start holds it, and they finish or undo an interrupted restore before reading anything. Before, they took only the data directory's own lock, which a restore replaces.
+5. **In-game record commands.** `reclist` and `recedit` (show, set, create, delete) apply the same help-record rule as the Studio, from one shared check (`Presentation::Help.record_readable?`). A builder can't list, read, change or delete a restricted help record in an area they build, nor create one for an admin command.
+
 ### Interface: readability, organization and consistency
 
 How the game is shown, made consistent and adjustable, with no change to what happens in it. Report: [docs/reports/1.0.0-interface.md](docs/reports/1.0.0-interface.md); design: [docs/PRESENTATION.md](docs/PRESENTATION.md), [docs/HELP.md](docs/HELP.md).
@@ -55,7 +67,7 @@ How the game is shown, made consistent and adjustable, with no change to what ha
   - generated API and configuration references, and an A-Z index of every section;
   - tests keep them current.
 - **Public surface:** 3 DSL methods, 4 commands and 10 settings added (recorded in `test/fixtures/api.json`); nothing removed.
-- **Results:** 1,116 runs (41 more than before these sections), 0 failures and no deprecation warnings on both reactors (1,088,653 assertions on epoll, 1,094,186 on select).
+- **Results:** 1,128 runs (53 more than before these sections), 0 failures and no deprecation warnings on both reactors (1,094,806 assertions on epoll, 1,092,097 on select). One select run failed in `test_vehicle_crash.rb`: a construction finishing after a hot reboot printed between the vehicle list and the prompt the test waited for. The test now allows such news there; it passed alone and in the next full run.
 
 ## 0.29.0 — Documentation, deployment and developer experience
 
