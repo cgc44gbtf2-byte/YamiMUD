@@ -164,6 +164,7 @@ module YamiMUD
 
       def gmcp_room_info(session, room)
         return unless session && room
+        return unless Session.wants_gmcp?(session, "Room.Info") # (0.28.0: built only for a client that takes it)
 
         viewer = session.character
         exits = room.exits.each_value.select { |ex| viewer ? @world.exit_visible?(room, ex, viewer) : !ex.concealed? }

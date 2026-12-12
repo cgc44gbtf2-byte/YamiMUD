@@ -185,6 +185,24 @@ class TestWorldBuilding < Minitest::Test
     assert_includes Character.from_h(c.to_h).discovered, "glen:a>east", "discoveries persist"
   end
 
+  # (0.29.0) no_entry was documented as a built-in flag but did nothing:
+  # nobody walks in now; the engine's own moves (and staff goto) still can.
+  def test_nobody_walks_into_a_no_entry_room
+    make_world
+    c = actor
+    ex = @a.get_exit("east")
+    assert @world.plan_move(c, @a, ex)
+    @b.set_flag("no_entry")
+    err = assert_raises(ValidationError) { @world.plan_move(c, @a, ex) }
+    assert_match(/may not go there/, err.message)
+    npc = Mobile.new(id: "n-ne", name: "a wanderer")
+    @world.register(npc)
+    npc.move_to(@a)
+    assert_raises(ValidationError) { @world.plan_move(npc, @a, ex) }
+    @world.move_actor(c, @b, silent: true) # (what goto and the systems use)
+    assert_equal @b, c.room
+  end
+
   def test_conditions_capacity_and_terrain_requirements
     make_world
     env = FakeEnv.new

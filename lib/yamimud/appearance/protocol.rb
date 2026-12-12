@@ -23,10 +23,13 @@ module YamiMUD
       # stranger met again, a shape in the dark, the same person before and
       # after their name is learned, all look unrelated, because the player
       # couldn't relate them either.
-      def gmcp_ref(observer, e)
+      # (level and known may be passed by a caller that has them: the same
+      # answer without working them out again)
+      def gmcp_ref(observer, e, level: nil, known: nil)
         key = persona_for(observer, e).key
-        level = perception(observer, e)
-        base = if level == :full && recognized?(observer, e)
+        level ||= perception(observer, e)
+        known = level == :full && recognized?(observer, e) if known.nil?
+        base = if level == :full && known
                  "k|#{key}"
                else
                  "s|#{key}|#{level}|#{sighting(observer)}|#{sighting(e)}"
@@ -45,11 +48,15 @@ module YamiMUD
         room = observer.room or return []
         room.actors.filter_map do |a|
           next if a.equal?(observer)
-          next unless perceives?(observer, a)
 
-          vague = perception(observer, a) == :vague
-          { "ref" => gmcp_ref(observer, a), "name" => plain(display_name(a, observer)),
-            "short" => plain(Grammar.with_article(short(a, observer, vague: vague))), "known" => !vague && recognized?(observer, a) }
+          # (0.28.0) perception and recognition worked out once per entry
+          level = perception(observer, a)
+          next if level == :none
+
+          vague = level == :vague
+          known = !vague && recognized?(observer, a)
+          { "ref" => gmcp_ref(observer, a, level: level, known: level == :full && known), "name" => plain(display_name(a, observer)),
+            "short" => plain(Grammar.with_article(short(a, observer, vague: vague))), "known" => known }
         end
       end
 
@@ -81,23 +88,63 @@ module YamiMUD
           "transformations" => look.transforms.map { |_, d| d.name }, "known" => identities(char).size }
       end
 
-      def send_occupants(char)
+      # Throttled per player (0.28.0): a list goes at once if the player
+      # hasn't had one for `appearance.occupants_interval` seconds (default
+      # 0.5); changes inside the interval are merged into one list sent when
+      # it ends. Each list is built for its viewer, so in a crowded room
+      # every arrival used to cost every watcher a full list: O(n²) work and
+      # bytes per arrival, enough to overflow Mudlet users' output buffers
+      # at a busy gathering. Now at most two lists per player per interval,
+      # and the interval grows with the room past 20 occupants (a list of
+      # 400 every 10 s, not every 0.5 s): a list's size times how often it
+      # goes stays constant per player, however big the crowd.
+      def send_occupants(char, now: false)
         s = char.respond_to?(:session) && char.session or return
-        return unless active?
+        return unless active? && Session.wants_gmcp?(s, "Room.Occupants")
 
-        s.gmcp("Room.Occupants", occupants_payload(char))
+        t = @engine.scheduler.now
+        last = (@occupants_sent ||= {})[char]
+        every = occupants_interval * [1.0, (char.room&.contents&.size || 0) / 20.0].max
+        if now || every <= 0 || last.nil? || t - last >= every
+          (@occupants_due ||= {}).delete(char)
+          @occupants_sent[char] = t
+          s.gmcp("Room.Occupants", occupants_payload(char))
+        else
+          (@occupants_due ||= {})[char] = true
+          @occupants_flush ||= @engine.scheduler.after([last + every - t, 0.01].max, name: "appearance occupants") { flush_occupants }
+        end
+      end
+
+      def occupants_interval = (@engine.config["appearance.occupants_interval"] || 0.5).to_f
+
+      FLUSH_CHUNK = 50
+
+      # Sends what is due, at most FLUSH_CHUNK lists per run, then gives the
+      # loop back (player input runs in between) and goes on next
+      # iteration: with a thousand GMCP players one flush was tens of
+      # milliseconds in one piece.
+      def flush_occupants
+        @occupants_flush = nil
+        due = @occupants_due || {}
+        @occupants_sent&.delete_if { |c, _| c.world.nil? || c.session.nil? } if due.size <= FLUSH_CHUNK # (gone: forgotten)
+        batch = due.keys.first(FLUSH_CHUNK)
+        batch.each { |c| due.delete(c) }
+        batch.each { |c| send_occupants(c, now: true) if c.world && c.session }
+        return if due.empty?
+
+        @occupants_flush ||= @engine.scheduler.after(0, name: "appearance occupants") { flush_occupants }
       end
 
       def send_self(char)
         s = char.respond_to?(:session) && char.session or return
-        return unless active?
+        return unless active? && Session.wants_gmcp?(s, "Char.Appearance")
 
         s.gmcp("Char.Appearance", self_payload(char))
       end
 
       def send_look(char, target, text)
         s = char.respond_to?(:session) && char.session or return
-        return unless active? && (target.is_a?(Actor) || target.is_a?(Vehicle))
+        return unless active? && (target.is_a?(Actor) || target.is_a?(Vehicle)) && Session.wants_gmcp?(s, "Char.Look")
 
         data = look_payload(char, target, text) or return
         s.gmcp("Char.Look", data)

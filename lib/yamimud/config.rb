@@ -115,7 +115,8 @@ module YamiMUD
         "danger_conditions" => {}       # condition name => danger weight (also condition_type "danger")
       },
       "appearance" => {                  # appearance, descriptions and identity (docs/APPEARANCE.md)
-        "enabled" => true                # master switch (dormant unless a pack declares definitions)
+        "enabled" => true,               # master switch (dormant unless a pack declares definitions)
+        "occupants_interval" => 0.5      # Room.Occupants: at most two lists per player per this many seconds (x occupants/20 past 20)
       },
       "vehicles" => {                    # mounts, vehicles and mechanical entities (docs/VEHICLES.md)
         "enabled" => true,               # master switch (dormant unless a pack declares definitions)
@@ -271,8 +272,26 @@ module YamiMUD
       validate!
     end
 
+    # (0.28.0) keys are split once: some are read thousands of times a
+    # second. Only the path is remembered, never a value, so changes to the
+    # configuration are seen at once. Bounded: keys come from code.
+    PATHS = {} # rubocop:disable Style/MutableConstant
+    PATHS_MAX = 10_000
+
     def [](dotted)
-      dotted.to_s.split(".").reduce(@data) { |node, key| node.is_a?(Hash) ? node[key] : nil }
+      path = PATHS[dotted]
+      unless path
+        path = dotted.to_s.split(".").map(&:freeze).freeze
+        PATHS.clear if PATHS.size >= PATHS_MAX
+        PATHS[dotted.frozen? ? dotted : dotted.dup.freeze] = path
+      end
+      node = @data
+      path.each do |key|
+        return nil unless node.is_a?(Hash)
+
+        node = node[key]
+      end
+      node
     end
 
     def fetch(dotted, default = nil)
@@ -288,7 +307,15 @@ module YamiMUD
 
     private
 
+    # Settings kept for compatibility, and what replaces them
+    # (docs/STABILITY.md): still read, with a warning when set.
+    DEPRECATED = { "security.first_account_owner" => "security.dev_first_account_owner" }.freeze
+
+    def deprecated_in_use = DEPRECATED.select { |old, _| self[old] }
+    public :deprecated_in_use
+
     def validate!
+      deprecated_in_use.each { |old, new| Log.warn("setting #{old} is deprecated; use #{new} (it still works in 1.x)") }
       integer("network.port", 0, 65_535)
       integer("network.max_connections", 1, 100_000)
       integer("network.max_per_host", 1, 100_000)
@@ -296,6 +323,7 @@ module YamiMUD
       integer("network.max_output_buffer", 4096, 64 * 1024 * 1024)
       integer("network.max_queued_lines", 1, 10_000)
       number("network.commands_per_second", 0.1)
+      number("appearance.occupants_interval", 0)
       number("network.command_burst", 1)
       number("network.login_timeout", 0)
       number("network.idle_timeout", 0)

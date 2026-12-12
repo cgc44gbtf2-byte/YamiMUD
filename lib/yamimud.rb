@@ -29,7 +29,7 @@ end
 # earlier (modules before the classes that include them).
 LAYERS = {
   "core" => %w[version errors log faults metrics completions id config ansi props
-               security/guard event_bus scheduler jobs permissions],
+               security/guard event_bus scheduler jobs permissions ownership],
   "storage" => %w[storage/atomic_file storage/journal storage/transaction storage/fallback_journal storage/store
                   storage/writer storage/migrator storage/fsck storage/backup_manager],
   "security" => %w[security/hash_pool security/rate_limiter security/bootstrap security/landlock],
@@ -66,7 +66,7 @@ LAYERS = {
                      companions/acquisition companions/care companions/bonding companions/progression companions/evolution
                      companions/behavior companions/summoning companions/synchronization companions/recovery
                      companions/storage companions/protocol companions/combat_link companions/system],
-  "content" => %w[content/definition content/registry content/pack_context content/pinning content/loader
+  "content" => %w[content/definition content/registry content/pack_context content/pinning content/loader content/checker
                   content/script_api content/behavior_runner],
   "commands" => %w[commands/command commands/context commands/views commands/dispatcher commands/channels
                    commands/builtin/general commands/builtin/movement commands/builtin/objects

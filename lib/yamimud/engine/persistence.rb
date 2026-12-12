@@ -63,11 +63,11 @@ module YamiMUD
         touched = []
         Thread.current[:yamimud_touched] = touched
         mutations = @world.mutations
-        dirty_areas = @world.dirty_area_count
+        dirty_areas = World.dirty_marks # (0.28.0: a counter, not a walk over every area per unit)
         yield
       ensure
         Thread.current[:yamimud_touched] = nil
-        if mutations && (@world.mutations != mutations || @world.dirty_area_count != dirty_areas)
+        if mutations && (@world.mutations != mutations || World.dirty_marks != dirty_areas)
           touched&.each { |c| @held_connections[c.id] = c }
         end
       end

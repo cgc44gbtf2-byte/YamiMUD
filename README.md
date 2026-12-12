@@ -4,7 +4,7 @@ A modular, content-agnostic MUD engine in pure Ruby.
 
 YamiMUD keeps the live world in memory, serves many players from a single non-blocking event loop, and persists everything to flat JSON files through a write-ahead journal. The engine itself ships with **no gameplay**: statistics, resources, equipment, combat and vehicles are optional systems switched on by content packs written in a Ruby DSL, so one engine can host very different universes.
 
-- **Version:** 0.23.0 (equipment advancement) ([changelog](CHANGELOG.md))
+- **Version:** 1.0.0, the first stable release: the pack DSL, script API, events, GMCP, settings, commands and data format are kept through 1.x ([stability](docs/STABILITY.md), [changelog](CHANGELOG.md))
 - **Requires:** Ruby 3.1+ and its standard library only. No database, no gems.
 - **Clients:** any Telnet MUD client (Mudlet gets GMCP, maps and auto-login), TLS, WebSocket and a built-in browser client.
 
@@ -19,7 +19,7 @@ rake test                      # the full test suite
 
 On first start the server prints a one-time owner token (also in `data/bootstrap_token`): log in and type `bootstrap <token>`. The World Building Studio (builders' web editor) is at `http://127.0.0.1:4100/` once `studio.enabled: true` is set. In the game, `help` lists your commands and `help newbie` is a first guide.
 
-More: [running a server](docs/OPERATIONS.md) (launcher options, hot reboot, backups, benchmarks).
+More: [running a server](docs/OPERATIONS.md) (launcher options, hot reboot, [backups and restores](docs/OPERATIONS.md#backups-and-restores), [upgrading](docs/OPERATIONS.md#upgrading), benchmarks).
 
 ## What's in it
 
@@ -52,7 +52,7 @@ Every system is tested at unit level and over real connections; measured perform
 | Operators | [Running a server](docs/OPERATIONS.md), [Security](docs/SECURITY.md), [Hardening](docs/HARDENING.md), [Capacity](docs/CAPACITY.md), [config/yamimud.yml](config/yamimud.yml) |
 | Builders | [World building](docs/WORLD_BUILDING.md), [Studio](docs/STUDIO.md), and the system documents above |
 | Game developers | [Content packs and the DSL](docs/CONTENT_PACKS.md), [examples/](examples/) (`dsl_reference.rb`, `vehicles_dsl.rb`), the system documents |
-| Engine developers | [Architecture](docs/ARCHITECTURE.md), [Testing](docs/TESTING.md), [Extending](#extending-the-engine) |
+| Engine developers | [Architecture](docs/ARCHITECTURE.md), [Testing](docs/TESTING.md), [Extending](#extending-the-engine), [Stability](docs/STABILITY.md) (what 1.x keeps) |
 
 All documents: [docs/README.md](docs/README.md).
 
@@ -65,7 +65,7 @@ game:
   content_packs: [example, worldkit, rpg, resources, equipment, combat, vehicles]
 ```
 
-Builders never run code: everything they change is validated data. See [Content packs and the DSL](docs/CONTENT_PACKS.md) for the bundled packs and how to write your own.
+Builders never run code: everything they change is validated data. See [Content packs and the DSL](docs/CONTENT_PACKS.md) for the bundled packs and how to write your own. `bin/yamimud --check-content` checks packs without a server ([how](docs/CONTENT_PACKS.md#checking-packs-before-using-them)).
 
 ## Project layout
 
@@ -78,7 +78,7 @@ public/         browser client and the Studio
 docs/           documentation
 examples/       DSL examples
 bench/          benchmarks and recorded results
-test/           unit and integration tests
+test/           unit and integration tests; fixtures/saves: data written by earlier releases
 contrib/        hardened systemd unit
 ```
 
@@ -87,7 +87,8 @@ contrib/        hardened systemd unit
 ## Testing
 
 ```sh
-rake test                                 # everything (~400 s): 860 runs, about 1,000,000 assertions, no warnings
+rake test                                 # everything (~10 min on 2 CPUs), no warnings
+rake test:parallel                        # the same over one process per CPU (~5 min on 2 CPUs)
 YAMIMUD_TEST_SELECTOR=select rake test    # the same on the IO.select fallback reactor
 rake test:unit
 rake test:integration                     # real clients against a live engine
@@ -101,5 +102,7 @@ What is covered: [docs/TESTING.md](docs/TESTING.md).
 - Built-in command sets: a module with `register(registry)`, added in `Engine#register_core`. Run `bin/gen-command-docs` (or `rake docs:commands`) to refresh [docs/COMMANDS.md](docs/COMMANDS.md).
 - Protocol data: `msdp_variable` and `api.gmcp` in packs; engine-level messages in `engine/protocol_support.rb`.
 - Persistent entity types: subclass `Entity`, implement `self.kind`, `to_h` and `self.from_h`.
+- The public surface (pack DSL, script API, events, GMCP, settings, commands) is recorded in `test/fixtures/api.json`; nothing in it is removed in 1.x. Run `bin/gen-api-manifest` when you add to it ([Stability](docs/STABILITY.md)).
+- A new saved field needs a data schema bump: older engines would drop it on save. `test/unit/test_save_format.rb` fails until you add one ([upgrading](docs/OPERATIONS.md#upgrading)).
 
 Not yet included: MSP over Telnet option 90 (sound works through GMCP `Client.Media`) and MCCP3 (client-to-server compression).

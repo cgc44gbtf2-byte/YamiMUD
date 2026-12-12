@@ -63,6 +63,12 @@ module YamiMUD
       def enabled? = @enabled
       def active? = @enabled
       def policy(key) = @defs.policy[key.to_s]
+
+      # Room flags companions read: the stations crafted and manufactured
+      # companions are made at (Building::Validator.room_flags).
+      def room_flags
+        @defs.all(:acquisition).values.filter_map { |a| a["station"] if %w[craft manufacture].include?(a["method"].to_s) }.uniq
+      end
       def wall_now = @engine.rpg.now.to_f
       def rng = (@rng ||= Random.new)
 

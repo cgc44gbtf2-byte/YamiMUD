@@ -567,6 +567,7 @@ module YamiMUD
             Log.audit("VEHICLE wreck #{x.id} by #{me.name}")
           when "destroy"
             x = v.(ctx.arg(1))
+            StaffAccess.destroy!(ctx, x, x.name) # (with whoever and whatever is aboard)
             Log.audit("VEHICLE destroy #{x.id} by #{me.name}")
             ctx.world.destroy(x)
             ctx.reply("Destroyed.")

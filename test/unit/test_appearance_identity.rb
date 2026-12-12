@@ -397,6 +397,9 @@ class TestAppearanceIdentity < Minitest::Test
     assert_match(/transformed/, out)
     assert_match(/As Bram sees Cy/, act(staff, "appearance preview cy as bram", role: "builder"))
     merc = @world.spawn("wardrobe:mercenary", into: room)
+    # (0.27.1: an NPC's looks are its area's builders', as in every staff command)
+    assert_match(/don't build the area/, act(staff, "appearance for varek describe A hard man.", role: "builder"))
+    room.area.builders << "Sol"
     assert_match(/set/, act(staff, "appearance for varek describe A hard man.", role: "builder"))
     vareks = room.actors.select { |x| x.name == "Varek" }
     assert_includes vareks, merc

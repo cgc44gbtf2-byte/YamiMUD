@@ -12,7 +12,7 @@ module YamiMUD
   # Adding a migration: register `MIGRATIONS[n] = ->(store, tx, meta) { ... }`
   # upgrading schema n to n+1, bump CURRENT, and add a test.
   class Migrator
-    CURRENT = 9
+    CURRENT = 10
     META = "meta.json"
 
     MIGRATIONS = {
@@ -82,7 +82,17 @@ module YamiMUD
       # vehicles "crafting.advr" (their balances). Nothing is rewritten: data
       # without them behaves as before. The bump stops an older engine from
       # loading this data and silently dropping stored resources.
-      8 => ->(_store, _tx, _meta) {}
+      8 => ->(_store, _tx, _meta) {},
+      # 9 -> 10: companions (0.26.0), recorded at 0.29.0. NPCs and vehicles
+      # (mounts) may carry a "companion" object: template, owner, status,
+      # mode, bond, level, growth, abilities, evolution, synchronization.
+      # 0.26.0-0.28.0 wrote it under schema 9, which 0.23.0-0.25.x also
+      # accept: one of those would have loaded such data and dropped every
+      # companion's record at its next save (the NPCs stay, as plain NPCs).
+      # Nothing is rewritten; the bump stops them. From 0.29.0 the saved
+      # fields of each kind of entity are pinned to the schema by
+      # test/unit/test_save_format.rb.
+      9 => ->(_store, _tx, _meta) {}
     }.freeze
 
     def initialize(store, backups: nil)

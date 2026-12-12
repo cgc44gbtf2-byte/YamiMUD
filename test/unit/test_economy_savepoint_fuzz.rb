@@ -62,7 +62,9 @@ class TestEconomySavepointFuzz < TestEconomySavepoints
           rescue Fail
             nil
           end
-          assert_equal(fail_it ? before : "step #{n}", app.data_of(a)["d"], "appearance at step #{n}")
+          want = fail_it ? before : "step #{n}"
+          # (before may be nil: no description yet)
+          want.nil? ? assert_nil(app.data_of(a)["d"], "appearance at step #{n}") : assert_equal(want, app.data_of(a)["d"], "appearance at step #{n}")
         when 8 # someone walks away mid-unit (cancels their trade) and the unit fails or not
           begin
             @eco.atomic do

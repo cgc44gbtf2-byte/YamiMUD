@@ -53,7 +53,7 @@ module YamiMUD
         level = :full
         env = world&.environment
         if room && env && target.room
-          if env.dark_for?(target.room, observer) && !sense_allows?(observer, "dark")
+          if dark_here?(target.room, observer) && !sense_allows?(observer, "dark")
             return :none
           end
           lvl = light_of(target.room)
@@ -86,6 +86,19 @@ module YamiMUD
       end
 
       def perceives?(observer, target, distance: 0) = perception(observer, target, distance: distance) != :none
+
+      # Environment#dark_for?, through the light memo below (0.28.0): the
+      # environment's own check looks through every occupant's belongings
+      # for a light, and perception asks it once per occupant, so a look in
+      # a room of n NPCs cost n² (620 ms with 850 skeletons, measured).
+      def dark_here?(room, viewer)
+        return false if viewer&.flag?("see_in_dark")
+
+        e = world.env(room)
+        return false unless e.key?("lighting") || room.flag?("dark") || e.key?("calendar") || e.key?("climate")
+
+        light_of(room) < World::Movement::DARK
+      end
 
       # A room's light, remembered for a second (it moves with the clock
       # and the weather, not with every look); a room flagged dark or lit,

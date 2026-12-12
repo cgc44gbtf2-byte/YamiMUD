@@ -62,6 +62,40 @@ Built-in kinds are `race`, `character_class`, `trait`, `skill`, `ability`, `tran
 
 Packs may also ship seed areas in `content/<pack>/world/*.json`. These are copied into the data directory once, then builders can edit them online.
 
+## Checking packs before using them
+
+```sh
+bin/yamimud --check-content                  # the packs in the configuration
+bin/yamimud --check-content mypack,other     # these packs, in this order
+bin/yamimud --check-content --strict         # warnings fail too (exit 1)
+rake content:check                           # the same; PACKS=a,b and STRICT=1
+```
+
+*(0.29.0)* This loads the packs into a throwaway engine, exactly as a server would. It uses a temporary data directory and opens no ports. It never touches the configured data, so it can run beside a live server, before a `reload` or a `copyover`.
+
+It reports:
+- **Load failures:** errors and warnings while the packs load, such as a pack that fails validation (it is skipped, as a server would skip it) or an unknown command option.
+- **Definition problems:** each system's own (statistics, resources, combat, equipment, economy, appearance, vehicles, companions).
+- **World problems:** every area and the geography, through the Studio's validator. That covers exits to missing rooms, resets of missing prototypes, unknown room flags, unreachable rooms and overlapping coordinates.
+- **Integrity:** the world's integrity, and NPCs naming behaviours no pack defines.
+
+```
+Checked 3 packs (example, badcode, broken), 2 areas.
+error   area broken              broken:a north: leads to missing room broken:nowhere
+error   area broken              reset r1: unknown prototype broken:ghost
+error   behaviours               NPCs use behaviour patrol_nowhere, which no pack defines
+error   loading                  loading content pack badcode: YamiMUD::ContentError: content pack badcode failed validation: command 'frobnicate': unknown options wobble
+error   loading                  content pack badcode skipped
+warning area broken              broken:a: unknown room flags sparkly
+warning area broken              broken:guard: unknown behaviour 'patrol_nowhere'
+warning area broken              1 room(s) nothing leads to: broken:b
+5 errors, 3 warnings.
+```
+
+- **Exit code:** 1 with errors, or with warnings under `--strict`; otherwise 0.
+- **A skipped pack:** its world is checked once its code loads.
+- **The bundled packs** check clean with `--strict`, and `test/unit/test_content_checker.rb` keeps them so.
+
 ## Multiple universes
 
 Since 0.7.0 one server can host several independent universes: each is a top-level zone with its own worlds, calendar, climates, rules and map coordinate space (see [docs/WORLD_BUILDING.md](WORLD_BUILDING.md)). For complete isolation (separate accounts and data) a universe can still be its own config file with its own `data_dir`, `backup_dir`, `content_packs` and `start_room`, run from the same checkout with `--config` on its own port.

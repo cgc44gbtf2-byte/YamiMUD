@@ -2,6 +2,138 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.0 — Stable release
+
+The end of the road from 0.26.2: the systems tested together and as an attacker would (0.27), measured and fixed under load (0.28), made dependable to upgrade, back up and extend (0.29), and now frozen. Report: [docs/reports/1.0.0-stable.md](docs/reports/1.0.0-stable.md).
+
+- **What 1.x keeps stable** ([docs/STABILITY.md](docs/STABILITY.md)), recorded in `test/fixtures/api.json` and read from the code by `YamiMUD::APISurface`:
+  - the pack DSL (364 methods);
+  - the script API (57) and the documented methods of `api.rpg` and the others (9);
+  - the events packs subscribe to (241) and the GMCP packages clients read (44);
+  - the settings (180), launcher options (11) and commands with their aliases (266);
+  - data schema 10.
+
+  `test/unit/test_public_api.rb` fails if anything recorded disappears or is renamed, or if anything new isn't recorded (`bin/gen-api-manifest`, `rake api:manifest`).
+- **Deprecations are visible.** A deprecated setting still works and logs what replaces it (`Config::DEPRECATED`). The one so far is `security.first_account_owner`, now `dev_first_account_owner`.
+- **The content guard kept Kernel's methods private.** Since 0.4 its restrictions were redefined with `define_method`, which made `system`, `spawn`, `fork`, `exec`, `abort`, `open` and the others public on every object. They are private again, as Ruby's own are, and still refused inside content. Found because the public-surface test lost `ScriptAPI#spawn` from its list in the full suite, once an earlier test had installed the guard.
+- **Ready for Minitest 6.** The suite printed one Minitest 6 deprecation (`assert_equal` with a `nil` expected value); it is fixed. The test helper now fails such an assertion, as Minitest 6 will, and no other test reaches one.
+- **Results:** 1,075 runs, 0 failures and no deprecation warnings on both reactors (1,093,828 and 1,080,896 assertions).
+- **Measured once more**, with every pack and 1,000 busy players on the 2-CPU host: 35% CPU, round trip p50 3.1 ms, p99 33 ms, no connections lost (0.28.0: 43%, 4.0 ms, 43 ms; within run-to-run variation).
+
+## 0.29.0 — Documentation, deployment and developer experience
+
+The third step to 1.0: upgrades, backups and content checking an operator and a builder can rely on, and documentation that tests keep true. Report: [docs/reports/0.29.0-deployment.md](docs/reports/0.29.0-deployment.md).
+
+- **Data schema 10.** Companion data (0.26.0) was written under schema 9, which 0.23.0–0.25.x also accept. Started on today's data, one of those would have dropped every companion's record at its next save. The bump stops them; nothing is rewritten.
+- **Saved fields pinned to the schema.** `test/unit/test_save_format.rb` reads each kind of entity's saved fields from its `to_h` source. A new field fails it until the schema is bumped.
+- **Upgrades tested on real older saves.** `test/fixtures/saves/0.27.0` was written by 0.27.0's own code: a player with coins, a wielded sword, a jeep she owns and a wolf pup. `test/integration/test_upgrades.rb` boots this engine on it and checks:
+  - the migration runs, with a backup first;
+  - she logs in with her old password, and everything she had is there;
+  - the world, the ledger and `fsck` check out, and the data still loads after this engine's own save and a restart.
+  - With companion data ignored on load, as a 0.25 engine would, it fails.
+- **Backups:**
+  - `--list-backups` shows each backup's schema, players, accounts, snapshot and size.
+  - New `--check-backup NAME` checks a backup on a temporary copy.
+  - `--restore` refuses a backup from a newer engine before changing anything (it used to move the data aside first), and says when a restored backup will be migrated.
+  - `test/integration/test_backups.rb` drives the real launcher through a restore.
+- **Runbook:** OPERATIONS.md now covers:
+  - what is backed up, when, and why it is consistent;
+  - off-site copies;
+  - restoring step by step;
+  - upgrading, and why there is no downgrade across a schema bump;
+  - a table of every data schema.
+- **`bin/yamimud --check-content [PACKS] [--strict]`** (and `rake content:check`) loads packs into a throwaway engine, with no ports and a temporary data directory. It reports:
+  - load failures;
+  - each system's definition problems;
+  - the Studio validator's findings for every area and the geography;
+  - world integrity, and missing behaviours.
+
+  It exits 1 on errors, or on warnings with `--strict`. On the bundled packs it found the problems below, all fixed; they now check clean.
+- **Room flags the systems read are known flags.** Combat's `pvp`, `arena` and safe flag, economy's `premises` and companions' crafting stations (`workshop`) were unknown to the validator. The room editor refused them, so builders couldn't make an arena, business premises or a workshop. Each system now declares the flags it reads.
+- **`no_entry` works.** It was documented since 0.7.0 as a built-in room flag but did nothing. Now nobody walks into such a room (staff `goto` and the engine's own moves still can), and it is left out of "nothing leads to" warnings. The companions pack's holding rooms (`limbo`, `pens`) carry it.
+- **Bundled content:**
+  - `motorpool:alley` no longer shares the stable's coordinates on the map;
+  - an area of prototypes alone, like the effects pack's, no longer warns that it has no rooms.
+- **Documentation:**
+  - 17 settings missing from `config/yamimud.yml` added, so it documents every setting as OPERATIONS.md says;
+  - the launcher's new options are in OPERATIONS.md;
+  - the README's version, test commands and links are current;
+  - `bin/gen-command-docs` loads every bundled pack;
+  - `test/unit/test_docs.rb` keeps all of this true.
+- **Tests:** `test_migration_to_schema_9` no longer pins the current schema.
+- **Results:** 1,069 runs, 0 failures on both reactors (1,092,131 and 1,088,483 assertions).
+
+## 0.28.0 — Performance and stress testing
+
+Measured with every content pack loaded for the first time since 0.9.0, then fixed what that showed. Report: [docs/reports/0.28.0-performance.md](docs/reports/0.28.0-performance.md); tables in [docs/CAPACITY.md](docs/CAPACITY.md#0280-the-whole-engine). Same 2-CPU host and workload, 0.27.1 → 0.28.0:
+
+| Busy players, every pack | 0.27.1 | 0.28.0 |
+|---|---|---|
+| 1,000, plain telnet | 87% CPU, p50 190 ms, p99 1.4 s | 43% CPU, p50 4.0 ms, p99 43 ms |
+| 500, GMCP clients | 256 of 500 disconnected while logging in | 28% CPU, p50 2.9 ms, p99 16 ms |
+| 500 in one room, plain | p50 19 s | p50 6.3 ms |
+| 250 in one room, GMCP | p95 2.7 s | p95 50 ms |
+| A `look` in a room of 850 NPCs | 620 ms | 23 ms |
+
+- **Movement stamina costs are soft changes.** Before, every step with a stamina cost made a durable commit with an fsync, and held the mover's output until it was done. The writer thread used 2.34 s of CPU in a 20 s window at 500 players; now essentially none. A crash loses at most one snapshot interval of walking stamina.
+- **Perception uses the light memo.** It used to search every occupant's belongings for a light, once per occupant: O(n²) per look.
+- **`Room.Occupants` is throttled per player.**
+  - At most two lists per `appearance.occupants_interval` (0.5 s), so a single change still shows at once.
+  - The interval grows past 20 occupants, and deferred lists go out 50 per loop iteration.
+  - Before, every arrival rebuilt every watcher's list, and crowds of GMCP players overflowed their output buffers and were disconnected.
+- **Machine resources are machines' only.** The vehicle pack's hull, fuel, battery, reactor energy, heat, shield and oxygen now say `players false`. Every player had them, in `resources` and in every vitals update and prompt.
+- **Nothing is built for a client that won't take it.**
+  - `Session#gmcp?(package)` checks first, and `Session.wants_gmcp?` does the same for any session-like object.
+  - `Session#gmcp` now checks before resolving the payload.
+  - Applies to occupant lists, appearance, looks, vitals and `Room.Info`.
+- **An entity's effects are rebuilt on a move only if the last build read the room**, as items' already were.
+- **Smaller fixes:**
+  - command lookup uses an index per role (it scanned 265 commands);
+  - configuration keys are split once;
+  - the resource restriction check evaluates only thresholds that restrict the activity;
+  - a unit of work compares an area-change counter instead of walking every area;
+  - an occupant entry works out perception and recognition once.
+- **Shutdown no longer waits for a builder's combat simulation.** Simulation workers inherited the engine's signal handlers, which only queue a signal for a game loop the worker doesn't run, so a busy worker ignored TERM and shutdown (and copyover) waited with no limit.
+  - Workers now restore default signal handling.
+  - Stopping one waits 2 s, then kills it.
+  - A worker whose pipe closes exits quietly instead of printing a backtrace.
+  - Found when the Studio fuzz failed 1 run in 4 on the select reactor. `test_shutdown_does_not_wait_for_a_long_simulation` reproduces it with the launcher's handlers in place: with 0.27.1's worker the run did not finish within 600 s; now it stops in well under 5 s.
+- **Benchmarks:**
+  - `bench/load.rb` gains `--full` (every pack), `--gmcp` (clients accept GMCP) and `--timing FILE` (CPU per command, event handler, scheduled task and thread, from `bench/handler_timing.rb`);
+  - its report shows data and journal size and the worst slow iteration;
+  - `YAMIMUD_SAMPLE_TOP` sets the sampler's depth.
+- **Tests:**
+  - `rake test:parallel` runs the suite over one process per CPU: 316 s instead of about 580 s on 2 CPUs;
+  - `rake test:timings` refreshes `test/timings.json`.
+- **Results:** 1,053 runs, 0 failures on both reactors (1,085,555 and 1,088,752 assertions).
+
+## 0.27.1 — Ownership review fixes
+
+Four reported issues, all about builders reaching what belongs to players. Each was reproduced by a test that fails on 0.27.0: 5 tests in `test/integration/test_permission_audit.rb` (4 command tests and the Studio route table); all pass now. Report: [docs/reports/0.27.1-ownership-review.md](docs/reports/0.27.1-ownership-review.md).
+
+- **One answer to "is this a player's?"** `YamiMUD::Ownership` (new) is used by both staff commands and the Studio. A thing is a player's if it is, or is held by:
+  - a player character;
+  - a companion a player owns or controls;
+  - a vehicle a player owns, co-owns or rents;
+  - an item bound to a character or an account;
+  - a player's corpse.
+
+  `claim` looks at a thing and what holds it; `stake` also looks inside it, for destruction.
+- **`purge` never destroys a player's things.** Every target is checked before anything is destroyed, contents included, so a crate holding a player's bound item counts.
+  - A named target that is a player's is refused, and nothing is purged.
+  - `purge all` leaves players' things and says how many it left.
+  - Admins may still purge anything. Purges are now audited.
+- **Ownership-aware staff commands.** `StaffAccess.entity!` now uses `Ownership.claim`, so a player's companion and what it carries are admins' in `stat`, `mind`, `mech`, `combatadmin` and `vehicleadmin`.
+  - The same gap was found and fixed in two commands outside the report: `gear <npc>` (it checked only the NPC's area) and `appearance for <npc>` (it had no area check for NPCs at all).
+  - `vehicleadmin destroy` now also checks what is aboard.
+- **Studio:** the NPC view, statistics, resources, equipment and resource-node routes use the same check (`live_entity!`). A player's companion is admins', even in an area its builder builds. Equipment changes on an NPC's item that is a player's are admins' too.
+- **`combatadmin mode` checks everyone in the fight.** The mode belongs to the whole engagement, so the builder must be allowed to act on every participant. A fight with a player in it is admins'.
+- **`spawn` checks where an NPC appears.** It now needs the destination room's area as well as the prototype's. Items still go to the builder's own inventory.
+- **Tests:**
+  - A 0.24 appearance test had a builder with no areas restyle an NPC: the gap above. It now checks the refusal, then the same change by a builder of the NPC's area.
+  - The leak test treats appearance's light memo as a bounded cache. It is capped at 10,000 rooms and emptied when the hour or weather changes. It failed once (0 → 8 rooms) when the memo had just been emptied before the first measurement; the test then passed 3 times out of 3 run alone.
+- **Results:** 1,052 runs, 0 failures on both reactors (1,088,157 and 1,091,562 assertions).
+
 ## 0.27.0 — Integration and security testing
 
 The first step of the road to 1.0: the engine tested as a whole and as an attacker would test it. Each bug below was found by one of the new tests, reproduced by a test that fails without the fix, and fixed. Full report: [docs/reports/0.27.0-integration-security.md](docs/reports/0.27.0-integration-security.md).

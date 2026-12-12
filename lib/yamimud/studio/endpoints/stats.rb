@@ -45,8 +45,7 @@ module YamiMUD
           if e.is_a?(Character)
             raise PermissionDenied, "players' statistics (admins)" unless ctx.can?("admin")
           else
-            area = e.room&.area
-            raise PermissionDenied, "that NPC's area" unless area && area_visible?(ctx, area)
+            live_entity!(ctx, e, "that NPC")
           end
           e
         end

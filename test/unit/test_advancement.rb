@@ -545,8 +545,9 @@ class TestAdvancement < Minitest::Test
     store = Store.new(tmpdir)
     store.write_json("meta.json", { "schema" => 8, "snapshot_seq" => 1 })
     m = Migrator.new(store)
-    assert_equal [8], m.migrate!
-    assert_equal 9, m.schema
+    assert_operator Migrator::CURRENT, :>=, 9 # (0.29.0: 10, companions; this test no longer pins the current schema)
+    assert_equal (8...Migrator::CURRENT).to_a, m.migrate!
+    assert_equal Migrator::CURRENT, m.schema
   end
 
   # -- backward compatibility -------------------------------------------------------------------------

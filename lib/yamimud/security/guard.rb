@@ -138,21 +138,30 @@ module YamiMUD
         return if @installed
 
         @installed = true
-        kernel = Module.new do
-          KERNEL.each do |m|
-            define_method(m) do |*args, **kw, &blk|
-              Restrictions.denied!("Kernel##{m}") if Guard.restricted?
+        # The same checks twice: private for every object (as Kernel's own
+        # instance methods are; define_method made them public, so every
+        # object answered system, spawn, fork... publicly until 1.0.0) and
+        # public on Kernel itself (Kernel.exec, Kernel.system: module
+        # functions, which the copyover's re-exec uses).
+        build = lambda do |private_methods|
+          Module.new do
+            KERNEL.each do |m|
+              define_method(m) do |*args, **kw, &blk|
+                Restrictions.denied!("Kernel##{m}") if Guard.restricted?
+                super(*args, **kw, &blk)
+              end
+            end
+            define_method(:open) do |*args, **kw, &blk|
+              Restrictions.denied!("pipe open") if Guard.restricted? && args.first.to_s.start_with?("|")
               super(*args, **kw, &blk)
             end
-          end
-          define_method(:open) do |*args, **kw, &blk|
-            Restrictions.denied!("pipe open") if Guard.restricted? && args.first.to_s.start_with?("|")
-            super(*args, **kw, &blk)
+            private(*KERNEL, :open) if private_methods
           end
         end
-        ::Kernel.prepend(kernel)
-        ::Kernel.singleton_class.prepend(kernel)
-        ::Object.prepend(kernel) # private Kernel methods called on self
+        instances = build.call(true)
+        ::Kernel.prepend(instances)
+        ::Object.prepend(instances) # private Kernel methods called on self
+        ::Kernel.singleton_class.prepend(build.call(false))
         process = Module.new do
           PROCESS.each do |m|
             define_method(m) do |*args, **kw, &blk|

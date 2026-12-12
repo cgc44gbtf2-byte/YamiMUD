@@ -61,12 +61,14 @@ module YamiMUD
         cmd = Command.new(name: name, handler: block, seq: @seq += 1, **opts)
         stack.reject! { |c| c.owner == cmd.owner }
         stack << cmd
+        @index = nil
         cmd
       end
 
       def unregister_owner(owner)
         @stacks.each_value { |s| s.reject! { |c| c.owner == owner } }
         @stacks.delete_if { |_, s| s.empty? }
+        @index = nil
       end
 
       def find(name) = @stacks[name.to_s.downcase]&.last
@@ -75,16 +77,32 @@ module YamiMUD
 
       def available_to(role) = all.select { |c| c.allowed?(role) && !c.hidden? }
 
+      # The command a word means for a role: its name, else an alias (the
+      # first registered), else the best abbreviation (highest priority,
+      # then the earliest registered). (0.28.0) Through an index per role,
+      # rebuilt when commands change, instead of a scan of every command
+      # with a permission check each, on every line typed.
       def lookup(word, role)
         w = word.to_s.downcase
         return nil if w.empty?
 
-        candidates = @stacks.values.map(&:last).select { |c| c.allowed?(role) }
-        exact = candidates.find { |c| c.name == w } || candidates.find { |c| c.aliases.include?(w) }
-        return exact if exact
-
-        candidates.select { |c| c.abbrev? && c.name.start_with?(w) }.min_by { |c| [-c.priority, c.seq] }
+        idx = index_for(role.to_s)
+        idx[:exact][w] || idx[:alias][w] || idx[:abbrev].find { |c| c.name.start_with?(w) }
       end
+
+      private
+
+      def index_for(role)
+        (@index ||= {})[role] ||= begin
+          candidates = @stacks.values.map(&:last).select { |c| c.allowed?(role) }
+          aliases = {}
+          candidates.each { |c| c.aliases.each { |a| aliases[a] ||= c } }
+          { exact: candidates.to_h { |c| [c.name, c] }, alias: aliases,
+            abbrev: candidates.select(&:abbrev?).sort_by { |c| [-c.priority, c.seq] } }
+        end
+      end
+
+      public
     end
   end
 end

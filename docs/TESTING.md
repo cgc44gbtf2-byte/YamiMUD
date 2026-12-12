@@ -3,11 +3,21 @@
 The whole suite runs with the Ruby standard library (`minitest`, `rake`).
 
 ```sh
-rake test               # everything (~570 s): 1,050 runs, about 1,080,000 assertions, no warnings (also with RUBYOPT=-W2)
+rake test               # everything (~600 s): 1,075 runs, about 1,090,000 assertions, no warnings (also with RUBYOPT=-W2)
 YAMIMUD_TEST_SELECTOR=select rake test   # same suite on the IO.select fallback reactor
 rake test:unit          # subsystems in isolation
 rake test:integration   # real TCP clients against a live engine
+rake test:parallel      # the same suite split over one process per CPU (~320 s on 2 CPUs)
+rake test:parallel[4]   # ...or over 4
+rake test:timings       # refresh test/timings.json (per-file seconds) from a verbose run
 ```
+
+`rake test:parallel` *(0.28.0)*:
+- It deals files out longest first, by `test/timings.json`, or by size for a file not listed there.
+- Each worker runs only the test classes its own files define. Some test files require others to reuse their classes, and would otherwise run those tests twice.
+- Output goes to `tmp/test-worker-N.log`, and the task fails if any worker fails.
+- Measured on 2 CPUs: 1,052 runs in 316 s of wall time, against about 580 s for `rake test`.
+- `rake test` remains the reference run for releases.
 
 Protocol tests use a scripted client that behaves like Mudlet: it answers negotiation, cycles MTTS, decompresses MCCP2 and collects GMCP, MSDP and MSSP. They cover negotiation, every GMCP message, GMCP auto-login, MSDP reporting, MSSP over Telnet and plain text, TLS sessions and garbage handshakes, and malformed GMCP/MSDP payloads. Copyover tests run the real launcher as a child process. They check that a Mudlet-style client, a plain client and a not-yet-logged-in client survive a hot reboot with new code loaded and MCCP renegotiated, that a TLS player reconnects to their link-dead character, that a broken content pack aborts the copyover safely, and that nothing is logged as an error.
 
@@ -50,4 +60,22 @@ The economy has randomized runs of its own, each auditing the ledger, coins, hol
 - `YAMIMUD_SWALLOWED=path` writes every error the engine caught and carried on from, with a backtrace, to `path`. Integration tests already fail on any such error. This is for finding the cause in long randomized runs.
 
 See [reports/0.27.0-integration-security.md](reports/0.27.0-integration-security.md) for what these found.
+
+## Upgrades, backups, content and docs (0.29.0)
+
+- **Saved fields:** `test/unit/test_save_format.rb` pins each kind of entity's saved fields to the data schema, read from the `to_h` source. Adding a field fails it until the schema is bumped with a migration.
+- **Upgrades:** `test/integration/test_upgrades.rb` boots this engine on data written by earlier releases (`test/fixtures/saves/`, with how to add one). Players log in with their old passwords, and money, worn equipment, companions and vehicles must come through. The test also runs the world integrity check, the ledger audit and `fsck`, and restarts on the migrated data.
+- **Backups:** `test/integration/test_backups.rb` drives the real launcher: list, check, a restore refused while the server runs, a restore, then a login. A backup from a newer engine must be refused with nothing changed.
+- **Content:** `test/unit/test_content_checker.rb` keeps the bundled packs clean under `--check-content --strict`, and checks that every kind of mistake is reported.
+- **Docs:** `test/unit/test_docs.rb` checks that:
+  - every relative link and heading anchor in the docs resolves;
+  - every setting is in `config/yamimud.yml`;
+  - every launcher option is in OPERATIONS.md;
+  - `docs/COMMANDS.md` matches the code;
+  - the README names this version.
+
+## Stability (1.0.0)
+
+- **The public surface:** `test/unit/test_public_api.rb` compares it with `test/fixtures/api.json` ([STABILITY.md](STABILITY.md)). Anything removed or renamed fails it as a breaking change. Anything added fails it until recorded with `bin/gen-api-manifest`. Deprecated settings must still work and warn.
+- **Minitest 6:** `test/test_helper.rb` behaves as Minitest 6 does where 5 only warns. `assert_equal` with a `nil` expected value fails; use `assert_nil`.
 

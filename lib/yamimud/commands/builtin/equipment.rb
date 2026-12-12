@@ -459,9 +459,8 @@ module YamiMUD
           ctx.fail!("That is not a character or an NPC.") unless target.is_a?(Actor)
           if target.is_a?(Character)
             ctx.fail!("Only admins may change players' equipment.") unless ctx.can?("admin")
-          elsif !ctx.can?("admin")
-            area = target.room&.area
-            ctx.fail!("You don't build that NPC's area.") unless area && Permissions.can_build_area?(ctx.account, area)
+          else
+            StaffAccess.entity!(ctx, target, target.name) # (a player's companion or mount too: admins)
           end
           verb = ctx.arg(1)&.downcase
           find_item = ->(spec) { Targeting.find(target.items, spec.to_s) || ctx.fail!("#{target.name} has no #{spec}.") }

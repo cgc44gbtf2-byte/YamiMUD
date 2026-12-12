@@ -28,23 +28,26 @@ module YamiMUD
       @dirty = value
       return unless value
 
+      World.dirty_mark!
       @def_version += 1
       @room_json = {}
     end
 
     def room_changed(room)
       @dirty = true
+      World.dirty_mark!
       @def_version += 1
       @room_json&.delete(room.id)
     end
 
     def meta_changed!
       @dirty = true
+      World.dirty_mark!
       @def_version += 1
     end
 
     # A save failed: still unsaved, but nothing changed.
-    def mark_unsaved! = (@dirty = true)
+    def mark_unsaved! = (World.dirty_mark! && (@dirty = true))
 
     # The area definition as JSON, assembled from cached per-room JSON, so a
     # change to one room of a large area costs one room's serialisation.

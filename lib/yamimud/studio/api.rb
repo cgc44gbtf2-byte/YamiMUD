@@ -315,6 +315,20 @@ module YamiMUD
 
       def area_visible?(ctx, area) = ctx.can?("admin") || ctx.world.can_build?(ctx.account, area)
 
+      # A live NPC or object a builder may work on (0.27.1): what is a
+      # player's (it, or what holds it: their companion, vehicle, bound
+      # item, corpse; YamiMUD::Ownership) is admins', as in the commands;
+      # anything else belongs to its area's builders.
+      def live_entity!(ctx, e, what = "that")
+        return e if ctx.can?("admin")
+
+        c = YamiMUD::Ownership.claim(@engine, e) and raise PermissionDenied, "#{c}'s things (admins)"
+        area = e.room&.area
+        raise PermissionDenied, "#{what}'s area" unless area && area_visible?(ctx, area)
+
+        e
+      end
+
       # The draft an edit goes to: the studio always edits drafts. Starts
       # one when needed (a large area in the background: 202 until ready).
       def draft_scope(ctx, key)

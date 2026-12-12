@@ -264,6 +264,12 @@ module YamiMUD
           by = "#{ctx.account.name} (studio)"
           # Checked first (all of them), then applied: one refusal changes nothing.
           plan = changes.each_with_index.map { |c, i| gear_check(e, c, i) }
+          # (an NPC's item bound to a player, or holding something of one: admins')
+          unless ctx.can?("admin")
+            plan.each do |_, item|
+              c = item && YamiMUD::Ownership.stake(@engine, item) and raise PermissionDenied, "#{item.name}: #{c} (admins)"
+            end
+          end
           plan.each { |c, item| gear_apply(e, c, item, by) }
           gear_view_of(e)
         end

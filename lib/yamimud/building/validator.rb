@@ -23,7 +23,17 @@ module YamiMUD
         @content = engine.content
       end
 
-      def self.room_flags(content) = BUILTIN_ROOM_FLAGS + content.ids(:room_flag).map(&:to_s)
+      # Flags a room may have: the engine's own, those packs declare
+      # (room_flag), and (0.29.0) those the loaded systems read: combat's
+      # pvp and arena, economy's premises, companions' crafting stations.
+      # Before, the room editor refused these and validation warned.
+      def self.room_flags(content, engine = nil)
+        sys = %i[combat economy companions].flat_map do |name|
+          s = engine.respond_to?(name) ? engine.public_send(name) : nil
+          s.respond_to?(:room_flags) ? Array(s.room_flags).map(&:to_s) : []
+        end
+        (BUILTIN_ROOM_FLAGS + content.ids(:room_flag).map(&:to_s) + sys).uniq
+      end
 
       def validate(area)
         @errors = []
@@ -32,7 +42,9 @@ module YamiMUD
         limit = (@engine.config["world.max_draft_rooms"] || 5000).to_i
         @errors << "#{area.rooms.size} rooms exceed world.max_draft_rooms (#{limit})" if area.rooms.size > limit
         @errors << "parent zone '#{area.parent}' does not exist" if area.parent && !@world.geography.key?(area.parent)
-        @warnings << "area has no rooms" if area.rooms.empty?
+        # (an area of prototypes or records alone is fine: packs keep item
+        # and NPC definitions in one)
+        @warnings << "area has no rooms" if area.rooms.empty? && area.prototypes.empty? && area.records.to_h.empty?
         check_env(area.env, "area")
         check_rooms
         check_prototypes
@@ -168,7 +180,7 @@ module YamiMUD
       def terrain?(id) = id == "default" || @content.get(:terrain, id) || (@geo || @world.geography).terrains.key?(id)
 
       def check_rooms
-        flags = Validator.room_flags(@content)
+        flags = Validator.room_flags(@content, @engine)
         coords = {}
         @area.rooms.values.each_with_index do |r, i|
           Jobs.checkpoint if (i & 63).zero?
@@ -336,7 +348,8 @@ module YamiMUD
           r.exits.each_value { |ex| incoming[ex.to] = true }
         end
         first = @area.rooms.keys.min
-        orphans = @area.rooms.keys.reject { |id| id == first || incoming[id] }
+        # (no_entry rooms are meant to be out of reach: holding rooms)
+        orphans = @area.rooms.keys.reject { |id| id == first || incoming[id] || @area.rooms[id].flag?("no_entry") }
         return if orphans.empty?
 
         # Only rooms with no way in from their own area need the (larger)

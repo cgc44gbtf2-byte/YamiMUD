@@ -159,6 +159,8 @@ module YamiMUD
               ctx.world.players.find { |c| c.name.downcase == word.to_s.downcase }
           ctx.fail!("Nobody here or online called #{word}.") unless t
           ctx.fail!("Changing a player's appearance takes the admin role.") if modify && t.is_a?(Character) && !t.equal?(ctx.actor) && !ctx.can?("admin")
+          # (an NPC: its area's builders; a player's companion or mount: admins)
+          StaffAccess.entity!(ctx, t, t.name) if modify && !t.is_a?(Character)
           t
         end
 

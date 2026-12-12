@@ -19,6 +19,15 @@ module YamiMUD
   # damaged by hand), the copy from the newest snapshot wins and the other
   # is suppressed -- it is never re-numbered into a second item.
   class World
+    # Times any area or the geography was marked as changed (0.28.0): a unit
+    # of work compares it before and after instead of counting dirty areas.
+    @dirty_marks = 0
+    class << self
+      attr_reader :dirty_marks
+
+      def dirty_mark! = (@dirty_marks += 1)
+    end
+
     AREA_DIR = "world/areas"
     STATE_DIR = "world/state"
     STATE_FILE = "world/state.json"

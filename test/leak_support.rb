@@ -9,7 +9,12 @@ module LeakSupport
   # Collections that are bounded by design, whatever the rounds do:
   # metric reservoirs (fixed size), the combat log archive (combat_log
   # "retained"), the rewarded-defeats guard (10,000 ids).
-  BOUNDED = [/\Aengine\.@metrics\./, /\Aengine\.@combat\.@archive/, /\Aengine\.@combat\.@rewarded\z/].freeze
+  # (0.27.1) appearance's light memo: one entry per room seen, capped at
+  # 10,000 and emptied whenever the hour or the weather changes, so its size
+  # between rounds depends on when the game clock last ticked (seen once:
+  # 0 -> 8 rooms, the memo emptied just before the first measurement).
+  BOUNDED = [/\Aengine\.@metrics\./, /\Aengine\.@combat\.@archive/, /\Aengine\.@combat\.@rewarded\z/,
+             /\Aengine\.@appearance\.@light_memo/].freeze
 
   WARMUP = 4
   ROUNDS = (ENV["LEAK_ROUNDS"] || 12).to_i

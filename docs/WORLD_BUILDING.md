@@ -120,7 +120,15 @@ Rooms also have **coordinates** (`x y [z]`, optional). They place rooms on maps 
 **Room flags.** Built in:
 - `dark`, `safe`, `private`, `solitary` (capacity 1);
 - `no_npc`, `no_teleport`, `no_recall`, `no_map`, `no_weather`, `no_build`;
-- `indoors`, `no_entry`.
+- `indoors`, `no_entry` (nobody walks in: holding rooms; staff `goto` and the engine's own moves still can; such rooms are left out of "nothing leads to" warnings).
+
+Read by the systems, when loaded *(0.29.0)*:
+- `pvp` and `arena` (combat);
+- combat's safe flag (`safe` by default);
+- `premises` (where player businesses may be founded);
+- the stations of crafted and manufactured companions, such as `workshop`.
+
+Before 0.29.0 the room editor refused these.
 
 Content packs add more with `room_flag :name`. Builders can set only known flags.
 

@@ -79,7 +79,7 @@ An occupant's own record carries `"aboard": {"v": id, "p": position}` so a resta
 
 Machines have **statistic profiles** (RPG library, `stat_profile`): only the statistics and resources a profile lists, with their own starting values and caps. Statistics declared with `scope: :profile` exist only for entities whose profile lists them: no character ever has Reactor Output, and with `exclusive: true` no machine has Strength or Stamina. Profiles say how statistics grow: `training` (characters, mounts), `upgrades` (machines: `progress(..., via: :upgrade)`; training is refused), or `none`.
 
-The example pack's mechanical statistics: Actuator Strength, Mobility, Structural Durability, Responsiveness, Sensor Performance, Energy Efficiency, Reactor Output, Processing Power, Maneuverability, Maximum Speed, Acceleration, Payload, Signature. Its machine resources: Hull, Fuel, Battery, Reactor Energy, Heat, Shield, Oxygen.
+The example pack's mechanical statistics: Actuator Strength, Mobility, Structural Durability, Responsiveness, Sensor Performance, Energy Efficiency, Reactor Output, Processing Power, Maneuverability, Maximum Speed, Acceleration, Payload, Signature. Its machine resources: Hull, Fuel, Battery, Reactor Energy, Heat, Shield, Oxygen. They are declared `players false` *(0.28.0)*. Before, every player character also had all seven: `resources` listed a Hull and a Fuel gauge, and each vitals update computed them.
 
 **A pilot's attributes never become the vehicle's.** Combat formulas ask for statistics like `strength` or `reflexes`; for a vehicle they read the control policy's weights of the vehicle's own statistics:
 

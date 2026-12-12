@@ -1,0 +1,2 @@
+{"format":3,"area":"arena","snapshot":1,"rooms":{"arena:infirmary":{"npcs":[{"kind":"npc","id":"n-mxjofc8t03c7b","name":"the arena medic","description":"A calm medic.","keywords":["medic"],"flags":[],"props":{},"proto_id":"arena:medic","behaviors":[],"spawned_by":"arena#medic1","home_id":"arena:infirmary","contents":[]}]},"arena:yard":{"items":[{"kind":"item","id":"i-mxjofc8s0061e","name":"a practice post","description":"A battered wooden post.","keywords":["post"],"flags":["no_take"],"props":{},"proto_id":"arena:practice_post","capacity":0,"spawned_by":"arena#post1"}]}}}
+  

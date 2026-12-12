@@ -266,6 +266,11 @@ module YamiMUD
             proto = find_proto!(ctx, ctx.arg(0))
             check_area!(ctx, ctx.world.areas[proto.area_key])
             into = proto.kind == "item" ? ctx.actor : ctx.room
+            # (and where it appears: NPCs and other things go into this room)
+            unless into.equal?(ctx.actor)
+              ctx.fail!("You are nowhere.") unless ctx.room
+              ctx.fail!("You don't build this area (#{ctx.room.area&.key}); spawn it where you do.") unless StaffAccess.can_build_area?(ctx, ctx.room.area)
+            end
             e = ctx.world.spawn(proto.id, into: into)
             Log.info("#{ctx.actor.name} spawned #{e.id} (#{proto.id})")
             ctx.reply("You create #{e.name}.")
@@ -273,14 +278,25 @@ module YamiMUD
           end
 
           r.register("purge", **opts, usage: "purge <target | all>",
-                              help: "Destroy NPCs/items in the room (never players).") do |ctx|
+                              help: "Destroy NPCs/items in the room (never players or what is theirs).") do |ctx|
             check_area!(ctx, ctx.room.area)
             ctx.require_args!
             pool = ctx.room.contents.reject { |e| e.is_a?(Character) }
             targets = Targeting.find_all(pool, ctx.args)
             ctx.fail!("Nothing like that here.") if targets.empty?
+            # Every target is checked before anything is destroyed: what a
+            # player has (a companion, a mount, a vehicle, a bound item, a
+            # corpse, or anything holding one) is admins' (YamiMUD::Ownership).
+            kept = ctx.can?("admin") ? [] : targets.select { |t| Ownership.stake(ctx.engine, t) }
+            if kept.any? && !ctx.args.to_s.downcase.start_with?("all")
+              t = kept.first
+              ctx.fail!("Only admins may destroy #{t.name}: it is or holds #{Ownership.stake(ctx.engine, t)}. Nothing was purged.")
+            end
+            targets -= kept
             targets.each { |t| ctx.world.destroy(t) }
-            ctx.reply("Purged #{targets.size} thing#{'s' unless targets.size == 1}.")
+            Log.audit("PURGE #{targets.size} in #{ctx.room.id} (#{targets.first(10).map(&:id).join(' ')}) by #{ctx.actor.name}") if targets.any?
+            note = kept.any? ? " Left #{kept.size} that #{kept.size == 1 ? 'is' : 'are'} players' (#{kept.first(5).map(&:name).join(', ')})." : ""
+            ctx.reply("Purged #{targets.size} thing#{'s' unless targets.size == 1}.#{note}")
           end
 
           r.register("reset", **opts, usage: "reset <list | add <proto> [limit] | del <n> | run>",

@@ -169,6 +169,108 @@ class PermissionAuditTest < Minitest::Test
     assert_equal :ok, r
   end
 
+  # -- what is a player's (0.27.1) ----------------------------------------------------------------------------
+
+  # A builder standing in the companions area (Bob builds it) with Pia's
+  # things around them, and things that are the area's own.
+  def players_things
+    cboot
+    accounts
+    @stable = croom("stable")
+    @staff = Character.new(id: "c-staff", name: "Staffer", account_name: "staff")
+    @world.place_character(@staff, @stable)
+    @pia = owner("Pia", "stable")
+    @pup = @cs.grant!(@pia, "wolf_pup")
+    @meat = give(@pup, "companions:raw_meat").first # (something the pup carries)
+    @bound = at("companions:leather_collar", @stable)
+    @engine.gear.change_item(@bound) { |g| g["own"] = { "mode" => "character", "id" => "Pia" } }
+    @corpse = Item.new(id: YamiMUD::ID.generate("i"), name: "the corpse of Pia", keywords: %w[corpse pia],
+                       flags: %w[container corpse], props: { "corpse" => { "of" => @pia.id, "name" => "Pia" } })
+    @world.register(@corpse)
+    @corpse.move_to(@stable)
+    @crate = Item.new(id: YamiMUD::ID.generate("i"), name: "a feed crate", keywords: %w[crate feed], flags: %w[container])
+    @world.register(@crate) # (an ordinary thing, holding one of Pia's)
+    @crate.move_to(@stable)
+    give(@crate, "companions:raw_meat").first.tap { |m| @engine.gear.change_item(m) { |g| g["own"] = { "mode" => "account", "id" => "pia" } } }
+    @cub = @world.spawn("companions:tinker", into: @stable) # (the area's own; named unlike the pup)
+  end
+
+  # Issue 1: purge took players' companions (and anything not a character).
+  def test_purge_never_destroys_what_is_a_players
+    players_things
+    ["cub", "corpse"].each do |word| # (the pup is a wolf cub; nothing else here is)
+      r, msg = as(@bob, @staff, "purge #{word}")
+      assert_equal :failed, r, "purge #{word}: #{msg}"
+      assert_match(/Only admins.*Nothing was purged/, msg)
+    end
+    r, msg = as(@bob, @staff, "purge all")
+    assert_equal :ok, r, msg
+    assert_match(/Left \d+ that (is|are) players'/, msg)
+    [@pup, @meat, @bound, @corpse, @crate].each { |e| assert e.world, "#{e.name} is still here" }
+    assert_nil @cub.world, "the area's own tinker went"
+    assert @pia.world
+    r, msg = as(@ada, @staff, "purge #{@pup.name.split.last}")
+    assert_equal :ok, r, msg
+    assert_nil @pup.world, "admins may"
+  end
+
+  # Issue 2: a player's companion and what it carries are the player's, in
+  # every builder command that acts on things.
+  def test_builder_commands_never_reach_a_players_companion
+    players_things
+    word = @pup.name.split.last
+    cases = ["stat #{@pup.id}", "mind #{@pup.id}", "combatadmin heal #{word}", "gear #{word}",
+             "appearance for #{word} set build lean", "stat #{@meat.id}", "mech #{@meat.id}", "stat #{@bound.id}"]
+    cases.each do |line|
+      r, msg = as(@bob, @staff, line)
+      assert_includes %i[failed denied], r, "Bob: #{line} => #{r} #{msg}"
+      assert_match(/admins/i, msg.to_s, "Bob: #{line} refused for the wrong reason: #{msg}")
+      r, msg = as(@ada, @staff, line)
+      refute_match(/admins|don't build/i, msg.to_s, "Ada: #{line} => #{msg}")
+    end
+    # the area's own tinker stays Bob's to work on
+    r, msg = as(@bob, @staff, "stat #{@cub.id}")
+    assert_equal :ok, r, msg
+  end
+
+  # Issue 3: combatadmin mode is the whole engagement's.
+  def test_combat_mode_needs_rights_over_everyone_in_the_fight
+    players_things
+    c = @engine.combat
+    foe = @world.spawn("companions:skeleton", into: @stable) # (the area's own)
+    c.engage(@pia, foe)
+    eng = c.engagement_of(foe) or flunk("no fight")
+    before = eng.mode
+    mode = (c.defs.all(:mode).keys - [before]).first or skip("only one combat mode defined")
+    r, msg = as(@bob, @staff, "combatadmin mode skeleton #{mode}")
+    assert_equal :failed, r, msg
+    assert_match(/Only admins.*Pia/, msg)
+    assert_equal before, eng.mode, "unchanged"
+    r, msg = as(@ada, @staff, "combatadmin mode skeleton #{mode}")
+    assert_equal :ok, r, msg
+    assert_equal mode, eng.mode
+  end
+
+  # Issue 4: spawn checked the prototype's area, not where the NPC appears.
+  def test_spawn_needs_the_area_it_spawns_into
+    players_things
+    hall = @world.room("sanctum:hall")
+    @world.move_actor(@staff, hall, silent: true)
+    n = hall.npcs.size
+    r, msg = as(@bob, @staff, "spawn companions:wolf_cub")
+    assert_equal :failed, r, msg
+    assert_match(/don't build this area/, msg)
+    assert_equal n, hall.npcs.size, "nothing appeared"
+    r, msg = as(@bob, @staff, "spawn companions:raw_meat") # (an item goes to Bob himself)
+    assert_equal :ok, r, msg
+    @world.move_actor(@staff, @stable, silent: true)
+    r, msg = as(@bob, @staff, "spawn companions:wolf_cub")
+    assert_equal :ok, r, msg
+    @world.move_actor(@staff, hall, silent: true)
+    r, msg = as(@ada, @staff, "spawn companions:wolf_cub")
+    assert_equal :ok, r, msg
+  end
+
   # -- Studio ------------------------------------------------------------------------------------------------
 
   Req = YamiMUD::Studio::HTTP::Request
@@ -203,8 +305,15 @@ class PermissionAuditTest < Minitest::Test
     npc = croom("stable").npcs.find { |n| n.proto_id == "companions:stablemaster" }
     wolf = @world.spawn("companions:wolf_cub", into: croom("den"))
     pia = owner("Pia", "stable")
-    @cs.grant!(pia, "wolf_pup")
+    pup = @cs.grant!(pia, "wolf_pup") # (in the companions area, which Bob builds; but Pia's: admins', 0.27.1)
     [
+      ["GET /api/npc", :admin, { "id" => pup.id }],
+      ["GET /api/stats/entity", :admin, { "id" => pup.id }],
+      ["POST /api/stats/entity", :admin, { "id" => pup.id, "changes" => [{ "op" => "base", "stat" => "strength", "value" => 11 }] }],
+      ["GET /api/resources/entity", :admin, { "id" => pup.id }],
+      ["POST /api/resources/entity", :admin, { "id" => pup.id, "changes" => [{ "op" => "set", "resource" => "health", "value" => 10 }] }],
+      ["GET /api/gear/entity", :admin, { "id" => pup.id }],
+      ["POST /api/gear/entity", :admin, { "id" => pup.id, "changes" => [{ "op" => "give", "proto" => "companions:leather_collar" }] }],
       ["GET /api/session", :any, {}], ["GET /api/tree", :any, {}], ["GET /api/terrains", :any, {}],
       ["GET /api/search", :any, { "q" => "stable" }],
       ["GET /api/area", :area, { "area" => "companions" }], ["GET /api/rooms", :area, { "area" => "companions" }],

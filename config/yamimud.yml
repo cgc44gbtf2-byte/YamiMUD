@@ -48,6 +48,8 @@ storage:
 security:
   password_algorithm: "scrypt"   # scrypt (memory-hard) or pbkdf2; old hashes upgrade on login
   scrypt_n: 32768
+  scrypt_r: 8                    # scrypt block size and parallelism (with scrypt_n: memory and time per hash)
+  scrypt_p: 1
   pbkdf2_iterations: 600000
   hash_workers: 2                # parallel hashers so logins never stall the game loop
   hash_backend: "auto"           # auto (fork, else ractor) | fork | ractor | inline
@@ -64,6 +66,7 @@ security:
   # The first owner is created with the one-time bootstrap token printed at
   # startup ("bootstrap <token>" in game) or with: bin/yamimud --create-owner NAME
   dev_first_account_owner: false # development only; refused unless all listeners are loopback
+  first_account_owner: false     # deprecated name of dev_first_account_owner (still read)
 
 scripts:
   watchdog_seconds: 10           # interrupt content code that runs longer than this
@@ -100,13 +103,20 @@ game:
 
 appearance:                  # appearance, descriptions and identity (docs/APPEARANCE.md); dormant unless a pack declares them
   enabled: true              # false: keep the definitions but show everyone by name, as before 0.22
+  occupants_interval: 0.5    # Room.Occupants: at most two lists per player per this many seconds; longer past 20 occupants
 vehicles:                    # mounts, vehicles and mechanical entities (docs/VEHICLES.md); dormant unless a pack declares them
   enabled: true              # false: keep the definitions but switch the system off
+  gmcp: true                 # Char.Vehicle to those aboard
 gear:                        # equipment, crafting and item sets (docs/EQUIPMENT.md); dormant unless a pack declares them
   enabled: true
   protocol_interval: 0.5     # seconds between change-only GMCP updates (Char.Equipment, Char.Inventory, Char.Crafting)
   gmcp: true
   msdp: true
+  advancement_commands:      # players' commands for equipment advancement (docs/ADVANCEMENT.md): names and aliases
+    resonance: resonance
+    resonance_aliases: [attunement]
+    advancement: advancement
+    advancement_aliases: [upgrades]
 
 rpg:                         # Universal RPG Library (docs/RPG.md); dormant unless a pack declares statistics
   enabled: true              # master switch
@@ -152,6 +162,8 @@ ai:
   detail: auto               # auto: NPCs in areas without players decide less often and travel without walking
   low_detail_factor: 4
   danger_conditions: {}      # e.g. {fire: 3, flooded: 1}: NPCs flee and avoid these
+  min_busy_seconds: 5        # real-time bounds of one activity
+  max_busy_seconds: 900
 
 env:
   dynamics_tick: 2           # environmental simulation (spreading, decay) batch interval
@@ -160,7 +172,8 @@ env:
 
 world:
   hierarchy: [universe, world, continent, region]  # zone levels above areas, outermost first
-  defaults: {}               # environment attributes before any zone sets them (e.g. temperature: 15)
+  defaults:                  # environment attributes before any zone sets them (e.g. temperature: 15)
+    lighting: null           # null: rooms are lit unless a zone, area or room says otherwise
   time_scale: 12             # default calendar: game seconds per real second (12 = a game day every 2 hours)
   weather: true              # simulate weather where a climate is set
   routines: true             # NPC schedules, routes and reactions
@@ -175,6 +188,7 @@ world:
 
 tls:
   enabled: true              # second listener for encrypted connections (Mudlet "Secure" checkbox)
+  host: null                 # null: network.host
   port: 4443
   cert_file: null            # PEM certificate (+ chain), e.g. from Let's Encrypt
   key_file: null             # PEM private key
@@ -185,11 +199,15 @@ tls:
 
 websocket:
   enabled: true              # browser and web clients (mudstandards.org subprotocols)
+  host: null                 # null: network.host
   port: 4080
   path: "/"
   tls: false                 # true = wss:// with the tls certificate
   allowed_origins: []        # e.g. ["https://play.example.org"]; empty allows any origin
+  max_frame: 65536           # largest WebSocket frame accepted (bytes)
+  max_message: 262144        # largest reassembled message (bytes)
   serve_client: true         # a plain GET on the port serves the built-in web client
+  client_file: null          # another web client to serve instead of public/webclient.html
   trusted_proxies: []        # honour X-Forwarded-For from these addresses
   public_url: null           # advertised to MUD listings via MSSP, e.g. wss://mud.example.org:4080/
 

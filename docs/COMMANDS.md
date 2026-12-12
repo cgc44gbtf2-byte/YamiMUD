@@ -318,7 +318,7 @@ Commands resolve by exact name, then alias, then an unambiguous prefix (by prior
 | `plist` |  | `plist [area]` | List prototypes. |
 | `pset` |  | `pset <proto> <name\|desc\|keywords\|flag\|unflag\|capacity\|key\|prop\|unprop\|behavior add\|behavior remove> [value]` | Edit a prototype. Behaviours must be defined by a loaded content pack. |
 | `pshow` |  | `pshow <proto>` | Show a prototype's data. |
-| `purge` |  | `purge <target \| all>` | Destroy NPCs/items in the room (never players). |
+| `purge` |  | `purge <target \| all>` | Destroy NPCs/items in the room (never players or what is theirs). |
 | `qedit` |  | `qedit <id> [in <area\|zone:key\|global>] [show \| set <field> <value> \| create \| delete]` | Edit a quest record (data for content packs). |
 | `rcreate` |  | `rcreate <area:key> <name>` | Create a room without linking it. |
 | `recedit` |  | `recedit <type> <id> [in <area\|zone:key\|global>] [show \| set ... \| create \| delete]` | Edit a record of any type, including types defined by content packs. |

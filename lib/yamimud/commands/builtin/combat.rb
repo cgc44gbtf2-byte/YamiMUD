@@ -462,6 +462,8 @@ module YamiMUD
             when "mode"
               t = staff_target(ctx)
               eng = s.engagement_of(t) or ctx.fail!("#{t.name} isn't fighting.")
+              # (the mode is the whole engagement's: everyone in it is checked)
+              eng.actors.each { |m| StaffAccess.entity!(ctx, m, m.name) }
               s.set_mode(eng, ctx.arg(2).to_s)
               Log.audit("COMBAT mode #{eng.id}=#{ctx.arg(2)} by #{by}")
               ctx.reply("#{eng.id} is now #{ctx.arg(2)}.")

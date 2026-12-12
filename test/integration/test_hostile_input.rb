@@ -171,6 +171,54 @@ class TestHostileInput < Minitest::Test
     end
   end
 
+  # Found by the fuzz below (0.28.0): a builder's long simulation made
+  # shutdown wait for it. Its worker kept the engine's signal handlers,
+  # which only queue a signal for the game loop it doesn't run, so TERM
+  # was never acted on, and shutdown waited with no limit.
+  def test_shutdown_does_not_wait_for_a_long_simulation
+    # The launcher's handlers (the engine started by bin/yamimud queues
+    # TERM for its loop); a test engine has none, so they are put in place
+    # here for the worker to inherit, as in production.
+    queued = []
+    previous = Signal.trap("TERM") { queued << :term }
+    start_engine(@root, example({ "studio" => { "enabled" => true, "port" => 0 } })) do |e|
+      e.accounts.create("Olga", "secret123", role: "owner")
+    end
+    q = Queue.new
+    @engine.completions.push(lambda do
+      olga = @engine.accounts.find("Olga")
+      q << studio_call(@engine.studio.api, @engine.studio.sessions, olga, "POST", "/api/combat/simulate",
+                       { "scenario" => "equal_duel", "battles" => 100_000 })
+    end)
+    status, body = q.pop
+    assert_equal 202, status, body.inspect # (accepted: a background job)
+    assert body["job"], "a background job: #{body.inspect}"
+    job = body["job"]
+    sleep 1 # (the worker is busy with it)
+    @engine.completions.push(lambda do
+      olga = @engine.accounts.find("Olga")
+      q << studio_call(@engine.studio.api, @engine.studio.sessions, olga, "GET", "/api/combat/job", { "id" => job })
+    end)
+    _, state = q.pop
+    assert_equal "running", state["state"], "the simulation is still running when shutdown begins: #{state.inspect[0, 300]}"
+    t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    @engine.request_shutdown("test", delay: 0)
+    @thread.join(15)
+    took = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0
+    refute @thread.alive?, "the engine is still shutting down after 15 s"
+    assert_operator took, :<, 5, "shutdown took #{took.round(1)} s"
+  ensure
+    Signal.trap("TERM", previous || "DEFAULT")
+    # (should this fail, a worker left running would keep the suite's
+    # output open: none of this process's children outlive the test)
+    Dir["/proc/[0-9]*/stat"].each do |f|
+      pid, ppid = File.read(f).then { |t| [t.to_i, t.sub(/.*\) \S /, "").to_i] }
+      Process.kill("KILL", pid) if ppid == Process.pid
+    rescue StandardError
+      nil
+    end
+  end
+
   def test_no_studio_route_crashes_on_hostile_payloads
     start_engine(@root, example({ "studio" => { "enabled" => true, "port" => 0 } })) do |e|
       e.accounts.create("Olga", "secret123", role: "owner")

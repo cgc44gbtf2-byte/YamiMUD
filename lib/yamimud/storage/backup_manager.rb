@@ -52,8 +52,45 @@ module YamiMUD
 
     # Offline restore: moves the current data directory aside and copies the
     # snapshot into place. Must not be called while a server is running.
+    # What a backup holds (0.29.0): schema, snapshot, counts and size, for
+    # choosing one to restore.
+    def info(name)
+      raise StorageError, "no such backup: #{name}" unless list.include?(name)
+
+      dir = File.join(@backup_dir, name)
+      meta = begin
+        JSON.parse(File.read(File.join(dir, Migrator::META)))
+      rescue Errno::ENOENT, JSON::ParserError
+        {}
+      end
+      files = Dir.glob(File.join(dir, "**", "*"), File::FNM_DOTMATCH).select { |f| File.file?(f) }
+      { "name" => name, "label" => name.split("-", 4)[3].to_s,
+        "taken_at" => Time.strptime(name[0, 19], "%Y%m%d-%H%M%S-%L").utc.iso8601,
+        "schema" => meta["schema"] || (files.empty? ? nil : 1), "snapshot" => meta["snapshot_seq"],
+        "players" => Dir.glob(File.join(dir, "players", "*.json")).size,
+        "accounts" => Dir.glob(File.join(dir, "accounts", "*.json")).size,
+        "bytes" => files.sum { |f| File.size(f) } }
+    end
+
+    # Checks a backup's consistency without touching it: the data
+    # directory check (Fsck) on a temporary copy. Returns the Fsck.
+    def check(name)
+      info(name)
+      Dir.mktmpdir("yamimud-backup-check") do |tmp|
+        copy = File.join(tmp, "data")
+        FileUtils.cp_r(File.join(@backup_dir, name), copy)
+        Fsck.new(Store.new(copy, fsync: false)).run
+      end
+    end
+
     def restore!(name)
       raise StorageError, "no such backup: #{name}" unless list.include?(name)
+
+      schema = info(name)["schema"].to_i
+      if schema > Migrator::CURRENT
+        raise StorageError, "backup #{name} is schema #{schema}, newer than this engine (#{Migrator::CURRENT}); " \
+                            "restore it with the release that wrote it. Nothing was changed."
+      end
 
       aside = nil
       if File.directory?(@data_dir)

@@ -63,10 +63,13 @@ module YamiMUD
     # drafts compare against to detect live edits.
     def dirty=(value)
       @dirty = value
-      @def_version += 1 if value
+      return unless value
+
+      World.dirty_mark!
+      @def_version += 1
     end
 
-    def mark_unsaved! = (@dirty = true)
+    def mark_unsaved! = (World.dirty_mark! && (@dirty = true))
 
     # A detached copy (geography drafts, revisions) with the same levels.
     def self.detached(doc, levels:)
@@ -107,6 +110,7 @@ module YamiMUD
       zone = Zone.new(key: key, level: level, name: name, parent: parent)
       @zones[zone.key] = zone
       @dirty = true
+      World.dirty_mark!
       zone
     end
 
@@ -129,6 +133,7 @@ module YamiMUD
         walk = self[walk]&.parent
       end
       zone.parent = parent
+      World.dirty_mark!
       @dirty = true
     end
 
@@ -136,6 +141,7 @@ module YamiMUD
       raise ValidationError, "zone '#{key}' has child zones" if @zones.each_value.any? { |z| z.parent == key.to_s }
 
       @dirty = true
+      World.dirty_mark!
       @zones.delete(key.to_s)
     end
 

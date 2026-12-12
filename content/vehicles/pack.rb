@@ -67,7 +67,10 @@ stat_category :mechanical, name: "Mechanical", order: 10,
 end
 
 # -- resources of machines ----------------------------------------------------------------
+# (players false: until 0.28.0 every player also had a hull, fuel and so on,
+# shown by `resources` and computed for every vitals update and prompt)
 rpg_resource :hull do
+  players false # (0.28.0: a machine's, not a player's)
   name "Hull"
   abbrev "HUL"
   description "Structural integrity. At zero the machine is wrecked."
@@ -78,6 +81,7 @@ rpg_resource :hull do
   threshold :critical, below: "20%", name: "critical", flags: %w[critical]
 end
 rpg_resource :fuel do
+  players false # (0.28.0: a machine's, not a player's)
   name "Fuel"
   abbrev "FUL"
   description "What engines burn. Refuelled at stations or from cans."
@@ -87,6 +91,7 @@ rpg_resource :fuel do
   capacity_policy :value
 end
 rpg_resource :battery do
+  players false # (0.28.0: a machine's, not a player's)
   name "Battery"
   abbrev "BAT"
   description "Stored electric charge. Recharged at charging stations."
@@ -96,6 +101,7 @@ rpg_resource :battery do
   capacity_policy :value
 end
 rpg_resource :reactor_energy do
+  players false # (0.28.0: a machine's, not a player's)
   name "Reactor Energy"
   abbrev "RCT"
   description "Energy a reactor makes available to systems; regenerates while the reactor runs."
@@ -105,6 +111,7 @@ rpg_resource :reactor_energy do
   capacity_policy :value
 end
 rpg_resource :heat do
+  players false # (0.28.0: a machine's, not a player's)
   name "Heat"
   abbrev "HT"
   description "Waste heat. Too much and systems overheat, then shut down."
@@ -115,6 +122,7 @@ rpg_resource :heat do
   capacity_policy :value
 end
 rpg_resource :shield do
+  players false # (0.28.0: a machine's, not a player's)
   name "Shield"
   abbrev "SHD"
   description "Energy shielding; absorbs damage before the hull."
@@ -124,6 +132,7 @@ rpg_resource :shield do
   capacity_policy :value
 end
 rpg_resource :oxygen do
+  players false # (0.28.0: a machine's, not a player's)
   name "Oxygen"
   abbrev "O2"
   description "Breathable air aboard a sealed vehicle."

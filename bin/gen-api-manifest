@@ -1,0 +1,18 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Records the engine's public surface (YamiMUD::APISurface) in
+# test/fixtures/api.json. Run it when you add to the surface; the
+# test (test/unit/test_public_api.rb) refuses removals.
+#
+#   bin/gen-api-manifest            # or: rake api:manifest
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "yamimud"
+require "yamimud/api_surface"
+
+path = ENV["API_OUT"] || File.join(YamiMUD::ROOT, "test", "fixtures", "api.json")
+s = YamiMUD::APISurface.extract
+File.write(path, JSON.pretty_generate(s) + "\n")
+warn format("%s: %d DSL methods, %d script API methods, %d events, %d GMCP packages, %d settings, %d launcher options, %d commands",
+            path.sub("#{YamiMUD::ROOT}/", ""), s["pack_dsl"].size, s["script_api"].size, s["events"].size, s["gmcp"].size,
+            s["config"].size, s["launcher"].size, s["commands"].size)

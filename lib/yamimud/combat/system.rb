@@ -145,6 +145,9 @@ module YamiMUD
       def enabled? = @enabled
       def pack_enabled? = @pack_ops.any? { |_, ops| !ops.empty? }
       def policy(key) = @defs.policy[key.to_s]
+
+      # Room flags combat reads (Building::Validator.room_flags).
+      def room_flags = ["pvp", "arena", policy("safe_flag")].compact
       def ref = @ref ||= policy("stat_ref").to_f
 
       # Seconds for timing (monotonic live, virtual in simulations).

@@ -51,10 +51,7 @@ module YamiMUD
           npc = world.find(str(p, "id")) or raise NotFound, "no NPC #{p['id']}"
           raise NotFound, "no NPC #{p['id']}" unless npc.is_a?(Mobile)
 
-          area = npc.room&.area
-          raise PermissionDenied, "that NPC's area" unless area && area_visible?(ctx, area)
-
-          npc
+          live_entity!(ctx, npc, "that NPC")
         end
 
         def npc_info(ctx, p)
@@ -171,8 +168,7 @@ module YamiMUD
         def resource_set(ctx, p)
           node = world.find(str(p, "id")) or raise NotFound, "no object #{p['id']}"
           spec = node.is_a?(Item) && @engine.interactions.res_spec(node) or raise ValidationError, "not a resource node"
-          area = node.room&.area
-          raise PermissionDenied, "that area" unless area && area_visible?(ctx, area)
+          live_entity!(ctx, node, "that object")
 
           q = Integer(p["quantity"].to_s).clamp(0, spec["max"])
           node["res"] = { "q" => q, "t" => Time.now.to_f.round(1) }

@@ -1,0 +1,105 @@
+{
+  "version": "0.27.1",
+  "crowded": true,
+  "full": true,
+  "gmcp": false,
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "at": "2026-12-11T23:17:37Z",
+  "interval_s": 3.0,
+  "seconds_per_level": 20.0,
+  "baseline_rss_mb": 61.8,
+  "sandbox": true,
+  "levels": [
+    {
+      "players": 100,
+      "commands": 667,
+      "commands_per_s": 33.3,
+      "rtt_ms": {
+        "0.5": 2.8,
+        "0.95": 6.6,
+        "0.99": 8.8,
+        "max": 11.3
+      },
+      "loop_work_ms": {
+        "p50": 1.108,
+        "p99": 6.468,
+        "max": 9.188,
+        "iterations": 958
+      },
+      "ack_delay_ms": {
+        "count": 0
+      },
+      "server_cpu_pct": 7.9,
+      "driver_cpu_pct": 3.2,
+      "rss_mb": 71.7,
+      "kb_per_player": 101.1,
+      "data_mb": 0.78,
+      "journal_kb": 528.2,
+      "lost_connections": 0,
+      "logins_p95_s": 0.546,
+      "slow_iterations": 0,
+      "worst_slow_iteration": null
+    },
+    {
+      "players": 250,
+      "commands": 1666,
+      "commands_per_s": 83.3,
+      "rtt_ms": {
+        "0.5": 4.1,
+        "0.95": 16.0,
+        "0.99": 39.1,
+        "max": 57.3
+      },
+      "loop_work_ms": {
+        "p50": 1.718,
+        "p99": 20.158,
+        "max": 48.211,
+        "iterations": 1673
+      },
+      "ack_delay_ms": {
+        "count": 0
+      },
+      "server_cpu_pct": 23.3,
+      "driver_cpu_pct": 8.2,
+      "rss_mb": 81.3,
+      "kb_per_player": 79.8,
+      "data_mb": 0.46,
+      "journal_kb": 85.5,
+      "lost_connections": 0,
+      "logins_p95_s": 1.342,
+      "slow_iterations": 0,
+      "worst_slow_iteration": null
+    },
+    {
+      "players": 500,
+      "commands": 3320,
+      "commands_per_s": 166.0,
+      "rtt_ms": {
+        "0.5": 6.3,
+        "0.95": 26.2,
+        "0.99": 78.0,
+        "max": 122.6
+      },
+      "loop_work_ms": {
+        "p50": 2.21,
+        "p99": 17.514,
+        "max": 47.372,
+        "iterations": 2048
+      },
+      "ack_delay_ms": {
+        "count": 0
+      },
+      "server_cpu_pct": 45.8,
+      "driver_cpu_pct": 18.4,
+      "rss_mb": 100.4,
+      "kb_per_player": 79.1,
+      "data_mb": 0.93,
+      "journal_kb": 353.7,
+      "lost_connections": 0,
+      "logins_p95_s": 4.618,
+      "slow_iterations": 0,
+      "worst_slow_iteration": null
+    }
+  ]
+}

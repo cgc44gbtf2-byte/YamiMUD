@@ -5,7 +5,7 @@
 | Document | |
 |---|---|
 | [COMMANDS.md](COMMANDS.md) | every command, by role and purpose (generated from the code) |
-| [OPERATIONS.md](OPERATIONS.md) | starting, launcher options, configuration, hot reboot, benchmarks |
+| [OPERATIONS.md](OPERATIONS.md) | starting, launcher options, configuration, hot reboot, benchmarks, backups and restores, upgrading |
 | [PROTOCOLS.md](PROTOCOLS.md) | client protocols, Mudlet, MUD directories |
 | [SECURITY.md](SECURITY.md) | the security model in brief |
 | [HARDENING.md](HARDENING.md) | the hardening report: threats, defences, failure handling |
@@ -40,7 +40,8 @@ Each is a content pack; each document covers design, configuration, the DSL, com
 
 | Document | |
 |---|---|
-| [CONTENT_PACKS.md](CONTENT_PACKS.md) | the bundled packs; writing your own; the DSL |
+| [CONTENT_PACKS.md](CONTENT_PACKS.md) | the bundled packs; writing your own; checking packs offline; the DSL |
+| [STABILITY.md](STABILITY.md) | what 1.x keeps stable: the pack DSL, script API, events, GMCP, settings, commands, data format |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | source layout, main loop, fault isolation, persistence, world model |
 | [TESTING.md](TESTING.md) | running and what the suite covers |
 | [../CHANGELOG.md](../CHANGELOG.md) | what each version added |

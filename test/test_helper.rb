@@ -5,6 +5,17 @@ require "minitest/autorun"
 require "tmpdir"
 require "yamimud"
 
+# Minitest 6 behaviour now (1.0.0): assert_equal with nil expected fails
+# there (Minitest 5 only warns, and only when the path runs). Failing here
+# finds every such assertion the suite reaches; use assert_nil.
+module Minitest6Equality
+  def assert_equal(exp, act, msg = nil)
+    flunk("assert_equal(nil, ...) fails in Minitest 6: use assert_nil#{" (#{msg.respond_to?(:call) ? msg.call : msg})" if msg}") if exp.nil?
+    super
+  end
+end
+Minitest::Assertions.prepend(Minitest6Equality)
+
 YamiMUD::Log.null! unless ENV["YAMIMUD_TEST_LOG"]
 
 # Errors the engine caught, logged and carried on from ("swallowed"):

@@ -1,0 +1,1 @@
+{"format":1,"segment":0,"tx":[{"id":"t1","at":1797035311.086,"type":"issue","by":"character:Kira","legs":[["sys:issuer","crowns",-750],["sys:cash","crowns",750]],"meta":{"source":"admin","reason":"grant"}}]}

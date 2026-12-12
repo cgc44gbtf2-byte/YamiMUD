@@ -457,6 +457,14 @@ All are published through the event bus. Inside an economy unit they wait for it
 | `Room.Occupants` | who you perceive here: `[{ref, name, short, known}]` |
 | `Char.Look` | what you looked at: `{ref, name, short, description, equipment}` |
 
+**How often `Room.Occupants` comes** *(0.28.0)*:
+
+- A player who hasn't had a list for `appearance.occupants_interval` seconds (default 0.5) gets one at once, so a single arrival or departure shows immediately.
+- Changes within that time are merged into one list, sent when it ends. So a player gets at most two lists per interval.
+- Past 20 occupants, the interval grows with the room: with 400 people, a list every 10 s.
+- Each list is built for its viewer. Before 0.28.0 every arrival sent every watcher a fresh full list, so a crowded room cost O(n²) work and bytes per arrival. That was enough to overflow Mudlet users' output buffers (512 KB) at a gathering of a few hundred.
+- Clients that don't take a package never cause it to be built.
+
 `ref` is opaque and per observer and persona, so a disguise has its own:
 
 - **Stable:** only for someone the observer perceives fully and recognises (by a name they were told, or one that shows).

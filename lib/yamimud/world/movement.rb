@@ -80,6 +80,10 @@ module YamiMUD
       end
 
       def check_entry!(actor, dest)
+        # (0.29.0: documented since 0.7.0, now done) nobody walks into a
+        # no_entry room; staff goto and the engine's own moves still can
+        raise ValidationError, "You may not go there." if dest.flag?("no_entry")
+
         cap = env(dest)["capacity"].to_i
         cap = 1 if dest.flag?("solitary")
         raise ValidationError, "There is no room for you there." if cap.positive? && dest.actors.count { |a| !a.equal?(actor) } >= cap

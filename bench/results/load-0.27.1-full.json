@@ -1,0 +1,98 @@
+{
+  "version": "0.27.1",
+  "crowded": false,
+  "full": true,
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "at": "2026-12-11T21:14:18Z",
+  "interval_s": 3.0,
+  "seconds_per_level": 20.0,
+  "baseline_rss_mb": 62.1,
+  "sandbox": true,
+  "levels": [
+    {
+      "players": 100,
+      "commands": 664,
+      "commands_per_s": 33.2,
+      "rtt_ms": {
+        "0.5": 5.5,
+        "0.95": 10.6,
+        "0.99": 15.8,
+        "max": 27.6
+      },
+      "loop_work_ms": {
+        "p50": 0.89,
+        "p99": 5.344,
+        "max": 18.44,
+        "iterations": 1344
+      },
+      "ack_delay_ms": {
+        "count": 374,
+        "p50": 3.793,
+        "p99": 10.924
+      },
+      "server_cpu_pct": 12.1,
+      "driver_cpu_pct": 2.1,
+      "rss_mb": 73.2,
+      "kb_per_player": 113.6,
+      "lost_connections": 0,
+      "logins_p95_s": 1.669
+    },
+    {
+      "players": 500,
+      "commands": 3347,
+      "commands_per_s": 167.2,
+      "rtt_ms": {
+        "0.5": 7.6,
+        "0.95": 32.4,
+        "0.99": 67.5,
+        "max": 127.9
+      },
+      "loop_work_ms": {
+        "p50": 0.984,
+        "p99": 11.377,
+        "max": 34.751,
+        "iterations": 2048
+      },
+      "ack_delay_ms": {
+        "count": 1429,
+        "p50": 4.511,
+        "p99": 27.634
+      },
+      "server_cpu_pct": 48.2,
+      "driver_cpu_pct": 7.8,
+      "rss_mb": 103.1,
+      "kb_per_player": 83.9,
+      "lost_connections": 0,
+      "logins_p95_s": 127.838
+    },
+    {
+      "players": 1000,
+      "commands": 6763,
+      "commands_per_s": 337.0,
+      "rtt_ms": {
+        "0.5": 189.5,
+        "0.95": 1134.6,
+        "0.99": 1403.8,
+        "max": 1979.7
+      },
+      "loop_work_ms": {
+        "p50": 3.873,
+        "p99": 34.185,
+        "max": 129.149,
+        "iterations": 2048
+      },
+      "ack_delay_ms": {
+        "count": 196,
+        "p50": 46.112,
+        "p99": 772.44
+      },
+      "server_cpu_pct": 87.2,
+      "driver_cpu_pct": 13.6,
+      "rss_mb": 156.2,
+      "kb_per_player": 96.3,
+      "lost_connections": 0,
+      "logins_p95_s": 162.702
+    }
+  ]
+}

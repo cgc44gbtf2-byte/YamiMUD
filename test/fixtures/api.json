@@ -1,0 +1,1757 @@
+{
+  "version": "1.0.0",
+  "schema": 10,
+  "pack_dsl": [
+    "advancement_formula",
+    "advancement_resource",
+    "advancement_schema",
+    "advancement_service",
+    "appearance_attribute",
+    "appearance_condition",
+    "appearance_effect",
+    "appearance_hooks",
+    "appearance_mod",
+    "appearance_ops",
+    "appearance_policy",
+    "appearance_score",
+    "appearance_template",
+    "appearance_transformation",
+    "appearance_validator",
+    "area_pattern",
+    "attachment_type",
+    "autonomy_profile",
+    "bank",
+    "body_feature",
+    "body_layout",
+    "capacity_rule",
+    "carry_capacity_rule",
+    "channel",
+    "channels",
+    "combat_action",
+    "combat_action_check",
+    "combat_behavior",
+    "combat_formula",
+    "combat_hooks",
+    "combat_mode",
+    "combat_occupants",
+    "combat_ops",
+    "combat_policy",
+    "combat_restriction",
+    "combat_scenario",
+    "combat_state",
+    "command",
+    "commands",
+    "companion_ability",
+    "companion_acquisition",
+    "companion_bond",
+    "companion_breeding",
+    "companion_care",
+    "companion_category",
+    "companion_condition",
+    "companion_evolution",
+    "companion_fusion",
+    "companion_growth",
+    "companion_growth_rule",
+    "companion_hooks",
+    "companion_ops",
+    "companion_personality",
+    "companion_policy",
+    "companion_rebirth",
+    "companion_recovery",
+    "companion_storage",
+    "companion_summon",
+    "companion_sync",
+    "companion_template",
+    "component_type",
+    "condition_state",
+    "configure_advancement_resource",
+    "configure_advancement_schema",
+    "configure_advancement_service",
+    "configure_appearance_attribute",
+    "configure_appearance_effect",
+    "configure_appearance_mod",
+    "configure_appearance_score",
+    "configure_appearance_template",
+    "configure_appearance_transformation",
+    "configure_area_pattern",
+    "configure_attachment_type",
+    "configure_autonomy_profile",
+    "configure_bank",
+    "configure_body_feature",
+    "configure_body_layout",
+    "configure_combat_action",
+    "configure_combat_behavior",
+    "configure_combat_mode",
+    "configure_combat_scenario",
+    "configure_combat_state",
+    "configure_companion_ability",
+    "configure_companion_acquisition",
+    "configure_companion_bond",
+    "configure_companion_breeding",
+    "configure_companion_care",
+    "configure_companion_category",
+    "configure_companion_evolution",
+    "configure_companion_fusion",
+    "configure_companion_growth",
+    "configure_companion_personality",
+    "configure_companion_rebirth",
+    "configure_companion_recovery",
+    "configure_companion_storage",
+    "configure_companion_summon",
+    "configure_companion_sync",
+    "configure_companion_template",
+    "configure_component_type",
+    "configure_condition_state",
+    "configure_control_policy",
+    "configure_craft_discipline",
+    "configure_crew_role",
+    "configure_currency",
+    "configure_damage_policy",
+    "configure_damage_type",
+    "configure_death_policy",
+    "configure_disguise_template",
+    "configure_economic_region",
+    "configure_effect_category",
+    "configure_encumbrance_state",
+    "configure_enhancement",
+    "configure_equip_slot",
+    "configure_hit_anatomy",
+    "configure_injury_type",
+    "configure_item_affix",
+    "configure_item_category",
+    "configure_item_set",
+    "configure_loot_table",
+    "configure_marketplace",
+    "configure_material",
+    "configure_mount_behavior",
+    "configure_movement_mode",
+    "configure_movement_profile",
+    "configure_power_system",
+    "configure_production_facility",
+    "configure_projectile_type",
+    "configure_quality_level",
+    "configure_range_band",
+    "configure_rank_ladder",
+    "configure_rarity_level",
+    "configure_recipe",
+    "configure_regen_policy",
+    "configure_resonance_category",
+    "configure_reward_policy",
+    "configure_rpg_resource",
+    "configure_sensor_profile",
+    "configure_sensor_type",
+    "configure_stacking_policy",
+    "configure_stat_category",
+    "configure_stat_modifier",
+    "configure_stat_profile",
+    "configure_station_type",
+    "configure_statistic",
+    "configure_tax_policy",
+    "configure_toll",
+    "configure_trade_route",
+    "configure_vehicle_blueprint",
+    "configure_vehicle_category",
+    "configure_vehicle_interior",
+    "configure_vehicle_scale",
+    "configure_vehicle_state",
+    "configure_visible_condition",
+    "configure_warehouse",
+    "configure_weapon_class",
+    "control_policy",
+    "cost_rule",
+    "craft_discipline",
+    "craft_score_rule",
+    "crew_role",
+    "currency",
+    "damage_policy",
+    "damage_type",
+    "death_policy",
+    "define",
+    "define_kind",
+    "definitions",
+    "detection_rule",
+    "disguise_template",
+    "economic_region",
+    "economy_formula",
+    "economy_hooks",
+    "economy_ops",
+    "economy_policy",
+    "economy_requirement",
+    "effect_category",
+    "effect_condition",
+    "effect_owner",
+    "effect_role",
+    "enable_statistics",
+    "encumbrance_state",
+    "enhancement",
+    "equip_slot",
+    "every",
+    "gear_condition",
+    "gear_hooks",
+    "gear_ops",
+    "gear_policy",
+    "help_topic",
+    "hit_anatomy",
+    "hooks",
+    "include_file",
+    "injury_type",
+    "item_affix",
+    "item_category",
+    "item_property_rule",
+    "item_set",
+    "kinds",
+    "log",
+    "loot_table",
+    "marketplace",
+    "material",
+    "migrate_stats",
+    "modifier_source",
+    "mount_behavior",
+    "movement_mode",
+    "movement_profile",
+    "msdp_variable",
+    "msdp_variables",
+    "on",
+    "on_combat_event",
+    "on_crafted",
+    "on_economy_event",
+    "on_equip",
+    "on_rank_change",
+    "on_resource_change",
+    "on_resource_threshold",
+    "on_set_change",
+    "on_stat_change",
+    "on_unequip",
+    "on_vehicle_event",
+    "pack_name",
+    "power_system",
+    "production_facility",
+    "progression_rule",
+    "projectile_type",
+    "quality_level",
+    "range_band",
+    "rank_ladder",
+    "rarity_level",
+    "recipe",
+    "regen_condition",
+    "regen_policy",
+    "regen_rule",
+    "remove_advancement_resource",
+    "remove_advancement_schema",
+    "remove_advancement_service",
+    "remove_appearance_attribute",
+    "remove_appearance_effect",
+    "remove_appearance_mod",
+    "remove_appearance_score",
+    "remove_appearance_template",
+    "remove_appearance_transformation",
+    "remove_area_pattern",
+    "remove_attachment_type",
+    "remove_autonomy_profile",
+    "remove_bank",
+    "remove_body_feature",
+    "remove_body_layout",
+    "remove_combat_action",
+    "remove_combat_behavior",
+    "remove_combat_mode",
+    "remove_combat_scenario",
+    "remove_combat_state",
+    "remove_companion_ability",
+    "remove_companion_acquisition",
+    "remove_companion_bond",
+    "remove_companion_breeding",
+    "remove_companion_care",
+    "remove_companion_category",
+    "remove_companion_evolution",
+    "remove_companion_fusion",
+    "remove_companion_growth",
+    "remove_companion_personality",
+    "remove_companion_rebirth",
+    "remove_companion_recovery",
+    "remove_companion_storage",
+    "remove_companion_summon",
+    "remove_companion_sync",
+    "remove_companion_template",
+    "remove_component_type",
+    "remove_condition_state",
+    "remove_control_policy",
+    "remove_craft_discipline",
+    "remove_crew_role",
+    "remove_currency",
+    "remove_damage_policy",
+    "remove_damage_type",
+    "remove_death_policy",
+    "remove_disguise_template",
+    "remove_economic_region",
+    "remove_effect_category",
+    "remove_encumbrance_state",
+    "remove_enhancement",
+    "remove_equip_slot",
+    "remove_hit_anatomy",
+    "remove_injury_type",
+    "remove_item_affix",
+    "remove_item_category",
+    "remove_item_set",
+    "remove_loot_table",
+    "remove_marketplace",
+    "remove_material",
+    "remove_mount_behavior",
+    "remove_movement_mode",
+    "remove_movement_profile",
+    "remove_power_system",
+    "remove_production_facility",
+    "remove_projectile_type",
+    "remove_quality_level",
+    "remove_range_band",
+    "remove_rank_ladder",
+    "remove_rarity_level",
+    "remove_recipe",
+    "remove_regen_policy",
+    "remove_resonance_category",
+    "remove_reward_policy",
+    "remove_rpg_resource",
+    "remove_sensor_profile",
+    "remove_sensor_type",
+    "remove_stacking_policy",
+    "remove_stat_category",
+    "remove_stat_modifier",
+    "remove_stat_profile",
+    "remove_station_type",
+    "remove_statistic",
+    "remove_tax_policy",
+    "remove_toll",
+    "remove_trade_route",
+    "remove_vehicle_blueprint",
+    "remove_vehicle_category",
+    "remove_vehicle_interior",
+    "remove_vehicle_scale",
+    "remove_vehicle_state",
+    "remove_visible_condition",
+    "remove_warehouse",
+    "remove_weapon_class",
+    "rename_rpg_resource",
+    "rename_stat_category",
+    "rename_statistic",
+    "requirement_type",
+    "resonance_category",
+    "reward_policy",
+    "root",
+    "rpg_hooks",
+    "rpg_ops",
+    "rpg_resource",
+    "sensor_profile",
+    "sensor_type",
+    "stacking_policy",
+    "starting_stats",
+    "stat_category",
+    "stat_modifier",
+    "stat_policy",
+    "stat_profile",
+    "station_type",
+    "statistic",
+    "tax_policy",
+    "timers",
+    "toll",
+    "trade_route",
+    "vehicle_blueprint",
+    "vehicle_category",
+    "vehicle_formula",
+    "vehicle_hooks",
+    "vehicle_interior",
+    "vehicle_ops",
+    "vehicle_policy",
+    "vehicle_requirement",
+    "vehicle_scale",
+    "vehicle_state",
+    "visible_condition",
+    "warehouse",
+    "weapon_class"
+  ],
+  "script_api": [
+    "adjust_affinity",
+    "adjust_standing",
+    "affinity",
+    "after",
+    "announce",
+    "appearance",
+    "balance",
+    "broadcast",
+    "client_info",
+    "combat",
+    "condition_intensity",
+    "config",
+    "content",
+    "currency",
+    "damage",
+    "danger",
+    "destroy",
+    "discord_status",
+    "emote",
+    "engine",
+    "events",
+    "every",
+    "find_player",
+    "gear",
+    "gmcp",
+    "harvest",
+    "log",
+    "mechanism_state",
+    "media_load",
+    "media_play",
+    "media_stop",
+    "mind",
+    "move",
+    "msdp_update",
+    "notice",
+    "pay",
+    "players_in",
+    "quest_active?",
+    "quest_completions",
+    "record",
+    "records",
+    "relation_id",
+    "remember",
+    "resource_left",
+    "room",
+    "rpg",
+    "say",
+    "set_condition",
+    "set_mechanism",
+    "spawn",
+    "standing",
+    "tell",
+    "think",
+    "vehicles",
+    "wander",
+    "weather",
+    "world"
+  ],
+  "script_api_systems": {
+    "appearance": [
+      "transform"
+    ],
+    "gear": [
+      "generate_loot"
+    ],
+    "rpg": [
+      "exert",
+      "explain",
+      "resettle",
+      "resource_flag?",
+      "resource_value",
+      "value"
+    ],
+    "vehicles": [
+      "current_mode"
+    ]
+  },
+  "events": [
+    "account_login",
+    "actor_entered",
+    "actor_left",
+    "advancement_failed",
+    "advancement_tier_reached",
+    "advancement_transferred",
+    "after_move",
+    "appearance_changed",
+    "appearance_score_changed",
+    "appearance_threshold_reached",
+    "area_reset",
+    "before_buy",
+    "before_craft",
+    "before_equip",
+    "before_harvest",
+    "before_move",
+    "before_operate",
+    "before_quest_complete",
+    "before_quit",
+    "before_sell",
+    "before_unequip",
+    "boarded",
+    "boarded_hostile",
+    "body_feature_changed",
+    "boot",
+    "bought",
+    "cargo_loaded",
+    "cargo_unloaded",
+    "channel_message",
+    "character_created",
+    "character_leaving",
+    "character_linkdead",
+    "character_login",
+    "character_logout",
+    "character_reconnect",
+    "character_restored",
+    "combat_action_completed",
+    "combat_action_declared",
+    "combat_action_performed",
+    "combat_action_started",
+    "combat_action_validated",
+    "combat_ammo_recovered",
+    "combat_area_resolved",
+    "combat_attack_detected",
+    "combat_attack_intercepted",
+    "combat_before_strike",
+    "combat_bleed",
+    "combat_character_defeated",
+    "combat_character_died",
+    "combat_character_incapacitated",
+    "combat_character_recovered",
+    "combat_control_changed",
+    "combat_corpse_created",
+    "combat_corpse_decayed",
+    "combat_cover_taken",
+    "combat_damage_applied",
+    "combat_damage_calculated",
+    "combat_damage_mitigated",
+    "combat_defense_attempted",
+    "combat_defense_failed",
+    "combat_defense_readied",
+    "combat_defense_succeeded",
+    "combat_ended",
+    "combat_equipment_damaged",
+    "combat_fled",
+    "combat_grapple_ended",
+    "combat_grapple_escaped",
+    "combat_grapple_started",
+    "combat_hostility",
+    "combat_injury_applied",
+    "combat_injury_treated",
+    "combat_merged",
+    "combat_participant_joined",
+    "combat_participant_left",
+    "combat_projectile_collided",
+    "combat_projectile_deflected",
+    "combat_projectile_entered",
+    "combat_projectile_expired",
+    "combat_projectile_intercepted",
+    "combat_projectile_launched",
+    "combat_projectile_retargeted",
+    "combat_projectile_returned",
+    "combat_projectile_stopped",
+    "combat_reloaded",
+    "combat_resource_consumed",
+    "combat_reward_distributed",
+    "combat_started",
+    "combat_state_changed",
+    "combat_surrendered",
+    "combat_target_selected",
+    "combined_appearance_effect_changed",
+    "combined_equipment_effect_changed",
+    "command",
+    "companion_ability_learned",
+    "companion_acquired",
+    "companion_bond_changed",
+    "companion_bond_threshold_reached",
+    "companion_bred",
+    "companion_defeated",
+    "companion_dismissed",
+    "companion_evolved",
+    "companion_fed",
+    "companion_fused",
+    "companion_hatched",
+    "companion_leveled",
+    "companion_recovered",
+    "companion_released",
+    "companion_summoned",
+    "companion_synchronization_ended",
+    "companion_synchronized",
+    "companion_tamed",
+    "companion_trained",
+    "companion_transferred",
+    "component_installed",
+    "component_removed",
+    "condition_changed",
+    "condition_ended",
+    "constructed",
+    "construction_cancelled",
+    "construction_stage",
+    "construction_started",
+    "control_changed",
+    "craft_cancelled",
+    "destroyed",
+    "dialogue_node",
+    "dialogue_started",
+    "disguise_applied",
+    "disguise_detected",
+    "disguise_removed",
+    "docked",
+    "economy_account_opened",
+    "economy_business_closed",
+    "economy_business_created",
+    "economy_business_offered",
+    "economy_business_transferred",
+    "economy_caravan_arrived",
+    "economy_caravan_departed",
+    "economy_caravan_lost",
+    "economy_loan_margin_call",
+    "economy_loan_pledged",
+    "economy_loan_released",
+    "economy_loan_repaid",
+    "economy_loan_taken",
+    "economy_paid",
+    "economy_produced",
+    "economy_toll_evaded",
+    "economy_toll_paid",
+    "economy_trade",
+    "economy_transaction",
+    "ejected",
+    "emoted",
+    "entered",
+    "entity_destroyed",
+    "entity_destroying",
+    "entity_dismissed",
+    "entity_spawned",
+    "entity_summoned",
+    "equipment_advanced",
+    "equipment_visibility_changed",
+    "exit_destroyed",
+    "exit_expired",
+    "exited",
+    "fed",
+    "furniture_left",
+    "furniture_used",
+    "game_hour",
+    "given",
+    "gmcp",
+    "harvested",
+    "identity_forgotten",
+    "identity_introduced",
+    "identity_recognized",
+    "item_attached",
+    "item_broken",
+    "item_crafted",
+    "item_detached",
+    "item_enhanced",
+    "item_equipped",
+    "item_repaired",
+    "item_salvaged",
+    "item_unequipped",
+    "left",
+    "locked",
+    "mechanism_broken",
+    "mechanism_changed",
+    "mechanism_event",
+    "mechanism_repaired",
+    "mode_changed",
+    "mode_set",
+    "moved",
+    "operated",
+    "ordered",
+    "owner_changed",
+    "panicked",
+    "position_changed",
+    "power_allocated",
+    "powered",
+    "quest_abandoned",
+    "quest_accepted",
+    "quest_completed",
+    "quest_progress",
+    "rammed",
+    "recipe_learned",
+    "refuelled",
+    "remote",
+    "repaired",
+    "reputation_changed",
+    "resonance_changed",
+    "resonance_threshold_reached",
+    "resource_changed",
+    "resource_depleted",
+    "resource_regenerated",
+    "resource_threshold",
+    "route_done",
+    "route_failed",
+    "route_set",
+    "said",
+    "salvaged",
+    "saving_all",
+    "search",
+    "season_changed",
+    "set_bonus_changed",
+    "shop_restocked",
+    "shutdown",
+    "sold",
+    "stat_changed",
+    "stat_rank_changed",
+    "state_changed",
+    "talked",
+    "tamed",
+    "time_phase",
+    "told",
+    "towing",
+    "transferred",
+    "transformation_applied",
+    "transformation_removed",
+    "undocked",
+    "vehicle_boarding",
+    "vehicle_departing",
+    "weather_changed",
+    "world_event"
+  ],
+  "gmcp": [
+    "Char.Appearance",
+    "Char.Combat",
+    "Char.Crafting",
+    "Char.Equipment",
+    "Char.Inventory",
+    "Char.Login.Default",
+    "Char.Login.Result",
+    "Char.Look",
+    "Char.Name",
+    "Char.Resources",
+    "Char.Stats",
+    "Char.Vehicle",
+    "Char.Vitals",
+    "Char.Wallet",
+    "Client.GUI",
+    "Client.Map",
+    "Client.Media.Default",
+    "Client.Media.Load",
+    "Client.Media.Play",
+    "Client.Media.Stop",
+    "Comm.Channel.List",
+    "Comm.Channel.Text",
+    "Companion.Abilities",
+    "Companion.Appearance",
+    "Companion.Bond",
+    "Companion.Equipment",
+    "Companion.List",
+    "Companion.Progression",
+    "Companion.Resources",
+    "Companion.Stats",
+    "Companion.Status",
+    "Core.Goodbye",
+    "Core.Ping",
+    "Economy.Business",
+    "Economy.Market",
+    "Economy.Notice",
+    "Economy.Shipment",
+    "Economy.Shop",
+    "Economy.Trade",
+    "External.Discord.Info",
+    "External.Discord.Status",
+    "Room.Info",
+    "Room.Occupants",
+    "Yami.Input"
+  ],
+  "config": [
+    "ai.catchup_budget_ms",
+    "ai.danger_conditions",
+    "ai.decisions_per_tick",
+    "ai.detail",
+    "ai.enabled",
+    "ai.low_detail_factor",
+    "ai.max_busy_seconds",
+    "ai.min_busy_seconds",
+    "ai.tick",
+    "ai.tick_budget_ms",
+    "appearance.enabled",
+    "appearance.occupants_interval",
+    "env.dynamics_tick",
+    "env.max_active",
+    "env.max_updates_per_tick",
+    "game.content_dir",
+    "game.content_packs",
+    "game.content_pinning",
+    "game.start_room",
+    "game.strict_content",
+    "gear.advancement_commands.advancement",
+    "gear.advancement_commands.advancement_aliases",
+    "gear.advancement_commands.resonance",
+    "gear.advancement_commands.resonance_aliases",
+    "gear.enabled",
+    "gear.gmcp",
+    "gear.msdp",
+    "gear.protocol_interval",
+    "logging.audit_file",
+    "logging.enabled",
+    "logging.file",
+    "logging.level",
+    "logging.stdout",
+    "metrics.file",
+    "metrics.http.allowed",
+    "metrics.http.enabled",
+    "metrics.http.host",
+    "metrics.http.port",
+    "metrics.http.token",
+    "metrics.interval",
+    "mssp",
+    "mudlet.discord_application_id",
+    "mudlet.discord_invite",
+    "mudlet.discord_status",
+    "mudlet.gmcp_login",
+    "mudlet.gui_url",
+    "mudlet.gui_version",
+    "mudlet.map_url",
+    "mudlet.media_url",
+    "network.command_burst",
+    "network.commands_per_second",
+    "network.host",
+    "network.idle_timeout",
+    "network.linkdead_timeout",
+    "network.login_timeout",
+    "network.max_connections",
+    "network.max_input_line",
+    "network.max_output_buffer",
+    "network.max_per_host",
+    "network.max_queued_lines",
+    "network.port",
+    "network.selector",
+    "protocols.charset",
+    "protocols.eor",
+    "protocols.gmcp",
+    "protocols.gmcp_strict_supports",
+    "protocols.mccp",
+    "protocols.msdp",
+    "protocols.mssp",
+    "protocols.mtts",
+    "protocols.mxp",
+    "protocols.naws",
+    "protocols.new_environ",
+    "rpg.aliases",
+    "rpg.bar_width",
+    "rpg.command",
+    "rpg.enabled",
+    "rpg.expiry_budget_ms",
+    "rpg.expiry_tick",
+    "rpg.format",
+    "rpg.gmcp",
+    "rpg.max_modifiers",
+    "rpg.msdp",
+    "rpg.prompt",
+    "rpg.prompt_resources",
+    "rpg.protocol_interval",
+    "rpg.resource_aliases",
+    "rpg.resource_command",
+    "rpg.show_progression",
+    "rpg.show_sources",
+    "rpg.unrestricted_commands",
+    "rpg.vitals",
+    "rpg.vitals_all",
+    "rpg.vitals_interval",
+    "scripts.max_allocations",
+    "scripts.max_memory_mb",
+    "scripts.restrict_os",
+    "scripts.stall_warning",
+    "scripts.watchdog_seconds",
+    "security.account_failure_limit",
+    "security.allow_new_accounts",
+    "security.allow_plaintext_login",
+    "security.connections_per_minute",
+    "security.dev_first_account_owner",
+    "security.first_account_owner",
+    "security.hash_backend",
+    "security.hash_workers",
+    "security.ip_failure_limit",
+    "security.landlock",
+    "security.max_characters_per_account",
+    "security.max_login_attempts",
+    "security.min_password_length",
+    "security.password_algorithm",
+    "security.pbkdf2_iterations",
+    "security.restrict_permissions",
+    "security.scrypt_n",
+    "security.scrypt_p",
+    "security.scrypt_r",
+    "server.banner_file",
+    "server.motd_file",
+    "server.name",
+    "server.pulse",
+    "storage.autosave_interval",
+    "storage.backup_dir",
+    "storage.backup_interval",
+    "storage.backup_on_shutdown",
+    "storage.backup_retention",
+    "storage.data_dir",
+    "storage.durable_ack",
+    "storage.failure_policy",
+    "storage.fallback_dir",
+    "storage.fragment_audit_per_second",
+    "storage.fsync",
+    "storage.pretty_json",
+    "storage.snapshot_delay",
+    "studio.allow_remote",
+    "studio.allowed_origins",
+    "studio.enabled",
+    "studio.host",
+    "studio.max_body_kb",
+    "studio.port",
+    "studio.secure_cookie",
+    "studio.session_idle",
+    "studio.session_max",
+    "tls.cert_file",
+    "tls.enabled",
+    "tls.front",
+    "tls.host",
+    "tls.hostname",
+    "tls.key_file",
+    "tls.min_version",
+    "tls.port",
+    "tls.self_signed",
+    "vehicles.enabled",
+    "vehicles.gmcp",
+    "websocket.allowed_origins",
+    "websocket.client_file",
+    "websocket.enabled",
+    "websocket.host",
+    "websocket.max_frame",
+    "websocket.max_message",
+    "websocket.path",
+    "websocket.port",
+    "websocket.public_url",
+    "websocket.serve_client",
+    "websocket.tls",
+    "websocket.trusted_proxies",
+    "world.background_rooms",
+    "world.currency",
+    "world.defaults.lighting",
+    "world.gameplay",
+    "world.hierarchy",
+    "world.max_draft_rooms",
+    "world.npc_step_seconds",
+    "world.require_review",
+    "world.revisions_kept",
+    "world.routines",
+    "world.slice_ms",
+    "world.time_scale",
+    "world.weather"
+  ],
+  "launcher": [
+    "--check-backup",
+    "--check-content",
+    "--copyover",
+    "--create-owner",
+    "--fsck",
+    "--list-backups",
+    "--pin-content",
+    "--repair",
+    "--restore",
+    "--set-role",
+    "--strict"
+  ],
+  "commands": {
+    "accelerate": [
+      "throttle"
+    ],
+    "accept": [
+
+    ],
+    "acreate": [
+
+    ],
+    "adminnet": [
+
+    ],
+    "advancement": [
+      "upgrades"
+    ],
+    "aedit": [
+
+    ],
+    "aim": [
+
+    ],
+    "alist": [
+
+    ],
+    "announce": [
+
+    ],
+    "appearance": [
+
+    ],
+    "appraise": [
+      "value_of"
+    ],
+    "approach": [
+      "advance"
+    ],
+    "asave": [
+
+    ],
+    "aset": [
+
+    ],
+    "assist": [
+
+    ],
+    "attack": [
+      "hit",
+      "k",
+      "kill"
+    ],
+    "backup": [
+
+    ],
+    "ban": [
+
+    ],
+    "bank": [
+
+    ],
+    "bid": [
+
+    ],
+    "block": [
+
+    ],
+    "board": [
+      "embark"
+    ],
+    "bootstrap": [
+
+    ],
+    "brake": [
+
+    ],
+    "buildnet": [
+
+    ],
+    "bulk": [
+
+    ],
+    "business": [
+      "biz"
+    ],
+    "buy": [
+
+    ],
+    "buyback": [
+
+    ],
+    "buyout": [
+
+    ],
+    "cancel": [
+
+    ],
+    "capture": [
+
+    ],
+    "cargo": [
+
+    ],
+    "channels": [
+
+    ],
+    "chat": [
+
+    ],
+    "client": [
+      "protocols"
+    ],
+    "clone": [
+
+    ],
+    "close": [
+
+    ],
+    "collect": [
+
+    ],
+    "color": [
+      "colour"
+    ],
+    "combat": [
+      "cstatus",
+      "fight"
+    ],
+    "combatadmin": [
+      "cadmin"
+    ],
+    "commands": [
+
+    ],
+    "companion": [
+      "comp",
+      "pet"
+    ],
+    "companionadmin": [
+      "compadmin"
+    ],
+    "companions": [
+      "pets"
+    ],
+    "compare": [
+      "cmp"
+    ],
+    "components": [
+      "loadout"
+    ],
+    "consider": [
+      "con"
+    ],
+    "consign": [
+
+    ],
+    "construct": [
+      "build_vehicle"
+    ],
+    "contract": [
+      "contracts"
+    ],
+    "copyover": [
+      "hotboot"
+    ],
+    "counter": [
+      "riposte"
+    ],
+    "craft": [
+      "brew",
+      "forge",
+      "make"
+    ],
+    "crafting": [
+      "jobs",
+      "progress"
+    ],
+    "crew": [
+      "positions",
+      "seat"
+    ],
+    "currencies": [
+
+    ],
+    "defend": [
+      "stance"
+    ],
+    "deposit": [
+
+    ],
+    "describe": [
+
+    ],
+    "detach": [
+      "unsocket"
+    ],
+    "diagnostics": [
+      "diag"
+    ],
+    "dig": [
+
+    ],
+    "disengage": [
+
+    ],
+    "disguise": [
+
+    ],
+    "dismount": [
+      "disembark",
+      "exit"
+    ],
+    "dock": [
+
+    ],
+    "dodge": [
+
+    ],
+    "down": [
+      "d"
+    ],
+    "draft": [
+
+    ],
+    "drop": [
+
+    ],
+    "duel": [
+
+    ],
+    "east": [
+      "e"
+    ],
+    "eedit": [
+
+    ],
+    "effects": [
+      "cosmetics"
+    ],
+    "eject": [
+      "bail"
+    ],
+    "emote": [
+      "me"
+    ],
+    "enhance": [
+      "improve"
+    ],
+    "envcond": [
+
+    ],
+    "envinfo": [
+
+    ],
+    "envset": [
+
+    ],
+    "equipment": [
+      "eq",
+      "worn"
+    ],
+    "escape": [
+      "struggle"
+    ],
+    "eset": [
+
+    ],
+    "examine": [
+      "exa"
+    ],
+    "exchange": [
+
+    ],
+    "exits": [
+
+    ],
+    "facility": [
+      "facilities",
+      "workshop_status"
+    ],
+    "fedit": [
+
+    ],
+    "feed": [
+
+    ],
+    "fire": [
+
+    ],
+    "flee": [
+
+    ],
+    "forget": [
+
+    ],
+    "freight": [
+
+    ],
+    "gather": [
+      "harvest"
+    ],
+    "gear": [
+
+    ],
+    "generate": [
+
+    ],
+    "get": [
+      "take"
+    ],
+    "give": [
+
+    ],
+    "go": [
+      "enter"
+    ],
+    "goto": [
+
+    ],
+    "grant": [
+
+    ],
+    "grapple": [
+      "grab"
+    ],
+    "gun": [
+      "fireat"
+    ],
+    "haggle": [
+
+    ],
+    "hatch": [
+      "incubate"
+    ],
+    "help": [
+      "?"
+    ],
+    "identities": [
+
+    ],
+    "injuries": [
+      "wounds"
+    ],
+    "inspect": [
+      "identify"
+    ],
+    "install": [
+
+    ],
+    "integrity": [
+
+    ],
+    "introduce": [
+
+    ],
+    "inventory": [
+      "i",
+      "inv"
+    ],
+    "kick": [
+
+    ],
+    "land": [
+
+    ],
+    "ledger": [
+
+    ],
+    "link": [
+
+    ],
+    "list": [
+
+    ],
+    "load": [
+      "reloadweapon"
+    ],
+    "lock": [
+
+    ],
+    "lockon": [
+
+    ],
+    "look": [
+      "l"
+    ],
+    "map": [
+
+    ],
+    "market": [
+      "auction",
+      "auctions"
+    ],
+    "mech": [
+
+    ],
+    "medit": [
+
+    ],
+    "metrics": [
+
+    ],
+    "mind": [
+
+    ],
+    "mount": [
+      "ride"
+    ],
+    "navigate": [
+      "autopilot"
+    ],
+    "north": [
+      "n"
+    ],
+    "northeast": [
+      "ne"
+    ],
+    "northwest": [
+      "nw"
+    ],
+    "oedit": [
+
+    ],
+    "offer": [
+
+    ],
+    "open": [
+
+    ],
+    "operate": [
+
+    ],
+    "order": [
+
+    ],
+    "park": [
+      "garage",
+      "stable"
+    ],
+    "parry": [
+
+    ],
+    "password": [
+
+    ],
+    "pay": [
+
+    ],
+    "payroll": [
+
+    ],
+    "pcreate": [
+
+    ],
+    "perform": [
+      "pf",
+      "technique"
+    ],
+    "pilot": [
+      "drive"
+    ],
+    "plist": [
+
+    ],
+    "ponder": [
+
+    ],
+    "power": [
+
+    ],
+    "powerdown": [
+      "shutoff"
+    ],
+    "press": [
+
+    ],
+    "price": [
+
+    ],
+    "pset": [
+
+    ],
+    "pshow": [
+
+    ],
+    "pull": [
+
+    ],
+    "purge": [
+
+    ],
+    "push": [
+
+    ],
+    "put": [
+
+    ],
+    "qedit": [
+
+    ],
+    "quest": [
+      "quests"
+    ],
+    "quit": [
+
+    ],
+    "ram": [
+
+    ],
+    "rcreate": [
+
+    ],
+    "recedit": [
+
+    ],
+    "recharge": [
+
+    ],
+    "recipes": [
+      "recipe"
+    ],
+    "reclist": [
+
+    ],
+    "recognize": [
+      "recognise"
+    ],
+    "redit": [
+
+    ],
+    "refuel": [
+
+    ],
+    "reload": [
+
+    ],
+    "remember": [
+
+    ],
+    "remote": [
+
+    ],
+    "remove": [
+      "doff",
+      "unequip",
+      "unwield"
+    ],
+    "repair": [
+      "rebuild"
+    ],
+    "reply": [
+
+    ],
+    "repset": [
+
+    ],
+    "reputation": [
+      "factions"
+    ],
+    "reset": [
+
+    ],
+    "resonance": [
+      "attunement"
+    ],
+    "resources": [
+      "res",
+      "vitals"
+    ],
+    "rest": [
+
+    ],
+    "retreat": [
+      "backoff"
+    ],
+    "revision": [
+
+    ],
+    "rlist": [
+
+    ],
+    "rpgres": [
+      "rres"
+    ],
+    "rpgstat": [
+      "rstat"
+    ],
+    "rset": [
+
+    ],
+    "salvage": [
+      "dismantle",
+      "scrap"
+    ],
+    "save": [
+
+    ],
+    "saveall": [
+
+    ],
+    "say": [
+
+    ],
+    "scan": [
+
+    ],
+    "search": [
+
+    ],
+    "sedit": [
+
+    ],
+    "sell": [
+
+    ],
+    "sensors": [
+      "contacts"
+    ],
+    "setrole": [
+
+    ],
+    "sets": [
+      "itemsets"
+    ],
+    "shipment": [
+      "ship",
+      "shipments"
+    ],
+    "shoot": [
+
+    ],
+    "shop": [
+
+    ],
+    "shopstate": [
+
+    ],
+    "shutdown": [
+
+    ],
+    "simstat": [
+
+    ],
+    "sit": [
+
+    ],
+    "socket": [
+      "attach"
+    ],
+    "south": [
+      "s"
+    ],
+    "southeast": [
+      "se"
+    ],
+    "southwest": [
+      "sw"
+    ],
+    "spar": [
+
+    ],
+    "spawn": [
+
+    ],
+    "split": [
+
+    ],
+    "stand": [
+
+    ],
+    "start": [
+      "ignition"
+    ],
+    "stat": [
+
+    ],
+    "stats": [
+      "statistics"
+    ],
+    "steer": [
+
+    ],
+    "stock": [
+
+    ],
+    "storage": [
+
+    ],
+    "surrender": [
+      "yield"
+    ],
+    "takecover": [
+      "cover"
+    ],
+    "takeoff": [
+
+    ],
+    "talk": [
+
+    ],
+    "tame": [
+
+    ],
+    "target": [
+      "tar"
+    ],
+    "tedit": [
+
+    ],
+    "tell": [
+
+    ],
+    "template": [
+
+    ],
+    "throw": [
+
+    ],
+    "time": [
+
+    ],
+    "tls": [
+
+    ],
+    "tow": [
+
+    ],
+    "trade": [
+
+    ],
+    "transactions": [
+      "statement"
+    ],
+    "transfer": [
+
+    ],
+    "turn": [
+
+    ],
+    "unban": [
+
+    ],
+    "undisguise": [
+
+    ],
+    "undock": [
+      "launch"
+    ],
+    "uninstall": [
+
+    ],
+    "unlink": [
+
+    ],
+    "unlock": [
+
+    ],
+    "up": [
+      "u"
+    ],
+    "uptime": [
+
+    ],
+    "use": [
+
+    ],
+    "users": [
+
+    ],
+    "value": [
+
+    ],
+    "vehicle": [
+      "veh"
+    ],
+    "vehicleadmin": [
+      "vadmin"
+    ],
+    "visible": [
+
+    ],
+    "wallet": [
+      "balance",
+      "money",
+      "purse"
+    ],
+    "warehouse": [
+
+    ],
+    "wear": [
+      "don",
+      "equip",
+      "hold",
+      "wield"
+    ],
+    "weather": [
+
+    ],
+    "west": [
+      "w"
+    ],
+    "wevent": [
+
+    ],
+    "who": [
+
+    ],
+    "withdraw": [
+
+    ],
+    "xedit": [
+
+    ],
+    "zcreate": [
+
+    ],
+    "zdelete": [
+
+    ],
+    "zedit": [
+
+    ],
+    "zlist": [
+
+    ]
+  }
+}

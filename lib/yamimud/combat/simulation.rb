@@ -486,6 +486,22 @@ module YamiMUD
           done&.call(nil, "simulation worker unavailable: #{e.message}")
         end
 
+        # Waits up to `seconds` for the worker to end, then kills it.
+        def reap(pid, seconds)
+          deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
+          loop do
+            return if Process.waitpid(pid, Process::WNOHANG)
+            break if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+            sleep 0.02
+          end
+          Log.warn("combat simulation worker #{pid} did not stop; killing it")
+          Process.kill("KILL", pid)
+          Process.wait(pid)
+        rescue Errno::ECHILD, Errno::ESRCH
+          nil
+        end
+
         def alive?
           @pid && Process.waitpid(@pid, Process::WNOHANG).nil?
         rescue Errno::ECHILD
@@ -502,6 +518,15 @@ module YamiMUD
           to_child, from_parent = IO.pipe
           from_child, to_parent = IO.pipe
           @pid = fork do
+            # (0.28.0) the engine's signal handlers only queue a signal for
+            # the game loop, which this process doesn't run: with them a
+            # TERM was never acted on, and shutdown waited for the whole
+            # simulation (found by the hostile-input test's Studio fuzz)
+            Security::Guard.privileged do
+              Signal.trap("TERM", "DEFAULT")
+              Signal.trap("INT", "IGNORE")
+              Signal.trap("HUP", "DEFAULT")
+            end
             from_parent.close
             from_child.close
             # Nothing of the game's (listening sockets, connections, files)
@@ -514,17 +539,21 @@ module YamiMUD
               nil
             end
             runner = Runner.new(nil, packs: packs, records: records)
-            while (line = to_child.gets)
-              req = JSON.parse(line)
-              res = begin
-                { "id" => req["id"], "result" => runner.handle(req["op"], req["params"] || {}) }
-              rescue StandardError => e
-                { "id" => req["id"], "error" => "#{e.class}: #{e.message}" }
+            begin
+              while (line = to_child.gets)
+                req = JSON.parse(line)
+                res = begin
+                  { "id" => req["id"], "result" => runner.handle(req["op"], req["params"] || {}) }
+                rescue StandardError => e
+                  { "id" => req["id"], "error" => "#{e.class}: #{e.message}" }
+                end
+                to_parent.write("#{JSON.generate(res)}\n")
+                to_parent.flush
               end
-              to_parent.write("#{JSON.generate(res)}\n")
-              to_parent.flush
+            rescue IOError, Errno::EPIPE
+              nil # (the engine went away: nothing to answer)
             end
-            runner.close
+            runner.close rescue nil # rubocop:disable Style/RescueModifier
             exit!(0)
           end
           to_child.close
@@ -547,7 +576,7 @@ module YamiMUD
           @wr&.close rescue nil # rubocop:disable Style/RescueModifier
           if @pid
             Process.kill("TERM", @pid) rescue nil # rubocop:disable Style/RescueModifier
-            Process.wait(@pid) rescue nil # rubocop:disable Style/RescueModifier
+            reap(@pid, 2.0)
           end
           @reader&.kill
           @pid = nil

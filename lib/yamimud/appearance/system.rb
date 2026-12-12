@@ -124,6 +124,10 @@ module YamiMUD
           send_self(c)
           send_occupants(c)
         end
+        ev.subscribe(:character_logout, owner: :appearance) do |e|
+          @occupants_sent&.delete(e[:character])
+          @occupants_due&.delete(e[:character])
+        end
         ev.subscribe(:actor_entered, owner: :appearance) do |e|
           sighted!(e[:actor])
           send_occupants(e[:actor]) if e[:actor].is_a?(Character)

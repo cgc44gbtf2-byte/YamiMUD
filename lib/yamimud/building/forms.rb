@@ -149,8 +149,9 @@ module YamiMUD
                     get: ->(r) { r.flags.to_a.sort },
                     set: lambda do |r, v, c|
                       list = Attributes.check_flags(edit_list(r.flags.to_a, v))
-                      unknown = list - Validator.room_flags(c.engine.content)
-                      raise ValidationError, "unknown room flags #{unknown.join(', ')} (known: #{Validator.room_flags(c.engine.content).join(', ')})" unless unknown.empty?
+                      known = Validator.room_flags(c.engine.content, c.engine)
+                      unknown = list - known
+                      raise ValidationError, "unknown room flags #{unknown.join(', ')} (known: #{known.join(', ')})" unless unknown.empty?
                       r.replace_flags(list)
                     end),
           Field.new(name: "coords", help: "map coordinates 'x y [z]', or none",

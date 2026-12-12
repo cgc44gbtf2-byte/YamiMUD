@@ -1,0 +1,43 @@
+{
+  "version": "0.27.1",
+  "crowded": false,
+  "full": true,
+  "gmcp": false,
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "at": "2026-12-11T21:38:44Z",
+  "interval_s": 3.0,
+  "seconds_per_level": 20.0,
+  "baseline_rss_mb": 62.4,
+  "sandbox": true,
+  "levels": [
+    {
+      "players": 500,
+      "commands": 3365,
+      "commands_per_s": 168.2,
+      "rtt_ms": {
+        "0.5": 7.5,
+        "0.95": 25.9,
+        "0.99": 37.6,
+        "max": 62.1
+      },
+      "loop_work_ms": {
+        "p50": 0.923,
+        "p99": 8.61,
+        "max": 15.411,
+        "iterations": 2048
+      },
+      "ack_delay_ms": {
+        "count": 1438,
+        "p50": 4.39,
+        "p99": 22.178
+      },
+      "server_cpu_pct": 45.9,
+      "driver_cpu_pct": 7.5,
+      "rss_mb": 112.5,
+      "kb_per_player": 102.6,
+      "lost_connections": 0,
+      "logins_p95_s": 187.885
+    }
+  ]
+}

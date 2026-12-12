@@ -13,7 +13,9 @@
    "name": "Between",
    "description": "A grey quiet where companions wait for their owners.",
    "keywords": [],
-   "flags": [],
+   "flags": [
+    "no_entry"
+   ],
    "props": {},
    "exits": [],
    "attrs": {
@@ -95,7 +97,9 @@
    "name": "The Pens",
    "description": "Rows of clean pens where stabled companions are kept.",
    "keywords": [],
-   "flags": [],
+   "flags": [
+    "no_entry"
+   ],
    "props": {},
    "exits": [],
    "attrs": {

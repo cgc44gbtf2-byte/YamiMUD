@@ -7,6 +7,7 @@
 #
 #   YAMIMUD_SAMPLE_OUT   output file (required)
 #   YAMIMUD_SAMPLE_US    interval in microseconds (default 1000)
+#   YAMIMUD_SAMPLE_TOP   report depth (default 45)
 #
 # Output: self (top-of-stack) and inclusive counts per method, as text.
 # Samples are taken at Ruby safe points, so time in C functions is
@@ -17,6 +18,7 @@ require "fiddle"
 module YamiSampler
   OUT = ENV.fetch("YAMIMUD_SAMPLE_OUT")
   INTERVAL_US = Integer(ENV.fetch("YAMIMUD_SAMPLE_US", "1000"))
+  TOP = Integer(ENV.fetch("YAMIMUD_SAMPLE_TOP", "45")) # lines in the SELF list (INCLUSIVE: 25 more)
   ITIMER_PROF = 2
   @self_counts = Hash.new(0)
   @incl_counts = Hash.new(0)
@@ -74,9 +76,9 @@ module YamiSampler
 
       @enabled = false
       lines = ["samples: #{@total} (every #{INTERVAL_US} us of CPU)", "", "SELF"]
-      @self_counts.sort_by { -_2 }.first(45).each { |k, v| lines << format("%6.2f%% %6d  %s", 100.0 * v / [@total, 1].max, v, k) }
+      @self_counts.sort_by { -_2 }.first(TOP).each { |k, v| lines << format("%6.2f%% %6d  %s", 100.0 * v / [@total, 1].max, v, k) }
       lines += ["", "INCLUSIVE"]
-      @incl_counts.sort_by { -_2 }.first(70).each { |k, v| lines << format("%6.2f%% %6d  %s", 100.0 * v / [@total, 1].max, v, k) }
+      @incl_counts.sort_by { -_2 }.first(TOP + 25).each { |k, v| lines << format("%6.2f%% %6d  %s", 100.0 * v / [@total, 1].max, v, k) }
       File.write(OUT, lines.join("\n") + "\n")
     end
   end

@@ -11,7 +11,7 @@ require "fileutils"
 require "yamimud"
 
 ROOT = File.expand_path("..", __dir__)
-PACKS = %w[example worldkit rpg resources equipment combat vehicles].freeze
+PACKS = %w[example worldkit rpg resources equipment advancement combat appearance effects vehicles economy companions].freeze
 ROLE_OF = { "play" => "player", "build" => "builder", "admin" => "admin", "owner" => "owner", nil => "anyone" }.freeze
 ROLES = %w[anyone player builder admin owner].freeze
 ROLE_TITLE = { "anyone" => "Anyone logged in", "player" => "Players", "builder" => "Builders",
@@ -67,6 +67,8 @@ Dir.mktmpdir("yami-cmddocs") do |root|
     end
   end
   engine.shutdown!
-  File.write(File.join(ROOT, "docs", "COMMANDS.md"), out)
-  warn "docs/COMMANDS.md: #{cmds.size} commands"
+  # (COMMANDS_OUT: write elsewhere; the docs test compares the two)
+  path = ENV["COMMANDS_OUT"] || File.join(ROOT, "docs", "COMMANDS.md")
+  File.write(path, out)
+  warn "#{path.sub("#{ROOT}/", '')}: #{cmds.size} commands"
 end

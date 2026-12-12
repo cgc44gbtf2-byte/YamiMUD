@@ -7,7 +7,9 @@ module YamiMUD
       # rules as the Studio's routes, so a command and the route that does
       # the same thing agree:
       #
-      #   a player character, or anything a player carries or owns: admins
+      #   a player character, or anything a player carries or owns (their
+      #   companions, vehicles, bound items, corpse; YamiMUD::Ownership):
+      #                                  admins
       #   an NPC, an object, a vehicle: whoever may build the area it is in
       #                                  (area builders, zone owners, admins)
       #   a scope (room:, area:, zone:): whoever may build it; anything
@@ -50,23 +52,31 @@ module YamiMUD
           !area.nil? && ctx.world.can_build?(ctx.account, area)
         end
 
-        # Raises unless the actor may act on the entity.
+        # Raises unless the actor may act on the entity: a player's thing
+        # (it, or what holds it) is admins'; anything else, its area's.
         def entity!(ctx, e, what = "that")
           return if admin?(ctx)
-          ctx.fail!("Only admins may do that to players or what they carry.") if player_of(e)
 
+          if (c = Ownership.claim(ctx.engine, e))
+            ctx.fail!("Only admins may do that to #{name_of(e, what)}: it is #{c}#{c == 'a player' ? '' : ', or in one'}.")
+          end
           area = room_of(e)&.area
           ctx.fail!("You don't build the area #{what} is in.") unless can_build_area?(ctx, area)
         end
 
-        # A vehicle owned by a player is the player's: admins only.
-        def vehicle!(ctx, v)
+        # Destroying takes what is inside too: nothing of a player's may be
+        # in it, at any depth.
+        def destroy!(ctx, e, what = "that")
+          entity!(ctx, e, what)
           return if admin?(ctx)
 
-          owner = ctx.engine.vehicles.own(v)["o"] if ctx.engine.vehicles.respond_to?(:own)
-          ctx.fail!("Only admins may do that to a player's vehicle.") if owner.to_s.start_with?("c:")
-          entity!(ctx, v, v.name)
+          c = Ownership.stake(ctx.engine, e) and ctx.fail!("Only admins may destroy #{name_of(e, what)}: it holds #{c}.")
         end
+
+        # (the same rules; kept as its own name for vehicles' callers)
+        def vehicle!(ctx, v) = entity!(ctx, v, v.name)
+
+        def name_of(e, what) = e.respond_to?(:name) && e.name ? e.name : what
 
         def scope!(ctx, scope)
           return if admin?(ctx)

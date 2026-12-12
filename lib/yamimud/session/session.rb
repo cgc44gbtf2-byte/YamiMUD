@@ -71,9 +71,25 @@ module YamiMUD
     def secure? = connection.tls?
 
     def gmcp(package, data = nil)
-      p = protocols
+      return unless gmcp?(package) # (0.28.0: checked before the payload is resolved, not after)
+
       data = appearance_resolver.resolve_data(data, character) if data && appearance_resolver&.active?
-      p&.gmcp_send(package, data) if p&.gmcp_supports?(package)
+      protocols.gmcp_send(package, data)
+    end
+
+    # Would this client receive the package? Cheap: callers ask before
+    # building a payload nobody will read (0.28.0).
+    def gmcp?(package)
+      p = protocols
+      !p.nil? && p.gmcp? && p.gmcp_supports?(package)
+    end
+
+    # The same question of any session-like object: test doubles and
+    # sessions without the method are asked to receive everything.
+    def self.wants_gmcp?(session, package)
+      return false if session.nil?
+
+      session.respond_to?(:gmcp?) ? session.gmcp?(package) : true
     end
 
     def host = connection.remote_host

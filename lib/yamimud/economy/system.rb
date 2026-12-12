@@ -114,6 +114,9 @@ module YamiMUD
       def world = @engine.world
       def config(key, default = nil) = @engine.config["economy.#{key}"].then { |v| v.nil? ? default : v }
       def policy(key) = @defs.policy[key.to_s]
+
+      # Room flags the economy reads (Building::Validator.room_flags).
+      def room_flags = %w[premises]
       # Economy events go out once the change they report has happened: an
       # event published inside a unit waits for it to succeed, and is
       # dropped if it fails (a quest or faction never reacts to a payment

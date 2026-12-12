@@ -15,12 +15,14 @@ bin/yamimud                       # config/yamimud.yml: telnet :4000, TLS :4443,
 ```sh
 bin/yamimud --config universes/dark.yml   # another universe
 bin/yamimud --port 5000
-bin/yamimud --list-backups
+bin/yamimud --list-backups                           # with schema, players, accounts, size
+bin/yamimud --check-backup 20261204-035225-028-shutdown   # consistency check, on a copy
 bin/yamimud --restore 20261204-035225-028-shutdown   # server must be stopped
 bin/yamimud --create-owner Alice                     # offline, prompts for a password
 bin/yamimud --set-role Alice=admin                   # offline role recovery
 bin/yamimud --fsck [--repair]                        # offline data consistency check
 bin/yamimud --pin-content [pack,...]                 # approve current content code (see SECURITY.md)
+bin/yamimud --check-content [pack,...] [--strict]    # check packs offline (CONTENT_PACKS.md#checking-packs-before-using-them)
 ```
 
 Signals: `SIGINT`/`SIGTERM` shut down gracefully (with a save and a backup); `SIGHUP` saves the world and reloads the TLS certificate from disk without disconnecting anyone (`systemctl reload yamimud`).
@@ -58,3 +60,80 @@ Everything is in `config/yamimud.yml` (loaded with `YAML.safe_load`; every key i
 5. The new process adopts the sockets, puts characters back where they were and prints "Hot reboot complete." MCCP is renegotiated automatically.
 
 Players at the login prompt or character menu stay there. **TLS and `wss://` players stay connected too:** encryption is handled by a separate TLS front process that is not replaced by the copyover; it hands the engine plaintext sockets, which are carried across like any other. (With `tls.front: false`, TLS players are told to reconnect and resume their link-dead character.) If the new process fails to boot, it tells every inherited client to reconnect before exiting. Copyover is available when the server was started with `bin/yamimud`.
+
+## Backups and restores
+
+### What is backed up, and when
+
+A backup is a copy of the whole data directory: accounts, players, world state, the economy ledger, the journal and `meta.json`. It does not include:
+- the runtime lock;
+- **content packs, `config/yamimud.yml` and TLS keys**: keep those in version control or back them up yourself.
+
+A backup is taken:
+
+| When | Name ends in | Setting |
+|---|---|---|
+| Every hour while running | `-auto` | `storage.backup_interval` (seconds, default 3600) |
+| At every shutdown | `-shutdown` | `storage.backup_on_shutdown` (default true) |
+| Before a data migration (an upgrade) | `-pre-migration-vN` | always |
+| Before journal recovery after a crash | `-pre-recovery` | always |
+| When an admin types `backup` | `-manual` | |
+
+- **Location:** backups go to `storage.backup_dir` (default `backups/`, never inside the data directory).
+- **Retention:** the newest `storage.backup_retention` are kept (default 24). Older ones are deleted as new ones are taken, so with the defaults you have about a day of hourly backups.
+
+### Consistency
+
+A running server takes its backup on the writer thread, straight after a full save. No other write can happen in between, so each backup is one consistent snapshot.
+
+A backup being written is a hidden `.NAME.partial` directory, renamed into place only when complete. So an off-site copy that skips dot-names never picks up a half-written one:
+
+```sh
+rsync -a --exclude='.*' /srv/yamimud/backups/ backup-host:/srv/yamimud-backups/   # e.g. hourly from cron
+```
+
+Keep copies somewhere other than the game's disk: the local backups protect against mistakes, not against losing the machine.
+
+### Restoring
+
+```sh
+systemctl stop yamimud                    # the launcher refuses to restore while the server runs
+bin/yamimud --list-backups                # pick one: the schema, players, accounts and size of each
+bin/yamimud --check-backup NAME           # checks it on a temporary copy; exit 0 when consistent
+bin/yamimud --restore NAME                # the current data directory is moved aside, never deleted
+systemctl start yamimud
+```
+
+- **Moved aside:** `--restore` moves the current data to `data.pre-restore-<time>` and reports where. Keep it until you're satisfied.
+- **Older backups:** a backup from an older release (lower schema) is migrated on the next start, after another backup.
+- **Newer backups:** a backup written by a newer engine than the one you're running is refused before anything is changed. Restore it with the release that wrote it.
+- **After starting:** check the world with the `integrity` and `ledger audit` admin commands.
+
+**Practise a restore before you need one.** Restore last night's backup into a copy of the installation (another `--root`) and log in. `test/integration/test_backups.rb` does exactly this on every test run, through the launcher, starting from a real 0.27.0 save.
+
+## Upgrading
+
+1. **Read the [CHANGELOG](../CHANGELOG.md)** for the releases you are skipping. A new data schema is always mentioned there.
+2. **Stop the server.** The shutdown backup is your way back.
+3. **Replace the code.** Keep `config/`, `data/`, `backups/` and your own content packs.
+4. **Start it.** Pending data migrations run before anything else, each as one journalled transaction, after a `-pre-migration-vN` backup.
+
+There is **no downgrade across a schema bump**. An older engine refuses data with a newer schema rather than load it and silently drop what it doesn't know. To go back, stop the server, restore the `-pre-migration` backup and run the old release. Anything done since the upgrade is lost.
+
+| Schema | Since | What it protects |
+|---|---|---|
+| 1 | 0.1 | (no `meta.json`) |
+| 2 | consistent snapshots | area state split per area |
+| 3 | persistent NPCs | rooms list items and NPCs |
+| 4 | 0.7.0 | world building: zones, environment, records |
+| 5 | 0.11.0 | statistics |
+| 6 | 0.13.0 | equipment and crafting |
+| 7 | 0.14.0 | combat: injuries, pending defeats |
+| 8 | 0.15.0 | mounts and vehicles |
+| 9 | 0.23.0 | equipment advancement |
+| 10 | 0.29.0 | companions (written since 0.26.0) |
+
+How each release's saves are checked:
+- **Saved fields:** they are pinned to the schema by `test/unit/test_save_format.rb`. A new field without a schema bump fails it.
+- **Real older saves:** `test/integration/test_upgrades.rb` boots the current engine on data written by earlier releases (`test/fixtures/saves/`). It checks that players, money, equipment, companions and vehicles come through, and that the world and the ledger check out.
+

@@ -1,0 +1,79 @@
+{
+  "version": "0.27.1",
+  "crowded": true,
+  "full": true,
+  "gmcp": true,
+  "ruby": "3.3.6",
+  "cpus": 2,
+  "at": "2026-12-11T23:21:22Z",
+  "interval_s": 3.0,
+  "seconds_per_level": 20.0,
+  "baseline_rss_mb": 62.5,
+  "sandbox": true,
+  "levels": [
+    {
+      "players": 100,
+      "commands": 663,
+      "commands_per_s": 33.1,
+      "rtt_ms": {
+        "0.5": 8.0,
+        "0.95": 37.9,
+        "0.99": 64.0,
+        "max": 83.3
+      },
+      "loop_work_ms": {
+        "p50": 1.17,
+        "p99": 28.53,
+        "max": 54.111,
+        "iterations": 1243
+      },
+      "ack_delay_ms": {
+        "count": 368,
+        "p50": 3.549,
+        "p99": 59.688
+      },
+      "server_cpu_pct": 21.8,
+      "driver_cpu_pct": 3.9,
+      "rss_mb": 98.0,
+      "kb_per_player": 363.8,
+      "data_mb": 0.42,
+      "journal_kb": 130.1,
+      "lost_connections": 0,
+      "logins_p95_s": 13.251,
+      "slow_iterations": 0,
+      "worst_slow_iteration": null
+    },
+    {
+      "players": 250,
+      "commands": 1761,
+      "commands_per_s": 88.0,
+      "rtt_ms": {
+        "0.5": 26.3,
+        "0.95": 2667.0,
+        "0.99": 2837.4,
+        "max": 2904.8
+      },
+      "loop_work_ms": {
+        "p50": 1.495,
+        "p99": 46.954,
+        "max": 1938.158,
+        "iterations": 1691
+      },
+      "ack_delay_ms": {
+        "count": 536,
+        "p50": 5.176,
+        "p99": 142.972
+      },
+      "server_cpu_pct": 62.0,
+      "driver_cpu_pct": 9.5,
+      "rss_mb": 186.7,
+      "kb_per_player": 508.9,
+      "data_mb": 0.58,
+      "journal_kb": 151.5,
+      "lost_connections": 0,
+      "logins_p95_s": 55.419,
+      "slow_iterations": 0,
+      "worst_slow_iteration": null
+    }
+  ]
+}

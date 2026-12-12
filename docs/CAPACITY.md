@@ -40,6 +40,38 @@ Every `say` reaches every player, so output grows with the square of the player 
 | 500 | 5.9 ms | 18.9 ms | 23.8 ms | 14.5 ms | 18.8% |
 | 1000 | 15.1 ms | 48.8 ms | 65.1 ms | 30.8 ms | 49.1% |
 
+## 0.28.0: the whole engine
+
+The tables above load only a bare grid pack. Since 0.9.0 the engine has gained combat, equipment, economy, vehicles, appearance, effects and companions, and each of them does something on a move, a look or a say. 0.28.0 measures with every content pack loaded (`--full`). It also measures with clients that accept GMCP as Mudlet does (`--gmcp`). Same host and workload: busy players, one command every 3 s.
+
+| Every pack, plain telnet | 0.27.1 p50 | p95 | p99 | CPU | 0.28.0 p50 | p95 | p99 | CPU |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 5.5 ms | 10.6 ms | 15.8 ms | 12.1% | 2.0 ms | 3.7 ms | 5.7 ms | 5.9% |
+| 500 | 7.6 ms | 32.4 ms | 67.5 ms | 48.2% | 2.4 ms | 6.0 ms | 9.5 ms | 20.3% |
+| 1000 | 189.5 ms | 1,134.6 ms | 1,403.8 ms | 87.2% | 4.0 ms | 12.9 ms | 42.7 ms | 42.9% |
+| 2000 | | | | | 187.2 ms | 588.4 ms | 798.5 ms | 97.9% |
+
+| Every pack, GMCP clients | 0.27.1 | 0.28.0 p50 | p95 | p99 | CPU |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 500 | 256 of 500 disconnected while logging in (output buffer overflow) | 2.9 ms | 9.4 ms | 16.1 ms | 27.8% |
+| 1000 | (not reached) | 5.9 ms | 32.3 ms | 86.3 ms | 60.2% |
+
+| Everyone in one room, every pack | 0.27.1 p50 | p95 | p99 | CPU | 0.28.0 p50 | p95 | p99 | CPU |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 plain | 7.4 ms | 28.7 ms | 48.5 ms | 19.8% | 2.8 ms | 6.6 ms | 8.8 ms | 7.9% |
+| 250 plain | 24.1 ms | 2,238 ms | 2,931 ms | 62.1% | 4.1 ms | 16.0 ms | 39.1 ms | 23.3% |
+| 500 plain | 19,242 ms | 19,336 ms | 21,119 ms | 98.1% | 6.3 ms | 26.2 ms | 78.0 ms | 45.8% |
+| 100 GMCP | 8.0 ms | 37.9 ms | 64.0 ms | 21.8% | 2.9 ms | 9.6 ms | 26.6 ms | 12.6% |
+| 250 GMCP | 26.3 ms | 2,667 ms | 2,837 ms | 62.0% | 4.7 ms | 50.4 ms | 73.1 ms | 37.4% |
+
+How to read these:
+- **The core is unchanged.** The bare grid at 1,000 players measured 22.9% CPU in 0.27.1 and 18.9% in 0.28.0 (p99 7.9 and 8.0 ms).
+- **A full server holds about 1,000 very busy players** on this 2-CPU host, which runs the load driver too. 2,000 saturates it.
+- **Disconnections:** no connections were lost in any 0.28.0 run.
+- **The save log is bounded.** Over four minutes at 500 players the data directory stayed at 0.68 MB, and the journal stays below its 1 MB checkpoint. Memory grew from 92 to 96 MB in those four minutes. A longer run would tell whether that levels off.
+- **One unexplained spike.** One GMCP run at 1,000 had a single command take 3.3 s. A 30-second rerun had a worst case of 162 ms and no slow server iterations. The cause wasn't found, so the table shows the rerun.
+- **Where the time goes:** `bench/load.rb --timing FILE` reports CPU per command, event handler and scheduled task inside the server, and CPU per thread. What changed, with these numbers before and after, is in [reports/0.28.0-performance.md](reports/0.28.0-performance.md).
+
 ## Reading the numbers
 
 - **Verified on this 2-CPU host:** 4,000 concurrent players at a typical command rate (p99 27 ms) with the server using under half a core, and 2,000 very busy players (667 commands/s, p99 19 ms). The ceiling here is the shared machine: at the top levels the driver uses more CPU than the server.
@@ -121,6 +153,10 @@ ruby bench/load.rb --phases                          # per-phase loop timings
 ruby bench/load.rb --levels 2000 --profile prof.txt  # CPU sampling profile of the server (no gems needed)
 YAMIMUD_PROFILE_ALLOC=1 ruby bench/load.rb --phases  # plus allocations per phase
 ruby bench/load.rb --out results.json                # machine-readable results
+ruby bench/load.rb --full                            # every content pack loaded (0.28.0)
+ruby bench/load.rb --full --gmcp                     # clients accept GMCP, as Mudlet does
+ruby bench/load.rb --full --timing t.txt             # CPU per command, event handler, scheduled task and thread
+YAMIMUD_SAMPLE_TOP=150 ruby bench/load.rb --profile p.txt  # a deeper sampling report
 ```
 
 Raise `ulimit -n` above the player count first. Results from the runs above are in `bench/results/`. `test/integration/test_capacity.rb` keeps a 300-player regression check in the test suite.

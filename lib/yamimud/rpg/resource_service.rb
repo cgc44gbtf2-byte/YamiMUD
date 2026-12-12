@@ -177,7 +177,9 @@ module YamiMUD
       # Pays an activity's costs (resource definitions' `costs`, times
       # `scale`) from every resource that charges for it, atomically.
       # Packs' cost rules may change each amount. Returns {resource => amount}.
-      def exert(entity, activity, scale: 1.0, partial: false, **kw)
+      # soft: true for a cost that need not be durably acknowledged (the
+      # stamina a step takes: the step itself is a soft change).
+      def exert(entity, activity, scale: 1.0, partial: false, soft: nil, **kw)
         return {} unless resources?
 
         b = block(entity) || (npc_resources?(entity) ? wrap(entity, {}) : nil)
@@ -186,7 +188,7 @@ module YamiMUD
         costs = exertion_costs(entity, activity, scale)
         return {} if costs.empty?
 
-        one(entity, soft: !entity.is_a?(Character), reason: :exertion, **kw) do |t|
+        one(entity, soft: soft.nil? ? !entity.is_a?(Character) : soft, reason: :exertion, **kw) do |t|
           costs.to_h { |id, amt| [id, t.consume(id, amt, partial: partial)] }
         end
       end
@@ -253,8 +255,39 @@ module YamiMUD
 
         return nil unless entity.stats.is_a?(StatBlock)
 
+        # (0.28.0) the same answer as thresholds_of(...).find, in the same
+        # order, but values are worked out only for a resource with a
+        # threshold that restricts this activity: most commands, most
+        # resources, none (was ~60 µs on every command with all packs)
         act = activity.to_s
-        thresholds_of(entity).find { |(_, th)| th.restrict.include?(act) || (th.restrict.include?("all") && !free_command?(act)) }
+        free = nil
+        b = block(entity) or return nil
+        t = nil
+        b.resource_ids.each do |id|
+          ths = restricting_thresholds(id) or next
+          cand = ths.select do |th|
+            th.restrict.include?(act) || (th.restrict.include?("all") && !(free = free.nil? ? free_command?(act) : free))
+          end
+          next if cand.empty?
+
+          t ||= now
+          v = b.current(id, t)
+          m = b.max(id)
+          th = cand.find { |x| x.inside?(v, m) } and return [id, th]
+        end
+        nil
+      end
+
+      # A resource's thresholds that restrict anything, or nil (per set of
+      # definitions: a reload makes a new one).
+      def restricting_thresholds(id)
+        memo = (@restricting_memo = {} unless @restricting_memo_for.equal?(@defs)) || @restricting_memo
+        @restricting_memo_for = @defs
+        return memo[id] if memo.key?(id)
+
+        d = @defs.resource(id)
+        ths = d ? d.thresholds.reject { |th| Array(th.restrict).empty? } : []
+        memo[id] = ths.empty? ? nil : ths
       end
 
       def free_command?(name) = Array(config("unrestricted_commands", %w[look quit help resources stats score who save stand])).include?(name)
@@ -532,6 +565,8 @@ module YamiMUD
       # values); Char.Resources (everything else) follows actual changes.
       def send_vitals(session, force: false, periodic: false)
         return unless session && config("gmcp", true) && session.character && resources?
+        # (0.28.0) nothing is built for a client that would drop it
+        return unless Session.wants_gmcp?(session, "Char.Vitals") || Session.wants_gmcp?(session, "Char.Resources")
 
         char = session.character
         vit = vitals_payload(char) or return
@@ -717,7 +752,11 @@ module YamiMUD
       def pay_move(e)
         return if @move_costs.empty?
 
-        exert(e[:actor], "move", scale: move_scale(e), partial: true)
+        # (0.28.0) soft, like the move it pays for: saved with the next
+        # snapshot, never holding the player's output for a disk write.
+        # Before, every step with a stamina cost was a hard change: a durable
+        # commit, an fsync, and the mover's output held until it was done.
+        exert(e[:actor], "move", scale: move_scale(e), partial: true, soft: true)
       rescue ValidationError => err
         Log.debug("rpg: movement cost for #{e[:actor].name}: #{err.message}")
       end

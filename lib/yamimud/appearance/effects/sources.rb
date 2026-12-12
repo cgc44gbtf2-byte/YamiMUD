@@ -144,13 +144,21 @@ module YamiMUD
         per = items.map { |i| item_effects(i) }
         fx = e.appearance_data? ? e.appearance_data["fx"] : nil
         temp = fx && Array(fx["temp"]).map { |t| t["until"].to_f }.select { |u| u > wall_now }.min
-        key = [@defs.version, per.map(&:object_id), wearer_sig(e), env_dependent? ? env_sig(e) : nil, fx.hash, temp, entity_sig(e)]
         m = e.instance_variable_get(:@fx_wearer)
+        # (0.28.0) where the entity is counts only if the last build read it
+        # (deps[:env]), as for items: everything else a build reads is in
+        # the key, so a build that read no condition of the room, hour or
+        # weather can't change with them. Before, every move of everyone
+        # rebuilt every entity's effects whenever any effect anywhere used
+        # the environment.
+        env = env_dependent? && (m.nil? || m[3]) ? env_sig(e) : nil
+        key = [@defs.version, per.map(&:object_id), wearer_sig(e), env, fx.hash, temp, entity_sig(e)]
         return m[1] if m && m[0] == key
 
         deps = { wearer: true, env: false, until: nil }
         list = build_wearer_effects(e, per.flatten, deps).freeze
-        e.instance_variable_set(:@fx_wearer, [key, list, deps[:entity_scores] || {}])
+        key[3] = env_dependent? && deps[:env] ? (env || env_sig(e)) : nil
+        e.instance_variable_set(:@fx_wearer, [key, list, deps[:entity_scores] || {}, deps[:env]])
         list
       end
 

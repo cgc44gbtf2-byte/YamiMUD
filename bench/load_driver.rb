@@ -195,7 +195,9 @@ module YamiBench
           else @tel = :data
           end
         when :will
-          @out << [IAC, 254, b].pack("C*") # DONT
+          # GMCP (201) accepted when the driver plays Mudlet-like clients
+          # (--gmcp): the server then builds and sends every GMCP package
+          @out << [IAC, b == 201 && @driver.gmcp ? 253 : 254, b].pack("C*") # DO / DONT
           @tel = :data
         when :do
           @out << [IAC, 252, b].pack("C*") # WONT
@@ -209,10 +211,11 @@ module YamiBench
   end
 
   class Driver
-    attr_reader :bots, :login_times, :lost_count, :scatter
+    attr_reader :bots, :login_times, :lost_count, :scatter, :gmcp
 
-    def initialize(host:, port:, interval: 3.0, seed: 1, scatter: true)
+    def initialize(host:, port:, interval: 3.0, seed: 1, scatter: true, gmcp: false)
       @scatter = scatter
+      @gmcp = gmcp
       @host = host
       @port = port
       @interval = interval
