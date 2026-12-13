@@ -129,7 +129,8 @@ module YamiMUD
           parts = s.parts_of(find_part_owner(ctx, s, me, words) || s.combatant_of(me)).keys
           part = words.pop if words.size > 1 && parts.include?(words.last.downcase)
           t = find(ctx, s, words, me)
-          cb = s.combatant_of(me)
+          # (a switch the rider's mode still owes is made now, if it can be)
+          cb = s.ready_combatant(me, s.action_def(s.policy("basic_action")), target: t)
           s.engage(me, t) unless s.hostile?(cb, t)
           s.set_target(cb, t)
           a = nil

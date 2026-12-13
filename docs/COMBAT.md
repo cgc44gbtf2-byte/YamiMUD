@@ -682,7 +682,13 @@ A refusal is a ValidationError, with targets, engagements, queued actions and th
 
 So no switch buys a controller time, a fresh cooldown, free costs or an extra turn.
 
-`Combat#ready_combatant(controller, action, target:)` is what commands and `act` use to pick the performer. `Combat#preflight!(controller, actor, action, target:)` checks that an action could be declared, and paid for, without declaring, reserving or spending anything. An automatic hand-over runs it first, so a request that would fail changes nothing.
+`Combat#ready_combatant(controller, action, targets:, dir:, room:, item:, data:)` is what commands and `act` use to pick the performer. `Combat#preflight!(controller, actor, action, ...)` takes the same arguments. It checks that the action could be declared and paid for, exactly as asked (every target, a direction, a room, an item, its data), without declaring, reserving or spending anything. It works on copies, so the caller's arguments come through untouched.
+
+An automatic hand-over runs `preflight!` first, so a request that would fail changes nothing.
+
+In a turn-based fight, queued actions begin only on their actor's turn, including when a hold ends mid-round.
+
+An action that is still being delivered when the fight is handed over starts its cooldown when it completes, and that cooldown holds for the new combatant too.
 
 An action may say whose it is when ridden: `mounted: :rider`, `:mount` or `:active`. See [VEHICLES.md](VEHICLES.md) under "Mounted combat". *(1.0.0, the party system,
 [PARTIES.md](PARTIES.md#combat))* `ally?(a, b)` (true: on the same side,

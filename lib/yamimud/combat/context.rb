@@ -150,15 +150,18 @@ module YamiMUD
       # (preflight!). Commands call it before engaging, so the right
       # combatant joins the fight. Raises ValidationError (nothing changed)
       # when the controller's settings or the action forbid it.
-      def ready_combatant(who, d, target: nil)
+      # The request is the action's own arguments (targets, dir, room, item,
+      # data), passed on to preflight! as they are and never changed.
+      def ready_combatant(who, d, target: nil, targets: nil, dir: nil, room: nil, item: nil, data: nil)
         return combatant_of(who) if @extensions.empty? || !@controlled[who] || d.nil?
 
         cb = @controlled[who]
+        req = { targets: Array(targets || target).compact.uniq, dir: dir, room: room, item: item, data: data }.freeze
         # (not ext_value: a refusal is the player's answer, not an error to log)
         @extensions.each do |e|
           next unless e.respond_to?(:ready_combatant)
 
-          v = e.ready_combatant(who, cb, d, target)
+          v = e.ready_combatant(who, cb, d, req)
           return v unless v.nil?
         end
         combatant_of(who)
@@ -169,13 +172,22 @@ module YamiMUD
       # requirements, weapons, reach, targets and their restrictions), and
       # whether the costs are there; nothing is declared, reserved or
       # spent. Raises ValidationError with the reason.
-      def preflight!(controller, actor, d, target: nil)
+      # Every target, a direction, a room, an item and the action's data are
+      # checked as the declaration will see them (copies: the request is
+      # left as it was).
+      def preflight!(controller, actor, d, target: nil, targets: nil, dir: nil, room: nil, item: nil, data: nil)
         a = Act.new(id: "preflight", seq: 0, defn: d, actor: actor, declared: clock_now, controller: controller)
-        a.targets = Array(target).compact
-        a.data = { preflight: true }
+        a.targets = Array(targets || target).compact.uniq
+        a.dir = dir
+        a.room = room
+        a.weapon = item
+        a.data = (data || {}).dup.merge(preflight: true)
         validate!(a, declaring: true)
-        if (why = target && d["kind"] == "attack" && restriction(controller, target, combatant: actor))
-          raise ValidationError, why
+        if d["kind"] == "attack"
+          a.targets.each do |t|
+            why = restriction(controller, t, combatant: actor)
+            raise ValidationError, why if why
+          end
         end
         costs = action_costs(a)
         costs.group_by { |(e, _), _| e }.each do |e, list|
@@ -253,7 +265,12 @@ module YamiMUD
         if ff
           ff.queue.dup.each { |q| cancel(q, reason: reason) }
           if (cur = ff.current)
-            cur.phase == "preparing" ? cancel(cur, reason: reason) : debt = [cur.recover_end.to_f, now].max
+            if cur.phase == "preparing"
+              cancel(cur, reason: reason)
+            else
+              debt = [cur.recover_end.to_f, now].max
+              cur.data[:handed_over] = true # (its cooldown, when it starts, holds for `to` too)
+            end
           end
           ff.next_auto&.cancel!
           ff.next_auto = nil

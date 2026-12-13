@@ -73,6 +73,12 @@ A universal, optional party system ([docs/PARTIES.md](docs/PARTIES.md)), switche
   - **Area attacks were anonymous in the room.** "The attack devastates…" was shown even to people watching the attacker. In the same room, an area attack is now told with its maker and name: "Grakk's earthshatter wounds your arms!". From another room it stays anonymous, as before.
 
   Regression tests are in `test_companions_world.rb` and `test_combat_ranged.rb`. Each was checked by removing its fix.
+- **Mounted combat: regression coverage and fixes.**
+  - **Directional and multi-target requests are checked whole.** `ready_combatant` and `preflight!` now take an action's full arguments: every target, a direction, a room, an item and its data. They check them on copies and pass them through untouched. Before, only the first target was checked, and a spell aimed in a direction with no one targeted was refused ("Attack whom?").
+  - **Turn order holds after a hand-over.** A queued action now begins only on its actor's turn, including when a hand-over's hold ends mid-round. Before, it could begin off-turn.
+  - **Refused hand-overs in rider and mount modes keep whoever was fighting.** Before, the mode's side was reported as fighting while the other one actually fought. The switch the mode asks for is retried with the rider's next order, including a plain `attack`.
+  - **A cooldown that starts after a hand-over still holds for the new combatant.** This covers an action still being delivered when the fight changed hands, which starts its cooldown only when it completes.
+  - Tests are in `test_mounted_regressions.rb` (7 tests). Each fix was checked by removing it.
 - **Mounted combat: final hardening.**
   - **No bypasses.** A switch never buys time, a fresh cooldown, free costs or an extra turn:
     - the new combatant waits out the old one's recovery plus the switch itself (`mounted_switch_delay`, default 0.5 s, checked);
@@ -154,7 +160,7 @@ How the game is shown, made consistent and adjustable, with no change to what ha
   - generated API and configuration references, and an A-Z index of every section;
   - tests keep them current.
 - **Public surface:** 3 DSL methods, 4 commands and 10 settings added (recorded in `test/fixtures/api.json`); nothing removed.
-- **Results:** 1,225 runs (150 more than before these sections: 18 for equipment ranks, 43 for parties, 36 for the boss-fight fixes, mounted combat, its modes and hardening, and blow naming), 0 failures and no deprecation warnings on both reactors (1,090,659 assertions on epoll, 1,092,017 on select). One select run failed in `test_vehicle_crash.rb`: a construction finishing after a hot reboot printed between the vehicle list and the prompt the test waited for. The test now allows such news there; it passed alone and in the next full run.
+- **Results:** 1,232 runs (157 more than before these sections: 18 for equipment ranks, 43 for parties, 43 for the boss-fight fixes, mounted combat, its modes, hardening and regressions, and blow naming), 0 failures and no deprecation warnings on both reactors (1,090,332 assertions on epoll, 1,094,131 on select). One select run failed in `test_vehicle_crash.rb`: a construction finishing after a hot reboot printed between the vehicle list and the prompt the test waited for. The test now allows such news there; it passed alone and in the next full run.
 
 ## 0.29.0 — Documentation, deployment and developer experience
 

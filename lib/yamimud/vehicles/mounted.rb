@@ -109,13 +109,18 @@ module YamiMUD
 
       def latch!(rider, m, side) = mounted_latches[rider] = { mount: m, side: side, at: combat.clock_now }
 
+      # In rider and mount modes the mode decides, unless a hand-over to its
+      # side was refused mid-fight (reins taken while grappling...): then
+      # whoever is fighting goes on, until the switch can be made or the
+      # engagement ends.
       def side_now(rider, m)
-        case mounted_mode(rider, m)
-        when "rider" then :rider
-        when "mount" then :mount
+        case (mode = mounted_mode(rider, m))
+        when "rider", "mount" then latched_side(rider, m) || mode.to_sym
         else latched_side(rider, m) || auto_side(rider)
         end
       end
+
+      def fixed_side(rider, m) = (mode = mounted_mode(rider, m)) == "auto" ? nil : mode.to_sym
 
       # Combat extension: does the controller fight in person?
       def fights_in_person?(controller, cb)
@@ -160,11 +165,21 @@ module YamiMUD
       # Combat extension: the combatant to perform `d` for the controller
       # (see Combat#ready_combatant). In auto, a hand-over when needed; in
       # a fixed mode, a refusal naming the way out.
-      def ready_combatant(controller, cb, d, target = nil)
+      def ready_combatant(controller, cb, d, req = {})
         return nil unless mounted_pair?(controller, cb)
 
         want = action_side(d)
         side = side_now(controller, cb)
+        # a fixed mode whose switch was refused earlier: try it again now;
+        # still refused, whoever is fighting goes on
+        if (fixed = fixed_side(controller, cb)) && side != fixed
+          begin
+            switch_mounted!(controller, cb, fixed, reason: :mode)
+            side = fixed
+          rescue ValidationError
+            nil
+          end
+        end
         return(side == :rider ? controller : cb) if want.nil? || want == side
 
         case mounted_mode(controller, cb)
@@ -175,8 +190,11 @@ module YamiMUD
         end
         # Could the other one do it at all (cooldowns, costs, weapons, reach,
         # target)? A request that would fail changes nothing.
-        target ||= combat.fighter(side == :rider ? controller : cb).target if d["kind"] == "attack"
-        combat.preflight!(controller, want == :rider ? controller : cb, d, target: target)
+        req = req.to_h
+        if d["kind"] == "attack" && req[:targets].to_a.empty? && !req[:dir] && (t = combat.fighter(side == :rider ? controller : cb).target)
+          req = req.merge(targets: [t])
+        end
+        combat.preflight!(controller, want == :rider ? controller : cb, d, **req.slice(:targets, :dir, :room, :item, :data))
         switch_mounted!(controller, cb, want, reason: :action)
       end
 
@@ -223,7 +241,12 @@ module YamiMUD
         old_pref = rider[PREF]
         old_latch = mounted_latches[rider]
         rider[PREF] = mode
-        latch!(rider, m, before) if mode == "auto" && pair_engaged?(rider, m)
+        if pair_engaged?(rider, m)
+          # auto keeps whoever fights; a fixed mode wants its own side
+          latch!(rider, m, mode == "auto" ? before : mode.to_sym)
+        else
+          mounted_latches.delete(rider)
+        end
         after = side_now(rider, m)
         if after != before && pair_engaged?(rider, m)
           begin

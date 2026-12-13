@@ -29,7 +29,8 @@ module YamiMUD
         raise ValidationError, "Combat is not enabled here." unless enabled?
 
         d = action_def(action) or raise ValidationError, "There is no such combat action."
-        actor = as || ready_combatant(who, d, target: Array(targets || target).compact.first)
+        actor = as || ready_combatant(who, d, targets: Array(targets || target).compact.uniq, dir: dir, room: room, item: item,
+                                                  data: data)
         if !actor.equal?(who) && !controller_of(actor).equal?(who) && !ext_value(:authorize?, who, actor, channel)
           raise ValidationError, "You aren't in control of #{actor.pn}."
         end
@@ -286,6 +287,7 @@ module YamiMUD
           return
         end
         set_cooldown(a.actor, a.defn)
+        pass_on_cooldown(a)
         @stats[:completed] += 1
         publish(:combat_action_completed, act: a, actor: a.actor)
         mark_protocol(a.actor)
@@ -296,6 +298,9 @@ module YamiMUD
       def next_action(actor)
         f = actor.fighter or return
         return if f.busy? || f.held?(clock_now)
+        # queued orders wait for the actor's own turn (a turn ends while
+        # its last action completes; a held combatant wakes mid-round)
+        return if turn_based?(f.engagement) && !my_turn?(actor)
 
         while (q = f.queue.shift)
           begin
@@ -515,6 +520,23 @@ module YamiMUD
         inh = actor.fighter&.engagement && actor.fighter.inherited_cd[key].to_f
         until_wall = inh if inh && inh > until_wall
         [until_wall - wall_now, 0.0].max
+      end
+
+      # An action that was still being delivered when its controller handed
+      # the fight to someone else (Context#hand_over) starts its cooldown
+      # now: it holds for whoever fights for that controller too, for the
+      # rest of the engagement (the actor's own record is its own).
+      def pass_on_cooldown(a)
+        return unless a.data[:handed_over]
+
+        key = a.defn.id
+        till = a.actor.combat_data.dig("cd", key).to_f
+        return unless till > wall_now
+
+        cb = combatant_of(a.controller)
+        return if cb.equal?(a.actor) || !(tf = cb.fighter)&.engagement
+
+        tf.inherited_cd[key] = [tf.inherited_cd[key].to_f, till].max
       end
 
       def set_cooldown(actor, d, channel = nil)
