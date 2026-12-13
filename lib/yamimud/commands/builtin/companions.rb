@@ -143,6 +143,8 @@ module YamiMUD
           out << "  Synchronized until #{Time.at(s.cd(c)['sync']['until']).utc.strftime('%H:%M:%S')} UTC" if s.synced?(c)
           out << "  Fades at #{Time.at(s.cd(c)['tmp']['until']).utc.strftime('%H:%M:%S')} UTC" if s.cd(c).dig("tmp", "until")
           out << "  Recovering#{s.cd(c).dig('rec', 'needs') ? ' (needs restoring)' : ''}" if %w[recovering dead].include?(s.status(c))
+          g = s.engine.gear # (1.0.0: its own equipment ranks)
+          out.concat(g.rank_lines(c).map { |x| "  #{x}" }) if g.enabled?
           out.join("\n")
         end
 

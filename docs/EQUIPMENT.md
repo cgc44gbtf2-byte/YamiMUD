@@ -287,7 +287,8 @@ A profile has:
 - `hands`;
 - `ammo {type, per_shot}`, `capacity`, `reload`;
 - `penetration`, `block`, `parry`;
-- `throwable`, `mods`, `effects`.
+- `throwable`, `mods`, `effects`;
+- `noun` (1.0.0): what its blow is called in combat messages ("Dov's arrow", "a war mech's cannon burst"). It must be 1 to 40 letters, spaces, apostrophes or hyphens, with no colour codes or markup. It is checked in packs, in records edited in the Studio and in an item prototype's own profiles. Without it, a weapon that shoots is named for its ammunition (`arrow`, `bolt`), else "shot"; any other weapon is named for its profile ("slash"). The Studio's item preview shows each profile's name in its "in combat" row.
 
 A weapon may have several profiles (the default spear: thrust, sweep and
 throw) and its own. **Natural weapons** (claws, teeth, fists) are classes
@@ -779,7 +780,7 @@ body_layout :kraken do
 end
 material :voidglass, weight: 0.3, hardness: 9, durability: 0.5, value: 80, damage: { psychic: { resist: 0.4 } }
 weapon_class :plasma_rifle, category: :weapon, hands: 2, damage: %w[energy] do
-  profile :burst, damage: [8, 14], types: %w[energy], range: [2, 80], interval: 0.5, capacity: 30, reload: 2,
+  profile :burst, noun: "plasma bolt", damage: [8, 14], types: %w[energy], range: [2, 80], interval: 0.5, capacity: 30, reload: 2,
                   ammo: { type: "cell", per_shot: 1 }
 end
 recipe :voidglass_dagger do
@@ -938,6 +939,10 @@ Endpoints: `GET /api/gear/defs`, `POST /api/gear/preview/{item,set,recipe,loot,e
   active, sets, unlocks), `Char.Inventory` (loose items with quantity,
   weight, category, condition, reservation; encumbrance) and
   `Char.Crafting` (jobs, progress, paused).
+  - (1.0.0) `Char.Equipment` also carries `ranks` when the game has
+    equipment ranks: `{track: {name, measures, score, rank, rank_name,
+    next, next_name, next_at, weapons: [{item, name, score, rank,
+    rank_name}]}}` ([ADVANCEMENT.md](ADVANCEMENT.md#equipment-ranks)).
   - They are sent at login and after a copyover, then only when changed,
     coalesced every `gear.protocol_interval`.
   - Progress is refreshed only for players with running jobs.

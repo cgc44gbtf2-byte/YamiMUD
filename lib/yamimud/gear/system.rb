@@ -16,6 +16,7 @@ module YamiMUD
       include Uniques
       include Advancement
       include Resonance
+      include Ranks
 
       attr_reader :defs, :stats, :engine
 
@@ -243,6 +244,7 @@ module YamiMUD
         ev.subscribe(:actor_entered, owner: :gear) { |e| moved(e[:actor]) }
         ev.subscribe(:stat_changed, owner: :gear) { |e| requirements_may_have_changed(e[:entity]) }
         ev.subscribe(:before_move, owner: :gear, priority: -5) { |e| check_move(e) }
+        ev.subscribe(:saving_all, owner: :gear) { save_rank_board(force: true) }
         @engine.scheduler.every(config("protocol_interval", 0.5).to_f.clamp(0.1, 10), owner: :gear, name: "gear updates") { flush_protocols }
         # Equipment modifiers are not saved (they are derived from what is
         # worn): actors loaded wearing something are refreshed once, a few

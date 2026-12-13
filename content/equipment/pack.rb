@@ -181,7 +181,7 @@ weapon_class :crossbow, category: :weapon, hands: 2, damage: %w[piercing] do
                   ammo: { type: "bolt", per_shot: 1 }, penetration: 4
 end
 weapon_class :firearm, category: :weapon, hands: 1, damage: %w[piercing explosive] do
-  profile :fire, damage: [8, 14], types: %w[piercing], range: [1, 40], interval: 1.0, reload: 4, capacity: 6,
+  profile :fire, noun: "shot", damage: [8, 14], types: %w[piercing], range: [1, 40], interval: 1.0, reload: 4, capacity: 6,
                  ammo: { type: "round", per_shot: 1 }, penetration: 5
 end
 weapon_class :thrown, category: :weapon, hands: 1, damage: %w[piercing]
@@ -193,7 +193,7 @@ weapon_class :natural, natural: true, hands: 0, damage: %w[slashing piercing blu
   profile :bite, damage: [3, 7], types: %w[piercing], interval: 2.0, reach: 0.3
 end
 weapon_class :energy, category: :weapon, hands: 1, damage: %w[energy] do
-  profile :beam, damage: [6, 12], types: %w[energy], range: [1, 30], interval: 1.5
+  profile :beam, noun: "beam", damage: [6, 12], types: %w[energy], range: [1, 30], interval: 1.5
 end
 
 # -- sets ---------------------------------------------------------------------------

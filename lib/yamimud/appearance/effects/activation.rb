@@ -143,7 +143,7 @@ module YamiMUD
           # (seen as the effect would be: lit, uncovered, in sight; a
           # deactivation too, though it is gone from the list)
           seen = effect_seen(a, o, owner: false, level: perception(o, holder), worn: item && (by_item[item] || :missing), cov: cov,
-                                   near: same_place?(o, holder))
+                                   near: same_place?(o, holder), holder: holder)
           next unless seen == :full
 
           t = fx_text(a, key, mode: fx_mode(o), pronoun: look_pronoun(holder), owner_ref: owner_word(holder, o))

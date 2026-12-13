@@ -122,6 +122,11 @@ module YamiMUD
         "enabled" => true,               # master switch (dormant unless a pack declares definitions)
         "gmcp" => true                   # Char.Vehicle to those aboard
       },
+      "parties" => {                     # parties (docs/PARTIES.md)
+        "enabled" => true,               # master switch (dormant unless a pack declares definitions)
+        "command" => "party", "aliases" => ["group"],         # the party command's name and aliases
+        "chat_command" => "pchat", "chat_aliases" => %w[gt ptell] # party chat's
+      },
       "gear" => {                        # equipment, crafting and item sets (docs/EQUIPMENT.md)
         "enabled" => true,               # master switch (dormant unless a pack declares definitions)
         "protocol_interval" => 0.5,      # seconds between change-only GMCP updates
@@ -131,7 +136,8 @@ module YamiMUD
         # their names and aliases ("enhance" itself is the 0.13 command)
         "advancement_commands" => {
           "resonance" => "resonance", "resonance_aliases" => ["attunement"],
-          "advancement" => "advancement", "advancement_aliases" => ["upgrades"]
+          "advancement" => "advancement", "advancement_aliases" => ["upgrades"],
+          "ranks" => "ranks", "ranks_aliases" => ["equipranks"] # (1.0.0: equipment ranks)
         }
       },
       # How the game is shown (1.0.0, docs/PRESENTATION.md): the defaults

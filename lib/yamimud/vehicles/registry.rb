@@ -300,6 +300,7 @@ module YamiMUD
           Vehicles.check_requirements!(list, "requires.#{cap}")
         end
         (data["cooperation"] || {}).each { |k, w| weights!({ k => w }, "cooperation") unless k == "base" }
+        Vehicles.check_mounted!(data)
       end
 
       def check_state(id, data)

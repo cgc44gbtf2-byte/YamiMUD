@@ -106,6 +106,7 @@ module YamiMUD
         "name" => { type: :string }, "description" => { type: :text }, "category" => { type: :id },
         "kind" => { type: :choice, in: %w[attack defense move utility] },
         "uses" => { type: :choice, in: %w[weapon natural unarmed ranged throw none] }, "profile" => { type: :string },
+        "mounted" => { type: :choice, in: %w[rider mount active] },
         "damage" => { type: :list }, "accuracy" => { type: :hash }, "power" => { type: :hash },
         "prep" => { type: :num, min: 0, max: 60 }, "exec" => { type: :num, min: 0, max: 60 },
         "recovery" => { type: :num, min: 0, max: 60 }, "cooldown" => { type: :num, min: 0, max: 3600 },

@@ -99,6 +99,39 @@ class TestGear < Minitest::Test
     assert_nil reg.quality("crude")
   end
 
+  # A weapon profile's noun (1.0.0) names its blow in combat. It is
+  # checked wherever profiles are: a pack's weapon class, records edited in
+  # the Studio, and an item prototype's own profiles. The bundled weapon
+  # classes that shoot without ammunition name what they fire.
+  def test_weapon_profile_nouns_are_validated_everywhere
+    pack("goodnoun", "weapon_class :wand, category: :weapon, hands: 1, damage: %w[energy] do\n" \
+                     "  profile :zap, noun: \"lance of light\", damage: [2, 4], types: %w[energy], range: [1, 20]\nend\n")
+    pack("badnoun", "weapon_class :rod, category: :weapon, hands: 1, damage: %w[energy] do\n" \
+                    "  profile :zap, noun: \"{red}zap{x}\", damage: [2, 4], types: %w[energy]\nend\n")
+    boot(PACKS + %w[goodnoun badnoun])
+    assert_equal "lance of light", @g.defs.weapon_class("wand")["profiles"]["zap"]["noun"]
+    assert_nil @g.defs.weapon_class("rod"), "markup in a noun refuses the pack"
+    assert_equal "beam", @g.defs.weapon_class("energy")["profiles"]["beam"]["noun"], "the bundled energy weapon"
+    assert_equal "shot", @g.defs.weapon_class("firearm")["profiles"]["fire"]["noun"]
+    ["", " arrow", "arrow ", "two  spaces", "x" * 41, 7, "bolt\nof doom", "%{x}"].each do |bad|
+      assert_raises(ValidationError, bad.inspect) { Gear.check_profile!({ "noun" => bad }, "p", {}) }
+      problems = @g.check_records({ "weapon_class" => { "w" => { "profiles" => { "hit" => { "noun" => bad } } } } })
+      assert(problems.any? { |x| x.include?("noun") }, "the Studio's records check refuses #{bad.inspect}")
+    end
+    assert_equal({ "noun" => "fang of frost" }, Gear.check_profile!({ "noun" => "fang of frost" }, "p", {}))
+    err = assert_raises(ValidationError) do
+      Gear.check_item!({ "category" => "weapon", "weapon" => { "class" => "sword", "profiles" => { "slash" => { "noun" => "<b>" } } } }, "proto")
+    end
+    assert_match(/proto\.weapon\.profiles\.slash\.noun/, err.message)
+    item = Gear.check_item!({ "category" => "weapon", "weapon" => { "class" => "bow", "profiles" => { "shoot" => { "noun" => "storm arrow" } } } }, "proto")
+    assert_equal "storm arrow", item["weapon"]["profiles"]["shoot"]["noun"]
+    # what the Studio's preview shows, from the same rule combat follows
+    { "bow" => %w[shoot arrow], "crossbow" => %w[shoot bolt], "firearm" => %w[fire shot], "energy" => %w[beam beam],
+      "sword" => %w[slash slash] }.each do |cls, (prof, word)|
+      assert_equal word, Gear.profile_noun(prof, @g.defs.weapon_class(cls)["profiles"][prof]), cls
+    end
+  end
+
   # -- items --------------------------------------------------------------------------
 
   def test_prototype_independence

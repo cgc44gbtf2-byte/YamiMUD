@@ -139,8 +139,36 @@ class TestVehiclesIntegration < Minitest::Test
       @engine.vehicles.prepare(v)
       v.id
     end
+    # a control policy's mounted combat settings go through the Studio's
+    # records (and its checks)
+    ok(http(:post, "/api/record/create", { "type" => "control_policy", "id" => "lancer", "where" => "global",
+                                           "data" => { "mounted_combat" => "rider", "mounted_modes" => %w[rider mount] } }))
+    d = ok(http(:get, "/api/vehicles/defs"))
+    assert_equal %w[rider mount], d["draft"]["control_policy"].find { |x| x["id"] == "lancer" }["mounted_modes"]
+    bad = http(:post, "/api/record/create", { "type" => "control_policy", "id" => "sidesaddle", "where" => "global",
+                                              "data" => { "mounted_modes" => %w[rider sideways] } })
+    refute_equal 200, bad[0], "an unknown mode is refused"
+    assert_match(/sideways is not a mode/, bad[1].to_s)
+    rider, horse = on_loop do
+      c = YamiMUD::Character.new(id: "c-lancer", name: "Lancer", account_name: "lancer")
+      @engine.world.place_character(c, @engine.world.room("motorpool:paddock"))
+      @engine.rpg.ensure_stats(c, nil)
+      h = @engine.world.spawn("motorpool:horse", into: @engine.world.room("motorpool:paddock"))
+      @engine.vehicles.prepare(h)
+      @engine.vehicles.set_owner(h, c)
+      lucky = Object.new
+      def lucky.rand(*) = 0.0
+      @engine.vehicles.rng = lucky # (a mount always lets its owner up: no chance in this test)
+      @engine.vehicles.board(c, h, want: "control")
+      [c.id, h.id]
+    end
     live = ok(http(:get, "/api/vehicles/live"))
     assert(live["vehicles"].any? { |x| x["id"] == id })
+    m = live["vehicles"].find { |x| x["id"] == horse }&.[]("mounted")
+    assert m, "a ridden mount shows who fights (#{rider})"
+    assert_equal "Lancer", m["rider"]
+    assert_includes %w[auto rider mount], m["mode"]
+    assert_includes %w[rider mount], m["fighting"]
     ok(http(:post, "/api/vehicles/restore", { "id" => id }))
   end
 end

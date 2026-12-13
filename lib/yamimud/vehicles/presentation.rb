@@ -69,6 +69,8 @@ module YamiMUD
           lines << "Trust #{m['trust'].to_f.round}, loyalty #{m['loyalty'].to_f.round}, fear #{m['fear'].to_f.round}, training #{m['train'].to_f.round}"
         end
         lines << "Cargo: #{cargo_items(v).size} item#{'s' unless cargo_items(v).size == 1}" if engineering(v)["cargo_capacity"].positive?
+        g = @engine.gear # (1.0.0: a mount's barding, a mech's plating: its own equipment ranks)
+        lines.concat(g.rank_lines(v)) if g.enabled?
         lines << "{dim}You are #{position_of(viewer) ? "at the #{position_name(v, position_of(viewer))} position" : 'not aboard'}.{x}" if viewer
         lines.join("\n")
       end

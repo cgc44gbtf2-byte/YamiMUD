@@ -262,6 +262,9 @@ module YamiMUD
 
         index = index.clamp(0, @defs.bands.size - 1)
         eng.distance[eng.pair(a, b)] = index
+        # whoever shares a's place (a rider and the mount under them) is
+        # now at the same distance
+        partners(a).each { |p| eng.distance[eng.pair(p, b)] = index if eng.member?(p) && !p.equal?(b) }
         mark_protocol(a)
         mark_protocol(b)
       end

@@ -349,6 +349,15 @@ module YamiMUD
                   else eligible.transform_values { |n| [n, 0.0001].max }
                   end
         weights = eligible.transform_values { 1.0 } if weights.empty?
+        # (1.0.0) a party shares its members' part as it has chosen
+        unless @extensions.empty?
+          body = @corpses.values.find { |x| x.world && x["corpse"]&.[]("defeat") == defeat_id }
+          where = victim.room || body&.room || (body&.location.is_a?(Room) ? body.location : nil)
+          w2 = ext_value(:reward_weights, victim, weights, { by: by, policy: rp, defeat: defeat_id, damage: dmg, engagement: eng, room: where })
+          # (an empty answer is an answer: none of them may have it)
+          weights = w2.compare_by_identity if w2.is_a?(Hash)
+          return if weights.empty?
+        end
         given = {}
         eco = @engine.economy
         if rp["purse"] != false && victim.respond_to?(:wallet)
@@ -376,7 +385,8 @@ module YamiMUD
         corpse = @corpses.values.find { |x| x.world && x["corpse"]&.[]("defeat") == defeat_id }
         if rp["loot"] != false && gear.enabled? && (corpse || victim.room)
           drops = gear.loot_for(victim, seed: stable_hash(defeat_id))
-          gear.spawn_loot(drops, into: corpse || victim.room, source: "loot:#{defeat_id}") unless drops.empty?
+          placed = !@extensions.empty? && ext_value(:distribute_loot, victim, drops, corpse || victim.room, weights, defeat_id)
+          gear.spawn_loot(drops, into: corpse || victim.room, source: "loot:#{defeat_id}") unless drops.empty? || placed
         end
         if corpse && rp["lock"].to_f.positive?
           corpse["corpse"] = corpse["corpse"].merge("owners" => weights.keys.map { |x| side_of(x) },
@@ -388,7 +398,7 @@ module YamiMUD
             @engine.gameplay&.factions&.adjust(c, fid, n.to_i, reason: :combat) if Combatant.player?(c)
           end
           if rp["quest"] != false && Combatant.player?(c) && victim.respond_to?(:proto_id) && victim.proto_id
-            @engine.gameplay&.quests&.note_kill(c, victim.proto_id)
+            @engine.gameplay&.quests&.note_kill(c, victim.proto_id, op: "#{@op_prefix}:#{defeat_id}")
           end
           got = given[c] || {}
           tell(c, "{green}You receive #{got.map { |cur, n| eco.fmt(cur, n) }.join(', ')}.{x}") unless got.empty?

@@ -290,7 +290,7 @@ class PermissionAuditTest < Minitest::Test
   end
 
   def sboot
-    cboot([], config: { "studio" => { "enabled" => true, "port" => 0 } })
+    cboot(["parties"], config: { "studio" => { "enabled" => true, "port" => 0 } })
     @api = @engine.studio.api
     @sessions = @engine.studio.sessions
     accounts
@@ -381,6 +381,8 @@ class PermissionAuditTest < Minitest::Test
       ["GET /api/gear/defs", :any, {}], ["GET /api/gear/entity", :area, { "id" => npc.id }], ["GET /api/gear/entity", :admin, { "id" => "Pia" }],
       ["POST /api/gear/preview/item", :any, { "proto" => "companions:leather_collar" }],
       ["POST /api/gear/preview/resonance", :any, { "items" => [] }],
+      ["POST /api/gear/preview/ranks", :any, { "items" => [] }],
+      ["POST /api/gear/preview/ranks", :area, { "id" => npc.id }], ["POST /api/gear/preview/ranks", :admin, { "id" => "Pia" }],
       ["GET /api/combat/defs", :any, {}], ["GET /api/combat/live", :admin, {}], ["GET /api/combat/log", :admin, {}],
       ["GET /api/vehicles/defs", :any, {}], ["GET /api/vehicles/live", :admin, {}],
       ["GET /api/economy/defs", :any, {}], ["GET /api/economy/live", :admin, {}],
@@ -388,6 +390,9 @@ class PermissionAuditTest < Minitest::Test
       ["GET /api/appearance/defs", :any, {}],
       ["GET /api/companions/defs", :any, {}], ["POST /api/companions/preview", :any, { "template" => "wolf_pup" }],
       ["GET /api/companions/live", :admin, {}],
+      ["GET /api/parties/defs", :any, {}], ["POST /api/parties/simulate", :any, { "members" => [{ "name" => "a", "damage" => 1 }] }],
+      ["GET /api/parties/live", :admin, {}], ["GET /api/parties/show", :admin, { "id" => :party }],
+      ["POST /api/parties/action", :admin, { "id" => :party, "action" => "disband" }],
       ["GET /api/presentation/defs", :any, {}], ["POST /api/presentation/preview", :any, { "kind" => "help", "query" => "combat" }],
       ["POST /api/logout", :any, {}]
     ]
@@ -417,10 +422,29 @@ class PermissionAuditTest < Minitest::Test
     end
   end
 
+  # A party to inspect and act on (a new one when the last was disbanded).
+  def audit_party
+    ps = @engine.parties
+    return @audit_party if @audit_party && ps.party(@audit_party.id)
+
+    @audit_n = (@audit_n || 0) + 1
+    name = "Audit#{('a'..'z').to_a[@audit_n % 26]}"
+    c = YamiMUD::Character.new(id: "c-#{name.downcase}", name: name, account_name: name.downcase)
+    @world.place_character(c, @world.room("sanctum:hall"))
+    sess = Object.new
+    def sess.send_line(*) = nil
+    def sess.gmcp(*) = nil
+    def sess.account = nil
+    c.session = sess
+    c.define_singleton_method(:send_text) { |_t| nil }
+    @audit_party = ps.create(c)
+  end
+
   def resolve(params)
     params.transform_values do |v|
       case v
       when :last_reset then @engine.workspace.draft("companions")&.area&.resets&.last&.[]("id")
+      when :party then audit_party.id
       else v
       end
     end

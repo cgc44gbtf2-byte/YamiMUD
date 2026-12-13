@@ -21,8 +21,10 @@ module YamiMUD
     # anything), transparent (through clear layers, as worn items are seen),
     # opaque (even through opaque layers: its "covered" text), senses (only
     # with one of its senses), audible (heard: its "sound"), projected
-    # (around the wearer, seen whenever they are), owner (the wearer only).
-    EFFECT_VISIBILITY = %w[exposed transparent opaque senses audible projected owner observer].freeze
+    # (around the wearer, seen whenever they are), owner (the wearer only),
+    # equipment (1.0.0: an entity effect borne by equipment, seen only while
+    # some of that equipment is; an equipment rank's: the items it counts).
+    EFFECT_VISIBILITY = %w[exposed transparent opaque senses audible projected owner observer equipment].freeze
     EFFECT_MODES = %w[full simple color text off].freeze
 
     KINDS = {

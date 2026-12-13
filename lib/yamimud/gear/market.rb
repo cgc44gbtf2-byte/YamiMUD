@@ -69,7 +69,22 @@ module YamiMUD
           { "slot" => k, "name" => slot_name(k), "items" => items.map { |i| { "id" => i.id, "name" => i.name, "active" => st.active.include?(i), "effects" => own_effects_payload(i) }.compact } }
         end,
           "sets" => (st.sets || {}).map { |sid, i| { "id" => sid, "name" => @defs.set(sid)&.name, "count" => i["count"], "max" => i["max"], "active" => i["active"], "bonuses" => i["thresholds"], "next" => i["next"] } },
-          "unlocks" => st.unlocks || [] }
+          "unlocks" => st.unlocks || [] }.merge(ranks_payload(char))
+      end
+
+      # (1.0.0) {"ranks": {track: {name, measures, score, rank, rank_name, next, next_name, next_at, weapons}}}:
+      # nothing when the game has no equipment ranks
+      def ranks_payload(actor)
+        info = ranks(actor)
+        return {} if info.empty?
+
+        { "ranks" => info.filter_map do |tid, i|
+          t = @defs.rank(tid) or next
+          [tid, { "name" => t.name, "measures" => t["measures"] || "armor", "score" => i["score"], "rank" => i["rank"],
+                  "rank_name" => i["rank"] ? rank_name(t, i["rank"]) : nil, "next" => i["next"],
+                  "next_name" => i["next"] ? rank_name(t, i["next"]) : nil, "next_at" => i["next_at"],
+                  "weapons" => i["weapons"]&.map { |w| w.merge("rank_name" => w["rank"] ? rank_name(t, w["rank"]) : nil) } }.compact]
+        end.to_h }
       end
 
       # The wearer's own items' appearance effects (Appearance: the owner
@@ -122,6 +137,7 @@ module YamiMUD
       def flush_protocols
         return unless enabled?
 
+        save_rank_board if @rank_board_dirty
         @sent_gear.delete_if { |s, _| s.closed? }
         [[@changed_eq, "Char.Equipment", :equipment_payload], [@changed_inv, "Char.Inventory", :inventory_payload],
          [@changed_craft, "Char.Crafting", :crafting_payload]].each do |set, pkg, m|

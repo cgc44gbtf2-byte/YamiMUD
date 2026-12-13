@@ -133,8 +133,16 @@ module YamiMUD
       end
 
       # A defeat counted for kill objectives (Combat rewards call this once
-      # per defeat, for each eligible player).
-      def note_kill(actor, proto)
+      # per defeat, for each eligible player). op (1.0.0): the defeat's
+      # operation: whoever else credits the same kill of the same defeat
+      # (a party's quest reward) is refused (RewardLedger), across restarts.
+      def note_kill(actor, proto, op: nil)
+        out = []
+        RewardLedger.once(actor, op && "kill:#{op}:#{proto}") { out = count_kill(actor, proto) }
+        out
+      end
+
+      def count_kill(actor, proto)
         progressed = []
         actor.quest_log["active"].each do |key, log|
           quest = get(key) or next

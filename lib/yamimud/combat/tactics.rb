@@ -117,9 +117,13 @@ module YamiMUD
         return tell(actor, "There is nowhere to run!") if exits.empty?
 
         fp = policy("flee")
-        chasers = opponents(actor).select { |o| o.room.equal?(room) && !helpless?(o) }
+        pair = partners(actor)
+        chasers = (opponents(actor) + pair.flat_map { |p| opponents(p) }).uniq.select { |o| o.room.equal?(room) && !helpless?(o) }
+        chasers -= pair
         unless chasers.empty?
-          mine = Formulas.weighted(self, a.side, fp["weights"])
+          # a mounted rider runs on the mount's legs
+          runner = carrier(actor)
+          mine = Formulas.weighted(self, runner ? side_for(runner) : a.side, fp["weights"])
           theirs = chasers.map { |o| Formulas.weighted(self, side_for(o), fp["against"]) }.max
           c = Formulas.chance(fp["base"], Formulas.ratio(mine, theirs, ref), 0.6, 0.05, 0.95)
           unless Formulas.roll(a.rng || rng_for(a), policy("random")) < c
@@ -132,6 +136,7 @@ module YamiMUD
         ex = exits[(a.rng || rng_for(a)).rand(exits.size)]
         dest = @engine.world.room(ex.to) or return
         leave(actor, reason: :fled)
+        pair.each { |p| leave(p, reason: :fled) if engaged?(p) }
         tell(actor, "You flee #{ex.direction}!")
         move_combatant(actor, dest, direction: ex.direction)
         @stats[:fled] += 1
@@ -157,6 +162,7 @@ module YamiMUD
         end
         eng = engagement_of(actor)
         opponents(actor).each { |o| eng.calm(actor, o) }
+        partners(actor).each { |p| (pe = engagement_of(p)) && opponents(p).each { |o| pe.calm(p, o) } }
         tell(actor, "You disengage.")
         tell_room(actor.room, "#{actor.pn} disengages.", except: listeners(actor))
         leave(actor, reason: :disengaged)

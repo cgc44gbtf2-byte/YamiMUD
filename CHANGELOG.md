@@ -7,10 +7,10 @@ Each system has its own document in [docs/](docs/README.md), with its design, co
 The end of the road from 0.26.2: the systems tested together and as an attacker would (0.27), measured and fixed under load (0.28), made dependable to upgrade, back up and extend (0.29), and now frozen. Report: [docs/reports/1.0.0-stable.md](docs/reports/1.0.0-stable.md).
 
 - **What 1.x keeps stable** ([docs/STABILITY.md](docs/STABILITY.md)), recorded in `test/fixtures/api.json` and read from the code by `YamiMUD::APISurface`:
-  - the pack DSL (367 methods);
-  - the script API (57) and the documented methods of `api.rpg` and the others (9);
-  - the events packs subscribe to (241) and the GMCP packages clients read (44);
-  - the settings (190), launcher options (11) and commands with their aliases (270);
+  - the pack DSL (384 methods);
+  - the script API (58) and the documented methods of `api.rpg` and the others (15);
+  - the events packs subscribe to (278) and the GMCP packages clients read (47);
+  - the settings (197), launcher options (11) and commands with their aliases (273);
   - data schema 10.
 
   `test/unit/test_public_api.rb` fails if anything recorded disappears or is renamed, or if anything new isn't recorded (`bin/gen-api-manifest`, `rake api:manifest`).
@@ -42,6 +42,84 @@ Each fix has regression tests in `test/unit/test_release_hardening.rb` (and, for
 4. **Offline tools.** `--fsck`, `--fsck --repair`, `--create-owner` and `--set-role` hold the maintenance lock until they exit. They are refused while a restore or a server's start holds it, and they finish or undo an interrupted restore before reading anything. Before, they took only the data directory's own lock, which a restore replaces.
 5. **In-game record commands.** `reclist` and `recedit` (show, set, create, delete) apply the same help-record rule as the Studio, from one shared check (`Presentation::Help.record_readable?`). A builder can't list, read, change or delete a restricted help record in an area they build, nor create one for an admin command.
 
+### Parties
+
+A universal, optional party system ([docs/PARTIES.md](docs/PARTIES.md)), switched on by the new `parties` pack. It assumes no class, race, faction, currency or lore, and a game without it is unchanged.
+
+- **Management:** create and disband; invite, accept, decline, with expiry, rate limits, a cooldown after a decline and a cap on waiting invitations; leave and kick; hand over leadership; assistant leaders; a configurable size (companions can count); public, invitation-only and private parties; recruitment listings and join requests; automatic succession when a leader leaves or stays away past a grace period. A party has its own id, never its leader's.
+- **Members** show name, position, role, online or away, location (only as the policy and the member allow, never past an instance's edge), configured resources, fighting, level, equipment ranks, companions, mount, combat states and ready answer.
+- **Roles** are content-defined labels (defender, damage dealer, support, healer, scout in the pack). They can be renamed, limited or disabled, and restrict and grant nothing.
+- **Communication:** party chat (`pchat`), announcements, notifications, history with retention, ready checks, target and location marks. Chat respects range, planes, instances, blocking flags and pack rules, and codes are escaped so messages can't be spoofed.
+- **Movement:** follow a member; the group moves when they do, each member through every rule of their own (locks, hazards, capacity, vetoes). Group retreat, gathering, boarding together.
+- **Combat:** members are allies and can't attack each other unless the policy allows friendly fire (agreed duels go ahead). Assist, protect and party targets drive combat's own commands. Fight and fall notifications. No bonuses, no unlearned abilities.
+- **Rewards:** a party's share of a defeat is split by individual contribution, equally, weighted, by level, or by a custom formula. Contributions are damage dealt, damage prevented, healing (credited through the new `by` on `resource_changed`), support and participation. Proximity, idle, disconnection, instance, healing and support caps and a level gap guard against AFK farming, artificial contribution and power-levelling. Defeats are shared once, with operation ids on every grant. Party reward types cover currency, statistic progress, resources, reputation, quest kills and custom rewards.
+- **Loot:** free for all, round robin, need before greed (timers and automatic passes), master looter, individual (replacing the shared drops), by contribution, or custom. Items are reserved per member and delivered through every inventory rule, whole or not at all.
+- **Companions** keep their owners and statistics; their contribution is their owner's, never a second share.
+- **Instance interfaces** for a future dungeon system: claiming, entry eligibility, a roster that party membership never adds to, replacements, dungeon ready checks, shared objectives, checkpoints and re-entry, boss participation, completion rewards granted once.
+- **Persistence:** temporary (survives hot reboots), persistent (survives restarts) or none. Saved state is repaired as it is read. Grace periods, expiry and one deadline timer (no polling).
+- **Commands** `party` and `pchat` have configurable names and aliases; GMCP `Party.Info`, `Party.Members` and `Party.Invites` are change-only. The Studio has a Parties tab: definitions, a reward simulator, live parties and audited staff actions.
+- **Combat extension hooks** `ally?`, `attack_restriction`, `reward_weights` and `distribute_loot` are open to any engine system.
+- **Hardening pass:**
+  - **Loot rolls survive restarts.** Pending rolls and their answers are saved with the parties and restored on a hot reboot (or a cold start of persistent parties) when their party and item are still in place. Otherwise they are dropped and the reservation released. A reservation pointing at a vanished roll, or a master looter's hold for a gone party, no longer blocks an item forever. Rolls whose items were taken while the system was off are dropped when it comes back.
+  - **No fallback for rewards.** When a party finds no eligible member, combat now accepts the empty answer and pays nothing, instead of restoring its original recipients. Combat now tells the extension where the defeat happened, so a defeat with no killer whose victim is already gone can't slip past the distance and instance checks. The participation report is published even when no one is eligible.
+  - **No scheduler spin.** A leader's grace deadline now counts only while someone online could take over. Before, with everyone away, an expired deadline was rescheduled every 0.05 seconds forever. The first member back takes the lead, a still-due deadline is checked at most once a second (logged), and abandoned-party expiry and `expire_seconds: 0` (indefinite) are tested.
+  - **History respects who heard.** Every message and announcement records its recipients, and history shows a member only what reached them: never what was out of range, across an instance, said while deaf or offline, or said before they joined.
+  - **One defeat, one quest credit.** Combat's quest kills and a party's `quest` reward share one operation per defeat, through `Quests#note_kill(..., op:)` and a new per-character `RewardLedger` (saved with the character, bounded). Reputation and custom rewards also have operation ids, so nothing is credited twice, even after a restart. Defeat operation keys include combat's per-boot prefix, and instance completion keys include the claim time.
+  - **Fixed:** a `quest` reward with no `amount` was skipped; it now credits the kill.
+  - **Fixed (found staging a boss fight with every pack):** a party's target mark outlived its target, showing as "someone". A beaten target is now unmarked.
+- **Fixed (found staging an endgame boss fight):**
+  - **Companions kept up only on foot.** A following companion stayed behind when its owner rode a mount or vehicle through an exit. It now follows the same way (`vehicle_moved`), with the same rules: doors, a staying companion stays, and nothing follows a passenger inside a vehicle's own rooms.
+  - **Shots read "Your shoot grazes…".** A blow was named after its weapon profile. Ranged weapons now name what they loose, so you see "Dov's arrow", or "shot" when there's no ammunition. A profile may set its own `noun`. An attack with no weapon profile uses the action's name.
+  - **Area attacks were anonymous in the room.** "The attack devastates…" was shown even to people watching the attacker. In the same room, an area attack is now told with its maker and name: "Grakk's earthshatter wounds your arms!". From another room it stays anonymous, as before.
+
+  Regression tests are in `test_companions_world.rb` and `test_combat_ranged.rb`. Each was checked by removing its fix.
+- **Mounted combat modes.** This hardens the mounted combat added earlier in 1.0.0.
+  - A rider picks `mounted auto|rider|mount`. The choice is kept on the character, and a mount's control policy can limit it with `mounted_modes` and set the default with `mounted_combat`. Both are checked in packs and in Studio records. The older `rider_weapons: false` still means mount only.
+  - In **rider** mode the rider fights in person with their own weapons, martial arts, unarmed blows, spells and skills, no weapon needed.
+  - In **mount** mode the mount fights.
+  - In **auto** mode (the default) the choice is made when the fight starts and held for the whole engagement. Equipping, unequipping, breaking or repairing a weapon never switches who fights mid-fight. Asking for what only the other can do hands over: a spell or kick goes to the rider, a bite to the mount. An action may also name its side (`mounted:`).
+  - **Hand-overs** (`Combat#hand_over`) happen on those requests, on mode changes, and when the reins are taken or let go mid-fight.
+    - The old combatant's declared and queued actions are cancelled with their refund policy, and it stops attacking on its own.
+    - The new combatant takes up its opponents and target at the same distance.
+    - Hand-overs are refused while either is grappling, and when the newcomer can't fight.
+  - **Unchanged:** cooldowns, resources, injuries and abilities stay each one's own. Rider and mount flee (on the mount's legs), disengage and close distance together.
+  - **Hooks and events:** the new combat extension hooks are `ready_combatant`, `passive?`, `moves_with` and `carrier_of`, plus `Combat#ready_combatant`, `#passive?`, `#partners` and `#carrier`. The new event is `combat_combatant_switched`.
+  - **Studio:** the control-policy summary shows the settings, and the live vehicle table shows who fights a ridden mount.
+  - Machines and mechs are untouched.
+  - Tests are in `test_mounted_combat.rb` (new) and the Studio vehicles integration test. Each part was checked by removing it.
+- **Hardened blow naming:**
+  - **Weapon profile `noun`** is now a checked field. It must be 1 to 40 letters, spaces, apostrophes or hyphens, with no markup. It is checked in packs' weapon classes, in Studio records and in item prototypes. The Studio's item preview shows what each profile is called in combat (`Gear.profile_noun`), and its weapon-class summary lists the nouns. The bundled weapons that shoot without ammunition name what they fire: beam, shot, cannon burst, shell, burst, laser bolt and stun bolt.
+  - **Spells and creature attacks are never "shots".** Only a wielded weapon that shoots is named for its ammunition or "shot". A weaponless attack with a projectile, such as a firebolt or a spit, is named by its projectile type, and the action's range no longer counts.
+  - **Same-room area attacks respect each reader's perception.** Each reader is told the maker and the attack only if they perceive the maker, whether they are the one hit or an onlooker. Appearance's rules decide: darkness, hiding, blindness, disguises and names not yet learned. Without appearance, combat's own hidden and invisible rule applies. Everyone else reads "The attack…".
+  - **Tests** use the bundled content: the arena bow and arrows, the combat pack's firebolt and shockwave, the war mech's autocannon, the arena wolf, the wardrobe's iron mask, and packs adding a frost lance and a spit. They are in `test_combat_area_perception.rb` (new), `test_combat_ranged.rb`, `test_gear.rb`, `test_vehicles.rb` and the Studio gear integration test. Each part was checked by removing it.
+- **Mounted combat.** A rider holding a weapon now fights from the saddle with their own attacks, skills, spells and stats. Before, every blow was the mount's bite. Empty-handed, the mount still fights for them. Fleeing carries both, and dismounting releases the mount. Machines are unchanged.
+  - The combat extension hook is `fights_in_person?`, and `Combat#controlled` gives what a player controls.
+  - A game can switch this off with `configure_control_policy :mount, rider_weapons: false`.
+  - Getting off a vehicle now releases control by what is controlled, not by who fights.
+  - Tests are in `test_vehicles.rb`. Each part was checked by removing it.
+
+### Equipment ranks
+
+An **armor rank** for everything worn that is not a weapon and a **weapon rank** for each weapon, built on the advancement and appearance systems ([docs/ADVANCEMENT.md](docs/ADVANCEMENT.md#equipment-ranks)).
+
+- **Configurable in content:** `equipment_rank` (a Studio-editable global record): scoring factors (base, levels, tracks, tiers, quality, rarity, categories, materials, tags, sockets, item attributes, condition, a formula rule), slot weights, holders, 1–32 thresholds with names, colours, looks, appearance effects and optional modifiers, and an optional leaderboard. The new `ranks` pack is a complete example.
+- **Armor adds up, weapons stand alone.** Armor is the weighted sum (or average) of counted pieces. Each weapon has its own score and rank, and the holder's weapon rank is their best weapon's.
+- **Always current.** Ranks are computed in the equipment refresh, so equipping, removing, enhancing, ascending, socketing, damage and repair change them at once. A change publishes `equipment_rank_changed` and tells the holder, owner or rider.
+- **Cosmetic by default.** Ranks add no statistic, restrict nothing and leave sets and resonance alone. `gear_policy rank_bonuses: true` applies a rank's `mods`, and `ranks: false` turns ranks off.
+- **Characters, companions and mounts**, each ranked on what it wears.
+- **Shown everywhere:** `equipment`, `stats`, `inspect`, `companion status`, a mount's status, the new `ranks` command (yours, a companion's or mount's, `ranks top`), descriptions (each rank's look and effects, only where the counted items can be seen), the detailed sheet, and `Char.Equipment` `ranks`.
+- **Appearance:** a rank's effects are the holder's entity effects. The new `equipment_rank` wearer condition lets any effect ask for a rank.
+- **Studio:** Equipment → Ranks shows the formulas, thresholds and effects, and has a calculator for items or a live entity against live or draft definitions (`POST /api/gear/preview/ranks`).
+- **Fixed on the way:**
+  - a mount is now recognised as one, not counted as an NPC, by the rank holder rules;
+  - equipment modifiers with the `rank:` source are removed when the rank falls.
+- **Review and hardening:**
+  - **Turning ranks off works everywhere.** `gear_policy ranks: false` removes ranks from every player-facing path: commands, `inspect`, status screens, descriptions, the sheet, rank effects, the `equipment_rank` condition and GMCP. This holds even for holders not yet recomputed. Turning ranks off or back on tells no one their rank fell or rose. The leaderboard is kept.
+  - **What others see.** Observers judge ranks only by what they can see: covered and concealed pieces count for nothing, so armor under a coat can read as a lower rank. A new effect visibility, `equipment`, is for marks borne by the gear, shown only while the visible gear reaches the rank. `projected` stays for intended auras that show past cloaks. The `ranks` pack uses equipment marks, with projected auras for its mythic ranks.
+  - **Poor light hides what full light hides.** At vague perception an effect shows its `vague` text only if full sight would show it. Before, an effect on a covered or concealed item, or a rank mark whose gear was out of sight, could appear in the dark. Opaque glows and projected auras are unchanged.
+  - **Averaged tracks can't be gamed by concealment.** A hidden piece counts as zero, not as absent, so hiding weak pieces can't make an `aggregate: :average` rank look higher than it is.
+  - **One rounding rule.** Item scores, what each piece adds, totals, weapons, inspection, GMCP, the leaderboard and the Studio follow one rule, set by `gear_policy rank_precision` (default 1 decimal). Ranks are decided on the number shown. The Studio preview now uses the game's own summary.
+
 ### Interface: readability, organization and consistency
 
 How the game is shown, made consistent and adjustable, with no change to what happens in it. Report: [docs/reports/1.0.0-interface.md](docs/reports/1.0.0-interface.md); design: [docs/PRESENTATION.md](docs/PRESENTATION.md), [docs/HELP.md](docs/HELP.md).
@@ -67,7 +145,7 @@ How the game is shown, made consistent and adjustable, with no change to what ha
   - generated API and configuration references, and an A-Z index of every section;
   - tests keep them current.
 - **Public surface:** 3 DSL methods, 4 commands and 10 settings added (recorded in `test/fixtures/api.json`); nothing removed.
-- **Results:** 1,128 runs (53 more than before these sections), 0 failures and no deprecation warnings on both reactors (1,094,806 assertions on epoll, 1,092,097 on select). One select run failed in `test_vehicle_crash.rb`: a construction finishing after a hot reboot printed between the vehicle list and the prompt the test waited for. The test now allows such news there; it passed alone and in the next full run.
+- **Results:** 1,214 runs (139 more than before these sections: 18 for equipment ranks, 43 for parties, 25 for the boss-fight fixes, mounted combat and its modes, and blow naming), 0 failures and no deprecation warnings on both reactors (1,087,951 assertions on epoll, 1,084,278 on select). One select run failed in `test_vehicle_crash.rb`: a construction finishing after a hot reboot printed between the vehicle list and the prompt the test waited for. The test now allows such news there; it passed alone and in the next full run.
 
 ## 0.29.0 — Documentation, deployment and developer experience
 

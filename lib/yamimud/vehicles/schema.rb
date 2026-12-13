@@ -69,7 +69,8 @@ module YamiMUD
       control: { record: "control_policy", dsl: :control_policy, fields: {
         "name" => { type: :string }, "description" => { type: :text }, "stats" => { type: :hash },
         "movement" => { type: :hash }, "requires" => { type: :hash }, "assisted" => { type: :hash },
-        "cooperation" => { type: :hash }
+        "cooperation" => { type: :hash }, "rider_weapons" => { type: :bool },
+        "mounted_combat" => { type: :choice, in: %w[auto rider mount] }, "mounted_modes" => { type: :list }
       } },
       damage: { record: "damage_policy", dsl: :damage_policy, fields: {
         "name" => { type: :string }, "description" => { type: :text }, "parts" => { type: :hash },
@@ -212,7 +213,32 @@ module YamiMUD
         f = spec[k] or next
         Gear.field(k, f, v)
       end
+      check_mounted!(rec) if kind == :control
       rec
+    end
+
+    MOUNTED_MODES = %w[auto rider mount].freeze
+
+    # Mounted combat (living mounts): which modes riders may choose
+    # (mounted_modes), the one they start in (mounted_combat), and the
+    # older rider_weapons switch (false: mount only). Packs and Studio
+    # records alike.
+    def check_mounted!(data)
+      modes = data["mounted_modes"]
+      if modes
+        list = Array(modes).map(&:to_s)
+        bad = list - MOUNTED_MODES
+        raise ValidationError, "mounted_modes: #{bad.join(', ')} is not a mode (#{MOUNTED_MODES.join(', ')})" unless bad.empty?
+        raise ValidationError, "mounted_modes must name at least one mode" if list.empty?
+        raise ValidationError, "mounted_modes: #{list.join(', ')} repeats a mode" if list.uniq.size != list.size
+      end
+      d = data["mounted_combat"]
+      if d && modes && !Array(modes).map(&:to_s).include?(d.to_s)
+        raise ValidationError, "mounted_combat: #{d} is not one of its mounted_modes (#{Array(modes).join(', ')})"
+      end
+      return unless data["rider_weapons"] == false && ((modes && Array(modes).map(&:to_s) != %w[mount]) || (d && d.to_s != "mount"))
+
+      raise ValidationError, "rider_weapons false means riders always fight through the mount: use mounted_modes [\"mount\"] instead"
     end
 
     def check_proto!(h, what = "vehicle")

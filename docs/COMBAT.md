@@ -303,7 +303,9 @@ Patterns: `single`, `targets`, `room`, `adjacent`, `radial`, `line`,
 `through_doors`. Safe rooms are never covered; `area.max_rooms` and
 `max_targets` bound every pattern; persistent areas are bounded by
 `max_persist`. Everyone in covered rooms gets an awareness message by
-distance (`awareness.hear`, `see`).
+distance (`awareness.hear`, `see`). Those in the attacker's own room are
+told who made it and with what ("Grakk's earthshatter hits Aria's legs"),
+as for any blow there; those further off hear only "the attack".
 
 ## Body, injuries and states
 
@@ -650,7 +652,38 @@ is one). Each answer is optional; `nil` means "not mine":
 the entity lacks), `exit_usable?` and `move_combatant` (fleeing and
 pursuit move the whole vehicle with everyone aboard), `cover_of` and
 `shielded?` (someone enclosed in a vehicle is fought through it, can't
-strike out, and isn't caught by area attacks).
+strike out, and isn't caught by area attacks), `fights_in_person?(controller,
+combatant)` (true: a controller fights as themselves while still in control,
+as a rider does from the saddle; `combatant_of` then answers the
+controller, and `controlled(controller)` still names the mount),
+`ready_combatant(controller, combatant, action)` (who performs an action,
+possibly after a hand-over; may refuse with a ValidationError),
+`passive?(e)` (in a fight, but not the one its controller fights with: it
+defends, never attacks on its own), `moves_with(e)` (who shares its place:
+they flee, disengage and close distance together), `carrier_of(e)` (whose
+legs a flight runs on).
+
+**Hand-overs** (1.0.0). `Combat#hand_over(controller, from, to, reason:)`
+changes the combatant a controller fights with, mid-fight:
+- `from`'s declared and queued actions are cancelled, with their refund policy;
+- `to` takes up `from`'s opponents and target at `from`'s distance;
+- hostility stays where it was, so the opponents may still go for either;
+- cooldowns, resources, injuries and states stay each one's own;
+- it is refused while either is grappling, or when `to` is in no state to fight;
+- it publishes `combat_combatant_switched` (controller, from, to, reason).
+
+`Combat#ready_combatant(controller, action)` is what commands and `act` use to pick the performer.
+
+An action may say whose it is when ridden: `mounted: :rider`, `:mount` or `:active`. See [VEHICLES.md](VEHICLES.md) under "Mounted combat". *(1.0.0, the party system,
+[PARTIES.md](PARTIES.md#combat))* `ally?(a, b)` (true: on the same side,
+spared by area attacks and stray shots without friendly fire),
+`attack_restriction(controller, target_controller, combatant, target)`
+(why not: a party without friendly fire), `reward_weights(victim,
+weights, info)` (a defeat's shares, re-weighted: a party's distribution;
+`info[:room]` is where it fell; nil: not mine; an empty hash is an
+answer, and then no one is rewarded)
+and `distribute_loot(victim, drops, into, weights, defeat)` (true when it
+placed the loot itself).
 
 Still open:
 

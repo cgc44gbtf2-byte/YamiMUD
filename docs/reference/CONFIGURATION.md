@@ -4,7 +4,7 @@
 
 Every setting of YamiMUD 1.0.0, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
 
-[server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [gear](#gear) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [tls](#tls) · [websocket](#websocket) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging)
+[server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [parties](#parties) · [gear](#gear) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [tls](#tls) · [websocket](#websocket) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging)
 
 ## server
 
@@ -105,7 +105,7 @@ Every setting of YamiMUD 1.0.0, from the annotated [config/yamimud.yml](../../co
 | `game.start_room` | `"sanctum:hall"` |  |
 | `game.content_dir` | `"content"` |  |
 | `game.content_packs` |  |  |
-| `game.strict_content` | `false` | - equipment            # equipment, crafting, item sets (docs/EQUIPMENT.md) - combat               # combat and projectiles (docs/COMBAT.md) - vehicles             # mounts, vehicles, mechs, ships, drones (docs/VEHICLES.md); after the packs above - appearance           # looks, descriptions, introductions, disguises (docs/APPEARANCE.md); after the packs above true = refuse to boot if any pack fails to load |
+| `game.strict_content` | `false` | - equipment            # equipment, crafting, item sets (docs/EQUIPMENT.md) - combat               # combat and projectiles (docs/COMBAT.md) - vehicles             # mounts, vehicles, mechs, ships, drones (docs/VEHICLES.md); after the packs above - appearance           # looks, descriptions, introductions, disguises (docs/APPEARANCE.md); after the packs above - parties              # parties: grouping, party chat, moving, rewards and loot together (docs/PARTIES.md) true = refuse to boot if any pack fails to load |
 | `game.content_pinning` | `"auto"` | auto: if data/content.lock exists, refuse changed packs (bin/yamimud --pin-content) |
 
 ## appearance
@@ -122,6 +122,16 @@ Every setting of YamiMUD 1.0.0, from the annotated [config/yamimud.yml](../../co
 | `vehicles.enabled` | `true` | false: keep the definitions but switch the system off |
 | `vehicles.gmcp` | `true` | Char.Vehicle to those aboard |
 
+## parties
+
+| Setting | Default | |
+|---|---|---|
+| `parties.enabled` | `true` | false: keep the definitions but switch the system off |
+| `parties.command` | `party` | the players' party command, and its aliases |
+| `parties.aliases` | `[group]` |  |
+| `parties.chat_command` | `pchat` | party chat, and its aliases |
+| `parties.chat_aliases` | `[gt, ptell]` |  |
+
 ## gear
 
 | Setting | Default | |
@@ -135,6 +145,8 @@ Every setting of YamiMUD 1.0.0, from the annotated [config/yamimud.yml](../../co
 | `gear.advancement_commands.resonance_aliases` | `[attunement]` |  |
 | `gear.advancement_commands.advancement` | `advancement` |  |
 | `gear.advancement_commands.advancement_aliases` | `[upgrades]` |  |
+| `gear.advancement_commands.ranks` | `ranks` | equipment ranks (docs/ADVANCEMENT.md#equipment-ranks) |
+| `gear.advancement_commands.ranks_aliases` | `[equipranks]` |  |
 
 ## presentation
 

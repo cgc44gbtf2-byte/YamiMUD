@@ -152,6 +152,7 @@ module YamiMUD
         ev.subscribe(:character_restored, owner: :companions) { |e| owner_arrived(e[:character]) }
         ev.subscribe(:character_leaving, owner: :companions) { |e| owner_leaving(e[:character]) }
         ev.subscribe(:after_move, owner: :companions) { |e| owner_moved(e[:actor], e[:from], e[:exit]) }
+        ev.subscribe(:vehicle_moved, owner: :companions) { |e| owners_carried(e[:vehicle], e[:from], e[:direction]) }
         ev.subscribe(:combat_hostility, owner: :companions) { |e| hostility(e[:attacker], e[:target]) }
         ev.subscribe(:combat_character_defeated, owner: :companions) { |e| defeated_someone(e[:entity], e[:by], e[:defeat]) }
         ev.subscribe(:combat_action_completed, owner: :companions) { |e| practiced(e[:actor], e[:act]) }

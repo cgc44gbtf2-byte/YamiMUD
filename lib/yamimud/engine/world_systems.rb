@@ -23,6 +23,8 @@ module YamiMUD
       def appearance = (@appearance ||= Appearance::System.new(self))
       # Companions, pets and summons (Companions::System); dormant without definitions.
       def companions = (@companions ||= Companions::System.new(self))
+      # Parties: grouping, party chat, moving and sharing together (Parties::System); dormant without definitions.
+      def parties = (@parties ||= Parties::System.new(self))
       # Themes, formatting, preferences, help, prompts and message templates (Presentation::System).
       def presentation = (@presentation ||= Presentation::System.new(self))
 
@@ -35,6 +37,7 @@ module YamiMUD
         economy.rebuild!
         appearance.rebuild!
         companions.rebuild!
+        parties.rebuild!
         @world&.geo_changed! # terrain definitions may have changed
         @gameplay&.records_changed! # record types may have changed
         @presentation&.records_changed!
@@ -79,6 +82,7 @@ module YamiMUD
         economy.start
         appearance.start
         companions.start
+        parties.start
         @world_systems_ready = true
         restart_world_systems
         @world.routine_runner = @routines if config["world.routines"] != false
@@ -106,6 +110,7 @@ module YamiMUD
         @economy&.definitions_changed!
         @appearance&.definitions_changed!
         @companions&.definitions_changed!
+        @parties&.definitions_changed!
         return unless @world_systems_ready
 
         @world_events.start

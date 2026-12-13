@@ -325,7 +325,7 @@ rpg.resettle(e)                                   # a regen condition of yours c
 engine.offline.edit("Name", by: "admin") { |char, rpg| rpg.set_resource(char, :health, 50) }
 ```
 
-Events: `:resource_changed` (entity, resource, value, was, max, reason)
+Events: `:resource_changed` (entity, resource, value, was, max, reason, by: who made the change when the caller passed `by:`; 1.0.0, used to credit a party's healers)
 and `:resource_threshold`. Both are published only when something
 subscribes.
 

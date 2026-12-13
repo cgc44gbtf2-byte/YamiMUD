@@ -183,6 +183,14 @@ module YamiMUD
           h = v.is_a?(Hash) ? v : { "id" => v }
           i = st && (st.resonance || {})[h["id"].to_s] or return false
           i["active"] && i["points"] >= h["min"].to_f && (h["threshold"].nil? || i["thresholds"].include?(h["threshold"].to_s))
+        when "equipment_rank" # (1.0.0) {"track": "armor", "min": "gold"} or {"track": "armor", "score": 80}
+          h = v.is_a?(Hash) ? v : { "track" => v }
+          i = st && g.ranks(wearer)[h["track"].to_s] or return false # (nothing while ranks are off)
+          t = g.defs.rank(h["track"].to_s) or return false
+          ids = t["ranks"].map { |r| r["id"] }
+          at = ids.index(i["rank"])
+          ok = h["min"].nil? ? !at.nil? : (at && ids.index(h["min"].to_s) && at >= ids.index(h["min"].to_s))
+          ok && (h["max"].nil? || (at && ids.index(h["max"].to_s) && at <= ids.index(h["max"].to_s))) && i["score"].to_f >= h["score"].to_f
         when "ability" then st && Array(st.unlocks).include?(v.to_s)
         when "transformation" # (the transformation's id, "tf"; "id" is the instance's)
           !(live_transformations(wearer) & Array(v).map(&:to_s)).empty?

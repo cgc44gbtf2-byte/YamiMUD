@@ -29,8 +29,12 @@ help_topic :mounts, summary: "Taming, riding and feeding mounts", text: <<~TEXT
   'mount <animal>' to ride (an untamed one must be tamed first: 'tame').
   Directions move your mount; it may balk if it doesn't trust you yet.
   'feed <mount> <food>' builds trust and keeps it fed; tired or hungry
-  mounts refuse more often, and frightened ones may throw you. 'dismount'
-  to get off, 'park' in a stable to leave it safely.
+  mounts refuse more often, and frightened ones may throw you.
+  'mounted' chooses who fights when you ride: auto (you, if you hold a
+  weapon when the fight starts; your mount otherwise; your spells and
+  kicks are always yours, its bites always its), rider (always you, armed
+  or not) or mount (always your mount). 'dismount' to get off, 'park' in
+  a stable to leave it safely.
 TEXT
 
 terrain(:runway) { name "Runway"; symbol "="; color "bwhite"; movement_cost 1 }
@@ -383,19 +387,19 @@ weapon_class :mech_melee, category: :weapon, hands: 1, damage: %w[blunt] do
   profile :crush, damage: [20, 40], types: %w[blunt], interval: 2.5, execution: 0.6, recovery: 0.8, reach: 4
 end
 weapon_class :autocannon, category: :weapon, hands: 1, damage: %w[piercing] do
-  profile :shoot, damage: [30, 50], types: %w[piercing], range: [1, 300], interval: 1.5
+  profile :shoot, noun: "cannon burst", damage: [30, 50], types: %w[piercing], range: [1, 300], interval: 1.5
 end
 weapon_class :heavy_cannon, category: :weapon, hands: 2, damage: %w[piercing explosive] do
-  profile :shoot, damage: [80, 120], types: %w[explosive], range: [5, 2000], interval: 6, penetration: 20
+  profile :shoot, noun: "shell", damage: [80, 120], types: %w[explosive], range: [5, 2000], interval: 6, penetration: 20
 end
 weapon_class :machine_gun, category: :weapon, hands: 1, damage: %w[piercing] do
-  profile :shoot, damage: [8, 14], types: %w[piercing], range: [1, 200], interval: 0.8
+  profile :shoot, noun: "burst", damage: [8, 14], types: %w[piercing], range: [1, 200], interval: 0.8
 end
 weapon_class :ship_laser, category: :weapon, hands: 1, damage: %w[energy] do
-  profile :shoot, damage: [60, 100], types: %w[energy], range: [1, 5000], interval: 2
+  profile :shoot, noun: "laser bolt", damage: [60, 100], types: %w[energy], range: [1, 5000], interval: 2
 end
 weapon_class :stunner, category: :weapon, hands: 1, damage: %w[energy] do
-  profile :shoot, damage: [3, 6], types: %w[energy], range: [1, 30], interval: 2
+  profile :shoot, noun: "stun bolt", damage: [3, 6], types: %w[energy], range: [1, 30], interval: 2
 end
 
 # -- hardpoints and component slots (equipment slots with vehicle fields) ----------------------------

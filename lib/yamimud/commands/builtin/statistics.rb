@@ -197,6 +197,10 @@ module YamiMUD
               lines << line.rstrip
             end
           end
+          # (1.0.0) equipment ranks, where the game has them
+          g = l.engine.gear
+          ranks = g.enabled? && YamiMUD::Gear.holder?(entity) ? g.rank_lines(entity) : []
+          lines.concat(["{cyan}Equipment{x}", *ranks.map { |x| "  #{x}" }]) unless ranks.empty?
           lines << "{dim}'stats <statistic>' for details.{x}" unless staff
           lines.join("\n")
         end

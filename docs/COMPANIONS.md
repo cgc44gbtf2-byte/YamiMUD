@@ -211,7 +211,7 @@ Care is optional: a template lists its needs (`care`), or has none. A need is a 
 A personality (one of the template's, at random, or given) changes:
 
 - obedience;
-- whether the companion follows from the start (`follow: false`);
+- whether the companion follows from the start (`follow: false`). A following companion keeps up whether its owner walks or rides a mount or vehicle through the exit (not when the owner is inside a vehicle's own rooms);
 - whether it joins fights (`assist`);
 - how it fights when left to itself (`combat_behavior`, used in the `autonomous` mode);
 - its favourite foods.

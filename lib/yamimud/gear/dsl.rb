@@ -82,6 +82,9 @@ module YamiMUD
         def attribute(path, **spec) = (@attrs["attributes"] ||= []) << Gear.json_value(spec.merge(path: path.to_s), "attribute")
         def threshold(points, **spec) = (@attrs["thresholds"] ||= {})[points.to_s] = Gear.json_value(spec, "threshold")
         def resource_cost(res, formula) = (@attrs["resources"] ||= {})[res.to_s] = Gear.json_value(formula, "resource cost")
+        # equipment ranks (1.0.0): rank :gold, min: 120, name: "Gold", color: "{byellow}", look: "...", effects: [...]
+        def rank(id, min: 0, **spec) = (@attrs["ranks"] ||= []) << Gear.json_value(spec.merge(id: id.to_s, min: min), "rank")
+        def factor(key, value) = (@attrs["factors"] ||= {})[key.to_s] = Gear.json_value(value, "factor")
 
         def method_missing(name, *args)
           return super if args.size != 1 || name.end_with?("=", "?", "!")

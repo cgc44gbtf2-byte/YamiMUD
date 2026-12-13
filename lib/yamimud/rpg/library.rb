@@ -15,7 +15,7 @@ module YamiMUD
 
       HOOK_DEPTH = 8
 
-      attr_reader :defs, :lineage, :stats
+      attr_reader :defs, :lineage, :stats, :engine
       # Called before an entity's statistics are read when the entity is
       # marked @gear_pending (equipment bonuses not yet derived after boot).
       attr_accessor :before_read
@@ -409,7 +409,7 @@ module YamiMUD
         dirty(entity, soft: soft || (by.nil? && !entity.is_a?(Character))) if tx.touched.empty?
         @stats[:resource_changes] += 1
         Log.audit("RESOURCES #{entity.is_a?(Character) ? entity.name : entity.id} #{tx.summary} by #{by}") if by && tx.touched.empty?
-        publish_resource_changes(entity, block, tx, reason)
+        publish_resource_changes(entity, block, tx, reason, by)
       end
 
       # Are before/after values needed (someone listens for changes)?

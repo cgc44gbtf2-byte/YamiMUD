@@ -304,6 +304,67 @@ class TestVehicles < Minitest::Test
     assert_equal h, hp(a)
   end
 
+  # A rider holding a weapon fights in person from the saddle (their
+  # weapon, skills and stats); empty-handed they fight through the mount.
+  # Fleeing still carries both; getting off releases the mount.
+  def test_an_armed_rider_fights_from_the_saddle
+    vboot
+    a = vchar("Aria", "paddock")
+    set_stat(a, :strength, 30)
+    horse = vspawn("horse", "paddock", owner: a)
+    @v.board(a, horse, want: "control")
+    assert_equal horse, @c.combatant_of(a), "empty-handed, the horse fights"
+    sword = @world.spawn("armory:steel_sword", into: a)
+    @g.equip(a, sword, force: true)
+    assert_equal a, @c.combatant_of(a), "armed, the rider fights"
+    assert_equal horse, @c.controlled(a), "and still holds the reins"
+    dummy = @world.spawn("arena:dummy", into: mp("paddock"))
+    cmd(a, "attack dummy")
+    tick(6)
+    mine = @c.history(a, 30).select { |e| e["combatant"] == a.id && e["target"] == dummy.id }
+    refute_empty mine, "the rider's own blows"
+    assert(mine.all? { |e| e["weapon"] == sword.id }, "with the sword")
+    assert(@c.history(horse, 30).none? { |e| e["combatant"] == horse.id && e["target"] == dummy.id }, "not the horse's bite")
+    ex = mp("paddock").exits.values.find { |x| @c.exit_usable?(horse, x) }
+    out = cmd(a, "flee #{ex.direction}")
+    tick(4)
+    assert_equal ex.to, horse.room.id, "the horse carried the fleeing rider (#{out})"
+    assert_equal horse.room, a.room
+    assert_equal horse, @v.vehicle_of(a), "still in the saddle"
+    @v.leave(a)
+    assert_nil @c.controlled(a), "getting off gives up the reins"
+    assert_equal a, @c.combatant_of(a)
+  end
+
+  # A machine's guns are named by their profile's noun (the bundled
+  # autocannon fires a "cannon burst"), for its pilot and for onlookers.
+  def test_machine_weapons_are_told_by_their_nouns
+    vboot
+    a = vchar("Aria", "mechbay")
+    w = vchar("Wren", "mechbay")
+    m = vspawn("war_mech", "mechbay", owner: a)
+    @v.board(a, m, want: "control")
+    @v.power_on(m, by: a)
+    dummy = @world.spawn("arena:dummy", into: mp("mechbay"))
+    @c.engage(a, dummy)
+    @c.act(a, "shoot", target: dummy)
+    tick(4)
+    blow = /(?:barely scratches|grazes|hits|wounds|badly wounds|devastates|misses)/
+    assert_match(/Your cannon burst #{blow}|dodges your cannon burst/, a.heard.join("\n"))
+    assert_match(/war mech's cannon burst #{blow}|dodges a war mech's cannon burst/, w.heard.join("\n"))
+    refute_match(/\bshoot\b/, (a.heard + w.heard).join("\n"))
+  end
+
+  def test_a_game_can_keep_riders_fighting_through_their_mounts
+    pack("nolance", "configure_control_policy :mount, rider_weapons: false\n")
+    vboot(%w[nolance])
+    a = vchar("Aria", "paddock")
+    horse = vspawn("horse", "paddock", owner: a)
+    @v.board(a, horse, want: "control")
+    @g.equip(a, @world.spawn("armory:steel_sword", into: a), force: true)
+    assert_equal horse, @c.combatant_of(a)
+  end
+
   def test_machines_are_not_wounded_but_mounts_are
     vboot
     m = vspawn("war_mech", "mechbay")

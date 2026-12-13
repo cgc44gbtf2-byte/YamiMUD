@@ -17,6 +17,7 @@ module YamiMUD
           ["POST", "/api/gear/preview/set", :gear_preview_set], ["POST", "/api/gear/preview/recipe", :gear_preview_recipe],
           ["POST", "/api/gear/preview/loot", :gear_preview_loot], ["POST", "/api/gear/preview/enhancement", :gear_preview_enhancement],
           ["POST", "/api/gear/preview/advancement", :gear_preview_advancement], ["POST", "/api/gear/preview/resonance", :gear_preview_resonance],
+          ["POST", "/api/gear/preview/ranks", :gear_preview_ranks],
           ["GET", "/api/gear/entity", :gear_entity], ["POST", "/api/gear/entity", :gear_change, true]
         ].freeze
 
@@ -57,7 +58,8 @@ module YamiMUD
           b = YamiMUD::Gear::ViewBuilder.new(gear, gear_registry(p))
           v = b.build(item, proto.data)
           base = b.build(Item.new(id: "i-preview-base", name: proto.name, proto_id: proto.id), proto.data)
-          { "view" => v.to_h, "base" => base.to_h,
+          nouns = ((v.weapon || {})["profiles"] || {}).to_h { |n, pr| [n, YamiMUD::Gear.profile_noun(n, pr)] }
+          { "view" => v.to_h, "base" => base.to_h, "strike_nouns" => nouns,
             "contributions" => { "materials" => v.materials, "material" => v.material, "quality" => v.quality&.to_h,
                                  "rarity" => v.rarity&.to_h, "condition" => v.condition&.to_h, "power" => v.power, "factor" => v.factor } }
         end
@@ -200,6 +202,62 @@ module YamiMUD
                 "requires" => c["requires"] }
             end
           end.then { |cats| { "categories" => cats } }
+        end
+
+        # (1.0.0) Equipment ranks for items worn together ({"items": [...]}, as
+        # for resonance), or for a live character or NPC ({"id": ...}), with
+        # the live or draft definitions: each track's score, every item's
+        # share (armor) or own score and rank (weapons), the rank reached,
+        # the next and the appearance effects it would show. Nothing changes.
+        def gear_preview_ranks(ctx, p)
+          reg = gear_registry(p)
+          gear.with_defs(reg) do
+            if p["id"].to_s.strip != ""
+              e, offline = rpg_target!(ctx, p)
+              raise ValidationError, "#{offline} is not in the game" if offline
+
+              st = gear.state(e)
+              info, = gear.compute_ranks(e, st.active || [])
+              who = { "name" => e.name, "kinds" => gear.holder_kinds(e) }
+            else
+              list = Array(p["items"])
+              raise ValidationError, "at most 24 items" if list.size > 24
+
+              built = list.map do |h|
+                raise ValidationError, "each item needs a proto" unless h.is_a?(Hash) && h["proto"]
+
+                proto = preview_proto(h)
+                item = preview_item(proto, h, (h["levels"] || {}).to_h { |k, v| [k.to_s, v.to_i.clamp(0, 1000)] })
+                v = gear.view(item)
+                keys = h["slots"].is_a?(Array) && !h["slots"].empty? ? h["slots"].map(&:to_s) : Array(v.slots.first)
+                [item, v, keys]
+              end
+              # (the game's own summary, so the Studio's numbers are the game's)
+              info = reg.all(:rank).values.to_h do |t|
+                contrib = built.filter_map do |item, v, keys|
+                  next unless gear.rank_item?(t, v)
+
+                  [item, gear.item_rank_score(t, item, v), gear.slot_weight(t, keys), keys]
+                end
+                sum = gear.rank_summary(t, contrib.map { |x| x.first(3) })
+                sum["items"].each_with_index do |x, n|
+                  x.merge!("proto" => contrib[n][0].proto_id, "slots" => contrib[n][3])
+                  x["rank"] = gear.rank_for(t, x["score"])&.[]("id") if t["measures"] == "weapon"
+                end
+                [t.id, sum]
+              end
+              who = nil
+            end
+            { "who" => who, "enabled" => gear.ranks_on?, "precision" => gear.rank_precision, "tracks" => reg.all(:rank).values.map do |t|
+              i = info[t.id] || { "score" => 0.0, "rank" => nil, "items" => [] }
+              r = gear.rank_def(t, i["rank"])
+              nxt = t["ranks"].find { |x| x["min"] > i["score"].to_f }
+              { "track" => t.to_h, "score" => i["score"], "rank" => i["rank"], "rank_name" => r ? gear.rank_name(t, r["id"]) : "Unranked",
+                "next" => nxt&.[]("id"), "next_at" => nxt&.[]("min"), "effects" => Array(r&.[]("effects")), "look" => r&.[]("look"),
+                "bonuses" => gear.policy("rank_bonuses") ? Array(r&.[]("mods")) : [],
+                "items" => Array(i["items"]).map { |x| x.merge("rank" => x["rank"] || Array(i["weapons"]).find { |w| w["item"] == x["item"] }&.[]("rank")) } }
+            end }
+          end
         end
 
         def preview_proto(p)

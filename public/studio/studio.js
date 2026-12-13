@@ -146,11 +146,11 @@ async function showZone(key) {
 const TABS = [["map", "Map"], ["objects", "Objects"], ["npcs", "NPCs"], ["dialogue", "Dialogue"], ["quests", "Quests"],
   ["mechanisms", "Mechanisms"], ["environment", "Environment"], ["statistics", "Statistics"],
   ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["vehicles", "Vehicles & Mounts"], ["economy", "Economy"],
-  ["appearance", "Appearance"], ["companions", "Companions"], ["presentation", "Presentation"], ["drafts", "Drafts"]];
+  ["appearance", "Appearance"], ["companions", "Companions"], ["parties", "Parties"], ["presentation", "Presentation"], ["drafts", "Drafts"]];
 const VIEWS = { map: () => viewMap(), objects: () => viewObjects(), npcs: () => viewNpcs(), dialogue: () => viewDialogue(), quests: () => viewQuests(),
   mechanisms: () => viewMechanisms(), environment: () => viewEnvironment(), statistics: () => viewStatistics(), resources: () => viewResources(),
   equipment: () => viewEquipment(), combat: () => viewCombat(), vehicles: () => viewVehicles(), economy: () => viewEconomy(),
-  appearance: () => viewAppearance(), companions: () => viewCompanions(), presentation: () => viewPresentation(), drafts: () => viewDrafts() };
+  appearance: () => viewAppearance(), companions: () => viewCompanions(), parties: () => viewParties(), presentation: () => viewPresentation(), drafts: () => viewDrafts() };
 function renderTabs() {
   const nav = clear($("tabs"));
   for (const [id, label] of TABS) nav.append(el("button", { class: S.tab === id ? "active" : "", onclick: () => showTab(id) }, label));
@@ -1012,7 +1012,7 @@ async function viewEquipment() {
   const v = clear($("view"));
   S.gearView = S.gearView || "definitions";
   const views = [["definitions", "Definitions"], ["item", "Item preview"], ["sets", "Sets"], ["crafting", "Crafting"],
-    ["enhance", "Enhancements"], ["advancement", "Advancement"], ["resonance", "Resonance"], ["loot", "Loot"], ["inspector", "Live inspector"]];
+    ["enhance", "Enhancements"], ["advancement", "Advancement"], ["resonance", "Resonance"], ["ranks", "Ranks"], ["loot", "Loot"], ["inspector", "Live inspector"]];
   v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
     el("button", { class: "tool" + (S.gearView === id ? " active" : ""), onclick: () => { S.gearView = id; showTab("equipment"); } }, label))));
   const body = el("div"); v.append(body);
@@ -1020,7 +1020,7 @@ async function viewEquipment() {
   S.gearDefs = d;
   if (!d.pack_enabled) body.append(el("p", { class: "warn" }, "No content pack declares equipment definitions (add \"equipment\", or a pack of your own, to game.content_packs)."));
   ({ definitions: gearDefinitions, item: gearItemPreview, sets: gearSetPreview, crafting: gearCraftPreview, enhance: gearEnhancePreview,
-     advancement: gearAdvancePreview, resonance: gearResonancePreview, loot: gearLootPreview, inspector: gearInspector })[S.gearView](body, d);
+     advancement: gearAdvancePreview, resonance: gearResonancePreview, ranks: gearRankPreview, loot: gearLootPreview, inspector: gearInspector })[S.gearView](body, d);
 }
 function gearDefsOf(d) { return d.draft || d.live; }
 function gearDefinitions(body, d) {
@@ -1052,7 +1052,7 @@ function gearSummary(type, x) {
     case "item_set": return `${x.pieces.length} pieces, bonuses at ${Object.keys(x.bonuses).join(", ")} (${x.mode || "cumulative"})`;
     case "recipe": return `${x.discipline || ""} ${x.station ? `at ${x.station}` : ""} ${x.duration ? `${x.duration}s` : ""}`;
     case "loot_table": return `${(x.entries || []).length} entries${x.guaranteed ? `, ${x.guaranteed.length} guaranteed` : ""}`;
-    case "weapon_class": return `${x.hands ?? 1}-handed, ${Object.keys(x.profiles || {}).join(", ")}`;
+    case "weapon_class": return `${x.hands ?? 1}-handed, ${Object.entries(x.profiles || {}).map(([n, p]) => (p && p.noun ? `${n} (${p.noun})` : n)).join(", ")}`;
     case "enhancement": return [x.kind, x.schema && `tiers: ${x.schema}`, x.tiers && `${x.tiers.length} tiers`, `max ${x.max_level || "?"}`,
       x.resources && `costs ${Object.keys(x.resources).join(", ")}`, x.attributes && `${x.attributes.length} attributes`,
       (x.service_required || x.services) && "service", x.transfer && "transferable", x.duration && `${x.duration}s job`].filter(Boolean).join(", ");
@@ -1061,6 +1061,8 @@ function gearSummary(type, x) {
       x.conversions && `converts to ${Object.keys(x.conversions).join(", ")}`, x.experience && `from ${x.experience.resource}`].filter(Boolean).join(", ");
     case "advancement_service": return [`${(x.tracks || []).join(", ")}`, x.npcs && `by ${x.npcs.join(", ")}`, x.stations && `at ${x.stations.join(", ")}`,
       x.performer && "qualified players", x.fee && `fee ${Object.keys(x.fee).join(", ")}`].filter(Boolean).join("; ");
+    case "equipment_rank": return `${x.measures || "armor"}: ${(x.ranks || []).map((r) => `${r.name || r.id} ${r.min}`).join(" → ")}` +
+      `${x.leaderboard ? ", leaderboard" : ""}${(x.ranks || []).some((r) => (r.effects || []).length) ? ", appearance effects" : ""}`;
     case "resonance_category": return `thresholds ${Object.keys(x.thresholds || {}).join(", ")}${x.progressive ? `, every ${x.progressive.every}` : ""}${x.min_items ? `, ${x.min_items}+ items` : ""}`;
     default: return "";
   }
@@ -1087,7 +1089,8 @@ function gearItemPreview(body, d) {
       row("condition", v.condition, b.condition), row("functional", v.functional, b.functional), row("power", v.power, b.power),
       row("slots", (v.slots || []).map((a) => a.join("+")).join(" | "), (b.slots || []).map((a) => a.join("+")).join(" | ")),
       row("modifiers", (v.mods || []).map((m) => `${m.stat || m.resource} ${m.op} ${m.value}`).join(", "), (b.mods || []).map((m) => `${m.stat || m.resource} ${m.op} ${m.value}`).join(", ")),
-      row("sets", (v.sets || []).join(", "), (b.sets || []).join(", "))),
+      row("sets", (v.sets || []).join(", "), (b.sets || []).join(", ")),
+      row("in combat", Object.entries(r.strike_nouns || {}).map(([n, w]) => (n === w ? n : `${n}: "${w}"`)).join(", "), "")),
       v.weapon ? el("pre", {}, JSON.stringify(v.weapon, null, 1)) : "", v.armor ? el("pre", {}, JSON.stringify(v.armor, null, 1)) : "");
   };
   body.append(el("p", { class: "muted" }, "An item as the game computes it from its prototype, materials, quality, rarity and condition. Nothing is created."),
@@ -1222,6 +1225,55 @@ function gearResonancePreview(body, d) {
   };
   body.append(el("p", { class: "muted" }, "Items worn together, with their track levels: what each adds, and the bonuses the total unlocks."),
     rows, el("div", { class: "row" }, el("button", { onclick: () => addRow() }, "+ item"), el("button", { class: "primary", onclick: run }, "Calculate")), out);
+}
+// (1.0.0) Equipment ranks: the formula, thresholds and effects of each
+// track (edited as equipment_rank records), tried on items worn together
+// or on a live character or NPC. Ranks change no numbers unless the gear
+// policy's rank_bonuses says so.
+function gearRankPreview(body, d) {
+  const defs = gearDefsOf(d);
+  const list = defs.equipment_rank || [];
+  if (!list.length) { body.append(el("p", {}, "No equipment ranks (add the \"ranks\" content pack, or an equipment_rank record).")); return; }
+  const tracks = defs.enhancement.map((t) => t.id);
+  body.append(el("h3", {}, "Ranks"), el("table", {}, el("tr", {}, ...["id", "measures", "factors", "thresholds", "effects", ""].map((h) => el("th", {}, h))),
+    ...list.map((t) => el("tr", {}, el("td", {}, t.name || t.id), el("td", {}, t.measures || "armor"),
+      el("td", { class: "muted" }, Object.entries(t.factors || {}).map(([k, v]) => `${k} ${typeof v === "object" ? Object.entries(v).map(([a, b]) => `${a}=${b}`).join(" ") : v}`).join("; ")),
+      el("td", {}, (t.ranks || []).map((r) => `${r.name || r.id} ${r.min}`).join(" → ")),
+      el("td", { class: "muted" }, (t.ranks || []).flatMap((r) => (r.effects || []).map((e) => `${r.id}: ${e}`)).join(", ") || "none"),
+      el("td", {}, d.can_edit ? el("button", { onclick: () => statRecord("equipment_rank", t.id) }, "Edit") : "")))),
+    el("p", { class: "muted" }, "Rank effects are appearance effects (Appearance → Designer); a rank's \"effects\" list names them. " +
+      "Ranks change no numbers unless the gear policy's rank_bonuses is on."));
+  const rows = el("div");
+  const addRow = (proto = "", levels = "", slots = "") => {
+    const p = el("input", { value: proto, placeholder: "prototype (area:key)" });
+    const l = el("input", { value: levels, placeholder: `levels, e.g. ${tracks[0] || "track"}=5` });
+    const s = el("input", { value: slots, placeholder: "slots (empty: its first)" });
+    const row = el("div", { class: "row" }, p, l, s, el("button", { onclick: () => row.remove() }, "×"));
+    row.read = () => ({ proto: p.value.trim(), slots: s.value.split(/[\s,]+/).filter(Boolean),
+      levels: Object.fromEntries(l.value.split(/[\s,]+/).filter((x) => x.includes("=")).map((x) => { const [k, v] = x.split("="); return [k, Number(v)]; })) });
+    rows.append(row);
+  };
+  (S.rankRows || [["", "", ""], ["", "", ""]]).forEach((r) => addRow(...r));
+  const who = el("input", { value: S.rankWho || "", placeholder: "or a live NPC id / player name" });
+  const out = el("div");
+  const show = (r) => clear(out).append(...(r.enabled ? [] : [el("p", { class: "warn" }, "Equipment ranks are off (gear policy ranks: false): players see none of this.")]),
+    ...(r.who ? [el("p", { class: "muted" }, `${r.who.name} (${r.who.kinds.join(", ")})`)] : []), ...r.tracks.map((t) => el("div", {},
+    el("h3", {}, `${t.track.name || t.track.id}: ${t.rank_name} `, el("span", { class: "muted" }, `score ${t.score}${t.next ? ` · ${t.next} at ${t.next_at}` : ""}`)),
+    el("table", {}, el("tr", {}, ...(t.track.measures === "weapon" ? ["item", "score", "rank", "slots"] : ["item", "score", "weight", "adds", "slots"]).map((h) => el("th", {}, h))),
+      ...t.items.map((i) => el("tr", {}, el("td", { title: i.proto || "" }, i.name), el("td", {}, String(i.score)),
+        ...(t.track.measures === "weapon" ? [el("td", {}, i.rank || "unranked")] : [el("td", {}, `×${i.weight}`), el("td", {}, String(i.adds))]),
+        el("td", {}, (i.slots || []).join("+"))))),
+    t.look ? el("p", {}, el("em", {}, t.look)) : "",
+    el("p", { class: "muted" }, `effects: ${t.effects.join(", ") || "none"}${t.bonuses.length ? ` · bonuses: ${t.bonuses.map((m) => `${m.stat || m.resource} ${m.value}`).join(", ")}` : ""}`))));
+  const run = async () => {
+    const items = [...rows.children].map((r) => r.read()).filter((x) => x.proto);
+    S.rankRows = items.map((x) => [x.proto, Object.entries(x.levels).map(([k, v]) => `${k}=${v}`).join(" "), x.slots.join(" ")]);
+    show(await api("/api/gear/preview/ranks", { items, draft: !!d.draft }));
+  };
+  const live = async () => { S.rankWho = who.value.trim(); if (S.rankWho) show(await api("/api/gear/preview/ranks", { id: S.rankWho, draft: !!d.draft })); };
+  body.append(el("h3", {}, "Try it"), el("p", { class: "muted" }, "Items worn together, with their track levels: each item's score, the total, and the rank it reaches."),
+    rows, el("div", { class: "row" }, el("button", { onclick: () => addRow() }, "+ item"), el("button", { class: "primary", onclick: run }, "Calculate")),
+    el("div", { class: "row" }, who, el("button", { onclick: live }, "Live ranks")), out);
 }
 function gearLootPreview(body, d) {
   const defs = gearDefsOf(d);
@@ -1521,6 +1573,9 @@ function vehSummary(type, x) {
     case "vehicle_interior": return `${Object.keys(x.rooms || {}).length} rooms${Object.keys(x.bays || {}).length ? `, ${Object.keys(x.bays).length} bays` : ""}`;
     case "power_system": return [x.resource, (x.channels || []).join("/")].filter(Boolean).join(", ");
     case "vehicle_state": return (x.restricts || []).length ? `restricts ${x.restricts.join(", ")}` : "";
+    case "control_policy": return [x.description ? String(x.description).slice(0, 40) : "",
+      (x.mounted_combat || x.mounted_modes) && `mounted: ${x.mounted_combat || (x.mounted_modes || [])[0]}${(x.mounted_modes || []).length ? ` (${x.mounted_modes.join("/")})` : ""}`,
+      x.rider_weapons === false && "riders fight through the mount"].filter(Boolean).join(", ");
     case "vehicle_blueprint": return `${x.chassis || "?"}, ${(x.stages || []).length} stages`;
     default: return x.description ? String(x.description).slice(0, 60) : "";
   }
@@ -1611,7 +1666,8 @@ async function vehLive(body) {
     el("table", {}, el("tr", {}, ...["vehicle", "where", "owner", "state", "aboard", ""].map((h) => el("th", {}, h))),
       ...r.vehicles.map((v) => el("tr", {}, el("td", {}, `${v.name} `, el("span", { class: "muted" }, v.id)), el("td", {}, v.room || "-"), el("td", {}, v.owner),
         el("td", {}, `${v.state}${v.moving ? ", moving" : ""}${v.parked ? ", parked" : ""} (${v.mode})`),
-        el("td", {}, Object.entries(v.aboard).map(([p, l]) => `${p}: ${l.join(", ")}`).join("; ")),
+        el("td", {}, Object.entries(v.aboard).map(([p, l]) => `${p}: ${l.join(", ")}`).join("; ") +
+          (v.mounted ? ` — ${v.mounted.rider} rides ${v.mounted.mode}: ${v.mounted.fighting === "rider" ? "fights in person" : "the mount fights"}` : "")),
         el("td", {}, el("button", { onclick: async () => { await api("/api/vehicles/restore", { id: v.id }); showTab("vehicles"); } }, "Restore"))))));
 }
 
@@ -2070,6 +2126,128 @@ function appRenderPreview(out, r) {
 // global record (geography draft); the preview shows a template at a level,
 // rebirth count and bond against the live or draft definitions (nothing is
 // spawned); Live lists companions in the world (admins).
+// (1.0.0) Parties: definitions (roles, reward types, the policy as global
+// records in the geography draft), a reward-sharing simulator, and live
+// parties with staff actions (admins; audited). docs/PARTIES.md
+async function viewParties() {
+  const v = clear($("view"));
+  S.partyView = S.partyView || "definitions";
+  const views = [["definitions", "Designer"], ["simulate", "Simulate rewards"], ["live", "Live (admin)"]];
+  v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
+    el("button", { class: "tool" + (S.partyView === id ? " active" : ""), onclick: () => { S.partyView = id; showTab("parties"); } }, label))));
+  const body = el("div"); v.append(body);
+  const d = await get("/api/parties/defs");
+  if (!d.enabled) body.append(el("p", { class: "warn" }, "Parties are not enabled (add the \"parties\" pack, or a party_policy of your own, to game.content_packs)."));
+  ({ definitions: partyDefinitions, simulate: partySimulate, live: partyLive })[S.partyView](body, d);
+}
+function partyDefinitions(body, d) {
+  const defs = d.draft || d.live;
+  body.append(el("p", { class: "muted" }, `definitions version ${d.live.version}` +
+    (d.draft ? " · showing the geography draft (publish or discard it in Drafts → Geography draft)" : " · live (edits start a geography draft)") +
+    (d.can_edit ? "" : " · read-only: definitions are global records (admins)")));
+  const problems = [...(defs.problems || []), ...((d.draft && d.draft.new_problems) || []).map((p) => `draft: ${p}`)];
+  if (problems.length) body.append(el("ul", {}, ...problems.map((p) => el("li", { class: "error" }, p))));
+  if (d.can_edit) body.append(el("div", { class: "toolbar" }, el("button", { onclick: () => statRecord("party_policy", "default") }, "Policy…")));
+  const pol = defs.policy || {};
+  body.append(el("h3", {}, "Policy"), compTable([
+    ["size", `${pol.max_size} (assistants ${pol.max_assistants}${pol.companions_count ? ", companions count" : ""})`],
+    ["visibility", pol.visibility], ["invitations", `${pol.invite_seconds}s, ${pol.invite_rate}/min, ${pol.max_pending} waiting, ${pol.invite_cooldown}s after a decline`],
+    ["leaving", `leader grace ${pol.leader_grace}s, members ${pol.member_grace || "never"}${pol.member_grace ? "s" : ""}, empty party ${pol.expire_seconds}s, ${pol.persistence}`],
+    ["chat", `range ${pol.comm?.range}, instances ${pol.comm?.instances}, blocked by ${(pol.comm?.block_flags || []).join(", ") || "-"}`],
+    ["permissions", Object.entries(pol.permissions || {}).map(([k, v]) => `${k}: ${v}`).join(", ")],
+    ["members see", `location: ${pol.show_location}, resources: ${(pol.resources || []).join(", ") || "all"}, level: ${pol.level_stat || "-"}, ranks: ${pol.show_ranks}`],
+    ["combat", `allies ${pol.allies}, friendly fire ${pol.friendly_fire}, follow ${pol.follow}, retreat ${pol.retreat}`],
+    ["rewards", Object.entries(pol.rewards || {}).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join("/") : v}`).join(", ")],
+    ["loot", Object.entries(pol.loot || {}).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join("/") : v}`).join(", ")],
+    ["instances", Object.entries(pol.instances || {}).map(([k, v]) => `${k}: ${v}`).join(", ")]
+  ]));
+  body.append(el("p", { class: "muted" }, `Pack hooks: ${Object.entries(defs.hooks || {}).map(([k, v]) => `${k}: ${v.length ? v.join(", ") : "-"}`).join(" · ")}`));
+  for (const [type] of Object.entries(d.kinds)) {
+    if (type === "party_policy") continue;
+    const list = defs[type] || [];
+    const det = el("details", { open: true }, el("summary", {}, `${type.replace(/^party_/, "").replace(/_/g, " ")}s (${list.length})`));
+    if (d.can_edit) det.append(el("button", { onclick: () => formModal(`New ${type.replace(/_/g, " ")}`, [["id", ""]], (val) => statRecord(type, val.id.trim())) }, "+ new"));
+    det.append(el("table", {}, ...list.map((x) => el("tr", { title: x.description || "" },
+      el("td", {}, x.id), el("td", {}, x.name || ""),
+      el("td", { class: "muted" }, type === "party_role" ? [x.abbrev, x.max != null && `at most ${x.max}`, x.default && "default"].filter(Boolean).join(", ")
+        : [x.kind, x.target, x.amount != null && `${x.amount}${x.rule ? ` (${x.rule})` : ""}`, `per ${x.per || "defeat"}`, x.split === false ? "each" : "split", x.solo === false && "parties only"].filter(Boolean).join(", ")),
+      el("td", {}, el("span", { class: "chip" }, x.origin || "?")),
+      el("td", {}, d.can_edit ? el("button", { onclick: () => statRecord(type, x.id) }, "Edit") : "")))));
+    body.append(det);
+  }
+  body.append(el("p", { class: "muted" }, "Roles are organizational labels: they restrict and grant nothing. Disable one with its record's \"enabled: false\"."));
+}
+function partySimulate(body, d) {
+  const cols = ["name", "damage", "prevented", "healing", "taken", "support", "level", "idle", "present", "online"];
+  S.partySim = S.partySim || [
+    { name: "Tank", damage: 40, prevented: 120, healing: 0, taken: 300, support: 2, level: 20, idle: 0, present: true, online: true },
+    { name: "Striker", damage: 260, prevented: 0, healing: 0, taken: 60, support: 0, level: 20, idle: 0, present: true, online: true },
+    { name: "Healer", damage: 0, prevented: 0, healing: 280, taken: 20, support: 4, level: 18, idle: 0, present: true, online: true },
+    { name: "Bystander", damage: 0, prevented: 0, healing: 0, taken: 0, support: 0, level: 5, idle: 900, present: true, online: true }];
+  const pool = el("input", { type: "number", value: S.partyPool || 100, size: 6 });
+  const useDraft = el("input", { type: "checkbox", checked: !!d.draft, disabled: !d.draft });
+  const grid = el("table", {}, el("tr", {}, ...cols.map((c) => el("th", {}, c))), ...S.partySim.map((m, i) => el("tr", {}, ...cols.map((c) => {
+    const isBool = c === "present" || c === "online";
+    const inp = el("input", isBool ? { type: "checkbox", checked: m[c] !== false } : { value: m[c] ?? "", size: c === "name" ? 10 : 5 });
+    inp.onchange = () => { S.partySim[i][c] = isBool ? inp.checked : (c === "name" ? inp.value : Number(inp.value)); };
+    return el("td", {}, inp);
+  }))));
+  const out = el("div");
+  const run = async () => {
+    S.partyPool = pool.value;
+    clear(out);
+    let r;
+    try { r = await api("/api/parties/simulate", { members: S.partySim, pool: Number(pool.value), draft: useDraft.checked }, { quiet: true }); }
+    catch (e) { out.append(el("p", { class: "error" }, e.message || String(e))); return; }
+    const names = Object.keys(r.members);
+    const methods = Object.keys(r.shares);
+    out.append(compTable(names.map((n) => [n, r.members[n].score, r.members[n].excluded || "eligible", ...methods.map((m) => r.shares[m][n])]),
+      ["member", "contribution", "status", ...methods]));
+    out.append(el("p", { class: "muted" }, `Healing counts up to ${r.policy.heal_cap}× what the party lost; support up to ${r.policy.support_cap} actions × ${r.policy.support_value}; ` +
+      `idle past ${r.policy.idle_seconds}s without contributing: excluded; ${r.level_stat ? `more than ${r.policy.level_gap} levels below the highest: ×${r.policy.level_penalty}` : "no level statistic: no level adjustment"}.`));
+    if (r.rewards.length) out.append(el("p", {}, `Reward types granted on these shares: ${r.rewards.map((x) => `${x.name || x.id} (${x.kind} ${x.target || ""} ${x.amount ?? ""} per ${x.per || "defeat"})`).join(", ")}`));
+  };
+  body.append(el("p", { class: "muted" }, "How a defeat's rewards would be shared by each method (the pool is the party's part). Nothing in the world changes."),
+    grid, el("div", { class: "toolbar" },
+      el("button", { onclick: () => { S.partySim.push({ name: `member ${S.partySim.length + 1}`, present: true, online: true }); showTab("parties"); } }, "+ member"),
+      el("label", {}, "pool ", pool), el("label", {}, useDraft, " draft"), el("button", { class: "primary", onclick: run }, "Simulate")), out);
+  run();
+}
+function partyTable(rows, head) {
+  const cell = (c) => el("td", {}, c == null ? "-" : (typeof c === "object" ? c : String(c)));
+  return el("table", {}, head ? el("tr", {}, ...head.map((h) => el("th", {}, h))) : "", ...rows.map((r) => el("tr", {}, ...r.map(cell))));
+}
+async function partyLive(body) {
+  let r;
+  try { r = await get("/api/parties/live"); } catch (e) { body.append(el("p", { class: "error" }, e.message || String(e))); return; }
+  body.append(el("p", { class: "muted" }, Object.entries(r.stats).map(([k, v]) => `${k} ${v}`).join(" · ")));
+  if (r.problems.length) body.append(el("ul", {}, ...r.problems.map((p) => el("li", { class: "error" }, p))));
+  if (!r.parties.length) { body.append(el("p", {}, "No parties.")); return; }
+  const detail = el("div");
+  const show = async (id) => {
+    clear(detail);
+    const x = await get(`/api/parties/show?id=${encodeURIComponent(id)}`);
+    const act = async (action, member) => {
+      if (!confirm(`${action}${member ? ` ${member}` : ""} in ${x.name}?`)) return;
+      await api("/api/parties/action", { id: x.id, action, member });
+      showTab("parties");
+    };
+    detail.append(el("h3", {}, `${x.name} (${x.id})`),
+      el("div", { class: "toolbar" }, el("button", { onclick: () => act("disband") }, "Disband"), el("button", { onclick: () => act("clear_marks") }, "Clear marks"),
+        x.check ? el("button", { onclick: () => act("cancel_check") }, "Cancel ready check") : ""),
+      partyTable(x.members.map((m) => [m.name, m.pos, m.role || "", m.online ? "online" : "away", m.follow || "", m.ready == null ? "" : String(m.ready),
+        el("span", {}, m.pos !== "leader" ? el("button", { onclick: () => act("leader", m.id) }, "Make leader") : "", el("button", { onclick: () => act("kick", m.id) }, "Remove"))]),
+      ["member", "position", "role", "", "following", "ready", ""]),
+      el("p", { class: "muted" }, `loot ${x.loot} · rewards ${x.rewards} · ${x.visibility}${x.recruiting ? ` · recruiting: ${x.recruiting.note}` : ""}`),
+      x.invites.length ? el("p", {}, `Invitations: ${x.invites.map((i) => `${i.target} by ${i.by_name}`).join(", ")}`) : "",
+      x.rolls.length ? el("p", {}, `Rolls: ${x.rolls.map((r2) => `#${r2.n} ${r2.name} (${Object.keys(r2.answers).length}/${r2.eligible.length})`).join(", ")}`) : "",
+      x.instances.length ? el("p", {}, `Instances: ${x.instances.map((i) => `${i.key} (${i.roster.length} on the roster${i.completed ? ", completed" : ""})`).join(", ")}`) : "",
+      Object.keys(x.marks || {}).length ? el("p", {}, `Marks: ${Object.entries(x.marks).map(([k, m]) => `${k}: ${m.name || m.room} by ${m.by}`).join(", ")}`) : "",
+      el("h4", {}, "Recent history"), el("ul", {}, ...x.history.map((h) => el("li", {}, `${new Date(h.t * 1000).toLocaleTimeString()} ${h.from ? `${h.from}: ` : ""}${h.text}`))));
+  };
+  body.append(partyTable(r.parties.map((x) => [x.name, x.leader, `${x.size} (${x.online} online)`, x.visibility, x.loot, x.rewards,
+    el("button", { onclick: () => show(x.id) }, "Inspect")]), ["party", "leader", "members", "visibility", "loot", "rewards", ""]), detail);
+}
 async function viewCompanions() {
   const v = clear($("view"));
   S.compView = S.compView || "definitions";

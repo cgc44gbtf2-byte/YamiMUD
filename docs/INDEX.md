@@ -118,6 +118,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Clients](guides/SERVER_ADMINISTRATION.md#clients) · Server Administration
 - [Clients and accessibility](PRESENTATION.md#clients-and-accessibility) · Presentation
 - [Combat](COMPANIONS.md#combat) · Companions, pets and summons
+- [Combat](PARTIES.md#combat) · Parties
 - [Combat](VEHICLES.md#combat) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Combat messages](PRESENTATION.md#combat-messages) · Presentation
 - [Combat messages](guides/PLAYER_GUIDE.md#combat-messages) · Player Guide
@@ -127,14 +128,18 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Commands](COMPANIONS.md#commands) · Companions, pets and summons
 - [Commands](ECONOMY.md#commands) · Economy
 - [Commands](EFFECTS.md#commands) · Appearance effects
+- [Commands](PARTIES.md#commands) · Parties
 - [Commands](reference/API_REFERENCE.md#commands) · API Reference
+- [Communication](PARTIES.md#communication) · Parties
 - [Companion data](COMPANIONS.md#companion-data) · Companions, pets and summons
+- [Companions, mounts and vehicles](PARTIES.md#companions-mounts-and-vehicles) · Parties
 - [Compatibility](guides/ENGINE_DEVELOPMENT.md#compatibility) · Engine Development
 - [Components](EQUIPMENT.md#components) · Equipment, Crafting and Item Sets (0.13.0)
 - [Components and hardpoints](VEHICLES.md#components-and-hardpoints) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Concepts](ADVANCEMENT.md#concepts) · Equipment Advancement (0.23.0)
 - [Conditions](EFFECTS.md#conditions) · Appearance effects
 - [Configuration](OPERATIONS.md#configuration) · Running a server
+- [Configuration](PARTIES.md#configuration) · Parties
 - [Configuration](guides/SERVER_ADMINISTRATION.md#configuration) · Server Administration
 - [Connecting](guides/PLAYER_GUIDE.md#connecting) · Player Guide
 - [Consistency](OPERATIONS.md#consistency) · Running a server
@@ -175,6 +180,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Defenses](COMBAT.md#defenses) · Universal Combat and Projectile System (0.14.0)
 - [Definitions](COMPANIONS.md#definitions) · Companions, pets and summons
 - [Definitions](EFFECTS.md#definitions) · Appearance effects
+- [Definitions](PARTIES.md#definitions) · Parties
 - [Definitions (builder reference)](APPEARANCE.md#definitions-builder-reference) · Appearance and Identity
 - [Descriptions](APPEARANCE.md#descriptions) · Appearance and Identity
 - [Design](ECONOMY.md#design) · Economy
@@ -193,6 +199,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Economy](EQUIPMENT.md#economy) · Equipment, Crafting and Item Sets (0.13.0)
 - [Economy, storage and towing](VEHICLES.md#economy-storage-and-towing) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Editors](WORLD_BUILDING.md#editors) · YamiMUD World Building (0.8.0)
+- [Enabling and removing](PARTIES.md#enabling-and-removing) · Parties
 - [Engagements and modes](COMBAT.md#engagements-and-modes) · Universal Combat and Projectile System (0.14.0)
 - [Enhancements, sockets and attachments](EQUIPMENT.md#enhancements-sockets-and-attachments) · Equipment, Crafting and Item Sets (0.13.0)
 - [Entities and scenes (0.25.0)](EFFECTS.md#entities-and-scenes-0250) · Appearance effects
@@ -204,8 +211,10 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Environment](COMBAT.md#environment) · Universal Combat and Projectile System (0.14.0)
 - [Equipment and clothing layers](APPEARANCE.md#equipment-and-clothing-layers) · Appearance and Identity
 - [Equipment attribute scaling](ADVANCEMENT.md#equipment-attribute-scaling) · Equipment Advancement (0.23.0)
+- [Equipment ranks](ADVANCEMENT.md#equipment-ranks) · Equipment Advancement (0.23.0)
 - [Escrow and collections](ECONOMY.md#escrow-and-collections) · Economy
 - [Events](APPEARANCE.md#events) · Appearance and Identity
+- [Events](PARTIES.md#events) · Parties
 - [Events](reference/API_REFERENCE.md#events) · API Reference
 - [Events and transactions](EFFECTS.md#events-and-transactions) · Appearance effects
 - [Events, hooks and logs](COMBAT.md#events-hooks-and-logs) · Universal Combat and Projectile System (0.14.0)
@@ -229,6 +238,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [GMCP](APPEARANCE.md#gmcp) · Appearance and Identity
 - [GMCP](COMPANIONS.md#gmcp) · Companions, pets and summons
 - [GMCP](EFFECTS.md#gmcp) · Appearance effects
+- [GMCP](PARTIES.md#gmcp) · Parties
 - [GMCP packages](reference/API_REFERENCE.md#gmcp-packages) · API Reference
 - [GMCP, MSDP, web client](COMBAT.md#gmcp-msdp-web-client) · Universal Combat and Projectile System (0.14.0)
 - [GMCP, MSDP, web client](EQUIPMENT.md#gmcp-msdp-web-client) · Equipment, Crafting and Item Sets (0.13.0)
@@ -241,6 +251,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Headless simulation and balance](COMBAT.md#headless-simulation-and-balance) · Universal Combat and Projectile System (0.14.0)
 - [Help files, themes and messages](guides/BUILDER_GUIDE.md#help-files-themes-and-messages) · Builder Guide
 - [Help, themes and messages](guides/CONTENT_PACK_DEVELOPMENT.md#help-themes-and-messages) · Content Pack Development
+- [Hooks](PARTIES.md#hooks) · Parties
 - [Hot reboot (copyover)](OPERATIONS.md#hot-reboot-copyover) · Running a server
 - [How a resource works](RESOURCES.md#how-a-resource-works) · Universal Resource System (0.12.0)
 - [How values are calculated](RPG.md#how-values-are-calculated) · Universal RPG Library: statistics (0.11.0)
@@ -250,6 +261,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Identity and recognition](APPEARANCE.md#identity-and-recognition) · Appearance and Identity
 - [In-game help](CONTENT_PACKS.md#in-game-help) · Content packs and the DSL
 - [Inheritance](WORLD_BUILDING.md#inheritance) · YamiMUD World Building (0.8.0)
+- [Instances](PARTIES.md#instances) · Parties
 - [Integration and security tests (0.27.0)](TESTING.md#integration-and-security-tests-0270) · Testing
 - [Integration interfaces](ECONOMY.md#integration-interfaces) · Economy
 - [Integration points](COMBAT.md#integration-points) · Universal Combat and Projectile System (0.14.0)
@@ -257,6 +269,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Interface](README.md#interface) · Documentation
 - [Interiors, docking and nesting](VEHICLES.md#interiors-docking-and-nesting) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Inventory, containers, stacks and encumbrance](EQUIPMENT.md#inventory-containers-stacks-and-encumbrance) · Equipment, Crafting and Item Sets (0.13.0)
+- [Invitations, joining and recruitment](PARTIES.md#invitations-joining-and-recruitment) · Parties
 - [Item sets](EQUIPMENT.md#item-sets) · Equipment, Crafting and Item Sets (0.13.0)
 - [Items](EQUIPMENT.md#items) · Equipment, Crafting and Item Sets (0.13.0)
 
@@ -264,6 +277,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 - [Launcher options](OPERATIONS.md#launcher-options) · Running a server
 - [Launcher options](reference/API_REFERENCE.md#launcher-options) · API Reference
+- [Leadership and succession](PARTIES.md#leadership-and-succession) · Parties
 - [Legacy purses](ECONOMY.md#legacy-purses) · Economy
 - [Lifecycle](ADVANCEMENT.md#lifecycle) · Equipment Advancement (0.23.0)
 - [Limitations](ADVANCEMENT.md#limitations) · Equipment Advancement (0.23.0)
@@ -282,6 +296,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Live: the bench world with fights (bench/combat.rb)](COMBAT.md#live-the-bench-world-with-fights-benchcombatrb) · Universal Combat and Projectile System (0.14.0)
 - [Living worlds](guides/BUILDER_GUIDE.md#living-worlds) · Builder Guide
 - [logging](reference/CONFIGURATION.md#logging) · Configuration Reference
+- [Loot](PARTIES.md#loot) · Parties
 - [Loot and item generation](EQUIPMENT.md#loot-and-item-generation) · Equipment, Crafting and Item Sets (0.13.0)
 
 ## M
@@ -307,6 +322,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Mounts, vehicles and mechs](EFFECTS.md#mounts-vehicles-and-mechs) · Appearance effects
 - [Movement](VEHICLES.md#movement) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Movement and actions](EFFECTS.md#movement-and-actions) · Appearance effects
+- [Moving together](PARTIES.md#moving-together) · Parties
 - [mssp](reference/CONFIGURATION.md#mssp) · Configuration Reference
 - [Mudlet](PROTOCOLS.md#mudlet) · Client protocols
 - [mudlet](reference/CONFIGURATION.md#mudlet) · Configuration Reference
@@ -339,6 +355,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 - [Pack DSL](reference/API_REFERENCE.md#pack-dsl) · API Reference
 - [Packs](PRESENTATION.md#packs) · Presentation
+- [parties](reference/CONFIGURATION.md#parties) · Configuration Reference
+- [Parties and members](PARTIES.md#parties-and-members) · Parties
 - [Performance](ADVANCEMENT.md#performance) · Equipment Advancement (0.23.0)
 - [Performance](APPEARANCE.md#performance) · Appearance and Identity
 - [Performance](COMPANIONS.md#performance) · Companions, pets and summons
@@ -359,6 +377,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Persistence](RESOURCES.md#persistence) · Universal Resource System (0.12.0)
 - [Persistence](RPG.md#persistence) · Universal RPG Library: statistics (0.11.0)
 - [Persistence and integrity](EQUIPMENT.md#persistence-and-integrity) · Equipment, Crafting and Item Sets (0.13.0)
+- [Persistence and lifecycle](PARTIES.md#persistence-and-lifecycle) · Parties
 - [Persistence and migration](VEHICLES.md#persistence-and-migration) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Persistence model: consistent snapshots](HARDENING.md#persistence-model-consistent-snapshots) · YamiMUD Milestone 2: Engine Hardening Report
 - [Person references](APPEARANCE.md#person-references) · Appearance and Identity
@@ -385,6 +404,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Players: Shops, factions and quests](COMMANDS.md#players-shops-factions-and-quests) · Commands
 - [Players: Your character](COMMANDS.md#players-your-character) · Commands
 - [Policy](EFFECTS.md#policy) · Appearance effects
+- [Policy](PARTIES.md#policy) · Parties
 - [Policy reference](COMBAT.md#policy-reference) · Universal Combat and Projectile System (0.14.0)
 - [Policy reference](VEHICLES.md#policy-reference) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Positioning and range](COMBAT.md#positioning-and-range) · Universal Combat and Projectile System (0.14.0)
@@ -423,7 +443,9 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Resource Designer (Studio)](RESOURCES.md#resource-designer-studio) · Universal Resource System (0.12.0)
 - [Resources and equipment](COMBAT.md#resources-and-equipment) · Universal Combat and Projectile System (0.14.0)
 - [Restoring](OPERATIONS.md#restoring) · Running a server
+- [Rewards](PARTIES.md#rewards) · Parties
 - [Roles](EFFECTS.md#roles) · Appearance effects
+- [Roles](PARTIES.md#roles) · Parties
 - [Room attributes](WORLD_BUILDING.md#room-attributes) · YamiMUD World Building (0.8.0)
 - [rpg](reference/CONFIGURATION.md#rpg) · Configuration Reference
 - [Ruby API](ADVANCEMENT.md#ruby-api) · Equipment Advancement (0.23.0)
@@ -440,12 +462,14 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Scale](VEHICLES.md#scale) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Schema migrations](HARDENING.md#schema-migrations) · YamiMUD Milestone 2: Engine Hardening Report
 - [Script API](APPEARANCE.md#script-api) · Appearance and Identity
+- [Script API](PARTIES.md#script-api) · Parties
 - [Script API](reference/API_REFERENCE.md#script-api) · API Reference
 - [Script safeguards](HARDENING.md#script-safeguards) · YamiMUD Milestone 2: Engine Hardening Report
 - [scripts](reference/CONFIGURATION.md#scripts) · Configuration Reference
 - [Search](HELP.md#search) · The help system
 - [Secure trading](ECONOMY.md#secure-trading) · Economy
 - [Security](HARDENING.md#security) · YamiMUD Milestone 2: Engine Hardening Report
+- [Security](PARTIES.md#security) · Parties
 - [Security](RESOURCES.md#security) · Universal Resource System (0.12.0)
 - [Security](RPG.md#security) · Universal RPG Library: statistics (0.11.0)
 - [Security](STUDIO.md#security) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
@@ -485,6 +509,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Studio](COMPANIONS.md#studio) · Companions, pets and summons
 - [Studio](ECONOMY.md#studio) · Economy
 - [Studio](EFFECTS.md#studio) · Appearance effects
+- [Studio](PARTIES.md#studio) · Parties
 - [studio](reference/CONFIGURATION.md#studio) · Configuration Reference
 - [Summary](HARDENING.md#summary) · YamiMUD Milestone 2: Engine Hardening Report
 - [Summoning](COMPANIONS.md#summoning) · Companions, pets and summons
@@ -567,6 +592,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [What is promised](STABILITY.md#what-is-promised) · Stability (1.0)
 - [What is public](STABILITY.md#what-is-public) · Stability (1.0)
 - [What it does](STUDIO.md#what-it-does) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
+- [What members see of each other](PARTIES.md#what-members-see-of-each-other) · Parties
 - [Where an item's effects come from](EFFECTS.md#where-an-items-effects-come-from) · Appearance effects
 - [Where to build](guides/BUILDER_GUIDE.md#where-to-build) · Builder Guide
 - [Who sees what](EFFECTS.md#who-sees-what) · Appearance effects

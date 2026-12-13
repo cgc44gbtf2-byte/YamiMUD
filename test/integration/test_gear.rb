@@ -290,6 +290,10 @@ class TestGearIntegration < Minitest::Test
     pv = ok(http(:post, "/api/gear/preview/item", { "proto" => "armory:iron_dagger", "material" => "steel", "quality" => "fine" }))
     assert_equal 80 * 1.5 * 1.2, pv["view"]["max_durability"]
     assert_equal 80.0, pv["base"]["max_durability"]
+    nouns = pv["strike_nouns"]
+    refute_empty nouns, "what the dagger's blows are called in combat"
+    assert_equal pv["view"]["weapon"]["profiles"].keys.sort, nouns.keys.sort
+    nouns.each { |prof, word| assert_equal YamiMUD::Gear.profile_noun(prof, pv["view"]["weapon"]["profiles"][prof]), word }
     sp = ok(http(:post, "/api/gear/preview/set", { "set" => "shadowstalker" }))
     assert_equal [2, 3, 4], sp["rows"][3]["thresholds"]
     assert_equal ["shadow_step"], sp["rows"][5]["unlocks"]

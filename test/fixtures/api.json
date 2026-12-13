@@ -115,6 +115,7 @@
     "configure_encumbrance_state",
     "configure_enhancement",
     "configure_equip_slot",
+    "configure_equipment_rank",
     "configure_hit_anatomy",
     "configure_injury_type",
     "configure_item_affix",
@@ -126,6 +127,8 @@
     "configure_mount_behavior",
     "configure_movement_mode",
     "configure_movement_profile",
+    "configure_party_reward",
+    "configure_party_role",
     "configure_power_system",
     "configure_production_facility",
     "configure_projectile_type",
@@ -185,6 +188,7 @@
     "encumbrance_state",
     "enhancement",
     "equip_slot",
+    "equipment_rank",
     "every",
     "gear_condition",
     "gear_hooks",
@@ -226,6 +230,16 @@
     "on_unequip",
     "on_vehicle_event",
     "pack_name",
+    "party_comm_rule",
+    "party_distribution",
+    "party_formula",
+    "party_hooks",
+    "party_loot_rule",
+    "party_ops",
+    "party_policy",
+    "party_requirement",
+    "party_reward",
+    "party_role",
     "power_system",
     "presentation_theme",
     "production_facility",
@@ -290,6 +304,7 @@
     "remove_encumbrance_state",
     "remove_enhancement",
     "remove_equip_slot",
+    "remove_equipment_rank",
     "remove_hit_anatomy",
     "remove_injury_type",
     "remove_item_affix",
@@ -301,6 +316,8 @@
     "remove_mount_behavior",
     "remove_movement_mode",
     "remove_movement_profile",
+    "remove_party_reward",
+    "remove_party_role",
     "remove_power_system",
     "remove_production_facility",
     "remove_projectile_type",
@@ -406,6 +423,7 @@
     "move",
     "msdp_update",
     "notice",
+    "parties",
     "pay",
     "players_in",
     "quest_active?",
@@ -435,6 +453,13 @@
     ],
     "gear": [
       "generate_loot"
+    ],
+    "parties": [
+      "credit",
+      "grant",
+      "member_row",
+      "party_of",
+      "same_party?"
     ],
     "rpg": [
       "apply_modifier",
@@ -501,6 +526,7 @@
     "combat_character_died",
     "combat_character_incapacitated",
     "combat_character_recovered",
+    "combat_combatant_switched",
     "combat_control_changed",
     "combat_corpse_created",
     "combat_corpse_decayed",
@@ -608,6 +634,7 @@
     "entity_spawned",
     "entity_summoned",
     "equipment_advanced",
+    "equipment_rank_changed",
     "equipment_visibility_changed",
     "exit_destroyed",
     "exit_expired",
@@ -644,6 +671,42 @@
     "ordered",
     "owner_changed",
     "panicked",
+    "party_assistant_changed",
+    "party_boarded",
+    "party_created",
+    "party_disbanded",
+    "party_encounter_participation",
+    "party_follow_changed",
+    "party_instance_checkpoint",
+    "party_instance_claimed",
+    "party_instance_completed",
+    "party_instance_encounter",
+    "party_instance_objective",
+    "party_instance_released",
+    "party_instance_roster_changed",
+    "party_invite_declined",
+    "party_invite_expired",
+    "party_invited",
+    "party_join_requested",
+    "party_leader_changed",
+    "party_loot_assigned",
+    "party_loot_distributed",
+    "party_loot_roll_answered",
+    "party_loot_roll_started",
+    "party_loot_rolled",
+    "party_marked",
+    "party_member_joined",
+    "party_member_left",
+    "party_message",
+    "party_moved",
+    "party_policy_changed",
+    "party_ready_check_answered",
+    "party_ready_check_completed",
+    "party_ready_check_started",
+    "party_retreated",
+    "party_rewards_distributed",
+    "party_rewards_granted",
+    "party_role_changed",
     "position_changed",
     "power_allocated",
     "powered",
@@ -734,6 +797,9 @@
     "Economy.Trade",
     "External.Discord.Info",
     "External.Discord.Status",
+    "Party.Info",
+    "Party.Invites",
+    "Party.Members",
     "Room.Info",
     "Room.Occupants",
     "Yami.Input"
@@ -761,6 +827,8 @@
     "game.strict_content",
     "gear.advancement_commands.advancement",
     "gear.advancement_commands.advancement_aliases",
+    "gear.advancement_commands.ranks",
+    "gear.advancement_commands.ranks_aliases",
     "gear.advancement_commands.resonance",
     "gear.advancement_commands.resonance_aliases",
     "gear.enabled",
@@ -801,6 +869,11 @@
     "network.max_queued_lines",
     "network.port",
     "network.selector",
+    "parties.aliases",
+    "parties.chat_aliases",
+    "parties.chat_command",
+    "parties.command",
+    "parties.enabled",
     "presentation.autolook",
     "presentation.brief",
     "presentation.charset",
@@ -1353,6 +1426,9 @@
     "mount": [
       "ride"
     ],
+    "mounted": [
+      "mountedcombat"
+    ],
     "navigate": [
       "autopilot"
     ],
@@ -1387,6 +1463,9 @@
     "parry": [
 
     ],
+    "party": [
+      "group"
+    ],
     "password": [
 
     ],
@@ -1395,6 +1474,10 @@
     ],
     "payroll": [
 
+    ],
+    "pchat": [
+      "gt",
+      "ptell"
     ],
     "pcreate": [
 
@@ -1459,6 +1542,9 @@
     ],
     "ram": [
 
+    ],
+    "ranks": [
+      "equipranks"
     ],
     "rcreate": [
 

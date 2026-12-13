@@ -29,7 +29,7 @@ module YamiMUD
         raise ValidationError, "Combat is not enabled here." unless enabled?
 
         d = action_def(action) or raise ValidationError, "There is no such combat action."
-        actor = as || combatant_of(who)
+        actor = as || ready_combatant(who, d)
         if !actor.equal?(who) && !controller_of(actor).equal?(who) && !ext_value(:authorize?, who, actor, channel)
           raise ValidationError, "You aren't in control of #{actor.pn}."
         end
@@ -314,6 +314,7 @@ module YamiMUD
       def kick_auto(actor)
         f = actor.fighter or return
         return unless f.auto && f.engagement && !f.busy? && f.queue.empty? && f.target
+        return if passive?(actor)
         # Players follow the mode; AI controllers decide (and attack) in any mode.
         return unless mode_def(f.engagement)&.[]("auto_attack") || ai_controlled?(actor)
         return if turn_based?(f.engagement) && !my_turn?(actor)
@@ -328,7 +329,7 @@ module YamiMUD
 
       def auto_attack(actor)
         f = actor.fighter or return
-        return if f.busy? || !f.engagement || !alive?(actor)
+        return if f.busy? || !f.engagement || !alive?(actor) || passive?(actor)
 
         t = f.target
         return retarget(actor) unless t && alive?(t) && hostile?(actor, t)

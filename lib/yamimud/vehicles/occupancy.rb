@@ -315,6 +315,7 @@ module YamiMUD
         end
         combat.control(actor, v) if combat.enabled?
         vd(v)["ctl"] = ref(actor)
+        mounted_reins_taken(actor, v)
         vd(v)["mode"] = "manual" if %w[autonomous].include?(vd(v)["mode"]) && !actor.is_a?(Mobile)
         dirty(v)
         publish(:control_changed, vehicle: v, controller: actor, gained: true)
@@ -348,7 +349,9 @@ module YamiMUD
       def release_control(actor, v)
         return unless vd(v)["ctl"] == ref(actor)
 
-        combat.release_control(actor) if combat.enabled? && combat.combatant_of(actor).equal?(v)
+        was = combat.enabled? && mounted_pair?(actor, v) ? combat.combatant_of(actor) : nil
+        combat.release_control(actor) if combat.enabled? && combat.controlled(actor).equal?(v)
+        mounted_reins_released(actor, v, was) if was
         vd(v).delete("ctl")
         stop_route(v) if vd(v)["mode"] != "autonomous"
         dirty(v)

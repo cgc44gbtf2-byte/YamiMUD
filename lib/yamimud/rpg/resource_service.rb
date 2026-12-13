@@ -514,7 +514,9 @@ module YamiMUD
       end
 
       # Change events and threshold checks after a transaction.
-      def publish_resource_changes(entity, b, tx, reason)
+      # (1.0.0: `by`, who made the change when the caller said: a healer is
+      # credited with a party's healing)
+      def publish_resource_changes(entity, b, tx, reason, by = nil)
         return if tx.rtouched.empty?
 
         if @engine.events.subscribed?(:resource_changed)
@@ -525,7 +527,7 @@ module YamiMUD
             next if (after - before).abs < 1e-9
 
             @engine.events.publish(:resource_changed, entity: entity, resource: id, value: after, was: before,
-                                                      max: b.max(id), reason: reason)
+                                                      max: b.max(id), reason: reason, by: by)
           end
         end
         resources_moved(entity, b, tx.rtouched.keys)

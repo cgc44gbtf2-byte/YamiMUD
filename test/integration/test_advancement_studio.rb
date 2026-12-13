@@ -8,6 +8,7 @@ require "open3"
 # public/studio/studio.js under Node (test/studio_harness.js) against a
 # real Studio server. Advancement and resonance previews, the new record
 # types, drafts, publishing and rollback, permissions and validation.
+# (1.0.0) And equipment ranks: the Ranks view and its preview.
 class TestAdvancementStudio < Minitest::Test
   include IntegrationHelpers
 
@@ -18,8 +19,8 @@ class TestAdvancementStudio < Minitest::Test
     FileUtils.cp_r(File.join(YamiMUD::ROOT, "content"), @root)
   end
 
-  def config
-    YamiMUD::Config.deep_merge({ "game" => { "content_packs" => %w[example worldkit rpg resources equipment combat vehicles economy advancement],
+  def config(extra = [])
+    YamiMUD::Config.deep_merge({ "game" => { "content_packs" => %w[example worldkit rpg resources equipment combat vehicles economy advancement] + extra,
                                              "start_room" => "sanctum:hall", "strict_content" => true },
                                  "studio" => { "enabled" => true, "port" => 0 } }, {})
   end
@@ -63,8 +64,8 @@ class TestAdvancementStudio < Minitest::Test
     ok(http(:post, "/api/login", { "account" => name, "password" => "secret123" }))
   end
 
-  def boot_studio
-    start_engine(@root, config) do |e|
+  def boot_studio(extra = [])
+    start_engine(@root, config(extra)) do |e|
       e.accounts.create("Owner", "secret123", role: "owner")
       e.accounts.create("Bob", "secret123", role: "builder")
       e.accounts.create("Pat", "secret123", role: "player")
@@ -173,5 +174,73 @@ class TestAdvancementStudio < Minitest::Test
     revs = ok(http(:get, "/api/revisions?area=geography"))["revisions"]
     ok(http(:post, "/api/revision/rollback", { "area" => "geography", "n" => revs.first["n"] - 1 }))
     assert_equal 15, ok(http(:post, "/api/gear/preview/advancement", q))["max"], "rolled back"
+  end
+
+  # -- (1.0.0) equipment ranks ---------------------------------------------------------------
+
+  def test_ranks_view_and_preview
+    boot_studio(%w[appearance ranks])
+    login("Bob")
+    r = front([
+                { "name" => "definitions", "code" => 'S.gearView = "definitions"; await viewEquipment();' },
+                { "name" => "ranks", "wait" => 900, "code" => <<~JS }
+                  S.gearView = "ranks";
+                  S.rankRows = [["armory:steel_sword", "refinement=3", ""], ["armory:mail_hauberk", "refinement=3", "chest"]];
+                  await viewEquipment();
+                  findNode($("view"), (n) => n.tagName === "button" && n.textContent === "Calculate").click();
+                JS
+              ])
+    assert_includes step(r, "definitions")["view"], "equipment rank (2)"
+    assert_includes step(r, "definitions")["view"], "armor: Bronze 10 → Iron 25"
+    v = step(r, "ranks")["view"]
+    assert_includes v, "Bronze 10 → Iron 25 → Steel 45 → Gold 80 → Mythic 140"
+    assert_includes v, "steel: steel_bearing"
+    assert_match(/Armor rank: (Unranked|Bronze|Iron)/, v)
+    assert_match(/Weapon rank: (Bronze|Iron)/, v)
+    assert_includes v, "×1.5", "the chest's weight"
+
+    # the API: per-item scores, nothing spawned, players' ranks for admins
+    count = on_loop { n = 0; @engine.world.each_entity { n += 1 }; n }
+    out = ok(http(:post, "/api/gear/preview/ranks", { "items" => [{ "proto" => "armory:mail_hauberk", "levels" => { "refinement" => 15, "ascension" => 2 }, "slots" => ["chest"] },
+                                                                  { "proto" => "armory:steel_sword" }] }))
+    armor = out["tracks"].find { |t| t["track"]["id"] == "armor" }
+    weapon = out["tracks"].find { |t| t["track"]["id"] == "weapon" }
+    assert_equal ["a mail hauberk"], armor["items"].map { |i| i["name"] }, "the sword is not armor"
+    assert_equal 1.5, armor["items"][0]["weight"]
+    it = armor["items"][0]
+    assert_equal [true, 1], out.values_at("enabled", "precision")
+    assert_equal (it["score"] * 1.5).round(1), it["adds"], "the game's rule: rounded score × weight, rounded"
+    assert_equal it["adds"], armor["score"]
+    assert_equal it["score"], it["score"].round(1)
+    assert_equal ["a steel sword"], weapon["items"].map { |i| i["name"] }
+    refute_nil weapon["items"][0]["rank"], "a weapon's own rank"
+    assert_equal count, on_loop { n = 0; @engine.world.each_entity { n += 1 }; n }, "previews make nothing in the world"
+    live_item = on_loop do
+      i = @engine.world.spawn("armory:mail_hauberk", into: @engine.world.room("sanctum:hall"))
+      @engine.gear.change_item(i) { |g| g["enh"] = { "refinement" => 15, "ascension" => 2 } }
+      s = @engine.gear.item_ranks(i)["armor"]["score"]
+      @engine.world.destroy(i)
+      s
+    end
+    assert_equal live_item, it["score"], "the Studio's number is the game's"
+    assert_equal 422, http(:post, "/api/gear/preview/ranks", { "items" => Array.new(30) { { "proto" => "armory:steel_sword" } } })[0]
+    assert_equal 422, http(:post, "/api/gear/preview/ranks", { "items" => [{ "levels" => {} }] })[0]
+    refute http(:post, "/api/gear/preview/ranks", { "id" => "Owner" })[0].between?(200, 299), "a player's ranks are the admins'"
+
+    # an admin's draft changes the thresholds; live is untouched
+    login("Owner")
+    ok(http(:post, "/api/record/create", { "type" => "equipment_rank", "id" => "weapon", "where" => "global", "data" => {
+              "name" => "Weapon rank", "measures" => "weapon", "factors" => { "base" => 50 }, "ranks" => [{ "id" => "huge", "min" => 40 }]
+            } }))
+    q = { "items" => [{ "proto" => "armory:steel_sword" }] }
+    draft = ok(http(:post, "/api/gear/preview/ranks", q.merge("draft" => true))).then { |o| o["tracks"].find { |t| t["track"]["id"] == "weapon" } }
+    live = ok(http(:post, "/api/gear/preview/ranks", q)).then { |o| o["tracks"].find { |t| t["track"]["id"] == "weapon" } }
+    assert_equal [50.0, "huge"], draft.values_at("score", "rank")
+    refute_equal "huge", live["rank"]
+    bad = http(:post, "/api/record/create", { "type" => "equipment_rank", "id" => "odd", "where" => "global",
+                                              "data" => { "ranks" => [{ "id" => "a", "min" => 5 }, { "id" => "b", "min" => 2 }] } })
+    ok(bad)
+    problems = ok(http(:get, "/api/gear/defs"))["draft"]["new_problems"]
+    assert(problems.any? { |x| x.include?("odd") && x.include?("above the rank before") }, "thresholds must rise: #{problems.inspect}")
   end
 end

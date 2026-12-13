@@ -123,8 +123,108 @@ module YamiMUD
         cb
       end
 
-      # The entity a controller acts through (itself unless it controls one).
-      def combatant_of(controller) = @controlled[controller] || controller
+      # The entity a controller acts through (itself unless it controls
+      # one). An extension may let a controller fight in person while in
+      # control (an armed rider on a living mount: fights_in_person?).
+      def combatant_of(controller)
+        cb = @controlled[controller] or return controller
+        return controller if !@extensions.empty? && ext_value(:fights_in_person?, controller, cb)
+
+        cb
+      end
+
+      # What a controller controls, if anything (whether or not they fight
+      # through it at the moment).
+      def controlled(controller) = @controlled[controller]
+
+      # The combatant that should perform action `d` for `who`: an extension
+      # may route it, and change who fights for the controller on the way
+      # (a rider's spell is cast by the rider, a bite is the mount's), by a
+      # hand-over (hand_over). Commands call it before engaging, so the
+      # right combatant joins the fight. Raises ValidationError when the
+      # controller's settings forbid it.
+      def ready_combatant(who, d)
+        return combatant_of(who) if @extensions.empty? || !@controlled[who] || d.nil?
+
+        cb = @controlled[who]
+        # (not ext_value: a refusal is the player's answer, not an error to log)
+        @extensions.each do |e|
+          next unless e.respond_to?(:ready_combatant)
+
+          v = e.ready_combatant(who, cb, d)
+          return v unless v.nil?
+        end
+        combatant_of(who)
+      end
+
+      # A combatant that is in a fight but is not the one its controller
+      # fights with (a mount whose rider fights in person, a rider who lets
+      # the mount fight): it defends itself but never attacks on its own.
+      def passive?(combatant)
+        return false if @extensions.empty?
+
+        ext_value(:passive?, combatant) == true
+      end
+
+      # Entities that share a combatant's place in a fight (a rider and the
+      # mount under them): they move, flee and keep their distance together.
+      def partners(combatant)
+        return [] if @extensions.empty?
+
+        Array(ext_value(:moves_with, combatant)).reject { |x| x.equal?(combatant) }
+      end
+
+      # What carries a combatant when it moves in a fight (a rider's mount),
+      # if anything: its legs decide a flight.
+      def carrier(combatant)
+        return nil if @extensions.empty?
+
+        ext_value(:carrier_of, combatant)
+      end
+
+      # `controller` now fights with `to` instead of `from` (extensions decide
+      # when; this does it safely). `from`'s declared and queued actions are
+      # cancelled (with their refund policy) and it stops attacking on its
+      # own; `to` takes up `from`'s opponents and target at `from`'s
+      # distance. Hostility stays where it is (the opponents may still go
+      # for either). Cooldowns, resources, injuries and states stay each
+      # one's own. Refused while either is grappling. `to` must be able to
+      # fight. The caller has already made combatant_of(controller) answer
+      # `to`.
+      def hand_over(controller, from, to, reason: :switched, quiet: false)
+        return to if from.nil? || from.equal?(to)
+
+        ff = from.fighter
+        raise ValidationError, "Not while #{from.equal?(controller) ? 'you are' : "#{from.pn} is"} grappling." if ff&.grapple
+        raise ValidationError, "Not while #{to.equal?(controller) ? 'you are' : "#{to.pn} is"} grappling." if to.fighter&.grapple
+        raise ValidationError, "#{to.equal?(controller) ? 'You are' : "#{to.pn.capitalize} is"} in no state to fight." if !alive?(to) || helpless?(to)
+
+        eng = ff&.engagement
+        target = ff&.target
+        foes = eng ? opponents(from) : []
+        cancel_all(from, reason: reason) if ff
+        foes.each do |o|
+          if eng && bands? && (band = eng.distance[eng.pair(from, o)]) && !(engagement_of(to)&.equal?(eng) && eng.distance.key?(eng.pair(to, o)))
+            eng.distance[eng.pair(to, o)] = band
+          end
+          engage(to, o, quiet: true)
+        rescue ValidationError
+          nil
+        end
+        set_target(to, target) if target && hostile?(to, target)
+        mark_protocol(from)
+        mark_protocol(to)
+        publish(:combat_combatant_switched, controller: controller, from: from, to: to, reason: reason)
+        unless quiet
+          if to.equal?(controller)
+            tell(controller, "{bwhite}You take up the fight yourself.{x}")
+          else
+            tell(controller, "{bwhite}You leave the fighting to #{to.pn}.{x}")
+          end
+        end
+        kick_auto(to)
+        to
+      end
 
       # Who controls a combatant (itself when no one else does).
       def controller_of(combatant, own: true) = @controls[combatant] || (own ? combatant : nil)

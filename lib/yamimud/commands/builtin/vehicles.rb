@@ -50,6 +50,9 @@ module YamiMUD
           "tow" => [%w[], "tow <vehicle> | tow release", "Tow another vehicle (it moves with yours)."],
           "park" => [%w[stable garage], "park | park out", "Store the vehicle (garage, stable, hangar) or take it out."],
           "tame" => [%w[], "tame <animal>", "Try to tame an animal (it becomes yours)."],
+          "mounted" => [%w[mountedcombat], "mounted [auto|rider|mount]",
+                        "Who fights when you ride: auto (you if you hold a weapon when the fight starts, else your mount; " \
+                        "your spells and kicks are always yours), rider (always you, armed or not), mount (always your mount)."],
           "feed" => [%w[], "feed <mount> <food>", "Feed a mount (trust and hunger)."],
           "order" => [%w[command], "order <vehicle> <hold|follow|escort|pursue|patrol|guard|return|wander> [whom | rooms...]",
                       "Give orders to an autonomous vehicle or drone."],
@@ -251,6 +254,11 @@ module YamiMUD
         end
 
         # -- sensors and weapons ------------------------------------------------------------------
+
+        def cmd_mounted(ctx, s, me)
+          s.set_mounted_mode(me, ctx.arg(0)) if ctx.arg(0)
+          ctx.reply(s.mounted_report(me))
+        end
 
         def cmd_sensors(ctx, s, me)
           v = current(ctx, s, me)

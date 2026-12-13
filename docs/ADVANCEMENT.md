@@ -20,6 +20,7 @@ Contents:
 - [Services](#services)
 - [Transfer](#transfer)
 - [Resonance](#resonance)
+- [Equipment ranks](#equipment-ranks) (1.0.0)
 - [Vehicles, mechs and mounts](#vehicles-mechs-and-mounts)
 - [Lifecycle](#lifecycle)
 - [Transactions and events](#transactions-and-events)
@@ -297,6 +298,69 @@ Resonance is separate from item sets, but uses their machinery:
 Points come from item views, and bonuses are character modifiers only, so resonance can't feed itself.
 
 `resonance_changed` and `resonance_threshold_reached` are published when the outcome is final. Inside an advancement that means when it commits; never for one that failed. Events are compared with what was last published, so a rollback announces nothing.
+
+## Equipment ranks
+
+*(1.0.0)* Equipment ranks turn what a character wears into a word other players understand at a glance: an **armor rank** for everything worn that is not a weapon, and a **weapon rank** for each weapon on its own. Ranks are **cosmetic by default**: they add no statistic, unlock nothing, restrict no class or kind of character, and take nothing from sets, resonance or items' own bonuses. A game that wants rank bonuses turns them on (`gear_policy rank_bonuses: true`).
+
+A game declares its tracks with `equipment_rank` (a Studio-editable global record, `equipment_rank`). The `ranks` pack (load it after `appearance` and `advancement`) is a complete example: Bronze, Iron, Steel, Gold and Mythic for armor and for weapons, with appearance effects for the higher ranks.
+
+```ruby
+equipment_rank :armor, name: "Armor rank", measures: :armor, holders: %w[character npc companion mount], leaderboard: true do
+  factor :base, 1                      # every counted item
+  factor :per_level, 0.5               # every enhancement level, any track
+  factor :tracks, { refinement: 1.5, ascension: 8 }
+  factor :per_tier, 3                  # each tier reached (tier schemas)
+  factor :quality, { fine: 2, masterwork: 11 }
+  factor :rarity, { rare: 5, legendary: 18 }
+  factor :categories, { shield: 2 }    # also: materials, tags
+  factor :sockets, 4                   # each filled socket
+  factor :attributes, { "armor.protection.*" => 1.0 }   # the item's own numbers (arrays averaged)
+  factor :condition, true              # × durability left: a battered piece counts for less until repaired
+  factor :rule, :my_formula            # advancement_formula(:my_formula) { |vars, ctx| ... }: vars score (so far),
+                                       # level, quality, rarity, durability; ctx item, actor, track → the score
+  slot_weights chest: 1.5, head: 1.0   # default_weight for the rest (1)
+  rank :bronze, min: 10, name: "Bronze", color: "{yellow}"
+  rank :gold, min: 80, name: "Gold", color: "{byellow}", look: "{His} armor marks {him} as someone of consequence.",
+              effects: %w[gilded_bearing], mods: [{ stat: :presence, op: :add, value: 1 }] # (mods only with rank_bonuses)
+end
+```
+
+| Field | Meaning |
+|---|---|
+| `measures` | `armor` (the default): the sum of every counted item's score × its slot weight (`aggregate: :average` for the mean). `weapon`: each weapon scored alone; the holder's rank is their best weapon's, and every weapon shows its own. Natural weapons don't count. |
+| `applies`, `exclude` | item categories counted or left out |
+| `holders` | `character`, `npc`, `companion`, `mount`, `vehicle` (default: characters, companions and mounts). A companion or mount is ranked on what it wears itself; a rider's ranks never include the mount's. |
+| `factors` | above; every factor is optional and numbers may be negative |
+| `slot_weights`, `default_weight`, `combine` | as for resonance (an item in two slots: `sum` or `max`) |
+| `ranks` | 1 to 32, each `id`, `min` (strictly rising), optional `name`, `color` (colour tags only), `description`, `look` (a sentence in descriptions, `{His}`/`{him}` filled), `effects` (appearance effect ids), `mods` |
+| `leaderboard` | keep the best scores players reach (`gear_policy rank_leaderboard_size:`, 10) |
+| `order` | display order |
+
+Unknown appearance effect ids show nothing.
+
+**Policy** (`gear_policy`): `ranks` (true; false turns them off), `rank_bonuses` (false), `rank_leaderboard_size` (10), `rank_precision` (decimals, 0–3, default 1).
+
+**Turning ranks off** (`gear_policy ranks: false`, or a `gear_policy` record in the Studio) removes them from every player-facing path at once: `equipment`, `stats`, `inspect`, companion and mount status, `ranks` and `ranks top`, descriptions and the detailed sheet, rank effects and the `equipment_rank` condition, and `Char.Equipment`. Holders that were not recomputed (offline, or not refreshed) still show none. No one is told their rank fell, nor rose when ranks come back. Packs still receive `equipment_rank_changed`. The leaderboard keeps its entries for when ranks return. The Studio's preview still works, marked as off.
+
+**One rounding rule.** An item's score is rounded to `rank_precision` decimals. What it adds to an armor rank is that rounded score × its slot weight, rounded. A track's score is the rounded sum (or mean) of those, or the best weapon's rounded score. The rank is decided on that number, the one players see, so a score shown as 2.5 always reaches a threshold of 2.45. `equipment`, `stats`, `inspect`, `ranks`, `ranks top`, GMCP, the leaderboard (entries kept under an older precision are read by the current one) and the Studio all show these same numbers. Scores print without trailing zeros (40, 40.5); thresholds print as written (9.875).
+
+**Recalculation.** Ranks are computed in the same equipment refresh as sets and resonance, so equipping, removing, enhancing, ascending, socketing, damage, repair and any other item change update them at once; nothing is saved but the leaderboard (`data/gear/ranks.json`, written in the background and on every save). A change publishes `equipment_rank_changed` (actor, track, rank, was, score, was_score) and tells the holder, or a companion's owner or a mount's rider, "Your armor rank rises to Gold!".
+
+**Where ranks show.** `equipment` and `stats` (rank, score, next threshold); `inspect` on an item (a weapon's own rank; an armor piece's score, weight and what it adds); `companion status` and a mount's status; `ranks [<companion or mount> | top [<rank>]]` for the breakdown and the leaderboard (name and aliases in `gear.advancement_commands`); descriptions and the detailed sheet view (`prefs detail detailed`). `Char.Equipment` carries `ranks` ([EQUIPMENT.md](EQUIPMENT.md#gmcp-msdp-web-client)): each track's name, measures, score, rank, rank name, next rank and threshold, and each weapon's own.
+
+**What others can tell.** An observer judges a holder's ranks only by what they can see. A rank's seen score adds up only the counted pieces that show (not covered by a closed coat, not concealed) or takes the best visible weapon. On an averaged track (`aggregate: :average`), a hidden piece still counts as one of the pieces, scoring nothing. Hiding the weak pieces can't raise the average, so the seen score is never above the holder's own. In poor light a rank mark shows its vague text only if its gear is in sight. The seen rank's `look` sentence goes into the description and its name onto the sheet, so armor under a coat may read as a lower rank, or as none. Vague perception tells nothing.
+
+**Rank effects** come in two kinds, chosen by the effect's `visibility`:
+
+- **Equipment marks** (`visibility: :equipment`, the `ranks` pack's `rank_mark` category) are borne by the gear. One shows only while the visible pieces alone reach the rank that brings it.
+- **Projected auras** (`visibility: :projected`, as the pack's mythic marks are) are deliberately supernatural and show past clothes and cloaks.
+
+Holders always know their own.
+
+**Appearance.** A rank's `effects` become the holder's own entity effects (source `rank:<track>`), shown, grouped and perceived as any other ([EFFECTS.md](EFFECTS.md)). Any effect can also ask for a rank with the `equipment_rank` wearer condition: `when: { equipment_rank: { track: :armor, min: :gold } }` (also `max`, and `score`).
+
+**Studio.** Equipment → **Ranks** lists every track's factors, thresholds and effects (edit them as `equipment_rank` records in the geography draft; the effects in Appearance), and tries them: items worn together with their levels and slots, or a live NPC or player (admins), against the live or draft definitions — every item's score and weight, the total, the rank, the next and its look. `POST /api/gear/preview/ranks`.
 
 ## Vehicles, mechs and mounts
 

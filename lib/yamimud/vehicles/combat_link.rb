@@ -115,10 +115,21 @@ module YamiMUD
       # damage is component condition. Living mounts are.
       def injuries?(e) = controllable?(e) && !biological?(e) ? false : nil
 
+      # The mount carrying a rider who fights in person: fleeing and
+      # pursuing move the mount, with them on it.
+      def carrier_of(e)
+        v = !controllable?(e) && vehicle_of(e)
+        v && combat.controlled(e).equal?(v) ? v : nil
+      end
+
+      # A living mount with someone on it fighting in person.
+      def carried_rider?(m) = occupants_of(m).any? { |o| combat.controlled(o).equal?(m) && fights_in_person?(o, m) }
+
       # Combat extension: can this vehicle take that exit (fleeing,
       # pursuing)? The same checks as driving, without the cost.
       def exit_usable?(e, ex)
-        return nil unless controllable?(e) && e.is_a?(Vehicle)
+        e = carrier_of(e) || e
+        return nil unless controllable?(e) && (e.is_a?(Vehicle) || carried_rider?(e))
 
         plan_step(e, ex.direction, check_cost: false, timing: false)
         true
@@ -128,7 +139,8 @@ module YamiMUD
 
       # Combat extension: a vehicle flees or pursues with everyone aboard.
       def move_combatant(e, dest, direction)
-        return nil unless controllable?(e) && e.is_a?(Vehicle)
+        e = carrier_of(e) || e
+        return nil unless controllable?(e) && (e.is_a?(Vehicle) || carried_rider?(e))
 
         stop_route(e)
         relocate(e, dest, direction: direction)

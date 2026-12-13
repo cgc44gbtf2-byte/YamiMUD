@@ -97,6 +97,7 @@ game:
     # - combat               # combat and projectiles (docs/COMBAT.md)
     # - vehicles             # mounts, vehicles, mechs, ships, drones (docs/VEHICLES.md); after the packs above
     # - appearance           # looks, descriptions, introductions, disguises (docs/APPEARANCE.md); after the packs above
+    # - parties              # parties: grouping, party chat, moving, rewards and loot together (docs/PARTIES.md)
   strict_content: false      # true = refuse to boot if any pack fails to load
   content_pinning: "auto"    # auto: if data/content.lock exists, refuse changed packs (bin/yamimud --pin-content)
                              # required: refuse any unpinned pack; off: never check
@@ -107,6 +108,12 @@ appearance:                  # appearance, descriptions and identity (docs/APPEA
 vehicles:                    # mounts, vehicles and mechanical entities (docs/VEHICLES.md); dormant unless a pack declares them
   enabled: true              # false: keep the definitions but switch the system off
   gmcp: true                 # Char.Vehicle to those aboard
+parties:                     # parties (docs/PARTIES.md); dormant unless a pack declares them (the "parties" pack)
+  enabled: true              # false: keep the definitions but switch the system off
+  command: party             # the players' party command, and its aliases
+  aliases: [group]
+  chat_command: pchat        # party chat, and its aliases
+  chat_aliases: [gt, ptell]
 gear:                        # equipment, crafting and item sets (docs/EQUIPMENT.md); dormant unless a pack declares them
   enabled: true
   protocol_interval: 0.5     # seconds between change-only GMCP updates (Char.Equipment, Char.Inventory, Char.Crafting)
@@ -117,6 +124,8 @@ gear:                        # equipment, crafting and item sets (docs/EQUIPMENT
     resonance_aliases: [attunement]
     advancement: advancement
     advancement_aliases: [upgrades]
+    ranks: ranks             # equipment ranks (docs/ADVANCEMENT.md#equipment-ranks)
+    ranks_aliases: [equipranks]
 
 presentation:                # how the game is shown (docs/PRESENTATION.md): defaults of players' 'prefs'
   theme: default             # default, muted, high_contrast, plain, or a pack's or the Studio's theme

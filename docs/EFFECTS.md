@@ -142,7 +142,7 @@ Wearer effects come from automatic `scope: wearer` definitions and from the wear
 | Group | Keys |
 |---|---|
 | Item | `proto`, `rarity`, `min_rarity`, `quality`, `min_quality`, `category`, `tag`, `material`, `track {id, min, max}`, `tier {track, min, max}`, `enhanced`, `level {min, max}` (all tracks), `attribute {path, min, max}` (e.g. `weapon.slash.damage`, `durability`), `socketed {type, proto}`, `item_condition`, `durability {min, max}` (%), `broken`, `item_prop {key, min, max, eq}`, `item_flag`, `score {id, min}`, `worn`, `slot` |
-| Wearer | `set {id, pieces, threshold}`, `resonance {id, min, threshold}`, `ability` (an equipment unlock), `transformation` (transformation ids; any of them in force, several at once), `unlocked`, `equipped {proto, tag, category, min}` (other worn items) |
+| Wearer | `set {id, pieces, threshold}`, `resonance {id, min, threshold}`, `equipment_rank {track, min, max, score}` (1.0.0, rank ids from the track; see [ADVANCEMENT.md](ADVANCEMENT.md#equipment-ranks)), `ability` (an equipment unlock), `transformation` (transformation ids; any of them in force, several at once), `unlocked`, `equipped {proto, tag, category, min}` (other worn items) |
 | Environment | `light {min, max}`, `weather`, `outdoors` |
 | Anything else | Delegated to the equipment conditions with the wearer: `stat`, `rank`, `resource`, `flag`, `prop`, `faction`, `reputation`, `quest`, `permission`, `terrain`, `indoors`, `room_flag`, `time`, `condition` |
 | Code | `predicate: name`, a trusted pack hook: `effect_condition(:name) { \|item, wearer, api\| ... }` |
@@ -183,6 +183,7 @@ A wearer effect's conditions read the equipment system's results:
 
 - `set {id: :shadowstalker, pieces: 2}`;
 - `resonance {id: :attunement, threshold: 25}`;
+- `equipment_rank {track: :armor, min: :gold}` (1.0.0); an equipment rank's own `effects` are also the holder's entity effects, source `rank:<track>`;
 - unlocks, and other worn items (`equipped`).
 
 These are the sets and resonance the equipment refresh already computed. Effects never recompute them, and they are never saved. The example `resonant_aura` settles about a character whose attunement reaches 25.
@@ -218,7 +219,7 @@ The same filter serves descriptions, room lines, listings, activation and combat
 Perception comes first: light, distance, blindness, invisibility, hiding, disguises, vehicle enclosure and senses, all decided by the appearance system.
 
 - At **none**, nothing is seen. An `audible` effect is still heard.
-- At **vague** (a shape in the gloom, a figure a room away), only the effect's `vague` text appears, if it has one.
+- At **vague** (a shape in the gloom, a figure a room away), only the effect's `vague` text appears, if it has one, and only if the effect would be seen in full light. *(1.0.0)* Poor light makes an effect vaguer; it never reveals one that coverage, concealment or the `equipment` rule hides. An effect on a covered item, or a rank mark whose gear is out of sight, gives no glimpse in the dark either. Opaque light through clothing and projected auras still do.
 - At **full**, the effect's `visibility` decides. It falls back to the category's, then to `transparent` for items and `projected` for wearers.
 
 | Visibility | Seen when |
@@ -228,8 +229,9 @@ Perception comes first: light, distance, blindness, invisibility, hiding, disgui
 | `opaque` | Its light shows through anything. If the item is hidden, its `covered` text ("A faint azure light shows through her clothing.") appears instead, without naming the item. |
 | `senses` | The observer has one of `senses` (e.g. `magic`, from a flag `sense_magic` or a transformation). |
 | `audible` | Heard by anyone in the same room who isn't deaf, in the dark too. Only its `sound` text. |
-| `projected` | Whenever the wearer is perceived (an aura). |
+| `projected` | Whenever the wearer is perceived (an aura). Clothes, cloaks and concealment don't hide it. |
 | `owner` | Only the owner. |
+| `equipment` | *(1.0.0)* An entity effect **borne by equipment**, seen only while that equipment is. For an equipment rank's effect, while the counted items the observer can see reach the rank that brings it; covered or concealed pieces count for nothing ([ADVANCEMENT.md](ADVANCEMENT.md#equipment-ranks)). For any other source, while anything worn can be seen. Items' own effects with it behave as `transparent`. Use `projected` for an aura that should show regardless. |
 
 **One resolver (0.24.1).** `effect_seen` decides for every output path: descriptions, room lines, room, inventory and equipment listings, item looks, mount and vehicle descriptions, combat lines, activation and deactivation messages, `Char.Look`, `Char.Equipment` and the Studio. The visibility used is the effect's own, then its category's default, then the scope's default.
 

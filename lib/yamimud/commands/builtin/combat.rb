@@ -291,12 +291,15 @@ module YamiMUD
           ctx.require_args!
           d = s.defs.find(:action, ctx.arg(0)) or ctx.fail!("You know no action called #{ctx.arg(0)}.")
           rest = ctx.argv.drop(1)
-          cb = s.combatant_of(me)
           if rest.size == 1 && (dir = dir_word(rest.first)) && d["kind"] == "attack"
             return s.act(me, d, dir: dir)
           end
 
-          t = rest.empty? ? s.fighter(cb).target : find(ctx, s, rest, me)
+          t = rest.empty? ? nil : find(ctx, s, rest, me)
+          # who performs it (a rider's own spell, the mount's bite) joins the
+          # fight, not whoever was fighting a moment ago
+          cb = s.ready_combatant(me, d)
+          t ||= s.fighter(cb).target
           s.engage(me, t) if t && d["kind"] == "attack" && !s.hostile?(cb, t)
           s.act(me, d, target: t)
         end

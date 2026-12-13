@@ -141,6 +141,19 @@ Each exchange is told three ways, as before: to the attacker, the defender and o
 | `standard` | the sentence and, for those involved, the amount and `critical!` |
 | `detailed` | as standard, plus your chance to hit or defend and the damage before armour |
 
+What a blow is called, the first of these that applies:
+
+1. the action's own `messages: { verb: }` ("Grakk's earthshatter");
+2. the weapon profile's `noun` ("a war mech's cannon burst");
+3. for a weapon that shoots (not a thrown one), its ammunition ("Dov's arrow"), else "shot";
+4. for a weaponless attack with a projectile (a spell, a creature's spit), the projectile type's noun ("Mage's lance of frost");
+5. the profile's name ("slash", "bite");
+6. the action's name ("shockwave").
+
+An action's range never makes a spell or a natural attack a "shot".
+
+An area attack made in the same room names its maker and its attack ("Grakk's earthshatter wounds your arms!"), but only to readers who perceive the maker. That covers the one hit and the onlookers, each by their own sight. With the appearance system, its rules decide: darkness, hiding and invisibility (unless the reader sees hidden things), blindness, and disguises and unlearned names, so a stranger reads "a red-haired, masked woman's shockwave". Without it, combat's own rule applies: a hidden or invisible maker isn't named. Readers who can't perceive the maker, and anyone the attack reaches from another room, read "The attack grazes your legs!".
+
 Roles tell lines apart: `you_hit` your attacks, `hit_you` incoming, `others` other combatants, `companion` your companion's attacks, `avoid` dodges, blocks and parries, `dim` misses, `critical`. Status, healing and defeat lines keep their wording.
 
 Companions and living mounts (a tamed griffin as much as a companion warhorse): their owner, and the rider of a mount, hear their fight by name, injuries and bleeding included ("A griffin suffers a deep wound to its legs.") ("A black warhorse's bite hits a grey wolf's legs. (7)"): its attacks in the `companion` colour, blows it takes and attacks aimed at it ("A grey wolf swings at a black warhorse!") in the `hit_you` colour, with the amounts. A machine's pilot still hears "you" of the machine. Onlookers get no numbers in any mode. The prompt's `%{combat}` and `%{target}` follow the fight of the mount or vehicle a player rides.

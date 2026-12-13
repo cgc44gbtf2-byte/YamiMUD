@@ -187,6 +187,14 @@ module YamiMUD
         "mode" => { type: :choice, in: %w[cumulative replace] }, "requires" => COND,
         "stacking" => { type: :choice, in: %w[stack highest] }, "order" => { type: :int }
       } },
+      # (1.0.0) equipment ranks: docs/ADVANCEMENT.md#equipment-ranks
+      rank: { record: "equipment_rank", dsl: :equipment_rank, fields: {
+        "name" => { type: :string }, "description" => { type: :text }, "measures" => { type: :choice, in: %w[armor weapon] },
+        "applies" => { type: :ids, ref: :category }, "exclude" => { type: :ids, ref: :category }, "holders" => { type: :ids },
+        "factors" => { type: :hash }, "slot_weights" => { type: :hash }, "default_weight" => { type: :num, min: 0, max: 100 },
+        "combine" => { type: :choice, in: %w[sum max] }, "aggregate" => { type: :choice, in: %w[sum average] },
+        "ranks" => { type: :list }, "leaderboard" => { type: :bool }, "order" => { type: :int }
+      } },
       loot: { record: "loot_table", dsl: :loot_table, fields: {
         "name" => { type: :string }, "description" => { type: :text }, "rolls" => { type: :json },
         "entries" => { type: :list }, "guaranteed" => { type: :list }, "rarity" => { type: :hash },
@@ -203,7 +211,9 @@ module YamiMUD
         "max_history" => { type: :int, min: 0, max: 256 }, "sell_bound" => { type: :bool },
         "abstract_production" => { type: :bool }, "max_concurrent_crafts" => { type: :int, min: 1, max: 100 },
         "stack_limit" => { type: :int, min: 1, max: 1_000_000 },
-        "currency" => { type: :id }, "resonance" => { type: :bool }
+        "currency" => { type: :id }, "resonance" => { type: :bool },
+        "ranks" => { type: :bool }, "rank_bonuses" => { type: :bool }, "rank_leaderboard_size" => { type: :int, min: 1, max: 100 },
+        "rank_precision" => { type: :int, min: 0, max: 3 }
       } }
     }.freeze
 
@@ -218,7 +228,8 @@ module YamiMUD
       "outcomes" => { "failure" => 0, "partial" => 20, "standard" => 35, "high" => 75, "exceptional" => 92 },
       "interrupt" => { "move" => "cancel", "logout" => "pause", "station_lost" => "cancel" },
       "enhancement" => true, "max_history" => 32, "sell_bound" => true, "abstract_production" => false,
-      "max_concurrent_crafts" => 3, "stack_limit" => 999, "currency" => nil, "resonance" => true
+      "max_concurrent_crafts" => 3, "stack_limit" => 999, "currency" => nil, "resonance" => true,
+      "ranks" => true, "rank_bonuses" => false, "rank_leaderboard_size" => 10, "rank_precision" => 1
     }.freeze
 
     OUTCOMES = %w[failure partial standard high exceptional].freeze

@@ -57,6 +57,49 @@ module YamiMUD
       # Sentences start with a capital, after any colour code.
       def cap(text) = text.sub(/\A((?:\{[a-z_#0-9]+\})*)([a-z])/) { "#{Regexp.last_match(1)}#{Regexp.last_match(2).upcase}" }
 
+      # What an attack is called in the exchange, first found of:
+      #   the action's own verb (messages: { verb: "earthshatter" });
+      #   the weapon profile's noun (noun: "lance of light");
+      #   for a ranged weapon (a bow, a gun; thrown weapons keep their
+      #   profile's name), what it looses: its ammunition ("arrow",
+      #   "bolt"), else "shot";
+      #   for a weaponless attack with a projectile (a firebolt, a spell,
+      #   a creature's spit), the projectile type's noun;
+      #   the profile's name (slash, bite);
+      #   the action's name (shockwave), or "attack" for the basic attack.
+      # Weaponless abilities never become "shots": an action's range or a
+      # natural profile's range is not a weapon.
+      def strike_noun(a)
+        mv = (a.defn["messages"] || {})["verb"]
+        return mv.to_s if mv
+
+        prof = a.profile || {}
+        return prof["noun"].to_s if prof["noun"]
+
+        weapon = prof["source"] == "weapon"
+        if weapon && !prof["throwable"] && ranged_weapon_profile?(prof)
+          ammo = prof["ammo"].is_a?(Hash) ? prof["ammo"]["type"] : nil
+          return ammo ? ammo.to_s.tr("_", " ") : "shot"
+        end
+        if !weapon && (pid = prof["projectile"] || a.defn["projectile"]) && (pd = @defs.projectile(pid)) && pd["noun"]
+          return pd["noun"].to_s.sub(/\A(?:a|an|the) /, "")
+        end
+        return prof["profile"].to_s if prof["profile"]
+
+        a.defn.id.to_s == "attack" ? "attack" : a.name.to_s.downcase
+      end
+
+      # A weapon profile that shoots (its own range, rooms or ammunition; an
+      # action's range merged into a melee profile doesn't count).
+      def ranged_weapon_profile?(prof)
+        return true if prof["ammo"] || prof["rooms"]
+
+        r = prof["range"]
+        r.is_a?(Hash) ? r["max_m"].to_f.positive? : !r.nil?
+      end
+
+      def upfirst(s) = s.empty? ? s : s[0].upcase + s[1..]
+
       def possessive(e) = e.respond_to?(:pn_s) ? e.pn_s : (e.name.end_with?("s") ? "#{e.name}'" : "#{e.name}'s")
 
       SEVERITY_WORDS = [[0, "barely scratches"], [3, "grazes"], [8, "hits"], [15, "wounds"], [25, "badly wounds"],
@@ -75,14 +118,67 @@ module YamiMUD
       def strike_messages(a, o)
         attacker = a.actor
         d = o.defender
+        # An area attack by someone standing in the same room is told with
+        # its maker and name (Grakk's earthshatter) to each reader who can
+        # perceive the maker (appearance: darkness, concealment, disguises
+        # and names resolve per reader), and anonymously ("the attack") to
+        # those who can't; from another room it stays anonymous.
+        same_room = attacker.room.equal?(d.room)
+        area_here = o.projectile && o.projectile[:kind] == :area && same_room
+        remote = (o.projectile && !area_here) || !same_room
+        named = strike_variants(a, o, remote)
+        if area_here
+          anon = strike_variants(a, o, true)
+          tell(attacker, named[:mine]) if named[:mine]
+          listeners(d).each do |e|
+            next unless Combatant.speaks?(e)
+
+            t = maker_seen_by?(e, attacker) ? named[:theirs] : anon[:theirs]
+            deliver(e, t, d) if t
+          end
+          except = listeners(attacker) + listeners(d)
+          d.room.contents.each do |c|
+            next unless c.is_a?(Character) && except.none? { |x| x.equal?(c) }
+
+            t = maker_seen_by?(c, attacker) ? named[:others] : anon[:others]
+            deliver(c, t, nil) if t
+          end
+        else
+          tell(attacker, named[:mine]) if named[:mine]
+          tell(d, named[:theirs]) if named[:theirs]
+          except = listeners(attacker) + listeners(d)
+          tell_room(d.room, named[:others], except: except) if named[:others]
+          tell_room(attacker.room, named[:others], except: except) if named[:others] && !remote && !same_room
+        end
+        weapon_flourish(attacker, a) if named[:kind] == :hit
+      end
+
+      # Whether `reader` perceives who made an attack in their room: by
+      # appearance's rules when it is active (darkness, hiding, invisibility,
+      # blindness), else combat's own (hidden or invisible).
+      def maker_seen_by?(reader, attacker)
+        return true if reader.equal?(attacker) || controller_of(attacker).equal?(reader)
+
+        app = @engine.appearance
+        if app&.active? && reader.is_a?(Actor)
+          app.perception(reader, attacker) != :none
+        else
+          visible_in?(reader, attacker, 0)
+        end
+      end
+
+      # The three tellings of an exchange (attacker, defender, onlookers),
+      # named or, when `remote`, anonymous.
+      def strike_variants(a, o, remote)
+        attacker = a.actor
+        d = o.defender
         msg = @engine.presentation.messages
-        verb = (a.defn["messages"] || {})["verb"] || (a.profile || {})["profile"] || "attack"
+        verb = strike_noun(a)
         part = o.part ? " #{part_name(d, o.part)}" : ""
-        remote = o.projectile || !attacker.room.equal?(d.room)
         thing = o.projectile && o.projectile[:kind] == :projectile ? (projectiles_noun(o) || "the shot") : nil
         amount = o.final.to_f.positive? ? o.final.round : nil
         v = { attacker: attacker.pn, attackers: possessive(attacker), defender: d.pn, action: verb,
-              thing: (thing || "the attack").capitalize }
+              thing: upfirst(thing || "the attack") }
         them = o.part ? "#{possessive(d)}#{part}" : d.name
         you = o.part ? "your#{part}" : "you"
         kind = case o.contact
@@ -145,12 +241,7 @@ module YamiMUD
           owners.delete(nil)
           others_v[:owners] = owners.to_a unless owners.empty?
         end
-        tell(attacker, mine_v) if mine_v
-        tell(d, theirs_v) if theirs_v
-        except = listeners(attacker) + listeners(d)
-        tell_room(d.room, others_v, except: except) if others_v
-        tell_room(attacker.room, others_v, except: except) if others_v && !remote && !attacker.room.equal?(d.room)
-        weapon_flourish(attacker, a) if kind == :hit
+        { mine: mine_v, theirs: theirs_v, others: others_v, kind: kind }
       end
 
       # A companion, or a living mount (told of by name to its rider, like a

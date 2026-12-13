@@ -30,7 +30,7 @@ module YamiMUD
         def to_s = format("%-7s %-24s %s", severity, where, message)
       end
 
-      SYSTEMS = %i[rpg combat gear economy appearance vehicles companions].freeze
+      SYSTEMS = %i[rpg combat gear economy appearance vehicles companions parties].freeze
 
       attr_reader :findings, :packs, :areas
 

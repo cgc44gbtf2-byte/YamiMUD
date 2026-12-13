@@ -33,6 +33,10 @@ module YamiMUD
             return "You can't attack other players here."
           end
         end
+        # (1.0.0) an extension's own rule (a party without friendly fire)
+        if !@extensions.empty? && (why = ext_value(:attack_restriction, controller, tc, cb, target))
+          return why.to_s
+        end
         @defs.hooks[:restrictions].each do |hook|
           why = guarded("combat restriction") { hook.call(cb, target, { controller: controller, impact: impact, act: act }, api) }
           return why.to_s if why.is_a?(String)
@@ -111,6 +115,8 @@ module YamiMUD
       def ally?(a, b)
         return true if a.equal?(b)
         return false if hostile?(a, b)
+        # (1.0.0) an extension's allies (members of the same party)
+        return true if !@extensions.empty? && ext_value(:ally?, a, b) == true
 
         pa = proto_combat(a)
         pb = proto_combat(b)

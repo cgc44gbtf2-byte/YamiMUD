@@ -89,6 +89,8 @@ module YamiMUD
           unless act.empty?
             lines << "Sets: #{act.map { |sid, i| "#{g.defs.set(sid).name} #{i['count']}/#{i['max']}" }.join(', ')} (see sets)"
           end
+          ranks = g.rank_lines(a) # (1.0.0: equipment ranks)
+          lines.concat(ranks) unless ranks.empty?
           ctx.reply(lines.join("\n"))
         end
 
@@ -170,6 +172,16 @@ module YamiMUD
           end
           if (s = v.shield)
             lines << "  shield: #{s.except('effects', 'notes').map { |k, x| "#{k} #{x.is_a?(Hash) ? x.map { |a, b| "#{a} #{b}" }.join('/') : x}" }.join(', ')}"
+          end
+          # (1.0.0) its own rank (a weapon) or what it adds (armor), on each rank track
+          g.item_ranks(item).each do |tid, r|
+            t = g.defs.rank(tid) or next
+            lines << if t["measures"] == "weapon"
+                       "  #{t.name.downcase}: #{g.rank_label(t, r['rank'])} {bblack}(score #{g.fmt_score(r['score'])}){x}"
+                     else
+                       w = t["slot_weights"] && v.slots.first ? g.slot_weight(t, v.slots.first) : 1
+                       "  #{t.name.downcase}: scores #{g.fmt_score(r['score'])}#{w == 1 ? '' : " {bblack}(x#{n(w)} where it is worn: adds #{g.fmt_score(r['score'] * w)}){x}"}"
+                     end
           end
           v.mods.each do |m|
             what = m["stat"] || "#{m['resource']} #{m['target'] || 'max'}"

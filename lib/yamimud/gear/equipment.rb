@@ -15,7 +15,8 @@ module YamiMUD
     module Equipment
       State = Struct.new(:worn, :active, :inactive, :sets, :unlocks, :effects, :encumbrance, :weight, :volume,
                          :equipped_weight, :signature, :conditional, :requirements, :blocked, :fresh,
-                         :resonance, :resonance_sig, :resonance_pub, :sets_sig, :sets_pub, keyword_init: true)
+                         :resonance, :resonance_sig, :resonance_pub, :sets_sig, :sets_pub,
+                         :ranks, :ranks_sig, :ranks_pub, keyword_init: true)
 
       MOD_CATEGORY = "equipment"
 
@@ -267,6 +268,8 @@ module YamiMUD
         desired.merge!(res_mods)
         effects.concat(res_effects)
         unlocks = (unlocks | res_unlocks)
+        ranks, rank_mods = compute_ranks(actor, active) # (1.0.0: no mods unless rank_bonuses)
+        desired.merge!(rank_mods)
         enc, enc_mods = encumbrance_state(actor)
         desired.merge!(enc_mods)
         old_sets = st.sets
@@ -283,6 +286,8 @@ module YamiMUD
                           res.any? { |cid, _| (c = @defs.resonance(cid)) && (c["requires"] || c["thresholds"].any? { |_, b| b["requires"] }) }
         st.resonance = res
         st.resonance_sig = res.transform_values { |i| [i["points"], i["thresholds"]] }
+        st.ranks = ranks
+        st.ranks_sig = ranks.transform_values { |i| [i["score"], i["rank"], Array(i["weapons"]).map { |w| [w["item"], w["rank"]] }] }
         st.encumbrance = enc
         @applying = actor
         begin
@@ -293,6 +298,7 @@ module YamiMUD
         equipment_changed(actor)
         set_changes(actor, old_sets, sets)
         resonance_changes(actor)
+        rank_changes(actor)
         appearance_effects_check(actor)
         @stats[:refreshes] += 1
         st
@@ -323,7 +329,7 @@ module YamiMUD
         return if st.signature == sig
 
         b = rpg.block(actor)
-        have = b ? b.modifiers.select { |m| m.category == MOD_CATEGORY && m.source.start_with?("item:", "set:", "encumbrance", Resonance::MOD_PREFIX) } : []
+        have = b ? b.modifiers.select { |m| m.category == MOD_CATEGORY && m.source.start_with?("item:", "set:", "encumbrance", Resonance::MOD_PREFIX, Ranks::MOD_PREFIX) } : []
         return st.signature = sig if have.empty? && desired.empty?
 
         keep = {}

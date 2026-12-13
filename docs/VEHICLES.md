@@ -158,6 +158,23 @@ There is no separate vehicle combat engine: vehicles are combatants of the Comba
 - `lockon`: sensors lock a contact; aimed attacks at it get the locked bonus.
 - Component targeting: hits land on anatomy parts (`hit_anatomy :mech` — cockpit, head, torso, reactor, arms, legs), and the components covering that part lose durability.
 - **Enclosed and exposed** (0.15.1): someone at a position that isn't `exposed` is out of reach: they can't strike out (only work the vehicle: drive, gun), can't be targeted (attacking them means attacking the vehicle, and an engagement started against them is with the vehicle), and area attacks hit the vehicle, not them (occupant damage policy only). Riders, gunners on open mounts and anyone walking about an interior are exposed. Climbing inside mid-fight hands the fight to the vehicle.
+- **Mounted combat** (1.0.0): who fights when someone holds a living mount's reins. Machines (vehicles, mechs) are not affected: their pilots always fight through them. A rider picks a mode with `mounted [auto|rider|mount]`. The choice is kept on the character (prop `mounted_combat`) from mount to mount, and limited to what the mount's control policy allows:
+  - **rider**: the rider fights in person. They use their own weapons, martial arts and unarmed blows, spells, skills, statistics and resources, armed or not. The mount carries them and defends itself, but never attacks on its own. Asking for the mount's own attack (a `bite`) is refused with the way out.
+  - **mount**: the mount fights with its bite, its hooves and its statistics, whatever the rider holds. Asking for the rider's own spell or kick is refused.
+  - **auto** (the default): decided when the fight starts. The rider fights if they hold a working weapon, the mount if not. The choice then holds for the whole engagement: drawing, losing, breaking or mending a weapon never changes who fights. Asking for something only the other one can do hands the fight over. The rider's spells, skills and martial arts (actions that use `unarmed` or `none`) go to the rider, and natural attacks (`natural`) go to the mount. An action may name its side outright (`combat_action ..., mounted: :rider | :mount | :active`). Switching a mode mid-fight hands over too; switching to `auto` keeps whoever is fighting.
+
+  Every change of who fights is a hand-over (`Combat#hand_over`):
+  - what the old combatant had declared or queued is cancelled, with its refund policy, and it stops attacking on its own;
+  - the new one takes up its opponents and target at the same distance;
+  - cooldowns, resources, injuries and abilities stay each one's own.
+
+  A hand-over is refused while either is grappling, and when the one taking over is in no state to fight. When the rider takes the reins mid-fight, whoever was fighting hands over to the one the mode names (an auto rider already fighting on foot keeps fighting in person). When the rider lets go (dismounting, being thrown or knocked out), a mount that was fighting for them hands the fight back if they can take it, and its orders are cancelled either way.
+
+  Rider and mount keep one place in the fight. They flee together on the mount's legs (its statistics decide the getaway), disengage together, and close or open distance together.
+
+  A game sets the modes per control policy: `configure_control_policy :mount, mounted_modes: %w[rider mount], mounted_combat: :rider`. `mounted_modes` lists those allowed (default all three) and `mounted_combat` is the default one. Both are checked in packs and in Studio records. The older `rider_weapons: false` still means mount only.
+
+  The Studio's control-policy list shows the settings. Its live vehicle table shows, for a ridden mount, the rider's mode and who is fighting.
 - **Breaking off** (0.15.1): a vehicle fighting someone in the same room can't simply drive away; `flee` (combat's flee rules and roll) takes it out through an exit it can actually use, with everyone aboard. Pursuit by an autonomous vehicle moves it the same way.
 - **A pilot knocked out or killed** lets go of the controls (the seat is kept); `pilot` takes them back once able. A dead pilot is moved on by the death policy and leaves the vehicle.
 

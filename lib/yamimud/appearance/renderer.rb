@@ -338,7 +338,7 @@ module YamiMUD
         return nil if level == :none
 
         sig = [:desc, detail, level, observer&.id, appearance_gen(observer || e), appearance_gen(e), worn_signature(e),
-               condition_signature(e), @defs.version, persona_for(observer, e).key, light_sig(e), fx_desc_sig(e, observer), sheet?(e, observer, detail)]
+               condition_signature(e), @defs.version, persona_for(observer, e).key, light_sig(e), fx_desc_sig(e, observer), sheet?(e, observer, detail), rank_sig(e)]
         cached(e, observer, sig) { build_description(e, observer, detail, level) }
       end
 
@@ -381,6 +381,7 @@ module YamiMUD
           sentences << Grammar.fill("#{what}.", look.pronoun)
         end
         sentences.concat(equipment_sentences(e, look, cov))
+        sentences.concat(rank_sentences(e, look, cov)) unless level == :vague
         sheet = sheet?(e, observer, detail)
         sentences.concat(effect_sentences(e, observer, look, detail, level)) unless detail == :examine || sheet
         sentences.concat(physical_conditions(e, look))
@@ -430,7 +431,53 @@ module YamiMUD
         unless rows.empty?
           parts += ["", f.divider, f.subheader("Equipment"), f.table(rows)]
         end
+        ranks = level == :vague ? [] : seen_ranks(e, cov)
+        parts += ["", f.subheader("Ranks"), f.table(ranks.map { |t, i| [t.name, @engine.gear.rank_label(t, i["rank"])] })] unless ranks.empty?
         f.lines(*parts)
+      end
+
+      # -- equipment ranks (1.0.0: Gear::Ranks) ------------------------------------------------------
+
+      def rank_sig(e)
+        g = @engine.gear
+        g.ranks_on? && Gear.holder?(e) && e.gear_state ? e.gear_state.ranks_sig.hash : nil
+      end
+
+      # The ranks an observer can tell, judged only by what they can see
+      # (1.0.0 review): what the visible counted pieces add (armor under a
+      # closed coat adds nothing; on an averaged track it still counts
+      # among the pieces, as a zero), or the best visible weapon (a
+      # concealed one is not). Never more than the holder's own score. [[track, {"rank", "score", "full"}]], ranked tracks
+      # only; "full": the seen rank is the holder's own.
+      def seen_ranks(e, cov)
+        g = @engine.gear
+        return [] unless g.ranks_on? && Gear.holder?(e)
+
+        shown = cov.items.select(&:visible).to_set { |w| w.item.id }
+        g.ranks(e).filter_map do |tid, i|
+          t = g.defs.rank(tid) or next
+          next unless i["rank"]
+
+          score = if t["measures"] == "weapon"
+                    Array(i["weapons"]).select { |w| shown.include?(w["item"]) }.map { |w| w["score"] }.max || 0.0
+                  else
+                    # (a hidden piece counts as nothing, not as absent: hiding
+                    # the weak pieces of an averaged track can't raise it)
+                    all = Array(i["items"])
+                    sum = all.sum { |x| shown.include?(x["item"]) ? x["adds"] : 0.0 }
+                    g.rank_round(t["aggregate"] == "average" && !all.empty? ? sum / all.size : sum)
+                  end
+          r = g.rank_for(t, score) or next
+          [t, { "rank" => r["id"], "score" => score, "full" => r["id"] == i["rank"] }]
+        end
+      end
+
+      # A seen rank's words ("look"), in the description.
+      def rank_sentences(e, look, cov)
+        seen_ranks(e, cov).filter_map do |t, i|
+          r = @engine.gear.rank_def(t, i["rank"])
+          r && r["look"] ? Grammar.fill(r["look"], look.pronoun) : nil
+        end
       end
 
       def sheet_rows(e, cov, seen)

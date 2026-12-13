@@ -79,5 +79,6 @@ Each is optional; a game has the ones its builders chose. In the game, `help <ca
 | Combat | `attack`, `combat`, `flee`, `consider` ([Combat](../COMBAT.md)) |
 | Economy | `list`, `buy`, `sell`, `wallet`, `bank`, `market` ([Economy](../ECONOMY.md)) |
 | Companions | `companions`, `companion` ([Companions](../COMPANIONS.md)) |
+| Parties | `party`, `pchat` (alias `gt`): invite, follow, ready checks, shared rewards and loot ([Parties](../PARTIES.md)) |
 | Mounts and vehicles | `mount`, `board`, `pilot`, `vehicle` ([Vehicles](../VEHICLES.md)) |
 | Appearance and identity | `describe`, `introduce`, `disguise`, `effects` ([Appearance](../APPEARANCE.md), [Effects](../EFFECTS.md)) |

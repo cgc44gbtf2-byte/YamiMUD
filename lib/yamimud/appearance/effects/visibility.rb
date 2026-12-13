@@ -39,7 +39,7 @@ module YamiMUD
             a = a.dup.tap { |x| x.state = ts } if ts
           end
           how = effect_seen(a, observer, owner: own, level: level, worn: a.item && (by_item[a.item] || :missing), cov: cov, near: near,
-                                         fooled: fooled)
+                                         fooled: fooled, holder: e)
           how ? [a, how] : nil
         end
       end
@@ -64,7 +64,7 @@ module YamiMUD
       #
       # An entity effect on an attachment point also follows what covers
       # that point (when_covered: follow its visibility, hide, text, show).
-      def effect_seen(a, observer, owner:, level:, worn: nil, cov: nil, near: true, fooled: false)
+      def effect_seen(a, observer, owner:, level:, worn: nil, cov: nil, near: true, fooled: false, holder: nil)
         d = a.defn
         vis = effect_visibility(d, a.item)
         return nil if (a.hidden || vis == "owner") && !owner
@@ -79,7 +79,18 @@ module YamiMUD
         end
         return nil if level == :none
         return nil if vis == "senses" && (Array(d["senses"]) & senses_of(observer)).empty?
-        return (d["vague"] ? :vague : nil) if level == :vague
+        # (1.0.0) What full sight would allow comes first: poor light can
+        # only make an effect vaguer, never show what coverage, concealment
+        # or the equipment rule hides (an effect on a covered item, or a
+        # rank mark whose gear is out of sight, has no vague glimpse either).
+        seen = seen_in_full_light(a, d, vis, owner: owner, worn: worn, cov: cov, holder: holder)
+        return seen unless seen && level == :vague
+
+        d["vague"] ? :vague : nil
+      end
+
+      def seen_in_full_light(a, d, vis, owner:, worn:, cov:, holder:)
+        return equipment_seen(a, holder, cov) if vis == "equipment" && a.item.nil? && !owner
         return part_seen(a, vis, cov) if a.item.nil? && a.part && cov && !owner
         return :full if owner || vis == "projected" || vis == "senses" || vis == "owner" || vis == "observer" || a.item.nil? || worn.nil?
         return nil if worn == :missing # (worn, but not among what shows)
@@ -89,6 +100,22 @@ module YamiMUD
         when "opaque" then worn.visible ? :full : (d["covered"] ? :covered : nil)
         else worn.visible ? :full : nil # transparent
         end
+      end
+
+      # (1.0.0) An entity effect borne by equipment: seen while the
+      # equipment behind it is. For an equipment rank's effect, while what
+      # the observer can see of the counted items reaches the rank that
+      # brings it (seen_ranks: covered or concealed pieces count for
+      # nothing); for any other source, while anything worn can be seen.
+      # A projected aura is not this: it shows past clothes and cloaks.
+      def equipment_seen(a, holder, cov)
+        return nil unless holder && cov
+
+        prefix = Gear::Ranks::MOD_PREFIX
+        tracks = Array(a.sources).filter_map { |s| s.to_s.delete_prefix(prefix) if s.to_s.start_with?(prefix) }
+        return cov.items.any?(&:visible) ? :full : nil if tracks.empty?
+
+        seen_ranks(holder, cov).any? { |t, s| s["full"] && tracks.include?(t.id) } ? :full : nil
       end
 
       # An entity effect on a point of the body or the machine, seen past

@@ -60,7 +60,7 @@ module YamiMUD
       def wearer_sig(holder)
         g = @engine.gear
         st = g.enabled? && Gear.holder?(holder) ? g.state(holder) : nil
-        [st&.sets_sig.hash, st&.resonance_sig.hash, st&.unlocks.hash, g.enabled? && Gear.holder?(holder) ? g.worn_items(holder).keys.map(&:object_id).hash : nil, # (what is worn, not the table: a refresh rebuilds that)
+        [st&.sets_sig.hash, st&.resonance_sig.hash, (g.ranks_on? ? st&.ranks_sig : nil).hash, st&.unlocks.hash, g.enabled? && Gear.holder?(holder) ? g.worn_items(holder).keys.map(&:object_id).hash : nil, # (what is worn, not the table: a refresh rebuilds that)
          appearance_gen(holder), holder.appearance_data? ? holder.appearance_data.dig("fx", "unlocked")&.size : nil,
          live_transformations(holder)]
       end
@@ -221,6 +221,9 @@ module YamiMUD
           Array(tv.is_a?(Hash) ? tv["fx"] : nil).each { |id| sources[id.to_s] << "template:#{tv['id']}" }
           live_transformations(e).each { |tid| Array(@defs.transformation(tid)&.[]("fx")).each { |id| sources[id.to_s] << "transformation:#{tid}" } }
         end
+        # (1.0.0) equipment ranks name effects for their holder
+        g = @engine.gear
+        g.rank_effects(e).each { |id, tid| sources[id.to_s] << "#{Gear::Ranks::MOD_PREFIX}#{tid}" } if g.enabled? && Gear.holder?(e)
         scores = fx_uses[:scores] ? entity_scores(e, deps) : {}
         deps[:entity_scores] = scores
         scores.each { |sid, info| info["effects"].each { |id| sources[id.to_s] << "score:#{sid}" } }

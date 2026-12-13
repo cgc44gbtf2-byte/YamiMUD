@@ -297,4 +297,143 @@ class TestCombatRanged < Minitest::Test
     run_for(12)
     refute_equal lane(2), wolf.room&.id, "the wolf went after its attacker" if wolf.world
   end
+
+  # -- what a blow is called (1.0.x) ----------------------------------------------------
+
+  # A bow's hit is told as the arrow it looses (the arena's short bow and
+  # arrows), not by its profile's name ("Your shoot grazes ..."). A
+  # weaponless attack with a projectile (the combat pack's firebolt) is
+  # told by its projectile's name, never as a "shot", though the action
+  # has a range: its burst in the caster's room names it.
+  def test_shots_and_spells_are_named_from_their_content
+    boot
+    a = archer
+    w = char("Wren")
+    d = npc("arena:dummy")
+    shoot(a, d)
+    run_for(4)
+    said = a.heard.join("\n")
+    seen = w.heard.join("\n")
+    blow = /(?:barely scratches|grazes|hits|wounds|badly wounds|devastates|misses)/
+    assert_match(/Your arrow #{blow}|dodges your arrow/, said)
+    assert_match(/Aria's arrow #{blow}|dodges Aria's arrow/, seen)
+    refute_match(/shoot/i, said + seen)
+    @engine.shutdown!
+    boot
+    mage = char("Mage")
+    set_stat(mage, :ability_output, 40)
+    set_stat(mage, :energy_control, 40)
+    w = char("Wren")
+    d1 = npc("arena:dummy")
+    d2 = npc("arena:dummy")
+    [d1, d2].each { |x| @c.engage(mage, x) }
+    @c.hold(mage)
+    @c.act(mage, "firebolt", target: d1)
+    run_for(6)
+    said = mage.heard.join("\n")
+    seen = w.heard.join("\n")
+    assert_match(/Mage's firebolt #{blow}|Mage's firebolt/, seen, "the burst in the room is the caster's firebolt")
+    assert_match(/Your firebolt|firebolt/i, said)
+    refute_match(/\bshot\b/, said + seen, "a spell is never a shot")
+    prof = @c.attack_profile(mage, @c.action_def("firebolt"))
+    act = Struct.new(:defn, :profile, :name).new(@c.action_def("firebolt"), prof, "Firebolt")
+    assert_equal "firebolt", @c.strike_noun(act), "with the action's range in its profile"
+    @engine.shutdown!
+
+    # A spell whose projectile has a name of its own is told by it.
+    pack("frostlance", <<~RUBY)
+      projectile_type :frost, noun: "lance of frost", behavior: :direct, speed: 45, visibility: 95, sound: 40, pattern: :blast
+      combat_action :frost_lance, name: "Frost lance", category: :special, kind: :attack, uses: :none, projectile: :frost,
+                                  range: { rooms: 3, effective: 2 }, prep: 0.8, cooldown: 4,
+                                  damage: [{ type: "cold", base: [6, 12], stat: { ability_output: 1.0 } }], costs: { energy: 5 }, order: 90
+    RUBY
+    boot(PACKS + %w[frostlance])
+    mage = char("Mage")
+    set_stat(mage, :ability_output, 40)
+    w = char("Wren")
+    d1 = npc("arena:dummy")
+    d2 = npc("arena:dummy")
+    [d1, d2].each { |x| @c.engage(mage, x) }
+    @c.hold(mage)
+    @c.act(mage, "frost_lance", target: d1)
+    run_for(6)
+    seen = w.heard.join("\n")
+    assert_match(/Mage's lance of frost/, seen)
+    refute_match(/\bshot\b|Mage's frost lance/, seen + mage.heard.join("\n"))
+    @engine.shutdown!
+
+    # A creature's natural ranged attack (the arena wolf, given a spit by a
+    # pack) is no weapon either: its projectile names it, not "shot".
+    pack("venom", <<~RUBY)
+      configure_weapon_class :natural do # (a block replaces the profiles: the pack's own two, and a spit)
+        profile :claw, damage: [2, 6], types: %w[slashing], interval: 1.5, reach: 0.5
+        profile :bite, damage: [3, 7], types: %w[piercing], interval: 2.0, reach: 0.3
+        profile :spit, damage: [2, 4], types: %w[piercing], range: [1, 12], interval: 2.0
+      end
+      projectile_type :venom, noun: "gob of venom", behavior: :direct, speed: 20, visibility: 90, sound: 20, pattern: :blast
+      combat_action :spit, name: "Spit", category: :natural_attack, kind: :attack, uses: :natural, profile: "spit",
+                           projectile: :venom, range: { rooms: 2 }, prep: 0.5, order: 91
+    RUBY
+    boot(PACKS + %w[venom])
+    wolf = npc("arena:wolf")
+    w = char("Wren")
+    d1 = npc("arena:dummy")
+    d2 = npc("arena:dummy")
+    prof = @c.attack_profile(wolf, @c.action_def("spit"))
+    assert_equal "natural", prof["source"]
+    assert prof["range"], "a natural profile with a range"
+    act = Struct.new(:defn, :profile, :name).new(@c.action_def("spit"), prof, "Spit")
+    assert_equal "gob of venom", @c.strike_noun(act)
+    [d1, d2].each { |x| @c.engage(wolf, x) }
+    @c.hold(wolf)
+    @c.act(wolf, "spit", target: d1)
+    run_for(6)
+    seen = w.heard.join("\n")
+    assert_match(/wolf's gob of venom/, seen)
+    refute_match(/\bshot\b/, seen)
+  end
+
+  # An area attack made in the room is seen for what it is and who made
+  # it, by its target, its maker and onlookers; one arriving from another
+  # room stays anonymous.
+  def test_an_area_attack_names_its_maker_in_the_room_only
+    boot
+    caster = char("Mage")
+    set_stat(caster, :strength, 40)
+    watcher = char("Wren")
+    d = npc("arena:dummy")
+    d2 = npc("arena:dummy")
+    @c.engage(caster, d)
+    @c.engage(caster, d2)
+    @c.hold(caster)
+    @c.act(caster, "shockwave", target: d)
+    run_for(4)
+    mine = caster.heard.join("\n")
+    seen = watcher.heard.join("\n")
+    assert_match(/Your shockwave (?:barely scratches|grazes|hits|wounds|badly wounds|devastates) a (?:training )?dummy|dummy (?:dodges|blocks|parries) your shockwave|Your shockwave misses/i, mine)
+    assert_match(/Mage's shockwave/, seen, "onlookers see who made it")
+    refute_match(/The attack/, seen + mine)
+    # without the appearance system, combat's own rule: a hidden maker's
+    # area attack isn't put to their name
+    hidden_from = watcher.heard.size
+    caster.set_flag("hidden")
+    run_for(10)
+    @c.act(caster, "shockwave", target: d2)
+    run_for(4)
+    later = watcher.heard[hidden_from..].join("\n")
+    refute_match(/Mage's shockwave/, later)
+    assert_match(/The attack/, later)
+    @engine.shutdown!
+    boot
+    mage = char("Mage")
+    set_stat(mage, :ability_output, 40)
+    set_stat(mage, :energy_control, 40)
+    far = char("Far", room_id: lane(2))
+    center = npc("arena:dummy", room_id: lane(2))
+    @c.engage(mage, center)
+    @c.hold(mage)
+    @c.act(mage, "firebolt", target: center)
+    run_for(6)
+    refute_match(/Mage/, far.heard.join("\n"), "a blow from another room doesn't name its maker")
+  end
 end

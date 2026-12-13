@@ -335,6 +335,30 @@ class CompanionsWorldTest < Minitest::Test
     assert_equal h, @vs.vehicle_of(o)
   end
 
+  # Riding through an exit takes following companions along, as walking
+  # does (a wolf no longer stays behind when its owner rides off).
+  def test_followers_keep_up_with_a_riding_owner
+    cboot
+    o = owner
+    w = wolf(o)
+    g = @cs.grant!(o, "clay_golem")
+    ccmd(o, "companion stay golem")
+    h = @cs.grant!(o, "warhorse")
+    @cs.change_bond(h, 6, :test)
+    @cs.refresh(h)
+    @vs.prepare(h)
+    @vs.board(o, h, want: "control")
+    @vs.drive(h, "west", by: o)
+    20.times do
+      @t += 0.5
+      @engine.scheduler.run_due
+    end
+    assert_equal croom("den"), h.room, "the horse went west"
+    assert_equal croom("den"), o.room
+    assert_equal croom("den"), w.room, "the wolf followed its rider"
+    assert_equal croom("stable"), g.room, "a staying companion stays"
+  end
+
   def test_released_mounts_lose_their_rider_rights
     cboot
     o = owner

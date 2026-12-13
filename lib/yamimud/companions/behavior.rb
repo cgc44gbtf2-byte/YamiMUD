@@ -126,6 +126,19 @@ module YamiMUD
         end
       end
 
+      # A mount or vehicle carried its riders through an exit: their
+      # companions follow as they would on foot (a horse ridden down the
+      # stairs no longer leaves the wolf at the top).
+      def owners_carried(v, from, direction)
+        return if @by_owner.empty? || !from.respond_to?(:get_exit)
+
+        ex = from.get_exit(direction.to_s) or return
+        vs = @engine.vehicles
+        return unless vs.respond_to?(:occupants_of)
+
+        vs.occupants_of(v).each { |o| owner_moved(o, from, ex) if o.is_a?(Character) && o.room.equal?(v.room) }
+      end
+
       def follow_through(owner, c, from, ex)
         plan = world.plan_move(c, from, ex)
         dest = plan.respond_to?(:to) ? plan.to : world.room(ex.to)

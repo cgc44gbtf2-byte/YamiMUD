@@ -25,6 +25,7 @@ module YamiMUD
       include Interiors
       include Sensors
       include CombatLink
+      include Mounted
       include Behavior
       include Autonomy
       include Construction
@@ -147,6 +148,7 @@ module YamiMUD
         gear.unregister_reservation_owner(:vehicles) if gear.respond_to?(:unregister_reservation_owner)
         world.vehicle_index = nil
         @moving.clear
+        mounted_latches.clear
         @powered.clear
         @thinking.clear
         return unless enabled?
@@ -182,6 +184,9 @@ module YamiMUD
         ev.subscribe(:actor_entered, owner: :vehicles) { |e| entered_room(e[:actor], e[:room]) }
         ev.subscribe(:combat_damage_applied, owner: :vehicles) { |e| damage_applied(e) }
         ev.subscribe(:combat_character_defeated, owner: :vehicles) { |e| occupant_defeated(e[:entity]) }
+        ev.subscribe(:combat_participant_joined, owner: :vehicles) { |e| mounted_joined(e[:actor]) }
+        ev.subscribe(:combat_participant_left, owner: :vehicles) { |e| mounted_fight_over(e[:actor]) }
+        ev.subscribe(:combat_ended, owner: :vehicles) { |_e| mounted_fight_over(nil) }
         %i[before_equip before_unequip].each { |n| ev.subscribe(n, owner: :vehicles) { |e| component_change(e) } }
         %i[item_equipped item_unequipped item_broken item_repaired].each do |n|
           ev.subscribe(n, owner: :vehicles) { |e| components_changed(e[:actor]) if e[:actor] && controllable?(e[:actor]) }

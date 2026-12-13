@@ -44,7 +44,7 @@ module YamiMUD
         @defs = {}
         # Order matters: kinds referred to are built first.
         %i[slot layout category damage quality rarity condition encumbrance material weapon_class station discipline
-           component attachment affix recipe adv_schema adv_resource enhancement adv_service set resonance loot].each do |kind|
+           component attachment affix recipe adv_schema adv_resource enhancement adv_service set resonance rank loot].each do |kind|
           @defs[kind] = build_all(raw[kind], kind)
         end
         Advancement.cross_check(@defs).each { |p| @problems << p }
@@ -320,6 +320,7 @@ module YamiMUD
       def check_adv_resource(id, data) = Advancement.check_resource!(id, data)
       def check_adv_service(_id, data) = Advancement.check_service!(data)
       def check_resonance(_id, data) = Advancement.check_resonance!(data, @defs)
+      def check_rank(_id, data) = Ranks.check!(data, @defs)
 
       def check_set(id, data)
         pieces = Array(data["pieces"])
@@ -475,16 +476,40 @@ module YamiMUD
 
     PROFILE_KEYS = %w[name damage types interval execution recovery reach range hands ammo capacity reload penetration
                       block parry mods effects throwable notes rooms effective falloff damage_falloff projectile action
-                      accuracy pattern hits stats crit prep min_band].freeze
+                      accuracy pattern hits stats crit prep min_band noun].freeze
+
+    # A profile's noun names its blow in combat messages ("Dov's arrow",
+    # "the lance of light"): plain words, no colour codes or markup.
+    PROFILE_NOUN = /\A[[:alpha:]][[:alpha:] '\-]{0,39}\z/
 
     # A weapon attack profile ("thrust", "sweep", "throw"): data for the
     # future combat system. Nothing here resolves an attack.
+    # What a blow with this weapon profile is called in combat (the same
+    # rule combat uses for a wielded weapon): its noun; for a weapon that
+    # shoots (not a thrown one), its ammunition, else "shot"; else the
+    # profile's name. Shown by the Studio's item preview.
+    def profile_noun(name, p)
+      p ||= {}
+      return p["noun"].to_s if p["noun"]
+      if !p["throwable"] && (p["ammo"] || p["rooms"] || p["range"])
+        ammo = p["ammo"].is_a?(Hash) ? p["ammo"]["type"] : nil
+        return ammo ? ammo.to_s.tr("_", " ") : "shot"
+      end
+      name.to_s
+    end
+
     def check_profile!(p, what, damage_defs)
       raise ValidationError, "#{what} must be an object" unless p.is_a?(Hash)
 
       bad = p.keys - PROFILE_KEYS
       raise ValidationError, "#{what}: unknown fields #{bad.join(', ')}" unless bad.empty?
 
+      if p.key?("noun")
+        n = p["noun"]
+        unless n.is_a?(String) && n.match?(PROFILE_NOUN) && n == n.strip && !n.include?("  ")
+          raise ValidationError, "#{what}.noun must be 1 to 40 letters, spaces, apostrophes or hyphens (e.g. \"arrow\", \"lance of light\")"
+        end
+      end
       range!(p["damage"], "#{what}.damage") if p["damage"]
       range!(p["range"], "#{what}.range") if p["range"]
       %w[interval execution recovery reach capacity reload penetration block parry rooms effective falloff damage_falloff

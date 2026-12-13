@@ -92,7 +92,8 @@ module YamiMUD
               { "id" => v.id, "name" => v.name, "proto" => v.proto_id, "room" => v.room&.id, "owner" => s.owner_name(v),
                 "state" => s.destroyed?(v) ? "wrecked" : (s.powered?(v) ? "running" : "off"), "mode" => s.mode(v),
                 "aboard" => s.occupants_by_position(v).transform_values { |l| l.map(&:name) }.reject { |_, l| l.empty? },
-                "moving" => s.moving?(v), "parked" => s.parked?(v) }
+                "moving" => s.moving?(v), "parked" => s.parked?(v),
+                "mounted" => ((r = s.rider_holding(v)) && s.mounted_status(r)&.merge("rider" => r.name)) }.compact
             end }
         end
 

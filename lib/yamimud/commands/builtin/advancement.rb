@@ -29,6 +29,14 @@ module YamiMUD
                           HELP
         end
 
+        # (1.0.0) equipment ranks: docs/ADVANCEMENT.md#equipment-ranks
+        def register_ranks(r, names = {})
+          rk = (names["ranks"] || "ranks").to_s
+          r.register(rk, aliases: Array(names["ranks_aliases"]).map(&:to_s), priority: 30, category: "equipment",
+                         usage: "#{rk} [<companion or mount> | top [<rank>]]",
+                         help: "Your armor and weapon ranks: scores, what counts, the next rank; a companion's or mount's; the best in the game.") { |ctx| ranks(ctx) }
+        end
+
         def sys(ctx) = Equipment.sys(ctx)
         def guarded(ctx, &) = Equipment.guarded(ctx, &)
         def carried(ctx, spec) = Equipment.carried(ctx, spec)
@@ -188,6 +196,79 @@ module YamiMUD
 
           guarded(ctx) { g.transfer_advancement(ctx.actor, src, dst, t.id) }
           ctx.reply("Done. #{desc}")
+        end
+
+        # -- ranks ---------------------------------------------------------------------------------
+
+        def ranks(ctx)
+          g = sys(ctx)
+          tracks = g.defs.all(:rank)
+          ctx.fail!("This game has no equipment ranks.") unless g.ranks_on?
+
+          words = ctx.argv
+          return ranks_top(ctx, g, words.drop(1).join(" ")) if words.first&.downcase == "top"
+
+          who = ctx.actor
+          unless words.empty?
+            who = ctx.find_target(words.join(" "), where: %i[room]) or ctx.fail!("You don't see that here.")
+            ctx.fail!("#{who.name} isn't yours to look over.") unless rank_viewable?(ctx, g, who)
+          end
+          g.refresh(who) unless g.state(who).fresh
+          f = ctx.engine.presentation.format_for(ctx.session || ctx.actor)
+          info = g.ranks(who)
+          ctx.fail!("#{who.equal?(ctx.actor) ? 'You have' : "#{who.name} has"} no equipment ranks.") if info.empty?
+
+          parts = [f.header(who.equal?(ctx.actor) ? "Equipment ranks" : "Equipment ranks: #{who.name}")]
+          info.each do |tid, i|
+            t = g.defs.rank(tid) or next
+            parts << ""
+            parts << "#{f.c(:subheading, t.name)}: #{g.rank_label(t, i['rank'])}  #{f.c(:dim, "score #{g.fmt_score(i['score'])}")}"
+            if i["next"]
+              parts << "  #{f.bar(i['score'], i['next_at'], label: "to #{g.rank_name(t, i['next'])}:")}"
+            end
+            rows = if t["measures"] == "weapon"
+                     Array(i["weapons"]).map { |w| [w["name"], g.rank_label(t, w["rank"]), g.fmt_score(w["score"])] }
+                   else
+                     Array(i["items"]).map { |x| [x["name"], g.fmt_score(x["score"]), x["weight"] == 1 ? "" : "x#{n(x['weight'])}", g.fmt_score(x["adds"])] }
+                   end
+            parts << f.table(rows, headers: t["measures"] == "weapon" ? %w[Weapon Rank Score] : %w[Item Score Weight Adds]) unless rows.empty?
+          end
+          board = tracks.values.any? { |t| t["leaderboard"] }
+          parts += ["", f.hint("'ranks top' for the best in the game.")] if board
+          ctx.reply(f.lines(*parts))
+        end
+
+        # Yourself, your companions, a mount you own or ride; staff: anyone.
+        def rank_viewable?(ctx, g, who)
+          return false unless YamiMUD::Gear.holder?(who) && !who.is_a?(Item)
+          return true if who.equal?(ctx.actor) || ctx.can?("build")
+
+          cs = ctx.engine.companions
+          return true if YamiMUD.best_effort("ranks: owner") { cs.respond_to?(:owner_of) && cs.owner_of(who).equal?(ctx.actor) }
+
+          vs = ctx.engine.vehicles
+          YamiMUD.best_effort("ranks: mount") { vs.enabled? && (vs.vehicle_of(ctx.actor).equal?(who) || vs.owner?(ctx.actor, who)) } ? true : false
+        end
+
+        def ranks_top(ctx, g, word)
+          list = g.defs.all(:rank).values.select { |t| t["leaderboard"] }
+          ctx.fail!("This game keeps no rank leaderboard.") if list.empty?
+          unless word.empty?
+            t = g.defs.find(:rank, word) or ctx.fail!("There is no #{word} rank.")
+            ctx.fail!("#{t.name} has no leaderboard.") unless t["leaderboard"]
+            list = [t]
+          end
+          f = ctx.engine.presentation.format_for(ctx.session || ctx.actor)
+          parts = [f.header("Best equipment", "best scores reached")]
+          list.each do |t|
+            rows = g.rank_leaderboard(t.id).each_with_index.map do |x, n|
+              me = x["name"] == ctx.actor.name
+              ["#{n + 1}.", me ? f.c(:emphasis, x["name"]) : x["name"], g.rank_label(t, x["rank"]), g.fmt_score(x["score"])]
+            end
+            parts += ["", f.subheader(t.name)]
+            parts << (rows.empty? ? f.c(:dim, "  No one yet.") : f.table(rows, headers: %w[# Name Rank Score], align: %i[r l l r]))
+          end
+          ctx.reply(f.lines(*parts))
         end
 
         # -- resonance -----------------------------------------------------------------------------
