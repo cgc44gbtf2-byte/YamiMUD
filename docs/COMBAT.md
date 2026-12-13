@@ -663,16 +663,26 @@ defends, never attacks on its own), `moves_with(e)` (who shares its place:
 they flee, disengage and close distance together), `carrier_of(e)` (whose
 legs a flight runs on).
 
-**Hand-overs** (1.0.0). `Combat#hand_over(controller, from, to, reason:)`
-changes the combatant a controller fights with, mid-fight:
-- `from`'s declared and queued actions are cancelled, with their refund policy;
-- `to` takes up `from`'s opponents and target at `from`'s distance;
-- hostility stays where it was, so the opponents may still go for either;
-- cooldowns, resources, injuries and states stay each one's own;
-- it is refused while either is grappling, or when `to` is in no state to fight;
+**Hand-overs** (1.0.0). `Combat#hand_over(controller, from, to, reason:, delay:)` changes the combatant a controller fights with, mid-fight.
+
+It is all or nothing. Everything is checked before anything changes:
+- neither may be grappling;
+- `to` must be able to fight;
+- in a turn-based fight it must be `from`'s turn;
+- `to` must be allowed to fight each of `from`'s opponents (PvP and the other rules are the controller's).
+
+A refusal is a ValidationError, with targets, engagements, queued actions and the caller's settings exactly as they were. Then:
+- `to` takes up `from`'s opponents and target, at `from`'s distance;
+- `from`'s queued actions, and one still being prepared, are cancelled with their refund policy. A blow already being delivered finishes, recovery and all;
+- `to` can't begin anything before `from`'s recovery would have ended, nor before `delay` seconds have passed (the switch itself). What it is told meanwhile waits in its queue;
+- `from`'s running cooldowns hold for `to` too, for the rest of the engagement. Its record is the fighter's `inherited_cd`; neither entity's own cooldown record changes;
+- in a turn-based fight the switch uses `from`'s turn. A member of a mounted pair that isn't fighting passes its turns at once;
+- hostility stays where it was (the opponents may still go for either). Resources, injuries and states stay each one's own;
 - it publishes `combat_combatant_switched` (controller, from, to, reason).
 
-`Combat#ready_combatant(controller, action)` is what commands and `act` use to pick the performer.
+So no switch buys a controller time, a fresh cooldown, free costs or an extra turn.
+
+`Combat#ready_combatant(controller, action, target:)` is what commands and `act` use to pick the performer. `Combat#preflight!(controller, actor, action, target:)` checks that an action could be declared, and paid for, without declaring, reserving or spending anything. An automatic hand-over runs it first, so a request that would fail changes nothing.
 
 An action may say whose it is when ridden: `mounted: :rider`, `:mount` or `:active`. See [VEHICLES.md](VEHICLES.md) under "Mounted combat". *(1.0.0, the party system,
 [PARTIES.md](PARTIES.md#combat))* `ally?(a, b)` (true: on the same side,

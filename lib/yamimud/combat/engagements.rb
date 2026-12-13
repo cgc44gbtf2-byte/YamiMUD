@@ -122,6 +122,7 @@ module YamiMUD
         eng.remove(actor)
         f.engagement = nil
         f.target = nil
+        f.clear_inherited!
         f.grapple && release_grapple(actor, quiet: true)
         f.stance = nil unless reason == :moved
         @active.delete(actor)
@@ -149,6 +150,7 @@ module YamiMUD
           if (f = a.fighter)
             f.engagement = nil
             f.target = nil
+            f.clear_inherited!
             release_grapple(a, quiet: true) if f.grapple
           end
           @active.delete(a)

@@ -29,7 +29,7 @@ module YamiMUD
         raise ValidationError, "Combat is not enabled here." unless enabled?
 
         d = action_def(action) or raise ValidationError, "There is no such combat action."
-        actor = as || ready_combatant(who, d)
+        actor = as || ready_combatant(who, d, target: Array(targets || target).compact.first)
         if !actor.equal?(who) && !controller_of(actor).equal?(who) && !ext_value(:authorize?, who, actor, channel)
           raise ValidationError, "You aren't in control of #{actor.pn}."
         end
@@ -61,7 +61,7 @@ module YamiMUD
           begin_action(a)
           return a
         end
-        if f.busy? || !my_turn?(actor)
+        if f.busy? || !my_turn?(actor) || f.held?(clock_now)
           raise ValidationError, "You are already doing as much as you can (#{f.queue.size} queued)." if f.queue.size >= policy("queue").to_i
 
           a.phase = "queued"
@@ -295,7 +295,7 @@ module YamiMUD
 
       def next_action(actor)
         f = actor.fighter or return
-        return if f.busy?
+        return if f.busy? || f.held?(clock_now)
 
         while (q = f.queue.shift)
           begin
@@ -314,7 +314,7 @@ module YamiMUD
       def kick_auto(actor)
         f = actor.fighter or return
         return unless f.auto && f.engagement && !f.busy? && f.queue.empty? && f.target
-        return if passive?(actor)
+        return if passive?(actor) || f.held?(clock_now)
         # Players follow the mode; AI controllers decide (and attack) in any mode.
         return unless mode_def(f.engagement)&.[]("auto_attack") || ai_controlled?(actor)
         return if turn_based?(f.engagement) && !my_turn?(actor)
@@ -510,7 +510,10 @@ module YamiMUD
         cd = d["cooldown"].to_f
         return 0.0 unless cd.positive?
 
-        until_wall = actor.combat_data.dig("cd", channel ? "#{d.id}@#{channel}" : d.id).to_f
+        key = channel ? "#{d.id}@#{channel}" : d.id
+        until_wall = actor.combat_data.dig("cd", key).to_f
+        inh = actor.fighter&.engagement && actor.fighter.inherited_cd[key].to_f
+        until_wall = inh if inh && inh > until_wall
         [until_wall - wall_now, 0.0].max
       end
 

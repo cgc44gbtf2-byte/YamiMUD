@@ -216,6 +216,8 @@ module YamiMUD
 
         who = current_turn(eng)
         return next_turn(eng) unless who && eng.member?(who) && alive?(who)
+        # one of a mounted pair that isn't fighting (it only defends) passes
+        return next_turn(eng) if passive?(who)
 
         eng.turn[:left] = actions_per_turn(eng)
         eng.turn[:event]&.cancel!

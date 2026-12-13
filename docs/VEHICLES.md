@@ -163,12 +163,15 @@ There is no separate vehicle combat engine: vehicles are combatants of the Comba
   - **mount**: the mount fights with its bite, its hooves and its statistics, whatever the rider holds. Asking for the rider's own spell or kick is refused.
   - **auto** (the default): decided when the fight starts. The rider fights if they hold a working weapon, the mount if not. The choice then holds for the whole engagement: drawing, losing, breaking or mending a weapon never changes who fights. Asking for something only the other one can do hands the fight over. The rider's spells, skills and martial arts (actions that use `unarmed` or `none`) go to the rider, and natural attacks (`natural`) go to the mount. An action may name its side outright (`combat_action ..., mounted: :rider | :mount | :active`). Switching a mode mid-fight hands over too; switching to `auto` keeps whoever is fighting.
 
-  Every change of who fights is a hand-over (`Combat#hand_over`):
-  - what the old combatant had declared or queued is cancelled, with its refund policy, and it stops attacking on its own;
+  Every change of who fights is a hand-over (`Combat#hand_over`, see [COMBAT.md](COMBAT.md)). It happens whole or not at all:
+  - what the old combatant had queued or was still preparing is cancelled, with its refund policy; a blow already being delivered finishes;
   - the new one takes up its opponents and target at the same distance;
-  - cooldowns, resources, injuries and abilities stay each one's own.
+  - the new one waits out the old one's recovery, plus the switch itself (`mounted_switch_delay` in the control policy, default 0.5 seconds);
+  - cooldowns running on the old one hold for the new one for the rest of that fight;
+  - in turn-based fights the switch uses the old one's turn, and may only happen on it;
+  - statistics, resources, cooldown records, injuries and abilities stay each one's own.
 
-  A hand-over is refused while either is grappling, and when the one taking over is in no state to fight. When the rider takes the reins mid-fight, whoever was fighting hands over to the one the mode names (an auto rider already fighting on foot keeps fighting in person). When the rider lets go (dismounting, being thrown or knocked out), a mount that was fighting for them hands the fight back if they can take it, and its orders are cancelled either way.
+  A hand-over is refused, with everything left as it was (who fights, targets, engagements, queued actions, the chosen mode), in these cases: while either is grappling, when the one taking over is in no state to fight, when it isn't the fighting one's turn, or when the rules forbid the new one taking up one of the opponents (PvP, for instance). In auto, the requested spell, kick or bite is checked first for cooldowns, costs, weapons, reach and target. A request that would fail changes nothing and cancels nothing. When the rider takes the reins mid-fight, whoever was fighting hands over to the one the mode names (an auto rider already fighting on foot keeps fighting in person). If that hand-over is refused, the one already fighting goes on (an auto rider stays with it). When the rider lets go (dismounting, or a forced dismount: thrown, knocked out, killed), a mount that was fighting for them hands the fight back if they can take it. A rider who is knocked out takes nothing up. The mount's orders are cancelled either way.
 
   Rider and mount keep one place in the fight. They flee together on the mount's legs (its statistics decide the getaway), disengage together, and close or open distance together.
 

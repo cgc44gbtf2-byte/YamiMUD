@@ -160,7 +160,7 @@ module YamiMUD
       # Combat extension: the combatant to perform `d` for the controller
       # (see Combat#ready_combatant). In auto, a hand-over when needed; in
       # a fixed mode, a refusal naming the way out.
-      def ready_combatant(controller, cb, d)
+      def ready_combatant(controller, cb, d, target = nil)
         return nil unless mounted_pair?(controller, cb)
 
         want = action_side(d)
@@ -173,8 +173,16 @@ module YamiMUD
         when "mount"
           raise ValidationError, "You are leaving the fighting to #{cb.pn} ('mounted rider' or 'mounted auto' to fight in person)."
         end
+        # Could the other one do it at all (cooldowns, costs, weapons, reach,
+        # target)? A request that would fail changes nothing.
+        target ||= combat.fighter(side == :rider ? controller : cb).target if d["kind"] == "attack"
+        combat.preflight!(controller, want == :rider ? controller : cb, d, target: target)
         switch_mounted!(controller, cb, want, reason: :action)
       end
+
+      # Seconds the one taking over waits (the switch itself), from the
+      # mount's control policy.
+      def switch_delay(m) = (control_policy(m)&.[]("mounted_switch_delay") || Combat::Context::SWITCH_DELAY).to_f
 
       # Makes `side` the one fighting for the rider (handing the fight over
       # if they are in one). Undone if the hand-over is refused.
@@ -186,7 +194,7 @@ module YamiMUD
         return to if from.equal?(to) || !pair_engaged?(rider, m)
 
         begin
-          combat.hand_over(rider, from, to, reason: reason)
+          combat.hand_over(rider, from, to, reason: reason, delay: switch_delay(m))
         rescue ValidationError
           prev ? mounted_latches[rider] = prev : mounted_latches.delete(rider)
           raise
@@ -219,7 +227,7 @@ module YamiMUD
         after = side_now(rider, m)
         if after != before && pair_engaged?(rider, m)
           begin
-            combat.hand_over(rider, before == :rider ? rider : m, after == :rider ? rider : m, reason: :mode)
+            combat.hand_over(rider, before == :rider ? rider : m, after == :rider ? rider : m, reason: :mode, delay: switch_delay(m))
           rescue ValidationError
             old_pref.nil? ? rider.delete_prop(PREF) : rider[PREF] = old_pref
             old_latch ? mounted_latches[rider] = old_latch : mounted_latches.delete(rider)
@@ -261,9 +269,16 @@ module YamiMUD
         latch!(rider, m, side)
         to = side == :rider ? rider : m
         from = side == :rider ? m : rider
-        combat.hand_over(rider, from, to, reason: :mounted) if combat.engaged?(from)
-      rescue ValidationError => e
-        rider.send_text(e.message) if rider.respond_to?(:send_text)
+        return unless combat.engaged?(from)
+
+        begin
+          combat.hand_over(rider, from, to, reason: :mounted, delay: switch_delay(m))
+        rescue ValidationError => e
+          # refused (grappling, not their turn...): whoever was fighting
+          # goes on fighting; an auto rider stays with them
+          latch!(rider, m, side == :rider ? :mount : :rider)
+          rider.send_text("{yellow}#{e.message}{x}") if rider.respond_to?(:send_text)
+        end
       end
 
       # The reins are let go (dismounting, thrown, knocked out): a mount
@@ -274,8 +289,10 @@ module YamiMUD
         return unless combat.enabled? && was.equal?(m) && combat.engaged?(m)
 
         begin
-          combat.hand_over(rider, m, rider, reason: :dismounted, quiet: true)
+          combat.hand_over(rider, m, rider, reason: :dismounted, quiet: true, delay: switch_delay(m))
         rescue ValidationError
+          # (knocked out, thrown while grappling...): the mount's orders go,
+          # the rider takes up nothing
           combat.cancel_all(m, reason: :dismounted)
         end
       end

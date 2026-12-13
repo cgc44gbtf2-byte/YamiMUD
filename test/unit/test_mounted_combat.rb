@@ -38,6 +38,9 @@ class TestMountedCombat < Minitest::Test
   end
 
   def busy?(e) = (f = e.fighter) && (f.current || !f.queue.empty?)
+  # Orders not yet carried out: queued, or still being prepared (a blow
+  # already being delivered finishes, recovery and all).
+  def pending?(e) = (f = e.fighter) && (!f.queue.empty? || f.current&.phase == "preparing")
 
   # -- modes ------------------------------------------------------------------------------------
 
@@ -155,7 +158,7 @@ class TestMountedCombat < Minitest::Test
     refute_match(/ERR/, out)
     assert_equal [[h, a, :action]], switched
     assert_equal a, @c.combatant_of(a)
-    refute busy?(h), "the horse's queued bites are cancelled"
+    refute pending?(h), "the horse's queued bites are cancelled"
     assert @c.hostile?(a, d), "the rider takes up the fight"
     assert_equal d, @c.fighter(a).target
     assert_equal far, @c.band_between(a, d), "at the horse's distance"
@@ -213,7 +216,7 @@ class TestMountedCombat < Minitest::Test
     assert_equal a, @c.combatant_of(a)
     assert @c.hostile?(a, d), "on foot, the rider fights on"
     assert_equal d, @c.fighter(a).target
-    refute busy?(h), "what the horse was told to do is cancelled"
+    refute pending?(h), "what the horse was told to do is cancelled"
     refute @c.passive?(h), "a riderless horse is its own again"
     # mounting mid-fight in mount mode: the horse takes over
     @c.end_engagement(@c.engagement_of(a)) if @c.engaged?(a)
@@ -223,6 +226,7 @@ class TestMountedCombat < Minitest::Test
     assert_equal h, @c.combatant_of(a)
     assert @c.hostile?(h, d)
     assert @c.passive?(a)
+    tick(1.5) # (a blow already being delivered finishes)
     n = blows(a, d).size
     tick(4)
     assert_equal n, blows(a, d).size, "the rider no longer swings on their own"
@@ -296,7 +300,7 @@ class TestMountedCombat < Minitest::Test
 
   # An action may say whose it is.
   def test_an_action_can_name_who_performs_it
-    pack("trample", "combat_action :trample, name: \"Trample\", category: :special, kind: :attack, uses: :weapon, mounted: :mount, " \
+    pack("trample", "combat_action :trample, name: \"Trample\", category: :special, kind: :attack, uses: :none, mounted: :mount, " \
                     "damage: [{ type: \"blunt\", base: [4, 8], stat: { strength: 0.5 } }], order: 95\n")
     vboot(%w[trample])
     a, h = saddle
@@ -306,7 +310,7 @@ class TestMountedCombat < Minitest::Test
     tick(1)
     assert_equal a, @c.combatant_of(a)
     cmd(a, "perform trample dummy")
-    assert_equal h, @c.combatant_of(a), "trample is the horse's, whatever it uses"
+    assert_equal h, @c.combatant_of(a), "trample is the horse's (uses none would make it the rider's)"
   end
 
   # -- machines are untouched -------------------------------------------------------------------

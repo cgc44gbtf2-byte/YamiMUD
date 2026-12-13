@@ -101,6 +101,12 @@ module YamiMUD
       end
     end
 
+    class Context
+      # Seconds a hand-over makes the new combatant wait by default (taking
+      # up the fight), on top of what it inherits.
+      SWITCH_DELAY = 0.5
+    end
+
     # Control of one combatant by another entity (System mixin).
     module Control
       # `controller` now operates `combatant` (a mount, a vehicle...). The
@@ -140,10 +146,11 @@ module YamiMUD
       # The combatant that should perform action `d` for `who`: an extension
       # may route it, and change who fights for the controller on the way
       # (a rider's spell is cast by the rider, a bite is the mount's), by a
-      # hand-over (hand_over). Commands call it before engaging, so the
-      # right combatant joins the fight. Raises ValidationError when the
-      # controller's settings forbid it.
-      def ready_combatant(who, d)
+      # hand-over (hand_over), after checking the action could be done
+      # (preflight!). Commands call it before engaging, so the right
+      # combatant joins the fight. Raises ValidationError (nothing changed)
+      # when the controller's settings or the action forbid it.
+      def ready_combatant(who, d, target: nil)
         return combatant_of(who) if @extensions.empty? || !@controlled[who] || d.nil?
 
         cb = @controlled[who]
@@ -151,10 +158,34 @@ module YamiMUD
         @extensions.each do |e|
           next unless e.respond_to?(:ready_combatant)
 
-          v = e.ready_combatant(who, cb, d)
+          v = e.ready_combatant(who, cb, d, target)
           return v unless v.nil?
         end
         combatant_of(who)
+      end
+
+      # Could `actor` do `d` for `controller` now? Everything declaring it
+      # would check (state, cooldowns, carried-over cooldowns, statistics,
+      # requirements, weapons, reach, targets and their restrictions), and
+      # whether the costs are there; nothing is declared, reserved or
+      # spent. Raises ValidationError with the reason.
+      def preflight!(controller, actor, d, target: nil)
+        a = Act.new(id: "preflight", seq: 0, defn: d, actor: actor, declared: clock_now, controller: controller)
+        a.targets = Array(target).compact
+        a.data = { preflight: true }
+        validate!(a, declaring: true)
+        if (why = target && d["kind"] == "attack" && restriction(controller, target, combatant: actor))
+          raise ValidationError, why
+        end
+        costs = action_costs(a)
+        costs.group_by { |(e, _), _| e }.each do |e, list|
+          need = list.to_h { |(_, r), n| [r, n] }
+          next if rpg.can_afford?(e, need)
+
+          short = need.keys.map { |r| rpg.defs.resources[r]&.name || r }.join(" and ")
+          raise ValidationError, "#{e.equal?(controller) ? 'You don' : "#{e.pn.capitalize} doesn"}'t have enough #{short.downcase} for that."
+        end
+        true
       end
 
       # A combatant that is in a fight but is not the one its controller
@@ -183,35 +214,60 @@ module YamiMUD
       end
 
       # `controller` now fights with `to` instead of `from` (extensions decide
-      # when; this does it safely). `from`'s declared and queued actions are
-      # cancelled (with their refund policy) and it stops attacking on its
-      # own; `to` takes up `from`'s opponents and target at `from`'s
-      # distance. Hostility stays where it is (the opponents may still go
-      # for either). Cooldowns, resources, injuries and states stay each
-      # one's own. Refused while either is grappling. `to` must be able to
-      # fight. The caller has already made combatant_of(controller) answer
-      # `to`.
-      def hand_over(controller, from, to, reason: :switched, quiet: false)
+      # when; this does it, all or nothing). Everything is checked first:
+      # neither may be grappling, `to` must be able to fight, in a
+      # turn-based fight it must be `from`'s turn, and `to` must be allowed
+      # to fight each of `from`'s opponents. If anything fails, nothing has
+      # changed (ValidationError). Then:
+      #   - `to` takes up `from`'s opponents and target, at `from`'s distance;
+      #   - `from`'s queued actions and one still in preparation are
+      #     cancelled (with their refund policy); a blow already being
+      #     delivered finishes, recovery and all, and it stops attacking on
+      #     its own;
+      #   - `to` can't act before `from`'s recovery would have ended, nor
+      #     before `delay` seconds (the switch itself);
+      #   - `from`'s running cooldowns hold for `to` too, for the rest of
+      #     the engagement (each keeps its own record);
+      #   - in a turn-based fight the switch uses `from`'s turn.
+      # Hostility stays where it is (the opponents may still go for
+      # either); resources, injuries and states stay each one's own. The
+      # caller has already made combatant_of(controller) answer `to`.
+      def hand_over(controller, from, to, reason: :switched, quiet: false, delay: 0.0)
         return to if from.nil? || from.equal?(to)
 
         ff = from.fighter
-        raise ValidationError, "Not while #{from.equal?(controller) ? 'you are' : "#{from.pn} is"} grappling." if ff&.grapple
-        raise ValidationError, "Not while #{to.equal?(controller) ? 'you are' : "#{to.pn} is"} grappling." if to.fighter&.grapple
-        raise ValidationError, "#{to.equal?(controller) ? 'You are' : "#{to.pn.capitalize} is"} in no state to fight." if !alive?(to) || helpless?(to)
-
         eng = ff&.engagement
         target = ff&.target
         foes = eng ? opponents(from) : []
-        cancel_all(from, reason: reason) if ff
+        hand_over_problem(controller, from, to, eng, foes)&.then { |why| raise ValidationError, why }
+
+        # commit: nothing below refuses
         foes.each do |o|
-          if eng && bands? && (band = eng.distance[eng.pair(from, o)]) && !(engagement_of(to)&.equal?(eng) && eng.distance.key?(eng.pair(to, o)))
+          if bands? && (band = eng.distance[eng.pair(from, o)]) && !(engagement_of(to)&.equal?(eng) && eng.distance.key?(eng.pair(to, o)))
             eng.distance[eng.pair(to, o)] = band
           end
           engage(to, o, quiet: true)
-        rescue ValidationError
-          nil
         end
+        now = clock_now
+        debt = now
+        if ff
+          ff.queue.dup.each { |q| cancel(q, reason: reason) }
+          if (cur = ff.current)
+            cur.phase == "preparing" ? cancel(cur, reason: reason) : debt = [cur.recover_end.to_f, now].max
+          end
+          ff.next_auto&.cancel!
+          ff.next_auto = nil
+          ff.think_event&.cancel!
+        end
+        ft = fighter(to)
+        wall = wall_now
+        (from.combat_data["cd"] || {}).each do |k, t|
+          ft.inherited_cd[k] = [ft.inherited_cd[k].to_f, t.to_f].max if t.to_f > wall && !k.include?("@")
+        end
+        ff&.inherited_cd&.each { |k, t| ft.inherited_cd[k] = [ft.inherited_cd[k].to_f, t].max if t > wall }
+        hold_until(to, [debt, now + delay.to_f].max)
         set_target(to, target) if target && hostile?(to, target)
+        end_turn_for(from) unless ff&.busy?
         mark_protocol(from)
         mark_protocol(to)
         publish(:combat_combatant_switched, controller: controller, from: from, to: to, reason: reason)
@@ -222,8 +278,48 @@ module YamiMUD
             tell(controller, "{bwhite}You leave the fighting to #{to.pn}.{x}")
           end
         end
-        kick_auto(to)
         to
+      end
+
+      # Why a hand-over can't happen now (nil: it can).
+      def hand_over_problem(controller, from, to, eng, foes)
+        you = ->(e, are) { e.equal?(controller) ? "you #{are}" : "#{e.pn} #{are == 'are' ? 'is' : 'has'}" }
+        return "Not while #{you.call(from, 'are')} grappling." if from.fighter&.grapple
+        return "Not while #{you.call(to, 'are')} grappling." if to.fighter&.grapple
+        return "#{to.equal?(controller) ? 'You are' : "#{to.pn.capitalize} is"} in no state to fight." if !alive?(to) || helpless?(to)
+        if eng && turn_based?(eng) && eng.turn && !current_turn(eng).equal?(from)
+          return "Wait for your turn: who fights can change only on #{from.equal?(controller) ? 'your' : "#{possessive(from)}"} turn."
+        end
+
+        foes.each do |o|
+          return "#{o.pn.capitalize} can't be fought by #{to.equal?(controller) ? 'you' : to.pn} from there." if !o.world || !o.room
+          if !@extensions.empty? && ext_value(:cover_of, to)
+            return "#{to.equal?(controller) ? 'You' : to.pn.capitalize} can't reach anyone from inside #{ext_value(:cover_of, to).name}."
+          end
+          if (why = restriction(controller_of(to), o, combatant: to))
+            return why
+          end
+        end
+        nil
+      end
+
+      # A combatant may not begin anything before `at` (combat clock); what
+      # it is told to do meanwhile waits in its queue.
+      def hold_until(e, at)
+        f = fighter(e)
+        return if at <= clock_now || f.ready_at.to_f >= at
+
+        f.ready_at = at
+        @timeline.at(at, order: Actions::PHASE_ORDER["auto"], key: skey(e), label: "ready #{e.id}") { next_action(e) }
+      end
+
+      # In a turn-based fight, ends `e`'s turn if it is its turn.
+      def end_turn_for(e)
+        eng = engagement_of(e)
+        return unless eng && turn_based?(eng) && eng.turn && current_turn(eng).equal?(e)
+
+        eng.turn[:left] = 0
+        next_turn(eng)
       end
 
       # Who controls a combatant (itself when no one else does).

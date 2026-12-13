@@ -298,7 +298,7 @@ module YamiMUD
           t = rest.empty? ? nil : find(ctx, s, rest, me)
           # who performs it (a rider's own spell, the mount's bite) joins the
           # fight, not whoever was fighting a moment ago
-          cb = s.ready_combatant(me, d)
+          cb = s.ready_combatant(me, d, target: t)
           t ||= s.fighter(cb).target
           s.engage(me, t) if t && d["kind"] == "attack" && !s.hostile?(cb, t)
           s.act(me, d, target: t)

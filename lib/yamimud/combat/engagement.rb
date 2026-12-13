@@ -11,7 +11,7 @@ module YamiMUD
       attr_accessor :engagement, :target, :current, :stance, :cover, :aim, :grapple, :auto, :mode,
                     :last_hostile, :turn_left, :defeated, :think_event, :next_auto, :counter_until,
                     :reaction, :moving_until, :equip_lock, :last_known, :last_note, :guarding, :data_hand,
-                    :counter_against, :skey
+                    :counter_against, :skey, :ready_at
 
       def initialize(actor)
         @actor = actor
@@ -27,6 +27,17 @@ module YamiMUD
       end
 
       def busy? = !@current.nil?
+
+      # Cooldowns a hand-over carried over from the combatant this one took
+      # the fight from (Combat#hand_over), for this engagement only: the
+      # same controller can't dodge a cooldown by switching bodies. The
+      # entity's own cooldowns (combat_data "cd") are never touched.
+      def inherited_cd = (@inherited_cd ||= {})
+      def clear_inherited! = (@inherited_cd = nil)
+
+      # Not before (combat clock): a combatant that just took over the
+      # fight waits out what it took over (its recovery) and the switch.
+      def held?(now) = @ready_at.to_f > now
 
       # Weapon systems that act alongside the main action (a vehicle's
       # turrets, each worked by its gunner): {channel => Act}.

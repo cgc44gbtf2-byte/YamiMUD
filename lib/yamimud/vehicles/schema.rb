@@ -70,7 +70,8 @@ module YamiMUD
         "name" => { type: :string }, "description" => { type: :text }, "stats" => { type: :hash },
         "movement" => { type: :hash }, "requires" => { type: :hash }, "assisted" => { type: :hash },
         "cooperation" => { type: :hash }, "rider_weapons" => { type: :bool },
-        "mounted_combat" => { type: :choice, in: %w[auto rider mount] }, "mounted_modes" => { type: :list }
+        "mounted_combat" => { type: :choice, in: %w[auto rider mount] }, "mounted_modes" => { type: :list },
+        "mounted_switch_delay" => { type: :num, min: 0, max: 30 }
       } },
       damage: { record: "damage_policy", dsl: :damage_policy, fields: {
         "name" => { type: :string }, "description" => { type: :text }, "parts" => { type: :hash },

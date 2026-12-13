@@ -73,6 +73,15 @@ A universal, optional party system ([docs/PARTIES.md](docs/PARTIES.md)), switche
   - **Area attacks were anonymous in the room.** "The attack devastates…" was shown even to people watching the attacker. In the same room, an area attack is now told with its maker and name: "Grakk's earthshatter wounds your arms!". From another room it stays anonymous, as before.
 
   Regression tests are in `test_companions_world.rb` and `test_combat_ranged.rb`. Each was checked by removing its fix.
+- **Mounted combat: final hardening.**
+  - **No bypasses.** A switch never buys time, a fresh cooldown, free costs or an extra turn:
+    - the new combatant waits out the old one's recovery plus the switch itself (`mounted_switch_delay`, default 0.5 s, checked);
+    - a blow already being delivered finishes rather than being cancelled;
+    - cooldowns running on the old one hold for the new one for the rest of the engagement, without touching either entity's own record;
+    - in turn-based fights a switch may only happen on the fighting one's turn, and uses it. A passive member's turn now passes at once instead of waiting out the turn timer.
+  - **Checked first.** An automatic hand-over runs `Combat#preflight!` on the requested ability (state, cooldowns, statistics, requirements, weapons, reach, target and its restrictions, affordability). A failed request changes nothing and cancels nothing.
+  - **Atomic.** `Combat#hand_over` checks everything before changing anything: grappling, the newcomer's state, whose turn it is, and the rules for every opponent. Refused switches keep who fights, targets, engagements, queued actions and the chosen mode. A refused hand-over when taking the reins leaves the one already fighting at it.
+  - **Tests** are in `test_mounted_hardening.rb` (11 tests). They cover recovery, the switch delay, cooldowns across switches, failed spells (no energy, on cooldown, no target), grappling, an incapacitated rider, PvP with two opponents, turn-based fights, mounting a grappling horse, being thrown, being knocked out in the saddle, and each one's own statistics, resources and injuries. Each guarantee was checked by removing it.
 - **Mounted combat modes.** This hardens the mounted combat added earlier in 1.0.0.
   - A rider picks `mounted auto|rider|mount`. The choice is kept on the character, and a mount's control policy can limit it with `mounted_modes` and set the default with `mounted_combat`. Both are checked in packs and in Studio records. The older `rider_weapons: false` still means mount only.
   - In **rider** mode the rider fights in person with their own weapons, martial arts, unarmed blows, spells and skills, no weapon needed.
@@ -145,7 +154,7 @@ How the game is shown, made consistent and adjustable, with no change to what ha
   - generated API and configuration references, and an A-Z index of every section;
   - tests keep them current.
 - **Public surface:** 3 DSL methods, 4 commands and 10 settings added (recorded in `test/fixtures/api.json`); nothing removed.
-- **Results:** 1,214 runs (139 more than before these sections: 18 for equipment ranks, 43 for parties, 25 for the boss-fight fixes, mounted combat and its modes, and blow naming), 0 failures and no deprecation warnings on both reactors (1,087,951 assertions on epoll, 1,084,278 on select). One select run failed in `test_vehicle_crash.rb`: a construction finishing after a hot reboot printed between the vehicle list and the prompt the test waited for. The test now allows such news there; it passed alone and in the next full run.
+- **Results:** 1,225 runs (150 more than before these sections: 18 for equipment ranks, 43 for parties, 36 for the boss-fight fixes, mounted combat, its modes and hardening, and blow naming), 0 failures and no deprecation warnings on both reactors (1,090,659 assertions on epoll, 1,092,017 on select). One select run failed in `test_vehicle_crash.rb`: a construction finishing after a hot reboot printed between the vehicle list and the prompt the test waited for. The test now allows such news there; it passed alone and in the next full run.
 
 ## 0.29.0 — Documentation, deployment and developer experience
 
