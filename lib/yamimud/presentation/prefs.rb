@@ -17,6 +17,7 @@ module YamiMUD
     #   screenreader  auto (the client says) | on | off
     #   autolook      on | off: the room when you arrive
     #   brief         on | off: rooms you arrive in without their description
+    #   (1.0.0, 'display') hud, map, bars, slots, notices, room, gap
     module Prefs
       SPEC = {
         "theme" => { kind: :theme, default: "default", help: "colour theme" },
@@ -24,13 +25,25 @@ module YamiMUD
         "detail" => { kind: :choice, values: %w[compact standard detailed], default: "standard", help: "how much commands show" },
         "prompt" => { kind: :choice, values: %w[off classic minimal standard detailed custom], default: "classic", help: "prompt preset" },
         "prompt_custom" => { kind: :template, default: "", help: "your own prompt (prompt custom <template>)" },
-        "combat" => { kind: :choice, values: %w[compact standard detailed], default: "standard", help: "combat messages" },
+        "combat" => { kind: :choice, values: %w[minimal compact standard detailed technical], default: "standard",
+                      help: "combat messages: minimal (compact), standard, detailed, technical" },
         "charset" => { kind: :choice, values: %w[auto unicode ascii], default: "auto", help: "lines, bars and symbols" },
         "page" => { kind: :page, default: "0", help: "lines per page of long output (0: no paging)" },
         "screenreader" => { kind: :choice, values: %w[auto on off], default: "auto", help: "output for screen readers" },
         "autolook" => { kind: :choice, values: %w[on off], default: "on", help: "see the room when you arrive" },
-        "brief" => { kind: :choice, values: %w[on off], default: "off", help: "arriving shows rooms without their description" }
+        "brief" => { kind: :choice, values: %w[on off], default: "off", help: "arriving shows rooms without their description" },
+        # (1.0.0) display: what else is shown, and how
+        "hud" => { kind: :choice, values: %w[off compact full], default: "off", help: "a status line above your prompt (off, compact, full)" },
+        "map" => { kind: :choice, values: %w[off on], default: "off", help: "a small map with the room when you look or arrive" },
+        "bars" => { kind: :choice, values: %w[theme blocks shades dots ascii brackets], default: "theme", help: "progress bar style (theme: the theme's)" },
+        "slots" => { kind: :choice, values: %w[filled all], default: "filled", help: "equipment: only filled slots, or every slot" },
+        "notices" => { kind: :choice, values: %w[theme symbols words brackets], default: "theme", help: "how success, warnings and errors are marked" },
+        "room" => { kind: :choice, values: %w[classic sections], default: "classic", help: "rooms: classic lines, or grouped by kind" },
+        "gap" => { kind: :choice, values: %w[on off], default: "on", help: "a blank line between output and your prompt" }
       }.freeze
+
+      # Combat modes before 1.0.0 had other names.
+      COMBAT_ALIASES = { "minimal" => "compact" }.freeze
 
       KEY = "prefs"
 
@@ -45,6 +58,9 @@ module YamiMUD
         v = engine&.config&.[]("presentation.#{name}")
         v.nil? ? SPEC.fetch(name)[:default] : v.to_s
       end
+
+      # Whether the player chose this preference (rather than the default).
+      def explicit?(char, name) = !char.nil? && all(char).key?(name.to_s)
 
       def get(engine, char, name)
         name = name.to_s

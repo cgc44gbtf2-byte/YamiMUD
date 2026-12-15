@@ -430,14 +430,21 @@ module YamiMUD
                   when "threshold" then v <= eff ? 0.0 : v
                   else [v - eff, 0.0].max
                   end
+          by = { "armor" => v - after } # (1.0.0) what each stage took, for the technical view only
+          was = after
           after *= (1.0 - res)
+          by["resistance"] = was - after
+          was = after
           after *= (1.0 - dr)
+          by["durability"] = was - after
           if absorb.positive?
             took = [after, absorb].min
             absorb -= took
             after -= took
             c["absorbed"] = took
+            by["shield"] = took
           end
+          c["by"] = by.transform_values { |x| x.round(3) }
           # No stacking of armor, resistance and Durability beyond the
           # maximum: something always gets through (unless a shield took it).
           after = [after, v * (1.0 - maxm)].max unless o.contact == "blocked"

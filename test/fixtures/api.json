@@ -21,6 +21,7 @@
     "attachment_type",
     "autonomy_profile",
     "bank",
+    "board_access_rule",
     "body_feature",
     "body_layout",
     "capacity_rule",
@@ -109,6 +110,8 @@
     "configure_damage_policy",
     "configure_damage_type",
     "configure_death_policy",
+    "configure_deposit",
+    "configure_deposit_type",
     "configure_disguise_template",
     "configure_economic_region",
     "configure_effect_category",
@@ -116,28 +119,44 @@
     "configure_enhancement",
     "configure_equip_slot",
     "configure_equipment_rank",
+    "configure_extraction_activity",
+    "configure_extraction_category",
+    "configure_extraction_machine",
+    "configure_extraction_quality",
+    "configure_extraction_resource",
+    "configure_furnishing_category",
     "configure_hit_anatomy",
     "configure_injury_type",
     "configure_item_affix",
     "configure_item_category",
     "configure_item_set",
+    "configure_journal_folder",
+    "configure_lease_template",
     "configure_loot_table",
     "configure_marketplace",
     "configure_material",
     "configure_mount_behavior",
     "configure_movement_mode",
     "configure_movement_profile",
+    "configure_note_board",
+    "configure_note_category",
+    "configure_note_type",
     "configure_party_reward",
     "configure_party_role",
     "configure_power_system",
     "configure_production_facility",
     "configure_projectile_type",
+    "configure_property",
+    "configure_property_service",
+    "configure_property_tier",
+    "configure_property_type",
     "configure_quality_level",
     "configure_range_band",
     "configure_rank_ladder",
     "configure_rarity_level",
     "configure_recipe",
     "configure_regen_policy",
+    "configure_remodel_template",
     "configure_resonance_category",
     "configure_reward_policy",
     "configure_rpg_resource",
@@ -150,6 +169,9 @@
     "configure_station_type",
     "configure_statistic",
     "configure_tax_policy",
+    "configure_territory",
+    "configure_territory_alliance",
+    "configure_territory_type",
     "configure_toll",
     "configure_trade_route",
     "configure_vehicle_blueprint",
@@ -158,8 +180,17 @@
     "configure_vehicle_scale",
     "configure_vehicle_state",
     "configure_visible_condition",
+    "configure_war_diplomacy_state",
+    "configure_war_faction",
+    "configure_war_faction_type",
+    "configure_war_objective",
+    "configure_war_relation",
+    "configure_war_reward",
+    "configure_war_rule",
+    "configure_war_supply",
     "configure_warehouse",
     "configure_weapon_class",
+    "configure_writing_material",
     "control_policy",
     "cost_rule",
     "craft_discipline",
@@ -172,6 +203,8 @@
     "define",
     "define_kind",
     "definitions",
+    "deposit",
+    "deposit_type",
     "detection_rule",
     "disguise_template",
     "economic_region",
@@ -190,6 +223,17 @@
     "equip_slot",
     "equipment_rank",
     "every",
+    "extraction_access_rule",
+    "extraction_activity",
+    "extraction_category",
+    "extraction_formula",
+    "extraction_hooks",
+    "extraction_machine",
+    "extraction_ops",
+    "extraction_policy",
+    "extraction_quality",
+    "extraction_resource",
+    "furnishing_category",
     "gear_condition",
     "gear_hooks",
     "gear_ops",
@@ -204,7 +248,9 @@
     "item_category",
     "item_property_rule",
     "item_set",
+    "journal_folder",
     "kinds",
+    "lease_template",
     "log",
     "loot_table",
     "marketplace",
@@ -217,6 +263,14 @@
     "movement_profile",
     "msdp_variable",
     "msdp_variables",
+    "note_board",
+    "note_category",
+    "note_filter",
+    "note_type",
+    "note_type_hook",
+    "notes_hooks",
+    "notes_ops",
+    "notes_policy",
     "on",
     "on_combat_event",
     "on_crafted",
@@ -245,6 +299,15 @@
     "production_facility",
     "progression_rule",
     "projectile_type",
+    "property",
+    "property_access",
+    "property_condition",
+    "property_hooks",
+    "property_ops",
+    "property_policy",
+    "property_service",
+    "property_tier",
+    "property_type",
     "quality_level",
     "range_band",
     "rank_ladder",
@@ -253,6 +316,7 @@
     "regen_condition",
     "regen_policy",
     "regen_rule",
+    "remodel_template",
     "remove_advancement_resource",
     "remove_advancement_schema",
     "remove_advancement_service",
@@ -298,6 +362,8 @@
     "remove_damage_policy",
     "remove_damage_type",
     "remove_death_policy",
+    "remove_deposit",
+    "remove_deposit_type",
     "remove_disguise_template",
     "remove_economic_region",
     "remove_effect_category",
@@ -305,28 +371,44 @@
     "remove_enhancement",
     "remove_equip_slot",
     "remove_equipment_rank",
+    "remove_extraction_activity",
+    "remove_extraction_category",
+    "remove_extraction_machine",
+    "remove_extraction_quality",
+    "remove_extraction_resource",
+    "remove_furnishing_category",
     "remove_hit_anatomy",
     "remove_injury_type",
     "remove_item_affix",
     "remove_item_category",
     "remove_item_set",
+    "remove_journal_folder",
+    "remove_lease_template",
     "remove_loot_table",
     "remove_marketplace",
     "remove_material",
     "remove_mount_behavior",
     "remove_movement_mode",
     "remove_movement_profile",
+    "remove_note_board",
+    "remove_note_category",
+    "remove_note_type",
     "remove_party_reward",
     "remove_party_role",
     "remove_power_system",
     "remove_production_facility",
     "remove_projectile_type",
+    "remove_property",
+    "remove_property_service",
+    "remove_property_tier",
+    "remove_property_type",
     "remove_quality_level",
     "remove_range_band",
     "remove_rank_ladder",
     "remove_rarity_level",
     "remove_recipe",
     "remove_regen_policy",
+    "remove_remodel_template",
     "remove_resonance_category",
     "remove_reward_policy",
     "remove_rpg_resource",
@@ -339,6 +421,9 @@
     "remove_station_type",
     "remove_statistic",
     "remove_tax_policy",
+    "remove_territory",
+    "remove_territory_alliance",
+    "remove_territory_type",
     "remove_toll",
     "remove_trade_route",
     "remove_vehicle_blueprint",
@@ -347,8 +432,17 @@
     "remove_vehicle_scale",
     "remove_vehicle_state",
     "remove_visible_condition",
+    "remove_war_diplomacy_state",
+    "remove_war_faction",
+    "remove_war_faction_type",
+    "remove_war_objective",
+    "remove_war_relation",
+    "remove_war_reward",
+    "remove_war_rule",
+    "remove_war_supply",
     "remove_warehouse",
     "remove_weapon_class",
+    "remove_writing_material",
     "rename_rpg_resource",
     "rename_stat_category",
     "rename_statistic",
@@ -370,6 +464,16 @@
     "station_type",
     "statistic",
     "tax_policy",
+    "territory",
+    "territory_alliance",
+    "territory_condition",
+    "territory_hooks",
+    "territory_membership",
+    "territory_ops",
+    "territory_policy",
+    "territory_rule",
+    "territory_type",
+    "territory_upkeep_rule",
     "timers",
     "toll",
     "trade_route",
@@ -384,8 +488,28 @@
     "vehicle_scale",
     "vehicle_state",
     "visible_condition",
+    "war_capture_formula",
+    "war_condition",
+    "war_contribution_formula",
+    "war_diplomacy_state",
+    "war_faction",
+    "war_faction_type",
+    "war_objective",
+    "war_policy",
+    "war_protection",
+    "war_relation",
+    "war_reward",
+    "war_rule",
+    "war_structure",
+    "war_supply",
+    "war_supply_rule",
+    "war_tactic",
+    "war_victory_condition",
     "warehouse",
-    "weapon_class"
+    "warfare_hooks",
+    "warfare_ops",
+    "weapon_class",
+    "writing_material"
   ],
   "script_api": [
     "adjust_affinity",
@@ -410,7 +534,9 @@
     "engine",
     "events",
     "every",
+    "extraction",
     "find_player",
+    "format",
     "gear",
     "gmcp",
     "harvest",
@@ -422,10 +548,12 @@
     "mind",
     "move",
     "msdp_update",
+    "notes",
     "notice",
     "parties",
     "pay",
     "players_in",
+    "properties",
     "quest_active?",
     "quest_completions",
     "record",
@@ -441,9 +569,11 @@
     "spawn",
     "standing",
     "tell",
+    "territories",
     "think",
     "vehicles",
     "wander",
+    "warfare",
     "weather",
     "world"
   ],
@@ -451,8 +581,15 @@
     "appearance": [
       "transform"
     ],
+    "extraction": [
+      "restore",
+      "reveal"
+    ],
     "gear": [
       "generate_loot"
+    ],
+    "notes": [
+      "post_system"
     ],
     "parties": [
       "credit",
@@ -468,7 +605,13 @@
       "resettle",
       "resource_flag?",
       "resource_value",
+      "restore",
       "value"
+    ],
+    "territories": [
+      "adjust_stat!",
+      "claim!",
+      "transitions"
     ],
     "vehicles": [
       "current_mode"
@@ -486,15 +629,22 @@
     "appearance_score_changed",
     "appearance_threshold_reached",
     "area_reset",
+    "area_surveyed",
     "before_buy",
     "before_craft",
+    "before_door",
     "before_equip",
+    "before_extract",
     "before_harvest",
     "before_move",
     "before_operate",
+    "before_property_furnish",
+    "before_property_purchase",
+    "before_property_remodel",
     "before_quest_complete",
     "before_quit",
     "before_sell",
+    "before_territory_claim",
     "before_unequip",
     "boarded",
     "boarded_hostile",
@@ -599,6 +749,15 @@
     "construction_started",
     "control_changed",
     "craft_cancelled",
+    "deposit_depleted",
+    "deposit_discovered",
+    "deposit_environment_changed",
+    "deposit_exhausted",
+    "deposit_low",
+    "deposit_regenerated",
+    "deposit_restored",
+    "deposit_shared",
+    "deposits_studied",
     "destroyed",
     "dialogue_node",
     "dialogue_started",
@@ -606,6 +765,12 @@
     "disguise_detected",
     "disguise_removed",
     "docked",
+    "document_copied",
+    "document_read",
+    "document_sealed",
+    "document_signed",
+    "document_unsealed",
+    "document_written",
     "economy_account_opened",
     "economy_business_closed",
     "economy_business_created",
@@ -639,6 +804,11 @@
     "exit_destroyed",
     "exit_expired",
     "exited",
+    "extraction_admin",
+    "extraction_failed",
+    "extraction_hazard",
+    "extraction_started",
+    "extraction_stopped",
     "fed",
     "furniture_left",
     "furniture_used",
@@ -658,8 +828,16 @@
     "item_repaired",
     "item_salvaged",
     "item_unequipped",
+    "journal_written",
     "left",
     "locked",
+    "machine_collected",
+    "machine_installed",
+    "machine_refueled",
+    "machine_repaired",
+    "machine_started",
+    "machine_stopped",
+    "machine_uninstalled",
     "mechanism_broken",
     "mechanism_changed",
     "mechanism_event",
@@ -667,6 +845,19 @@
     "mode_changed",
     "mode_set",
     "moved",
+    "note_archived",
+    "note_deleted",
+    "note_edited",
+    "note_expired",
+    "note_letter_sent",
+    "note_locked",
+    "note_moderated",
+    "note_pinned",
+    "note_posted",
+    "note_read",
+    "note_replied",
+    "note_reported",
+    "note_subscription",
     "operated",
     "ordered",
     "owner_changed",
@@ -710,11 +901,43 @@
     "position_changed",
     "power_allocated",
     "powered",
+    "property_access_denied",
+    "property_auction_ended",
+    "property_auction_started",
+    "property_belongings_reclaimed",
+    "property_bid",
+    "property_charge_due",
+    "property_deleted",
+    "property_entered",
+    "property_evicted",
+    "property_expanded",
+    "property_furnished",
+    "property_guest_invited",
+    "property_guest_revoked",
+    "property_lease_expired",
+    "property_lease_offered",
+    "property_lease_renewed",
+    "property_leased",
+    "property_listed",
+    "property_offered",
+    "property_permissions_changed",
+    "property_purchased",
+    "property_rekeyed",
+    "property_remodel_failed",
+    "property_remodeled",
+    "property_rent_due",
+    "property_rent_late",
+    "property_rent_paid",
+    "property_sold",
+    "property_transferred",
+    "property_unfurnished",
+    "property_upgraded",
     "quest_abandoned",
     "quest_accepted",
     "quest_completed",
     "quest_progress",
     "rammed",
+    "rare_extraction",
     "recipe_learned",
     "refuelled",
     "remote",
@@ -724,6 +947,7 @@
     "resonance_threshold_reached",
     "resource_changed",
     "resource_depleted",
+    "resource_extracted",
     "resource_regenerated",
     "resource_threshold",
     "route_done",
@@ -743,6 +967,30 @@
     "state_changed",
     "talked",
     "tamed",
+    "territory_abandoned",
+    "territory_agreement_changed",
+    "territory_claim_failed",
+    "territory_contracted",
+    "territory_entered",
+    "territory_exited",
+    "territory_expanded",
+    "territory_founded",
+    "territory_influence_changed",
+    "territory_permission_denied",
+    "territory_permission_granted",
+    "territory_permission_revoked",
+    "territory_policy_changed",
+    "territory_relation_changed",
+    "territory_relinquished",
+    "territory_restored",
+    "territory_stat_changed",
+    "territory_state_changed",
+    "territory_suspended",
+    "territory_transfer_offered",
+    "territory_treasury_changed",
+    "territory_upkeep_due",
+    "territory_upkeep_failed",
+    "territory_upkeep_paid",
     "time_phase",
     "told",
     "towing",
@@ -752,6 +1000,44 @@
     "undocked",
     "vehicle_boarding",
     "vehicle_departing",
+    "war_achievement",
+    "war_announcement",
+    "war_application",
+    "war_consequence",
+    "war_contribution",
+    "war_declared",
+    "war_diplomacy_cancelled",
+    "war_diplomacy_changed",
+    "war_diplomacy_expired",
+    "war_diplomacy_proposed",
+    "war_diplomacy_rejected",
+    "war_ended",
+    "war_faction_created",
+    "war_faction_dissolved",
+    "war_invitation",
+    "war_joined",
+    "war_leader_changed",
+    "war_member_joined",
+    "war_member_left",
+    "war_npc_retreated",
+    "war_npc_spawned",
+    "war_npc_withdrawn",
+    "war_objective_captured",
+    "war_objective_damaged",
+    "war_objective_repaired",
+    "war_objective_state_changed",
+    "war_phase_changed",
+    "war_rank_changed",
+    "war_reparations_missed",
+    "war_reward_distributed",
+    "war_settlement_failed",
+    "war_shortage",
+    "war_started",
+    "war_structure_registered",
+    "war_supply_changed",
+    "war_surrendered",
+    "war_territory_captured",
+    "war_treasury_changed",
     "weather_changed",
     "world_event"
   ],
@@ -797,11 +1083,22 @@
     "Economy.Trade",
     "External.Discord.Info",
     "External.Discord.Status",
+    "Extraction.Deposits",
+    "Extraction.Status",
+    "Notes.Notify",
+    "Notes.Unread",
     "Party.Info",
     "Party.Invites",
     "Party.Members",
+    "Property.Here",
     "Room.Info",
     "Room.Occupants",
+    "Territory.Here",
+    "War.Contribution",
+    "War.Faction",
+    "War.Objectives",
+    "War.Status",
+    "War.Territory",
     "Yami.Input"
   ],
   "config": [
@@ -820,6 +1117,9 @@
     "env.dynamics_tick",
     "env.max_active",
     "env.max_updates_per_tick",
+    "extraction.aliases",
+    "extraction.commands",
+    "extraction.enabled",
     "game.content_dir",
     "game.content_packs",
     "game.content_pinning",
@@ -869,21 +1169,35 @@
     "network.max_queued_lines",
     "network.port",
     "network.selector",
+    "notes.aliases",
+    "notes.commands",
+    "notes.enabled",
     "parties.aliases",
     "parties.chat_aliases",
     "parties.chat_command",
     "parties.command",
     "parties.enabled",
     "presentation.autolook",
+    "presentation.bars",
     "presentation.brief",
     "presentation.charset",
     "presentation.combat",
     "presentation.detail",
+    "presentation.fallback_width",
+    "presentation.gap",
+    "presentation.hud",
+    "presentation.map",
+    "presentation.notices",
     "presentation.page",
     "presentation.prompt",
+    "presentation.room",
     "presentation.screenreader",
+    "presentation.slots",
     "presentation.theme",
     "presentation.width",
+    "property.aliases",
+    "property.commands",
+    "property.enabled",
     "protocols.charset",
     "protocols.eor",
     "protocols.gmcp",
@@ -966,6 +1280,9 @@
     "studio.secure_cookie",
     "studio.session_idle",
     "studio.session_max",
+    "territory.aliases",
+    "territory.commands",
+    "territory.enabled",
     "tls.cert_file",
     "tls.enabled",
     "tls.front",
@@ -977,6 +1294,9 @@
     "tls.self_signed",
     "vehicles.enabled",
     "vehicles.gmcp",
+    "warfare.aliases",
+    "warfare.commands",
+    "warfare.enabled",
     "websocket.allowed_origins",
     "websocket.client_file",
     "websocket.enabled",
@@ -1083,7 +1403,13 @@
 
     ],
     "board": [
-      "embark"
+      "bboard"
+    ],
+    "boardadmin": [
+
+    ],
+    "boards": [
+
     ],
     "bootstrap": [
 
@@ -1122,6 +1448,9 @@
 
     ],
     "chat": [
+
+    ],
+    "chop": [
 
     ],
     "client": [
@@ -1177,6 +1506,9 @@
     "contract": [
       "contracts"
     ],
+    "copy": [
+
+    ],
     "copyover": [
       "hotboot"
     ],
@@ -1205,6 +1537,12 @@
     "deposit": [
 
     ],
+    "depositadmin": [
+
+    ],
+    "deposits": [
+      "resource-deposits"
+    ],
     "describe": [
 
     ],
@@ -1217,6 +1555,9 @@
     "dig": [
 
     ],
+    "diplomacy": [
+      "diplo"
+    ],
     "disengage": [
 
     ],
@@ -1226,6 +1567,9 @@
     "dismount": [
       "disembark",
       "exit"
+    ],
+    "display": [
+
     ],
     "dock": [
 
@@ -1291,9 +1635,18 @@
     "exits": [
 
     ],
+    "extract": [
+
+    ],
+    "extraction": [
+
+    ],
     "facility": [
       "facilities",
       "workshop_status"
+    ],
+    "faction": [
+
     ],
     "fedit": [
 
@@ -1302,6 +1655,9 @@
 
     ],
     "fire": [
+
+    ],
+    "fish": [
 
     ],
     "flee": [
@@ -1314,6 +1670,7 @@
 
     ],
     "gather": [
+      "forage",
       "harvest"
     ],
     "gear": [
@@ -1352,6 +1709,9 @@
     "help": [
       "?"
     ],
+    "hud": [
+
+    ],
     "identities": [
 
     ],
@@ -1373,6 +1733,9 @@
     "inventory": [
       "i",
       "inv"
+    ],
+    "journal": [
+
     ],
     "kick": [
 
@@ -1401,6 +1764,9 @@
     "look": [
       "l"
     ],
+    "machine": [
+      "machines"
+    ],
     "map": [
 
     ],
@@ -1418,6 +1784,9 @@
 
     ],
     "mind": [
+
+    ],
+    "mine": [
 
     ],
     "more": [
@@ -1440,6 +1809,12 @@
     ],
     "northwest": [
       "nw"
+    ],
+    "note": [
+      "notes"
+    ],
+    "notemod": [
+
     ],
     "oedit": [
 
@@ -1513,6 +1888,15 @@
     "prompt": [
 
     ],
+    "property": [
+      "properties"
+    ],
+    "propertyadmin": [
+
+    ],
+    "prospect": [
+
+    ],
     "pset": [
 
     ],
@@ -1534,6 +1918,9 @@
     "qedit": [
 
     ],
+    "quarry": [
+
+    ],
     "quest": [
       "quests"
     ],
@@ -1547,6 +1934,9 @@
       "equipranks"
     ],
     "rcreate": [
+
+    ],
+    "read": [
 
     ],
     "recedit": [
@@ -1586,6 +1976,9 @@
     ],
     "repair": [
       "rebuild"
+    ],
+    "replant": [
+      "plant"
     ],
     "reply": [
 
@@ -1628,8 +2021,7 @@
 
     ],
     "salvage": [
-      "dismantle",
-      "scrap"
+
     ],
     "save": [
 
@@ -1641,6 +2033,9 @@
 
     ],
     "scan": [
+
+    ],
+    "seal": [
 
     ],
     "search": [
@@ -1675,6 +2070,9 @@
 
     ],
     "shutdown": [
+
+    ],
+    "sign": [
 
     ],
     "simstat": [
@@ -1722,11 +2120,17 @@
     "stock": [
 
     ],
+    "stop": [
+
+    ],
     "storage": [
 
     ],
     "surrender": [
       "yield"
+    ],
+    "survey": [
+
     ],
     "takecover": [
       "cover"
@@ -1750,6 +2154,12 @@
 
     ],
     "template": [
+
+    ],
+    "territory": [
+      "territories"
+    ],
+    "territoryadmin": [
 
     ],
     "theme": [
@@ -1797,6 +2207,9 @@
     "unlock": [
 
     ],
+    "unseal": [
+
+    ],
     "up": [
       "u"
     ],
@@ -1826,6 +2239,12 @@
       "money",
       "purse"
     ],
+    "war": [
+      "wars"
+    ],
+    "waradmin": [
+
+    ],
     "warehouse": [
 
     ],
@@ -1848,6 +2267,9 @@
 
     ],
     "withdraw": [
+
+    ],
+    "write": [
 
     ],
     "xedit": [

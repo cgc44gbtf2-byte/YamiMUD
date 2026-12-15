@@ -25,6 +25,7 @@ Then open `http://127.0.0.1:4100/` and log in with a builder (or admin/owner) ac
 
 ## Contents
 
+1. [The workspace (1.0.0)](#the-workspace-100)
 1. [What it does](#what-it-does)
 2. [Builder workflows](#builder-workflows)
 3. [Architecture](#architecture)
@@ -35,13 +36,79 @@ Then open `http://127.0.0.1:4100/` and log in with a builder (or admin/owner) ac
 8. [Other 0.10.0 changes](#other-0100-changes)
 9. [Limitations](#limitations)
 
+## The workspace (1.0.0)
+
+The Studio is one workspace for every system, built on the same API, with no framework (plain JavaScript, `public/studio/studio-ui.js` for the shared components and `studio.js` for the editors).
+
+**Layout.**
+- **Top bar:** breadcrumbs (category › system › area › what is selected), whether you are looking at the live area or editing its draft, undo and redo, Review & publish, and the panel toggles.
+- **Navigation:** every system in eight groups: World building, Content creation, Character systems, Combat and gameplay, Economy and resources, Organizations and warfare, Presentation, Administration.
+  - Searchable (by name, description or group).
+  - Favourites (★) and recently opened editors.
+  - Each group folds; it collapses to icons.
+- **World explorer:** the zone and area tree, with world search.
+- **Work area:** the open system.
+- **Inspector:** whatever is selected (below).
+- **Activity and validation panel:** what this session did (saves, publishes, errors) and the open area's draft validation on demand.
+
+**Panels.**
+- **Resizing:** drag a splitter, or focus it and use the arrow keys.
+- **Hiding:** Ctrl+E (explorer), Ctrl+I (inspector), Ctrl+J (activity), Ctrl+B (navigation as icons).
+- **What is remembered in this browser:** sizes, open groups and sections, favourites, recents, table columns and page sizes, map options, theme and text size.
+- **Screen sizes:**
+  - Below 1,100 px wide, the explorer and inspector become drawers; the inspector opens by itself when something is selected.
+  - Below 900 px the navigation shows icons.
+  - Below 760 px the navigation is a drawer too (☰), and Sign out moves into Settings.
+
+**Themes and accessibility.**
+- **Themes:** dark (default), light, high contrast, or follow the system; text size from small to larger (Settings, ⚙).
+- **Keyboard and focus:** every control has a label; focus is always visible; the navigation, tables, tree and map work from the keyboard.
+- **Motion and contrast:** reduced-motion preferences turn off animation, and a system preference for more contrast raises the dark theme's contrast.
+
+**Keyboard** (? lists them):
+- **Ctrl+K:** go to a system, area or room.
+- **/:** search the world.
+- **Ctrl+Z / Ctrl+Y:** undo and redo.
+- **Ctrl+S:** save the field being edited.
+- **Ctrl+Shift+P:** review and publish.
+- **Escape:** closes dialogs and drawers.
+- **On the map:** F (fit), Z (zoom to the selection), Delete, Ctrl+A, arrows (pan), + and − (zoom), V, R and L (tools).
+
+**Inspector.** One inspector shows whatever is selected: rooms, areas, zones, NPCs, objects and prototypes, equipment, quests, dialogue, shops, mechanisms, and records shown under their own kind (territories, properties, factions, vehicles, companions, resource deposits, warfare objectives).
+- **Header:** the kind, its name, live or draft, where it is, and its actions (duplicate, locate on the map).
+- **Sections:** the fields in collapsible sections (Basics, Placement, Behaviour, Environment, Details, Advanced). Their open state is remembered.
+- **Unset fields:** folded away behind "Show N more", so only what matters shows.
+- **Room inspector:** exits (marked one-way or elsewhere, each editable, "Go there"), NPCs and objects placed, live contents, and the room's deposits, territories and property, each as a section.
+
+**Structured editors.** The server describes each field with the kind of control it needs, taken from the engine's own schemas (record field types, `Attributes::SCHEMA`, room and exit flags, terrains). The server still validates every value exactly as before.
+- **Simple values:** text, long text, whole numbers and numbers (with their range), toggles, choices.
+- **Flags:** toggles for the known flags.
+- **Lists:** chips.
+- **References:** searchable entity pickers.
+- **Coordinates:** x, y and z.
+- **Records and lists of records:** JSON objects become named rows; lists of records become small tables (modifiers, requirements, conditions, effects); colour codes get a colour picker.
+- **Raw JSON:** one click away for experienced builders.
+- **Unsaved changes:** a field being edited is marked until saved, and the window title counts them. Enter, a choice or leaving the field saves. Escape reverts.
+- **Refused values:** the server's own message appears under the field, which stays unsaved.
+
+**Tables.** Prototypes, records, drafts, changes and revisions use one table component:
+- search, sorting and filters;
+- choosing columns, and pagination (25 to 250 rows);
+- selecting rows for bulk actions (delete, with a confirmation), row actions and a right-click menu;
+- status chips, and empty states with the obvious next step.
+
+Sorting and filtering run in the browser over at most the 500 rows a request returns; only one page is built, so long lists stay quick.
+
+**Creating.** "New" starts blank or from any existing prototype or record as a template (every field copied; the server checks it like any new one). Rooms, prototypes and records can be duplicated. Deleting anything asks first and says what happens (removed from the draft, nothing changes for players until it is published).
+
 ## What it does
 
 | Area | What the studio offers |
 | --- | --- |
 | **World explorer** | The geography tree (universe → … → area) as far as the builder may see it: lazily expanded and paginated. Search over rooms, prototypes and areas (bounded scan). Create zones and areas, generate areas procedurally, clone rooms, prototypes and whole areas. |
 | **Map editor** | SVG map of one floor of an area, loaded window by window (at most 3,000 rooms per request), with pan and zoom. Rooms are coloured with their terrain's symbol and colour. **Room positions:** rooms with coordinates sit at them. Rooms without coordinates are placed by following exits, shown dashed, and get coordinates when dragged. **Exit styles:** hidden, secret, conditional, door and cross-area exits are drawn differently; up and down exits are marked. **Tools:** select (click, shift-click for several), drag to move, add room, link exit (draw from one room to another; any exit name, any area), delete, bulk edit of any room field over the selection, and floor up/down. **Placements:** NPCs and objects placed in a room (resets) are shown and edited. Coordinates are optional and only drawn: movement is still room to room through exits. |
-| **Inspector** | Every room, exit, area, zone, prototype and record field, with the same help text and validation as `redit`/`aedit`/`zedit`/`oedit`/`medit`/`recedit`. Saves on Enter or blur. Optimistic concurrency with etags. |
+| **Map improvements (1.0.0)** | **Navigation:** smooth pan and zoom (around the cursor; it draws from what it has and fetches the window around the view when it stops), fit the area, zoom to the selection, a floor selector. **Detail follows the zoom:** plain coloured cells far out, terrain symbols, up/down markers and placement dots closer, room names close up. **Exits:** two-way exits are one line, one-way exits an arrow. **Overlays** (on request): territory outlines (a colour per territory), property outlines, resource deposits. **Find:** search highlights matching rooms and dims the rest; Enter selects them and zooms. **Selection:** Shift-click or Shift-drag selects several; a selection bar bulk-edits, zooms to, duplicates or deletes them; right-click menus on rooms and on empty map. **Also:** a legend, a grid rooms snap to when dragged, and a gold frame while editing a draft. Coordinates stay drawing metadata: movement is still room to room. |
+| **Inspector** | Every room, exit, area, zone, prototype and record field, with the same help text and validation as `redit`/`aedit`/`zedit`/`oedit`/`medit`/`recedit`, as structured controls in sections (see [The workspace](#the-workspace-100)). Saves on Enter, a choice or blur. Optimistic concurrency with etags. |
 | **NPC designer** | NPC prototypes with a structured mind editor: personality, occupation, home/work/market, work hours, wage, the six trait sliders, enabled activities, food/gather/sell lists, schedule and need overrides, detail mode. Removing the mind turns it back into a simple routine NPC. |
 | **NPC inspection** | Live NPCs of an area, paginated. For one NPC: current activity and phase, needs as bars, every option's score right now, traits, memories, relationships, knowledge, inventory and wallet. Refreshes every 4 s. "Decide now" makes it think immediately. |
 | **Dialogue designer** | Node graph (drag to arrange; positions are saved in the record as `layout`) with choices, redirects and `next` links drawn as edges. Per-node editor for text, choices (conditions `if`, effects `do`, `once`), redirects and end. **Checks:** unreachable nodes, missing targets, unknown quests, rooms and prototypes referenced in conditions and effects, plus the engine's own dialogue check. **Preview:** runs the conversation against a pretend player state (flags, quests, money, affinity, items, factions…) without touching the world; hidden choices say which condition hid them. |
@@ -54,13 +121,18 @@ Then open `http://127.0.0.1:4100/` and log in with a builder (or admin/owner) ac
 | **Equipment: Advancement and Resonance (0.23.0)** | Two views of the Equipment tab. **Advancement:** an item from a prototype taken from one level of a track to another: each level's tier, chance, failure, materials, money, resources and service, the totals, and every attribute before and after. **Resonance:** items worn together with their levels and slots: each category's points, every item's share and weight, thresholds reached and their bonuses. Throwaway items only; live or draft definitions. Tracks, tier schemas, progression resources, services and resonance categories are global records in the geography draft (Definitions). Routes `POST /api/gear/preview/advancement`, `POST /api/gear/preview/resonance`. See [ADVANCEMENT.md](ADVANCEMENT.md#studio). |
 | **Equipment: Ranks (1.0.0)** | Every equipment rank track's factors, thresholds and appearance effects (edited as `equipment_rank` global records in the geography draft; effects in Appearance), and a calculator: items worn together with levels and slots, or a live NPC or player (admins), with live or draft definitions: each item's score and weight, the total, the rank, the next and its look. Route `POST /api/gear/preview/ranks`. See [ADVANCEMENT.md](ADVANCEMENT.md#equipment-ranks). |
 | **Companions (0.26.0)** | A tab with three views. **Designer:** every companion definition (categories, templates, acquisition, personalities, growth, care, bond, abilities, evolution, rebirth and ascension, fusion and augmentation, breeding, summons, synchronization, recovery, storage, the policy) as global records with summaries (drafts, publishing, rollback, validation; admins edit). **Template preview:** a template at a chosen level, rebirth count, ascension tier and bond: statistics at level 1 and at that level (fixed growth exactly, random growth as its range), the experience curve, the evolution tree with requirements and costs, abilities and how they are learned, bond milestones, care, acquisition and other costs, recovery, equipment slots and appearance, against live or draft definitions; nothing is spawned. **Live** (admins): companions in the world with owner, status, level, bond and pending timers. Routes `GET /api/companions/defs`, `POST /api/companions/preview`, `GET /api/companions/live`. See [COMPANIONS.md](COMPANIONS.md#studio). |
+| **Extraction (1.0.0)** | A tab with four views. **Definitions:** categories, qualities, resources, activities, deposit types, deposits, machines and the policy as global records (drafts, publishing, rollback, validation; admins edit). **Monitor:** every deposit's live state (worked out to now), totals taken and regrown by resource, running machines. **Yield simulator:** an activity on a deposit or type at a skill and tool, over many cycles, touching nothing. **Administration** (admins): set, reset, refill, exhaust, clear effects, audited, and the log. The **room inspector** lists a room's deposits and lets its builders place new ones as their area's own records. Routes `GET /api/extraction/defs`, `GET /api/extraction/deposits`, `GET /api/extraction/room`, `POST /api/extraction/simulate`, `GET /api/extraction/log`, `POST /api/extraction/admin`. See [EXTRACTION.md](EXTRACTION.md#studio). |
+| **Territory (1.0.0)** | A tab with four views. **Territories:** every territory with its type, level, state, holder, parent and extent (filtered by type and state); one opened shows its statistics, the policies in force, upkeep, officers, pending claim and offer, its boundary with border rooms marked, and its history; admins assign a holder, set a state, a statistic or a policy, add or remove rooms, repair it, or sweep (all audited). **Definitions:** territory types, territories, alliances and the policy as global records (drafts, publishing, rollback, validation; admins edit), with the valid state changes. **Validation:** overlaps, missing rooms, rooms outside their parents, broken contiguity, impossible states. **Audit** (admins). The room inspector lists the territories holding the room, outermost first, and whether it is on their border; admins add or remove it. Routes: `GET /api/territory/defs`, `/list`, `/show`, `/room`, `/validate` (builders), `GET /api/territory/audit`, `POST /api/territory/admin` (admins) ([TERRITORY.md](TERRITORY.md#studio)) |
+| **Faction Warfare (1.0.0)** | A workspace under Organizations and warfare with ten views. **Wars:** each war in progress with its sides, score, territories and end; details (objectives, contribution ranking, log); admins end a war (confirmed). **Objectives:** state, holder, capture progress and structure bars, why a capture is blocked; admins set one. **Factions:** members, ranks and permissions, applications, diplomacy, history, treasury, supplies; admins dissolve one (confirmed). **Diplomacy**, **Logistics**, **History** (finished wars, rankings), **Simulation** (capture time under this world's formulas, read-only), **Definitions** (every warfare record, live or in the geography draft, with templates; edited through drafts, publishing and rollback), **Validation**, **Audit** (admins). Routes: `GET /api/warfare/defs`, `/overview`, `/faction`, `/war`, `/history`, `/validate`, `/simulate` (builders), `GET /api/warfare/audit`, `POST /api/warfare/admin` (admins) ([WARFARE.md](WARFARE.md#the-studio)) |
+| **Property (1.0.0)** | A tab with four views. **Properties:** every property with its type, state, owners, rooms, listing and value (filtered by type and state); one opened shows its capacity, lease, listing or auction, rooms and entrances, permissions, charges, furniture, statement and history; admins assign or release owners, list or unlist it, end a lease, set a role's permissions, add or remove rooms, repair it, remove it safely, or sweep (all audited). **Definitions:** property types, properties, tiers, furnishing categories, lease templates, services, remodelling templates and the policy as global records (admins edit), with the default permissions by role. **Validation** and **Audit** (admins). The room inspector shows the room's property and whether it is an entrance; admins add the room to one. Routes: `GET /api/property/defs`, `/list`, `/show`, `/room`, `/validate` (builders), `GET /api/property/audit`, `POST /api/property/admin` (admins) ([PROPERTY.md](PROPERTY.md#studio)) |
+| **Notes & Boards (1.0.0)** | A tab with four views. **Definitions:** categories, boards (scope, places, access, members, anonymity), note types, journal folders, writing materials and the policy as global records (drafts, publishing, rollback, validation; admins edit), with where each physical board stands. **Preview:** a board's list or a note as players see it, at a width, for a live board or a draft record, from a sample (nothing written, no one's notes shown). **Boards** (admins): counts and reports per board, its notes page by page with pin, lock, archive, delete, restore and purge, audited; private boards only on an explicit, logged ask. **Moderation** (admins): reports and the moderation log. Routes `GET /api/notes/defs`, `POST /api/notes/preview`, `GET /api/notes/boards`, `GET /api/notes/board`, `POST /api/notes/action`, `GET /api/notes/moderation`, `POST /api/notes/resolve`. See [NOTES.md](NOTES.md#studio). |
 | **Parties (1.0.0)** | A tab with three views. **Designer:** roles, reward types and the policy (in words, with the pack hooks loaded) as global records (drafts, publishing, rollback, validation; admins edit). **Simulate rewards:** members with damage, damage prevented, healing, damage taken, support, level, idle time, presence and connection: how a pool would be shared by each method under the live or draft policy, caps and exclusions applied; nothing changes. **Live** (admins): every party with members, positions, roles, following, ready answers, invitations, rolls, instances, marks and history; staff actions (disband, remove, set leader, clear marks, cancel a ready check), audited. Routes `GET /api/parties/defs`, `POST /api/parties/simulate`, `GET /api/parties/live`, `GET /api/parties/show`, `POST /api/parties/action`. See [PARTIES.md](PARTIES.md#studio). |
 | **Appearance: Scene (0.25.0)** | A view of the Appearance tab. Several characters, NPCs, companions, mounts (ridden or not), vehicles and mechs together, each with:<br>• a prototype<br>• props, flags and transformations<br>• its own effects<br>• states and power<br>• a kit at chosen advancement levels<br><br>The room can be lit, dim or dark, and the observer has flags and a display mode. The view shows:<br>• the room listing<br>• each description<br>• each entity's own effects with sources, places and intensities<br>• scores<br>• movement and action lines<br>• the GMCP each observer gets<br><br>Live or draft definitions; throwaway objects only. Route `POST /api/appearance/scene_preview`. See [EFFECTS.md](EFFECTS.md#studio). |
 | **Appearance: Equipment effects (0.24.0)** | A view of the Appearance tab. Effect categories, effects and appearance scores as global records with summaries (drafts, publishing, rollback, validation; admins edit). **One effect:** every text in every display mode with chosen colours or style, on an item, with why it does or doesn't show. **Fully equipped:** an NPC, mount, vehicle or mech with what it spawns with plus items at chosen advancement levels and effects: description, room line, each item's effects, sources, scores and tags, combined wearer effects, each display mode and the GMCP an observer gets, lit, dim or dark, live or draft. Routes `POST /api/appearance/effect_preview`, and `POST /api/appearance/preview` with `equipped` and item specs. See [EFFECTS.md](EFFECTS.md#studio). |
 | **Appearance (0.22.1)** | Three views. **Designer:** attributes, templates (as written and as resolved), anatomical features, disguises, transformations, modifications, visible conditions and the recognition policy, as global records in the geography draft (admins edit; builders read). **NPCs, mounts, vehicles, items:** each prototype's `appearance` field (look, coverage, cosmetics) in a JSON editor, saved to its area's draft. **Preview:** text from a stranger's, an acquaintance's and a discerning acquaintance's point of view, with unsaved changes, items worn in layers, disguises, transformations and lit, dim or dark rooms, against live or draft definitions, built from throwaway objects never put in the world. Routes `GET /api/appearance/defs`, `POST /api/appearance/preview`. See [APPEARANCE.md](APPEARANCE.md#studio). |
 | **Economy (0.20.0)** | Designer for every economy definition (currencies, banks, economic regions, tax policies, marketplaces, production facilities, warehouses, trade routes, economy policy) as global records in the geography draft, with the economy's own checks. Definitions are kept apart from balances: publishing or rolling back never changes an account, listing, shipment or escrow. Preview: a shop's buy and sell quote with its taxes and price factors, and how a currency formats and parses amounts, against live or draft definitions. Admins: live supply, treasuries, listings, businesses, facilities, shipments and audit problems. Routes `GET /api/economy/defs`, `POST /api/economy/preview`, `GET /api/economy/live`. See [ECONOMY.md](ECONOMY.md#studio). |
 | **Presentation (1.0.0)** | Help files (every entry your role may read, with its category, kind, source and permission; write or override one with a live page preview), help categories, colour themes (edit roles and watch a sample screen change), message templates (try wording with sample values), a prompt designer and an output preview of any read-only screen, each in a chosen theme, width, character set, detail and screen-reader mode, rendered by the server as a truecolor client shows it. Help files, categories, themes and messages are global records in the geography draft (admins edit). Routes `GET /api/presentation/defs`, `POST /api/presentation/preview`. Help files, here and through the general record routes, are shown only to roles that may read them ([HELP.md](HELP.md#permissions)). See [PRESENTATION.md](PRESENTATION.md#the-studio). |
-| **Drafts and publishing** | Every edit goes to a draft: the area's draft, or the geography draft for zones and global/zone records. The top bar shows the draft, its editors and whether the live area changed since. **Undo/redo** per builder (Ctrl+Z / Ctrl+Y). **Review & publish:** the diff, validation, live-change detection, occupants who would be moved out of removed rooms, then publish (with force if needed) or discard. **Revisions:** list, diff against live, rollback (recorded as a new revision). |
+| **Drafts and publishing** | Every edit goes to a draft: the area's draft, or the geography draft for zones and global/zone records. The top bar says LIVE or DRAFT, with the editors and whether the live area changed since. **Undo/redo** per builder (Ctrl+Z / Ctrl+Y). **Review & publish (1.0.0):** counts of what is added, changed and removed, errors and warnings; the changes as a table (filter by change and kind) where each opens the live and draft versions side by side, field by field, or the entity in its editor; validation errors and warnings; live-change detection and occupants who would be moved; publishing only after a confirmation that shows the summary, validation and message (with "overwrite live changes" when the live area changed since); discarding after a confirmation. **History:** revisions with diffs and rollback (confirmed; recorded as a new revision). Editing a field never publishes. |
 
 The studio does **not** run Ruby. Content-pack definitions (personalities, needs, activities, terrains…) are listed read-only. Their code hooks appear only as names ("(code)"). Everything a builder can change through the studio is data, checked by the same validators as the command line.
 
@@ -133,7 +205,9 @@ browser ── HTTP/1.1 (loopback) ──> Studio::HTTP    non-blocking listener
   - **Economy feed:** the studio subscribes to the engine's event bus (`bought`, `sold`, `harvested`, `shop_restocked`, `mechanism_changed`) and keeps the last 500 events.
   - **NPC inspection:** reads the brain's `explain`, which is also used by the `mind` command.
 
-Files: `lib/yamimud/studio/{http,sessions,api,history,preview}.rb`, `lib/yamimud/studio/endpoints/{world,content,live,drafts}.rb`, `public/studio/{index.html,studio.js,studio.css}`.
+Files: `lib/yamimud/studio/{http,sessions,api,history,preview}.rb`, `lib/yamimud/studio/endpoints/{world,content,live,drafts}.rb`, `public/studio/{index.html,studio-ui.js,studio.js,studio.css}`.
+
+The front end (1.0.0) has no framework and no third-party code. `studio-ui.js` holds the shared components (preferences, sections, the data table, structured field editors, entity picker, dialogs, menus, notifications, shortcuts, splitters); `studio.js` holds the workspace and the editors; `studio.css` holds one design system of tokens and themes. Everything from the server is built as nodes and text, never HTML. Styles are classes or CSSOM properties, never inline style attributes, so the strict Content-Security-Policy (`style-src 'self'`) holds; the colours of presentation previews and charts were blocked by it before 1.0.0 and now show.
 
 ## Security
 
@@ -188,8 +262,8 @@ All endpoints are under `/api/`. GET parameters go in the query string; POST bod
 | POST | `/api/area/create` | `key`, `name`, `zone` | a new area, as a draft |
 | POST | `/api/area/set` | `area`, `field`, `value` | edits a field in the draft |
 | GET | `/api/rooms` | `area`, `limit`, `offset` | a page of rooms |
-| GET | `/api/map` | `area`, `z`, `x0` `y0` `x1` `y1` | the rooms of one floor in a window, with position, terrain, symbol, colour, flags, placements and exits; `floors`, `bounds`, `truncated` |
-| GET | `/api/room` | `id` | fields, exits (with their fields), placements, live contents, `etag` |
+| GET | `/api/map` | `area`, `z`, `x0` `y0` `x1` `y1`, `overlays` | the rooms of one floor in a window, with position, terrain, symbol, colour, flags, placements and exits; `floors`, `bounds`, `truncated`. With `overlays=1` (1.0.0) each live room also has `overlay`: its territories (outermost first), its property (and whether it is an entrance), its number of resource deposits; rooms with none are left plain |
+| GET | `/api/room` | `id` | fields, exits (with their fields), placements, live contents, `etag`. Every field list (rooms, exits, areas, zones, prototypes, records) also gives each field's `kind`, `group` and, where known, `options` and `range` (1.0.0). Structured fields (`hash`, `json`, `list_text`, and any nested list or object) also carry `json`, the value itself, beside the text `value`. A list holding objects or lists now shows as JSON in `value` too, where it used to show as Ruby text |
 | POST | `/api/room/set` | `id`, `field`, `value`, `etag` | edits a field |
 | POST | `/api/room/create` | `area`, `name`, `key`, `x` `y` `z`, `from`, `dir`, `back` | a new room, optionally linked from `from` |
 | POST | `/api/room/delete` | `id` | removes it from the draft |
@@ -275,8 +349,24 @@ All endpoints are under `/api/`. GET parameters go in the query string; POST bod
 | GET | `/api/revisions` | `area` | revisions, newest first; `rolling_back`, `rollback_error` |
 | GET | `/api/revision/diff` | `area`, `a`, `b` | revision `a` against `b` or live (202 for large areas) |
 | POST | `/api/revision/rollback` | `area`, `n`, `force` | makes revision `n` live as a new revision (202 for large areas) |
+| GET | `/api/draft/entity` | `area`, `kind`, `id`, `where` | (1.0.0) one entity's `live` and `draft` versions and the fields that differ (`changed`); `live` is null for something new, `draft` for something removed. For an area draft, `kind` is `room`, `prototype`, `area` (the area's own settings) or a record type; a record's `id` is its identifier or `<area>:<identifier>` for this area, resolved to the stored id before it is authorised, and anything else answers 400. For the geography draft (`area=geography`), `kind` is `zone`, `terrain` or a record type, with `where` set to `global` (the default) or `zone:<key>`. Each part is read under the rule of its own screen: the area draft must be one this role may see, and global records and terrains need build. A zone (or a zone's record) is shown side by side only where this role may see it in that geography, as in the explorer. A side it may not see is withheld (`null`) and named in `hidden` (`live` or `draft`), and a zone seen on neither side answers 404, as a missing one. Geography draft diffs and revision diffs leave out zones this role may not see, keys and names included. A record must be readable (staff help topics, private boards) both live and in the draft, or the answer is 404, as if it weren't there. Records this role may not read are left out of area and zone settings on both sides, ids included |
 
 ## Testing
+
+`test/integration/test_studio_workspace.rb` (1.0.0) has 13 tests:
+- **Server additions:** field editor hints from the engine schemas (and that values are still validated), map overlays only when asked and under the map's own permission, one draft entity beside live (new, missing and refused cases), preview colour depths.
+- **Static files:** no inline scripts or styles, no HTML insertion, no inline style attributes; the stylesheet's themes, focus styles, reduced motion and breakpoints.
+- **The real `studio-ui.js` and `studio.js` under Node** (`test/studio_harness.js`), against a real server:
+  - every system in exactly one navigation group, search, favourites, recents and breadcrumbs;
+  - the inspector's kinds and sections;
+  - structured controls for every field kind, with the server's validation message shown under a field it refuses;
+  - the map's overlays, search, zoom to selection and selection bar;
+  - the review page, the side-by-side comparison, undo and redo, and publishing that waits for the confirmation;
+  - an edit that never publishes;
+  - a builder refused an area.
+- **A real browser** (Chrome through Playwright, skipped when either is missing): the layout at 1440×900, 1024×768, 768×1024 and 390×844. It checks that nothing overflows the top bar or the page, that the map and inspector show, which panels are drawers at each size, and that there are no script errors or CSP violations.
+
+Each of these protections was checked by removing it and seeing its test fail.
 
 `test/integration/test_studio.rb` drives a real server over HTTP, with 9 tests and 119 assertions:
 
@@ -421,6 +511,16 @@ Results are in `bench/results/autonomy-0.10*.json`.
 **Accounts.** Fixed: `AccountManager#find` cached misses, so after any lookup of a name that did not exist, such as a mistyped login, `exists?` reported that name as taken until restart. Test: `test_looking_up_a_missing_name_does_not_reserve_it`.
 
 ## Limitations
+
+- **The 1.0.0 workspace.**
+  - **Preferences are per browser:** layout, favourites and recents are kept in this browser, not on the account.
+  - **Tables page through what a request returns:** at most 500 rows (the server's limit), filtered in the browser.
+  - **Sign-in:** the sign-in screen uses the theme saved in this browser. It shows one sign-in at a time and clears the password after a failure. Authentication itself is unchanged.
+  - **Saving:** each field saves one value at a time. An edit made while a save is on its way stays marked unsaved and is sent when that save ends (also after a failure, if the text has changed since). Structured editors start from the field's `json` value and send only valid JSON. A part that holds bad text (unparsable JSON, an unfinished number) is highlighted and the field refuses to save. Nulls, fractions, repeats and phrases with spaces are kept. Lists of phrases (`list_text`, such as quest steps) are edited one per line.
+  - **Generated controls:** structured editors are generated from each value's shape and the field's declared type. They do not know a nested record's own schema, so a value they cannot show as controls opens as raw JSON.
+  - **Map overlays come from the live world:** rooms new in a draft show none.
+  - **Map selection:** box selection works with a mouse or pen (Shift-drag); from the keyboard, rooms are selected one at a time or all at once.
+  - **Untouched editors:** the dialogue, quest, mechanism and appearance designers keep their own editors, inside the new inspector and layout.
 
 - **Live updates.** The studio has no push: other builders' changes appear when a view is reloaded, and conflicts are caught by etags and undo checks. NPC inspection and the economy feed poll every 4 s and 3 s.
 - **Undo/redo history is in memory.** It is cleared by a restart or copyover (the drafts themselves persist) and holds 100 entries per draft. Edits made with in-game commands are not in it.

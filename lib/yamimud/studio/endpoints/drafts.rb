@@ -14,7 +14,8 @@ module YamiMUD
           ["GET", "/api/draft/validate", :draft_validate], ["GET", "/api/draft/preview", :draft_preview],
           ["POST", "/api/draft/publish", :draft_publish, true], ["POST", "/api/draft/undo", :draft_undo, true],
           ["POST", "/api/draft/redo", :draft_redo, true], ["GET", "/api/revisions", :revisions],
-          ["GET", "/api/revision/diff", :revision_diff], ["POST", "/api/revision/rollback", :revision_rollback, true]
+          ["GET", "/api/revision/diff", :revision_diff], ["POST", "/api/revision/rollback", :revision_rollback, true],
+          ["GET", "/api/draft/entity", :draft_entity]
         ].freeze
 
         DIFF_LINES = 500
@@ -83,11 +84,20 @@ module YamiMUD
 
         # A diff from cached per-room JSON: only rooms whose JSON differs
         # are parsed, so a one-room change in a 5,000-room area is cheap.
+        # A geography diff without the records this role may not read (a
+        # private notes board, a staff help file): not even their ids.
+        def readable_record_lines(ctx, lines, *geos)
+          lines.reject do |l|
+            m = l.match(/\A[+\-~] global (\S+) (\S+)\z/) or next false
+            geos.any? { |g| (rec = g&.records&.dig(m[1], m[2])) && !record_readable?(ctx, m[1], m[2], rec) }
+          end
+        end
+
         def draft_diff(ctx, p)
           key = key!(p)
           if geo?(key)
             g = ws.geo_draft or raise NotFound, "no geography draft"
-            lines = Building::GeographyDrafts.diff(world.geography, g.geo)
+            lines = readable_geo_lines(ctx, Building::GeographyDrafts.diff(world.geography, g.geo), world.geography, g.geo)
             return { "lines" => lines.first(DIFF_LINES), "total" => lines.size }
           end
           d = ws.draft(key) or raise NotFound, "no draft of #{key}"
@@ -101,6 +111,185 @@ module YamiMUD
           return diff.call unless large?(d.area)
 
           in_background([:diff, key, live&.def_version, d.area.def_version, d.area.object_id], "comparing #{d.area.rooms.size} rooms", &diff)
+        end
+
+        # (1.0.0) One entity of a draft beside its live version, for review:
+        # {area, kind, id} -> {live, draft, changed}. Read only.
+        #
+        # Area drafts: kind room, prototype, "area" (the area's own settings)
+        # or a record type. The geography draft ("geography"): kind zone,
+        # terrain, or a record type with where=global (default) or
+        # zone:<key>. Every side is read under the rules of its own screen:
+        # the area or zone must be one the role may see, and a record must be
+        # readable (Presentation::Help) both live and in the draft, or it
+        # answers as if it weren't there. Records a role may not read are
+        # left out of area and zone settings too, not even their ids.
+        def draft_entity(ctx, p)
+          key = key!(p)
+          kind = str(p, "kind").downcase
+          id = str(p, "id").downcase
+          a, b, hidden = geo?(key) ? geo_entity(ctx, kind, id, p) : area_entity(ctx, key, kind, id)
+          raise NotFound, "no #{kind} #{id} in #{key}" if a.nil? && b.nil?
+
+          ah = a.is_a?(Hash) ? JSON.parse(JSON.generate(a)) : nil
+          bh = b.is_a?(Hash) ? JSON.parse(JSON.generate(b)) : nil
+          changed = ((ah || {}).keys | (bh || {}).keys).reject { |k| ah&.[](k) == bh&.[](k) }
+          out = { "area" => key, "kind" => kind, "id" => id, "live" => ah, "draft" => bh, "changed" => changed }
+          out["where"] = entity_where(p) if geo?(key) && !%w[zone terrain].include?(kind)
+          out["hidden"] = hidden if hidden && !hidden.empty?
+          out
+        end
+
+        def area_entity(ctx, key, kind, id)
+          d = ws.draft(key) or raise NotFound, "no draft of #{key}"
+          raise PermissionDenied, "area #{key}" unless area_visible?(ctx, d.area) || draft_owner?(ctx, d.area)
+
+          live = world.areas[key]
+          record = !%w[room prototype proto area meta].include?(kind)
+          if record
+            raise BadRequest, "unknown kind #{kind}" unless Records.type?(kind)
+
+            rid = canonical_record_id(key, kind, id, [live, d.area])
+          end
+          sides = [live, d.area].map do |area|
+            next nil unless area
+
+            case kind
+            when "room" then area.rooms[id]&.to_h
+            when "prototype", "proto" then area.prototypes[id]&.to_h
+            when "area", "meta" then area.meta_h.except("rooms", "prototypes", "version")
+            else area.records.dig(kind, rid)
+            end
+          end
+          return readable_records_in(ctx, sides) if %w[area meta].include?(kind)
+          return sides unless record
+
+          # (authorised by the id the record is stored and registered under:
+          # the readability rule looks up help topics and commands by it)
+          record_sides(ctx, kind, rid, sides)
+        end
+
+        # (1.0.0) The id a record of this area is stored under, from what was
+        # asked: the id itself, or "<area>:<id>" for this area. Anything else
+        # is refused: a malformed id, another area's prefix, or (from data
+        # that predates the id rule) a stored id that the prefixed form
+        # would also name. Before, "<anything>:<id>" found the record but was
+        # authorised as written, so help topics inherited no restriction.
+        def canonical_record_id(key, kind, id, areas)
+          return id if Attributes::ID.match?(id)
+
+          prefix, rest, extra = id.split(":", 3)
+          ok = extra.nil? && prefix == key && rest && Attributes::ID.match?(rest)
+          raise BadRequest, "record ids are identifiers, or #{key}:<id>" unless ok
+          raise BadRequest, "ambiguous record id #{id}" if areas.compact.any? { |a| a.records.dig(kind, id) }
+
+          rest
+        end
+
+        def geo_entity(ctx, kind, id, p)
+          g = ws.geo_draft or raise NotFound, "no geography draft"
+          geos = [world.geography, g.geo]
+          case kind
+          when "zone"
+            zones, hidden = visible_zone_sides(ctx, id, geos)
+            readable_records_in(ctx, zones.map { |z| z&.to_h }) + [hidden]
+          when "terrain"
+            raise PermissionDenied, "terrains need build" unless ctx.can?("admin") || ctx.can?("build")
+
+            geos.map { |geo| geo.terrains[id] }
+          else
+            raise BadRequest, "unknown kind #{kind}" unless Records.type?(kind)
+            raise BadRequest, "record ids are identifiers" unless Attributes::ID.match?(id)
+
+            where = entity_where(p)
+            sides = if where == "global"
+                      raise PermissionDenied, "global records need build" unless ctx.can?("admin") || ctx.can?("build")
+
+                      geos.map { |geo| geo.records.dig(kind, id) }
+                    else
+                      zones, hidden = visible_zone_sides(ctx, where.split(":", 2).last, geos)
+                      zones.map { |z| z&.records&.dig(kind, id) }
+                    end
+            record_sides(ctx, kind, id, sides) + [hidden]
+          end
+        end
+
+        # A zone live and in the draft, each side under the explorer's rule
+        # for that geography (an admin, or a zone this role builds in or
+        # owns). A side this role may not see is withheld and named in
+        # `hidden`: a draft that moves a zone under one the builder works
+        # in does not open the live zone, nor the reverse. A zone seen on
+        # neither side answers as if it weren't there (404, as a missing
+        # one: the explorer doesn't list it either).
+        def visible_zone_sides(ctx, key, geos)
+          zones = geos.map { |geo| geo[key] }
+          seen = geos.zip(zones).map { |geo, z| z && (ctx.can?("admin") || zone_visible?(ctx, z, geo)) ? z : nil }
+          raise NotFound, "no zone #{key}" if seen.none?
+
+          hidden = %w[live draft].zip(zones, seen).filter_map { |side, z, v| side if z && !v }
+          [seen, hidden]
+        end
+
+        # Geography diff lines this role may see: no records it may not read
+        # (readable_record_lines) and no zones it may not see, not even
+        # their keys or names, as in the explorer.
+        def readable_geo_lines(ctx, lines, *geos)
+          geos = geos.compact
+          lines = readable_record_lines(ctx, lines, *geos)
+          return lines if ctx.can?("admin")
+
+          levels = geos.flat_map(&:levels).uniq
+          lines.select do |l|
+            m = l.match(/\A[+\-~] (\S+) ([^\s:]+)/) or next true
+            next true unless m[1] == "zone" || levels.include?(m[1])
+
+            geos.any? { |geo| (z = geo[m[2]]) && zone_visible?(ctx, z, geo) }
+          end
+        end
+
+        def entity_where(p)
+          w = p["where"].to_s.downcase
+          return "global" if w.empty? || w == "global"
+          raise BadRequest, "where is global or zone:<key>" unless w.match?(/\Azone:[a-z][a-z0-9_]*\z/)
+
+          w
+        end
+
+        # A record compared live and in the draft: unreadable on either side
+        # is unreadable (a draft may not reveal what the live record hides,
+        # nor the live record what the draft now restricts).
+        def record_sides(ctx, kind, id, sides)
+          return sides if %w[room prototype proto area meta].include?(kind)
+
+          sides = sides.map { |r| r.is_a?(Hash) ? r : nil }
+          raise NotFound, "no #{kind} #{id}" if sides.any? { |r| r && !record_readable?(ctx, kind, id, r) }
+
+          sides
+        end
+
+        # Settings (area metadata, a zone), live and draft, with the records
+        # this role may not read taken out of both: a record unreadable on
+        # either side is left out of each, ids and all.
+        def readable_records_in(ctx, sides)
+          hidden = Hash.new { |h, k| h[k] = Set.new }
+          sides.each do |h|
+            (h.is_a?(Hash) && h["records"].is_a?(Hash) ? h["records"] : {}).each do |type, list|
+              next unless list.is_a?(Hash)
+
+              list.each { |rid, rec| hidden[type] << rid unless record_readable?(ctx, type, rid, rec) }
+            end
+          end
+          sides.map do |h|
+            next h unless h.is_a?(Hash) && h["records"].is_a?(Hash)
+
+            kept = h["records"].each_with_object({}) do |(type, list), out|
+              next out[type] = list unless list.is_a?(Hash)
+
+              ok = list.reject { |rid, _| hidden[type].include?(rid) }
+              out[type] = ok unless ok.empty? && !list.empty?
+            end
+            h.merge("records" => kept)
+          end
         end
 
         def large?(area) = area.rooms.size >= (@engine.config["world.background_rooms"] || 1000).to_i
@@ -335,7 +524,7 @@ module YamiMUD
           if geo?(key)
             old = ws.geo_revision_geography(a) or raise NotFound, "no revision #{a}"
             new = b ? (ws.geo_revision_geography(b) || raise(NotFound, "no revision #{b}")) : world.geography
-            return { "lines" => Building::GeographyDrafts.diff(old, new).first(DIFF_LINES) }
+            return { "lines" => readable_geo_lines(ctx, Building::GeographyDrafts.diff(old, new), old, new).first(DIFF_LINES) }
           end
           area_visible!(ctx, key)
           live = world.areas[key]

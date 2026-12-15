@@ -3,47 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
 <title>YamiMUD Studio</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="/studio.css">
+<script src="/studio-ui.js" defer></script>
 <script src="/studio.js" defer></script>
 </head>
 <body>
+<a class="skip" href="#view">Skip to the editor</a>
 <div id="login" class="login hidden">
-  <form id="login-form" class="card">
-    <h1>YamiMUD Studio</h1>
-    <p class="muted">Sign in with your builder account.</p>
-    <label>Account <input id="login-account" autocomplete="username" required></label>
+  <form id="login-form" class="card login-card" aria-labelledby="login-title">
+    <div class="login-brand"><span class="login-mark" aria-hidden="true">闇</span>
+      <div><h1 id="login-title">YamiMUD Studio</h1><p class="muted">World building, drafts and publishing</p></div></div>
+    <label>Account <input id="login-account" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
     <label>Password <input id="login-password" type="password" autocomplete="current-password" required></label>
-    <button type="submit">Sign in</button>
-    <p id="login-error" class="error"></p>
+    <button type="submit" id="login-submit" class="primary">Sign in</button>
+    <p id="login-error" class="error" role="alert"></p>
+    <p class="login-foot muted">For builder, admin and owner accounts. Players sign in from the game.</p>
   </form>
 </div>
 <div id="app" class="hidden">
-  <header class="top">
-    <strong>YamiMUD Studio</strong>
-    <span id="who" class="muted"></span>
-    <span id="draft-badge" class="badge hidden"></span>
+  <header class="top" role="banner">
+    <button id="btn-nav" class="icon ghost show-sm" aria-label="Show navigation" title="Navigation">☰</button>
+    <span class="brand">YamiMUD Studio<small id="version"></small></span>
+    <nav id="crumbs" class="crumbs" aria-label="Breadcrumbs"></nav>
     <span class="spacer"></span>
-    <button id="btn-undo" title="Undo (Ctrl+Z)">Undo</button>
-    <button id="btn-redo" title="Redo (Ctrl+Y)">Redo</button>
-    <button id="btn-preview" class="primary">Review &amp; publish</button>
-    <button id="btn-logout">Sign out</button>
+    <span id="draft-badge" class="badge hidden" role="status" aria-live="polite"></span>
+    <button id="btn-undo" class="icon" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+    <button id="btn-redo" class="icon" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+    <button id="btn-preview" class="primary" title="Review the draft and publish (Ctrl+Shift+P)"><span class="hide-sm">Review &amp; </span>publish</button>
+    <button id="btn-explorer" class="icon ghost" title="World explorer (Ctrl+E)" aria-label="Toggle the world explorer" aria-pressed="true">▤</button>
+    <button id="btn-inspector" class="icon ghost" title="Inspector (Ctrl+I)" aria-label="Toggle the inspector" aria-pressed="true">◨</button>
+    <button id="btn-activity" class="icon ghost" title="Activity and validation (Ctrl+J)" aria-label="Toggle activity and validation" aria-pressed="false">☷</button>
+    <button id="btn-settings" class="icon ghost" title="Studio settings" aria-label="Studio settings">⚙</button>
+    <span id="who" class="muted hide-md"></span>
+    <button id="btn-logout" class="ghost hide-sm">Sign out</button>
   </header>
-  <div class="main">
-    <aside class="explorer">
-      <div class="row"><input id="search" placeholder="Search rooms, prototypes, areas"><select id="search-kind"><option>room</option><option>proto</option><option>area</option></select></div>
-      <div id="search-results" class="list"></div>
-      <div class="row"><button id="btn-new-zone">+ Zone</button><button id="btn-new-area">+ Area</button><button id="btn-generate">Generate</button></div>
-      <div id="tree" class="tree"></div>
-    </aside>
-    <section class="work">
-      <nav id="tabs" class="tabs"></nav>
-      <div id="view" class="view"></div>
-    </section>
-    <aside id="inspector" class="inspector"></aside>
-  </div>
-  <div id="toast" class="toast hidden"></div>
-  <div id="modal" class="modal hidden"><div class="card" id="modal-body"></div></div>
+  <nav id="nav" aria-label="Systems"></nav>
+  <aside class="explorer" id="explorer" aria-label="World explorer">
+    <div class="panel-h"><span class="title">World</span>
+      <button id="btn-new-zone" class="ghost" title="New zone">+ Zone</button><button id="btn-new-area" class="ghost" title="New area">+ Area</button><button id="btn-generate" class="ghost" title="Generate an area">Generate</button></div>
+    <div class="row"><input id="search" type="search" placeholder="Search rooms, prototypes, areas" aria-label="Search the world"><select id="search-kind" aria-label="Search for"><option>room</option><option>proto</option><option>area</option></select></div>
+    <div id="search-results" class="list" role="listbox" aria-label="Search results"></div>
+    <div id="tree" class="tree" role="tree" aria-label="Zones and areas"></div>
+  </aside>
+  <main class="work" id="work">
+    <div class="work-h"><h1 id="work-title">Map</h1><span id="work-desc" class="desc"></span><span class="spacer"></span><span id="work-actions"></span></div>
+    <nav id="tabs" class="tabs" aria-hidden="true"></nav>
+    <div id="view" class="view" tabindex="-1"></div>
+  </main>
+  <aside id="inspector" class="inspector" aria-label="Inspector"></aside>
+  <section id="activity" class="closed" aria-label="Activity and validation"></section>
+  <div id="toast" class="toast-stack" role="status" aria-live="polite"></div>
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="card" id="modal-body"></div></div>
 </div>
 </body>
 </html>

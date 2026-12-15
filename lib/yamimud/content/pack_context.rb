@@ -18,6 +18,11 @@ module YamiMUD
       include Appearance::PackDSL
       include Companions::PackDSL
       include Parties::PackDSL
+      include Notes::PackDSL
+      include Extraction::PackDSL
+      include Territory::PackDSL
+      include Warfare::PackDSL
+      include Property::PackDSL
 
       attr_reader :pack_name, :root, :definitions, :commands, :hooks, :channels, :kinds, :timers, :msdp_variables
 
@@ -72,8 +77,10 @@ module YamiMUD
 
       # A colour theme (1.0.0): presentation_theme :ember, base: :default,
       # roles: { heading: "{bold}{bred}", border: "{red}" } (docs/PRESENTATION.md)
-      def presentation_theme(id, roles:, base: :default, description: nil)
-        define(:presentation_theme, id, roles: Presentation::Theme.check!(roles, "theme #{id}"), base: base.to_s, description: description)
+      # (1.0.0) style: { header: :box, bars: :shades, ... } (Presentation::Theme::STYLE)
+      def presentation_theme(id, roles: {}, base: :default, description: nil, style: nil)
+        define(:presentation_theme, id, roles: Presentation::Theme.check!(roles, "theme #{id}"), base: base.to_s, description: description,
+                                        style: Presentation::Theme.check_style!(style, "theme #{id}"))
       end
 
       # A message template overriding the engine's (1.0.0):

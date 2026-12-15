@@ -46,6 +46,113 @@ module YamiMUD
                               help: "List the colour themes, or use one.") do |ctx|
             theme(ctx)
           end
+
+          # (1.0.0) Every display choice in one place (the same preferences
+          # 'prefs', 'theme', 'prompt' and 'color' set).
+          r.register("display", category: "general",
+                                usage: "display [themes | theme <name> | mode <compact|standard|detailed> | color [auto|off|16|256|truecolor] | " \
+                                       "unicode [on|off|auto] | width <n|auto> | hud [off|compact|full] | map [on|off] | bars <style> | " \
+                                       "slots <filled|all> | notices <style> | room <classic|sections> | combat <mode> | prompt <preset> | reset]",
+                                help: "See and change how the game looks to you: theme, colours, detail, symbols, width, HUD, map and more.") do |ctx|
+            display(ctx)
+          end
+
+          r.register("hud", category: "general", usage: "hud",
+                            help: "Your status at a glance: where you are, resources, combat, states, mount, companions, party, " \
+                                  "equipment ranks, sets and load. 'display hud compact' keeps a line above your prompt.") do |ctx|
+            ctx.reply(ctx.engine.presentation.hud.block(ctx.actor, fmt(ctx)))
+          end
+        end
+
+        # -- display (1.0.0) ------------------------------------------------------------------------------
+
+        DISPLAY_PREFS = { "mode" => "detail", "density" => "detail", "width" => "width", "hud" => "hud", "map" => "map", "bars" => "bars",
+                          "slots" => "slots", "notices" => "notices", "room" => "room", "combat" => "combat", "prompt" => "prompt",
+                          "theme" => "theme", "screenreader" => "screenreader", "page" => "page", "gap" => "gap" }.freeze
+
+        def display(ctx)
+          engine = ctx.engine
+          word, value = ctx.args.strip.split(/\s+/, 2)
+          word = word.to_s.downcase
+          case word
+          when "" then ctx.reply(display_page(ctx))
+          when "themes" then theme_list(ctx)
+          when "reset"
+            ctx.actor.set_setting(Presentation::Prefs::KEY, {})
+            ctx.session.color_setting = "auto" if ctx.session.respond_to?(:color_setting=)
+            ctx.actor.set_setting("color", "auto")
+            ctx.reply(fmt(ctx).success("Display reset to the game's defaults."))
+          when "color", "colour", "colors", "colours"
+            display_color(ctx, value)
+          when "unicode", "charset"
+            v = { "on" => "unicode", "off" => "ascii", "unicode" => "unicode", "ascii" => "ascii", "auto" => "auto" }[value.to_s.downcase]
+            ctx.fail!("Usage: display unicode on|off|auto") unless v
+            set_pref(ctx, "charset", v)
+          else
+            name = DISPLAY_PREFS[word] or ctx.fail!("Nothing called '#{word}' to display. Type 'display' for the choices.")
+            if value.to_s.strip.empty?
+              f = fmt(ctx)
+              spec = Presentation::Prefs::SPEC[name]
+              choices = spec[:values] ? spec[:values].join(", ") : (name == "theme" ? engine.presentation.theme_names.join(", ") : spec[:help])
+              return ctx.reply(f.kv([[word, Presentation::Prefs.get(engine, ctx.actor, name)], ["Choices", choices]], indent: 0))
+            end
+            value = Presentation::Prefs.default(engine, name) if value.casecmp?("default")
+            set_pref(ctx, name, value.strip)
+          end
+        end
+
+        def set_pref(ctx, name, value)
+          Presentation::Prefs.set(ctx.engine, ctx.actor, name, value)
+          shown = Presentation::Prefs.get(ctx.engine, ctx.actor, name)
+          ctx.reply(fmt(ctx).success(ctx.engine.presentation.message("prefs.set", { name: name, value: shown })))
+        rescue ValidationError => e
+          ctx.fail!(e.message)
+        end
+
+        def display_color(ctx, value)
+          v = value.to_s.downcase
+          v = "auto" if %w[on yes].include?(v)
+          return ctx.reply(fmt(ctx).kv([["color", ctx.actor.setting("color") || "auto"], ["Choices", "auto, off, 16, 256, truecolor"]], indent: 0)) if v.empty?
+
+          ctx.fail!("Usage: display color auto|off|16|256|truecolor") unless %w[auto off 16 256 truecolor].include?(v)
+          live = ctx.session.respond_to?(:color_setting=)
+          ctx.session.color_setting = v if live
+          ctx.actor.set_setting("color", v)
+          ctx.reply(fmt(ctx).success("Colour: #{v}#{live ? " (your client gets #{ctx.session.color_mode})" : ''}."))
+        end
+
+        def theme_list(ctx) = theme_table(ctx)
+
+        # Every display choice, what it is now, and a sample in the result.
+        def display_page(ctx)
+          f = fmt(ctx)
+          engine = ctx.engine
+          get = ->(k) { Presentation::Prefs.get(engine, ctx.actor, k) }
+          st = f.style
+          color = ctx.actor.respond_to?(:setting) ? (ctx.actor.setting("color") || "auto") : "auto"
+          depth = ctx.session.respond_to?(:color_mode) ? ctx.session.color_mode.to_s.sub("xterm256", "256").sub("ansi", "16").sub("mono", "none, bold and underline only (theme)") : "client"
+          rows = [
+            ["theme", get.("theme"), "colours and layout"],
+            ["color", "#{color} (#{depth})", "auto, off, 16, 256, truecolor"],
+            ["mode", st.detail, "compact, standard, detailed"],
+            ["unicode", st.unicode ? "on" : "off", "lines, bars and symbols (#{get.('charset')})"],
+            ["width", "#{st.width}#{get.('width') == 'auto' ? ' (auto)' : ''}", "auto, or 40-250 columns"],
+            ["prompt", get.("prompt"), "off, classic, minimal, standard, detailed, custom"],
+            ["combat", get.("combat"), "minimal, standard, detailed, technical"],
+            ["hud", get.("hud"), "off, compact, full"],
+            ["map", get.("map"), "a small map with the room"],
+            ["room", get.("room"), "classic, sections"],
+            ["gap", get.("gap"), "a blank line before the prompt"],
+            ["bars", st.look("bars"), "blocks, shades, dots, ascii, brackets"],
+            ["slots", get.("slots"), "equipment: filled or all slots"],
+            ["notices", st.look("notices"), "symbols, words, brackets"],
+            ["screenreader", st.screen_reader ? "on" : "off", "words instead of frames and bars"]
+          ].map { |k, v, about| [f.command(k), f.c(:value, v), f.c(:dim, about)] }
+          sample = f.fit(f.lines(f.bar(42, 60, label: "Sample"), "  #{f.success('done')}   #{f.warning('careful')}   #{f.error('failed')}"))
+          f.lines(f.header("Display", "#{st.width} columns#{st.unicode ? ', Unicode' : ', ASCII'}"), f.table(rows, headers: %w[Setting Now Choices]),
+                  "", f.subheader("Sample"), sample, "",
+                  f.suggest(["display theme modern_dark", "display mode compact", "display hud compact", "display themes"]),
+                  f.hint("'display <setting> <value>' to change one; 'display reset' for the game's defaults."))
         end
 
         def fmt(ctx)
@@ -182,9 +289,12 @@ module YamiMUD
 
         # -- themes ---------------------------------------------------------------------------------------
 
-        def theme(ctx)
+        def theme(ctx) = theme_named(ctx, ctx.args.strip.downcase)
+
+        def theme_table(ctx) = theme_named(ctx, "")
+
+        def theme_named(ctx, name)
           engine = ctx.engine
-          name = ctx.args.strip.downcase
           if name.empty?
             f = fmt(ctx)
             cur = Presentation::Prefs.get(engine, ctx.actor, "theme")

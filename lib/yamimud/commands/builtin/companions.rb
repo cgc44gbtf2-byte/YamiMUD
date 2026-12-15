@@ -118,34 +118,91 @@ module YamiMUD
             ["#{i + 1}.", c.name, t&.name || "?", s.level(c).to_s, format("%.1f", s.bond(c)), s.mode(c).to_s, where]
           end
           active = all.count { |c| s.status(c) == "active" }
+          # (1.0.0) a card each: name and level, kind and mode, bond; a table
+          # when there are many, in compact mode and for screen readers
+          if all.size <= CARD_LIMIT && !f.style.compact? && !f.sr?
+            cards = all.map { |c| companion_card(s, c, me, f) }
+            return ctx.reply(f.lines(f.header("Your companions", "#{active} active"), *cards,
+                                     f.hint("'companion status <name>' for one.")))
+          end
           ctx.reply(f.lines(f.header("Your companions", "#{active} active"),
                             f.table(rows, headers: %w[# Name Kind Level Bond Mode Where], align: %i[r l l r r l l]),
                             "", f.hint("'companion status <name>' for one.")))
         end
 
+        CARD_LIMIT = 6
+
+        def companion_card(s, c, me, f)
+          t = s.template_of(c)
+          kind = [t&.name, s.category_of(c)&.name || t&.[]("category")].compact.uniq
+          where = if s.status(c) != "active" then f.c(:warn, s.status(c))
+                  elsif c.room.equal?(me.room) then f.c(:dim, "here")
+                  else f.c(:dim, c.room&.name.to_s)
+                  end
+          mode = s.mode(c).to_s
+          badge = f.c(:info, f.style.unicode ? "‹ #{mode.capitalize} ›" : "[#{mode.capitalize}]")
+          f.card([["{bold}#{f.c(:friendly, c.name)}{x}", "Lv. #{s.level(c)}"], [f.c(:dim, kind.join(f.style.unicode ? ' · ' : ' - ')), badge]],
+                 [[nil, [["Bond", f.progress(s.bond(c).round(1), s.bond_max(c).round, size: 16, role: :friendly)], ["Where", where]]]],
+                 max: 52)
+        end
+
+        # (1.0.0) In sections: who it is and what it is doing; progress
+        # (level, bond and obedience as bars); condition (its own resources
+        # and needs: never its owner's); abilities; equipment; ranks. Only
+        # what applies to this companion is shown.
         def status_text(s, c, me)
           t = s.template_of(c)
           s.settle_care(c)
           f = Views.format_for(me)
-          out = [f.header(c.name, "#{t&.name} (#{s.category_of(c)&.name || t&.[]('category')})")]
-          out << "  Status: #{s.status(c)}#{s.temporary?(c) ? ', summoned' : ''}#{c.room.equal?(me.room) ? ', here' : " (#{c.room&.name})"}"
-          out << "  Mode: #{s.mode(c)}, #{s.cd(c)['f'] ? 'following you' : 'staying'}; obedience #{(s.obedience(c, me) * 100).round}%"
-          out << "  Personality: #{s.personality(c)&.name || 'none'}"
-          lvl = "  Level #{s.level(c)}/#{s.level_cap(c)}"
-          lvl << ", #{s.cd(c)['xp'].to_f.round}/#{s.xp_needed(c).round} xp" if s.level(c) < s.level_cap(c)
-          lvl << ", rebirths #{s.cd(c)['rb']}" if s.cd(c)["rb"].to_i.positive?
-          lvl << ", ascension #{s.cd(c)['as']}" if s.cd(c)["as"].to_i.positive?
-          out << lvl
-          out << "  #{f.bar(s.health_pct(c), 100, label: 'Health:')}" if ctx_combat?(s)
-          out << "  Bond: #{s.bond(c).round(1)}/#{s.bond_max(c).round}"
-          needs = s.needs(c)
-          out << "  Needs: #{needs.map { |k, v| "#{s.defs.care(k)&.name || k} #{v.round}" }.join(', ')}" unless needs.empty?
-          out << "  Synchronized until #{Time.at(s.cd(c)['sync']['until']).utc.strftime('%H:%M:%S')} UTC" if s.synced?(c)
-          out << "  Fades at #{Time.at(s.cd(c)['tmp']['until']).utc.strftime('%H:%M:%S')} UTC" if s.cd(c).dig("tmp", "until")
-          out << "  Recovering#{s.cd(c).dig('rec', 'needs') ? ' (needs restoring)' : ''}" if %w[recovering dead].include?(s.status(c))
-          g = s.engine.gear # (1.0.0: its own equipment ranks)
-          out.concat(g.rank_lines(c).map { |x| "  #{x}" }) if g.enabled?
-          out.join("\n")
+          where = c.room.equal?(me.room) ? "here" : (c.room&.name || "away")
+          state = [s.status(c), (s.temporary?(c) ? "summoned" : nil), where].compact.join(", ")
+          ob = s.obedience(c, me)
+          kind = [t&.name, s.category_of(c)&.name || t&.[]("category")].compact.uniq.join(f.style.unicode ? " · " : " - ")
+          mode = s.mode(c).to_s
+          badge = f.c(:info, f.style.unicode ? "‹ #{mode.capitalize} ›" : "[#{mode.capitalize}]")
+          head = [["{bold}#{f.c(:friendly, c.name)}{x}", "Lv. #{s.level(c)}"], [f.c(:dim, kind), badge]]
+          about = [["Status", state], ["Mode", "#{mode}, #{s.cd(c)['f'] ? 'following you' : 'staying'}"],
+                   ["Personality", s.personality(c)&.name || "none"]]
+          prog = []
+          if s.level(c) < s.level_cap(c)
+            prog << ["Level #{s.level(c)}/#{s.level_cap(c)}", "#{f.progress(s.cd(c)['xp'].to_f.round, s.xp_needed(c).round, size: 12, role: :accent)} xp"]
+          else
+            prog << ["Level #{s.level(c)}/#{s.level_cap(c)}", "the most it may reach"]
+          end
+          prog << ["Rebirths", s.cd(c)["rb"]] if s.cd(c)["rb"].to_i.positive?
+          prog << ["Ascension", s.cd(c)["as"]] if s.cd(c)["as"].to_i.positive?
+          prog << ["Bond", f.progress(s.bond(c).round(1), s.bond_max(c).round, size: 12, role: :friendly)]
+          prog << ["Obedience", f.bar((ob * 100).round, 100, size: 12)]
+          cond = []
+          cond << ["Health", f.bar(s.health_pct(c), 100, size: 12)] if ctx_combat?(s)
+          rpg = s.engine.rpg
+          if rpg.resources? && (blk = rpg.block(c))
+            blk.resource_ids.each do |id|
+              d = rpg.defs.resource(id) or next
+              next if ctx_combat?(s) && id.to_s == s.combat.vital_id(c).to_s
+
+              m = rpg.resource_max(c, id).to_f
+              cond << [d.name, f.bar(rpg.resource_value(c, id).to_f, m, size: 12)] if m.positive?
+            end
+          end
+          s.needs(c).each do |k, v|
+            cd = s.defs.care(k)
+            cond << [cd&.name || k, f.bar(v, (cd&.[]("max") || 100).to_f, size: 12)]
+          end
+          notes = []
+          notes << "Synchronized until #{Time.at(s.cd(c)['sync']['until']).utc.strftime('%H:%M:%S')} UTC" if s.synced?(c)
+          notes << "Fades at #{Time.at(s.cd(c)['tmp']['until']).utc.strftime('%H:%M:%S')} UTC" if s.cd(c).dig("tmp", "until")
+          notes << f.warning("Recovering#{s.cd(c).dig('rec', 'needs') ? ' (needs restoring)' : ''}") if %w[recovering dead].include?(s.status(c))
+          abil = YamiMUD.best_effort("companion abilities") { s.abilities(c) } || []
+          blocks = [[nil, about], ["Progress", prog], ["Condition", cond], [nil, notes],
+                    ["Abilities", abil.map { |a| [a.name, f.c(:dim, a["kind"].to_s)] }]]
+          g = s.engine.gear # (1.0.0: its own equipment and ranks)
+          if g.enabled?
+            worn = YamiMUD.best_effort("companion gear") { g.worn_items(c) } || {}
+            blocks << ["Equipment", worn.map { |i, ks| [i.name, f.c(:dim, ks.map { |k| g.slot_name(k).downcase }.uniq.join(", "))] }]
+            blocks << ["Ranks", g.rank_lines(c)]
+          end
+          f.card(head, blocks)
         end
 
         def ctx_combat?(s) = s.combat.enabled?

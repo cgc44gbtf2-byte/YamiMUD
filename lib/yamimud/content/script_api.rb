@@ -176,6 +176,20 @@ module YamiMUD
       def combat = @engine.combat # combat and projectiles (docs/COMBAT.md)
       def vehicles = @engine.vehicles # mounts, vehicles and mechanical entities (docs/VEHICLES.md)
       def parties = @engine.parties # parties: members, chat, rewards, loot, instance interfaces (docs/PARTIES.md)
+      def notes = @engine.notes # boards, notes, letters, journals, written items (docs/NOTES.md)
+      def extraction = @engine.extraction # deposits, extraction, regeneration, machines (docs/EXTRACTION.md)
+      def territories = @engine.territories # territorial claims, sovereignty, policies (docs/TERRITORY.md)
+      def warfare = @engine.warfare # factions, diplomacy, wars, objectives, supplies (docs/WARFARE.md)
+      def properties = @engine.properties # property ownership, real estate, leases (docs/PROPERTY.md)
+
+      # (1.0.0) Output laid out for one viewer (docs/PRESENTATION.md#formatting):
+      # api.format(player).header("Bounty board"), .table(rows, headers: [...]),
+      # .kv(pairs), .bar(v, max), .section(title, lines), .notice(:warning, text)...
+      # In the viewer's theme, width, character set and screen-reader mode;
+      # no colour codes to write by hand. Without a viewer: plain, 80 columns.
+      def format(viewer = nil)
+        viewer ? @engine.presentation.format_for(viewer) : Presentation::Format.plain(width: 80)
+      end
       def weather(room) = @engine.environment&.weather(room) # the weather state where a room is ("clear", "storm"...)
       def harvest(actor, node) = @engine.interactions.harvest(actor, node)
       def resource_left(node) = @engine.interactions.quantity(node)

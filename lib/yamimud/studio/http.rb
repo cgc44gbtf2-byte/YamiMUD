@@ -40,6 +40,7 @@ module YamiMUD
         "/" => ["index.html", "text/html; charset=utf-8"],
         "/studio" => ["index.html", "text/html; charset=utf-8"],
         "/studio.js" => ["studio.js", "text/javascript; charset=utf-8"],
+        "/studio-ui.js" => ["studio-ui.js", "text/javascript; charset=utf-8"], # (1.0.0: shared components)
         "/studio.css" => ["studio.css", "text/css; charset=utf-8"]
       }.freeze
       MAX_CONNECTIONS = 64

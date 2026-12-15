@@ -92,8 +92,11 @@ module YamiMUD
         raise ValidationError, "#{what}.station: unknown fields #{bad.join(', ')}" unless bad.empty?
       end
       if (t = out["tool"])
-        bad = t.keys - %w[tags quality bonus uses wear]
+        bad = t.keys - %w[tags quality bonus uses wear extraction]
         raise ValidationError, "#{what}.tool: unknown fields #{bad.join(', ')}" unless bad.empty?
+
+        # (what it does for resource extraction, docs/EXTRACTION.md#tools)
+        Extraction.check_tool!(t["extraction"], "#{what}.tool.extraction") if t["extraction"]
       end
       if (c = out["component"])
         raise ValidationError, "#{what}.component needs type:" unless c["type"]

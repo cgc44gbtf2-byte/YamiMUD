@@ -109,7 +109,11 @@ module YamiMUD
               ctx.fail!("Copyover aborted, a check failed: #{ANSI.escape(e.message)}")
             end
             Log.audit("COPYOVER by #{ctx.actor.name}")
-            ctx.engine.perform_copyover(by: ctx.actor.name)
+            begin
+              ctx.engine.perform_copyover(by: ctx.actor.name)
+            rescue YamiMUD::Error => e
+              ctx.fail!("Copyover aborted: #{ANSI.escape(e.message)}")
+            end
           end
 
           r.register("metrics", **opts, usage: "metrics [json]",

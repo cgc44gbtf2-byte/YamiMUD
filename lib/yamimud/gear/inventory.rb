@@ -376,8 +376,16 @@ module YamiMUD
 
       def stack_key(item)
         g = item.gear || {}
-        [item.proto_id, item.name, g.except("n", "hist").hash, cosmetic_stack_key(item)]
+        key = [item.proto_id, item.name, g.except("n", "hist").hash, cosmetic_stack_key(item)]
+        key << stack_apart.map { |k| item[k] } unless stack_apart.empty?
+        key
       end
+
+      # Item properties that keep stacks apart (1.0.0): a system that marks
+      # whose an item is (property: deposited by, held for) adds their
+      # names, so merging never moves units from one owner's stack into
+      # another's. Empty by default: stacks as before.
+      def stack_apart = (@stack_apart ||= [])
 
       # An item's own appearance (0.24.1): dyes, effects added or switched
       # off, customization, hidden effects. Items stack only with the same;

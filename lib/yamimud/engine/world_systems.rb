@@ -25,6 +25,16 @@ module YamiMUD
       def companions = (@companions ||= Companions::System.new(self))
       # Parties: grouping, party chat, moving and sharing together (Parties::System); dormant without definitions.
       def parties = (@parties ||= Parties::System.new(self))
+      # Notes, bulletin boards, journals, letters and written items (Notes::System); dormant without definitions.
+      def notes = (@notes ||= Notes::System.new(self))
+      # Resource extraction: deposits, regeneration, activities, machines (Extraction::System); dormant without definitions.
+      def extraction = (@extraction ||= Extraction::System.new(self))
+      # Territorial claims and sovereignty: territories, controllers, policies, upkeep (Territory::System); dormant without definitions.
+      def territories = (@territories ||= Territory::System.new(self))
+      # Property ownership and real estate: properties, owners, leases, permissions (Property::System); dormant without definitions.
+      def properties = (@properties ||= Property::System.new(self))
+      # Faction warfare: organisations, diplomacy, wars, objectives, supplies (Warfare::System); dormant without definitions.
+      def warfare = (@warfare ||= Warfare::System.new(self))
       # Themes, formatting, preferences, help, prompts and message templates (Presentation::System).
       def presentation = (@presentation ||= Presentation::System.new(self))
 
@@ -38,6 +48,11 @@ module YamiMUD
         appearance.rebuild!
         companions.rebuild!
         parties.rebuild!
+        notes.rebuild!
+        extraction.rebuild!
+        territories.rebuild!
+        properties.rebuild!
+        warfare.rebuild!
         @world&.geo_changed! # terrain definitions may have changed
         @gameplay&.records_changed! # record types may have changed
         @presentation&.records_changed!
@@ -83,6 +98,11 @@ module YamiMUD
         appearance.start
         companions.start
         parties.start
+        notes.start
+        extraction.start
+        territories.start
+        properties.start
+        warfare.start
         @world_systems_ready = true
         restart_world_systems
         @world.routine_runner = @routines if config["world.routines"] != false
@@ -111,6 +131,11 @@ module YamiMUD
         @appearance&.definitions_changed!
         @companions&.definitions_changed!
         @parties&.definitions_changed!
+        @notes&.definitions_changed!
+        @extraction&.definitions_changed!
+        @territories&.definitions_changed!
+        @properties&.definitions_changed!
+        @warfare&.definitions_changed!
         return unless @world_systems_ready
 
         @world_events.start

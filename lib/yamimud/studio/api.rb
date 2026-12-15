@@ -77,6 +77,11 @@ module YamiMUD
       include Endpoints::Appearance
       include Endpoints::Companions
       include Endpoints::Parties
+      include Endpoints::Notes
+      include Endpoints::Extraction
+      include Endpoints::Territory
+      include Endpoints::Property
+      include Endpoints::Warfare
       include Endpoints::Presentation
 
       WB = Commands::Builtin::WorldBuilding
@@ -88,7 +93,7 @@ module YamiMUD
 
       [Endpoints::World, Endpoints::Content, Endpoints::Live, Endpoints::Drafts, Endpoints::Stats, Endpoints::Resources, Endpoints::Gear,
        Endpoints::Combat, Endpoints::Vehicles, Endpoints::Economy, Endpoints::Appearance,
-       Endpoints::Companions, Endpoints::Parties, Endpoints::Presentation].each do |m|
+       Endpoints::Companions, Endpoints::Parties, Endpoints::Notes, Endpoints::Extraction, Endpoints::Territory, Endpoints::Property, Endpoints::Warfare, Endpoints::Presentation].each do |m|
         m::ROUTES.each { |verb, path, method, write| route(verb, path, method, write: write ? true : false) }
       end
 
@@ -286,8 +291,77 @@ module YamiMUD
 
       def fields(target)
         target.fields.map do |f|
-          { "name" => f.name, "help" => f.help, "value" => plain(f.get.(target.object)) }
+          raw = f.get.(target.object)
+          out = { "name" => f.name, "help" => f.help, "value" => plain(raw) }.merge(field_ui(target, f, raw))
+          out["json"] = json_value(raw) if STRUCTURED_KINDS.include?(out["kind"]) || structured?(raw)
+          out
         end
+      end
+
+      # (1.0.0) Structured values travel as JSON beside the text "value"
+      # (kept as it was for older clients), so an editor never has to
+      # reparse display text: nested lists and objects (modifiers,
+      # requirements, conditions, effects) and lists of phrases round-trip.
+      STRUCTURED_KINDS = %w[hash json list_text].freeze
+
+      def structured?(raw) = raw.is_a?(Hash) || (raw.is_a?(Array) && raw.any? { |x| x.is_a?(Hash) || x.is_a?(Array) })
+
+      def json_value(raw)
+        raw = raw.to_a if raw.is_a?(Set)
+        raw.nil? ? nil : JSON.parse(JSON.generate(raw))
+      rescue StandardError
+        nil
+      end
+
+      # (1.0.0) How an editor may show a field: "kind" (string, text, int,
+      # num, bool, enum, id, ref, list, refs, flags, coords, hash, json),
+      # "options" where the choices are known, "range" for bounded numbers,
+      # "group" for the inspector's sections. Taken from the engine's own
+      # schemas (record field types, Attributes::SCHEMA, exit and room
+      # flags, terrains); the server still validates every value as before.
+      def field_ui(target, f, raw)
+        name = f.name.to_s
+        spec = f.respond_to?(:kind) && f.kind ? nil : WorldAttrs::SCHEMA[name]
+        kind = (f.kind if f.respond_to?(:kind)) || ATTR_KINDS[spec&.dig(:type)] || NAMED_KINDS[name] || value_kind(raw)
+        kind = kind.to_s
+        ui = { "kind" => kind, "group" => FIELD_GROUPS[name] || (spec ? "Environment" : "Details") }
+        ui["range"] = [spec[:range].min, spec[:range].max] if spec && spec[:range]
+        options = field_options(target, name, spec)
+        ui["options"] = options if options
+        ui["kind"] = "flags" if name == "flags" && options
+        ui
+      rescue StandardError
+        { "kind" => "string", "group" => "Details" }
+      end
+
+      WorldAttrs = YamiMUD::Attributes
+      ATTR_KINDS = { id: "id", int: "int", num: "num", bool: "bool", enum: "enum", list: "list", string: "string", counts: "hash" }.freeze
+      NAMED_KINDS = { "description" => "text", "coords" => "coords", "props" => "hash", "flags" => "list", "keywords" => "list", "to" => "ref" }.freeze
+      FIELD_GROUPS = { "name" => "Basics", "description" => "Basics", "keywords" => "Basics", "short" => "Basics", "long" => "Basics",
+                       "flags" => "Behaviour", "coords" => "Placement", "to" => "Basics", "props" => "Advanced", "data" => "Advanced" }.freeze
+
+      def value_kind(raw)
+        case raw
+        when true, false then "bool"
+        when Integer then "int"
+        when Float then "num"
+        when Hash then "hash"
+        when Array, Set then raw.to_a.all? { |x| x.is_a?(String) || x.is_a?(Symbol) } ? "list" : "json"
+        when String then raw.length > 80 || raw.include?("\n") ? "text" : "string"
+        else "string"
+        end
+      end
+
+      def field_options(target, name, spec)
+        obj = target.object
+        if name == "flags"
+          return YamiMUD::Exit::FLAGS if obj.is_a?(YamiMUD::Exit)
+          return Building::Validator.room_flags(@engine.content, @engine) if obj.is_a?(YamiMUD::Room)
+        end
+        return Array(spec[:values]).map(&:to_s) if spec && spec[:values]
+        return (@engine.content.all(:terrain).map { |d| d.id.to_s } | world.geography.terrains.keys | ["default"]).sort if name == "terrain"
+
+        nil
       end
 
       # A field value in full, as an editor shows it (the terminal
@@ -295,7 +369,7 @@ module YamiMUD
       def plain(v)
         case v
         when nil then ""
-        when Array then v.join(" ")
+        when Array then v.any? { |x| x.is_a?(Hash) || x.is_a?(Array) } ? JSON.generate(v) : v.join(" ")
         when Hash then v.empty? ? "" : JSON.generate(v)
         when Set then v.to_a.join(" ")
         else v.to_s

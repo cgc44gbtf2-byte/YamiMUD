@@ -55,7 +55,7 @@ module YamiMUD
         dir = e[:direction] or return # (teleports, transfers, boarding: no exit taken)
         return if paid && paid == [from, e[:room]]
 
-        list = due(from, dir, e[:room], "person")
+        list = due(from, dir, e[:room], "person", actor: actor)
         return if list.empty?
 
         charge!(actor, list, from)
@@ -83,13 +83,36 @@ module YamiMUD
         @index = [exits, rooms]
       end
 
+      # (1.0.0) Other systems' tolls (a territory's entry fee):
+      #   register_toll_source(:territory) { |actor, from, to, how| [toll, ...] }
+      # A toll answers id, name and [] ("amount", "currency", "treasury",
+      # "per", "npcs"); whom it spares is the source's to decide.
+      SourceToll = Struct.new(:id, :name, :data) do
+        def [](key) = data[key.to_s]
+      end
+
+      def register_toll_source(name, &blk)
+        raise ArgumentError, "register_toll_source needs a block" unless blk
+
+        toll_sources[name.to_s] = blk
+      end
+
+      def unregister_toll_source(name) = toll_sources.delete(name.to_s)
+      def toll_sources = (@toll_sources ||= {})
+
       # The tolls due for going from `from` through `dir` into `to`, by `how` ("person" or "vehicle").
-      def due(from, dir, to, how)
+      def due(from, dir, to, how, actor: nil)
         return [] unless on? && from && to
 
         exits, rooms = index
         list = exits["#{from.id}:#{dir}"].dup
         rooms[to.id].each { |t| list << t unless Array(t["rooms"]).include?(from.id) } # (entering, not moving about inside)
+        if actor && !toll_sources.empty?
+          toll_sources.each do |name, blk|
+            more = YamiMUD.best_effort("toll source #{name}") { blk.call(actor, from, to, how) }
+            Array(more).each { |t| list << t if t.respond_to?(:id) && t.respond_to?(:[]) }
+          end
+        end
         list.uniq.select { |t| [how, "both"].include?(t["per"] || "person") }
       end
 
@@ -135,7 +158,7 @@ module YamiMUD
 
         actor = e[:actor]
         ex = e[:exit]
-        list = due(e[:from], ex&.direction, e[:to], "person")
+        list = due(e[:from], ex&.direction, e[:to], "person", actor: actor)
         return if list.empty?
 
         charge!(actor, list, e[:from])
@@ -149,12 +172,12 @@ module YamiMUD
 
         v = e[:vehicle]
         plan = e[:plan]
-        list = due(plan.from, plan.exit&.direction, plan.to, "vehicle")
-        return if list.empty?
-
         driver = e[:by].is_a?(Actor) ? e[:by] : nil
         # (autopilot, remote control: the owner pays, if in the game)
         driver ||= @s.engine.vehicles.owners(v).find { |o| o.start_with?("c:") }&.then { |o| @s.world.character(o.delete_prefix("c:")) }
+        list = due(plan.from, plan.exit&.direction, plan.to, "vehicle", actor: driver)
+        return if list.empty?
+
         unless driver
           e.cancel!("#{list.map(&:name).join(' and ')}: nobody aboard can pay the toll.")
           return

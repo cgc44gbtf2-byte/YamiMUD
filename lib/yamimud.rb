@@ -68,8 +68,19 @@ LAYERS = {
                      companions/storage companions/protocol companions/combat_link companions/system],
   "parties" => %w[parties/schema parties/registry parties/dsl parties/party parties/core parties/management parties/comms
                   parties/movement parties/rewards parties/loot parties/instances parties/protocol parties/combat_link parties/system],
+  "notes" => %w[notes/schema notes/registry notes/dsl notes/note notes/store notes/access notes/posting notes/reading notes/journals
+                notes/documents notes/drafts notes/notify notes/views notes/system],
+  "extraction" => %w[extraction/schema extraction/registry extraction/dsl extraction/state extraction/store extraction/regen
+                     extraction/access extraction/discovery extraction/extracting extraction/machines extraction/views extraction/system],
+  "territory" => %w[territory/schema territory/registry territory/dsl territory/holding territory/store territory/relations
+                    territory/access territory/claims territory/upkeep territory/integration territory/views territory/system],
+  "property" => %w[property/schema property/registry property/dsl property/estate property/store property/access property/market
+                   property/leasing property/furnishing property/remodel property/upkeep property/integration property/views property/transactions property/system],
+  "warfare" => %w[warfare/schema warfare/registry warfare/dsl warfare/store warfare/organizations warfare/diplomacy warfare/wars
+                   warfare/objectives warfare/contribution warfare/logistics warfare/forces warfare/outcomes warfare/integration
+                   warfare/views warfare/system],
   "presentation" => %w[presentation/theme presentation/prefs presentation/format presentation/messages
-                       presentation/help_topics presentation/help presentation/prompt presentation/html presentation/sample presentation/system],
+                       presentation/help_topics presentation/help presentation/prompt presentation/hud presentation/html presentation/sample presentation/system],
   "content" => %w[content/definition content/registry content/pack_context content/pinning content/loader content/checker
                   content/script_api content/behavior_runner],
   "commands" => %w[commands/command commands/context commands/views commands/dispatcher commands/channels
@@ -78,10 +89,10 @@ LAYERS = {
                    commands/builtin/world_building commands/builtin/mapping commands/builtin/gameplay
                    commands/builtin/interaction commands/builtin/statistics
                    commands/builtin/resources commands/builtin/equipment commands/builtin/advancement commands/builtin/effects commands/builtin/combat commands/builtin/vehicles commands/builtin/economy commands/builtin/economy_services commands/builtin/economy_logistics
-                   commands/builtin/appearance commands/builtin/companions commands/builtin/party],
-  "session" => %w[session/handlers session/handlers/form_editor session/handlers/conversation session/session],
+                   commands/builtin/appearance commands/builtin/companions commands/builtin/party commands/builtin/notes commands/builtin/extraction commands/builtin/territory commands/builtin/property commands/builtin/warfare],
+  "session" => %w[session/handlers session/handlers/form_editor session/handlers/conversation session/handlers/note_editor session/session],
   "studio" => %w[studio/sessions studio/history studio/preview studio/endpoints/world studio/endpoints/content
-                  studio/endpoints/live studio/endpoints/drafts studio/endpoints/stats studio/endpoints/resources studio/endpoints/gear studio/endpoints/combat studio/endpoints/vehicles studio/endpoints/economy studio/endpoints/appearance studio/endpoints/companions studio/endpoints/parties studio/endpoints/presentation studio/api studio/http],
+                  studio/endpoints/live studio/endpoints/drafts studio/endpoints/stats studio/endpoints/resources studio/endpoints/gear studio/endpoints/combat studio/endpoints/vehicles studio/endpoints/economy studio/endpoints/appearance studio/endpoints/companions studio/endpoints/parties studio/endpoints/notes studio/endpoints/extraction studio/endpoints/territory studio/endpoints/property studio/endpoints/warfare studio/endpoints/presentation studio/api studio/http],
   "engine" => %w[engine/lifecycle engine/game_loop engine/sessions engine/persistence engine/auth
                  engine/rate_limit_state engine/networking engine/tls_front_support engine/copyover
                  engine/copyover_support engine/protocol_support engine/instrumentation engine/world_systems engine],

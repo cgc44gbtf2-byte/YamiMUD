@@ -4,13 +4,13 @@
 
 The public surface of YamiMUD 1.0.0 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
 
-- [Pack DSL](#pack-dsl) (384)
-- [Script API](#script-api) (58)
+- [Pack DSL](#pack-dsl) (508)
+- [Script API](#script-api) (64)
 - [Systems through the script API](#systems-through-the-script-api)
-- [Events](#events) (279)
-- [GMCP packages](#gmcp-packages) (47)
+- [Events](#events) (422)
+- [GMCP packages](#gmcp-packages) (58)
 - [Launcher options](#launcher-options) (11)
-- [Commands](#commands) (274)
+- [Commands](#commands) (308)
 
 ## Pack DSL
 
@@ -37,6 +37,7 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `attachment_type(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `autonomy_profile(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `bank(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
+| `board_access_rule(name, &block)` |  | `lib/yamimud/notes/dsl.rb` |
 | `body_feature(id, **attrs, &block)` |  | `lib/yamimud/appearance/dsl.rb` |
 | `body_layout(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `capacity_rule(&block)` | Optional links between statistics and resources. Nothing is derived unless a pack says so here. | `lib/yamimud/rpg/dsl.rb` |
@@ -125,6 +126,8 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `configure_damage_policy(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `configure_damage_type(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `configure_death_policy(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
+| `configure_deposit(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `configure_deposit_type(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
 | `configure_disguise_template(id, **attrs, &block)` |  | `lib/yamimud/appearance/dsl.rb` |
 | `configure_economic_region(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
 | `configure_effect_category(id, **attrs, &block)` |  | `lib/yamimud/appearance/dsl.rb` |
@@ -132,28 +135,44 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `configure_enhancement(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `configure_equip_slot(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `configure_equipment_rank(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
+| `configure_extraction_activity(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `configure_extraction_category(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `configure_extraction_machine(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `configure_extraction_quality(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `configure_extraction_resource(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `configure_furnishing_category(id, **attrs, &block)` |  | `lib/yamimud/property/dsl.rb` |
 | `configure_hit_anatomy(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
 | `configure_injury_type(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
 | `configure_item_affix(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `configure_item_category(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `configure_item_set(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
+| `configure_journal_folder(id, **attrs, &block)` |  | `lib/yamimud/notes/dsl.rb` |
+| `configure_lease_template(id, **attrs, &block)` |  | `lib/yamimud/property/dsl.rb` |
 | `configure_loot_table(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `configure_marketplace(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
 | `configure_material(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `configure_mount_behavior(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `configure_movement_mode(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `configure_movement_profile(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
+| `configure_note_board(id, **attrs, &block)` |  | `lib/yamimud/notes/dsl.rb` |
+| `configure_note_category(id, **attrs, &block)` |  | `lib/yamimud/notes/dsl.rb` |
+| `configure_note_type(id, **attrs, &block)` |  | `lib/yamimud/notes/dsl.rb` |
 | `configure_party_reward(id, **attrs, &block)` |  | `lib/yamimud/parties/dsl.rb` |
 | `configure_party_role(id, **attrs, &block)` |  | `lib/yamimud/parties/dsl.rb` |
 | `configure_power_system(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `configure_production_facility(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
 | `configure_projectile_type(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
+| `configure_property(id, **attrs, &block)` |  | `lib/yamimud/property/dsl.rb` |
+| `configure_property_service(id, **attrs, &block)` |  | `lib/yamimud/property/dsl.rb` |
+| `configure_property_tier(id, **attrs, &block)` |  | `lib/yamimud/property/dsl.rb` |
+| `configure_property_type(id, **attrs, &block)` |  | `lib/yamimud/property/dsl.rb` |
 | `configure_quality_level(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `configure_range_band(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
 | `configure_rank_ladder(id, **attrs, &block)` |  | `lib/yamimud/rpg/dsl.rb` |
 | `configure_rarity_level(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `configure_recipe(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `configure_regen_policy(id, **attrs, &block)` |  | `lib/yamimud/rpg/dsl.rb` |
+| `configure_remodel_template(id, **attrs, &block)` |  | `lib/yamimud/property/dsl.rb` |
 | `configure_resonance_category(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `configure_reward_policy(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
 | `configure_rpg_resource(id, **attrs, &block)` |  | `lib/yamimud/rpg/dsl.rb` |
@@ -166,6 +185,9 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `configure_station_type(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `configure_statistic(id, **attrs, &block)` |  | `lib/yamimud/rpg/dsl.rb` |
 | `configure_tax_policy(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
+| `configure_territory(id, **attrs, &block)` |  | `lib/yamimud/territory/dsl.rb` |
+| `configure_territory_alliance(id, **attrs, &block)` |  | `lib/yamimud/territory/dsl.rb` |
+| `configure_territory_type(id, **attrs, &block)` |  | `lib/yamimud/territory/dsl.rb` |
 | `configure_toll(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
 | `configure_trade_route(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
 | `configure_vehicle_blueprint(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
@@ -174,8 +196,17 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `configure_vehicle_scale(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `configure_vehicle_state(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `configure_visible_condition(id, **attrs, &block)` |  | `lib/yamimud/appearance/dsl.rb` |
+| `configure_war_diplomacy_state(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `configure_war_faction(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `configure_war_faction_type(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `configure_war_objective(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `configure_war_relation(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `configure_war_reward(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `configure_war_rule(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `configure_war_supply(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
 | `configure_warehouse(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
 | `configure_weapon_class(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
+| `configure_writing_material(id, **attrs, &block)` |  | `lib/yamimud/notes/dsl.rb` |
 | `control_policy(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `cost_rule(&block)` |  | `lib/yamimud/rpg/dsl.rb` |
 | `craft_discipline(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
@@ -188,6 +219,8 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `define(kind, id, **attrs, &block)` |  | `lib/yamimud/content/pack_context.rb` |
 | `define_kind(kind)` | Declares a new content kind and a DSL method of the same name, e.g. define_kind :spell spell :fireball do ... end | `lib/yamimud/content/pack_context.rb` |
 | `definitions()` |  | `lib/yamimud/content/pack_context.rb` |
+| `deposit(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `deposit_type(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
 | `detection_rule(&block)` |  | `lib/yamimud/appearance/dsl.rb` |
 | `disguise_template(id, **attrs, &block)` |  | `lib/yamimud/appearance/dsl.rb` |
 | `economic_region(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
@@ -206,6 +239,17 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `equip_slot(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `equipment_rank(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `every(interval, name: …, &block)` |  | `lib/yamimud/content/pack_context.rb` |
+| `extraction_access_rule(name, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `extraction_activity(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `extraction_category(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `extraction_formula(name, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `extraction_hooks()` |  | `lib/yamimud/extraction/dsl.rb` |
+| `extraction_machine(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `extraction_ops()` |  | `lib/yamimud/extraction/dsl.rb` |
+| `extraction_policy(**attrs)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `extraction_quality(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `extraction_resource(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `furnishing_category(id, **attrs, &block)` |  | `lib/yamimud/property/dsl.rb` |
 | `gear_condition(name, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `gear_hooks()` |  | `lib/yamimud/gear/dsl.rb` |
 | `gear_ops()` |  | `lib/yamimud/gear/dsl.rb` |
@@ -220,7 +264,9 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `item_category(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `item_property_rule(&block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `item_set(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
+| `journal_folder(id, **attrs, &block)` |  | `lib/yamimud/notes/dsl.rb` |
 | `kinds()` |  | `lib/yamimud/content/pack_context.rb` |
+| `lease_template(id, **attrs, &block)` |  | `lib/yamimud/property/dsl.rb` |
 | `log(message)` |  | `lib/yamimud/content/pack_context.rb` |
 | `loot_table(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `marketplace(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
@@ -233,6 +279,14 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `movement_profile(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `msdp_variable(name, &block)` | An MSDP variable clients can REPORT/SEND. The block receives the session and returns a string, number, array or hash: msdp_variable "HEALTH" do \|session\| session.character&.[] (:hp) end | `lib/yamimud/content/pack_context.rb` |
 | `msdp_variables()` |  | `lib/yamimud/content/pack_context.rb` |
+| `note_board(id, **attrs, &block)` |  | `lib/yamimud/notes/dsl.rb` |
+| `note_category(id, **attrs, &block)` |  | `lib/yamimud/notes/dsl.rb` |
+| `note_filter(name, &block)` |  | `lib/yamimud/notes/dsl.rb` |
+| `note_type(id, **attrs, &block)` |  | `lib/yamimud/notes/dsl.rb` |
+| `note_type_hook(name, &block)` |  | `lib/yamimud/notes/dsl.rb` |
+| `notes_hooks()` |  | `lib/yamimud/notes/dsl.rb` |
+| `notes_ops()` |  | `lib/yamimud/notes/dsl.rb` |
+| `notes_policy(**attrs)` |  | `lib/yamimud/notes/dsl.rb` |
 | `on(event, priority: …, &block)` |  | `lib/yamimud/content/pack_context.rb` |
 | `on_combat_event(name, priority: …, &block)` |  | `lib/yamimud/combat/dsl.rb` |
 | `on_crafted(priority: …, &block)` |  | `lib/yamimud/gear/dsl.rb` |
@@ -257,10 +311,19 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `party_reward(id, **attrs, &block)` |  | `lib/yamimud/parties/dsl.rb` |
 | `party_role(id, **attrs, &block)` |  | `lib/yamimud/parties/dsl.rb` |
 | `power_system(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
-| `presentation_theme(id, roles:, base: …, description: …)` | A colour theme (1.0.0): presentation_theme :ember, base: :default, roles: { heading: "{bold}{bred}", border: "{red}" } (docs/PRESENTATION.md) | `lib/yamimud/content/pack_context.rb` |
+| `presentation_theme(id, roles: …, base: …, description: …, style: …)` | A colour theme (1.0.0): presentation_theme :ember, base: :default, roles: { heading: "{bold}{bred}", border: "{red}" } (docs/PRESENTATION.md) (1.0.0) style: { header: :box, bars: :shades, ... } (Presentation::Theme::STYLE) | `lib/yamimud/content/pack_context.rb` |
 | `production_facility(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
 | `progression_rule(&block)` |  | `lib/yamimud/rpg/dsl.rb` |
 | `projectile_type(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
+| `property(id, **attrs, &block)` |  | `lib/yamimud/property/dsl.rb` |
+| `property_access(name, &block)` |  | `lib/yamimud/property/dsl.rb` |
+| `property_condition(name, &block)` |  | `lib/yamimud/property/dsl.rb` |
+| `property_hooks()` |  | `lib/yamimud/property/dsl.rb` |
+| `property_ops()` |  | `lib/yamimud/property/dsl.rb` |
+| `property_policy(**attrs)` |  | `lib/yamimud/property/dsl.rb` |
+| `property_service(id, **attrs, &block)` |  | `lib/yamimud/property/dsl.rb` |
+| `property_tier(id, **attrs, &block)` |  | `lib/yamimud/property/dsl.rb` |
+| `property_type(id, **attrs, &block)` |  | `lib/yamimud/property/dsl.rb` |
 | `quality_level(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `range_band(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
 | `rank_ladder(id, **attrs, &block)` |  | `lib/yamimud/rpg/dsl.rb` |
@@ -268,7 +331,8 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `recipe(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `regen_condition(name, &block)` | A named condition for regen policies ("condition:<name>"). | `lib/yamimud/rpg/dsl.rb` |
 | `regen_policy(id, **attrs, &block)` |  | `lib/yamimud/rpg/dsl.rb` |
-| `regen_rule(&block)` |  | `lib/yamimud/rpg/dsl.rb` |
+| `regen_rule(name, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `remodel_template(id, **attrs, &block)` |  | `lib/yamimud/property/dsl.rb` |
 | `remove_advancement_resource(id)` |  | `lib/yamimud/gear/dsl.rb` |
 | `remove_advancement_schema(id)` |  | `lib/yamimud/gear/dsl.rb` |
 | `remove_advancement_service(id)` |  | `lib/yamimud/gear/dsl.rb` |
@@ -314,6 +378,8 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `remove_damage_policy(id)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `remove_damage_type(id)` |  | `lib/yamimud/gear/dsl.rb` |
 | `remove_death_policy(id)` |  | `lib/yamimud/combat/dsl.rb` |
+| `remove_deposit(id)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `remove_deposit_type(id)` |  | `lib/yamimud/extraction/dsl.rb` |
 | `remove_disguise_template(id)` |  | `lib/yamimud/appearance/dsl.rb` |
 | `remove_economic_region(id)` |  | `lib/yamimud/economy/dsl.rb` |
 | `remove_effect_category(id)` |  | `lib/yamimud/appearance/dsl.rb` |
@@ -321,28 +387,44 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `remove_enhancement(id)` |  | `lib/yamimud/gear/dsl.rb` |
 | `remove_equip_slot(id)` |  | `lib/yamimud/gear/dsl.rb` |
 | `remove_equipment_rank(id)` |  | `lib/yamimud/gear/dsl.rb` |
+| `remove_extraction_activity(id)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `remove_extraction_category(id)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `remove_extraction_machine(id)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `remove_extraction_quality(id)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `remove_extraction_resource(id)` |  | `lib/yamimud/extraction/dsl.rb` |
+| `remove_furnishing_category(id)` |  | `lib/yamimud/property/dsl.rb` |
 | `remove_hit_anatomy(id)` |  | `lib/yamimud/combat/dsl.rb` |
 | `remove_injury_type(id)` |  | `lib/yamimud/combat/dsl.rb` |
 | `remove_item_affix(id)` |  | `lib/yamimud/gear/dsl.rb` |
 | `remove_item_category(id)` |  | `lib/yamimud/gear/dsl.rb` |
 | `remove_item_set(id)` |  | `lib/yamimud/gear/dsl.rb` |
+| `remove_journal_folder(id)` |  | `lib/yamimud/notes/dsl.rb` |
+| `remove_lease_template(id)` |  | `lib/yamimud/property/dsl.rb` |
 | `remove_loot_table(id)` |  | `lib/yamimud/gear/dsl.rb` |
 | `remove_marketplace(id)` |  | `lib/yamimud/economy/dsl.rb` |
 | `remove_material(id)` |  | `lib/yamimud/gear/dsl.rb` |
 | `remove_mount_behavior(id)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `remove_movement_mode(id)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `remove_movement_profile(id)` |  | `lib/yamimud/vehicles/dsl.rb` |
+| `remove_note_board(id)` |  | `lib/yamimud/notes/dsl.rb` |
+| `remove_note_category(id)` |  | `lib/yamimud/notes/dsl.rb` |
+| `remove_note_type(id)` |  | `lib/yamimud/notes/dsl.rb` |
 | `remove_party_reward(id)` |  | `lib/yamimud/parties/dsl.rb` |
 | `remove_party_role(id)` |  | `lib/yamimud/parties/dsl.rb` |
 | `remove_power_system(id)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `remove_production_facility(id)` |  | `lib/yamimud/economy/dsl.rb` |
 | `remove_projectile_type(id)` |  | `lib/yamimud/combat/dsl.rb` |
+| `remove_property(id)` |  | `lib/yamimud/property/dsl.rb` |
+| `remove_property_service(id)` |  | `lib/yamimud/property/dsl.rb` |
+| `remove_property_tier(id)` |  | `lib/yamimud/property/dsl.rb` |
+| `remove_property_type(id)` |  | `lib/yamimud/property/dsl.rb` |
 | `remove_quality_level(id)` |  | `lib/yamimud/gear/dsl.rb` |
 | `remove_range_band(id)` |  | `lib/yamimud/combat/dsl.rb` |
 | `remove_rank_ladder(id)` |  | `lib/yamimud/rpg/dsl.rb` |
 | `remove_rarity_level(id)` |  | `lib/yamimud/gear/dsl.rb` |
 | `remove_recipe(id)` |  | `lib/yamimud/gear/dsl.rb` |
 | `remove_regen_policy(id)` |  | `lib/yamimud/rpg/dsl.rb` |
+| `remove_remodel_template(id)` |  | `lib/yamimud/property/dsl.rb` |
 | `remove_resonance_category(id)` |  | `lib/yamimud/gear/dsl.rb` |
 | `remove_reward_policy(id)` |  | `lib/yamimud/combat/dsl.rb` |
 | `remove_rpg_resource(id)` |  | `lib/yamimud/rpg/dsl.rb` |
@@ -355,6 +437,9 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `remove_station_type(id)` |  | `lib/yamimud/gear/dsl.rb` |
 | `remove_statistic(id)` |  | `lib/yamimud/rpg/dsl.rb` |
 | `remove_tax_policy(id)` |  | `lib/yamimud/economy/dsl.rb` |
+| `remove_territory(id)` |  | `lib/yamimud/territory/dsl.rb` |
+| `remove_territory_alliance(id)` |  | `lib/yamimud/territory/dsl.rb` |
+| `remove_territory_type(id)` |  | `lib/yamimud/territory/dsl.rb` |
 | `remove_toll(id)` |  | `lib/yamimud/economy/dsl.rb` |
 | `remove_trade_route(id)` |  | `lib/yamimud/economy/dsl.rb` |
 | `remove_vehicle_blueprint(id)` |  | `lib/yamimud/vehicles/dsl.rb` |
@@ -363,8 +448,17 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `remove_vehicle_scale(id)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `remove_vehicle_state(id)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `remove_visible_condition(id)` |  | `lib/yamimud/appearance/dsl.rb` |
+| `remove_war_diplomacy_state(id)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `remove_war_faction(id)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `remove_war_faction_type(id)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `remove_war_objective(id)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `remove_war_relation(id)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `remove_war_reward(id)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `remove_war_rule(id)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `remove_war_supply(id)` |  | `lib/yamimud/warfare/dsl.rb` |
 | `remove_warehouse(id)` |  | `lib/yamimud/economy/dsl.rb` |
 | `remove_weapon_class(id)` |  | `lib/yamimud/gear/dsl.rb` |
+| `remove_writing_material(id)` |  | `lib/yamimud/notes/dsl.rb` |
 | `rename_rpg_resource(id, name, abbrev: …, description: …)` |  | `lib/yamimud/rpg/dsl.rb` |
 | `rename_stat_category(id, name)` |  | `lib/yamimud/rpg/dsl.rb` |
 | `rename_statistic(id, name, abbrev: …, description: …)` |  | `lib/yamimud/rpg/dsl.rb` |
@@ -386,6 +480,16 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `station_type(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `statistic(id, **attrs, &block)` |  | `lib/yamimud/rpg/dsl.rb` |
 | `tax_policy(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
+| `territory(id, **attrs, &block)` |  | `lib/yamimud/territory/dsl.rb` |
+| `territory_alliance(id, **attrs, &block)` |  | `lib/yamimud/territory/dsl.rb` |
+| `territory_condition(name, &block)` |  | `lib/yamimud/territory/dsl.rb` |
+| `territory_hooks()` |  | `lib/yamimud/territory/dsl.rb` |
+| `territory_membership(name, &block)` |  | `lib/yamimud/territory/dsl.rb` |
+| `territory_ops()` |  | `lib/yamimud/territory/dsl.rb` |
+| `territory_policy(**attrs)` |  | `lib/yamimud/territory/dsl.rb` |
+| `territory_rule(name, &block)` |  | `lib/yamimud/territory/dsl.rb` |
+| `territory_type(id, **attrs, &block)` |  | `lib/yamimud/territory/dsl.rb` |
+| `territory_upkeep_rule(name, &block)` |  | `lib/yamimud/territory/dsl.rb` |
 | `timers()` |  | `lib/yamimud/content/pack_context.rb` |
 | `toll(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
 | `trade_route(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
@@ -400,8 +504,28 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `vehicle_scale(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `vehicle_state(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `visible_condition(id, **attrs, &block)` |  | `lib/yamimud/appearance/dsl.rb` |
+| `war_capture_formula(name, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `war_condition(name, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `war_contribution_formula(name, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `war_diplomacy_state(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `war_faction(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `war_faction_type(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `war_objective(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `war_policy(**attrs)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `war_protection(name, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `war_relation(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `war_reward(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `war_rule(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `war_structure(name, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `war_supply(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `war_supply_rule(name, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `war_tactic(name, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `war_victory_condition(name, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
 | `warehouse(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
+| `warfare_hooks()` |  | `lib/yamimud/warfare/dsl.rb` |
+| `warfare_ops()` |  | `lib/yamimud/warfare/dsl.rb` |
 | `weapon_class(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
+| `writing_material(id, **attrs, &block)` |  | `lib/yamimud/notes/dsl.rb` |
 
 ## Script API
 
@@ -431,7 +555,9 @@ The `api` a hook receives (`YamiMUD::Content::ScriptAPI`).
 | `engine()` |  | `lib/yamimud/content/script_api.rb` |
 | `events()` |  | `lib/yamimud/content/script_api.rb` |
 | `every(seconds, owner: …, &block)` |  | `lib/yamimud/content/script_api.rb` |
+| `extraction()` |  | `lib/yamimud/content/script_api.rb` |
 | `find_player(name)` |  | `lib/yamimud/content/script_api.rb` |
+| `format(viewer = …)` | (1.0.0) Output laid out for one viewer (docs/PRESENTATION.md#formatting): api.format(player).header("Bounty board"), .table(rows, headers: [...]), .kv(pairs), .bar(v, max), .section(title, lines), .notice(:warning, text)... In the viewer… | `lib/yamimud/content/script_api.rb` |
 | `gear()` |  | `lib/yamimud/content/script_api.rb` |
 | `gmcp(character, package, data = …)` |  | `lib/yamimud/content/script_api.rb` |
 | `harvest(actor, node)` |  | `lib/yamimud/content/script_api.rb` |
@@ -443,10 +569,12 @@ The `api` a hook receives (`YamiMUD::Content::ScriptAPI`).
 | `mind(npc)` |  | `lib/yamimud/content/script_api.rb` |
 | `move(actor, direction)` | Moves an actor through an exit, honouring closed doors and :before_move vetoes. Returns true on success. | `lib/yamimud/content/script_api.rb` |
 | `msdp_update(character)` | Pushes changed MSDP values to the character's client now. | `lib/yamimud/content/script_api.rb` |
+| `notes()` |  | `lib/yamimud/content/script_api.rb` |
 | `notice(room, subject, salience: …)` |  | `lib/yamimud/content/script_api.rb` |
 | `parties()` |  | `lib/yamimud/content/script_api.rb` |
 | `pay(character, amount, cur = …)` | Gives (negative: takes) money; returns false if they cannot pay. | `lib/yamimud/content/script_api.rb` |
 | `players_in(room)` |  | `lib/yamimud/content/script_api.rb` |
+| `properties()` |  | `lib/yamimud/content/script_api.rb` |
 | `quest_active?(character, key)` |  | `lib/yamimud/content/script_api.rb` |
 | `quest_completions(character, key)` |  | `lib/yamimud/content/script_api.rb` |
 | `record(type, key)` |  | `lib/yamimud/content/script_api.rb` |
@@ -462,9 +590,11 @@ The `api` a hook receives (`YamiMUD::Content::ScriptAPI`).
 | `spawn(proto_ref, into:)` |  | `lib/yamimud/content/script_api.rb` |
 | `standing(character, faction)` |  | `lib/yamimud/content/script_api.rb` |
 | `tell(character, message)` |  | `lib/yamimud/content/script_api.rb` |
+| `territories()` |  | `lib/yamimud/content/script_api.rb` |
 | `think(npc, delay = …)` |  | `lib/yamimud/content/script_api.rb` |
 | `vehicles()` |  | `lib/yamimud/content/script_api.rb` |
 | `wander(npc, roam: …)` | Moves through a random open exit, staying inside the NPC's area unless `roam: true`. | `lib/yamimud/content/script_api.rb` |
+| `warfare()` |  | `lib/yamimud/content/script_api.rb` |
 | `weather(room)` |  | `lib/yamimud/content/script_api.rb` |
 | `world()` |  | `lib/yamimud/content/script_api.rb` |
 
@@ -475,9 +605,12 @@ Methods of `api.<system>` that the documentation and bundled packs use (the rest
 | System | Methods |
 |---|---|
 | `api.appearance` | `transform` |
+| `api.extraction` | `restore`, `reveal` |
 | `api.gear` | `generate_loot` |
+| `api.notes` | `post_system` |
 | `api.parties` | `credit`, `grant`, `member_row`, `party_of`, `same_party?` |
-| `api.rpg` | `apply_modifier`, `exert`, `explain`, `resettle`, `resource_flag?`, `resource_value`, `value` |
+| `api.rpg` | `apply_modifier`, `exert`, `explain`, `resettle`, `resource_flag?`, `resource_value`, `restore`, `value` |
+| `api.territories` | `adjust_stat!`, `claim!`, `transitions` |
 | `api.vehicles` | `current_mode` |
 
 ## Events
@@ -488,52 +621,64 @@ Subscribe with `on :name do |e| ... end` in a pack (payloads: [examples/dsl_refe
 |---|---|---|---|
 | `account_login` | `actor_entered` | `actor_left` | `advancement_failed` |
 | `advancement_tier_reached` | `advancement_transferred` | `after_move` | `appearance_changed` |
-| `appearance_score_changed` | `appearance_threshold_reached` | `area_reset` | `before_buy` |
-| `before_craft` | `before_equip` | `before_harvest` | `before_move` |
-| `before_operate` | `before_quest_complete` | `before_quit` | `before_sell` |
-| `before_unequip` | `boarded` | `boarded_hostile` | `body_feature_changed` |
-| `boot` | `bought` | `cargo_loaded` | `cargo_unloaded` |
-| `channel_message` | `character_created` | `character_leaving` | `character_linkdead` |
-| `character_login` | `character_logout` | `character_reconnect` | `character_restored` |
-| `combat_action_completed` | `combat_action_declared` | `combat_action_performed` | `combat_action_started` |
-| `combat_action_validated` | `combat_ammo_recovered` | `combat_area_resolved` | `combat_attack_detected` |
-| `combat_attack_intercepted` | `combat_before_strike` | `combat_bleed` | `combat_character_defeated` |
-| `combat_character_died` | `combat_character_incapacitated` | `combat_character_recovered` | `combat_combatant_switched` |
-| `combat_control_changed` | `combat_corpse_created` | `combat_corpse_decayed` | `combat_cover_taken` |
-| `combat_damage_applied` | `combat_damage_calculated` | `combat_damage_mitigated` | `combat_defense_attempted` |
-| `combat_defense_failed` | `combat_defense_readied` | `combat_defense_succeeded` | `combat_ended` |
-| `combat_equipment_damaged` | `combat_fled` | `combat_grapple_ended` | `combat_grapple_escaped` |
-| `combat_grapple_started` | `combat_hostility` | `combat_injury_applied` | `combat_injury_treated` |
-| `combat_merged` | `combat_participant_joined` | `combat_participant_left` | `combat_projectile_collided` |
-| `combat_projectile_deflected` | `combat_projectile_entered` | `combat_projectile_expired` | `combat_projectile_intercepted` |
-| `combat_projectile_launched` | `combat_projectile_retargeted` | `combat_projectile_returned` | `combat_projectile_stopped` |
-| `combat_reloaded` | `combat_resource_consumed` | `combat_reward_distributed` | `combat_started` |
-| `combat_state_changed` | `combat_surrendered` | `combat_target_selected` | `combined_appearance_effect_changed` |
-| `combined_equipment_effect_changed` | `command` | `companion_ability_learned` | `companion_acquired` |
-| `companion_bond_changed` | `companion_bond_threshold_reached` | `companion_bred` | `companion_defeated` |
-| `companion_dismissed` | `companion_evolved` | `companion_fed` | `companion_fused` |
-| `companion_hatched` | `companion_leveled` | `companion_recovered` | `companion_released` |
-| `companion_summoned` | `companion_synchronization_ended` | `companion_synchronized` | `companion_tamed` |
-| `companion_trained` | `companion_transferred` | `component_installed` | `component_removed` |
-| `condition_changed` | `condition_ended` | `constructed` | `construction_cancelled` |
-| `construction_stage` | `construction_started` | `control_changed` | `craft_cancelled` |
+| `appearance_score_changed` | `appearance_threshold_reached` | `area_reset` | `area_surveyed` |
+| `before_buy` | `before_craft` | `before_door` | `before_equip` |
+| `before_extract` | `before_harvest` | `before_move` | `before_operate` |
+| `before_property_furnish` | `before_property_purchase` | `before_property_remodel` | `before_quest_complete` |
+| `before_quit` | `before_sell` | `before_territory_claim` | `before_unequip` |
+| `boarded` | `boarded_hostile` | `body_feature_changed` | `boot` |
+| `bought` | `cargo_loaded` | `cargo_unloaded` | `channel_message` |
+| `character_created` | `character_leaving` | `character_linkdead` | `character_login` |
+| `character_logout` | `character_reconnect` | `character_restored` | `combat_action_completed` |
+| `combat_action_declared` | `combat_action_performed` | `combat_action_started` | `combat_action_validated` |
+| `combat_ammo_recovered` | `combat_area_resolved` | `combat_attack_detected` | `combat_attack_intercepted` |
+| `combat_before_strike` | `combat_bleed` | `combat_character_defeated` | `combat_character_died` |
+| `combat_character_incapacitated` | `combat_character_recovered` | `combat_combatant_switched` | `combat_control_changed` |
+| `combat_corpse_created` | `combat_corpse_decayed` | `combat_cover_taken` | `combat_damage_applied` |
+| `combat_damage_calculated` | `combat_damage_mitigated` | `combat_defense_attempted` | `combat_defense_failed` |
+| `combat_defense_readied` | `combat_defense_succeeded` | `combat_ended` | `combat_equipment_damaged` |
+| `combat_fled` | `combat_grapple_ended` | `combat_grapple_escaped` | `combat_grapple_started` |
+| `combat_hostility` | `combat_injury_applied` | `combat_injury_treated` | `combat_merged` |
+| `combat_participant_joined` | `combat_participant_left` | `combat_projectile_collided` | `combat_projectile_deflected` |
+| `combat_projectile_entered` | `combat_projectile_expired` | `combat_projectile_intercepted` | `combat_projectile_launched` |
+| `combat_projectile_retargeted` | `combat_projectile_returned` | `combat_projectile_stopped` | `combat_reloaded` |
+| `combat_resource_consumed` | `combat_reward_distributed` | `combat_started` | `combat_state_changed` |
+| `combat_surrendered` | `combat_target_selected` | `combined_appearance_effect_changed` | `combined_equipment_effect_changed` |
+| `command` | `companion_ability_learned` | `companion_acquired` | `companion_bond_changed` |
+| `companion_bond_threshold_reached` | `companion_bred` | `companion_defeated` | `companion_dismissed` |
+| `companion_evolved` | `companion_fed` | `companion_fused` | `companion_hatched` |
+| `companion_leveled` | `companion_recovered` | `companion_released` | `companion_summoned` |
+| `companion_synchronization_ended` | `companion_synchronized` | `companion_tamed` | `companion_trained` |
+| `companion_transferred` | `component_installed` | `component_removed` | `condition_changed` |
+| `condition_ended` | `constructed` | `construction_cancelled` | `construction_stage` |
+| `construction_started` | `control_changed` | `craft_cancelled` | `deposit_depleted` |
+| `deposit_discovered` | `deposit_environment_changed` | `deposit_exhausted` | `deposit_low` |
+| `deposit_regenerated` | `deposit_restored` | `deposit_shared` | `deposits_studied` |
 | `destroyed` | `dialogue_node` | `dialogue_started` | `disguise_applied` |
-| `disguise_detected` | `disguise_removed` | `docked` | `economy_account_opened` |
-| `economy_business_closed` | `economy_business_created` | `economy_business_offered` | `economy_business_transferred` |
-| `economy_caravan_arrived` | `economy_caravan_departed` | `economy_caravan_lost` | `economy_loan_margin_call` |
-| `economy_loan_pledged` | `economy_loan_released` | `economy_loan_repaid` | `economy_loan_taken` |
-| `economy_paid` | `economy_produced` | `economy_toll_evaded` | `economy_toll_paid` |
-| `economy_trade` | `economy_transaction` | `ejected` | `emoted` |
-| `entered` | `entity_destroyed` | `entity_destroying` | `entity_dismissed` |
-| `entity_spawned` | `entity_summoned` | `equipment_advanced` | `equipment_rank_changed` |
-| `equipment_visibility_changed` | `exit_destroyed` | `exit_expired` | `exited` |
-| `fed` | `furniture_left` | `furniture_used` | `game_hour` |
-| `given` | `gmcp` | `harvested` | `identity_forgotten` |
-| `identity_introduced` | `identity_recognized` | `item_attached` | `item_broken` |
-| `item_crafted` | `item_detached` | `item_enhanced` | `item_equipped` |
-| `item_repaired` | `item_salvaged` | `item_unequipped` | `left` |
-| `locked` | `mechanism_broken` | `mechanism_changed` | `mechanism_event` |
-| `mechanism_repaired` | `mode_changed` | `mode_set` | `moved` |
+| `disguise_detected` | `disguise_removed` | `docked` | `document_copied` |
+| `document_read` | `document_sealed` | `document_signed` | `document_unsealed` |
+| `document_written` | `economy_account_opened` | `economy_business_closed` | `economy_business_created` |
+| `economy_business_offered` | `economy_business_transferred` | `economy_caravan_arrived` | `economy_caravan_departed` |
+| `economy_caravan_lost` | `economy_loan_margin_call` | `economy_loan_pledged` | `economy_loan_released` |
+| `economy_loan_repaid` | `economy_loan_taken` | `economy_paid` | `economy_produced` |
+| `economy_toll_evaded` | `economy_toll_paid` | `economy_trade` | `economy_transaction` |
+| `ejected` | `emoted` | `entered` | `entity_destroyed` |
+| `entity_destroying` | `entity_dismissed` | `entity_spawned` | `entity_summoned` |
+| `equipment_advanced` | `equipment_rank_changed` | `equipment_visibility_changed` | `exit_destroyed` |
+| `exit_expired` | `exited` | `extraction_admin` | `extraction_failed` |
+| `extraction_hazard` | `extraction_started` | `extraction_stopped` | `fed` |
+| `furniture_left` | `furniture_used` | `game_hour` | `given` |
+| `gmcp` | `harvested` | `identity_forgotten` | `identity_introduced` |
+| `identity_recognized` | `item_attached` | `item_broken` | `item_crafted` |
+| `item_detached` | `item_enhanced` | `item_equipped` | `item_repaired` |
+| `item_salvaged` | `item_unequipped` | `journal_written` | `left` |
+| `locked` | `machine_collected` | `machine_installed` | `machine_refueled` |
+| `machine_repaired` | `machine_started` | `machine_stopped` | `machine_uninstalled` |
+| `mechanism_broken` | `mechanism_changed` | `mechanism_event` | `mechanism_repaired` |
+| `mode_changed` | `mode_set` | `moved` | `note_archived` |
+| `note_deleted` | `note_edited` | `note_expired` | `note_letter_sent` |
+| `note_locked` | `note_moderated` | `note_pinned` | `note_posted` |
+| `note_read` | `note_replied` | `note_reported` | `note_subscription` |
 | `operated` | `ordered` | `owner_changed` | `panicked` |
 | `party_assistant_changed` | `party_boarded` | `party_created` | `party_disbanded` |
 | `party_encounter_participation` | `party_follow_changed` | `party_instance_checkpoint` | `party_instance_claimed` |
@@ -544,18 +689,42 @@ Subscribe with `on :name do |e| ... end` in a pack (payloads: [examples/dsl_refe
 | `party_member_joined` | `party_member_left` | `party_message` | `party_moved` |
 | `party_policy_changed` | `party_ready_check_answered` | `party_ready_check_completed` | `party_ready_check_started` |
 | `party_retreated` | `party_rewards_distributed` | `party_rewards_granted` | `party_role_changed` |
-| `position_changed` | `power_allocated` | `powered` | `quest_abandoned` |
-| `quest_accepted` | `quest_completed` | `quest_progress` | `rammed` |
+| `position_changed` | `power_allocated` | `powered` | `property_access_denied` |
+| `property_auction_ended` | `property_auction_started` | `property_belongings_reclaimed` | `property_bid` |
+| `property_charge_due` | `property_deleted` | `property_entered` | `property_evicted` |
+| `property_expanded` | `property_furnished` | `property_guest_invited` | `property_guest_revoked` |
+| `property_lease_expired` | `property_lease_offered` | `property_lease_renewed` | `property_leased` |
+| `property_listed` | `property_offered` | `property_permissions_changed` | `property_purchased` |
+| `property_rekeyed` | `property_remodel_failed` | `property_remodeled` | `property_rent_due` |
+| `property_rent_late` | `property_rent_paid` | `property_sold` | `property_transferred` |
+| `property_unfurnished` | `property_upgraded` | `quest_abandoned` | `quest_accepted` |
+| `quest_completed` | `quest_progress` | `rammed` | `rare_extraction` |
 | `recipe_learned` | `refuelled` | `remote` | `repaired` |
 | `reputation_changed` | `resonance_changed` | `resonance_threshold_reached` | `resource_changed` |
-| `resource_depleted` | `resource_regenerated` | `resource_threshold` | `route_done` |
-| `route_failed` | `route_set` | `said` | `salvaged` |
-| `saving_all` | `search` | `season_changed` | `set_bonus_changed` |
-| `shop_restocked` | `shutdown` | `sold` | `stat_changed` |
-| `stat_rank_changed` | `state_changed` | `talked` | `tamed` |
-| `time_phase` | `told` | `towing` | `transferred` |
-| `transformation_applied` | `transformation_removed` | `undocked` | `vehicle_boarding` |
-| `vehicle_departing` | `weather_changed` | `world_event` |
+| `resource_depleted` | `resource_extracted` | `resource_regenerated` | `resource_threshold` |
+| `route_done` | `route_failed` | `route_set` | `said` |
+| `salvaged` | `saving_all` | `search` | `season_changed` |
+| `set_bonus_changed` | `shop_restocked` | `shutdown` | `sold` |
+| `stat_changed` | `stat_rank_changed` | `state_changed` | `talked` |
+| `tamed` | `territory_abandoned` | `territory_agreement_changed` | `territory_claim_failed` |
+| `territory_contracted` | `territory_entered` | `territory_exited` | `territory_expanded` |
+| `territory_founded` | `territory_influence_changed` | `territory_permission_denied` | `territory_permission_granted` |
+| `territory_permission_revoked` | `territory_policy_changed` | `territory_relation_changed` | `territory_relinquished` |
+| `territory_restored` | `territory_stat_changed` | `territory_state_changed` | `territory_suspended` |
+| `territory_transfer_offered` | `territory_treasury_changed` | `territory_upkeep_due` | `territory_upkeep_failed` |
+| `territory_upkeep_paid` | `time_phase` | `told` | `towing` |
+| `transferred` | `transformation_applied` | `transformation_removed` | `undocked` |
+| `vehicle_boarding` | `vehicle_departing` | `war_achievement` | `war_announcement` |
+| `war_application` | `war_consequence` | `war_contribution` | `war_declared` |
+| `war_diplomacy_cancelled` | `war_diplomacy_changed` | `war_diplomacy_expired` | `war_diplomacy_proposed` |
+| `war_diplomacy_rejected` | `war_ended` | `war_faction_created` | `war_faction_dissolved` |
+| `war_invitation` | `war_joined` | `war_leader_changed` | `war_member_joined` |
+| `war_member_left` | `war_npc_retreated` | `war_npc_spawned` | `war_npc_withdrawn` |
+| `war_objective_captured` | `war_objective_damaged` | `war_objective_repaired` | `war_objective_state_changed` |
+| `war_phase_changed` | `war_rank_changed` | `war_reparations_missed` | `war_reward_distributed` |
+| `war_settlement_failed` | `war_shortage` | `war_started` | `war_structure_registered` |
+| `war_supply_changed` | `war_surrendered` | `war_territory_captured` | `war_treasury_changed` |
+| `weather_changed` | `world_event` |
 
 ## GMCP packages
 
@@ -573,8 +742,11 @@ Subscribe with `on :name do |e| ... end` in a pack (payloads: [examples/dsl_refe
 | `Companion.Resources` | `Companion.Stats` | `Companion.Status` | `Core.Goodbye` |
 | `Core.Ping` | `Economy.Business` | `Economy.Market` | `Economy.Notice` |
 | `Economy.Shipment` | `Economy.Shop` | `Economy.Trade` | `External.Discord.Info` |
-| `External.Discord.Status` | `Party.Info` | `Party.Invites` | `Party.Members` |
-| `Room.Info` | `Room.Occupants` | `Yami.Input` |
+| `External.Discord.Status` | `Extraction.Deposits` | `Extraction.Status` | `Notes.Notify` |
+| `Notes.Unread` | `Party.Info` | `Party.Invites` | `Party.Members` |
+| `Property.Here` | `Room.Info` | `Room.Occupants` | `Territory.Here` |
+| `War.Contribution` | `War.Faction` | `War.Objectives` | `War.Status` |
+| `War.Territory` | `Yami.Input` |
 
 ## Launcher options
 
@@ -619,7 +791,9 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `bank` |  |
 | `bid` |  |
 | `block` |  |
-| `board` | embark |
+| `board` | bboard |
+| `boardadmin` |  |
+| `boards` |  |
 | `bootstrap` |  |
 | `brake` |  |
 | `buildnet` |  |
@@ -633,6 +807,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `cargo` |  |
 | `channels` |  |
 | `chat` |  |
+| `chop` |  |
 | `client` | protocols |
 | `clone` |  |
 | `close` |  |
@@ -650,6 +825,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `consign` |  |
 | `construct` | build_vehicle |
 | `contract` | contracts |
+| `copy` |  |
 | `copyover` | hotboot |
 | `counter` | riposte |
 | `craft` | brew, forge, make |
@@ -658,13 +834,17 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `currencies` |  |
 | `defend` | stance |
 | `deposit` |  |
+| `depositadmin` |  |
+| `deposits` | resource-deposits |
 | `describe` |  |
 | `detach` | unsocket |
 | `diagnostics` | diag |
 | `dig` |  |
+| `diplomacy` | diplo |
 | `disengage` |  |
 | `disguise` |  |
 | `dismount` | disembark, exit |
+| `display` |  |
 | `dock` |  |
 | `dodge` |  |
 | `down` | d |
@@ -686,14 +866,18 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `examine` | exa |
 | `exchange` |  |
 | `exits` |  |
+| `extract` |  |
+| `extraction` |  |
 | `facility` | facilities, workshop_status |
+| `faction` |  |
 | `fedit` |  |
 | `feed` |  |
 | `fire` |  |
+| `fish` |  |
 | `flee` |  |
 | `forget` |  |
 | `freight` |  |
-| `gather` | harvest |
+| `gather` | forage, harvest |
 | `gear` |  |
 | `generate` |  |
 | `get` | take |
@@ -706,6 +890,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `haggle` |  |
 | `hatch` | incubate |
 | `help` | ? |
+| `hud` |  |
 | `identities` |  |
 | `injuries` | wounds |
 | `inspect` | identify |
@@ -713,6 +898,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `integrity` |  |
 | `introduce` |  |
 | `inventory` | i, inv |
+| `journal` |  |
 | `kick` |  |
 | `land` |  |
 | `ledger` |  |
@@ -722,12 +908,14 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `lock` |  |
 | `lockon` |  |
 | `look` | l |
+| `machine` | machines |
 | `map` |  |
 | `market` | auction, auctions |
 | `mech` |  |
 | `medit` |  |
 | `metrics` |  |
 | `mind` |  |
+| `mine` |  |
 | `more` |  |
 | `mount` | ride |
 | `mounted` | mountedcombat |
@@ -735,6 +923,8 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `north` | n |
 | `northeast` | ne |
 | `northwest` | nw |
+| `note` | notes |
+| `notemod` |  |
 | `oedit` |  |
 | `offer` |  |
 | `open` |  |
@@ -758,6 +948,9 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `press` |  |
 | `price` |  |
 | `prompt` |  |
+| `property` | properties |
+| `propertyadmin` |  |
+| `prospect` |  |
 | `pset` |  |
 | `pshow` |  |
 | `pull` |  |
@@ -765,11 +958,13 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `push` |  |
 | `put` |  |
 | `qedit` |  |
+| `quarry` |  |
 | `quest` | quests |
 | `quit` |  |
 | `ram` |  |
 | `ranks` | equipranks |
 | `rcreate` |  |
+| `read` |  |
 | `recedit` |  |
 | `recharge` |  |
 | `recipes` | recipe |
@@ -782,6 +977,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `remote` |  |
 | `remove` | doff, unequip, unwield |
 | `repair` | rebuild |
+| `replant` | plant |
 | `reply` |  |
 | `repset` |  |
 | `reputation` | factions |
@@ -795,11 +991,12 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `rpgres` | rres |
 | `rpgstat` | rstat |
 | `rset` |  |
-| `salvage` | dismantle, scrap |
+| `salvage` |  |
 | `save` |  |
 | `saveall` |  |
 | `say` |  |
 | `scan` |  |
+| `seal` |  |
 | `search` |  |
 | `sedit` |  |
 | `sell` |  |
@@ -811,6 +1008,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `shop` |  |
 | `shopstate` |  |
 | `shutdown` |  |
+| `sign` |  |
 | `simstat` |  |
 | `sit` |  |
 | `socket` | attach |
@@ -826,8 +1024,10 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `stats` | statistics |
 | `steer` |  |
 | `stock` |  |
+| `stop` |  |
 | `storage` |  |
 | `surrender` | yield |
+| `survey` |  |
 | `takecover` | cover |
 | `takeoff` |  |
 | `talk` |  |
@@ -836,6 +1036,8 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `tedit` |  |
 | `tell` |  |
 | `template` |  |
+| `territory` | territories |
+| `territoryadmin` |  |
 | `theme` | themes |
 | `throw` |  |
 | `time` |  |
@@ -851,6 +1053,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `uninstall` |  |
 | `unlink` |  |
 | `unlock` |  |
+| `unseal` |  |
 | `up` | u |
 | `uptime` |  |
 | `use` |  |
@@ -860,6 +1063,8 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `vehicleadmin` | vadmin |
 | `visible` |  |
 | `wallet` | balance, money, purse |
+| `war` | wars |
+| `waradmin` |  |
 | `warehouse` |  |
 | `wear` | don, equip, hold, wield |
 | `weather` |  |
@@ -867,6 +1072,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `wevent` |  |
 | `who` |  |
 | `withdraw` |  |
+| `write` |  |
 | `xedit` |  |
 | `zcreate` |  |
 | `zdelete` |  |

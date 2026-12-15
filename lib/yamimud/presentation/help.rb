@@ -29,7 +29,8 @@ module YamiMUD
         "statistics" => "statistics", "resources" => "statistics", "communication" => "communication",
         "gameplay" => "economy", "economy" => "economy", "equipment" => "equipment", "advancement" => "equipment",
         "combat" => "combat", "vehicles" => "vehicles", "companions" => "companions", "appearance" => "appearance",
-        "effects" => "appearance", "building" => "building", "world" => "building", "admin" => "administration"
+        "effects" => "appearance", "building" => "building", "world" => "building", "admin" => "administration",
+        "extraction" => "crafting", "territory" => "exploration", "property" => "economy"
       }.freeze
       # Names that belong elsewhere than their command category says.
       NAME_CATEGORY = {
@@ -268,7 +269,12 @@ module YamiMUD
       # commands. A help file needs the strictest of its own permission, the
       # entry in force under that id and the command of that name; any other
       # record, nothing more than reaching it.
+      #
+      # A private notes board (a note_board record with a private scope or
+      # members) is for the notes staff role only, so its name, members and
+      # settings never show to builders (docs/NOTES.md#security).
       def self.record_readable?(engine, can, type, id, rec)
+        return can.call(Notes.staff_role(engine)) if type.to_s == "note_board" && Notes.private_board_record?(rec)
         return true unless type.to_s == "help_topic"
 
         id = id.to_s.downcase

@@ -39,11 +39,22 @@ module YamiMUD
       def unregister_policy_source(name) = policy_sources.delete(name.to_s)
       def policy_sources = (@policy_sources ||= {})
 
-      def source_policies(region)
+      # (1.0.0) A block taking more than the region is also given the room
+      # and the actor ({ |region, room, actor| ... }), for sources that
+      # govern rooms rather than regions (territory). It may return a list
+      # of policies, one per jurisdiction. A "treasury" in one receives its
+      # taxes that name none of their own (with "override": true, all of
+      # them). The same tax going to the same treasury is collected once;
+      # to different treasuries (independent jurisdictions), once each.
+      SourceOwner = Struct.new(:id, :treasury, :override, :jurisdiction) do
+        def [](key) = key.to_s == "treasury" ? treasury : nil
+      end
+
+      def source_policies(region, room = nil, actor = nil)
         out = []
         policy_sources.each do |name, blk|
-          h = YamiMUD.best_effort("economy policy source #{name}") { blk.call(region) }
-          out << h if h.is_a?(Hash)
+          h = YamiMUD.best_effort("economy policy source #{name}") { blk.parameters.size > 1 ? blk.call(region, room, actor) : blk.call(region) }
+          (h.is_a?(Array) ? h : [h]).each { |x| out << x if x.is_a?(Hash) }
         end
         out
       end
@@ -71,18 +82,33 @@ module YamiMUD
         candidates = [] # [tax def, owning region or nil]
         Array(policy("taxes")).each { |id| candidates << [@defs.tax(id), nil] }
         here.reverse_each { |r| Array(r["taxes"]).each { |id| candidates << [@defs.tax(id), r] } }
-        source_policies(region).each { |h| Array(h["taxes"]).each { |id| candidates << [@defs.tax(id), region] } }
+        source_policies(region, room, actor).each do |h|
+          owner = if h["treasury"]
+                    SourceOwner.new(h["jurisdiction"] || (region.respond_to?(:id) ? region.id : nil), h["treasury"].to_s, h["override"] == true, h["jurisdiction"])
+                  else
+                    region
+                  end
+          Array(h["taxes"]).each { |id| candidates << [@defs.tax(id), owner] }
+        end
         if origin
           from.reverse_each do |r|
             Array(r["taxes"]).each { |id| candidates << [@defs.tax(id), r] if @defs.tax(id)&.[]("kind") == "export" }
           end
         end
         seen = {}
+        seen_to = {}
         candidates.filter_map do |t, owner|
           next unless t
-          next if seen[t.id]
 
-          seen[t.id] = true
+          to = tax_destination(t, owner)
+          if owner.is_a?(SourceOwner)
+            next if seen_to[[t.id, to]]
+          else
+            next if seen[t.id]
+
+            seen[t.id] = true
+          end
+          seen_to[[t.id, to]] = true
           kind = t["kind"].to_s
           next unless (Array(t["applies"]).empty? ? TAX_APPLIES.fetch(kind, []) : Array(t["applies"])).include?(applies)
           next if !Array(t["currencies"]).empty? && !Array(t["currencies"]).include?(cur.to_s)
@@ -99,11 +125,18 @@ module YamiMUD
           n = tax_amount(t, amount)
           next unless n.positive?
 
-          to = if t["treasury"] then treasury_id(t["treasury"])
-               elsif t["destroy"] then nil
-               elsif owner&.[]("treasury") then treasury_id(owner["treasury"])
-               end
           Tax.new(id: t.id, name: t.name, kind: kind, amount: n, to: to, inclusive: t["inclusive"] == true, region: owner&.id)
+        end
+      end
+
+      # Where a tax's revenue goes: a source's treasury that overrides,
+      # else the tax's own, else out of the economy (destroy), else its
+      # owner's (a region's or a source's).
+      def tax_destination(t, owner)
+        if owner.is_a?(SourceOwner) && owner.override then treasury_id(owner.treasury)
+        elsif t["treasury"] then treasury_id(t["treasury"])
+        elsif t["destroy"] then nil
+        elsif owner&.[]("treasury") then treasury_id(owner["treasury"])
         end
       end
 

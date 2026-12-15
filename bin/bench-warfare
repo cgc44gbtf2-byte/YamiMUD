@@ -1,0 +1,107 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Faction warfare under load: many factions, players and NPC units, several
+# wars at once, objectives in play. Measures the warfare tick (what the
+# scheduler runs every war_policy tick) and the cost of a move into an
+# objective's room (the event-driven path). Nothing is saved.
+#
+#   bin/bench-warfare [players] [wars] [npc_units] [ticks]
+#   bin/bench-warfare 2000 10 400 200
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "yamimud"
+require "tmpdir"
+require "fileutils"
+
+players = (ARGV[0] || 1000).to_i
+war_count = (ARGV[1] || 8).to_i
+npcs = (ARGV[2] || 200).to_i
+ticks = (ARGV[3] || 100).to_i
+
+FakeSession = Struct.new(:lines, :character) do
+  def send_line(*) = nil
+  def gmcp(*) = nil
+  def gmcp?(*) = true
+  def account = nil
+  def protocols = nil
+  def closed? = false
+end
+
+YamiMUD::Log.level = :warn if YamiMUD::Log.respond_to?(:level=)
+Dir.mktmpdir("yamimud-bench") do |root|
+  FileUtils.cp_r(File.join(YamiMUD::ROOT, "content"), root)
+  cfg = YamiMUD::Config.load(nil, root: root, overrides: {
+                               "game" => { "content_packs" => %w[example worldkit rpg resources equipment economy warfare], "start_room" => "sanctum:hall" },
+                               "network" => { "host" => "127.0.0.1", "port" => 0 }, "logging" => { "enabled" => false },
+                               "storage" => { "fsync" => false, "autosave_interval" => 86_400 }, "security" => { "landlock" => "off" }
+                             })
+  engine = YamiMUD::Engine.new(cfg)
+  engine.boot!
+  w = engine.warfare
+  world = engine.world
+  rooms = %w[ford watchpost gate keep depot north_road south_road].map { |k| world.room("front:#{k}") }
+  t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+  # Factions in pairs, each pair at war; players spread over the front.
+  pairs = war_count
+  made = []
+  per = [players / (pairs * 2), 1].max
+  n = 0
+  pairs.times do |i|
+    side = %w[a b].map do |s|
+      leader = YamiMUD::Character.new(account_name: "bench#{n}", id: "c-bench#{n}", name: "Bench#{n}")
+      n += 1
+      leader.session = FakeSession.new([], leader)
+      world.place_character(leader, rooms.sample)
+      f = w.create_faction!(leader, "Bench #{s.upcase}#{i}")
+      f["protected_until"] = 0
+      (per - 1).times do
+        c = YamiMUD::Character.new(account_name: "bench#{n}", id: "c-bench#{n}", name: "Bench#{n}")
+        n += 1
+        c.session = FakeSession.new([], c)
+        world.place_character(c, rooms.sample)
+        w.add_member!(f, c, by: "bench", how: "bench")
+      end
+      [f, leader]
+    end
+    (fa, la), (fb, _lb) = side
+    war = w.declare!(la, fa, fb)
+    war["objectives"] = %w[ford watchpost gate keep depot]
+    war["phase"] = "active"
+    made << war
+  end
+  setup_s = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0
+
+  # NPC units (garrison and patrol roles), within the policy's own cap.
+  npc_made = 0
+  fids = w.factions.map { |f| f["id"] }
+  npcs.times do |i|
+    e = world.spawn("front:keep_guard", into: rooms[i % rooms.size])
+    w.units[e.id] = { "faction" => fids[i % fids.size], "objective" => "keep", "war" => made[i % made.size]["id"],
+                      "role" => i.even? ? "garrison" : "patrol", "home" => rooms[i % rooms.size].id,
+                      "route" => [rooms[i % rooms.size].id, rooms[(i + 1) % rooms.size].id], "step" => 0 }
+    npc_made += 1
+  end
+
+  times = []
+  ticks.times do
+    a = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    w.tick!
+    times << ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - a) * 1000.0)
+  end
+  times.sort!
+  mover = world.players.first
+  moves = 2000
+  a = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  moves.times { |i| world.move_actor(mover, rooms[i % rooms.size], silent: true) }
+  move_ms = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - a) * 1000.0 / moves
+
+  pct = ->(p) { times[[(times.size * p).ceil - 1, 0].max].round(2) }
+  puts format("warfare bench: %d players in %d factions, %d wars (%d objectives each), %d NPC units (moves capped at %d/tick)",
+              world.players.size, w.factions.size, w.live_wars.size, 5, npc_made, w.npc_cfg("max_moves_per_tick"))
+  puts format("  setup            %.2f s", setup_s)
+  puts format("  tick (%d runs)   median %.2f ms  p95 %.2f ms  max %.2f ms", ticks, pct.(0.5), pct.(0.95), times.last.round(2))
+  puts format("  move into an objective room  %.3f ms each (%d moves)", move_ms, moves)
+  puts format("  contributors %d, captures so far %d", made.sum { |x| x["contrib"].size }, made.sum { |x| x["captures"].values.sum })
+  engine.shutdown!
+end

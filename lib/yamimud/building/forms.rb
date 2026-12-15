@@ -13,7 +13,9 @@ module YamiMUD
     #   json         a JSON value ({"a": 1} or [..])
     #   attr         an attribute value (see Attributes::SCHEMA); "none" unsets
     module Forms
-      Field = Struct.new(:name, :help, :get, :set, keyword_init: true)
+      # (1.0.0) kind: the record field's declared type (Records::FIELD_TYPES),
+      # for editors that show a fitting control; nil where it is implied
+      Field = Struct.new(:name, :help, :get, :set, :kind, keyword_init: true)
 
       NONE = %w[none - unset].freeze
 
@@ -305,7 +307,7 @@ module YamiMUD
 
       def record(type)
         Records.fields(type).map do |key, ftype|
-          Field.new(name: key, help: "#{type} #{key} (#{ftype})", get: ->(r) { r[:data][key] },
+          Field.new(name: key, help: "#{type} #{key} (#{ftype})", kind: ftype, get: ->(r) { r[:data][key] },
                     set: lambda do |r, v, _c|
                       data = r[:data].dup
                       if none?(v)

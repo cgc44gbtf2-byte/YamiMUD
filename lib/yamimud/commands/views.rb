@@ -25,48 +25,164 @@ module YamiMUD
       end
 
       # brief: without the room's description.
-      def room(room, viewer, builder: false, brief: false)
+      #
+      # (1.0.0) Two layouts, from the same perceived contents (what the
+      # appearance system lets this viewer see: darkness, concealment,
+      # disguises and names are decided once, before layout):
+      #   classic   the room's lines as before
+      #   sections  grouped by kind: players, others, companions, mounts and
+      #             vehicles, objects, features, exits; only groups with
+      #             something in them
+      # The player's 'display' choice wins, then the room's or area's
+      # room_style prop (a builder's), then the server's default. With the
+      # map preference on, a small map follows.
+      def room(room, viewer, builder: false, brief: false, engine: nil)
         return "You are floating in nothingness." unless room
 
-        lines = []
+        engine ||= room.world&.script_api&.engine
         world = room.world
         if !builder && world&.environment&.dark_for?(room, viewer)
           return "{dim}It is too dark to see.{x}\n#{exits(room, false, viewer)}"
         end
 
-        title = "{bcyan}#{room.name}{x}"
-        title += " {dim}[#{room.id}]{x}" if builder
-        lines << title
-        lines << room.description unless brief || room.description.empty?
-        if world&.environment && (sky = world.environment.sky_line(room))
-          lines << "{dim}#{sky}{x}"
+        seen = room_contents(room, viewer, builder)
+        text = room_style(engine, room, viewer) == "sections" ? room_sections(room, viewer, seen, builder, brief, engine) : room_classic(room, viewer, seen, builder, brief)
+        map = room_minimap(engine, room, viewer, builder)
+        map ? "#{text}\n#{map}" : text
+      end
+
+      def room_style(engine, room, viewer)
+        if viewer.respond_to?(:setting) && Presentation::Prefs.explicit?(viewer, "room")
+          return Presentation::Prefs.get(engine, viewer, "room")
         end
-        lines << exits(room, builder, viewer)
+
+        room["room_style"] || room.area&.props&.[]("room_style") || Presentation::Prefs.get(engine, nil, "room")
+      end
+
+      def room_minimap(engine, room, viewer, builder)
+        return nil unless engine && viewer.respond_to?(:setting) && Presentation::Prefs.get(engine, viewer, "map") == "on"
+        return nil if room.flag?("no_map") && !builder
+
+        unicode = engine.presentation.style_for(viewer).unicode
+        YamiMUD.best_effort("minimap") { Mapping::Renderer.new(room.world, unicode: unicode).minimap(room, viewer: viewer, builder: builder) }
+      end
+
+      # What the viewer perceives in a room, decided once for both layouts:
+      # {items: [[name, n, item]], vehicles: [lines], actors: [[actor, line]]}.
+      def room_contents(room, viewer, builder)
+        world = room.world
         ext = world&.view_extension
         app = world&.appearance
         app = nil unless app&.active? && viewer
-        tagged(room.items, app, viewer).each { |name, n| lines << "  #{name}#{n > 1 ? " (x#{n})" : ''}" }
-        lines.concat(ext.room_lines(room, viewer)) if ext && !room.vehicles.empty?
-        room.actors.each do |a|
+        items = tagged(room.items, app, viewer)
+        vehicles = ext && !room.vehicles.empty? ? ext.room_lines(room, viewer) : []
+        actors = room.actors.filter_map do |a|
           next if a.equal?(viewer)
           next if app && !builder && !app.perceives?(viewer, a)
 
           if ext && a.aboard && (line = ext.actor_line(a, viewer))
-            lines << line unless line == :hide
-            next
-          end
+            next if line == :hide
 
-          tag = a.is_a?(Character) && a.linkdead? ? " {dim}(link-dead){x}" : ""
-          color = a.is_a?(Mobile) ? "{yellow}" : "{bwhite}"
+            next [a, line, :aboard]
+          end
+          # (1.0.0) what the viewer can truly tell about them: someone seen
+          # only vaguely (dim light, from inside a vehicle) or in a disguise
+          # they haven't seen through is not told apart as a player or an
+          # NPC, by colour or by the link-dead mark
+          clear = room_clear?(app, viewer, a, builder)
+          tag = clear && a.is_a?(Character) && a.linkdead? ? " {dim}(link-dead){x}" : ""
+          color = clear && a.is_a?(Mobile) ? "{yellow}" : "{bwhite}"
           line = app ? (app.room_line(a, viewer) || "Someone is here.") : "#{a.name} is here."
-          lines << "#{color}#{line}{x}#{tag}"
+          [a, "#{color}#{line}{x}#{tag}", :here, line, tag, clear]
         end
+        { items: items, vehicles: vehicles, actors: actors }
+      end
+
+      def room_clear?(app, viewer, a, builder)
+        return true if builder || app.nil? || viewer.nil?
+        return false unless app.perception(viewer, a) == :full
+
+        !YamiMUD.best_effort("room disguise") { app.persona_for(viewer, a).instance }
+      end
+
+      def room_header_lines(room, viewer, builder, brief)
+        world = room.world
+        lines = []
+        lines << room.description unless brief || room.description.empty?
+        if world&.environment && (sky = world.environment.sky_line(room))
+          lines << "{dim}#{sky}{x}"
+        end
+        world&.room_annotators&.each do |an|
+          line = YamiMUD.best_effort("room annotation") { an.room_annotation(room, viewer) }
+          lines << line if line
+        end
+        lines
+      end
+
+      def room_classic(room, viewer, seen, builder, brief)
+        title = "{bcyan}#{room.name}{x}"
+        title += " {dim}[#{room.id}]{x}" if builder
+        lines = [title] + room_header_lines(room, viewer, builder, brief)
+        lines << exits(room, builder, viewer)
+        seen[:items].each { |name, n| lines << "  #{name}#{n > 1 ? " (x#{n})" : ''}" }
+        lines.concat(seen[:vehicles])
+        seen[:actors].each { |_, line, _| lines << line }
         lines.join("\n")
+      end
+
+      def room_sections(room, viewer, seen, builder, brief, engine)
+        f = engine ? engine.presentation.format_for(viewer) : Presentation::Format.plain(width: 80)
+        cs = engine&.companions
+        companion = ->(a) { cs.respond_to?(:companion?) && YamiMUD.best_effort("room companion") { cs.companion?(a) } }
+        mine = ->(a) { cs.respond_to?(:owner_of) && YamiMUD.best_effort("room owner") { cs.owner_of(a) }.equal?(viewer) }
+        groups = Hash.new { |h, k| h[k] = [] }
+        combat = engine&.combat
+        seen[:actors].each do |a, line, how, bare, tag, clear|
+          # (1.0.0) grouped only by what the viewer can tell: someone seen
+          # vaguely or in a disguise not seen through is one of the Others;
+          # hostility is shown only when they are fighting the viewer (never
+          # from a creature's hidden aggressive nature)
+          clear = true if clear.nil?
+          key = if how == :aboard then "Mounts and vehicles"
+                elsif !clear then "Others"
+                elsif a.is_a?(Character) then "Players"
+                elsif companion.(a) then "Companions"
+                elsif a.respond_to?(:vehicle_data?) && a.vehicle_data? then "Mounts and vehicles"
+                else "Others"
+                end
+          own = key == "Companions" && mine.(a)
+          fighting = combat&.enabled? && YamiMUD.best_effort("room hostility") { combat.hostile?(a, viewer) }
+          # (in the viewer's theme: players stand out, your own are friendly, the rest neutral)
+          if bare
+            role = if fighting then :hostile
+                   elsif own then :friendly
+                   elsif clear && a.is_a?(Character) then :accent
+                   else :neutral
+                   end
+            line = "#{f.c(role, bare)}#{tag}"
+          end
+          line = "#{line} #{f.c(:friendly, '(yours)')}" if own
+          groups[key] << line
+        end
+        groups["Mounts and vehicles"].concat(seen[:vehicles])
+        seen[:items].each do |name, n, item|
+          key = item.respond_to?(:takeable?) && !item.takeable? ? "Features" : "Objects"
+          groups[key] << "#{name}#{n > 1 ? " (x#{n})" : ''}"
+        end
+        title = f.c(:heading, room.name)
+        title += " {dim}[#{room.id}]{x}" if builder
+        area = room.area&.name
+        head = area && !area.empty? ? "#{title}  #{f.c(:dim, area)}" : title
+        body = room_header_lines(room, viewer, builder, brief).map { |l| f.wrap(l) } # (prose wraps flush, not hanging)
+        order = ["Players", "Others", "Companions", "Mounts and vehicles", "Objects", "Features"]
+        secs = order.filter_map { |k| groups[k].empty? ? nil : f.section(k, groups[k].map { |l| "  #{l}" }) }
+        # (1.0.0) within the viewer's width (classic is left to the client's wrapping, as before)
+        f.fit(f.lines(head, *body, "", *secs.flat_map { |x| [x] }, exits(room, builder, viewer, f: f)))
       end
 
       # Exits the viewer can see; builders see all, marked: * hidden,
       # ! secret, ~ conditional, + temporary.
-      def exits(room, show_hidden = false, viewer = nil)
+      def exits(room, show_hidden = false, viewer = nil, f: nil)
         world = room.world
         names = Directions.sort(room.exits.keys).filter_map do |dir|
           ex = room.exits[dir]
@@ -83,11 +199,13 @@ module YamiMUD
           end
           "{send:#{dir}}#{label}{/send}"
         end
-        "{green}Exits: #{names.empty? ? 'none' : names.join(' ')}{x}"
+        return "{green}Exits: #{names.empty? ? 'none' : names.join(' ')}{x}" unless f
+
+        "#{f.c(:label, 'Exits:')} #{names.empty? ? f.c(:dim, 'none') : names.map { |n| f.c(:exit, n) }.join(' ')}"
       end
 
       # [name, count] (stacks count their quantity).
-      def grouped(items) = items.group_by(&:name).map { |name, list| [name, list.sum { |i| Gear::ItemData.qty(i) }] }
+      def grouped(items) = items.group_by(&:name).map { |name, list| [name, list.sum { |i| Gear::ItemData.qty(i) }, list.first] }
 
       # Like grouped, with each item's appearance effects as a brief tag
       # ("a steel sword (wreathed in crimson flame)"); items that look
@@ -96,7 +214,7 @@ module YamiMUD
         return grouped(items) unless app&.effects_on? && viewer
 
         items.group_by { |i| [i.name, app.item_tag(i, viewer)] }
-             .map { |(name, tag), list| ["#{name}#{tag ? " {dim}(#{tag}){x}" : ''}", list.sum { |i| Gear::ItemData.qty(i) }] }
+             .map { |(name, tag), list| ["#{name}#{tag ? " {dim}(#{tag}){x}" : ''}", list.sum { |i| Gear::ItemData.qty(i) }, list.first] }
       end
 
       def inventory(actor)
@@ -117,7 +235,7 @@ module YamiMUD
           lines << "(and #{worn} item#{'s' unless worn == 1} you are using: see equipment)" if worn.positive?
           lines << "Weight #{f.(enc['weight'])}/#{f.(enc['capacity'])}: #{enc['state_name']}."
         end
-        lines.join("\n")
+        format_for(actor).fit(lines.join("\n"))
       end
 
       def entity(target, viewer, detail: :look)

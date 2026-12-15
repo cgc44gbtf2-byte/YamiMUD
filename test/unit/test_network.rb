@@ -55,6 +55,33 @@ class TestTelnet < Minitest::Test
     assert_equal [255, T::WONT, T::ECHO], @sent.last
   end
 
+  # (1.0.0) A retried password: echo is handed back (WONT) and taken again
+  # (WILL) before the client has answered the WONT. The second offer must not
+  # be lost, or the retry is echoed in plain sight.
+  def test_echo_taken_again_before_the_client_answers_is_not_lost
+    @t.echo_off!
+    @t.feed([T::IAC, T::DO, T::ECHO].pack("C*"))
+    @t.echo_on!   # (wrong password: echo back on...)
+    @t.echo_off!  # (...and off again for the next attempt, at once)
+    assert_equal [[255, T::WILL, T::ECHO], [255, T::WONT, T::ECHO]], @sent, "nothing more until the client answers"
+    @t.feed([T::IAC, T::DONT, T::ECHO].pack("C*"))
+    assert_equal [255, T::WILL, T::ECHO], @sent.last, "then echo is taken again"
+    @t.feed([T::IAC, T::DO, T::ECHO].pack("C*"))
+    assert @t.local_enabled?(T::ECHO)
+    assert_equal 3, @sent.size, "and the negotiation settles"
+  end
+
+  def test_echo_handed_back_twice_before_the_client_answers_stays_handed_back
+    @t.echo_off!
+    @t.feed([T::IAC, T::DO, T::ECHO].pack("C*"))
+    @t.echo_on!
+    @t.echo_off!
+    @t.echo_on!   # (a queued offer withdrawn again: none is sent)
+    @t.feed([T::IAC, T::DONT, T::ECHO].pack("C*"))
+    assert_equal [[255, T::WILL, T::ECHO], [255, T::WONT, T::ECHO]], @sent
+    refute @t.local_enabled?(T::ECHO)
+  end
+
   def test_unsolicited_do_echo_is_refused
     @t.feed([T::IAC, T::DO, T::ECHO].pack("C*"))
     assert_equal [[255, T::WONT, T::ECHO]], @sent

@@ -127,6 +127,31 @@ module YamiMUD
         "command" => "party", "aliases" => ["group"],         # the party command's name and aliases
         "chat_command" => "pchat", "chat_aliases" => %w[gt ptell] # party chat's
       },
+      "extraction" => {                  # resource extraction and regeneration (docs/EXTRACTION.md)
+        "enabled" => true,               # master switch (dormant unless a pack declares definitions)
+        "commands" => {},                # renames: {"resources" => "deposits", ...}
+        "aliases" => {}                  # extra aliases: {"resources" => ["res"], ...}
+      },
+      "territory" => {                   # territorial claims and sovereignty (docs/TERRITORY.md)
+        "enabled" => true,               # master switch (dormant unless a pack declares definitions)
+        "commands" => {},                # renames: {"territory" => "land", ...}
+        "aliases" => {}                  # extra aliases: {"territory" => ["realm"], ...}
+      },
+      "property" => {                    # property ownership and real estate (docs/PROPERTY.md)
+        "enabled" => true,               # master switch (dormant unless a pack declares definitions)
+        "commands" => {},                # renames: {"property" => "home", ...}
+        "aliases" => {}                  # extra aliases: {"property" => ["estate"], ...}
+      },
+      "warfare" => {                     # faction warfare: factions, diplomacy, wars, objectives (docs/WARFARE.md)
+        "enabled" => true,               # master switch (dormant unless a pack declares definitions)
+        "commands" => {},                # renames: {"war" => "conflict", "faction" => "guild", ...}
+        "aliases" => {}                  # extra aliases: {"war" => ["wars"], ...}
+      },
+      "notes" => {                       # notes, boards, journals, letters, written items (docs/NOTES.md)
+        "enabled" => true,               # master switch (dormant unless a pack declares definitions)
+        "commands" => {},                # renames: {"note" => "post", "board" => "bb", ...}
+        "aliases" => {}                  # extra aliases: {"note" => ["notes"], ...}
+      },
       "gear" => {                        # equipment, crafting and item sets (docs/EQUIPMENT.md)
         "enabled" => true,               # master switch (dormant unless a pack declares definitions)
         "protocol_interval" => 0.5,      # seconds between change-only GMCP updates
@@ -145,7 +170,10 @@ module YamiMUD
       "presentation" => {
         "theme" => "default", "width" => "auto", "detail" => "standard", "prompt" => "classic",
         "combat" => "standard", "charset" => "auto", "page" => "0", "screenreader" => "auto",
-        "autolook" => "on", "brief" => "off"
+        "autolook" => "on", "brief" => "off",
+        # (1.0.0) display
+        "hud" => "off", "map" => "off", "bars" => "theme", "slots" => "filled", "notices" => "theme", "room" => "classic", "gap" => "on",
+        "fallback_width" => 80          # columns when the client doesn't say (no NAWS) and the player chose auto
       },
       "rpg" => {
         "enabled" => true,              # master switch; the library also needs statistics from a content pack

@@ -58,7 +58,7 @@ module YamiMUD
             return ctx.reply(detail(l, char, stat.id, staff: false))
           end
           format = char.setting("stats_format") || l.config("format", "table")
-          ctx.reply(format == "compact" ? compact(l, char) : table(l, char, char.name))
+          ctx.reply(format == "compact" ? compact(l, char) : table(l, char, char.name, f: ctx.engine.presentation.format_for(ctx.session || char)))
         end
 
         # Live entities, and (admins) characters who are not in the game:
@@ -107,7 +107,7 @@ module YamiMUD
           when nil
             raise ValidationError, "#{who} has no statistics." unless l.stats?(target)
 
-            table(l, target, who, staff: true)
+            table(l, target, who, staff: true, f: ctx.engine.presentation.format_for(ctx.session || ctx.actor))
           when "base"
             ctx.require_args!(4)
             l.set_base(target, ctx.arg(2), ctx.arg(3), by: by)
@@ -179,30 +179,53 @@ module YamiMUD
         def n(v) = v.nil? ? "-" : (v.is_a?(Float) && v != v.round ? format("%.2f", v).sub(/0+\z/, "") : v.to_i.to_s)
         def signed(v) = v.to_f.negative? ? n(v) : "+#{n(v)}"
 
-        def table(l, entity, title, staff: false)
+        # (1.0.0) On the formatter: categories as the game defines them; per
+        # statistic its abbreviation, name, effective value, rank (in its
+        # tier's colour: the rank's place on its ladder), natural value and
+        # the modifiers' total (signed, in the positive or negative
+        # colour). Where each modifier comes from: 'stats <statistic>'.
+        # Nothing is computed here: values and ranks are the library's.
+        def table(l, entity, title, staff: false, f: nil)
           rows = l.sheet(entity) or return "#{title} has no statistics."
+          f ||= l.engine.presentation.format_for(entity)
           show_prog = staff || l.config("show_progression", true)
-          lines = [Views.heading(entity, "Statistics of #{title}")]
+          prog = show_prog && rows.any? { |r| !r["progression"].to_f.zero? }
+          b = l.block(entity)
+          tier = lambda do |id|
+            s = l.defs.stat(id)
+            lad = s && l.defs.ladder_for(s)
+            rk = b&.rank(id)
+            next 0 unless lad && rk
+
+            size = lad.kind == "levels" ? lad.max_level.to_i : lad.ranks.size
+            f.tier_of(rk.index, size)
+          end
           by_cat = rows.group_by { |r| r["category"] }
           order = l.defs.categories.keys + [nil]
+          headers = %w[Abbr Statistic Value Rank Natural Mods] + (prog ? %w[Progress] : [])
+          parts = [f.header("Statistics of #{title}")]
+          all = []
           order.each do |cat|
             list = by_cat[cat] or next
-            lines << "{cyan}#{cat ? l.defs.categories[cat].name : 'Other'}{x}"
+            # (a category's name on its own row, in the statistic column)
+            all << ["", f.subheader(cat ? l.defs.categories[cat].name : "Other"), "", "", "", ""] + (prog ? [""] : [])
             list.each do |r|
-              line = format("  %-5s %-18s %8s %-5s", r["abbrev"], r["name"], n(r["effective"]), r["effective_rank"].to_s)
-              differs = r["natural"] != r["effective"] || r["natural_rank"] != r["effective_rank"]
-              line += " {dim}natural #{n(r['natural'])} #{r['natural_rank']}{x}" if differs
-              line += " {green}progression #{signed(r['progression'])}{x}" if show_prog && !r["progression"].to_f.zero?
-              line += " {yellow}#{r['modifiers'].size} modifier#{'s' unless r['modifiers'].size == 1}{x}" unless r["modifiers"].empty?
-              lines << line.rstrip
+              mods = r["effective"].to_f - r["natural"].to_f
+              natural = "#{n(r['natural'])}#{r['natural_rank'] && r['natural_rank'] != r['effective_rank'] ? " #{r['natural_rank']}" : ''}"
+              row = [f.c(:dim, r["abbrev"]), "  #{r['name']}", n(r["effective"]), f.tier(r["effective_rank"].to_s, tier.(r["id"])),
+                     r["natural"] == r["effective"] ? f.c(:dim, natural) : natural,
+                     mods.abs < 1e-9 ? f.c(:dim, r["modifiers"].empty? ? "-" : "±0") : f.signed(mods)]
+              row << (r["progression"].to_f.zero? ? "" : f.signed(r["progression"])) if prog
+              all << row
             end
           end
+          parts << f.table(all, headers: headers, align: %i[l l r l r r r], wrap: false)
           # (1.0.0) equipment ranks, where the game has them
           g = l.engine.gear
           ranks = g.enabled? && YamiMUD::Gear.holder?(entity) ? g.rank_lines(entity) : []
-          lines.concat(["{cyan}Equipment{x}", *ranks.map { |x| "  #{x}" }]) unless ranks.empty?
-          lines << "{dim}'stats <statistic>' for details.{x}" unless staff
-          lines.join("\n")
+          parts += ["", f.subheader("Equipment"), *ranks.map { |x| "  #{x}" }] unless ranks.empty?
+          parts += ["", f.hint("'stats <statistic>' for where a value comes from.")] unless staff
+          f.fit(f.lines(*parts))
         end
 
         # One line, for small screens, screen readers and client triggers.

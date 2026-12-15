@@ -243,6 +243,8 @@ State is kept on the item (`mech`: state, hp, broken), so it persists with the r
 
 ## 6. Natural resources
 
+*(1.0.0: the optional extraction system, [EXTRACTION.md](EXTRACTION.md), adds deposits with shared quantities, regeneration models, qualities, tools, machines and discovery. The nodes below keep working beside it.)*
+
 A resource node is an item whose prototype has `resource` data, or a `resource` definition id. Give nodes the `no_take` flag so they stay put.
 
 ```json

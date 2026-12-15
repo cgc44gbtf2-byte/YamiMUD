@@ -69,40 +69,88 @@ module YamiMUD
 
         # -- wearing ----------------------------------------------------------------------
 
+        def fmt(ctx) = ctx.engine.presentation.format_for(ctx.session || ctx.actor)
+
+        # (1.0.0) Slot by slot, on the formatter. Item names in their
+        # rarity's tier colour, with enhancement levels (+3), condition when
+        # not pristine, appearance effects and any reason it isn't working.
+        # 'detailed' adds quality, rarity and condition columns; 'compact'
+        # only names. Empty slots: 'equipment all', or 'display slots all'.
+        # Then active sets (with how many bonuses are on), equipment ranks
+        # and the load. Slots are the game's own (Gear slot definitions).
         def equipment(ctx)
           g = sys(ctx)
           a = ctx.actor
+          f = fmt(ctx)
           worn = g.worn_items(a)
           st = g.state(a)
-          lines = [Views.heading(a, "Equipment"), "You are using:"]
-          g.slot_keys(a).each_key do |k|
+          show_all = ctx.argv.include?("all") || f.style.option("slots") == "all"
+          detailed = f.style.detailed? || ctx.argv.include?("detailed")
+          compact = f.style.compact? && !detailed
+          rows = []
+          keys = g.slot_keys(a)
+          filled = 0
+          keys.each_key do |k|
             items = worn.select { |_, ks| ks.include?(k) }.keys
-            next if items.empty? && !ctx.argv.include?("all")
+            filled += 1 unless items.empty?
+            next if items.empty? && !show_all
 
-            label = items.empty? ? "{dim}nothing{x}" : items.map { |i| item_label(g, i, st) }.join(", ")
-            lines << format("  %-18s %s", "<#{g.slot_name(k).downcase}>", label)
+            label = "#{g.slot_name(k).downcase}>"
+            label = "<#{label}"
+            if items.empty?
+              rows << [f.c(:dim, label), f.c(:dim, "nothing")] + (detailed ? ["", ""] : [])
+              next
+            end
+            items.each_with_index do |i, n|
+              row = [n.zero? ? f.c(:label, label) : "", item_label(g, i, st, f, compact: compact)]
+              if detailed
+                v = g.view(i)
+                row << [v.quality&.name, v.rarity && f.tier(v.rarity.name, v.rarity["rank"])].compact.join(" ")
+                row << (v.max_durability ? "#{(v.durability_pct).round}%" : "")
+              end
+              rows << row
+            end
           end
-          lines << "  nothing at all." if worn.empty?
-          enc = g.encumbrance(a)
-          lines << "Carrying #{n(enc['weight'])} of #{n(enc['capacity'])} (#{n(enc['equipped'])} worn): #{enc['state_name']}."
+          parts = [f.header("Equipment", "#{filled} of #{keys.size} slots")]
+          parts << if worn.empty? then "  nothing at all."
+                   else f.table(rows, headers: detailed ? ["Slot", "Item", "Quality", "Condition"] : nil, wrap: !detailed, align: %i[l l l r])
+                   end
           act = g.active_sets(a)
           unless act.empty?
-            lines << "Sets: #{act.map { |sid, i| "#{g.defs.set(sid).name} #{i['count']}/#{i['max']}" }.join(', ')} (see sets)"
+            sets = act.map do |sid, i|
+              s = g.defs.set(sid)
+              on = Array(i["thresholds"]).size
+              all = (s && s["bonuses"] || {}).size
+              "#{f.c(:accent, s&.name || sid)} #{i['count']}/#{i['max']}#{all.positive? ? f.c(:dim, " (#{on} of #{all} bonuses)") : ''}"
+            end
+            parts += ["", "Sets: #{sets.join(', ')} #{f.hint('(see sets)')}"]
           end
           ranks = g.rank_lines(a) # (1.0.0: equipment ranks)
-          lines.concat(ranks) unless ranks.empty?
-          ctx.reply(lines.join("\n"))
+          parts += ["", *ranks] unless ranks.empty?
+          enc = g.encumbrance(a)
+          parts += ["", "Carrying #{n(enc['weight'])} of #{n(enc['capacity'])} (#{n(enc['equipped'])} worn): #{enc['state_name']}." +
+                    (compact || f.sr? ? "" : "  #{f.bar(enc['weight'], enc['capacity'], size: 10).split.first}")]
+          ctx.reply(f.fit(f.lines(*parts)))
         end
 
-        def item_label(g, i, st)
+        def item_label(g, i, st, f = nil, compact: false)
           v = g.view(i)
           tags = []
           tags << "{red}#{st.inactive[i]}{x}" if st.inactive[i]
           tags << v.condition.name.downcase if v.condition && v.condition.id != "pristine"
           app = g.engine.appearance
           fx = app&.active? ? app.item_tag(i, g.carrier_of(i)) : nil
-          tags << fx if fx
-          "#{v.name}#{" (#{tags.join(', ')})" unless tags.empty?}"
+          tags << fx if fx && !compact
+          name = v.name
+          extra = ""
+          if f
+            name = f.tier(name, v.rarity["rank"]) if v.rarity && v.rarity["rank"].to_i.positive?
+            lv = v.enhancements.values.sum.to_i
+            extra += " #{f.c(:positive, "+#{lv}")}" if lv.positive?
+            sock = v.socketed.size
+            extra += " #{f.c(:dim, "[#{sock}/#{v.sockets.values.sum}]")}" if !compact && v.sockets.values.sum.positive?
+          end
+          "#{name}#{" (#{tags.join(', ')})" unless tags.empty?}#{extra}"
         end
 
         def wear(ctx)
@@ -140,77 +188,194 @@ module YamiMUD
           ctx.reply(describe(g, item, ctx.actor))
         end
 
-        def describe(g, item, actor, staff: false)
+        # (1.0.0) An item as a card: at the top its rarity and quality, its
+        # name in its tier's colour, its weapon rank, what it is made of and
+        # what it is; then only the parts that apply to it: condition and
+        # fit, attack profiles side by side, defence, bonuses (equal
+        # modifiers added up, each source still named; modifiers with
+        # conditions or other operations kept apart), effects, upgrades
+        # (enhancements, each gem with what it gives, components,
+        # capacity), ranks, its set (pieces you wear) and notes. Nothing is
+        # computed here that the gear view doesn't hold.
+        def describe(g, item, actor, staff: false, f: nil)
+          f ||= g.engine.presentation.format_for(actor.respond_to?(:session) && actor.session ? actor.session : actor)
           v = g.view(item)
-          lines = ["{bwhite}#{v.name}{x}#{" (x#{v.qty})" if v.qty > 1}"]
-          kind = [v.quality&.name, v.rarity && "{#{v.rarity['color'] || 'white'}}#{v.rarity.name}{x}",
-                  v.category && (g.defs.category(v.category)&.name || v.category), v.subcategory].compact
-          lines << "  #{kind.join(', ')}" unless kind.empty?
+          dot = f.style.unicode ? " · " : " - "
+          cap = ->(x) { x.to_s.empty? ? x.to_s : x.to_s[0].upcase + x.to_s[1..] }
+          tier = v.rarity ? v.rarity["rank"].to_i : 0
+          ranks = g.item_ranks(item).filter_map { |tid, r| (t = g.defs.rank(tid)) && [t, r] }
+
+          head = []
+          grade = [v.rarity && f.tier(v.rarity.name.upcase, tier), v.quality && f.c(:dim, "#{v.quality.name.upcase} QUALITY")].compact
+          head << grade.join(f.c(:dim, dot)) unless grade.empty?
+          head << "{bold}#{f.tier(v.name, tier)}{x}#{f.c(:dim, " (x#{v.qty})") if v.qty > 1}"
+          ranks.select { |t, _| t["measures"] == "weapon" }.each do |t, r|
+            head << "#{cap.(t.name.downcase)}: #{g.rank_label(t, r['rank'])} #{f.c(:dim, "(score #{g.fmt_score(r['score'])})")}"
+          end
           mats = v.materials.map { |part, m| "#{"#{part} " unless part.empty?}#{g.defs.material(m)&.name || m}" }
-          lines << "  made of #{mats.join(', ')}" unless mats.empty?
-          lines << "  weight #{n(v.weight)}#{" (#{n(v.total_weight)} in all)" if v.qty > 1}, volume #{n(v.volume)}"
+          what = [v.weapon && "#{v.weapon['hands'].to_i >= 2 ? 'two-handed' : 'one-handed'}#{' natural' if v.weapon['natural']}",
+                  v.subcategory || (v.category && (g.defs.category(v.category)&.name || v.category))].compact.join(" ")
+          kind = [mats.empty? ? nil : mats.join(", "), what.empty? ? nil : cap.(what)].compact
+          head << f.c(:dim, kind.join(dot)) unless kind.empty?
+
+          about = []
           if v.max_durability
-            lines << "  condition: #{v.condition&.name || 'sound'} (#{n(v.durability)}/#{n(v.max_durability)})#{' {red}broken{x}' unless v.functional}"
+            frac = v.max_durability.to_f.positive? ? v.durability.to_f / v.max_durability.to_f : 1
+            role = !v.functional || frac < 0.33 ? :bad : (frac < 0.66 ? :warn : :good)
+            about << ["Condition", f.c(role, "#{v.condition&.name || 'Sound'} #{f.style.unicode ? '—' : '-'} #{n(v.durability)}/#{n(v.max_durability)}#{' (broken)' unless v.functional}")]
           end
-          unless v.slots.empty?
-            lines << "  worn on: #{v.slots.map { |alt| alt.map { |s| g.slot_name(s).downcase }.join(' + ') }.join(', or ')}#{" (layer #{v.layer})" if v.layer != 1}"
-          end
-          lines << "  covers: #{v.covers.join(', ')}" unless v.covers.empty?
-          if (w = v.weapon)
-            w["profiles"].each do |pn, pr|
-              dmg = pr["damage"] ? "#{n(pr['damage'][0])}-#{n(pr['damage'][1])}" : "?"
-              extras = %w[reach range interval penetration parry].filter_map { |k| pr[k] && "#{k} #{pr[k].is_a?(Array) ? pr[k].map { |x| n(x) }.join('-') : n(pr[k])}" }
-              lines << "  #{pn}: #{dmg} #{Array(pr['types']).join('/')}#{"; #{extras.join(', ')}" unless extras.empty?}"
-            end
-            lines << "  #{w['hands'] >= 2 ? 'two-handed' : 'one-handed'}#{' (natural)' if w['natural']}"
-          end
-          if (a = v.armor)
-            prot = (a["protection"] || {}).map { |p, x| "#{p} #{n(x)}" }.join(", ")
-            lines << "  protection: #{prot}" unless prot.empty?
-            res = (a["resist"] || {}).map { |d, x| "#{d} #{(x.to_f * 100).round}%" }.join(", ")
-            lines << "  resists: #{res}" unless res.empty?
-          end
-          if (s = v.shield)
-            lines << "  shield: #{s.except('effects', 'notes').map { |k, x| "#{k} #{x.is_a?(Hash) ? x.map { |a, b| "#{a} #{b}" }.join('/') : x}" }.join(', ')}"
-          end
-          # (1.0.0) its own rank (a weapon) or what it adds (armor), on each rank track
-          g.item_ranks(item).each do |tid, r|
-            t = g.defs.rank(tid) or next
-            lines << if t["measures"] == "weapon"
-                       "  #{t.name.downcase}: #{g.rank_label(t, r['rank'])} {bblack}(score #{g.fmt_score(r['score'])}){x}"
-                     else
-                       w = t["slot_weights"] && v.slots.first ? g.slot_weight(t, v.slots.first) : 1
-                       "  #{t.name.downcase}: scores #{g.fmt_score(r['score'])}#{w == 1 ? '' : " {bblack}(x#{n(w)} where it is worn: adds #{g.fmt_score(r['score'] * w)}){x}"}"
-                     end
-          end
-          v.mods.each do |m|
-            what = m["stat"] || "#{m['resource']} #{m['target'] || 'max'}"
-            lines << "  #{fmt_mod(m)} #{what.tr('_', ' ')}#{" (#{m['label']})" if m['label']}#{" when #{Gear::Conditions.describe(m['when'])}" if m['when']}"
-          end
-          v.effects.each { |e| lines << "  effect: #{e['description'] || e['id']}#{" (on #{e['on']})" if e['on']}" }
-          lines << "  sockets: #{v.sockets.map { |t, c| "#{c} #{t}" }.join(', ')} (#{v.socketed.map { |s| s['name'] }.join(', ').then { |x| x.empty? ? 'empty' : x }})" unless v.sockets.empty?
-          lines << "  components: #{v.components.map { |p, c| "#{p}: #{c['name']}" }.join(', ')}" unless v.components.empty?
-          lines << "  enhanced: #{v.enhancements.map { |id, l| "#{g.defs.enhancement(id)&.name || id} #{l}" }.join(', ')}" unless v.enhancements.empty?
-          lines << "  enhancement capacity: #{v.used_capacity}/#{v.capacity}" if v.capacity.positive?
-          lines << "  part of: #{v.sets.map { |s| g.defs.set(s)&.name || s }.join(', ')}" unless v.sets.empty?
+          about << ["Weight", "#{n(v.weight)}#{" (#{n(v.total_weight)} in all)" if v.qty > 1}#{dot}volume #{n(v.volume)}"]
+          about << ["Worn on", v.slots.map { |alt| alt.map { |s| g.slot_name(s).downcase }.join(' + ') }.join(', or ') + (v.layer == 1 ? "" : " (layer #{v.layer})")] unless v.slots.empty?
+          about << ["Covers", v.covers.join(", ")] unless v.covers.empty?
           if v.requires
             ok, = Gear::Conditions.check(g.engine, actor, v.requires)
-            lines << "  requires: #{Gear::Conditions.describe(v.requires)}#{ok ? '' : ' {red}(not met){x}'}"
+            about << ["Requires", ok ? Gear::Conditions.describe(v.requires) : f.c(:bad, "#{Gear::Conditions.describe(v.requires)} (not met)")]
           end
-          lines << "  teaches: #{g.defs.recipe(v.teaches)&.name || v.teaches}" if v.teaches
+
+          blocks = [[nil, about]]
+          if (w = v.weapon) && !w["profiles"].to_h.empty?
+            profs = w["profiles"]
+            num = ->(x) { x.is_a?(Array) ? x.map { |y| n(y) }.join(f.style.unicode ? "–" : "-") : n(x) }
+            rows = [["Damage", ->(pr) { pr["damage"] ? num.(pr["damage"]) : "?" }],
+                    ["Type", ->(pr) { Array(pr["types"]).join("/") }]] +
+                   %w[interval reach range penetration parry].map { |k| [cap.(k), ->(pr) { pr[k] && num.(pr[k]) }] }
+            table = rows.filter_map do |label, get|
+              vals = profs.values.map { |pr| get.(pr).to_s }
+              [label, *vals] unless vals.all?(&:empty?)
+            end
+            blocks << ["Attack profiles", [[:table, table, ["", *profs.keys.map { |k| cap.(k) }]]]]
+          end
+          defence = []
+          if (a = v.armor)
+            (a["protection"] || {}).each { |p, x| defence << ["#{cap.(p)} protection", n(x)] }
+            (a["resist"] || {}).each { |d, x| defence << ["Resists #{d}", "#{(x.to_f * 100).round}%"] }
+          end
+          if (sh = v.shield)
+            sh.except("effects", "notes").each { |k, x| defence << ["Shield #{k}", x.is_a?(Hash) ? x.map { |a2, b2| "#{a2} #{b2}" }.join("/") : x.to_s] }
+          end
+          blocks << ["Defence", defence]
+          blocks << ["Bonuses", combined_mods(v.mods, f, card: true)]
+          blocks << ["Effects", v.effects.map { |e| "#{f.c(:positive, e['description'] || e['id'])}#{" (on #{e['on']})" if e['on']}" }]
+
+          up = []
+          cap_txt = v.capacity.positive? ? f.c(v.used_capacity >= v.capacity ? :dim : :accent, "Capacity #{v.used_capacity}/#{v.capacity}") : ""
+          v.enhancements.each_with_index do |(id, l), i|
+            up << ["#{g.defs.enhancement(id)&.name || id} #{roman(l)}", i.zero? ? cap_txt : ""]
+          end
+          up << ["Enhancements", cap_txt] if v.enhancements.empty? && v.capacity.positive?
+          gem = f.style.unicode ? "◆" : "*"
+          v.socketed.group_by { |x| x["name"] }.each do |name, list|
+            share = v.mods.select { |m| m["label"] == name }.group_by { |m| [m["stat"] || m["resource"], m["op"] || "add"] }
+            gives = share.map { |(st, op), ms| "#{op == 'add' || op == 'percent' ? f.signed(ms.sum { |m| m['value'].to_f } / list.size, op == 'percent' ? '%' : '') : fmt_mod(ms.first)} #{abbrev(g, st)}" }.join(", ")
+            list.each { up << ["#{f.c(:accent, gem)} #{cap.(name.sub(/\A(?:an?|the) /i, ''))}", gives] }
+          end
+          v.sockets.each do |type, count|
+            free = count - v.socketed.count { |x| x["type"] == type }
+            free.times { up << [f.c(:dim, "#{f.style.unicode ? '◇' : 'o'} empty #{type} socket"), ""] }
+          end
+          v.components.each { |part, comp| up << [cap.(part), comp["name"]] }
+          blocks << ["Upgrades", up]
+
+          rk = ranks.reject { |t, _| t["measures"] == "weapon" }.map do |t, r|
+            wt = t["slot_weights"] && v.slots.first ? g.slot_weight(t, v.slots.first) : 1
+            "#{cap.(t.name.downcase)}: scores #{g.fmt_score(r['score'])}#{wt == 1 ? '' : " #{f.c(:dim, "(x#{n(wt)} where it is worn: adds #{g.fmt_score(r['score'] * wt)})")}"}"
+          end
+          blocks << ["Rank", rk]
+          worn = g.state(actor).sets || {} rescue {} # rubocop:disable Style/RescueModifier
+          blocks << ["Set", v.sets.flat_map do |sid|
+            sd = g.defs.set(sid)
+            max = sd && (sd["max"] || sd["pieces"].size)
+            have = worn.dig(sid, "count").to_i
+            [["#{f.c(:accent, "#{sd&.name || sid} set")}", max ? f.c(have >= max ? :positive : :dim, "#{have}/#{max} pieces equipped") : ""],
+             f.hint("'sets #{sid}' for its bonuses")]
+          end]
+
+          notes = []
+          notes << "Teaches #{g.defs.recipe(v.teaches)&.name || v.teaches}" if v.teaches
           own = Gear::ItemData.bound(item)
-          lines << "  bound to #{own['id']} (#{own['mode']})" if own
-          flags = { "no_trade" => "cannot be traded", "no_drop" => "cannot be dropped", "no_destroy" => "indestructible" }
-          flags.each { |k, t| lines << "  #{t}" if v.send(k) }
-          lines << "  unique" if v.unique
-          if (c = Gear::ItemData.get(item)["crafted"])
-            lines << "  made by #{c['by']}#{" (#{c['outcome']})" if c['outcome']}"
+          notes << "Bound to #{own['id']} (#{own['mode']})" if own
+          { "no_trade" => "Cannot be traded", "no_drop" => "Cannot be dropped", "no_destroy" => "Indestructible" }.each { |k, t| notes << t if v.send(k) }
+          notes << "Unique" if v.unique
+          if (cr = Gear::ItemData.get(item)["crafted"])
+            notes << "Made by #{cr['by']}#{" (#{cr['outcome']})" if cr['outcome']}"
           end
           if staff
-            lines << "  id #{item.id}, prototype #{item.proto_id}, value #{n(v.value)}"
-            Array(Gear::ItemData.get(item)["hist"]).last(8).each { |t, e, d| lines << "  #{Time.at(t).utc.strftime('%F %R')} #{e} #{d}" }
+            notes << "id #{item.id}, prototype #{item.proto_id}, value #{n(v.value)}"
+            Array(Gear::ItemData.get(item)["hist"]).last(8).each { |t, e, d| notes << "#{Time.at(t).utc.strftime('%F %R')} #{e} #{d}" }
           end
-          lines.join("\n")
+          blocks << ["Notes", notes]
+          f.card(head, blocks, max: staff ? 100 : 64)
+        end
+
+        ROMAN = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]].freeze
+
+        # Enhancement levels as numerals ("Sharpen III"); large ones as digits.
+        def roman(l)
+          l = l.to_i
+          return l.to_s unless l.between?(1, 39)
+
+          ROMAN.each_with_object(+"") { |(v, s), out| (out << s; l -= v) while l >= v } # rubocop:disable Style/Semicolon
+        end
+
+        # A statistic's or resource's short name ("STR"), else its name.
+        def abbrev(g, id)
+          defs = g.engine.rpg&.defs
+          d = defs && (defs.stat(id) || defs.resource(id))
+          d&.abbrev.to_s.empty? ? id.to_s.tr("_", " ") : d.abbrev
+        rescue StandardError
+          id.to_s.tr("_", " ")
+        end
+
+        # Modifiers added up where that is honest: the same statistic (or
+        # resource and target), the same operation and the same condition.
+        # Each total names its sources ("Sharpen x3 +5, a ruby x2 +5").
+        # Multipliers and overrides, and anything conditional, stay apart.
+        def combined_mods(mods, f, card: false)
+          groups = mods.group_by { |m| [m["stat"] || "#{m['resource']} #{m['target'] || 'max'}", m["op"] || "add", m["when"]] }
+          return card_mods(groups, f) if card
+
+          groups.map do |(what, op, cond), list|
+            label = what.to_s.tr("_", " ")
+            when_txt = cond ? " #{f.c(:dim, "when #{Gear::Conditions.describe(cond)}")}" : ""
+            if %w[add percent].include?(op) || op.nil?
+              total = list.sum { |m| m["value"].to_f }
+              unit = op == "percent" ? "%" : ""
+              srcs = list.group_by { |m| m["label"] || "base" }.map do |src, ms|
+                sum = ms.sum { |m| m["value"].to_f }
+                "#{src}#{ms.size > 1 ? " x#{ms.size}" : ''} #{sum.negative? ? '' : '+'}#{n(sum)}#{unit}"
+              end
+              detail = list.size > 1 || list.first["label"] ? "  #{f.c(:dim, srcs.join(', '))}" : ""
+              "  #{f.signed(total, unit)} #{label}#{when_txt}#{detail}"
+            else
+              list.map { |m| "  #{fmt_mod(m)} #{label}#{" (#{m['label']})" if m['label']}#{when_txt}" }.join("\n")
+            end
+          end
+        end
+
+        # The same totals as card rows: "+10 Strength" with its sources at
+        # the right ("total of 2: Sharpen x3 +5, a ruby x2 +5" below when
+        # there is more than one).
+        def card_mods(groups, f)
+          groups.flat_map do |(what, op, cond), list|
+            label = what.to_s.tr("_", " ").then { |x| x[0].upcase + x[1..] }
+            when_txt = cond ? f.c(:dim, "when #{Gear::Conditions.describe(cond)}") : nil
+            unless %w[add percent].include?(op)
+              next list.map { |m| ["#{f.c(:positive, fmt_mod(m))} #{label}", [m["label"], when_txt].compact.join(" ")] }
+            end
+
+            unit = op == "percent" ? "%" : ""
+            srcs = list.group_by { |m| m["label"] || "base" }.map do |src, ms|
+              sum = ms.sum { |m| m["value"].to_f }
+              "#{src}#{ms.size > 1 ? " x#{ms.size}" : ''} #{sum.negative? ? '' : '+'}#{n(sum)}#{unit}"
+            end
+            left = "#{f.signed(list.sum { |m| m['value'].to_f }, unit)} #{label}"
+            if srcs.size > 1
+              [[left, [when_txt, f.c(:dim, 'total bonus')].compact.join(' ')], "  #{f.c(:dim, srcs.join(', '))}"]
+            else
+              src = list.first["label"] && "#{list.first['label']}#{" x#{list.size}" if list.size > 1}"
+              [[left, [src && f.c(:dim, src), when_txt].compact.join(" ")]]
+            end
+          end
         end
 
         def fmt_mod(m)
@@ -270,32 +435,39 @@ module YamiMUD
 
         def fmt_op(m) = { "percent" => "%", "mult" => "x", "override" => "=" }[m["op"]] || "+"
 
+        # (1.0.0) Each set: completion (a bar), pieces worn and missing, every
+        # bonus marked on or off, abilities unlocked, and the next bonus.
         def sets(ctx)
           g = sys(ctx)
+          f = fmt(ctx)
           info = g.state(ctx.actor).sets || {}
           wanted = ctx.args.to_s.strip
           list = wanted.empty? ? info.keys : [g.defs.find(:set, wanted)&.id || ctx.fail!("There is no set #{wanted}.")]
           ctx.fail!("You wear no pieces of any set.") if list.empty?
-          lines = []
+          parts = []
           list.each do |sid|
             s = g.defs.set(sid)
             i = info[sid] || { "count" => 0, "pieces" => {}, "thresholds" => [], "active" => false }
-            lines << "{bwhite}#{s.name}{x}: #{i['count']} of #{s['max'] || s['pieces'].size} pieces#{" {red}(#{i['why']}){x}" if i['why'] && i['count'].positive? && !i['active']}"
+            max = s["max"] || s["pieces"].size
+            parts << "{bwhite}#{s.name}{x}: #{i['count']} of #{max} pieces#{" {red}(#{i['why']}){x}" if i['why'] && i['count'].positive? && !i['active']}" \
+                     "#{f.sr? ? '' : "  #{f.progress(i['count'], max, size: max.clamp(4, 12), role: :accent).split.first}"}"
             s["pieces"].each do |p|
               have = i["pieces"][p["key"]]
               names = p["protos"].map { |r| g.world.prototype(r)&.name || r }
-              lines << "  #{have ? '{green}*{x}' : ' '} #{p['name'] || names.join(' or ')}#{" (#{g.slot_name(p['slot']).downcase})" if p['slot']}"
+              mark = have ? f.status(true) : f.c(:dim, f.sr? ? "missing" : "·")
+              parts << "  #{mark} #{have ? '' : '{dim}'}#{p['name'] || names.join(' or ')}#{" (#{g.slot_name(p['slot']).downcase})" if p['slot']}#{have ? '' : '{x}'}"
             end
             s["bonuses"].each do |c, b|
               on = i["thresholds"].include?(c.to_i)
-              desc = Array(b["mods"]).map { |m| "#{fmt_mod(m)} #{(m['stat'] || m['resource']).tr('_', ' ')}" } + Array(b["unlocks"]).map { |u| "unlocks #{u.tr('_', ' ')}" }
+              desc = Array(b["mods"]).map { |m| "#{fmt_mod(m)} #{(m['stat'] || m['resource']).tr('_', ' ')}" } +
+                     Array(b["unlocks"]).map { |u| "unlocks #{f.c(on ? :positive : :dim, u.tr('_', ' '))}" }
               desc << b["description"] if b["description"]
-              lines << "  #{on ? '{green}' : '{dim}'}#{c} pieces: #{desc.join(', ')}{x}"
+              parts << "  #{on ? '{green}' : '{dim}'}#{c} pieces: #{desc.join(', ')}{x}#{on ? '' : f.c(:dim, ' (inactive)')}"
             end
-            lines << "  next bonus at #{i['next']} pieces" if i["next"]
-            lines << "  #{s['mode'] == 'replace' ? 'Only the highest bonus applies.' : 'Bonuses add up.'}"
+            parts << "  next bonus at #{i['next']} pieces" if i["next"]
+            parts << "  #{s['mode'] == 'replace' ? 'Only the highest bonus applies.' : 'Bonuses add up.'}"
           end
-          ctx.reply(lines.join("\n"))
+          ctx.reply(f.fit(parts.join("\n")))
         end
 
         def split(ctx)

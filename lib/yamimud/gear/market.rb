@@ -60,13 +60,17 @@ module YamiMUD
       def mark_inventory(actor) = (@changed_inv[actor] = true if actor.is_a?(Character) && actor.session)
       def mark_crafting(actor) = (@changed_craft[actor] = true if actor.is_a?(Character) && actor.session)
 
+      # An item's name as the game's own text shows it: its custom or
+      # generated name ("the Ring of Hollow Stars") when it has one.
+      def shown_name(item) = gear?(item) ? view(item).name : item.name
+
       def equipment_payload(char)
         layout = slot_keys(char)
         worn = worn_items(char)
         st = state(char)
         { "slots" => layout.map do |k, _|
           items = worn.select { |_, ks| ks.include?(k) }.keys
-          { "slot" => k, "name" => slot_name(k), "items" => items.map { |i| { "id" => i.id, "name" => i.name, "active" => st.active.include?(i), "effects" => own_effects_payload(i) }.compact } }
+          { "slot" => k, "name" => slot_name(k), "items" => items.map { |i| { "id" => i.id, "name" => shown_name(i), "active" => st.active.include?(i), "effects" => own_effects_payload(i) }.compact } }
         end,
           "sets" => (st.sets || {}).map { |sid, i| { "id" => sid, "name" => @defs.set(sid)&.name, "count" => i["count"], "max" => i["max"], "active" => i["active"], "bonuses" => i["thresholds"], "next" => i["next"] } },
           "unlocks" => st.unlocks || [] }.merge(ranks_payload(char))
@@ -110,7 +114,7 @@ module YamiMUD
         enc = encumbrance(char)
         { "items" => char.items.reject { |i| ItemData.worn?(i) }.first(200).map do |i|
           v = gear?(i) ? view(i) : nil
-          { "id" => i.id, "name" => i.name, "qty" => ItemData.qty(i), "weight" => v ? v.total_weight.round(2) : 0,
+          { "id" => i.id, "name" => v ? v.name : i.name, "qty" => ItemData.qty(i), "weight" => v ? v.total_weight.round(2) : 0,
             "category" => v&.category, "condition" => v&.condition&.name, "reserved" => !ItemData.reserved(i).nil? }.compact
         end, "encumbrance" => enc }
       end

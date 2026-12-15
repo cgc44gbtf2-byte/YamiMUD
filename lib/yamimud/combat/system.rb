@@ -88,6 +88,8 @@ module YamiMUD
       #   weapon_items(entity) / hit_bonus(ctx)
       #   (1.0.0) ally?(a, b)                  true: on the same side (spared by area attacks without friendly fire)
       #   attack_restriction(controller, target_controller, combatant, target)  why not (a party's friendly fire)
+      #   (1.0.0) pvp_permitted?(controller, target_controller, combatant, target)  true: players may fight here
+      #                                        though the server's PvP rule forbids it (faction warfare)
       #   reward_weights(victim, weights, info)  re-weighted shares of a defeat's rewards (a party's distribution)
       #   distribute_loot(victim, drops, into, weights, defeat)  true when it placed the loot itself
       attr_reader :extensions

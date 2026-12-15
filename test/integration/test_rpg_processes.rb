@@ -46,10 +46,10 @@ class TestRPGProcesses < TestCrash
     start_server
     b = owner
     out = b.cmd("stats", /Intelligence/)
-    assert_match(/Strength\s+123 B\+/, out)
-    assert_match(/Speed\s+50 C\s+progression \+40/, out)
-    assert_match(/Perception\s+80 C\+\s+natural 10 E\+ 1 modifier/, out)
-    assert_match(/Durability\s+222 S/, b.cmd("rpgstat keeper", /Intelligence/))
+    assert_match(/Strength\s+123\s+B\+/, out)
+    assert_match(/Speed\s+50\s+C\s+50\s+-\s+\+40/, out)
+    assert_match(/Perception\s+80\s+C\+\s+10 E\+\s+\+70/, out)
+    assert_match(/Durability\s+222\s+S/, b.cmd("rpgstat keeper", /Intelligence/))
   end
 
   def test_modifier_persistence_through_copyover_and_restart

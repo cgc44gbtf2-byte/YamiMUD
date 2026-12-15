@@ -11,12 +11,15 @@ module YamiMUD
         def show(session)
           chars = session.account.characters
           lines = ["", "{bwhite}Account #{session.account.name}{x}"]
+          # (each line well inside 80 columns: a terminal never breaks a word)
           if chars.empty?
             lines << "You have no characters yet."
+            lines << "Type 'new' to create one, 'password' to change it, or 'quit'."
           else
             chars.each_with_index { |c, i| lines << "  #{i + 1}) #{c}" }
+            lines << "Enter a number or name to play."
+            lines << "Type 'new' for a new character, 'password' to change it, or 'quit'."
           end
-          lines << "Enter a number or name to play, 'new' to create a character, 'password', or 'quit'."
           session.send_line(lines.join("\n"))
         end
 

@@ -232,6 +232,8 @@ class TestClient
       else
         reply(255, 254, opt)
       end
+    when 252 # WONT: acknowledged, as RFC 854 asks of a real client
+      reply(255, 254, opt)
     when 253 # DO
       if [T::TTYPE, T::NAWS, T::NEW_ENVIRON].include?(opt)
         reply(255, 251, opt)

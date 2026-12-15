@@ -31,6 +31,31 @@ class TestPresentationClients < Minitest::Test
     end
   end
 
+  # A client that keeps the colour codes it receives (the usual one strips them).
+  class RawClient < TestClient
+    def flush_text
+      return if @text.empty?
+
+      text = @text.dup.force_encoding(Encoding::UTF_8).scrub("?").delete("\r")
+      @text = "".b
+      @buf << text
+      @log << text
+    end
+  end
+
+  def raw_player(account, char)
+    c = RawClient.new(@engine.server.port("telnet"))
+    (@clients ||= []) << c
+    c.expect("Account name:")
+    c.cmd(account, "(y/n)")
+    c.cmd("y", "Choose a password:")
+    c.cmd("secret123", "Repeat the password:")
+    c.cmd("secret123", "Choice:")
+    c.cmd("new", "Character name:")
+    c.cmd(char, "> ")
+    c
+  end
+
   def setup
     @root = tmpdir
     FileUtils.cp_r(File.join(YamiMUD::ROOT, "content"), @root)
@@ -142,7 +167,7 @@ class TestPresentationClients < Minitest::Test
     p.send_line("commands")
     first = p.drain(0.5)
     assert_match(/page 1 of \d+: 'more' for the next/, first)
-    assert_operator first.lines.size, :<=, 13
+    assert_operator first.lines.size, :<=, 15 # (10 lines and the footer; the prompts before and after, each with its blank line)
     p.cmd("more", /page 2 of|\S/)
     p.cmd("more stop", "Paging stopped")
     p.cmd("more", "There is nothing more to show")
@@ -164,4 +189,77 @@ class TestPresentationClients < Minitest::Test
     w.cmd("prefs width 70", "width is now 70")
     w.cmd("theme muted", "Theme: muted")
   end
+
+  # (1.0.0) A blank line between output and the prompt, through a real
+  # connection: on by default, not after Enter alone (no output came),
+  # and off when the player says so. The prompt's own text is unchanged.
+  def test_a_blank_line_before_the_prompt
+    boot
+    new_player("Alice", "Aria")
+    p = new_player("Pat", "Pip")
+    p.drain(0.3)
+    p.send_line("look")
+    out = YamiMUD::ANSI.strip(p.drain(0.6))
+    assert_match(/\S\n\n<HP [^\n]*> > \z/, out, "output, a blank line, then the prompt")
+    p.send_line("")
+    bare = YamiMUD::ANSI.strip(p.drain(0.4))
+    assert_match(/\A<HP/, bare, "Enter alone: just the prompt again, no blank lines piling up")
+    p.cmd("display gap off", "gap is now off")
+    p.send_line("look")
+    off = YamiMUD::ANSI.strip(p.drain(0.6))
+    assert_match(/\S\n<HP [^\n]*> > \z/, off, "off: the prompt right after the output, as before")
+  end
+
+
+  # (1.0.0) Monochrome means no colour at all: not from the theme, nor from
+  # the prompt's resource colours, nor from messages that name colours
+  # themselves. Bold and underline still come through. Turning colour off
+  # still sends nothing.
+  def test_monochrome_sends_no_colour_at_all
+    boot
+    new_player("Alice", "Aria")
+    p = raw_player("Pat", "Pip")
+    p.drain(0.3)
+    p.cmd("display color 256", /256/)
+    p.send_line("look")
+    assert_match(/\e\[(3\d|9\d|38;)/, p.drain(0.6), "in colour first")
+    p.send_line("display theme monochrome")
+    p.drain(0.6)
+    %w[look score display].each do |c|
+      p.send_line(c)
+      out = p.drain(0.6)
+      refute_match(/\e\[(?:3[0-9]|9[0-7]|4[0-7]|10[0-7]|38;|48;)/, out, "#{c}: no colour, prompt included")
+      assert_match(/HP 100\/100/, YamiMUD::ANSI.strip(out))
+    end
+    p.send_line("display")
+    assert_match(/\e\[1m/, p.drain(0.6), "bold still marks headings")
+    p.cmd("display color off", /off/)
+    p.send_line("look")
+    refute_match(/\e\[/, p.drain(0.6), "colour off: no codes at all")
+  end
+
+  # (1.0.0) A prompt wider than the screen wraps between its parts, never
+  # inside a value, and ends ready for typing; one that fits is untouched.
+  def test_a_wide_prompt_wraps_to_the_screen
+    boot
+    new_player("Alice", "Aria")
+    p = new_player("Pat", "Pip")
+    p.drain(0.3)
+    p.cmd("prompt custom %{resources} | %{resources} | %{name}", /prompt/i)
+    p.cmd("display width 40", /40/)
+    p.send_line("look")
+    out = YamiMUD::ANSI.strip(p.drain(0.6))
+    prompt = out.split("\n\n").last
+    lines = prompt.split("\n")
+    assert_operator lines.size, :>=, 2, prompt.inspect
+    assert(lines.all? { |l| l.length <= 40 }, prompt.inspect)
+    assert(lines.drop(1).all? { |l| l.start_with?("  ") }, "the rest under it: #{prompt.inspect}")
+    refute_match(%r{\d\n\s*/|/\n\s*\d}, prompt, "never inside a value like 100/100")
+    assert_match(/Pip \z/, prompt, "ends with the space for typing")
+    p.cmd("display width 120", /120/)
+    p.send_line("look")
+    wide = YamiMUD::ANSI.strip(p.drain(0.6)).split("\n\n").last
+    assert_equal 1, wide.split("\n").size, "fits: one line, as before: #{wide.inspect}"
+  end
+
 end

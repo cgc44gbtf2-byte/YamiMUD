@@ -4,7 +4,7 @@
 
 Every setting of YamiMUD 1.0.0, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
 
-[server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [parties](#parties) · [gear](#gear) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [tls](#tls) · [websocket](#websocket) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging)
+[server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [parties](#parties) · [extraction](#extraction) · [territory](#territory) · [warfare](#warfare) · [property](#property) · [notes](#notes) · [gear](#gear) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [tls](#tls) · [websocket](#websocket) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging)
 
 ## server
 
@@ -132,6 +132,46 @@ Every setting of YamiMUD 1.0.0, from the annotated [config/yamimud.yml](../../co
 | `parties.chat_command` | `pchat` | party chat, and its aliases |
 | `parties.chat_aliases` | `[gt, ptell]` |  |
 
+## extraction
+
+| Setting | Default | |
+|---|---|---|
+| `extraction.enabled` | `true` | false: keep definitions and deposit states but switch the system off |
+| `extraction.commands` | `{}` | rename a command: {resources: nodes, extract: work, machine: rig, ...} (resources extract extraction stop machine deposit) |
+| `extraction.aliases` | `{}` | extra aliases: {resources: [res], extraction: [ex]} |
+
+## territory
+
+| Setting | Default | |
+|---|---|---|
+| `territory.enabled` | `true` | false: keep definitions and territory states but switch the system off |
+| `territory.commands` | `{}` | rename a command: {territory: land, territoryadmin: landadmin} |
+| `territory.aliases` | `{}` | extra aliases: {territory: [realm, claims]} |
+
+## warfare
+
+| Setting | Default | |
+|---|---|---|
+| `warfare.enabled` | `true` | false: keep factions, wars and their state but switch the system off (territory and combat behave as without it) |
+| `warfare.commands` | `{}` | rename a command: {war: conflict, faction: guild, diplomacy: treaty, waradmin: conflictadmin} |
+| `warfare.aliases` | `{}` | extra aliases: {war: [battle], faction: [clan]} |
+
+## property
+
+| Setting | Default | |
+|---|---|---|
+| `property.enabled` | `true` | false: keep definitions and property states but switch the system off |
+| `property.commands` | `{}` | rename a command: {property: home, propertyadmin: estateadmin} |
+| `property.aliases` | `{}` | extra aliases: {property: [estate, home]} |
+
+## notes
+
+| Setting | Default | |
+|---|---|---|
+| `notes.enabled` | `true` | false: keep the definitions and notes but switch the system off |
+| `notes.commands` | `{}` | rename a command: {note: post, board: bboard, ...} (boards board note journal read write sign seal unseal copy notemod boardadmin) |
+| `notes.aliases` | `{}` | extra aliases: {note: [nt], journal: [diary]} |
+
 ## gear
 
 | Setting | Default | |
@@ -152,16 +192,24 @@ Every setting of YamiMUD 1.0.0, from the annotated [config/yamimud.yml](../../co
 
 | Setting | Default | |
 |---|---|---|
-| `presentation.theme` | `default` | default, muted, high_contrast, plain, or a pack's or the Studio's theme |
+| `presentation.theme` | `default` | classic (also called default), modern_dark, minimal, high_contrast, monochrome, muted, plain, or a pack's or the Studio's |
 | `presentation.width` | `auto` | auto (the client's window, else 80) or 40-250 columns |
 | `presentation.detail` | `standard` | compact \| standard \| detailed |
 | `presentation.prompt` | `classic` | off \| classic (rpg.prompt) \| minimal \| standard \| detailed \| custom |
-| `presentation.combat` | `standard` | combat messages: compact \| standard \| detailed |
+| `presentation.combat` | `standard` | combat messages: minimal (compact) \| standard \| detailed \| technical |
 | `presentation.charset` | `auto` | auto \| unicode \| ascii (lines, bars and symbols) |
 | `presentation.page` | `"0"` | lines per page of long output; 0: no paging |
 | `presentation.screenreader` | `auto` | auto (the client says, MTTS) \| on \| off |
 | `presentation.autolook` | `"on"` | the room when arriving |
 | `presentation.brief` | `"off"` | arriving shows rooms without their description |
+| `presentation.hud` | `"off"` | (1.0.0) a status line above the prompt: off \| compact \| full |
+| `presentation.map` | `"off"` | (1.0.0) a small map with the room: off \| on |
+| `presentation.bars` | `theme` | (1.0.0) progress bars: theme \| blocks \| shades \| dots \| ascii \| brackets |
+| `presentation.slots` | `filled` | (1.0.0) equipment shows filled \| all slots |
+| `presentation.notices` | `theme` | (1.0.0) success/warning/error marks: theme \| symbols \| words \| brackets |
+| `presentation.room` | `classic` | (1.0.0) rooms: classic lines \| sections (grouped by kind) |
+| `presentation.gap` | `"on"` | (1.0.0) a blank line between output and the prompt: on \| off |
+| `presentation.fallback_width` | `80` | (1.0.0) columns when the client doesn't report its size |
 
 ## rpg
 

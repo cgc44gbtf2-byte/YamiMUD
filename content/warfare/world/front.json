@@ -1,0 +1,283 @@
+{
+ "format": 2,
+ "key": "front",
+ "name": "The Contested Front",
+ "builders": [],
+ "reset_interval": 600,
+ "flags": [],
+ "props": {},
+ "rooms": [
+  {
+   "kind": "room",
+   "id": "front:camp_north",
+   "name": "Ashford Camp",
+   "description": "Tents and cookfires inside a ring of stakes: the Ashford League's camp. The road runs south towards the river.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "front:north_road",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "front:north_road",
+   "name": "The North Road",
+   "description": "A rutted road between hedges, worn by carts and marching feet. The ford lies south; the League's camp is north.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "front:camp_north",
+     "flags": []
+    },
+    {
+     "direction": "south",
+     "to": "front:ford",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "front:ford",
+   "name": "The Ford",
+   "description": "Shallow water over flat stones: the only crossing for miles. A watchpost stands east on a rise, and the road goes on south to Stonebridge.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "front:north_road",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "front:watchpost",
+     "flags": []
+    },
+    {
+     "direction": "south",
+     "to": "front:gate",
+     "flags": []
+    },
+    {
+     "direction": "west",
+     "to": "front:depot",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "front:watchpost",
+   "name": "The Watchpost",
+   "description": "A timber platform with a signal fire, looking out over the river in both directions.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "front:ford",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "front:depot",
+   "name": "The Supply Depot",
+   "description": "Sheds and a stockade where crates are counted in and out.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "east",
+     "to": "front:ford",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "front:gate",
+   "name": "Stonebridge Gate",
+   "description": "A gatehouse of grey stone across the road. East through the arch lies the keep's yard.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "front:ford",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "front:keep",
+     "flags": []
+    },
+    {
+     "direction": "south",
+     "to": "front:south_road",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "front:keep",
+   "name": "Stonebridge Keep",
+   "description": "A squat stone keep above the bridge; whoever holds it holds Stonebridge.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "front:gate",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "front:south_road",
+   "name": "The South Road",
+   "description": "The road climbs out of the river valley towards the Vale. Stonebridge's gate is north.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "front:gate",
+     "flags": []
+    },
+    {
+     "direction": "south",
+     "to": "front:camp_south",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "front:camp_south",
+   "name": "Vale Camp",
+   "description": "The Vale Compact's muster ground: a walled yard of barracks and stores.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "front:south_road",
+     "flags": []
+    }
+   ]
+  }
+ ],
+ "prototypes": [
+  {
+   "id": "front:ration_crate",
+   "kind": "item",
+   "data": {
+    "name": "a crate of rations",
+    "keywords": [
+     "crate",
+     "rations",
+     "ration"
+    ],
+    "description": "A nailed crate of hard bread and salted meat, stencilled with a tally mark.",
+    "value": 5
+   }
+  },
+  {
+   "id": "front:timber",
+   "kind": "item",
+   "data": {
+    "name": "a bundle of timber",
+    "keywords": [
+     "timber",
+     "bundle",
+     "wood"
+    ],
+    "description": "Sawn beams lashed together, ready for repairs.",
+    "value": 3
+   }
+  },
+  {
+   "id": "front:battering_ram",
+   "kind": "item",
+   "data": {
+    "name": "a battering ram",
+    "keywords": [
+     "ram",
+     "battering"
+    ],
+    "description": "A capped log slung between handles, for breaking gates.",
+    "value": 20,
+    "props": {
+     "siege_damage": 40,
+     "siege_uses": 5
+    }
+   }
+  },
+  {
+   "id": "front:victory_medal",
+   "kind": "item",
+   "data": {
+    "name": "a victory medal",
+    "keywords": [
+     "medal",
+     "victory"
+    ],
+    "description": "A bronze disc struck with a bridge over water.",
+    "value": 15
+   }
+  },
+  {
+   "id": "front:keep_guard",
+   "kind": "npc",
+   "data": {
+    "name": "a Vale Compact guard",
+    "keywords": [
+     "guard",
+     "vale",
+     "compact"
+    ],
+    "description": "A guard in the Compact's green, watching the road.",
+    "faction": "valecompact"
+   }
+  },
+  {
+   "id": "front:league_raider",
+   "kind": "npc",
+   "data": {
+    "name": "an Ashford League raider",
+    "keywords": [
+     "raider",
+     "league",
+     "ashford"
+    ],
+    "description": "A League raider in a grey cloak, spear in hand.",
+    "faction": "ashford"
+   }
+  }
+ ],
+ "resets": []
+}

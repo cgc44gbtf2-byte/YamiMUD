@@ -135,8 +135,15 @@ module YamiMUD
 
         def has_key?(actor, key) = key && actor.items.any? { |i| i.proto_id == key }
 
+        # (1.0.0) :before_door lets other systems refuse (a property's doors)
+        # or vouch for a key (has_key: a property's own keys, its owners).
         def toggle_door(ctx, ex, action)
           name = ex.name
+          ev = ctx.engine.events.publish(:before_door, actor: ctx.actor, room: ctx.room, exit: ex, action: action,
+                                                       has_key: %i[lock unlock].include?(action) ? has_key?(ctx.actor, ex.key) : nil)
+          ctx.fail!(ev.cancel_reason || "You can't do that.") if ev.cancelled?
+
+          keyed = ev[:has_key]
           case action
           when :open
             ctx.fail!("The #{name} is already open.") unless ex.closed?
@@ -148,11 +155,11 @@ module YamiMUD
           when :lock
             ctx.fail!("You must close the #{name} first.") unless ex.closed?
             ctx.fail!("The #{name} is already locked.") if ex.locked?
-            ctx.fail!("You lack the key.") unless has_key?(ctx.actor, ex.key)
+            ctx.fail!("You lack the key.") unless keyed
             set_door(ctx, ex) { |e| e.set_flag("locked") }
           when :unlock
             ctx.fail!("The #{name} is not locked.") unless ex.locked?
-            ctx.fail!("You lack the key.") unless has_key?(ctx.actor, ex.key)
+            ctx.fail!("You lack the key.") unless keyed
             set_door(ctx, ex) { |e| e.clear_flag("locked") }
           end
           ctx.reply("You #{action} the #{name}.")

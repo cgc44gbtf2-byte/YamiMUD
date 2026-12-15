@@ -114,6 +114,26 @@ parties:                     # parties (docs/PARTIES.md); dormant unless a pack 
   aliases: [group]
   chat_command: pchat        # party chat, and its aliases
   chat_aliases: [gt, ptell]
+extraction:                  # resource extraction and regeneration (docs/EXTRACTION.md); dormant unless a pack declares it (the "extraction" pack)
+  enabled: true              # false: keep definitions and deposit states but switch the system off
+  commands: {}               # rename a command: {resources: nodes, extract: work, machine: rig, ...} (resources extract extraction stop machine deposit)
+  aliases: {}                # extra aliases: {resources: [res], extraction: [ex]}
+territory:                   # territorial claims and sovereignty (docs/TERRITORY.md); dormant unless a pack declares it (the "territory" pack)
+  enabled: true              # false: keep definitions and territory states but switch the system off
+  commands: {}               # rename a command: {territory: land, territoryadmin: landadmin}
+  aliases: {}                # extra aliases: {territory: [realm, claims]}
+warfare:                     # faction warfare: factions, diplomacy, wars, objectives (docs/WARFARE.md); dormant unless a pack declares it (the "warfare" pack)
+  enabled: true              # false: keep factions, wars and their state but switch the system off (territory and combat behave as without it)
+  commands: {}               # rename a command: {war: conflict, faction: guild, diplomacy: treaty, waradmin: conflictadmin}
+  aliases: {}                # extra aliases: {war: [battle], faction: [clan]}
+property:                    # property ownership and real estate (docs/PROPERTY.md); dormant unless a pack declares it (the "property" pack)
+  enabled: true              # false: keep definitions and property states but switch the system off
+  commands: {}               # rename a command: {property: home, propertyadmin: estateadmin}
+  aliases: {}                # extra aliases: {property: [estate, home]}
+notes:                       # notes and boards (docs/NOTES.md); dormant unless a pack declares boards (the "notes" pack)
+  enabled: true              # false: keep the definitions and notes but switch the system off
+  commands: {}               # rename a command: {note: post, board: bboard, ...} (boards board note journal read write sign seal unseal copy notemod boardadmin)
+  aliases: {}                # extra aliases: {note: [nt], journal: [diary]}
 gear:                        # equipment, crafting and item sets (docs/EQUIPMENT.md); dormant unless a pack declares them
   enabled: true
   protocol_interval: 0.5     # seconds between change-only GMCP updates (Char.Equipment, Char.Inventory, Char.Crafting)
@@ -128,16 +148,24 @@ gear:                        # equipment, crafting and item sets (docs/EQUIPMENT
     ranks_aliases: [equipranks]
 
 presentation:                # how the game is shown (docs/PRESENTATION.md): defaults of players' 'prefs'
-  theme: default             # default, muted, high_contrast, plain, or a pack's or the Studio's theme
+  theme: default             # classic (also called default), modern_dark, minimal, high_contrast, monochrome, muted, plain, or a pack's or the Studio's
   width: auto                # auto (the client's window, else 80) or 40-250 columns
   detail: standard           # compact | standard | detailed
   prompt: classic            # off | classic (rpg.prompt) | minimal | standard | detailed | custom
-  combat: standard           # combat messages: compact | standard | detailed
+  combat: standard           # combat messages: minimal (compact) | standard | detailed | technical
   charset: auto              # auto | unicode | ascii (lines, bars and symbols)
   page: "0"                  # lines per page of long output; 0: no paging
   screenreader: auto         # auto (the client says, MTTS) | on | off
   autolook: "on"             # the room when arriving
   brief: "off"               # arriving shows rooms without their description
+  hud: "off"                 # (1.0.0) a status line above the prompt: off | compact | full
+  map: "off"                 # (1.0.0) a small map with the room: off | on
+  bars: theme                # (1.0.0) progress bars: theme | blocks | shades | dots | ascii | brackets
+  slots: filled              # (1.0.0) equipment shows filled | all slots
+  notices: theme             # (1.0.0) success/warning/error marks: theme | symbols | words | brackets
+  room: classic              # (1.0.0) rooms: classic lines | sections (grouped by kind)
+  gap: "on"                  # (1.0.0) a blank line between output and the prompt: on | off
+  fallback_width: 80         # (1.0.0) columns when the client doesn't report its size
 
 rpg:                         # Universal RPG Library (docs/RPG.md); dormant unless a pack declares statistics
   enabled: true              # master switch

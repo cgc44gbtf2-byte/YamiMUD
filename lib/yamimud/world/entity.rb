@@ -221,7 +221,7 @@ module YamiMUD
 
     def to_h
       h = {
-        "kind" => kind, "id" => id, "name" => name, "description" => description,
+        "kind" => kind, "id" => id, "name" => @name, "description" => description, # (the saved name: an item's custom name is its gear's)
         "keywords" => keywords, "flags" => @flags.to_a.sort, "props" => @props
       }
       st = stats_h

@@ -115,7 +115,7 @@ module YamiMUD
           src = record_sources(ctx).find { |w, _| w == p["where"].to_s }
           rec = src && src[1].dig(type, id)
           ok = record_readable?(ctx, type, id, rec) && record_readable?(ctx, type, id, p["data"].is_a?(Hash) ? p["data"] : nil)
-          raise PermissionDenied, "help file #{id}" unless ok
+          raise PermissionDenied, "#{type} #{id}" unless ok
         end
 
         def record_create(ctx, p)

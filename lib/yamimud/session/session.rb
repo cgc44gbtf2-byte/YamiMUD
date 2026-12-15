@@ -58,13 +58,23 @@ module YamiMUD
     end
 
     def color_mode
-      case @color_setting
-      when "off" then :none
-      when "16" then :ansi
-      when "256" then :xterm256
-      when "truecolor" then :truecolor
-      else protocols ? protocols.color_depth : :ansi
-      end
+      mode = case @color_setting
+             when "off" then :none
+             when "16" then :ansi
+             when "256" then :xterm256
+             when "truecolor" then :truecolor
+             else protocols ? protocols.color_depth : :ansi
+             end
+      # (1.0.0) a theme without colour (monochrome): attributes only, for
+      # everything this player sees, whatever wrote the colour
+      mode == :none || !character || !colourless_theme? ? mode : :mono
+    end
+
+    def colourless_theme?
+      p = engine&.presentation or return false
+      p.theme_of(character)["style.colour"] == "none"
+    rescue StandardError
+      false
     end
 
     def mxp? = !!protocols&.mxp?
@@ -139,6 +149,7 @@ module YamiMUD
       text = "\n#{text}" if @at_prompt
       connection.write(ANSI.render(text, mode: color_mode, mxp: mxp?))
       @at_prompt = false
+      @output_since_prompt = true unless text.empty?
       needs_prompt!
     end
 
@@ -161,6 +172,9 @@ module YamiMUD
       @needs_prompt = false
       text = handler.respond_to?(:prompt) ? handler.prompt(self) : nil
       return unless text
+
+      text = "\n#{text}" if @output_since_prompt && handler.respond_to?(:prompt_gap?) && handler.prompt_gap?(self)
+      @output_since_prompt = false
 
       connection.write(ANSI.render(text, mode: color_mode, mxp: mxp?))
       protocols&.prompt_end

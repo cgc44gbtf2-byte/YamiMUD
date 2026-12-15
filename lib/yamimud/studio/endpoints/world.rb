@@ -180,6 +180,7 @@ module YamiMUD
           sel = sel.first(MAP_LIMIT).to_h
           placed_by_proto = Hash.new { |h, k| h[k] = [] }
           area.resets.each { |r| placed_by_proto[r["room"]] << { "id" => r["id"], "proto" => r["proto"], "type" => r["type"], "limit" => r["limit"] } }
+          overlay = overlay_lookup(p)
           rooms = sel.map do |id, c|
             r = area.rooms[id]
             t = world.terrain(r.attrs["terrain"] || area.env["terrain"] || "default")
@@ -197,6 +198,9 @@ module YamiMUD
             room["auto"] = true if r.coords.nil?
             room["flags"] = r.flags.to_a unless r.flags.empty?
             room["placed"] = placed_by_proto[id] if placed_by_proto.key?(id)
+            if overlay && (o = overlay.(id))
+              room["overlay"] = o
+            end
             room
           end
           floors = pos.values.map { |c| c[2] }.uniq.sort
@@ -204,6 +208,35 @@ module YamiMUD
           { "area" => key, "z" => z, "floors" => floors, "rooms" => rooms, "truncated" => truncated,
             "unplaced" => area.rooms.size - pos.size, "draft" => !ws.draft(key).nil?,
             "bounds" => bounds.empty? ? nil : [bounds.map { |c| c[0] }.min, bounds.map { |c| c[1] }.min, bounds.map { |c| c[0] }.max, bounds.map { |c| c[1] }.max] }
+        end
+
+        # (1.0.0) With overlays=1, each room shown also says what holds it:
+        # territories (outermost first), its property and how many resource
+        # deposits are there. Only for rooms that are live (a room new in a
+        # draft belongs to none yet); rooms with none are left plain. Builders
+        # see on the map what the room inspector shows them.
+        def overlay_lookup(p)
+          return nil unless %w[1 true yes].include?(p["overlays"].to_s)
+
+          tr = @engine.territories
+          pr = @engine.properties
+          ex = @engine.extraction
+          lambda do |id|
+            room = world.room(id) or next nil
+            o = {}
+            if tr&.active?
+              hs = tr.at(room)
+              o["territory"] = hs.map { |h| { "id" => h.id, "name" => h.name } } unless hs.empty?
+            end
+            if pr&.active? && (e = pr.at(room))
+              o["property"] = { "id" => e.id, "name" => e.name, "entrance" => pr.borders(e).any? { |r, _, _| r.equal?(room) } }
+            end
+            if ex&.active?
+              n = ex.deposits_in(room).size
+              o["deposits"] = n if n.positive?
+            end
+            o.empty? ? nil : o
+          end
         end
 
         DELTA = { "north" => [0, 1, 0], "south" => [0, -1, 0], "east" => [1, 0, 0], "west" => [-1, 0, 0],

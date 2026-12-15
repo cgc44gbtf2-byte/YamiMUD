@@ -203,7 +203,23 @@ module YamiMUD
           raise
         end
         @metrics.increment("snapshots.ok")
+        unsaved = system_save_failures
+        unless unsaved.empty?
+          # the world is saved, but not everything: never report success
+          @metrics.increment("snapshots.incomplete")
+          raise StorageError, "saved the world, but not #{unsaved.map { |name, why| "#{name} (#{why})" }.join(', ')}"
+        end
         count
+      end
+
+      # Systems that keep their own files and could not write them when
+      # asked to before saving (saving_all): [[name, why], ...]. Only
+      # systems already running are asked.
+      def system_save_failures
+        out = []
+        why = @notes && YamiMUD.best_effort("notes save state") { @notes.save_failure }
+        out << ["notes", why] if why
+        out
       end
 
       # Saves (asynchronously) everything dirty plus this character.

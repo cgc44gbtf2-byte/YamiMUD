@@ -8,7 +8,7 @@ module YamiMUD
                         "syntax" => :list, "arguments" => :hash, "requirements" => :text, "examples" => :list,
                         "related" => :list, "keywords" => :list, "permission" => :id, "notes" => :text },
       "help_category" => { "title" => :string, "order" => :int, "description" => :text, "notes" => :text },
-      "presentation_theme" => { "base" => :id, "roles" => :hash, "description" => :text, "notes" => :text },
+      "presentation_theme" => { "base" => :id, "roles" => :hash, "style" => :hash, "description" => :text, "notes" => :text },
       "message_template" => { "text" => :text, "notes" => :text }
     }.freeze
 
@@ -16,7 +16,9 @@ module YamiMUD
 
     def check_record(type, rec)
       case type
-      when "presentation_theme" then Theme.check!(rec["roles"] || {}, "theme")
+      when "presentation_theme"
+        Theme.check!(rec["roles"] || {}, "theme")
+        Theme.check_style!(rec["style"], "theme")
       when "message_template" then Messages.check!(rec["text"].to_s)
       when "help_topic"
         raise ValidationError, "help: a text or a summary" if rec["text"].to_s.strip.empty? && rec["summary"].to_s.strip.empty?
@@ -59,20 +61,21 @@ module YamiMUD
         return @themes[1] if @themes && @themes[0] == sig
 
         out = Theme::BUILTIN.dup
-        add = lambda do |id, base, roles|
-          parent = out[base.to_s] || Theme::DEFAULT
-          out[id.to_s.downcase] = parent.merge(Theme.check!(roles || {}, "theme #{id}")).freeze
+        add = lambda do |id, base, roles, style|
+          parent = out[base.to_s] || Theme::CLASSIC
+          out[id.to_s.downcase] = parent.merge(Theme.check!(roles || {}, "theme #{id}"))
+                                        .merge(style.is_a?(Hash) && style.keys.all? { |k| k.to_s.start_with?("style.") } ? style : Theme.check_style!(style, "theme #{id}")).freeze
         rescue ValidationError => e
           Log.warn("presentation: #{e.message}")
         end
-        @engine.content.all(:presentation_theme).each { |d| add.(d.id, d[:base] || "default", d[:roles]) }
-        records.all("presentation_theme").each { |r| add.(r.id, r["base"] || "default", r["roles"]) }
+        @engine.content.all(:presentation_theme).each { |d| add.(d.id, d[:base] || "default", d[:roles], d[:style]) }
+        records.all("presentation_theme").each { |r| add.(r.id, r["base"] || "default", r["roles"], r["style"]) }
         @themes = [sig, out.freeze]
         out
       end
 
       def theme_names = themes.keys.sort
-      def theme(name) = themes[name.to_s] || themes[config("theme").to_s] || Theme::DEFAULT
+      def theme(name) = themes[name.to_s] || themes[config("theme").to_s] || Theme::CLASSIC
 
       # -- viewers ------------------------------------------------------------------------------------
 
@@ -84,7 +87,8 @@ module YamiMUD
         pref = ->(k) { Prefs.get(@engine, char, k) }
         proto = session.respond_to?(:protocols) ? session.protocols : nil
         width = pref.("width")
-        width = width == "auto" ? (proto&.width.to_i >= 40 ? proto.width.to_i.clamp(40, 250) : 80) : width.to_i
+        fallback = (config("fallback_width") || 80).to_i.clamp(40, 250)
+        width = width == "auto" ? (proto&.width.to_i >= 40 ? proto.width.to_i.clamp(40, 250) : fallback) : width.to_i
         unicode = case pref.("charset")
                   when "unicode" then true
                   when "ascii" then false
@@ -95,8 +99,21 @@ module YamiMUD
              when "off" then false
              else proto.respond_to?(:screen_reader?) && proto.screen_reader?
              end
-        Style.new(theme: theme(pref.("theme")), width: width, unicode: unicode, screen_reader: sr, detail: pref.("detail"),
-                  page: pref.("page").to_i)
+        th = theme(pref.("theme"))
+        Style.new(theme: th, width: width, unicode: unicode, screen_reader: sr, detail: default_by_theme(char, "detail", th, "density"),
+                  page: pref.("page").to_i, options: DISPLAY_OPTIONS.to_h { |k| [k, pref.(k)] })
+      end
+
+      DISPLAY_OPTIONS = %w[bars notices slots room hud map].freeze
+
+      # A preference the theme suggests (its density, its prompt) for players
+      # who haven't chosen: theirs, else the theme's when it differs from the
+      # engine's default, else the server's.
+      def default_by_theme(char, pref, theme, style_key)
+        return Prefs.get(@engine, char, pref) if Prefs.explicit?(char, pref)
+
+        t = theme["style.#{style_key}"]
+        t && t != Theme::STYLE.dig(style_key, :default) ? t : Prefs.get(@engine, char, pref)
       end
 
       def format_for(viewer) = Format.new(style_for(viewer))
@@ -110,6 +127,7 @@ module YamiMUD
 
       def help = (@help ||= Help.new(self))
       def prompt(session) = Prompt.new(self).render(session)
+      def hud = (@hud ||= Hud.new(self))
 
       # Long output in pages (the viewer's page length): the first page now,
       # the rest with 'more'. Returns the first page.

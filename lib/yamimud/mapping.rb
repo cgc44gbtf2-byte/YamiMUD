@@ -19,12 +19,23 @@ module YamiMUD
       "up" => [0, 0, 1], "down" => [0, 0, -1]
     }.freeze
     LINK = { [1, 0] => "-", [0, 1] => "|", [1, 1] => "/", [1, -1] => "\\" }.freeze
+    # (1.0.0) Unicode lines; one-way exits are drawn faint (dim) in either style.
+    ULINK = { "-" => "─", "|" => "│", "/" => "╱", "\\" => "╲" }.freeze
     MAX_RADIUS = 12
     MAX_ROOMS = 2000
 
     class Renderer
-      def initialize(world)
+      def initialize(world, unicode: false, legend: true)
         @world = world
+        @unicode = unicode
+        @show_legend = legend
+      end
+
+      # (1.0.0) A small map for beside the room (display map on): radius 2,
+      # no title, a one-line legend; the same exploration and visibility.
+      def minimap(room, viewer: nil, radius: 2, builder: false)
+        placed = layout(room, radius: radius, viewer: viewer, builder: builder)
+        render(placed, centre: room, z: placed[room.id][2], viewer: viewer, builder: builder, radius: radius, title: nil)
       end
 
       # Map around `room` (radius in rooms) on floor `floor` (relative to the
@@ -90,10 +101,22 @@ module YamiMUD
         a.area && b.area && @world.map_space(a.area) == @world.map_space(b.area)
       end
 
+      # (1.0.0) expired exits are gone for everyone, as in the room's exit list
       def visible?(room, ex, viewer)
+        return false if ex.respond_to?(:expired?) && ex.expired?
         return !ex.concealed? unless viewer
 
         @world.exit_visible?(room, ex, viewer)
+      end
+
+      # (1.0.0) The exits of a room this viewer may know of: every one for
+      # builders, otherwise only those they can see (never hidden ones, and
+      # secret ones only once found). Vertical symbols, two-way links and
+      # the legend all ask this, so none of them gives a concealed exit away.
+      def seen_exits(room, viewer, builder)
+        return room.exits if builder
+
+        room.exits.select { |_, ex| visible?(room, ex, viewer) }
       end
 
       def known?(id, viewer, builder)
@@ -102,7 +125,7 @@ module YamiMUD
 
       def render(placed, centre:, z:, viewer: nil, builder: false, radius: nil, title: "Map", lookup: nil)
         floor = placed.select { |_, p| p[2] == z }
-        return "#{title}\n(nothing mapped on this floor)" if floor.empty?
+        return "#{title}\n(nothing mapped on this floor)".strip if floor.empty?
 
         # Players: explored rooms, plus unexplored rooms adjacent to explored ones as "?".
         visible = floor.select do |id, _|
@@ -137,7 +160,7 @@ module YamiMUD
                          elsif !known
                            "{dim}?{x}"
                          else
-                           symbol(room, legend)
+                           symbol(room, legend, viewer, builder)
                          end
           next unless known && room
 
@@ -155,12 +178,14 @@ module YamiMUD
 
             ch = LINK[[dx.abs, dy.abs]] || "/"
             ch = (dx * dy).positive? ? "/" : "\\" if dx.abs == 1 && dy.abs == 1
-            ch = "{dim}#{ch}{x}" if ex.closed?
+            ch = ULINK[ch] || ch if @unicode
+            back = (t = lookup.(ex.to)) && seen_exits(t, viewer, builder).values.any? { |b| b.to == id }
+            ch = "{dim}#{ch}{x}" if ex.closed? || !back # (closed, or one way)
             grid[ly][lx] = ch if grid[ly][lx] == " "
           end
         end
-        lines = ["{bwhite}#{title}{x}"] + grid.map { |row| row.join.rstrip }
-        lines << legend_line(legend, centre, placed, builder || viewer.nil?, viewer)
+        lines = (title ? ["{bwhite}#{title}{x}"] : []) + grid.map { |row| row.join.rstrip }
+        lines << legend_line(legend, centre, placed, builder, viewer) if @show_legend || title.nil?
         lines.join("\n")
       end
 
@@ -169,24 +194,37 @@ module YamiMUD
         placed.select { |_, q| q[2] == p[2] && (q[0] - p[0]).abs <= 1 && (q[1] - p[1]).abs <= 1 }.keys - [id]
       end
 
-      def symbol(room, legend)
+      def symbol(room, legend, viewer = nil, builder = true)
         return "{dim}#{'#'}{x}" unless room
 
         t = @world.terrain(room.attrs["terrain"] || (room.world ? @world.env(room)["terrain"] : room.area&.env&.[]("terrain")) || "default")
         legend[t.symbol] ||= t.name
-        vertical = room.exits.key?("up") || room.exits.key?("down")
+        ways = seen_exits(room, viewer, builder)
+        vertical = ways.key?("up") || ways.key?("down")
         sym = t.symbol
+        # (1.0.0) known landmarks (a room flagged landmark) stand out; rooms
+        # with a way up or down show which in Unicode
+        if room.flag?("landmark")
+          legend[@unicode ? "◆" : "*"] ||= "landmark"
+          return "{byellow}#{@unicode ? '◆' : '*'}{x}"
+        end
+        if vertical && @unicode
+          up = ways.key?("up")
+          down = ways.key?("down")
+          sym = up && down ? "↕" : (up ? "▲" : "▼")
+          legend[sym] ||= up && down ? "up and down" : (up ? "way up" : "way down")
+        end
         color = vertical ? "bwhite" : t.color
         color ? "{#{color}}#{sym}{x}" : sym
       end
 
-      def legend_line(legend, centre, _placed, _all, _viewer)
+      def legend_line(legend, centre, _placed, builder, viewer)
         parts = []
         parts << "{bwhite}@{x} you" if centre
         legend.each { |sym, name| parts << "#{sym} #{name.downcase}" }
         parts << "? unexplored" if centre
         if centre
-          vert = %w[up down].select { |d| centre.exits.key?(d) }
+          vert = %w[up down].select { |d| seen_exits(centre, viewer, builder).key?(d) }
           parts << "exits #{vert.join('/')} here (map floor +1/-1)" unless vert.empty?
         end
         "{dim}#{parts.join(', ')}{x}"

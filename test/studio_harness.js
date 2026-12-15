@@ -17,16 +17,25 @@ class FakeNode {
     this.tagName = String(tag).toLowerCase(); this.children = []; this.attributes = {}; this.listeners = {}; this.parentNode = null;
     this.style = {}; this.dataset = {};
     const self = this;
-    this.classList = { add(c) { self.attributes.class = `${self.attributes.class || ""} ${c}`.trim(); }, remove() {}, toggle() {}, contains() { return false; } };
+    const list = () => (self.attributes.class || "").split(/\s+/).filter(Boolean);
+    this.classList = {
+      add(c) { if (!list().includes(c)) self.attributes.class = [...list(), c].join(" "); },
+      remove(c) { self.attributes.class = list().filter((x) => x !== c).join(" "); },
+      toggle(c, on) { const has = list().includes(c); if (on === undefined ? !has : on) this.add(c); else this.remove(c); },
+      contains(c) { return list().includes(c); }
+    };
+    this.style.setProperty = (k, v) => { self.style[k] = v; };
   }
   append(...kids) { for (const k of kids) { const n = k instanceof FakeNode ? k : new TextNode(String(k)); n.parentNode = this; this.children.push(n); } }
   appendChild(k) { this.append(k); return k; }
   prepend(...kids) { const before = this.children; this.children = []; this.append(...kids); this.children.push(...before); }
   get firstChild() { return this.children[0] || null; }
+  get lastChild() { return this.children[this.children.length - 1] || null; }
+  closest(sel) { let n = this; const want = sel.split(".")[1]; while (n) { if (n.classList && n.classList.contains(want)) return n; n = n.parentNode; } return null; }
   removeChild(k) { this.children = this.children.filter((c) => c !== k); return k; }
   remove() { if (this.parentNode) this.parentNode.removeChild(this); }
   replaceChildren(...kids) { this.children = []; this.append(...kids); }
-  setAttribute(k, v) { this.attributes[k] = String(v); }
+  setAttribute(k, v) { this.attributes[k] = String(v); if (k === "id") byId[String(v)] = this; }
   getAttribute(k) { return k in this.attributes ? this.attributes[k] : null; }
   removeAttribute(k) { delete this.attributes[k]; }
   hasAttribute(k) { return k in this.attributes; }
@@ -54,6 +63,7 @@ class FakeNode {
   get checked() { return this._checked !== undefined ? this._checked : "checked" in this.attributes; }
   set checked(v) { this._checked = !!v; }
   get disabled() { return "disabled" in this.attributes; }
+  set disabled(v) { if (v) this.attributes.disabled = ""; else delete this.attributes.disabled; }
 }
 class TextNode extends FakeNode {
   constructor(t) { super("#text"); this._t = t; }
@@ -65,7 +75,8 @@ const document = {
   getElementById(id) { return byId[id] || (byId[id] = new FakeNode("div")); },
   createElement(tag) { return new FakeNode(tag); },
   createElementNS(_ns, tag) { return new FakeNode(tag); },
-  addEventListener() {}, removeEventListener() {}, body: new FakeNode("body"), cookie: ""
+  addEventListener() {}, removeEventListener() {}, body: new FakeNode("body"), cookie: "",
+  documentElement: new FakeNode("html"), activeElement: null, title: ""
 };
 const requests = [];
 const errors = [];
@@ -98,6 +109,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   const out = { steps: [], requests, errors };
   try {
+    // (1.0.0) the shared components load first, as in the page
+    run(fs.readFileSync("public/studio/studio-ui.js", "utf8"));
     run(fs.readFileSync(process.argv[3] || "public/studio/studio.js", "utf8"));
     await sleep(300);
     run(`S.csrf = ${JSON.stringify(CSRF)};`);
@@ -110,7 +123,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         await sleep(step.wait || 400);
       } catch (e) { errors.push(`${step.name}: ${e && e.stack ? e.stack : e}`); }
       out.steps.push({ name: step.name, view: byId.view ? byId.view.textContent : "", inspector: byId.inspector ? byId.inspector.textContent : "",
-                       toast: byId.toast ? byId.toast.textContent : "", requests: requests.slice() });
+                       toast: byId.toast ? byId.toast.textContent : "", requests: requests.slice(),
+                       // (1.0.0) the dialog, navigation, breadcrumbs and activity panel too
+                       modal: byId["modal-body"] ? byId["modal-body"].textContent : "", nav: byId.nav ? byId.nav.textContent : "",
+                       crumbs: byId.crumbs ? byId.crumbs.textContent : "", activity: byId.activity ? byId.activity.textContent : "",
+                       result: step.result ? String(run(step.result)) : undefined });
     }
   } catch (e) { errors.push(String(e && e.stack ? e.stack : e)); }
   process.stdout.write(JSON.stringify(out));

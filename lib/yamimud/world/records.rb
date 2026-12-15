@@ -54,7 +54,7 @@ module YamiMUD
         @custom = types.to_h { |name, fields| [name.to_s, fields.to_h { |k, v| [k.to_s, v.to_sym] }] }.freeze
       end
 
-      def types = BUILTIN.merge(RPG::RECORD_TYPES).merge(Gear::RECORD_TYPES).merge(Combat::RECORD_TYPES).merge(Vehicles::RECORD_TYPES).merge(Economy::RECORD_TYPES).merge(Appearance::RECORD_TYPES).merge(Companions::RECORD_TYPES).merge(Parties::RECORD_TYPES).merge(Presentation::RECORD_TYPES).merge(@custom)
+      def types = BUILTIN.merge(RPG::RECORD_TYPES).merge(Gear::RECORD_TYPES).merge(Combat::RECORD_TYPES).merge(Vehicles::RECORD_TYPES).merge(Economy::RECORD_TYPES).merge(Appearance::RECORD_TYPES).merge(Companions::RECORD_TYPES).merge(Parties::RECORD_TYPES).merge(Notes::RECORD_TYPES).merge(Extraction::RECORD_TYPES).merge(Territory::RECORD_TYPES).merge(Property::RECORD_TYPES).merge(Warfare::RECORD_TYPES).merge(Presentation::RECORD_TYPES).merge(@custom)
       def type?(type) = types.key?(type.to_s)
       def fields(type) = types.fetch(type.to_s) { raise ValidationError, "unknown record type '#{type}' (#{types.keys.join(', ')})" }
 
@@ -76,6 +76,11 @@ module YamiMUD
         return Presentation.check_record(type.to_s, out) if Presentation::RECORD_TYPES.key?(type.to_s)
         return Companions.check_record(type.to_s, out) if Companions::RECORD_TYPES.key?(type.to_s)
         return Parties.check_record(type.to_s, out) if Parties::RECORD_TYPES.key?(type.to_s)
+        return Notes.check_record(type.to_s, out) if Notes::RECORD_TYPES.key?(type.to_s)
+        return Extraction.check_record(type.to_s, out) if Extraction::RECORD_TYPES.key?(type.to_s)
+        return Territory.check_record(type.to_s, out) if Territory::RECORD_TYPES.key?(type.to_s)
+        return Property.check_record(type.to_s, out) if Property::RECORD_TYPES.key?(type.to_s)
+        return Warfare.check_record(type.to_s, out) if Warfare::RECORD_TYPES.key?(type.to_s)
 
         BUILTIN.key?(type.to_s) ? Gameplay::Rules.check_record(type.to_s, out) : out
       end

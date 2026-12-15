@@ -15,8 +15,8 @@ module YamiMUD
   module APISurface
     module_function
 
-    PACKS = %w[example worldkit rpg resources equipment advancement combat appearance effects vehicles economy companions parties].freeze
-    SYSTEM_FACADES = %w[rpg combat gear appearance vehicles parties].freeze
+    PACKS = %w[example worldkit rpg resources equipment advancement combat appearance effects vehicles economy companions parties notes extraction territory property warfare].freeze
+    SYSTEM_FACADES = %w[rpg combat gear appearance vehicles parties notes extraction territories properties].freeze
 
     def lib(*parts) = File.join(ROOT, "lib", "yamimud", *parts)
     def sources = Dir[File.join(ROOT, "lib", "yamimud", "**", "*.rb")].map { |f| File.read(f, encoding: "utf-8") }
@@ -69,7 +69,7 @@ module YamiMUD
       sources.flat_map { |s| s.scan(/(?:publish|emit)\(\s*:([a-z_]+)/).flatten }.uniq.sort
     end
 
-    GMCP_NAMESPACES = %w[Char Room Comm Core Client External Yami Companion Party].freeze
+    GMCP_NAMESPACES = %w[Char Room Comm Core Client External Yami Companion Party Notes Extraction Territory Property War].freeze
 
     # GMCP packages: those the code sends by name, and those the
     # documentation promises clients (some names are built at run time,

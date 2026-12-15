@@ -7,13 +7,13 @@ module YamiMUD
     KINDS = %w[item npc vehicle].freeze
     DATA_KEYS = %w[name description keywords flags props capacity key behaviors contents routine route reactions
                    speed value faction greeting mind dialogue mechanism resource stats resources gear
-                   layout loot equip combat stat_profile vehicle appearance].freeze
+                   layout loot equip combat stat_profile vehicle appearance writable deposit reveals].freeze
     ROUTINE_KEYS = %w[routine route reactions].freeze
     # Fields with a checked shape (see Prototype.check_field).
     CHECKED_KEYS = %w[speed value faction greeting mind dialogue mechanism resource stats resources gear layout loot
-                      equip combat stat_profile vehicle appearance].freeze
+                      equip combat stat_profile vehicle appearance writable deposit reveals].freeze
     NPC_KEYS = (ROUTINE_KEYS + %w[speed faction greeting mind dialogue]).freeze
-    ITEM_KEYS = %w[value mechanism resource gear].freeze
+    ITEM_KEYS = %w[value mechanism resource gear writable deposit reveals].freeze
     # Fields NPCs and vehicles share (statistics, resources, equipment, combat).
     BODY_KEYS = %w[stats resources layout loot equip combat stat_profile].freeze
     # Mount and vehicle data (docs/VEHICLES.md): NPC mounts and vehicles.
@@ -26,6 +26,12 @@ module YamiMUD
     def self.check_field(key, value)
       case key
       when "appearance" then Appearance.check_proto!(value) # (any kind: NPCs, vehicles, worn items)
+      # Books, letters, scrolls, signs (docs/NOTES.md#documents).
+      when "writable" then Notes.check_writable!(value)
+      # An object that is a resource deposit, and a map or report that
+      # reveals deposits (docs/EXTRACTION.md).
+      when "deposit" then Extraction.check_object_deposit!(value)
+      when "reveals" then Extraction.check_reveals!(value)
       when "speed"
         v = Float(value, exception: false)
         raise ValidationError, "speed is seconds per step (0.5-60)" unless v && v >= 0.5 && v <= 60

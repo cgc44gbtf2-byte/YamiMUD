@@ -83,7 +83,10 @@ class TestPresentationStudio < Minitest::Test
                 { "name" => "themes", "wait" => 900, "code" => "S.presView = 'themes'; S.presTheme = 'high_contrast'; await viewPresentation();" },
                 { "name" => "messages", "wait" => 900, "code" => "S.presView = 'messages'; await viewPresentation();" },
                 { "name" => "prompt", "wait" => 900, "code" => "S.presView = 'prompt'; S.presPrompt = '%{resources} %{?combat}[%{target}]%{/}>'; await viewPresentation();" },
-                { "name" => "output", "wait" => 900, "code" => "S.presView = 'preview'; S.presOutputText = 'help newplayer'; S.presOpt = { width: 50, charset: 'ascii', screenreader: false, detail: 'standard', theme: 'plain' }; await viewPresentation();" }
+                { "name" => "output", "wait" => 900, "code" => "S.presView = 'preview'; S.presOutputKind = 'command'; S.presOutputText = 'help newplayer'; S.presOpt = { width: 50, charset: 'ascii', screenreader: false, detail: 'standard', theme: 'plain' }; await viewPresentation();" },
+                # (1.0.0) the game's screens with sample values, and a theme's layout tried on one
+                { "name" => "sample", "wait" => 900, "code" => "S.presView = 'preview'; S.presOutputKind = 'sample'; S.presSample = 'character'; S.presOpt = { width: 80, charset: 'unicode', screenreader: false, detail: 'standard', theme: 'modern_dark' }; await viewPresentation();" },
+                { "name" => "layout", "wait" => 900, "code" => "S.presView = 'themes'; S.presTheme = 'minimal'; S.presThemeScreen = 'item'; await viewPresentation();" }
               ])
     assert_includes r["tabs"], "Presentation"
     h = step(r, "help")["view"]
@@ -100,6 +103,14 @@ class TestPresentationStudio < Minitest::Test
     assert_match(/-- +GETTING STARTED +-+/, o["view"], "the chosen width and characters")
     req = o["requests"].find { |q| q["path"] == "/api/presentation/preview" }
     assert_equal({ "kind" => "command", "command" => "help newplayer", "width" => 50, "charset" => "ascii" }, req["body"].slice("kind", "command", "width", "charset"))
+    sm = step(r, "sample")
+    assert_match(/Statistics of Marla/, sm["view"])
+    assert(sm["requests"].any? { |q| (b = q["body"] || {})["kind"] == "sample" && b["screen"] == "character" && b["theme"] == "modern_dark" })
+    ly = step(r, "layout")
+    assert_includes ly["view"], "a steel sword", "the theme tried on the item screen"
+    assert_includes ly["view"], "layout"
+    %w[header border bars spacing notices].each { |k| assert_includes ly["view"], k, "a control for #{k}" }
+    assert(ly["requests"].any? { |q| (b = q["body"] || {})["kind"] == "sample" && b["screen"] == "item" && b["theme"] == "minimal" })
   end
 
   def test_admins_edit_presentation_records_through_drafts

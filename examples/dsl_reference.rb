@@ -109,6 +109,14 @@ end
 #   (cancellable; may change :amount) :harvested :resource_depleted
 #   :resource_regenerated :shop_restocked :condition_ended :danger
 #   (content packs publish it: room, level, seconds)
+#   Doors (1.0.0): :before_door (cancellable; actor, room, exit, action open/
+#   close/lock/unlock, has_key may be set true to grant the key's use)
+#   Property (1.0.0, docs/PROPERTY.md#events): :before_property_purchase
+#   :before_property_furnish :before_property_remodel (cancellable)
+#   :property_purchased :property_sold :property_transferred :property_leased
+#   :property_lease_expired :property_entered :property_access_denied
+#   :property_furnished :property_remodeled :property_expanded
+#   :property_upgraded :property_tax_paid :property_maintenance_failed ...
 
 on :before_move do |event|
   event.cancel!("Your wolf form cannot open doors.") if event[:actor][:form] == "wolf" && event[:exit].door?

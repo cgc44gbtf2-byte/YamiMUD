@@ -1,6 +1,6 @@
 # Client protocols
 
-What clients can negotiate, and the Mudlet and MUD-directory integrations. Each system adds its own GMCP packages and MSDP variables (see its document); companions, for example, send `Companion.*` to their owners ([COMPANIONS.md](COMPANIONS.md#gmcp)), and parties `Party.Info`, `Party.Members` and `Party.Invites` to their members ([PARTIES.md](PARTIES.md#gmcp)).
+What clients can negotiate, and the Mudlet and MUD-directory integrations. Each system adds its own GMCP packages and MSDP variables (see its document); companions, for example, send `Companion.*` to their owners ([COMPANIONS.md](COMPANIONS.md#gmcp)), parties `Party.Info`, `Party.Members` and `Party.Invites` to their members ([PARTIES.md](PARTIES.md#gmcp)), notes `Notes.Unread` and `Notes.Notify` to readers ([NOTES.md](NOTES.md#gmcp)), extraction `Extraction.Status` and `Extraction.Deposits` to players ([EXTRACTION.md](EXTRACTION.md#gmcp)), territory `Territory.Here` ([TERRITORY.md](TERRITORY.md#gmcp)), and property `Property.Here` ([PROPERTY.md](PROPERTY.md#gmcp)).
 
 Everything is negotiated per connection. Plain Telnet clients see none of it.
 

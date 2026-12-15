@@ -50,6 +50,9 @@ module YamiMUD
                 "permission" => e.permission.to_s, "summary" => e.summary.to_s }
             end,
             "roles" => YamiMUD::Presentation::Theme::ROLES,
+            # (1.0.0) what a theme lays out besides colour, and the sample screens
+            "styles" => YamiMUD::Presentation::Theme::STYLE.transform_values { |x| { "values" => x[:values], "default" => x[:default], "help" => x[:help] }.compact },
+            "samples" => YamiMUD::Presentation::Sample::SCREENS,
             "themes" => p.themes.transform_values(&:to_h),
             "messages" => p.messages.ids.to_h do |id|
               text, from = p.messages.template(id)
@@ -71,6 +74,7 @@ module YamiMUD
           text = case str(p, "kind")
                  when "text" then YamiMUD::Presentation::Messages.check!(str(p, "text", required: false).to_s)
                  when "theme" then YamiMUD::Presentation::Sample.screen(f)
+                 when "sample" then YamiMUD::Presentation::Sample.sample_screen(str(p, "screen"), f) # (1.0.0)
                  when "help" then pres.help.page(f, str(p, "query", required: false).to_s, role)
                  when "entry"
                    rec = p["record"].is_a?(Hash) ? p["record"] : raise(BadRequest, "record: a help_topic record")
@@ -91,22 +95,29 @@ module YamiMUD
                    when "commands" then Commands::Builtin::Interface.command_list(c)
                    else raise BadRequest, "command previews: help, commands"
                    end
-                 else raise BadRequest, "kind: text, theme, help, entry, prompt, message or command"
+                 else raise BadRequest, "kind: text, theme, sample, help, entry, prompt, message or command"
                  end
           text = text.to_s
-          { "text" => text, "plain" => ANSI.strip(text), "html" => YamiMUD::Presentation::HTML.from_tags(text),
-            "segments" => YamiMUD::Presentation::HTML.segments(text), "width" => f.width }
+          mode = YamiMUD::Presentation::HTML.mode_for(f) # (1.0.0: monochrome previews without colour, as players see them)
+          # (1.0.0) a client's colour depth: true colour, 256, 16 or none
+          mode = PREVIEW_COLOURS.fetch(p["color"].to_s, mode) if mode != :mono && p["color"]
+          { "text" => text, "plain" => ANSI.strip(text), "html" => YamiMUD::Presentation::HTML.from_tags(text, mode: mode),
+            "segments" => YamiMUD::Presentation::HTML.segments(text, mode: mode), "width" => f.width }
         end
+
+        PREVIEW_COLOURS = { "truecolor" => :truecolor, "256" => :xterm256, "16" => :ansi, "none" => :mono }.freeze
 
         def preview_format(p)
           base = pres.theme(str(p, "theme", required: false) || "default")
           theme = p["roles"].is_a?(Hash) ? base.merge(YamiMUD::Presentation::Theme.check!(p["roles"], "theme")) : base
+          # (1.0.0) a theme's layout, unsaved: header, borders, bars, spacing...
+          theme = theme.merge(YamiMUD::Presentation::Theme.check_style!(p["style"], "theme")) if p["style"].is_a?(Hash)
           width = int(p, "width", 80).clamp(40, 250)
           YamiMUD::Presentation::Format.new(
             YamiMUD::Presentation::Style.new(theme: theme, width: width, unicode: str(p, "charset", required: false) != "ascii",
                                              screen_reader: p["screenreader"] == true || p["screenreader"] == "on",
                                              detail: %w[compact standard detailed].include?(p["detail"]) ? p["detail"] : "standard",
-                                             page: 0)
+                                             page: 0, options: {})
           )
         end
       end

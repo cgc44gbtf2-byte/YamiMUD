@@ -1,0 +1,736 @@
+{
+ "format": 2,
+ "key": "wilds",
+ "name": "The Wilds",
+ "builders": [],
+ "reset_interval": 600,
+ "flags": [],
+ "props": {},
+ "rooms": [
+  {
+   "kind": "room",
+   "id": "wilds:trailhead",
+   "name": "The Trailhead",
+   "description": "A packed-earth clearing where trails part: a quarry to the north, woods to the east, the river to the south and a scrapyard to the west. A supply depot stands by the path.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "wilds:quarry",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "wilds:forest",
+     "flags": []
+    },
+    {
+     "direction": "south",
+     "to": "wilds:riverbank",
+     "flags": []
+    },
+    {
+     "direction": "west",
+     "to": "wilds:scrapyard",
+     "flags": []
+    },
+    {
+     "direction": "up",
+     "to": "wilds:depot",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "wilds:quarry",
+   "name": "The Old Quarry",
+   "description": "Terraced walls of grey stone rise around a dusty floor. A rust-red vein runs through the eastern face, and loose granite lies in heaps.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "wilds:trailhead",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "mountain"
+   }
+  },
+  {
+   "kind": "room",
+   "id": "wilds:forest",
+   "name": "Oakwood",
+   "description": "Old oaks crowd together here, their roots knotted over the path. Silverleaf grows in the shade.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "wilds:trailhead",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "forest"
+   }
+  },
+  {
+   "kind": "room",
+   "id": "wilds:riverbank",
+   "name": "The Riverbank",
+   "description": "A slow green river bends around a shingle beach. Fish rise in the shallows.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "wilds:trailhead",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "plains"
+   }
+  },
+  {
+   "kind": "room",
+   "id": "wilds:scrapyard",
+   "name": "The Scrapyard",
+   "description": "Wrecked carts, broken machines and twisted metal lie heaped among the weeds.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "east",
+     "to": "wilds:trailhead",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "wilds:depot",
+   "name": "The Supply Depot",
+   "description": "A plank shed stacked with tools, crates of coal and a notice of licence fees. A surveyor's table holds rolled maps.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "down",
+     "to": "wilds:trailhead",
+     "flags": []
+    }
+   ]
+  }
+ ],
+ "prototypes": [
+  {
+   "id": "wilds:pickaxe",
+   "kind": "item",
+   "data": {
+    "name": "a pickaxe",
+    "keywords": [
+     "pickaxe",
+     "pick"
+    ],
+    "description": "An iron pick on an ash haft.",
+    "gear": {
+     "category": "tool",
+     "weight": 4,
+     "durability": 120,
+     "quality": "standard",
+     "tool": {
+      "tags": [
+       "pick"
+      ],
+      "wear": 1,
+      "extraction": {
+       "power": 1.2,
+       "speed": 1.0,
+       "efficiency": 1.0,
+       "categories": [
+        "ore",
+        "stone",
+        "gem"
+       ]
+      }
+     }
+    },
+    "value": 30
+   }
+  },
+  {
+   "id": "wilds:woodaxe",
+   "kind": "item",
+   "data": {
+    "name": "a woodsman's axe",
+    "keywords": [
+     "axe",
+     "woodaxe"
+    ],
+    "description": "A long-handled axe with a broad bit.",
+    "gear": {
+     "category": "tool",
+     "weight": 3,
+     "durability": 120,
+     "quality": "standard",
+     "tool": {
+      "tags": [
+       "axe"
+      ],
+      "wear": 1,
+      "extraction": {
+       "power": 1.1,
+       "efficiency": 1.0,
+       "categories": [
+        "wood"
+       ]
+      }
+     }
+    },
+    "value": 25
+   }
+  },
+  {
+   "id": "wilds:rod",
+   "kind": "item",
+   "data": {
+    "name": "a fishing rod",
+    "keywords": [
+     "rod",
+     "fishing"
+    ],
+    "description": "A springy rod with a reel of waxed line.",
+    "gear": {
+     "category": "tool",
+     "weight": 1,
+     "durability": 80,
+     "quality": "standard",
+     "tool": {
+      "tags": [
+       "rod"
+      ],
+      "wear": 1,
+      "extraction": {
+       "efficiency": 1.0,
+       "categories": [
+        "fish"
+       ]
+      }
+     }
+    },
+    "value": 15
+   }
+  },
+  {
+   "id": "wilds:shovel",
+   "kind": "item",
+   "data": {
+    "name": "a spade",
+    "keywords": [
+     "spade",
+     "shovel"
+    ],
+    "description": "A sturdy spade, good for digging and planting.",
+    "gear": {
+     "category": "tool",
+     "weight": 3,
+     "durability": 120,
+     "quality": "standard",
+     "tool": {
+      "tags": [
+       "shovel"
+      ],
+      "wear": 1,
+      "extraction": {
+       "efficiency": 1.0
+      }
+     }
+    },
+    "value": 12
+   }
+  },
+  {
+   "id": "wilds:crowbar",
+   "kind": "item",
+   "data": {
+    "name": "a crowbar",
+    "keywords": [
+     "crowbar",
+     "bar"
+    ],
+    "description": "A bent iron bar for prying things apart.",
+    "gear": {
+     "category": "tool",
+     "weight": 3,
+     "durability": 200,
+     "quality": "standard",
+     "tool": {
+      "tags": [
+       "pry"
+      ],
+      "wear": 1,
+      "extraction": {
+       "categories": [
+        "scrap"
+       ]
+      }
+     }
+    },
+    "value": 10
+   }
+  },
+  {
+   "id": "wilds:detector",
+   "kind": "item",
+   "data": {
+    "name": "a dowsing rod",
+    "keywords": [
+     "dowsing",
+     "rod",
+     "detector"
+    ],
+    "description": "A forked hazel rod that twitches near hidden things.",
+    "gear": {
+     "category": "tool",
+     "weight": 1,
+     "durability": 60,
+     "quality": "standard",
+     "tool": {
+      "tags": [
+       "detector"
+      ],
+      "wear": 1,
+      "extraction": {
+       "power": 1.5
+      }
+     }
+    },
+    "value": 40
+   }
+  },
+  {
+   "id": "wilds:iron_ore",
+   "kind": "item",
+   "data": {
+    "name": "iron ore",
+    "keywords": [
+     "ore",
+     "iron"
+    ],
+    "description": "A lump of rust-red ore.",
+    "gear": {
+     "category": "material",
+     "weight": 2
+    },
+    "value": 4
+   }
+  },
+  {
+   "id": "wilds:copper_ore",
+   "kind": "item",
+   "data": {
+    "name": "copper ore",
+    "keywords": [
+     "ore",
+     "copper"
+    ],
+    "description": "A green-streaked lump of copper ore.",
+    "gear": {
+     "category": "material",
+     "weight": 2
+    },
+    "value": 6
+   }
+  },
+  {
+   "id": "wilds:granite",
+   "kind": "item",
+   "data": {
+    "name": "a granite block",
+    "keywords": [
+     "granite",
+     "block",
+     "stone"
+    ],
+    "description": "A rough block of grey granite.",
+    "gear": {
+     "category": "material",
+     "weight": 10
+    },
+    "value": 3
+   }
+  },
+  {
+   "id": "wilds:slag",
+   "kind": "item",
+   "data": {
+    "name": "slag",
+    "keywords": [
+     "slag"
+    ],
+    "description": "Worthless glassy rock.",
+    "gear": {
+     "category": "material",
+     "weight": 1
+    },
+    "value": 0
+   }
+  },
+  {
+   "id": "wilds:rough_gem",
+   "kind": "item",
+   "data": {
+    "name": "a rough gem",
+    "keywords": [
+     "gem",
+     "rough"
+    ],
+    "description": "A cloudy stone with a hint of colour inside.",
+    "gear": {
+     "category": "gem",
+     "weight": 0.1
+    },
+    "value": 60
+   }
+  },
+  {
+   "id": "wilds:oak_log",
+   "kind": "item",
+   "data": {
+    "name": "an oak log",
+    "keywords": [
+     "log",
+     "oak"
+    ],
+    "description": "A heavy length of oak.",
+    "gear": {
+     "category": "material",
+     "weight": 8
+    },
+    "value": 5
+   }
+  },
+  {
+   "id": "wilds:silverleaf",
+   "kind": "item",
+   "data": {
+    "name": "a sprig of silverleaf",
+    "keywords": [
+     "silverleaf",
+     "herb",
+     "sprig"
+    ],
+    "description": "A pale herb with silvery leaves.",
+    "gear": {
+     "category": "material",
+     "weight": 0.1
+    },
+    "value": 3
+   }
+  },
+  {
+   "id": "wilds:trout",
+   "kind": "item",
+   "data": {
+    "name": "a river trout",
+    "keywords": [
+     "trout",
+     "fish"
+    ],
+    "description": "A speckled trout, still glistening.",
+    "gear": {
+     "category": "consumable",
+     "weight": 1
+    },
+    "value": 4
+   }
+  },
+  {
+   "id": "wilds:muddy_trout",
+   "kind": "item",
+   "data": {
+    "name": "a muddy trout",
+    "keywords": [
+     "trout",
+     "fish",
+     "muddy"
+    ],
+    "description": "A trout that smells of the river bottom.",
+    "gear": {
+     "category": "consumable",
+     "weight": 1
+    },
+    "value": 1
+   }
+  },
+  {
+   "id": "wilds:scrap",
+   "kind": "item",
+   "data": {
+    "name": "scrap metal",
+    "keywords": [
+     "scrap",
+     "metal"
+    ],
+    "description": "Twisted, rusty metal.",
+    "gear": {
+     "category": "material",
+     "weight": 3
+    },
+    "value": 2
+   }
+  },
+  {
+   "id": "wilds:gear_part",
+   "kind": "item",
+   "data": {
+    "name": "a machine gear",
+    "keywords": [
+     "gear",
+     "part"
+    ],
+    "description": "A toothed wheel from some broken machine.",
+    "gear": {
+     "category": "material",
+     "weight": 1
+    },
+    "value": 12
+   }
+  },
+  {
+   "id": "wilds:sapling",
+   "kind": "item",
+   "data": {
+    "name": "an oak sapling",
+    "keywords": [
+     "sapling",
+     "oak"
+    ],
+    "description": "A young oak in a ball of earth.",
+    "gear": {
+     "category": "consumable",
+     "weight": 2
+    },
+    "value": 2
+   }
+  },
+  {
+   "id": "wilds:bait",
+   "kind": "item",
+   "data": {
+    "name": "a tin of worms",
+    "keywords": [
+     "bait",
+     "worms",
+     "tin"
+    ],
+    "description": "Fat worms for the hook.",
+    "gear": {
+     "category": "consumable",
+     "weight": 0.2
+    },
+    "value": 1
+   }
+  },
+  {
+   "id": "wilds:coal",
+   "kind": "item",
+   "data": {
+    "name": "a sack of coal",
+    "keywords": [
+     "coal",
+     "sack"
+    ],
+    "description": "Coal for engines and furnaces.",
+    "gear": {
+     "category": "consumable",
+     "weight": 5
+    },
+    "value": 3
+   }
+  },
+  {
+   "id": "wilds:drill",
+   "kind": "item",
+   "data": {
+    "name": "a steam drill",
+    "keywords": [
+     "drill",
+     "machine"
+    ],
+    "description": "A squat steam engine with a drilling shaft. Install it on a deposit, fuel it with coal, start it and collect what it brings up.",
+    "gear": {
+     "category": "tool",
+     "weight": 30,
+     "durability": 300
+    },
+    "value": 400
+   }
+  },
+  {
+   "id": "wilds:survey_map",
+   "kind": "item",
+   "data": {
+    "name": "a surveyor's map",
+    "keywords": [
+     "map",
+     "survey"
+    ],
+    "description": "A hand-drawn map of the wilds, marked with crosses. 'resources study map' to read it.",
+    "gear": {
+     "category": "misc",
+     "weight": 0.1
+    },
+    "value": 20,
+    "reveals": {
+     "deposits": [
+      "gem_pocket"
+     ]
+    }
+   }
+  },
+  {
+   "id": "wilds:licence",
+   "kind": "item",
+   "data": {
+    "name": "a quarry licence",
+    "keywords": [
+     "licence",
+     "license",
+     "quarry"
+    ],
+    "description": "A stamped paper permitting work at the licensed face of the quarry.",
+    "gear": {
+     "category": "misc",
+     "weight": 0.1
+    },
+    "value": 50
+   }
+  },
+  {
+   "id": "wilds:wreck",
+   "kind": "item",
+   "data": {
+    "name": "a wrecked cart",
+    "keywords": [
+     "wreck",
+     "cart",
+     "wrecked"
+    ],
+    "description": "A cart smashed on its side, its iron fittings still worth prying off.",
+    "flags": [
+     "no_take"
+    ],
+    "deposit": {
+     "type": "wreck"
+    }
+   }
+  }
+ ],
+ "resets": [
+  {
+   "id": "tools",
+   "type": "item",
+   "proto": "wilds:pickaxe",
+   "room": "wilds:depot",
+   "limit": 3
+  },
+  {
+   "id": "axes",
+   "type": "item",
+   "proto": "wilds:woodaxe",
+   "room": "wilds:depot",
+   "limit": 2
+  },
+  {
+   "id": "rods",
+   "type": "item",
+   "proto": "wilds:rod",
+   "room": "wilds:depot",
+   "limit": 2
+  },
+  {
+   "id": "spades",
+   "type": "item",
+   "proto": "wilds:shovel",
+   "room": "wilds:depot",
+   "limit": 2
+  },
+  {
+   "id": "bars",
+   "type": "item",
+   "proto": "wilds:crowbar",
+   "room": "wilds:depot",
+   "limit": 2
+  },
+  {
+   "id": "dowsing",
+   "type": "item",
+   "proto": "wilds:detector",
+   "room": "wilds:depot",
+   "limit": 1
+  },
+  {
+   "id": "baits",
+   "type": "item",
+   "proto": "wilds:bait",
+   "room": "wilds:depot",
+   "limit": 5
+  },
+  {
+   "id": "saplings",
+   "type": "item",
+   "proto": "wilds:sapling",
+   "room": "wilds:depot",
+   "limit": 5
+  },
+  {
+   "id": "coals",
+   "type": "item",
+   "proto": "wilds:coal",
+   "room": "wilds:depot",
+   "limit": 6
+  },
+  {
+   "id": "drills",
+   "type": "item",
+   "proto": "wilds:drill",
+   "room": "wilds:depot",
+   "limit": 1
+  },
+  {
+   "id": "maps",
+   "type": "item",
+   "proto": "wilds:survey_map",
+   "room": "wilds:depot",
+   "limit": 1
+  },
+  {
+   "id": "licences",
+   "type": "item",
+   "proto": "wilds:licence",
+   "room": "wilds:depot",
+   "limit": 2
+  },
+  {
+   "id": "wreck1",
+   "type": "item",
+   "proto": "wilds:wreck",
+   "room": "wilds:scrapyard",
+   "limit": 1
+  }
+ ]
+}

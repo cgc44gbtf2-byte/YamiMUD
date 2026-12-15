@@ -504,7 +504,7 @@ class TestEffects < Minitest::Test
     carried = give(a, "armory:steel_sword")
     @a.apply_effect(carried, :starlight)
     assert_match(/a steel sword \(shimmering with starlight\)/, act(a, "inventory"))
-    assert_match(/a steel sword \(wreathed in crimson flame and rune-carved\)/, act(a, "equipment"))
+    assert_match(/a steel sword \(wreathed in crimson flame and\s+rune-carved\)/, act(a, "equipment"))
     eq = @g.equipment_payload(a)["slots"].flat_map { |sl| sl["items"] }.find { |x| x["id"] == s.id }
     assert_equal %w[ascendant_flame old_runes], eq["effects"]["active"].map { |x| x["id"] }
     assert eq["effects"]["scores"]["splendour"]["points"].positive?

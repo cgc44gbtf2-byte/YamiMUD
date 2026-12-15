@@ -2,37 +2,25 @@
 // No frameworks and no third-party code. Everything shown from the server is
 // inserted as text (never as HTML), so builder-written names and descriptions
 // cannot inject markup. Every request carries the session cookie and, for
-// changes, the CSRF token.
+// changes, the CSRF token. Shared components (tables, sections, structured
+// field editors, dialogs, menus, shortcuts) are in studio-ui.js (1.0.0).
 "use strict";
 
 const S = { csrf: null, me: null, area: null, room: null, tab: "map", terrains: {}, sel: new Set(), z: 0,
-            view: { x: 0, y: 0, scale: 40 }, mapData: null, tool: "select", poll: null };
+            view: { x: 0, y: 0, scale: 40 }, mapData: null, tool: "select", poll: null, crumb: null };
 
 // ---------------------------------------------------------------- helpers
 const $ = (id) => document.getElementById(id);
-function el(tag, attrs, ...kids) {
-  const e = tag.startsWith("svg:") ? document.createElementNS("http://www.w3.org/2000/svg", tag.slice(4)) : document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs || {})) {
-    if (v === undefined || v === null || v === false) continue;
-    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
-    else if (k === "class") e.setAttribute("class", v);
-    else if (k === "value" && "value" in e) e.value = v;
-    else e.setAttribute(k, v === true ? "" : String(v));
-  }
-  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) e.append(kid instanceof Node ? kid : String(kid));
-  return e;
-}
-function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
-function toast(msg, isError) {
-  const t = $("toast"); t.textContent = msg; t.className = "toast" + (isError ? " error" : "");
-  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.add("hidden"), isError ? 7000 : 2500);
-}
+const el = UI.el;
+const clear = UI.clear;
+function toast(msg, isError) { UI.notify(msg, isError ? "error" : "info"); }
 function modal(...content) {
-  const body = clear($("modal-body")); body.append(...content);
-  body.append(el("div", { class: "row" }, el("button", { onclick: closeModal }, "Close")));
-  $("modal").classList.remove("hidden");
+  UI.openModal([...content, el("div", { class: "actions" }, el("button", { onclick: closeModal }, "Close"))]);
 }
-function closeModal() { $("modal").classList.add("hidden"); }
+function closeModal() { UI.closeModal(); }
+// Colours from the server (preview CSS) go through the CSSOM: the CSP allows
+// no inline style attributes.
+function styled(node, css) { if (node.style) node.style.cssText = css; return node; }
 const q = (o) => Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "").map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&");
 
 async function api(path, body, opts = {}) {
@@ -41,7 +29,9 @@ async function api(path, body, opts = {}) {
     init.method = "POST"; init.body = JSON.stringify(body);
     init.headers["Content-Type"] = "application/json"; init.headers["X-CSRF-Token"] = S.csrf || "";
   }
-  const res = await fetch(path, init);
+  let res;
+  try { res = await fetch(path, init); }
+  catch (e) { UI.notify(`The server could not be reached (${path}).`, "error"); throw e; }
   let data = {};
   try { data = await res.json(); } catch (e) { data = {}; }
   if (res.status === 401 && !opts.quiet) { showLogin(); throw new Error("not logged in"); }
@@ -51,53 +41,224 @@ async function api(path, body, opts = {}) {
   }
   if (res.status === 202) { toast(data.message || "Working in the background..."); data.accepted = true; return data; }
   if (!res.ok) { if (!opts.quiet) toast(data.error || res.statusText, true); const err = new Error(data.error || res.statusText); err.status = res.status; throw err; }
+  if (body !== undefined && !opts.quiet) activity("save", path.replace("/api/", ""), "ok");
   return data;
 }
 const get = (path, params) => api(params ? `${path}?${q(params)}` : path);
 // Failed requests already show a toast; don't let them surface as page errors.
 window.addEventListener("unhandledrejection", (ev) => ev.preventDefault());
+// The entity picker searches through the server's own search API.
+globalThis.studioSearch = async (text, kind) => {
+  const k = kind === "proto" || kind === "npc" || kind === "item" ? "proto" : kind === "area" ? "area" : "room";
+  const r = await get("/api/search", { q: text, kind: k, limit: 20 });
+  return r.results.map((x) => ({ id: x.id || x.key, name: x.name || x.key }));
+};
 
 // ---------------------------------------------------------------- login
 function showLogin() { $("app").classList.add("hidden"); $("login").classList.remove("hidden"); }
 $("login-form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
+  const btn = $("login-submit");
+  if (btn && btn.disabled) return; // (one sign-in at a time)
+  if (btn) { btn.disabled = true; btn.textContent = "Signing in…"; }
+  $("login-error").textContent = "";
   try {
     const me = await api("/api/login", { account: $("login-account").value, password: $("login-password").value }, { quiet: true });
     $("login-password").value = ""; start(me);
-  } catch (e) { $("login-error").textContent = e.message; }
+  } catch (e) {
+    $("login-error").textContent = e.message;
+    $("login-password").value = "";
+    if ($("login-password").focus) $("login-password").focus();
+  } finally { if (btn) { btn.disabled = false; btn.textContent = "Sign in"; } }
 });
+// The saved theme applies from the first paint, sign-in screen included.
+function applyTheme() {
+  const t = UI.prefs.get("theme") || "dark";
+  const root = document.documentElement;
+  if (root && root.setAttribute) root.setAttribute("data-theme", t === "system" ? (prefersLight() ? "light" : "dark") : t);
+}
 async function boot() {
+  applyTheme();
   try { start(await api("/api/session", undefined, { quiet: true })); } catch (e) { showLogin(); }
 }
 async function start(me) {
   S.me = me; S.csrf = me.csrf;
   $("login").classList.add("hidden"); $("app").classList.remove("hidden");
-  $("who").textContent = `${me.account} (${me.role}) · YamiMUD ${me.version}`;
+  $("who").textContent = `${me.account} (${me.role})`;
+  $("version").textContent = ` ${me.version}`;
+  applyLayout();
   S.terrains = await get("/api/terrains");
-  renderTabs(); loadTree(); showTab("map");
+  renderTabs(); buildActivity(); installSplitters(); loadTree();
+  const last = UI.prefs.get("lastTab");
+  showTab(VIEWS[last] ? last : "map");
 }
-$("btn-logout").addEventListener("click", async () => { await api("/api/logout", {}); location.reload(); });
+$("btn-logout").addEventListener("click", async () => {
+  if (UI.dirty.size && !(await UI.confirm("Sign out?", `${UI.dirty.size} field(s) have changes that are not saved.`, { danger: true, confirm: "Sign out" }))) return;
+  await api("/api/logout", {}); location.reload();
+});
+
+// ---------------------------------------------------------------- workspace layout
+// Panels, their sizes and the theme are remembered in this browser.
+function applyLayout() {
+  const p = UI.prefs.all();
+  const root = document.documentElement;
+  if (root && root.setAttribute) root.setAttribute("data-theme", p.theme === "system" ? (prefersLight() ? "light" : "dark") : p.theme);
+  UI.setVar("--ui-scale", String(p.scale || 1));
+  UI.setVar("--nav-w", `${p.navW}px`); UI.setVar("--explorer-w", `${p.explorerW}px`);
+  UI.setVar("--inspector-w", `${p.inspectorW}px`); UI.setVar("--activity-h", `${p.activityH}px`);
+  const app = $("app");
+  // (narrow screens show the navigation as icons, without changing the preference)
+  UI.setClass(app, "nav-collapsed", p.nav === "collapsed" || ((window.innerWidth || 1400) <= 900 && (window.innerWidth || 1400) > 760));
+  UI.setClass(app, "explorer-hidden", !p.explorer);
+  UI.setClass(app, "inspector-hidden", !p.inspector);
+  $("btn-explorer").setAttribute("aria-pressed", String(!!p.explorer));
+  $("btn-inspector").setAttribute("aria-pressed", String(!!p.inspector));
+  $("btn-activity").setAttribute("aria-pressed", String(!!p.activity));
+  if ($("activity")) { UI.setClass($("activity"), "closed", !p.activity); UI.setClass(app, "activity-open", !!p.activity); }
+  placeSplitters();
+}
+function prefersLight() { return typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: light)").matches; }
+const narrow = () => (window.innerWidth || 1400) <= 1100;
+// On narrow screens the explorer and inspector are drawers over the work area.
+function togglePanel(name) {
+  const app = $("app");
+  if (narrow()) {
+    const cls = `${name}-open`;
+    const open = !UI.hasClass(app, cls);
+    for (const n of ["explorer", "inspector", "nav"]) UI.setClass(app, `${n}-open`, false);
+    UI.setClass(app, cls, open);
+    return;
+  }
+  if (name === "nav") { UI.prefs.set("nav", UI.prefs.get("nav") === "collapsed" ? "open" : "collapsed"); }
+  else UI.prefs.set(name, !UI.prefs.get(name));
+  applyLayout();
+}
+function showInspectorPanel() {
+  if (narrow()) { UI.setClass($("app"), "inspector-open", true); return; }
+  if (!UI.prefs.get("inspector")) { UI.prefs.set("inspector", true); applyLayout(); }
+}
+$("btn-explorer").addEventListener("click", () => togglePanel("explorer"));
+$("btn-inspector").addEventListener("click", () => togglePanel("inspector"));
+$("btn-activity").addEventListener("click", () => togglePanel("activity"));
+$("btn-nav").addEventListener("click", () => togglePanel("nav"));
+$("btn-settings").addEventListener("click", settingsDialog);
+window.addEventListener("resize", () => { if (S.me) applyLayout(); });
+window.addEventListener("beforeunload", (ev) => { if (UI.dirty.size) { ev.preventDefault(); ev.returnValue = ""; } });
+globalThis.studioDirtyChanged = (n) => { document.title = n ? `• YamiMUD Studio (${n} unsaved)` : "YamiMUD Studio"; };
+
+// Splitters between the panels (drag, or focus and use the arrow keys).
+const SPLITS = {};
+function installSplitters() {
+  if (SPLITS.done) return;
+  SPLITS.done = true;
+  const p = () => UI.prefs.all();
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  SPLITS.nav = UI.splitter("v", () => p().navW, (x) => { p().navW = clamp(x, 160, 360); UI.setVar("--nav-w", `${p().navW}px`); placeSplitters(); }, () => UI.prefs.set("navW", p().navW));
+  SPLITS.explorer = UI.splitter("v", () => p().navW + p().explorerW, (x) => { p().explorerW = clamp(x - p().navW, 160, 520); UI.setVar("--explorer-w", `${p().explorerW}px`); placeSplitters(); }, () => UI.prefs.set("explorerW", p().explorerW));
+  SPLITS.inspector = UI.splitter("v", () => (window.innerWidth || 1400) - p().inspectorW, (x) => { p().inspectorW = clamp((window.innerWidth || 1400) - x, 260, 720); UI.setVar("--inspector-w", `${p().inspectorW}px`); placeSplitters(); }, () => UI.prefs.set("inspectorW", p().inspectorW));
+  SPLITS.activity = UI.splitter("h", () => (window.innerHeight || 900) - p().activityH, (y) => { p().activityH = clamp((window.innerHeight || 900) - y, 90, 520); UI.setVar("--activity-h", `${p().activityH}px`); placeSplitters(); }, () => UI.prefs.set("activityH", p().activityH));
+  SPLITS.nav.setAttribute("aria-label", "Resize the navigation");
+  SPLITS.explorer.setAttribute("aria-label", "Resize the world explorer");
+  SPLITS.inspector.setAttribute("aria-label", "Resize the inspector");
+  SPLITS.activity.setAttribute("aria-label", "Resize the activity panel");
+  for (const k of ["nav", "explorer", "inspector", "activity"]) $("app").append(SPLITS[k]);
+  placeSplitters();
+}
+function placeSplitters() {
+  if (!SPLITS.done) return;
+  const p = UI.prefs.all();
+  const navW = p.nav === "collapsed" ? 44 : p.navW;
+  const pos = (s, side, px) => { if (s && s.style) { s.style.left = side === "left" ? `${px - 3}px` : ""; s.style.right = side === "right" ? `${px - 3}px` : ""; } };
+  pos(SPLITS.nav, "left", navW);
+  pos(SPLITS.explorer, "left", navW + p.explorerW);
+  pos(SPLITS.inspector, "right", p.inspectorW);
+  UI.setClass(SPLITS.nav, "hidden", p.nav === "collapsed" || narrow());
+  UI.setClass(SPLITS.explorer, "hidden", !p.explorer || narrow());
+  UI.setClass(SPLITS.inspector, "hidden", !p.inspector || narrow());
+  if (SPLITS.activity && SPLITS.activity.style) { SPLITS.activity.style.top = `${(window.innerHeight || 900) - p.activityH - 3}px`; SPLITS.activity.style.left = `${navW}px`; }
+  UI.setClass(SPLITS.activity, "hidden", !p.activity);
+}
+
+function settingsDialog() {
+  const p = UI.prefs.all();
+  const theme = el("select", { id: "set-theme" }, ...[["dark", "Dark"], ["light", "Light"], ["contrast", "High contrast"], ["system", "Follow the system"]].map(([v, l]) => el("option", { value: v, selected: p.theme === v ? true : null }, l)));
+  const scale = el("select", { id: "set-scale" }, ...[[0.9, "Small"], [1, "Normal"], [1.15, "Large"], [1.3, "Larger"]].map(([v, l]) => el("option", { value: String(v), selected: Number(p.scale) === v ? true : null }, l)));
+  UI.openModal([el("h2", {}, "Studio settings"), el("p", { class: "muted" }, "Kept in this browser only."),
+    el("div", { class: "fields" }, el("label", { for: "set-theme" }, "Theme"), theme, el("label", { for: "set-scale" }, "Text size"), scale),
+    el("div", { class: "actions" },
+      el("button", { onclick: () => { UI.prefs.reset(); applyLayout(); renderTabs(); UI.closeModal(); toast("Layout and preferences reset"); } }, "Reset layout"),
+      el("button", { onclick: () => { UI.closeModal(); UI.shortcutHelp(); } }, "Keyboard shortcuts"),
+      el("button", { onclick: () => $("btn-logout").click() }, "Sign out"),
+      el("button", { class: "primary", onclick: () => { UI.prefs.set("theme", theme.value); UI.prefs.set("scale", Number(scale.value)); applyLayout(); UI.closeModal(); } }, "Apply"))],
+  { narrow: true, label: "Studio settings" });
+}
+
+// ---------------------------------------------------------------- activity and validation
+// What this session did (saves, publishes, errors), and the open draft's
+// validation on demand: the server's own reports, nothing judged here.
+function activity(kind, msg, level) { ACT.push({ at: new Date(), kind, msg, level: level || "info" }); while (ACT.length > 300) ACT.shift(); drawActivity(); }
+const ACT = [];
+UI.onLog((e) => { ACT.push({ at: e.at, kind: e.level === "error" ? "error" : "note", msg: e.msg, level: e.level }); while (ACT.length > 300) ACT.shift(); drawActivity(); });
+function buildActivity() {
+  const box = clear($("activity"));
+  S.actView = S.actView || "log";
+  const tab = (id, label) => el("button", { class: `ghost${S.actView === id ? " active" : ""}`, onclick: () => { S.actView = id; buildActivity(); } }, label);
+  box.append(el("div", { class: "act-h" }, el("span", { class: "kind" }, "Panel"), tab("log", "Activity"), tab("validation", "Validation"),
+    el("span", { class: "spacer" }), S.actView === "validation" ? el("button", { class: "ghost", onclick: runValidation }, "Validate again") : el("button", { class: "ghost", onclick: () => { ACT.length = 0; drawActivity(); } }, "Clear"),
+    el("button", { class: "ghost icon", "aria-label": "Close the panel", onclick: () => togglePanel("activity") }, "×")),
+  el("div", { class: "act-body", id: "act-body", role: "log", "aria-live": "polite" }));
+  S.actView === "validation" ? runValidation() : drawActivity();
+}
+function drawActivity() {
+  const body = $("act-body"); if (!body || S.actView !== "log") return;
+  clear(body);
+  if (!ACT.length) { body.append(el("div", { class: "muted" }, "Nothing yet this session.")); return; }
+  for (const a of ACT.slice().reverse().slice(0, 150)) {
+    body.append(el("div", { class: "entry" }, el("span", { class: "t" }, a.at.toTimeString().slice(0, 8)), el("span", {}, UI.status(a.kind, a.level === "error" ? "err" : a.level === "ok" ? "ok" : a.level === "warn" ? "warn" : "")), el("span", {}, a.msg)));
+  }
+}
+async function runValidation() {
+  const body = $("act-body"); if (!body) return;
+  clear(body);
+  if (!S.area) { body.append(el("div", { class: "muted" }, "Open an area to validate its draft.")); return; }
+  body.append(UI.spinner("Validating…"));
+  let v;
+  try { v = await get("/api/draft/validate", { area: S.area }); } catch (e) { clear(body).append(el("div", { class: "muted" }, e.status === 404 ? `${S.area} has no draft: nothing to validate.` : e.message)); return; }
+  if (v.pending || v.accepted) { setTimeout(runValidation, 1500); return; }
+  clear(body);
+  const errs = v.errors || [], warns = v.warnings || [];
+  body.append(el("div", { class: errs.length ? "error" : "ok" }, errs.length ? `${errs.length} error(s), ${warns.length} warning(s) in ${S.area}` : `No errors in ${S.area}${warns.length ? ` · ${warns.length} warning(s)` : ""}.`));
+  for (const e of errs) body.append(el("div", { class: "entry" }, el("span", {}, ""), UI.status("error", "err"), el("span", {}, e)));
+  for (const w of warns) body.append(el("div", { class: "entry" }, el("span", {}, ""), UI.status("warning", "warn"), el("span", {}, w)));
+}
 
 // ---------------------------------------------------------------- explorer
 async function loadTree() {
   const root = clear($("tree"));
-  root.append(await treeLevel(""));
+  root.append(UI.spinner());
+  const lvl = await treeLevel("");
+  clear(root).append(lvl);
 }
 async function treeLevel(parent) {
   const data = await get("/api/tree", { parent });
-  const ul = el("ul");
+  const ul = el("ul", { role: "group" });
   for (const z of data.zones) {
-    const li = el("li");
+    const li = el("li", { role: "treeitem", "aria-expanded": "false" });
     let open = false, kids = null;
-    li.append(el("span", { class: "zone", title: z.owners.join(", "), onclick: async () => {
-      open = !open;
+    const toggle = async () => {
+      open = !open; li.setAttribute("aria-expanded", String(open));
       if (open) { kids = await treeLevel(z.key); li.append(kids); } else if (kids) kids.remove();
       showZone(z.key);
-    } }, `▸ ${z.name} `, el("span", { class: "muted" }, `${z.level}${z.draft ? " (draft)" : ""}`)));
+    };
+    li.append(el("span", { class: "zone", title: z.owners.join(", "), tabindex: "0", onclick: toggle, onkeydown: (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(); } } },
+      `▸ ${z.name} `, el("span", { class: "muted" }, `${z.level}${z.draft ? " (draft)" : ""}`)));
     ul.append(li);
   }
   for (const a of data.areas.items) {
-    ul.append(el("li", {}, el("span", { class: a.draft ? "area draft" : "area", onclick: () => openArea(a.key) },
+    const open = () => { openArea(a.key); if (narrow()) UI.setClass($("app"), "explorer-open", false); };
+    ul.append(el("li", { role: "treeitem" }, el("span", { class: `${a.draft ? "area draft" : "area"}${S.area === a.key ? " current" : ""}`, tabindex: "0", "data-area": a.key, onclick: open, onkeydown: (ev) => { if (ev.key === "Enter") open(); },
+      oncontextmenu: (ev) => { ev.preventDefault(); UI.menu([{ label: "Open", run: open }, { label: "Review draft", run: () => { S.area = a.key; showTab("drafts"); reviewDraft(a.key); } },
+        { label: "Clone area…", run: () => formModal("Clone area into a new draft", [["key", `${a.key}_copy`]], (v) => api("/api/clone", { kind: "area", source: a.key, key: v.key }).then(() => loadTree())) }], ev.clientX, ev.clientY); } },
       `▪ ${a.name} `, el("span", { class: "muted" }, `${a.key} · ${a.rooms} rooms${a.draft ? " · draft" : ""}${a.publishing ? " · publishing" : ""}`))));
   }
   if (data.areas.total > data.areas.items.length) ul.append(el("li", { class: "muted" }, `… ${data.areas.total - data.areas.items.length} more (use search)`));
@@ -111,78 +272,270 @@ $("search").addEventListener("input", () => {
     if (text.length < 2) return;
     const r = await get("/api/search", { q: text, kind: $("search-kind").value, limit: 50 });
     for (const x of r.results) {
-      box.append(el("div", { onclick: () => {
-        if (r.kind === "room") { openArea(x.area).then(() => selectRoom(x.id)); }
-        else if (r.kind === "area") openArea(x.key);
-        else { openArea(x.id.split(":")[0]).then(() => { showTab(x.kind === "npc" ? "npcs" : "objects"); editProto(x.id); }); }
-      } }, `${x.name || x.key} `, el("span", { class: "muted" }, x.id || x.key)));
+      box.append(el("div", { role: "option", tabindex: "0", onclick: () => openHit(r.kind, x), onkeydown: (ev) => { if (ev.key === "Enter") openHit(r.kind, x); } },
+        `${x.name || x.key} `, el("span", { class: "muted" }, x.id || x.key)));
     }
+    if (!r.results.length) box.append(el("div", { class: "muted" }, "No matches."));
     if (r.truncated) box.append(el("div", { class: "muted" }, "(search stopped early: narrow it down)"));
   }, 250);
 });
+function openHit(kind, x) {
+  if (kind === "room") { openArea(x.area).then(() => { showTab("map"); selectRoom(x.id).then(() => zoomTo([x.id])); }); }
+  else if (kind === "area") openArea(x.key);
+  else { openArea(x.id.split(":")[0]).then(() => { showTab(x.kind === "npc" ? "npcs" : "objects"); editProto(x.id); }); }
+}
 $("btn-new-zone").addEventListener("click", () => formModal("New zone", [["level", "region"], ["key", ""], ["parent", ""], ["name", ""]],
   async (v) => { await api("/api/zone/create", v); toast("Zone created in the geography draft"); loadTree(); }));
 $("btn-new-area").addEventListener("click", () => formModal("New area (starts as a draft)", [["key", ""], ["name", ""], ["zone", ""]],
   async (v) => { await api("/api/area/create", v); toast("Area draft created"); loadTree(); openArea(v.key); }));
 $("btn-generate").addEventListener("click", generateDialog);
 
-function formModal(title, fields, submit) {
-  const inputs = fields.map(([name, def]) => [name, el("input", { value: def })]);
-  modal(el("h2", {}, title), el("div", { class: "fields" }, inputs.flatMap(([n, i]) => [el("label", {}, n), i])),
-    el("div", { class: "row" }, el("button", { class: "primary", onclick: async () => {
-      const v = Object.fromEntries(inputs.map(([n, i]) => [n, i.value.trim()]));
-      try { await submit(v); closeModal(); } catch (e) { /* toast shown */ }
-    } }, "Create")));
+// A small creation form; Enter submits, errors stay in the dialog.
+function formModal(title, fields, submit, opts = {}) {
+  const inputs = fields.map(([name, def]) => [name, el("input", { value: def, id: `fm-${name}`, "aria-label": name })]);
+  const err = el("p", { class: "error", role: "alert" });
+  const go = async () => {
+    const v = Object.fromEntries(inputs.map(([n, i]) => [n, i.value.trim()]));
+    try { await submit(v); closeModal(); } catch (e) { err.textContent = e.message || String(e); }
+  };
+  for (const [, i] of inputs) i.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); go(); } });
+  UI.openModal([el("h2", {}, title), opts.help ? el("p", { class: "muted" }, opts.help) : "",
+    el("div", { class: "fields" }, inputs.flatMap(([n, i]) => [el("label", { for: `fm-${n}` }, n), i])), err,
+    el("div", { class: "actions" }, el("button", { onclick: closeModal }, "Cancel"), el("button", { class: "primary", onclick: go }, opts.submit || "Create"))],
+  { narrow: true, label: title });
+}
+
+// ---------------------------------------------------------------- inspector
+// One inspector for whatever is selected: a header naming its kind, where it
+// is and whether it is live or a draft; then its own sections. Each editor
+// asks for it with the kind it shows.
+const KINDS = { room: "Room", area: "Area", zone: "Zone", npc: "NPC", item: "Object", proto: "Prototype", equipment: "Equipment",
+  quest: "Quest", dialogue: "Dialogue", shop: "Shop", mechanism: "Mechanism", record: "Record", territory: "Territory", property: "Property",
+  faction: "Faction", vehicle: "Vehicle", companion: "Companion", deposit: "Resource deposit", objective: "Warfare objective", ladder: "Rank ladder", live: "Live entity" };
+// Record types shown under a familiar name in the inspector.
+const RECORD_KINDS = [[/^territor|^holding|^claim/, "territory"], [/^propert|^estate|^lease/, "property"], [/^faction|^standing|^reputation/, "faction"],
+  [/^vehicle|^mount|^hull/, "vehicle"], [/^companion/, "companion"], [/deposit/, "deposit"], [/objective|^siege|^warfare|^capture/, "objective"],
+  [/^quest/, "quest"], [/^dialogue/, "dialogue"], [/^shop/, "shop"], [/^gear|^item_|^equipment|^weapon|^armor|^set$|^enhancement/, "equipment"]];
+function recordKind(type) { for (const [re, k] of RECORD_KINDS) if (re.test(type)) return k; return "record"; }
+function inspector(kind, title, meta) {
+  const box = clear($("inspector"));
+  const badges = [];
+  if (meta && meta.state) badges.push(el("span", { class: `badge ${meta.state}` }, meta.state === "draft" ? "Draft" : meta.state === "live" ? "Live" : meta.state));
+  box.append(el("div", { class: "insp-h" },
+    el("div", { class: "row" }, el("span", { class: "kind" }, KINDS[kind] || kind), el("span", { class: "spacer" }),
+      el("button", { class: "ghost icon", title: "Close the inspector (Ctrl+I)", "aria-label": "Close the inspector", onclick: () => togglePanel("inspector") }, "×")),
+    el("div", { class: "title", id: "insp-title" }, title),
+    el("div", { class: "meta" }, ...badges, meta && meta.sub ? el("span", { class: "muted" }, meta.sub) : "", meta && meta.actions ? el("span", { class: "spacer" }) : "", ...(meta && meta.actions ? meta.actions : []))));
+  const body = el("div", { class: "insp-b", "data-kind": kind });
+  box.append(body);
+  S.inspecting = { kind, title };
+  if (S.crumb && kind !== "area" && kind !== "zone") setCrumbs(title);
+  return body;
+}
+// Older editors build their own title (h2) and parts (h3): the title moves
+// into the header and the parts become collapsible sections once built.
+function inspectorLegacy(kind, meta) {
+  const body = inspector(kind, "", meta);
+  Promise.resolve().then(() => tidyInspector(body, kind));
+  return body;
+}
+function tidyInspector(body, kind) {
+  const first = (body.children || []).find((c) => c.tagName && c.tagName.toLowerCase() === "h2");
+  if (first) { const t = $("insp-title"); if (t) t.textContent = first.textContent; first.remove(); if (S.crumb !== undefined) setCrumbs(first.textContent); }
+  UI.sectionize(body, kind);
+}
+function inspectorEmpty() {
+  const box = clear($("inspector"));
+  box.append(el("div", { class: "insp-empty" }, el("div", {}, "Nothing selected."), el("div", { class: "muted" }, "Select a room, prototype or record to inspect it here.")));
 }
 
 async function showZone(key) {
   const z = await get("/api/zone", { key });
-  const box = clear($("inspector"));
-  box.append(el("h2", {}, `Zone ${key}`), el("p", { class: "muted" }, "Zone edits go to the geography draft (publish it from Review & publish)."),
-    fieldsForm(z.fields, (field, value) => api("/api/zone/set", { key, field, value }).then(() => showZone(key))));
+  const box = inspector("zone", z.fields.find((f) => f.name === "name")?.value || key, { state: "draft", sub: `zone ${key} · edits go to the geography draft` });
+  box.append(fieldsForm(z.fields, (field, value) => api("/api/zone/set", { key, field, value }).then(() => showZone(key)), { scope: "zone" }));
 }
 
-// ---------------------------------------------------------------- tabs
+// ---------------------------------------------------------------- navigation
+// Every system, grouped; searchable, with favourites and recently opened
+// editors. TABS keeps the order and labels every older caller knows.
 const TABS = [["map", "Map"], ["objects", "Objects"], ["npcs", "NPCs"], ["dialogue", "Dialogue"], ["quests", "Quests"],
   ["mechanisms", "Mechanisms"], ["environment", "Environment"], ["statistics", "Statistics"],
   ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["vehicles", "Vehicles & Mounts"], ["economy", "Economy"],
-  ["appearance", "Appearance"], ["companions", "Companions"], ["parties", "Parties"], ["presentation", "Presentation"], ["drafts", "Drafts"]];
+  ["appearance", "Appearance"], ["companions", "Companions"], ["parties", "Parties"], ["notes", "Notes & Boards"], ["extraction", "Extraction"], ["territory", "Territory"], ["property", "Property"], ["warfare", "Faction Warfare"], ["presentation", "Presentation"], ["drafts", "Drafts"]];
 const VIEWS = { map: () => viewMap(), objects: () => viewObjects(), npcs: () => viewNpcs(), dialogue: () => viewDialogue(), quests: () => viewQuests(),
   mechanisms: () => viewMechanisms(), environment: () => viewEnvironment(), statistics: () => viewStatistics(), resources: () => viewResources(),
   equipment: () => viewEquipment(), combat: () => viewCombat(), vehicles: () => viewVehicles(), economy: () => viewEconomy(),
-  appearance: () => viewAppearance(), companions: () => viewCompanions(), parties: () => viewParties(), presentation: () => viewPresentation(), drafts: () => viewDrafts() };
-function renderTabs() {
-  const nav = clear($("tabs"));
-  for (const [id, label] of TABS) nav.append(el("button", { class: S.tab === id ? "active" : "", onclick: () => showTab(id) }, label));
+  appearance: () => viewAppearance(), companions: () => viewCompanions(), parties: () => viewParties(), notes: () => viewNotes(), extraction: () => viewExtraction(), territory: () => viewTerritory(), property: () => viewProperty(), warfare: () => viewWarfare(), presentation: () => viewPresentation(), drafts: () => viewDrafts() };
+const NAV = [
+  ["World building", [["map", "◫", "Rooms, exits and placements on the map"], ["environment", "☁", "Terrains, climates, calendars"], ["mechanisms", "⚙", "Doors, levers, traps and machines"]]],
+  ["Content creation", [["objects", "◇", "Object prototypes"], ["npcs", "☺", "NPC prototypes and live NPCs"], ["dialogue", "❝", "Conversation trees"], ["quests", "✦", "Quest definitions"], ["notes", "✎", "Notes, boards and moderation"]]],
+  ["Character systems", [["statistics", "Σ", "Statistics, ranks and modifiers"], ["appearance", "☻", "Appearance, effects and scenes"], ["companions", "♞", "Companions, bonds and growth"], ["parties", "⚇", "Parties and shared rewards"]]],
+  ["Combat and gameplay", [["combat", "⚔", "Attacks, defences and simulation"], ["equipment", "⛨", "Equipment, sets, upgrades and loot"], ["vehicles", "⛵", "Vehicles and mounts"]]],
+  ["Economy and resources", [["economy", "¤", "Currencies, shops and markets"], ["resources", "♦", "Resources and pools"], ["extraction", "⛏", "Deposits, gathering and yields"]]],
+  ["Organizations and warfare", [["territory", "⚑", "Territories, claims and objectives"], ["property", "⌂", "Properties, estates and permissions"], ["warfare", "⚔", "Factions, diplomacy, wars, objectives and supplies"]]],
+  ["Presentation", [["presentation", "▣", "Themes, messages, help, prompts and previews"]]],
+  ["Administration", [["drafts", "⇪", "Drafts, review, publishing and history"]]]
+];
+const TAB_LABEL = Object.fromEntries(TABS);
+const TAB_INFO = Object.fromEntries(NAV.flatMap(([cat, items]) => items.map(([id, icon, desc]) => [id, { cat, icon, desc }])));
+function renderTabs() { renderNav(); }
+function renderNav() {
+  const nav = clear($("nav"));
+  const filter = el("input", { type: "search", placeholder: "Find a system (Ctrl+K)", "aria-label": "Find a system", id: "nav-filter", value: S.navQ || "" });
+  filter.addEventListener("input", () => { S.navQ = filter.value; drawNavBody(body); });
+  filter.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") { const first = navMatches()[0]; if (first) showTab(first); }
+    if (ev.key === "Escape") { filter.value = ""; S.navQ = ""; drawNavBody(body); }
+  });
+  const body = el("div", { class: "nav-body" });
+  nav.append(el("div", { class: "nav-search" }, filter), body,
+    el("div", { class: "nav-foot" }, el("button", { class: "ghost icon", title: "Collapse the navigation", "aria-label": "Collapse or expand the navigation", onclick: () => togglePanel("nav") }, "⇤"),
+      el("button", { class: "ghost icon", title: "Keyboard shortcuts (?)", "aria-label": "Keyboard shortcuts", onclick: UI.shortcutHelp }, "?")));
+  drawNavBody(body);
+}
+function navMatches() {
+  const t = (S.navQ || "").trim().toLowerCase();
+  return TABS.map(([id]) => id).filter((id) => !t || TAB_LABEL[id].toLowerCase().includes(t) || (TAB_INFO[id] && (TAB_INFO[id].desc.toLowerCase().includes(t) || TAB_INFO[id].cat.toLowerCase().includes(t))));
+}
+function navItem(id) {
+  const info = TAB_INFO[id] || { icon: "•", desc: "" };
+  const favs = UI.prefs.get("favorites");
+  const fav = favs.includes(id);
+  return el("button", { class: `nav-item${S.tab === id ? " active" : ""}`, "data-tab": id, title: `${TAB_LABEL[id]} — ${info.desc}`, "aria-current": S.tab === id ? "page" : null,
+    onclick: () => showTab(id), onkeydown: navKeys },
+  el("span", { class: "ico", "aria-hidden": "true" }, info.icon), el("span", { class: "lbl" }, TAB_LABEL[id]),
+  el("span", { class: `fav${fav ? " on" : ""}`, role: "button", tabindex: "-1", title: fav ? "Remove from favourites" : "Add to favourites", "aria-label": fav ? `Remove ${TAB_LABEL[id]} from favourites` : `Add ${TAB_LABEL[id]} to favourites`,
+    onclick: (ev) => { ev.stopPropagation(); toggleFavorite(id); } }, fav ? "★" : "☆"));
+}
+function navKeys(ev) {
+  if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return;
+  ev.preventDefault();
+  const items = []; const walk = (n) => { if (n.getAttribute && n.getAttribute("data-tab")) items.push(n); for (const c of n.children || []) walk(c); };
+  walk($("nav"));
+  const i = items.indexOf(ev.target) + (ev.key === "ArrowDown" ? 1 : -1);
+  if (items[i] && items[i].focus) items[i].focus();
+}
+function toggleFavorite(id) {
+  const favs = UI.prefs.get("favorites").slice();
+  const i = favs.indexOf(id);
+  i >= 0 ? favs.splice(i, 1) : favs.push(id);
+  UI.prefs.set("favorites", favs);
+  renderNav();
+}
+function drawNavBody(body) {
+  clear(body);
+  const t = (S.navQ || "").trim();
+  if (t) {
+    const hits = navMatches();
+    body.append(...hits.map(navItem));
+    if (!hits.length) body.append(el("div", { class: "empty" }, "No system matches."));
+    return;
+  }
+  const groups = UI.prefs.get("groups");
+  const group = (name, ids) => {
+    const d = el("details", { class: "nav-group", open: groups[name] === false ? null : true });
+    d.addEventListener("toggle", () => { const g2 = UI.prefs.get("groups"); g2[name] = !!d.open; UI.prefs.set("groups", g2); });
+    d.append(el("summary", {}, name), ...ids.filter((id) => VIEWS[id]).map(navItem));
+    return d;
+  };
+  const favs = UI.prefs.get("favorites").filter((id) => VIEWS[id]);
+  const recent = UI.prefs.get("recent").filter((id) => VIEWS[id] && !favs.includes(id) && id !== S.tab).slice(0, 4);
+  if (favs.length) body.append(group("Favourites", favs));
+  if (recent.length) body.append(group("Recent", recent));
+  for (const [cat, items] of NAV) body.append(group(cat, items.map(([id]) => id)));
 }
 function showTab(id) {
-  S.tab = id; renderTabs(); clearInterval(S.poll); S.poll = null;
+  if (!VIEWS[id]) id = "map";
+  S.tab = id; clearInterval(S.poll); S.poll = null;
+  UI.prefs.set("lastTab", id);
+  const recent = [id, ...UI.prefs.get("recent").filter((x) => x !== id)].slice(0, 8);
+  UI.prefs.set("recent", recent);
+  renderNav();
+  $("work-title").textContent = TAB_LABEL[id];
+  $("work-desc").textContent = TAB_INFO[id] ? TAB_INFO[id].desc : "";
+  clear($("work-actions"));
+  S.crumb = null; setCrumbs();
+  if (narrow()) UI.setClass($("app"), "nav-open", false);
   VIEWS[id]();
 }
+// Systems that work on the open area (the others are global).
+const AREA_TABS = new Set(["map", "objects", "npcs", "mechanisms", "drafts"]);
+// Breadcrumbs: category › system › area › what the inspector shows.
+function setCrumbs(leaf) {
+  S.crumb = leaf || null;
+  const c = clear($("crumbs"));
+  const info = TAB_INFO[S.tab];
+  const parts = [];
+  if (info && info.cat !== TAB_LABEL[S.tab]) parts.push(el("span", {}, info.cat));
+  parts.push(el("button", { onclick: () => showTab(S.tab) }, TAB_LABEL[S.tab] || S.tab));
+  if (S.area && AREA_TABS.has(S.tab)) parts.push(el("button", { onclick: () => openArea(S.area), title: "Open the area" }, S.area));
+  if (leaf) parts.push(el("span", { class: "cur" }, leaf));
+  parts.forEach((p, i) => { if (i) c.append(el("span", { class: "sep", "aria-hidden": "true" }, "›")); c.append(p); });
+}
+
+// The command palette: systems, recent editors and areas, from the keyboard.
+async function palette() {
+  const input = el("input", { placeholder: "Go to a system or an area…", "aria-label": "Go to a system or an area" });
+  const hits = el("div", { class: "hits", role: "listbox" });
+  let items = [], on = 0;
+  const draw = () => { clear(hits); items.forEach((it, i) => hits.append(el("button", { class: i === on ? "on" : "", role: "option", onclick: () => { UI.closeModal(); it.run(); } }, el("span", { class: "kind" }, it.kind), it.label))); };
+  const update = async () => {
+    const t = input.value.trim().toLowerCase();
+    items = TABS.filter(([id, l]) => !t || l.toLowerCase().includes(t) || (TAB_INFO[id] && TAB_INFO[id].desc.toLowerCase().includes(t)))
+      .map(([id, l]) => ({ kind: "system", label: l, run: () => showTab(id) }));
+    if (t.length >= 2) {
+      try {
+        const r = await get("/api/search", { q: t, kind: "area", limit: 8 });
+        items.push(...r.results.map((x) => ({ kind: "area", label: `${x.name || x.key} (${x.key})`, run: () => openArea(x.key) })));
+        const rooms = await get("/api/search", { q: t, kind: "room", limit: 8 });
+        items.push(...rooms.results.map((x) => ({ kind: "room", label: `${x.name} (${x.id})`, run: () => openHit("room", x) })));
+      } catch (e) { /* search is optional here */ }
+    }
+    on = 0; draw();
+  };
+  input.addEventListener("input", update);
+  input.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowDown") { ev.preventDefault(); on = Math.min(items.length - 1, on + 1); draw(); }
+    else if (ev.key === "ArrowUp") { ev.preventDefault(); on = Math.max(0, on - 1); draw(); }
+    else if (ev.key === "Enter" && items[on]) { ev.preventDefault(); UI.closeModal(); items[on].run(); }
+  });
+  UI.openModal([input, hits], { cls: "palette", label: "Go to" });
+  if (input.focus) input.focus();
+  update();
+}
+
 async function openArea(key) {
-  S.area = key; S.sel.clear(); S.room = null; S.z = 0; S.view = { x: 0, y: 0, scale: 40 };
+  S.area = key; S.sel.clear(); S.room = null; S.z = 0; S.view = { x: 0, y: 0, scale: 40 }; S.mapData = null; S.fitted = false;
   await refreshBadge();
   showTab(S.tab === "drafts" ? "map" : S.tab);
   const info = await get("/api/area", { area: key });
-  const box = clear($("inspector"));
-  box.append(el("h2", {}, `Area ${key}`), el("p", { class: "muted" },
-    `${info.area.rooms} rooms · ${info.prototypes} prototypes · ${info.resets} placements · ${info.revisions} revisions` +
-    (info.stale ? " · LIVE CHANGED SINCE DRAFT" : "")),
-    fieldsForm(info.fields, (field, value) => api("/api/area/set", { area: key, field, value }).then(() => openArea(key))),
-    el("div", { class: "row" },
-      el("button", { onclick: () => formModal("Clone area into a new draft", [["key", `${key}_copy`]], (v) => api("/api/clone", { kind: "area", source: key, key: v.key }).then(() => loadTree())) }, "Clone area")));
+  const state = info.area.draft || info.draft ? "draft" : "live";
+  const box = inspector("area", info.area.name || key, { state, sub: `area ${key}` });
+  box.append(el("div", { class: "summary-cards" },
+    ...[[info.area.rooms, "rooms"], [info.prototypes, "prototypes"], [info.resets, "placements"], [info.revisions, "revisions"]].map(([n, l]) => el("div", { class: "scard" }, el("div", { class: "n" }, String(n)), el("div", { class: "l" }, l)))),
+  info.stale ? el("div", { class: "notice warn" }, "The live area changed since this draft began.") : "",
+  fieldsForm(info.fields, (field, value) => api("/api/area/set", { area: key, field, value }).then(() => openArea(key)), { scope: "area" }),
+  UI.section("Actions", el("div", { class: "row" },
+    el("button", { onclick: () => { showTab("drafts"); reviewDraft(key); } }, "Review draft"),
+    el("button", { onclick: () => formModal("Clone area into a new draft", [["key", `${key}_copy`]], (v) => api("/api/clone", { kind: "area", source: key, key: v.key }).then(() => loadTree())) }, "Clone area")), { id: "area:actions" }));
+  for (const n of document.querySelectorAll ? [...document.querySelectorAll(".tree .area")] : []) UI.setClass(n, "current", n.getAttribute("data-area") === key);
 }
 async function refreshBadge() {
   const b = $("draft-badge");
   if (!S.area) { b.classList.add("hidden"); return; }
   const st = await get("/api/draft", { area: S.area });
   b.classList.remove("hidden");
+  const draft = st.exists || st.preparing || st.publishing;
+  b.setAttribute("class", `badge mode ${draft ? "draft" : "live"}`);
+  b.setAttribute("title", draft ? "Changes go to this draft; players see them only once it is published." : "You are looking at the live area; your first change starts a draft.");
   b.textContent = st.preparing ? `${S.area}: preparing draft…` : st.publishing ? `${S.area}: publishing…` :
-    st.exists ? `${S.area}: draft${st.editors ? " · " + st.editors.join(", ") : ""}${st.stale ? " · live changed!" : ""}` : `${S.area}: live (edits start a draft)`;
+    st.exists ? `DRAFT · ${S.area}${st.editors ? " · " + st.editors.join(", ") : ""}${st.stale ? " · live changed!" : ""}` : `LIVE · ${S.area} (edits start a draft)`;
+  S.draft = !!st.exists;
+  const svg = $("mapsvg"); if (svg && svg.setAttribute) UI.setClass(svg, "draft", !!st.exists);
   $("btn-undo").disabled = !(st.history && st.history.undo.length);
   $("btn-redo").disabled = !(st.history && st.history.redo.length);
-  $("btn-undo").title = st.history && st.history.undo[0] ? `Undo: ${st.history.undo[0].label}` : "Nothing to undo";
-  $("btn-redo").title = st.history && st.history.redo[0] ? `Redo: ${st.history.redo[0].label}` : "Nothing to redo";
+  $("btn-undo").title = st.history && st.history.undo[0] ? `Undo: ${st.history.undo[0].label} (Ctrl+Z)` : "Nothing to undo";
+  $("btn-redo").title = st.history && st.history.redo[0] ? `Redo: ${st.history.redo[0].label} (Ctrl+Y)` : "Nothing to redo";
   if (st.preparing || st.publishing) setTimeout(refreshBadge, 1500);
 }
 async function history(dir, force) {
@@ -191,135 +544,310 @@ async function history(dir, force) {
   catch (e) { if (e.conflict && confirm(`${e.message}\n\n${dir} anyway?`)) return history(dir, true); }
   await refreshBadge(); showTab(S.tab);
   // The selected room may be gone (an undone creation): reload it quietly.
-  if (S.room) selectRoom(S.room, true).catch(() => { S.room = null; clear($("inspector")); });
+  if (S.room) selectRoom(S.room, true).catch(() => { S.room = null; inspectorEmpty(); });
 }
 $("btn-undo").addEventListener("click", () => history("undo"));
 $("btn-redo").addEventListener("click", () => history("redo"));
-document.addEventListener("keydown", (ev) => {
-  if (!(ev.ctrlKey || ev.metaKey) || ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
-  if (ev.key === "z") { ev.preventDefault(); history("undo"); } else if (ev.key === "y") { ev.preventDefault(); history("redo"); }
-});
 $("btn-preview").addEventListener("click", () => { showTab("drafts"); if (S.area) reviewDraft(S.area); });
 
-// A form of editor fields (as the server describes them); each saves on Enter or blur.
-function fieldsForm(fields, save) {
-  const grid = el("div", { class: "fields" });
-  for (const f of fields) {
-    const long = (f.value || "").length > 60 || ["description", "routine", "route", "reactions", "mind", "mechanism", "resource", "props", "nodes", "rewards", "params", "stock", "data", "env"].includes(f.name);
-    const input = long ? el("textarea", { title: f.help }) : el("input", { title: f.help });
-    input.value = f.value || "";
-    let orig = input.value;
-    const commit = async () => {
-      if (input.value === orig) return;
-      try { await save(f.name, input.value); orig = input.value; toast(`${f.name} saved`); refreshBadge(); }
-      catch (e) { input.value = orig; }
-    };
-    input.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && (!long || ev.ctrlKey)) { ev.preventDefault(); commit(); } });
-    input.addEventListener("blur", commit);
-    grid.append(el("label", { title: f.help }, f.name), input);
-  }
-  return grid;
+// Keyboard shortcuts (shown with "?").
+UI.shortcut("Ctrl+k", "Go to a system, area or room", palette);
+UI.shortcut("Ctrl+z", "Undo (in the open area's draft)", () => history("undo"));
+UI.shortcut("Ctrl+y", "Redo", () => history("redo"));
+UI.shortcut("Ctrl+shift+z", "Redo", () => history("redo"));
+UI.shortcut("Ctrl+s", "Save the field being edited", () => { const a = document.activeElement; if (a && a.blur) { a.blur(); toast("Saved what was being edited"); } });
+UI.shortcut("Ctrl+e", "Show or hide the world explorer", () => togglePanel("explorer"));
+UI.shortcut("Ctrl+i", "Show or hide the inspector", () => togglePanel("inspector"));
+UI.shortcut("Ctrl+j", "Show or hide activity and validation", () => togglePanel("activity"));
+UI.shortcut("Ctrl+b", "Collapse or expand the navigation", () => togglePanel("nav"));
+UI.shortcut("Ctrl+shift+p", "Review and publish the open area", () => { showTab("drafts"); if (S.area) reviewDraft(S.area); });
+UI.shortcut("/", "Search the world", () => { if (narrow()) togglePanel("explorer"); const s = $("search"); if (s.focus) s.focus(); });
+UI.shortcut("?", "Keyboard shortcuts", UI.shortcutHelp);
+UI.shortcut("Escape", "Close dialogs and drawers", () => { UI.closeModal(); UI.closeMenu(); for (const n of ["explorer", "inspector", "nav"]) UI.setClass($("app"), `${n}-open`, false); });
+UI.shortcut("f", "Map: fit the area", () => { if (S.tab === "map") fitMap(); });
+UI.shortcut("z", "Map: zoom to the selection", () => { if (S.tab === "map") zoomTo([...S.sel]); });
+UI.shortcut("Delete", "Map: delete the selected rooms", () => { if (S.tab === "map") deleteSelected(); });
+UI.shortcut("Ctrl+a", "Map: select every room shown", () => { if (S.tab === "map" && S.mapData) { S.mapData.rooms.forEach((r) => S.sel.add(r.id)); drawMap(); } });
+document.addEventListener("keydown", (ev) => UI.onKey(ev));
+
+// A form of editor fields (as the server describes them): structured
+// controls by field kind, grouped into sections; each saves on Enter, on a
+// choice or when leaving the field, and shows the server's own message when
+// a value is refused.
+function fieldsForm(fields, save, opts = {}) {
+  const saving = (field, value) => Promise.resolve(save(field, value)).then((r) => { toast(`${field} saved`); refreshBadge(); return r; });
+  const grouped = fields.some((f) => f.group);
+  return UI.form(fields, saving, Object.assign({ flat: !grouped, showEmpty: !grouped || fields.length <= 8 }, opts));
 }
 
 // ---------------------------------------------------------------- map editor
+// Rooms keep their room-based world: coordinates here are only where the
+// builder sees them on the map, never a way of moving. The map shows the
+// visible window (the server sends at most 3,000 rooms a request), pans and
+// zooms smoothly from what it already has, and asks for more when it stops.
 const COLORS = { red: "#d05050", green: "#4caf50", yellow: "#d8c040", blue: "#4a78d0", magenta: "#b060b0", cyan: "#40b0c0", white: "#d8d8d8",
   black: "#555", bred: "#ff7070", bgreen: "#80e080", byellow: "#ffe070", bblue: "#80a8ff", bmagenta: "#e090e0", bcyan: "#80e0f0", bwhite: "#ffffff", dim: "#888" };
 const DIRS = { "0,1": "north", "0,-1": "south", "1,0": "east", "-1,0": "west", "1,1": "northeast", "-1,1": "northwest", "1,-1": "southeast", "-1,-1": "southwest" };
+const OVERLAY_COLORS = ["#e06c75", "#61afef", "#98c379", "#c678dd", "#e5c07b", "#56b6c2", "#d19a66", "#be5046"];
+const hashColor = (s) => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return OVERLAY_COLORS[h % OVERLAY_COLORS.length]; };
+const terrColor = (r) => COLORS[r.color] || "#9aa";
+function mapOpts() { return UI.prefs.get("map"); }
+function setMapOpt(k, v) { const m = Object.assign({}, mapOpts(), { [k]: v }); UI.prefs.set("map", m); }
 
 async function viewMap() {
   const v = clear($("view"));
-  if (!S.area) { v.append(el("p", { class: "muted" }, "Open an area from the explorer.")); return; }
-  const tools = [["select", "Select / move"], ["room", "Add room"], ["link", "Link exit"]];
-  const bar = el("div", { class: "toolbar" },
-    ...tools.map(([id, label]) => el("button", { class: "tool" + (S.tool === id ? " active" : ""), onclick: () => { S.tool = id; viewMap(); } }, label)),
-    el("span", { class: "muted" }, "Floor"), el("button", { onclick: () => { S.z--; drawMap(); } }, "−"), el("span", { id: "floor" }, String(S.z)),
-    el("button", { onclick: () => { S.z++; drawMap(); } }, "+"),
-    el("button", { onclick: deleteSelected, class: "danger" }, "Delete selected"),
-    el("button", { onclick: bulkDialog }, "Bulk edit selected"),
-    el("button", { onclick: () => { S.view = { x: 0, y: 0, scale: 40 }; drawMap(); } }, "Recenter"),
-    el("span", { id: "map-info", class: "muted" }));
-  const svg = el("svg:svg", { class: "map", id: "mapsvg" });
-  v.append(bar, svg);
+  if (!S.area) {
+    v.append(UI.empty("Open an area from the world explorer to see its map.", { label: "Show the world explorer", run: () => { if (!UI.prefs.get("explorer")) togglePanel("explorer"); else if (narrow()) togglePanel("explorer"); const s = $("search"); if (s.focus) s.focus(); } }));
+    return;
+  }
+  const o = mapOpts();
+  const tools = [["select", "Select / move", "V"], ["room", "Add room", "R"], ["link", "Link exit", "L"]];
+  const floor = el("select", { id: "floor", "aria-label": "Floor", onchange: () => { S.z = Number(floor.value); S.fitted = false; S.mapData = null; drawMap(true); } }, el("option", { value: String(S.z) }, `Floor ${S.z}`));
+  const search = el("input", { type: "search", id: "map-search", placeholder: "Find rooms on the map", "aria-label": "Find rooms on the map", value: S.mapSearch || "" });
+  search.addEventListener("input", () => { S.mapSearch = search.value.trim(); renderMap(); });
+  search.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") { const hits = mapHits(); if (hits.length) { S.sel = new Set(hits.map((r) => r.id)); zoomTo([...S.sel]); if (hits.length === 1) selectRoom(hits[0].id); } }
+  });
+  const toggle = (k, label, title) => el("button", { class: `ghost${o[k] ? " active" : ""}`, "aria-pressed": String(!!o[k]), title, onclick: () => { setMapOpt(k, !mapOpts()[k]); k === "overlays" ? drawMap() : viewMap(); } }, label);
+  const bar = el("div", { class: "toolbar", role: "toolbar", "aria-label": "Map tools" },
+    ...tools.map(([id, label, key]) => el("button", { class: "tool" + (S.tool === id ? " active" : ""), "aria-pressed": String(S.tool === id), title: `${label} (${key})`, onclick: () => { S.tool = id; viewMap(); } }, label)),
+    floor,
+    el("button", { class: "icon", title: "Zoom out (-)", "aria-label": "Zoom out", onclick: () => zoomBy(0.8) }, "−"),
+    el("button", { class: "icon", title: "Zoom in (+)", "aria-label": "Zoom in", onclick: () => zoomBy(1.25) }, "+"),
+    el("button", { title: "Fit the area (F)", onclick: fitMap }, "Fit"),
+    el("button", { title: "Zoom to the selection (Z)", onclick: () => zoomTo([...S.sel]) }, "Zoom to selection"),
+    search, el("span", { id: "map-hits", class: "muted" }),
+    toggle("labels", "Labels", "Room names when zoomed in"), toggle("overlays", "Overlays", "Territories, properties and deposits"),
+    toggle("grid", "Grid", "The grid rooms snap to"), toggle("legend", "Legend", "What the colours and lines mean"));
+  const selBar = el("div", { class: "toolbar", id: "map-selbar" });
+  const svg = el("svg:svg", { class: `map${S.draft ? " draft" : ""}`, id: "mapsvg", tabindex: "0", role: "application", "aria-label": `Map of ${S.area}, floor ${S.z}. Arrow keys pan, plus and minus zoom.` });
+  const wrap = el("div", { class: "map-wrap" }, svg, el("div", { id: "map-legend", class: `legend${o.legend ? "" : " hidden"}` }));
+  v.append(bar, selBar, wrap, el("div", { id: "map-info", class: "muted", role: "status" }));
   installMapInput(svg);
   await drawMap(true);
 }
+function mapHits() {
+  const t = (S.mapSearch || "").toLowerCase();
+  if (!t || !S.mapData) return [];
+  return S.mapData.rooms.filter((r) => r.name.toLowerCase().includes(t) || r.id.toLowerCase().includes(t));
+}
+function svgSize() { const svg = $("mapsvg"); return { w: (svg && svg.clientWidth) || 800, h: (svg && svg.clientHeight) || 600 }; }
 
-// Only the visible window is requested (at most 3,000 rooms per request).
+// Fetches the window around the view (with a margin, so panning has rooms
+// to show at once), then draws.
+let mapFetch = 0;
 async function drawMap(center) {
   const svg = $("mapsvg"); if (!svg) return;
-  const w = svg.clientWidth || 800, h = svg.clientHeight || 600, s = S.view.scale;
-  if (center && S.mapData === null) S.view.x = 0;
-  const win = { x0: Math.floor(S.view.x - w / s / 2) - 1, x1: Math.ceil(S.view.x + w / s / 2) + 1, y0: Math.floor(S.view.y - h / s / 2) - 1, y1: Math.ceil(S.view.y + h / s / 2) + 1 };
-  const data = await get("/api/map", { area: S.area, z: S.z, ...win });
-  if (center && data.bounds && !data.rooms.length) {
-    S.view.x = (data.bounds[0] + data.bounds[2]) / 2; S.view.y = (data.bounds[1] + data.bounds[3]) / 2; return drawMap(false);
-  }
+  const { w, h } = svgSize(), s = S.view.scale;
+  const mx = w / s * 0.75, my = h / s * 0.75;
+  const win = { x0: Math.floor(S.view.x - w / s / 2 - mx), x1: Math.ceil(S.view.x + w / s / 2 + mx), y0: Math.floor(S.view.y - h / s / 2 - my), y1: Math.ceil(S.view.y + h / s / 2 + my) };
+  const ticket = ++mapFetch;
+  const data = await get("/api/map", { area: S.area, z: S.z, ...win, overlays: mapOpts().overlays ? 1 : null });
+  if (ticket !== mapFetch) return; // a newer request is on its way
   // The server leaves out empty lists and false flags.
   for (const r of data.rooms) {
     r.placed = r.placed || []; r.flags = r.flags || [];
     for (const ex of r.exits) { ex.flags = ex.flags || []; ex.requires = ex.requires || []; }
   }
   S.mapData = data;
-  $("floor").textContent = String(S.z);
-  $("map-info").textContent = `${data.rooms.length} rooms shown${data.truncated ? " (window limited)" : ""} · floors ${data.floors.join(", ")}${data.unplaced ? ` · ${data.unplaced} not placeable` : ""}${data.draft ? " · draft" : " · live"}`;
-  clear(svg);
+  const floor = $("floor");
+  if (floor && floor.tagName && floor.tagName.toLowerCase() === "select") {
+    clear(floor).append(...[...new Set([...(data.floors || []), S.z])].sort((a, b) => a - b).map((z) => el("option", { value: String(z), selected: z === S.z ? true : null }, `Floor ${z}`)));
+  }
+  if (center && !S.fitted && data.bounds) { S.fitted = true; return fitMap(); }
+  renderMap();
+}
+let mapRefetch = null;
+function refetchSoon() { clearTimeout(mapRefetch); mapRefetch = setTimeout(() => drawMap(), 160); }
+function fitMap() {
+  const d = S.mapData;
+  if (!d || !d.bounds) { renderMap(); return; }
+  const [x0, y0, x1, y1] = d.bounds;
+  const { w, h } = svgSize();
+  S.view.scale = Math.max(4, Math.min(80, Math.min(w / (x1 - x0 + 2), h / (y1 - y0 + 2))));
+  S.view.x = (x0 + x1) / 2; S.view.y = (y0 + y1) / 2;
+  renderMap(); refetchSoon();
+}
+// Centres and zooms on rooms (by id): from the map, or from rooms the
+// inspector has shown.
+function zoomTo(ids) {
+  const pts = ids.map((id) => (S.mapData && S.mapData.rooms.find((r) => r.id === id)) || (S.coords && S.coords[id])).filter(Boolean);
+  if (!pts.length) { if (ids.length) toast("The selection is not on this floor or window", true); return; }
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+  const { w, h } = svgSize();
+  S.view.x = (Math.min(...xs) + Math.max(...xs)) / 2; S.view.y = (Math.min(...ys) + Math.max(...ys)) / 2;
+  S.view.scale = Math.max(8, Math.min(64, Math.min(w / (Math.max(...xs) - Math.min(...xs) + 4), h / (Math.max(...ys) - Math.min(...ys) + 4))));
+  if (pts[0].z !== undefined && pts[0].z !== S.z) { S.z = pts[0].z; S.mapData = null; drawMap(); return; }
+  renderMap(); refetchSoon();
+}
+function zoomBy(f, cx, cy) {
+  const { w, h } = svgSize(), s0 = S.view.scale;
+  const s1 = Math.min(80, Math.max(4, s0 * f));
+  if (cx !== undefined) {
+    // keep the point under the cursor where it is
+    const wx = (cx - w / 2) / s0 + S.view.x, wy = -((cy - h / 2) / s0) + S.view.y;
+    S.view.x = wx - (cx - w / 2) / s1; S.view.y = wy + (cy - h / 2) / s1;
+  }
+  S.view.scale = s1;
+  renderMap(); refetchSoon();
+}
+
+// Draws what is in S.mapData at the current view. Detail follows the zoom:
+// far out, plain coloured cells; closer, symbols, arrows and badges; close,
+// room names.
+function renderMap() {
+  const svg = $("mapsvg"), data = S.mapData; if (!svg || !data) return;
+  const { w, h } = svgSize(), s = S.view.scale, o = mapOpts();
   const px = (x) => (x - S.view.x) * s + w / 2, py = (y) => h / 2 - (y - S.view.y) * s;
+  clear(svg);
+  const defs = el("svg:defs", {},
+    el("svg:marker", { id: "arrow", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "6", markerHeight: "6", orient: "auto-start-reverse" }, el("svg:path", { d: "M 0 0 L 10 5 L 0 10 z", fill: "#c49a5a" })));
+  svg.append(defs);
+  const g = el("svg:g", { id: "map-g" });
+  if (o.grid && s >= 14) {
+    const gx0 = Math.floor(S.view.x - w / s / 2) - 1, gx1 = Math.ceil(S.view.x + w / s / 2) + 1, gy0 = Math.floor(S.view.y - h / s / 2) - 1, gy1 = Math.ceil(S.view.y + h / s / 2) + 1;
+    for (let x = gx0; x <= gx1; x++) g.append(el("svg:line", { class: "gridline", x1: px(x + 0.5), y1: 0, x2: px(x + 0.5), y2: h }));
+    for (let y = gy0; y <= gy1; y++) g.append(el("svg:line", { class: "gridline", x1: 0, y1: py(y + 0.5), x2: w, y2: py(y + 0.5) }));
+  }
   const byId = Object.fromEntries(data.rooms.map((r) => [r.id, r]));
-  const g = el("svg:g");
+  const hits = new Set(mapHits().map((r) => r.id));
+  const searching = !!S.mapSearch;
+  const half = Math.max(4, s * 0.3);
+  const drawn = new Set();
   for (const r of data.rooms) {
     for (const ex of r.exits) {
       const t = byId[ex.to];
-      const cls = ["exit", ex.flags.includes("secret") ? "secret" : "", ex.flags.includes("hidden") ? "hidden" : "", ex.requires.length ? "cond" : "", ex.flags.includes("door") ? "door" : "", ex.other_area ? "cross" : ""].join(" ");
-      if (t) g.append(el("svg:line", { class: cls, x1: px(r.x), y1: py(r.y), x2: px(t.x), y2: py(t.y) }, el("svg:title", {}, `${r.id} ${ex.dir} → ${ex.to}${ex.requires.length ? " requires " + ex.requires.join(", ") : ""}${ex.flags.length ? " [" + ex.flags.join(" ") + "]" : ""}`)));
-      else if (ex.dir !== "up" && ex.dir !== "down") {
+      const back = t && t.exits.some((b) => b.to === r.id) && !ex.flags.includes("one_way");
+      const oneway = t && !back;
+      const cls = ["exit", oneway ? "oneway" : "", ex.flags.includes("secret") ? "secret" : "", ex.flags.includes("hidden") ? "hidden" : "", ex.requires.length ? "cond" : "", ex.flags.includes("door") ? "door" : "", ex.other_area ? "cross" : ""].join(" ");
+      const title = el("svg:title", {}, `${r.id} ${ex.dir} → ${ex.to}${oneway ? " (one way)" : ""}${ex.requires.length ? " requires " + ex.requires.join(", ") : ""}${ex.flags.length ? " [" + ex.flags.join(" ") + "]" : ""}`);
+      if (t) {
+        const key = [r.id, t.id].sort().join("|");
+        if (back && drawn.has(key)) continue;
+        drawn.add(key);
+        let x1 = px(r.x), y1 = py(r.y), x2 = px(t.x), y2 = py(t.y);
+        if (oneway && s >= 10) { const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1; x2 -= dx / len * (half + 2); y2 -= dy / len * (half + 2); }
+        g.append(el("svg:line", { class: cls, x1, y1, x2, y2, "marker-end": oneway && s >= 10 ? "url(#arrow)" : null }, title));
+      } else if (ex.dir !== "up" && ex.dir !== "down" && s >= 8) {
         const d = Object.entries(DIRS).find(([, n]) => n === ex.dir);
         const [dx, dy] = d ? d[0].split(",").map(Number) : [0.4, 0.4];
-        g.append(el("svg:line", { class: cls, x1: px(r.x), y1: py(r.y), x2: px(r.x + dx * 0.45), y2: py(r.y + dy * 0.45) }, el("svg:title", {}, `${ex.dir} → ${ex.to}${ex.other_area ? " (another area)" : " (another floor or off-window)"}`)));
+        g.append(el("svg:line", { class: cls, x1: px(r.x), y1: py(r.y), x2: px(r.x + dx * 0.45), y2: py(r.y + dy * 0.45) },
+          el("svg:title", {}, `${ex.dir} → ${ex.to}${ex.other_area ? " (another area)" : " (another floor or off-window)"}`)));
       }
     }
   }
   for (const r of data.rooms) {
-    const size = Math.max(8, s * 0.6);
-    const grp = el("svg:g", { class: `room${S.sel.has(r.id) ? " sel" : ""}${r.auto ? " auto" : ""}`, "data-id": r.id, transform: `translate(${px(r.x) - size / 2},${py(r.y) - size / 2})` },
-      el("svg:rect", { width: size, height: size, fill: COLORS[r.color] || "#9aa" }),
-      s >= 24 ? el("svg:text", { x: size / 2 - 4, y: size / 2 + 4 }, r.symbol || ".") : null,
-      el("svg:title", {}, `${r.name}\n${r.id}${r.auto ? " (position from exits; drag to give it coordinates)" : ""}${r.placed.length ? "\nplaced: " + r.placed.map((p) => p.proto).join(", ") : ""}`));
-    const ups = r.exits.filter((e) => e.dir === "up" || e.dir === "down").map((e) => (e.dir === "up" ? "▲" : "▼")).join("");
-    if (ups && s >= 20) grp.append(el("svg:text", { class: "vert", x: size + 1, y: 9 }, ups));
-    if (r.placed.length && s >= 20) grp.append(el("svg:circle", { cx: size - 3, cy: 3, r: 3, fill: "#ffd24a" }));
+    const size = Math.max(4, s * 0.6);
+    const cls = `room${S.sel.has(r.id) ? " sel" : ""}${r.auto ? " auto" : ""}${hits.has(r.id) ? " hit" : ""}${searching && !hits.has(r.id) ? " dim" : ""}`;
+    const grp = el("svg:g", { class: cls, "data-id": r.id, transform: `translate(${px(r.x) - size / 2},${py(r.y) - size / 2})` },
+      el("svg:rect", { class: "body", width: size, height: size, fill: terrColor(r) }),
+      el("svg:title", {}, `${r.name}\n${r.id} · ${r.terrain}${r.auto ? " (position from exits; drag to give it coordinates)" : ""}${r.placed.length ? "\nplaced: " + r.placed.map((p) => p.proto).join(", ") : ""}${r.overlay ? overlayText(r.overlay) : ""}`));
+    if (s >= 24) grp.append(el("svg:text", { class: "sym", x: size / 2 - 4, y: size / 2 + 4 }, r.symbol || "."));
+    if (r.overlay && o.overlays) {
+      if (r.overlay.territory) grp.append(el("svg:rect", { class: "terr", x: -3, y: -3, width: size + 6, height: size + 6, stroke: hashColor(r.overlay.territory[r.overlay.territory.length - 1].id) }));
+      if (r.overlay.property) grp.append(el("svg:rect", { class: "prop", x: -1.5, y: -1.5, width: size + 3, height: size + 3 }));
+      if (r.overlay.deposits && s >= 16) grp.append(el("svg:text", { class: "badge-t", x: -2, y: size + 1, fill: "#56b6c2" }, "◆"));
+    }
+    if (s >= 20) {
+      const ups = r.exits.filter((e) => e.dir === "up" || e.dir === "down").map((e) => (e.dir === "up" ? "▲" : "▼")).join("");
+      if (ups) grp.append(el("svg:text", { class: "vert", x: size + 1, y: 9 }, ups));
+      const npcs = r.placed.filter((p) => /mob|npc/.test(p.type)).length, objs = r.placed.length - npcs;
+      if (npcs) grp.append(el("svg:circle", { class: "badge-dot", cx: size - 3, cy: 3, r: 3, fill: "#ffd24a" }));
+      if (objs) grp.append(el("svg:circle", { class: "badge-dot", cx: size - 3, cy: size - 3, r: 3, fill: "#9cc3ff" }));
+    }
+    if (o.labels && s >= 44) {
+      const max = Math.max(4, Math.floor(s * 0.95 / 6));
+      grp.append(el("svg:text", { class: "label", x: size / 2, y: size + 12, "text-anchor": "middle" }, r.name.length > max ? `${r.name.slice(0, max - 1)}…` : r.name));
+    }
     g.append(grp);
   }
+  if (S.box) g.append(el("svg:rect", { class: "boxsel", x: Math.min(S.box.x0, S.box.x1), y: Math.min(S.box.y0, S.box.y1), width: Math.abs(S.box.x1 - S.box.x0), height: Math.abs(S.box.y1 - S.box.y0) }));
   svg.append(g);
+  const hitBox = $("map-hits"); if (hitBox) hitBox.textContent = searching ? `${hits.size} found` : "";
+  $("map-info").textContent = `${data.rooms.length} rooms shown${data.truncated ? " (window limited)" : ""} · floor ${S.z} of ${(data.floors || []).join(", ") || "0"}${data.unplaced ? ` · ${data.unplaced} not placeable` : ""} · zoom ${Math.round(s)}${data.draft ? " · editing the draft" : " · live (an edit starts a draft)"}${S.sel.size ? ` · ${S.sel.size} selected` : ""}`;
+  drawLegend(data);
+  drawSelBar();
+}
+function overlayText(o) {
+  const parts = [];
+  if (o.territory) parts.push(`territory: ${o.territory.map((t) => t.name).join(" › ")}`);
+  if (o.property) parts.push(`property: ${o.property.name}${o.property.entrance ? " (entrance)" : ""}`);
+  if (o.deposits) parts.push(`${o.deposits} resource deposit(s)`);
+  return parts.length ? `\n${parts.join("\n")}` : "";
+}
+function drawLegend(data) {
+  const box = $("map-legend"); if (!box) return;
+  clear(box);
+  if (!mapOpts().legend) return;
+  const terrains = [...new Map(data.rooms.map((r) => [r.terrain, r])).values()].slice(0, 14);
+  // (swatches coloured through the CSSOM: no inline style attributes)
+  box.append(el("div", { class: "kind" }, "Terrain"), ...terrains.map((r) => el("div", { class: "li" }, el("span", { class: "sw", style: `background:${terrColor(r)}` }), (S.terrains[r.terrain] && S.terrains[r.terrain].name) || r.terrain)));
+  box.append(el("div", { class: "kind" }, "Exits"),
+    ...[["", "two-way"], ["oneway", "one way (arrow)"], ["secret", "hidden or secret"], ["cond", "has requirements"], ["cross", "to another area"]].map(([c, l]) => el("div", { class: "li" }, el("span", { class: `ln ${c}` }), l)),
+    el("div", { class: "li" }, el("span", { class: "vert" }, "▲▼"), "up and down"),
+    el("div", { class: "kind" }, "Placed"), el("div", { class: "li" }, "● yellow: NPCs · ● blue: objects"));
+  if (mapOpts().overlays) box.append(el("div", { class: "kind" }, "Overlays"), el("div", { class: "li" }, "coloured outline: territory"), el("div", { class: "li" }, "dashed outline: property"), el("div", { class: "li" }, "◆ resource deposit"));
+}
+function drawSelBar() {
+  const bar = $("map-selbar"); if (!bar) return;
+  clear(bar);
+  if (!S.sel.size) { bar.append(el("span", { class: "muted" }, "Click a room to inspect it · Shift-click or Shift-drag to select several · Right-click for actions")); return; }
+  bar.append(el("strong", {}, `${S.sel.size} selected`),
+    el("button", { onclick: bulkDialog }, "Bulk edit…"),
+    el("button", { onclick: () => zoomTo([...S.sel]) }, "Zoom to"),
+    S.sel.size === 1 ? el("button", { onclick: () => cloneRoom([...S.sel][0]) }, "Duplicate") : "",
+    el("button", { class: "danger", onclick: deleteSelected }, "Delete…"),
+    el("button", { class: "ghost", onclick: () => { S.sel.clear(); renderMap(); } }, "Clear selection"));
 }
 
 function installMapInput(svg) {
-  let drag = null;
+  let drag = null, frame = false;
+  const local = (ev) => { const r = svg.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
   const toCell = (ev) => {
-    const r = svg.getBoundingClientRect(), s = S.view.scale;
-    const x = (ev.clientX - r.left - r.width / 2) / s + S.view.x, y = -((ev.clientY - r.top - r.height / 2) / s) + S.view.y;
-    return [Math.round(x), Math.round(y)];
+    const [lx, ly] = local(ev), { w, h } = svgSize(), s = S.view.scale;
+    return [Math.round((lx - w / 2) / s + S.view.x), Math.round(-((ly - h / 2) / s) + S.view.y)];
   };
-  svg.addEventListener("wheel", (ev) => { ev.preventDefault(); S.view.scale = Math.min(80, Math.max(6, S.view.scale * (ev.deltaY < 0 ? 1.15 : 0.87))); drawMap(); }, { passive: false });
-  svg.addEventListener("mousedown", (ev) => {
-    const g = ev.target.closest("g.room"), id = g && g.getAttribute("data-id");
+  const redraw = () => { if (frame) return; frame = true; requestAnimationFrame(() => { frame = false; renderMap(); }); };
+  svg.addEventListener("wheel", (ev) => { ev.preventDefault(); const [lx, ly] = local(ev); zoomBy(ev.deltaY < 0 ? 1.15 : 0.87, lx, ly); }, { passive: false });
+  svg.addEventListener("pointerdown", (ev) => {
+    if (ev.button === 2) return;
+    const g = ev.target.closest && ev.target.closest("g.room"), id = g && g.getAttribute("data-id");
     if (S.tool === "room" && !id) {
       const [x, y] = toCell(ev);
       api("/api/room/create", { area: S.area, name: "A new room", x, y, z: S.z }).then((r) => { refreshBadge(); drawMap(); selectRoom(r.id); });
       return;
     }
-    drag = { id, start: [ev.clientX, ev.clientY], view: { ...S.view }, cell: toCell(ev), moved: false };
+    if (svg.setPointerCapture) svg.setPointerCapture(ev.pointerId);
+    const [lx, ly] = local(ev);
+    drag = { id, start: [ev.clientX, ev.clientY], view: { ...S.view }, cell: toCell(ev), moved: false, box: !id && ev.shiftKey, local: [lx, ly], node: g };
   });
-  svg.addEventListener("mousemove", (ev) => {
+  svg.addEventListener("pointermove", (ev) => {
     if (!drag) return;
     const dx = ev.clientX - drag.start[0], dy = ev.clientY - drag.start[1];
     if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
-    if (!drag.id) { S.view.x = drag.view.x - dx / S.view.scale; S.view.y = drag.view.y + dy / S.view.scale; drawMapThrottled(); }
+    if (drag.box) { const [lx, ly] = local(ev); S.box = { x0: drag.local[0], y0: drag.local[1], x1: lx, y1: ly }; redraw(); return; }
+    if (!drag.id) { S.view.x = drag.view.x - dx / S.view.scale; S.view.y = drag.view.y + dy / S.view.scale; redraw(); return; }
+    if (S.tool === "select" && drag.moved && drag.node) {
+      const t = drag.node.getAttribute("transform").match(/translate\(([-\d.]+),([-\d.]+)\)/);
+      if (t && !drag.base) drag.base = [Number(t[1]), Number(t[2])];
+      if (drag.base) drag.node.setAttribute("transform", `translate(${drag.base[0] + dx},${drag.base[1] + dy})`);
+    }
   });
-  svg.addEventListener("mouseup", async (ev) => {
+  svg.addEventListener("pointerup", async (ev) => {
     if (!drag) return;
     const d = drag; drag = null;
-    if (!d.id) { if (!d.moved) { S.sel.clear(); drawMap(); } return; }
-    const to = toCell(ev), target = ev.target.closest("g.room"), tid = target && target.getAttribute("data-id");
+    if (d.box) {
+      const b = S.box; S.box = null;
+      if (b && S.mapData) {
+        const { w, h } = svgSize(), s = S.view.scale;
+        const px = (x) => (x - S.view.x) * s + w / 2, py = (y) => h / 2 - (y - S.view.y) * s;
+        const [xa, xb] = [Math.min(b.x0, b.x1), Math.max(b.x0, b.x1)], [ya, yb] = [Math.min(b.y0, b.y1), Math.max(b.y0, b.y1)];
+        for (const r of S.mapData.rooms) if (px(r.x) >= xa && px(r.x) <= xb && py(r.y) >= ya && py(r.y) <= yb) S.sel.add(r.id);
+      }
+      renderMap(); return;
+    }
+    if (!d.id) { if (!d.moved) { S.sel.clear(); renderMap(); } else refetchSoon(); return; }
+    const to = toCell(ev), target = ev.target.closest && ev.target.closest("g.room"), tid = target && target.getAttribute("data-id");
     if (S.tool === "link" && tid && tid !== d.id) {
       const a = S.mapData.rooms.find((r) => r.id === d.id), b = S.mapData.rooms.find((r) => r.id === tid);
       const key = `${Math.sign(b.x - a.x)},${Math.sign(b.y - a.y)}`;
@@ -329,52 +857,138 @@ function installMapInput(svg) {
       return;
     }
     if (S.tool === "select" && d.moved && (to[0] !== d.cell[0] || to[1] !== d.cell[1])) {
+      // grid snapping: rooms land on whole cells
       const r = S.mapData.rooms.find((x) => x.id === d.id);
       try { await api("/api/room/move", { id: d.id, x: r.x + to[0] - d.cell[0], y: r.y + to[1] - d.cell[1], z: S.z }); refreshBadge(); } catch (e) { /* toast */ }
       drawMap(); return;
     }
-    if (ev.shiftKey) { S.sel.has(d.id) ? S.sel.delete(d.id) : S.sel.add(d.id); } else { S.sel.clear(); S.sel.add(d.id); }
-    drawMap(); selectRoom(d.id);
+    if (ev.shiftKey || ev.ctrlKey || ev.metaKey) { S.sel.has(d.id) ? S.sel.delete(d.id) : S.sel.add(d.id); } else { S.sel.clear(); S.sel.add(d.id); }
+    renderMap(); selectRoom(d.id);
+  });
+  svg.addEventListener("dblclick", (ev) => { const g = ev.target.closest && ev.target.closest("g.room"); if (g) zoomTo([g.getAttribute("data-id")]); });
+  svg.addEventListener("contextmenu", (ev) => {
+    ev.preventDefault();
+    const g = ev.target.closest && ev.target.closest("g.room"), id = g && g.getAttribute("data-id");
+    if (!id) {
+      const [x, y] = toCell(ev);
+      UI.menu([{ label: `Add a room at ${x}, ${y}`, run: () => api("/api/room/create", { area: S.area, name: "A new room", x, y, z: S.z }).then((r) => { refreshBadge(); drawMap(); selectRoom(r.id); }) },
+        { label: "Fit the area", run: fitMap }], ev.clientX, ev.clientY);
+      return;
+    }
+    UI.menu([{ label: "Inspect", run: () => { S.sel.clear(); S.sel.add(id); renderMap(); selectRoom(id); } },
+      { label: S.sel.has(id) ? "Remove from selection" : "Add to selection", run: () => { S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id); renderMap(); } },
+      { label: "Zoom to", run: () => zoomTo([id]) },
+      { label: "Duplicate…", run: () => cloneRoom(id) }, "-",
+      { label: "Delete…", danger: true, run: () => { S.sel.clear(); S.sel.add(id); deleteSelected(); } }], ev.clientX, ev.clientY);
+  });
+  svg.addEventListener("keydown", (ev) => {
+    const step = 60 / S.view.scale;
+    const pan = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[ev.key];
+    if (pan) { ev.preventDefault(); S.view.x += pan[0]; S.view.y += pan[1]; renderMap(); refetchSoon(); }
+    else if (ev.key === "+" || ev.key === "=") { ev.preventDefault(); zoomBy(1.25); }
+    else if (ev.key === "-") { ev.preventDefault(); zoomBy(0.8); }
+    else if (ev.key === "v" || ev.key === "r" || ev.key === "l") { S.tool = { v: "select", r: "room", l: "link" }[ev.key]; viewMap(); }
   });
 }
-let mapTimer = null;
-function drawMapThrottled() { if (mapTimer) return; mapTimer = setTimeout(() => { mapTimer = null; drawMap(); }, 60); }
+function drawMapThrottled() { refetchSoon(); }
 
 async function deleteSelected() {
-  if (!S.sel.size || !confirm(`Delete ${S.sel.size} room(s) from the draft?`)) return;
-  for (const id of [...S.sel]) { try { await api("/api/room/delete", { id }); } catch (e) { break; } }
-  S.sel.clear(); refreshBadge(); drawMap();
+  if (!S.sel.size) return toast("Select rooms first (Shift-click adds)", true);
+  const ids = [...S.sel];
+  const ok = await UI.confirm(`Delete ${ids.length} room${ids.length === 1 ? "" : "s"}?`, "They are removed from the draft (with their exits). Players see the change only when the draft is published; undo brings them back.",
+    { danger: true, confirm: "Delete", details: el("pre", {}, ids.slice(0, 20).join("\n") + (ids.length > 20 ? `\n… and ${ids.length - 20} more` : "")) });
+  if (!ok) return;
+  for (const id of ids) { try { await api("/api/room/delete", { id }); } catch (e) { break; } }
+  S.sel.clear(); refreshBadge(); drawMap(); inspectorEmpty();
 }
 function bulkDialog() {
-  if (!S.sel.size) return toast("Select rooms first (shift-click adds)", true);
-  formModal(`Bulk edit ${S.sel.size} rooms`, [["field", "terrain"], ["value", ""]],
-    async (v) => { const r = await api("/api/bulk", { area: S.area, ids: [...S.sel], field: v.field, value: v.value }); toast(`${r.changed} rooms changed`); refreshBadge(); drawMap(); });
+  if (!S.sel.size) return toast("Select rooms first (Shift-click adds)", true);
+  const terr = Object.keys(S.terrains || {});
+  const field = el("select", { id: "bulk-field", "aria-label": "Field" }, ...["terrain", "flags", "climate", "lighting", "indoors", "description", "keywords"].map((f) => el("option", {}, f)));
+  const value = el("input", { id: "bulk-value", "aria-label": "Value", list: "bulk-terrains" });
+  const err = el("p", { class: "error", role: "alert" });
+  UI.openModal([el("h2", {}, `Bulk edit ${S.sel.size} rooms`),
+    el("p", { class: "muted" }, "One field, the same value for every selected room. Lists take the usual forms: '+dark -safe' adds and removes."),
+    el("div", { class: "fields" }, el("label", { for: "bulk-field" }, "field"), field, el("label", { for: "bulk-value" }, "value"), value),
+    el("datalist", { id: "bulk-terrains" }, ...terr.map((t) => el("option", { value: t }))), err,
+    el("div", { class: "actions" }, el("button", { onclick: closeModal }, "Cancel"), el("button", { class: "primary", onclick: async () => {
+      try { const r = await api("/api/bulk", { area: S.area, ids: [...S.sel], field: field.value, value: value.value }); toast(`${r.changed} rooms changed`); refreshBadge(); drawMap(); closeModal(); }
+      catch (e) { err.textContent = e.message; }
+    } }, "Apply"))], { narrow: true, label: "Bulk edit" });
+}
+function cloneRoom(id) {
+  formModal("Duplicate room", [["key", `${id.split(":").pop()}_copy`]], (v) => api("/api/clone", { kind: "room", source: id, key: v.key, area: S.area, exits: false }).then(() => { refreshBadge(); drawMap(); }),
+    { help: "A copy in the same area, without exits (link it where it belongs).", submit: "Duplicate" });
 }
 
-// Room inspector: fields, exits, placements (NPCs and objects), live contents.
+// Room inspector: fields by section, exits (with their direction and
+// whether they lead back), placements, live contents, deposits,
+// territories and property.
 async function selectRoom(id, quiet) {
   S.room = id;
   const r = await api(`/api/room?${q({ id })}`, undefined, { quiet: !!quiet });
-  const box = clear($("inspector"));
+  const name = (r.fields.find((f) => f.name === "name") || {}).value || id;
+  const coords = ((r.fields.find((f) => f.name === "coords") || {}).value || "").split(/\s+/).map(Number);
+  S.coords = S.coords || {};
+  if (coords.length >= 2 && !coords.some(isNaN)) S.coords[id] = { x: coords[0], y: coords[1], z: coords[2] || 0 };
+  showInspectorPanel();
+  const box = inspector("room", name, { state: r.draft ? "draft" : "live", sub: id,
+    actions: [el("button", { class: "ghost", title: "Duplicate", onclick: () => cloneRoom(id) }, "Duplicate"),
+      el("button", { class: "ghost", title: "Show on the map", onclick: () => { if (S.tab !== "map") showTab("map"); zoomTo([id]); } }, "Locate")] });
   const save = (field, value) => api("/api/room/set", { id, field, value, etag: r.etag }).catch((e) => { if (e.conflict) selectRoom(id); throw e; }).then(() => { selectRoom(id); drawMap(); });
-  box.append(el("h2", {}, r.id), el("p", { class: "muted" }, r.draft ? "editing the draft" : "showing live (an edit starts a draft)"), fieldsForm(r.fields, save));
-  box.append(el("h3", {}, "Exits"));
+  if (!r.draft) box.append(el("div", { class: "notice info" }, "Showing the live room: your first change starts a draft of the area."));
+  box.append(fieldsForm(r.fields, save, { scope: "room" }));
+  const others = new Set((S.mapData ? S.mapData.rooms : []).map((x) => x.id));
+  const exits = el("div");
   for (const ex of r.exits) {
-    const det = el("details", {}, el("summary", {}, `${ex.dir} → ${ex.to}`),
-      fieldsForm(ex.fields, (field, value) => api("/api/exit/set", { room: id, dir: ex.dir, field, value }).then(() => { selectRoom(id); drawMap(); })),
-      el("button", { class: "danger", onclick: () => api("/api/exit/delete", { room: id, dir: ex.dir }).then(() => { selectRoom(id); drawMap(); }) }, "Delete exit"));
-    box.append(det);
+    const there = S.mapData && S.mapData.rooms.find((x) => x.id === ex.to);
+    const back = there ? there.exits.some((b) => b.to === id) : null;
+    const det = el("details", { class: "exit-edit" }, el("summary", {}, el("strong", {}, ex.dir), ` → ${ex.to} `,
+      back === false ? UI.status("one way", "warn") : "", others.has(ex.to) ? "" : UI.status("elsewhere", "info")),
+    fieldsForm(ex.fields, (field, value) => api("/api/exit/set", { room: id, dir: ex.dir, field, value }).then(() => { selectRoom(id); drawMap(); }), { scope: "exit" }),
+    el("div", { class: "row" }, el("button", { class: "ghost", onclick: () => { S.sel.clear(); S.sel.add(ex.to); selectRoom(ex.to).then(() => zoomTo([ex.to])); } }, "Go there"),
+      el("button", { class: "danger", onclick: async () => { if (await UI.confirm(`Delete the exit ${ex.dir}?`, `From ${id} to ${ex.to} (the way back, if any, stays).`, { danger: true, confirm: "Delete exit" })) api("/api/exit/delete", { room: id, dir: ex.dir }).then(() => { selectRoom(id); drawMap(); }); } }, "Delete exit")));
+    exits.append(det);
   }
-  box.append(el("div", { class: "row" }, el("button", { onclick: () => formModal("New exit", [["dir", "north"], ["to", ""], ["back", "yes"]],
-    (v) => api("/api/exit/create", { room: id, dir: v.dir, to: v.to, back: v.back !== "no" }).then(() => { selectRoom(id); drawMap(); })) }, "+ Exit (any name, any area)")));
-  box.append(el("h3", {}, "Placed here (resets)"));
-  for (const p of r.placed) box.append(el("div", { class: "row" }, el("span", {}, `${p.proto} ×${p.limit} (${p.type})`),
-    el("button", { onclick: () => api("/api/reset/delete", { area: S.area, id: p.id }).then(() => selectRoom(id)) }, "remove")));
-  box.append(el("div", { class: "row" }, el("button", { onclick: () => formModal("Place an NPC or object", [["proto", `${S.area}:`], ["limit", "1"]],
-    (v) => api("/api/reset/add", { area: S.area, room: id, proto: v.proto, limit: Number(v.limit) }).then(() => selectRoom(id))) }, "+ Place NPC/object")));
-  if (r.live_contents.length) box.append(el("h3", {}, "Live contents"), el("div", {}, r.live_contents.map((c) => el("span", { class: "chip" }, `${c.name} (${c.kind})`))));
-  box.append(el("div", { class: "row" },
-    el("button", { onclick: () => formModal("Clone room", [["key", ""]], (v) => api("/api/clone", { kind: "room", source: id, key: v.key, area: S.area, exits: false }).then(() => drawMap())) }, "Clone")));
+  if (!r.exits.length) exits.append(el("p", { class: "muted" }, "No exits."));
+  exits.append(el("div", { class: "row" }, el("button", { onclick: () => newExitDialog(id) }, "+ Exit (any name, any area)")));
+  box.append(UI.section("Exits", exits, { id: "room:Exits", count: r.exits.length }));
+  const placed = el("div");
+  for (const p of r.placed) placed.append(el("div", { class: "row" }, el("span", {}, `${p.proto} ×${p.limit} `), UI.status(p.type), el("span", { class: "spacer" }),
+    el("button", { class: "ghost", onclick: () => api("/api/reset/delete", { area: S.area, id: p.id }).then(() => selectRoom(id)) }, "Remove")));
+  if (!r.placed.length) placed.append(el("p", { class: "muted" }, "Nothing placed here."));
+  placed.append(el("div", { class: "row" }, el("button", { onclick: () => placeDialog(id) }, "+ Place NPC or object")));
+  box.append(UI.section("NPCs and objects placed here", placed, { id: "room:Placed", count: r.placed.length }));
+  if (r.live_contents.length) box.append(UI.section("Live contents", el("div", {}, r.live_contents.map((c) => el("span", { class: "chip" }, `${c.name} (${c.kind})`))), { id: "room:Live", count: r.live_contents.length }));
+  // the systems' own room panels, each as a section once loaded
+  for (const fill of [roomDeposits, roomTerritories, roomProperty]) {
+    const holder = el("div"); box.append(holder);
+    Promise.resolve(fill(holder, id)).then(() => UI.sectionize(holder, "room")).catch(() => {});
+  }
+}
+function newExitDialog(id) {
+  const dir = el("input", { value: "north", id: "nx-dir", "aria-label": "direction" });
+  let to = "";
+  const pick = UI.picker("room", "", (v) => { to = v; }, { label: "destination room" });
+  const back = el("input", { type: "checkbox", id: "nx-back" }); back.checked = true;
+  const err = el("p", { class: "error", role: "alert" });
+  UI.openModal([el("h2", {}, "New exit"), el("div", { class: "fields" }, el("label", { for: "nx-dir" }, "direction"), dir, el("label", {}, "to"), pick,
+    el("label", { for: "nx-back" }, "way back"), el("label", { class: "toggle" }, back, el("span", { class: "muted" }, "also make the return exit"))), err,
+  el("div", { class: "actions" }, el("button", { onclick: closeModal }, "Cancel"), el("button", { class: "primary", onclick: async () => {
+    try { await api("/api/exit/create", { room: id, dir: dir.value.trim(), to: to || pick.input.value.trim(), back: back.checked }); closeModal(); selectRoom(id); drawMap(); }
+    catch (e) { err.textContent = e.message; }
+  } }, "Create"))], { narrow: true, label: "New exit" });
+}
+function placeDialog(id) {
+  let proto = "";
+  const pick = UI.picker("proto", `${S.area}:`, (v) => { proto = v; }, { label: "prototype" });
+  const limit = el("input", { type: "number", min: 1, value: "1", id: "pl-limit" });
+  const err = el("p", { class: "error", role: "alert" });
+  UI.openModal([el("h2", {}, "Place an NPC or object"), el("div", { class: "fields" }, el("label", {}, "prototype"), pick, el("label", { for: "pl-limit" }, "how many"), limit), err,
+    el("div", { class: "actions" }, el("button", { onclick: closeModal }, "Cancel"), el("button", { class: "primary", onclick: async () => {
+      try { await api("/api/reset/add", { area: S.area, room: id, proto: proto || pick.input.value.trim(), limit: Number(limit.value) }); closeModal(); selectRoom(id); drawMap(); }
+      catch (e) { err.textContent = e.message; }
+    } }, "Place"))], { narrow: true, label: "Place" });
 }
 
 async function generateDialog() {
@@ -400,19 +1014,47 @@ async function generateDialog() {
 // ---------------------------------------------------------------- objects and NPC prototypes
 async function protoList(kind, onPick) {
   const v = clear($("view"));
-  if (!S.area) { v.append(el("p", { class: "muted" }, "Open an area first.")); return null; }
+  if (!S.area) { v.append(UI.empty(`Open an area to see its ${kind === "npc" ? "NPC" : "object"} prototypes.`)); return null; }
+  v.append(UI.spinner());
   const list = await get("/api/protos", { area: S.area, kind, limit: 500 });
-  const t = el("table", {}, el("tr", {}, el("th", {}, "id"), el("th", {}, "name"), el("th", {}, "")));
-  for (const p of list.items) t.append(el("tr", {}, el("td", {}, el("a", { href: "#", onclick: (ev) => { ev.preventDefault(); onPick(p.id); } }, p.id)), el("td", {}, p.name),
-    el("td", {}, [p.mind && "mind", p.mechanism && "mechanism", p.resource && "resource"].filter(Boolean).join(" "))));
-  v.append(el("div", { class: "toolbar" }, el("button", { onclick: () => formModal(`New ${kind}`, [["key", ""], ["name", ""]], (val) => api("/api/proto/create", { area: S.area, kind, ...val }).then((p) => { protoList(kind, onPick); onPick(p.id); })) }, `+ New ${kind}`),
-    el("span", { class: "muted" }, `${list.total} ${kind} prototypes`)), t);
+  clear(v);
+  const make = () => newProtoDialog(kind, list.items, onPick);
+  const t = UI.table([
+    { key: "id", label: "Id" }, { key: "name", label: "Name" },
+    { key: "features", label: "Features", sort: (p) => [p.mind && "mind", p.mechanism && "mechanism", p.resource && "resource"].filter(Boolean).join(" "),
+      render: (p) => [p.mind && "mind", p.mechanism && "mechanism", p.resource && "resource"].filter(Boolean).map((f) => UI.status(f, "info")) }
+  ], { id: `protos-${kind}`, rows: list.items, onOpen: (p) => onPick(p.id), empty: `No ${kind} prototypes in ${S.area} yet.`, emptyAction: { label: `New ${kind}`, run: make },
+    actions: (p) => [{ label: "Open", run: () => onPick(p.id) }, { label: "Duplicate", run: () => formModal(`Duplicate ${p.id}`, [["key", `${p.id.split(":").pop()}_copy`]], (val) => api("/api/clone", { kind: "proto", source: p.id, key: val.key, area: S.area }).then(() => protoList(kind, onPick)), { submit: "Duplicate" }) }],
+    bulk: [{ label: "Delete…", danger: true, run: async (rows) => {
+      if (!(await UI.confirm(`Delete ${rows.length} prototype(s)?`, "They are removed from the draft; placements of them stay until you remove those too.", { danger: true, confirm: "Delete", details: el("pre", {}, rows.map((r) => r.id).join("\n")) }))) return;
+      for (const r of rows) { try { await api("/api/proto/delete", { id: r.id }); } catch (e) { break; } }
+      refreshBadge(); protoList(kind, onPick);
+    } }],
+    searchPlaceholder: `Search ${kind} prototypes` });
+  $("work-actions").append(el("button", { class: "primary", onclick: make }, `+ New ${kind}`));
+  v.append(el("p", { class: "muted" }, `${list.total} ${kind} prototypes in ${S.area}${list.total > list.items.length ? ` (first ${list.items.length})` : ""}`), t);
   return v;
+}
+// New prototype: blank, or starting from one that exists (a template).
+function newProtoDialog(kind, existing, onPick) {
+  const key = el("input", { id: "np-key", "aria-label": "key" }), name = el("input", { id: "np-name", "aria-label": "name" });
+  const from = el("select", { id: "np-from", "aria-label": "start from" }, el("option", { value: "" }, "Blank"), ...existing.map((p) => el("option", { value: p.id }, `${p.name} (${p.id})`)));
+  const err = el("p", { class: "error", role: "alert" });
+  UI.openModal([el("h2", {}, `New ${kind}`), el("p", { class: "muted" }, "Start blank, or from an existing prototype as a template (every field is copied)."),
+    el("div", { class: "fields" }, el("label", { for: "np-key" }, "key"), key, el("label", { for: "np-name" }, "name"), name, el("label", { for: "np-from" }, "start from"), from), err,
+    el("div", { class: "actions" }, el("button", { onclick: closeModal }, "Cancel"), el("button", { class: "primary", onclick: async () => {
+      try {
+        let id;
+        if (from.value) { await api("/api/clone", { kind: "proto", source: from.value, key: key.value.trim(), area: S.area }); id = `${S.area}:${key.value.trim()}`; if (name.value.trim()) await api("/api/proto/set", { id, field: "name", value: name.value.trim() }); }
+        else id = (await api("/api/proto/create", { area: S.area, kind, key: key.value.trim(), name: name.value.trim() })).id;
+        closeModal(); refreshBadge(); await protoList(kind, onPick); onPick(id);
+      } catch (e) { err.textContent = e.message; }
+    } }, "Create"))], { narrow: true, label: `New ${kind}` });
 }
 function viewObjects() { protoList("item", editProto); }
 async function editProto(id) {
   const p = await get("/api/proto", { id });
-  const box = clear($("inspector"));
+  const box = inspectorLegacy("proto");
   const save = (field, value) => api("/api/proto/set", { id, field, value, etag: p.etag }).then(() => editProto(id));
   box.append(el("h2", {}, id), el("p", { class: "muted" }, `${p.kind} · placed ${p.placed}× · ${p.live} live`), fieldsForm(p.fields, save),
     el("div", { class: "row" }, el("button", { class: "danger", onclick: () => confirm(`Delete ${id}?`) && api("/api/proto/delete", { id }).then(() => showTab(S.tab)) }, "Delete"),
@@ -464,7 +1106,7 @@ async function viewNpcs() {
 }
 async function inspectNpc(id) {
   const n = await get("/api/npc", { id });
-  const box = clear($("inspector"));
+  const box = inspectorLegacy("npc");
   box.append(el("h2", {}, `${n.name}`), el("p", { class: "muted" }, `${n.id} · ${n.proto} · in ${n.room}`),
     el("div", { class: "row" }, el("button", { onclick: () => { S.statsView = "inspector"; S.statsEntity = id; showTab("statistics"); } }, "Statistics…"),
       el("button", { onclick: () => { S.resView = "inspector"; S.resEntity = id; showTab("resources"); } }, "Resources…"),
@@ -488,10 +1130,35 @@ async function inspectNpc(id) {
 // ---------------------------------------------------------------- records (shared)
 async function recordPicker(type, onPick, where) {
   const list = await get("/api/records", { type, limit: 500 });
-  const t = el("table", {}, el("tr", {}, el("th", {}, "id"), el("th", {}, "where"), el("th", {}, "name")));
-  for (const r of list.items) t.append(el("tr", {}, el("td", {}, el("a", { href: "#", onclick: (ev) => { ev.preventDefault(); onPick(r.id, r.where); } }, r.id)), el("td", {}, r.where), el("td", {}, r.name)));
-  return el("div", {}, el("div", { class: "toolbar" }, el("button", { onclick: () => formModal(`New ${type}`, [["id", ""], ["where", where || S.area || "global"]],
-    (v) => api("/api/record/create", { type, id: v.id, where: v.where }).then(() => onPick(v.id, v.where))) }, `+ New ${type}`), el("span", { class: "muted" }, `${list.total} records`)), t);
+  const places = [...new Set(list.items.map((r) => r.where))].sort();
+  const make = () => newRecordDialog(type, list.items, onPick, where);
+  const t = UI.table([{ key: "id", label: "Id" }, { key: "name", label: "Name" }, { key: "where", label: "Where" }],
+    { id: `records-${type}`, rows: list.items, rowKey: (r) => `${r.where}/${r.id}`, onOpen: (r) => onPick(r.id, r.where),
+      filters: places.length > 1 ? [{ key: "where", label: "Where", options: places.map((p) => [p, p]) }] : [],
+      empty: `No ${type} records yet.`, emptyAction: { label: `New ${type}`, run: make },
+      actions: (r) => [{ label: "Open", run: () => onPick(r.id, r.where) }],
+      bulk: [{ label: "Delete…", danger: true, run: async (rows) => {
+        if (!(await UI.confirm(`Delete ${rows.length} ${type} record(s)?`, "They are removed from their drafts; players see the change once those are published.", { danger: true, confirm: "Delete", details: el("pre", {}, rows.map((r) => `${r.where}: ${r.id}`).join("\n")) }))) return;
+        for (const r of rows) { try { await api("/api/record/delete", { type, id: r.id, where: r.where }); } catch (e) { break; } }
+        refreshBadge(); showTab(S.tab);
+      } }], searchPlaceholder: `Search ${type} records` });
+  return el("div", {}, el("div", { class: "toolbar" }, el("button", { class: "primary", onclick: make }, `+ New ${type}`), el("span", { class: "muted" }, `${list.total} records`)), t);
+}
+// New record: blank, or starting from an existing record of the type.
+function newRecordDialog(type, existing, onPick, where) {
+  const id = el("input", { id: "nr-id", "aria-label": "id" }), place = el("input", { id: "nr-where", value: where || S.area || "global", "aria-label": "where" });
+  const from = el("select", { id: "nr-from", "aria-label": "start from" }, el("option", { value: "" }, "Blank"), ...existing.map((r, i) => el("option", { value: String(i) }, `${r.name || r.id} (${r.where})`)));
+  const err = el("p", { class: "error", role: "alert" });
+  UI.openModal([el("h2", {}, `New ${type}`), el("p", { class: "muted" }, "Where: global, zone:<key> or an area key. Start blank or from an existing record as a template."),
+    el("div", { class: "fields" }, el("label", { for: "nr-id" }, "id"), id, el("label", { for: "nr-where" }, "where"), place, el("label", { for: "nr-from" }, "start from"), from), err,
+    el("div", { class: "actions" }, el("button", { onclick: closeModal }, "Cancel"), el("button", { class: "primary", onclick: async () => {
+      try {
+        let data;
+        if (from.value !== "") { const src = existing[Number(from.value)]; data = (await get("/api/record", { type, id: src.id, where: src.where })).data; }
+        await api("/api/record/create", { type, id: id.value.trim(), where: place.value.trim(), data });
+        closeModal(); refreshBadge(); onPick(id.value.trim(), place.value.trim());
+      } catch (e) { err.textContent = e.message; }
+    } }, "Create"))], { narrow: true, label: `New ${type}` });
 }
 
 // ---------------------------------------------------------------- dialogue designer
@@ -540,7 +1207,7 @@ async function editDialogue(id, where) {
   svg.addEventListener("mousemove", (ev) => { if (!drag) return; data.layout[drag.n] = { x: drag.o.x + ev.clientX - drag.x, y: drag.o.y + ev.clientY - drag.y }; draw(); });
   svg.addEventListener("mouseup", () => { if (drag) { selected = drag.n; drag = null; draw(); nodeEditor(); } });
   const nodeEditor = () => {
-    const box = clear($("inspector")); const n = data.nodes[selected];
+    const box = inspectorLegacy("dialogue"); const n = data.nodes[selected];
     if (!n) { box.append(el("p", { class: "muted" }, "Select a node.")); return; }
     const txt = el("textarea", {}); txt.value = n.text || "";
     const json = (k) => { const t = el("textarea", {}); t.value = JSON.stringify(n[k] || [], null, 1); return t; };
@@ -599,7 +1266,7 @@ async function viewQuests() {
 }
 async function editQuest(id, where) {
   const rec = await get("/api/record", { type: "quest", id, where });
-  const box = clear($("inspector"));
+  const box = inspectorLegacy("quest");
   const d = rec.data;
   const f = (k, v) => { const t = el("textarea", {}); t.value = v; t.setAttribute("data-k", k); return t; };
   const name = el("input", { value: d.name || "" }), giver = el("input", { value: d.giver || "" }), summary = f("summary", d.summary || "");
@@ -641,7 +1308,7 @@ async function ecoShops(v) {
 }
 async function editShop(s) {
   const rec = await get("/api/record", { type: "shop", id: s.key.split(":").pop(), where: s.where });
-  const box = clear($("inspector"));
+  const box = inspectorLegacy("shop");
   box.append(el("h2", {}, s.name), el("p", { class: "muted" }, "Economy fields: stock {\"area:item\": n}, max_stock, restock_every (s), restock_amount, wallet, budget, dynamic, elasticity, unlimited"),
     fieldsForm(rec.fields, (field, value) => api("/api/record/set", { type: "shop", id: rec.id, where: s.where, field, value }).then(() => { refreshBadge(); })));
 }
@@ -665,7 +1332,7 @@ async function viewMechanisms() {
   v.append(el("p", { class: "muted" }, "Linked mechanisms: an effect {\"signal\": \"ch\", \"value\": \"open\"} reaches every mechanism with channel \"ch\". Create mechanisms as object prototypes (Objects tab), then design them here."), svg, t);
 }
 function editMechanism(x) {
-  const box = clear($("inspector"));
+  const box = inspectorLegacy("mechanism");
   const spec = el("textarea", {}); spec.value = JSON.stringify(x.spec, null, 1); spec.style.minHeight = "18em";
   const state = el("input", { value: x.spec.initial }), verb = el("input", { value: (x.actions || [])[0] || "" }); const out = el("pre");
   box.append(el("h2", {}, x.id), el("p", { class: "muted" }, "states, initial, actions {verb: {from, to, message, requires}}, effects {state: [...]}, channel, listen, durability, repair {items}, debris, furniture"),
@@ -698,10 +1365,25 @@ async function viewEnvironment() {
 }
 async function editRecord(type, id, where) {
   const rec = await get("/api/record", { type, id, where });
-  const box = clear($("inspector"));
-  box.append(el("h2", {}, `${type} ${id}`), el("p", { class: "muted" }, where),
-    fieldsForm(rec.fields, (field, value) => api("/api/record/set", { type, id, where, field, value }).then(() => refreshBadge())),
-    el("button", { class: "danger", onclick: () => confirm(`Delete ${type} ${id}?`) && api("/api/record/delete", { type, id, where }).then(() => showTab(S.tab)) }, "Delete"));
+  const kind = recordKind(type);
+  const name = rec.data && (rec.data.name || rec.data.title);
+  showInspectorPanel();
+  const box = inspector(kind, name || id, { state: where === "global" || where.startsWith("zone:") ? "draft" : (S.draft ? "draft" : "live"), sub: `${type} ${id} · ${where}`,
+    actions: [el("button", { class: "ghost", title: "Duplicate this record", onclick: () => duplicateRecord(type, id, where, rec.data) }, "Duplicate")] });
+  box.append(fieldsForm(rec.fields, (field, value) => api("/api/record/set", { type, id, where, field, value }).then(() => refreshBadge()), { scope: `record:${type}` }),
+    UI.section("Actions", el("div", { class: "row" },
+      el("button", { onclick: () => duplicateRecord(type, id, where, rec.data) }, "Duplicate…"),
+      el("button", { class: "danger", onclick: async () => {
+        if (!(await UI.confirm(`Delete ${type} ${id}?`, `It is removed from ${where === "global" || where.startsWith("zone:") ? "the geography draft" : `the draft of ${where}`}; nothing changes for players until that draft is published.`, { danger: true, confirm: "Delete" }))) return;
+        await api("/api/record/delete", { type, id, where }); inspectorEmpty(); showTab(S.tab);
+      } }, "Delete…")), { id: "record:actions", open: false }));
+}
+// A copy under a new id, in the same place; the server checks it like any new record.
+function duplicateRecord(type, id, where, data) {
+  formModal(`Duplicate ${type} ${id}`, [["id", `${id}_copy`], ["where", where]], async (v) => {
+    await api("/api/record/create", { type, id: v.id, where: v.where, data });
+    toast(`${type} ${v.id} created`); refreshBadge(); editRecord(type, v.id, v.where);
+  }, { submit: "Duplicate", help: "Every field is copied; change what differs afterwards." });
 }
 
 // ---------------------------------------------------------------- statistics designer
@@ -722,9 +1404,9 @@ async function viewStatistics() {
   ({ definitions: statDefinitions, preview: statPreview, inspector: statInspector })[S.statsView](body, d);
 }
 // Opens (creating if needed) the record that overrides or adds a definition, in the geography draft.
-async function statRecord(type, id) {
+async function statRecord(type, id, data) {
   try { await api(`/api/record?${q({ type, id, where: "global" })}`, undefined, { quiet: true }); }
-  catch (e) { if (e.status !== 404) return; await api("/api/record/create", { type, id, where: "global" }); }
+  catch (e) { if (e.status !== 404) return; await api("/api/record/create", data ? { type, id, where: "global", data } : { type, id, where: "global" }); }
   type === "rank_ladder" ? editLadder(id) : editRecord(type, id, "global");
   refreshBadge();
 }
@@ -766,7 +1448,7 @@ function statDefinitions(body, d) {
 }
 async function editLadder(id) {
   const rec = await get("/api/record", { type: "rank_ladder", id, where: "global" });
-  const box = clear($("inspector"));
+  const box = inspectorLegacy("ladder");
   const live = (S.statDefs.draft || S.statDefs.live).ladders.find((l) => l.id === id);
   let rows = Object.entries(rec.data.thresholds || {});
   if (!rows.length && live && live.ranks) rows = live.ranks.map(([n, t]) => [n, t]);
@@ -948,8 +1630,9 @@ function resSimulate(body, d) {
     const r = await api("/api/resources/simulate", req);
     const W = 560, H = 140, max = r.max || 1, last = r.samples[r.samples.length - 1];
     const pts = r.samples.map((s) => `${(s.t / last.t) * W},${H - (s.value / max) * H}`).join(" ");
-    const svg = `<svg width="${W}" height="${H + 4}" viewBox="0 -2 ${W} ${H + 4}" role="img" aria-label="value over time"><rect width="${W}" height="${H}" fill="none" stroke="#444"/><polyline fill="none" stroke="currentColor" stroke-width="2" points="${pts}"/></svg>`;
-    const chart = el("div"); chart.innerHTML = svg; // built from numbers only
+    // (1.0.0: as nodes, like everything else; never HTML)
+    const chart = el("div", {}, el("svg:svg", { width: W, height: H + 4, viewBox: `0 -2 ${W} ${H + 4}`, role: "img", "aria-label": "value over time" },
+      el("svg:rect", { width: W, height: H, fill: "none", stroke: "#444" }), el("svg:polyline", { fill: "none", stroke: "currentColor", "stroke-width": "2", points: pts })));
     clear(out).append(el("p", {}, el("strong", {}, `${r.samples[0].value} → ${last.value} of ${r.max} after ${last.t}s`),
       el("span", { class: "muted" }, ` · ${r.rates[0]} ${r.rates[1]}${r.rates[2] ? ` every ${r.rates[2]}s` : "/s"}, decay ${r.rates[3]}/s, delay ${r.rates[4]}s`)), chart);
   };
@@ -1327,48 +2010,197 @@ function gearInspector(body, d) {
 }
 
 // ---------------------------------------------------------------- drafts and publishing
+// ---------------------------------------------------------------- drafts and publishing
+// Every change goes to a draft; nothing reaches players until a builder
+// reviews and publishes it here. The server keeps its own checks (who may
+// publish, conflicts with live changes, validation, one transaction,
+// revisions and rollback); this page shows them and asks before acting.
 async function viewDrafts() {
   const v = clear($("view"));
+  v.append(UI.spinner("Loading drafts…"));
   const d = await get("/api/drafts");
-  const t = el("table", {}, el("tr", {}, ...["draft", "editors", "updated", "status", "undo", ""].map((h) => el("th", {}, h))));
-  for (const x of d.drafts) t.append(el("tr", {}, el("td", {}, x.key), el("td", {}, (x.editors || []).join(", ")), el("td", {}, (x.updated_at || "").slice(0, 16)),
-    el("td", { class: x.stale ? "warn" : "" }, x.publishing ? "publishing…" : x.stale ? "live changed since" : "ok"), el("td", {}, String(x.history.undo.length)),
-    el("td", {}, el("button", { onclick: () => reviewDraft(x.key) }, "Review"))));
-  v.append(el("h2", {}, "Drafts"), t, d.preparing.length ? el("p", { class: "muted" }, `Preparing: ${d.preparing.join(", ")}`) : "",
-    el("div", { class: "row" }, el("button", { onclick: () => reviewDraft("geography") }, "Geography draft / revisions")), el("div", { id: "review" }));
+  clear(v);
+  const rows = d.drafts.map((x) => Object.assign({}, x, { editorsText: (x.editors || []).join(", "), undo: x.history.undo.length }));
+  const t = UI.table([
+    { key: "key", label: "Draft" }, { key: "editorsText", label: "Editors" },
+    { key: "updated_at", label: "Updated", render: (x) => (x.updated_at || "").slice(0, 16).replace("T", " ") },
+    { key: "undo", label: "Steps", num: true }
+  ], { id: "drafts", rows, rowKey: (x) => x.key, onOpen: (x) => reviewDraft(x.key),
+    status: (x) => (x.publishing ? ["publishing…", "info"] : x.stale ? ["live changed since", "warn"] : ["ready to review", "ok"]),
+    actions: (x) => [{ label: "Review", run: () => reviewDraft(x.key) }, { label: "Open area", run: () => openArea(x.key) }],
+    empty: "No drafts: everything is published. Edits start a draft of their area.", searchPlaceholder: "Search drafts" });
+  v.append(el("div", { class: "toolbar" }, el("button", { onclick: () => reviewDraft("geography") }, "Geography draft and revisions"),
+    d.preparing.length ? el("span", { class: "muted" }, `Preparing: ${d.preparing.join(", ")}`) : ""), t, el("div", { id: "review" }));
+  if (S.area && rows.some((x) => x.key === S.area)) reviewDraft(S.area);
 }
+
+// "+ room x (name)", "~ room x: name, exits", "- prototype y", "~ area name: …"
+function parseDiffLine(line) {
+  const op = "+~-".includes(line[0]) && line[1] === " " ? line[0] : "~";
+  const rest = op === line[0] ? line.slice(2) : line;
+  const sp = rest.indexOf(" ");
+  const kind = sp < 0 ? rest : rest.slice(0, sp);
+  const tail = sp < 0 ? "" : rest.slice(sp + 1);
+  let id = tail, detail = "";
+  const colon = tail.indexOf(": ");
+  const named = tail.match(/^(.*?) \((.*)\)$/);
+  if (colon >= 0) { id = tail.slice(0, colon); detail = tail.slice(colon + 2); }
+  else if (named) { id = named[1]; detail = named[2]; }
+  return { op, kind, id: id.trim(), detail, line };
+}
+const OP = { "+": ["added", "add"], "~": ["changed", "mod"], "-": ["removed", "del"] };
+
 async function reviewDraft(key) {
   if (S.tab !== "drafts") return;
   const box = $("review") || $("view");
-  clear(box).append(el("p", { class: "muted" }, "Loading the publication preview…"));
+  clear(box).append(UI.spinner("Loading the publication preview…"));
   let pv = null;
   try { pv = await get("/api/draft/preview", { area: key }); } catch (e) { pv = null; }
   const revs = await get("/api/revisions", { area: key });
   clear(box).append(el("h2", {}, `Review ${key}`));
+  S.review = S.review || "changes";
   if (pv) {
     const val = pv.validation || {};
-    box.append(el("p", { class: pv.stale ? "warn" : "muted" }, pv.stale ? "The live version changed since this draft began: publishing would overwrite those changes (publish with force after reviewing)." : "No live changes since the draft began."),
-      pv.diff.pending ? el("p", { class: "muted" }, `Changes: ${pv.diff.message} — refreshing shortly`) :
-        el("div", {}, el("h3", {}, `Changes (${pv.diff.total})`), el("pre", {}, (pv.diff.lines || []).join("\n") || "(no changes)")),
-      el("h3", {}, "Validation"), val.pending ? el("p", { class: "muted" }, "validating in the background — review again in a moment") :
-        el("div", {}, el("p", { class: val.ok ? "ok" : "error" }, val.ok ? "No errors." : `${(val.errors || []).length} error(s)`), el("pre", {}, [...(val.errors || []), ...(val.warnings || []).map((w) => "warning: " + w)].join("\n"))),
-      pv.evacuated && pv.evacuated.length ? el("p", { class: "warn" }, `${pv.evacuated.length} occupant(s) of removed rooms will be moved to the start room.`) : "");
-    const msg = el("input", { placeholder: "revision message" }), force = el("input", { type: "checkbox" });
-    box.append(el("div", { class: "row" }, msg, el("label", {}, force, " force"),
-      el("button", { class: "primary", disabled: pv.can_publish === false, onclick: async () => {
-        const r = await api("/api/draft/publish", { area: key, message: msg.value, force: force.checked });
-        toast(r.accepted ? r.message : `Published ${key} as revision ${r.revision}`); refreshBadge(); loadTree(); viewDrafts();
-      } }, pv.can_publish === false ? "Publishing needs review" : "Publish"),
-      el("button", { class: "danger", onclick: () => confirm(`Discard the draft of ${key}?`) && api("/api/draft/discard", { area: key }).then(() => { refreshBadge(); loadTree(); viewDrafts(); }) }, "Discard draft")));
-    if (pv.diff.pending || (pv.validation && pv.validation.pending)) setTimeout(() => reviewDraft(key), 1500);
-  } else box.append(el("p", { class: "muted" }, "No draft."));
-  if (revs.rolling_back) { box.append(el("p", { class: "warn" }, "A rollback is running in the background…")); setTimeout(() => reviewDraft(key), 1500); }
-  if (revs.rollback_error) box.append(el("p", { class: "error" }, `The last rollback failed: ${revs.rollback_error}`));
-  box.append(el("h3", {}, "Revisions"), el("table", {}, ...revs.revisions.map((r) => el("tr", {}, el("td", {}, String(r.n)), el("td", {}, (r.at || "").slice(0, 16)), el("td", {}, r.by), el("td", {}, r.kind), el("td", {}, r.message || ""),
-    el("td", {}, el("button", { onclick: async () => { let dd = await get("/api/revision/diff", { area: key, a: r.n });
-        while (dd.accepted) { await new Promise((ok) => setTimeout(ok, 1000)); dd = await get("/api/revision/diff", { area: key, a: r.n }); }
-        modal(el("h2", {}, `Revision ${r.n} → live`), el("pre", {}, dd.lines.join("\n") || "(same as live)")); } }, "diff"),
-      el("button", { onclick: async () => { if (confirm(`Roll ${key} back to revision ${r.n}? (recorded as a new revision)`)) { const x = await api("/api/revision/rollback", { area: key, n: r.n }); if (!x.accepted) toast(`rolled back (revision ${x.revision})`); reviewDraft(key); } } }, "rollback"))))));
+    const pending = pv.diff.pending || val.pending;
+    const entries = (pv.diff.lines || []).map(parseDiffLine);
+    const count = (op) => entries.filter((e) => e.op === op).length;
+    const errs = val.errors || [], warns = val.warnings || [];
+    box.append(
+      pv.stale ? el("div", { class: "notice warn" }, "The live version changed since this draft began: publishing would overwrite those changes. Review them, then publish with “overwrite live changes”.") : el("div", { class: "notice ok" }, "No live changes since the draft began."),
+      el("div", { class: "summary-cards" },
+        el("div", { class: "scard add" }, el("div", { class: "n" }, String(count("+"))), el("div", { class: "l" }, "added")),
+        el("div", { class: "scard mod" }, el("div", { class: "n" }, String(count("~"))), el("div", { class: "l" }, "changed")),
+        el("div", { class: "scard del" }, el("div", { class: "n" }, String(count("-"))), el("div", { class: "l" }, "removed")),
+        el("div", { class: `scard${errs.length ? " del" : ""}` }, el("div", { class: "n" }, val.pending ? "…" : String(errs.length)), el("div", { class: "l" }, "errors")),
+        el("div", { class: `scard${warns.length ? " mod" : ""}` }, el("div", { class: "n" }, val.pending ? "…" : String(warns.length)), el("div", { class: "l" }, "warnings"))));
+    if (pv.diff.total > entries.length) box.append(el("p", { class: "muted" }, `Showing the first ${entries.length} of ${pv.diff.total} changes.`));
+    if (pv.evacuated && pv.evacuated.length) box.append(el("div", { class: "notice warn" }, `${pv.evacuated.length} occupant(s) of removed rooms will be moved to the start room.`));
+    const tabs = [["changes", `Changes (${pv.diff.pending ? "…" : pv.diff.total})`], ["validation", `Validation (${val.pending ? "…" : errs.length + warns.length})`], ["history", `History (${revs.revisions.length})`]];
+    const body = el("div");
+    box.append(el("div", { class: "subtabs", role: "tablist" }, ...tabs.map(([id, label]) => el("button", { role: "tab", "aria-selected": String(S.review === id), class: S.review === id ? "on" : "", onclick: () => { S.review = id; reviewDraft(key); } }, label))), body);
+    if (S.review === "changes") {
+      if (pv.diff.pending) body.append(el("p", { class: "muted" }, `Changes: ${pv.diff.message} — refreshing shortly`));
+      else {
+        const kinds = [...new Set(entries.map((e) => e.kind))].sort();
+        body.append(UI.table([
+          { key: "op", label: "Change", render: (e) => el("span", { class: `op ${OP[e.op][1]}` }, OP[e.op][0]), sort: (e) => OP[e.op][0] },
+          { key: "kind", label: "Kind" }, { key: "id", label: "Id" }, { key: "detail", label: "What changed" }
+        ], { id: "review-changes", rows: entries, rowKey: (e) => e.line, onOpen: (e) => entityDiff(key, e),
+          filters: [{ key: "op", label: "Change", options: [["+", "added"], ["~", "changed"], ["-", "removed"]] }, { key: "kind", label: "Kind", options: kinds.map((k) => [k, k]) }],
+          actions: (e) => [{ label: "Compare", run: () => entityDiff(key, e) }, ...(e.op !== "-" && (e.kind === "room" || e.kind === "prototype") && key !== "geography" ? [{ label: "Edit", run: () => openEntity(key, e) }] : [])],
+          empty: "No changes in this draft.", searchPlaceholder: "Search changes" }));
+      }
+    } else if (S.review === "validation") {
+      if (val.pending) body.append(el("p", { class: "muted" }, "Validating in the background — this refreshes in a moment."));
+      else {
+        body.append(el("p", { class: errs.length ? "error" : "ok" }, errs.length ? `${errs.length} error(s) must be fixed before players can use these changes safely.` : "No errors."));
+        for (const e of errs) body.append(el("div", { class: "notice err" }, e));
+        for (const w of warns) body.append(el("div", { class: "notice warn" }, `warning: ${w}`));
+      }
+    } else historyTable(body, key, revs);
+    const msg = el("input", { placeholder: "What this publication changes (kept in the history)", "aria-label": "revision message", id: "pub-msg" });
+    const force = el("input", { type: "checkbox", id: "pub-force" });
+    box.append(el("div", { class: "row" }, msg, pv.stale ? el("label", { class: "toggle", for: "pub-force" }, force, "overwrite live changes") : "",
+      el("button", { class: "primary", disabled: pv.can_publish === false || pending ? true : null, onclick: () => publishDraft(key, msg.value, force.checked, { added: count("+"), changed: count("~"), removed: count("-"), errs, warns, stale: pv.stale }) },
+        pv.can_publish === false ? "Publishing needs a reviewer" : "Publish…"),
+      el("button", { class: "danger", onclick: async () => {
+        if (await UI.confirm(`Discard the draft of ${key}?`, "Every change in it is lost. The live version is not touched.", { danger: true, confirm: "Discard draft" })) api("/api/draft/discard", { area: key }).then(() => { refreshBadge(); loadTree(); viewDrafts(); });
+      } }, "Discard draft…")));
+    if (pending) setTimeout(() => reviewDraft(key), 1500);
+  } else {
+    box.append(el("p", { class: "muted" }, "No draft: the live version is current."));
+    const body = el("div"); box.append(el("h3", {}, "History"), body); historyTable(body, key, revs);
+  }
+  if (revs.rolling_back) { box.append(el("div", { class: "notice warn" }, "A rollback is running in the background…")); setTimeout(() => reviewDraft(key), 1500); }
+  if (revs.rollback_error) box.append(el("div", { class: "notice err" }, `The last rollback failed: ${revs.rollback_error}`));
+}
+async function publishDraft(key, message, force, sum) {
+  const details = el("div", {},
+    el("div", { class: "summary-cards" }, ...[["add", sum.added, "added"], ["mod", sum.changed, "changed"], ["del", sum.removed, "removed"]].map(([c, n, l]) => el("div", { class: `scard ${c}` }, el("div", { class: "n" }, String(n)), el("div", { class: "l" }, l)))),
+    sum.errs.length ? el("div", { class: "notice err" }, `${sum.errs.length} validation error(s): the server refuses to publish if they would break the world.`) : "",
+    sum.warns.length ? el("div", { class: "notice warn" }, `${sum.warns.length} warning(s).`) : "",
+    sum.stale ? el("div", { class: "notice warn" }, force ? "Live changes made since the draft began will be overwritten." : "The live version changed since the draft began: the server will refuse unless you overwrite live changes.") : "",
+    el("p", { class: "muted" }, `Message: ${message || "(none)"}`));
+  if (!(await UI.confirm(`Publish ${key}?`, "Players will see these changes. It is recorded as a revision you can roll back.", { confirm: "Publish", details, wide: true }))) return;
+  const r = await api("/api/draft/publish", { area: key, message, force });
+  toast(r.accepted ? r.message : `Published ${key} as revision ${r.revision}`); activity("publish", `${key}${r.revision ? ` revision ${r.revision}` : ""}`, "ok");
+  refreshBadge(); loadTree(); viewDrafts();
+}
+function historyTable(body, key, revs) {
+  body.append(UI.table([
+    { key: "n", label: "Revision", num: true, sort: (r) => r.n }, { key: "at", label: "When", render: (r) => (r.at || "").slice(0, 16).replace("T", " ") },
+    { key: "by", label: "By" }, { key: "kind", label: "Kind" }, { key: "message", label: "Message" }
+  ], { id: "revisions", rows: revs.revisions, rowKey: (r) => String(r.n), empty: "No revisions yet.",
+    actions: (r) => [{ label: "Diff", run: () => revisionDiff(key, r) }, { label: "Roll back…", danger: true, run: async () => {
+      if (!(await UI.confirm(`Roll ${key} back to revision ${r.n}?`, "The live version becomes revision " + r.n + " again. This is recorded as a new revision, so it can itself be undone.", { danger: true, confirm: "Roll back" }))) return;
+      const x = await api("/api/revision/rollback", { area: key, n: r.n }); if (!x.accepted) toast(`Rolled back (revision ${x.revision})`); reviewDraft(key);
+    } }] }));
+}
+async function revisionDiff(key, r) {
+  let dd = await get("/api/revision/diff", { area: key, a: r.n });
+  while (dd.accepted) { await new Promise((ok) => setTimeout(ok, 1000)); dd = await get("/api/revision/diff", { area: key, a: r.n }); }
+  const entries = dd.lines.map(parseDiffLine);
+  modal(el("h2", {}, `Revision ${r.n} → live`), entries.length ? el("table", {}, ...entries.map((e) => el("tr", {}, el("td", {}, el("span", { class: `op ${OP[e.op][1]}` }, OP[e.op][0])), el("td", {}, e.kind), el("td", {}, e.id), el("td", {}, e.detail))))
+    : el("p", { class: "muted" }, "Same as live."));
+}
+// One entity, live beside draft: the changed fields first.
+// What a review line compares (1.0.0): rooms and prototypes; an area's
+// own settings; for the geography, zones (lines name them by level),
+// terrains, global records ("global <type> <id>") and, from a zone,
+// one of its records. The server decides what this role may see.
+const GEO_LEVEL_KINDS = new Set(["zone", "world", "continent", "region", "subregion", "country", "province", "district", "city", "town", "village", "kingdom", "realm"]);
+function entityQuery(key, e) {
+  if (key === "geography") {
+    if (e.kind === "global") { const [type, ...rest] = e.id.split(" "); return rest.length ? { kind: type, id: rest.join(" "), where: "global" } : null; }
+    if (e.kind === "terrain") return { kind: "terrain", id: e.id };
+    if (e.where) return { kind: e.kind, id: e.id, where: e.where };
+    if (e.id && !e.id.includes(" ") && (GEO_LEVEL_KINDS.has(e.kind) || /^[a-z_]+$/.test(e.kind))) return { kind: "zone", id: e.id };
+    return null;
+  }
+  if (e.kind === "area") return { kind: "area", id: key, focus: e.id };
+  if (e.kind === "room" || e.kind === "prototype") return e.id ? { kind: e.kind, id: e.id } : null;
+  return e.id ? { kind: e.kind, id: e.id } : null;
+}
+async function entityDiff(key, e) {
+  const query = entityQuery(key, e);
+  if (!query) { modal(el("h2", {}, `${OP[e.op][0]} ${e.kind} ${e.id}`), el("pre", {}, e.line)); return; }
+  let d;
+  const params = { area: key, kind: query.kind, id: query.id };
+  if (query.where) params.where = query.where;
+  try { d = await api(`/api/draft/entity?${q(params)}`, undefined, { quiet: true }); }
+  catch (err) { modal(el("h2", {}, `${e.kind} ${e.id}`), el("pre", {}, e.line), el("p", { class: "muted" }, err.message)); return; }
+  const show = (v) => (v === undefined ? "(not set)" : JSON.stringify(v, null, 1));
+  const title = query.kind === "area" ? `area ${key} settings` : `${query.kind} ${query.id}${query.where && query.where !== "global" ? ` in ${query.where}` : query.where ? " (global)" : ""}`;
+  const parts = [el("h2", {}, `${OP[e.op][0]}: ${title}`)];
+  const hidden = d.hidden || [];
+  for (const side of hidden) parts.push(el("p", { class: "muted" }, `The ${side} version isn't one you may see.`));
+  if (!d.live && !hidden.includes("live")) parts.push(el("p", { class: "ok" }, "New in this draft."));
+  if (!d.draft && !hidden.includes("draft")) parts.push(el("p", { class: "error" }, "Removed in this draft."));
+  if (d.live && d.draft) {
+    // (a settings line names one key: it comes first)
+    const keys = query.focus && d.changed.includes(query.focus) ? [query.focus, ...d.changed.filter((k) => k !== query.focus)] : d.changed;
+    parts.push(el("p", { class: "muted" }, keys.length ? `${keys.length} field(s) differ: ${keys.join(", ")}` : "No differences you may see."));
+    for (const k of keys) parts.push(el("div", { class: "diff-key" }, k), el("div", { class: "diff2" }, el("div", {}, el("div", { class: "kind" }, "Live"), el("pre", {}, show(d.live[k]))), el("div", {}, el("div", { class: "kind" }, "Draft"), el("pre", {}, show(d.draft[k])))));
+    // A zone's records, one by one.
+    if (query.kind === "zone" && keys.includes("records")) {
+      const recs = [];
+      const lr = d.live.records || {}, dr = d.draft.records || {};
+      for (const t of new Set([...Object.keys(lr), ...Object.keys(dr)])) {
+        for (const id of new Set([...Object.keys(lr[t] || {}), ...Object.keys(dr[t] || {})])) {
+          const a = (lr[t] || {})[id], b = (dr[t] || {})[id];
+          if (JSON.stringify(a) !== JSON.stringify(b)) recs.push({ op: a === undefined ? "+" : b === undefined ? "-" : "~", kind: t, id, where: `zone:${query.id}`, line: `${t} ${id}` });
+        }
+      }
+      if (recs.length) parts.push(el("div", { class: "row" }, ...recs.map((r) => el("button", { class: "ghost", onclick: () => entityDiff(key, r) }, `${OP[r.op][0]} ${r.kind} ${r.id}`))));
+    }
+  } else parts.push(el("pre", {}, show(d.live || d.draft)));
+  if (key !== "geography" && e.op !== "-" && (e.kind === "room" || e.kind === "prototype")) parts.push(el("div", { class: "row" }, el("button", { onclick: () => { closeModal(); openEntity(key, e); } }, "Edit in the draft")));
+  modal(...parts);
+}
+async function openEntity(key, e) {
+  if (S.area !== key) await openArea(key);
+  if (e.kind === "room") { showTab("map"); selectRoom(e.id).then(() => zoomTo([e.id])); }
+  else if (e.kind === "prototype") editProto(e.id);
 }
 
 boot();
@@ -2054,7 +2886,7 @@ function appPrototypes(body, d) {
 }
 async function appEditProto(p, role) {
   const info = await get("/api/proto", { id: p.id });
-  const box = clear($("inspector"));
+  const box = inspectorLegacy("proto");
   const current = (info.data && info.data.appearance) || null;
   const text = el("textarea", { rows: 16, cols: 60 }, JSON.stringify(current || APP_EXAMPLE[role], null, 2));
   const msg = el("p", { class: "muted" }, current ? "Edit the JSON; it is checked when saved." : "No appearance yet: an example to start from.");
@@ -2176,6 +3008,494 @@ function partyDefinitions(body, d) {
     body.append(det);
   }
   body.append(el("p", { class: "muted" }, "Roles are organizational labels: they restrict and grant nothing. Disable one with its record's \"enabled: false\"."));
+}
+// -- Notes and boards (docs/NOTES.md) --------------------------------------------------------------
+async function viewNotes() {
+  const v = clear($("view"));
+  S.notesView = S.notesView || "definitions";
+  const views = [["definitions", "Definitions"], ["preview", "Preview"], ["boards", "Boards (admin)"], ["moderation", "Moderation (admin)"]];
+  v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
+    el("button", { class: "tool" + (S.notesView === id ? " active" : ""), onclick: () => { S.notesView = id; showTab("notes"); } }, label))));
+  const body = el("div"); v.append(body);
+  const d = await get("/api/notes/defs");
+  if (!d.enabled) body.append(el("p", { class: "warn" }, "Notes and boards are not enabled (add the \"notes\" pack, or note_board records of your own)."));
+  ({ definitions: notesDefinitions, preview: notesPreview, boards: notesBoards, moderation: notesModeration })[S.notesView](body, d);
+}
+function notesDefinitions(body, d) {
+  const defs = d.draft || d.live;
+  body.append(el("p", { class: "muted" }, `definitions version ${d.live.version}` +
+    (d.draft ? " · showing the geography draft (publish or discard it in Drafts → Geography draft)" : " · live (edits start a geography draft)") +
+    (d.can_edit ? "" : " · read-only: definitions are global records (admins)")));
+  const problems = [...(defs.problems || []), ...((d.draft && d.draft.new_problems) || []).map((p) => `draft: ${p}`)];
+  if (problems.length) body.append(el("ul", {}, ...problems.map((p) => el("li", { class: "error" }, p))));
+  if (d.can_edit) body.append(el("div", { class: "toolbar" }, el("button", { onclick: () => statRecord("notes_policy", "default") }, "Policy…")));
+  const pol = defs.policy || {};
+  body.append(el("h3", {}, "Policy"), compTable(Object.entries(pol).map(([k, x]) => [k, typeof x === "object" && x ? JSON.stringify(x) : x])));
+  body.append(el("p", { class: "muted" }, `Pack hooks: ${Object.entries(defs.hooks || {}).map(([k, x]) => `${k}: ${x.length ? x.join(", ") : "-"}`).join(" · ")}`));
+  const where = (b) => b.scope === "object" ? `object ${(b.objects || []).join(", ")}` + ((d.placements[b.id] || []).length ? ` in ${d.placements[b.id].map((p) => p.room).join(", ")}` : " (not placed)")
+    : b.scope === "room" ? `rooms ${(b.rooms || []).join(", ")}` : b.scope === "area" ? `areas ${(b.areas || []).join(", ")}` : b.scope;
+  const describe = {
+    note_board: (x) => [where(x), x.class, x.category && `in ${x.category}`, x.remote && "remote", x.important && "important", x.listed === false && "unlisted",
+      x.requires && `requires ${JSON.stringify(x.requires)}`, x.access && `access ${JSON.stringify(x.access)}`, x.members && `members ${x.members.join(", ")}`,
+      x.anonymous !== "never" && `anonymous ${x.anonymous}`].filter(Boolean).join(" · "),
+    note_type: (x) => [(x.fields || []).length && `fields ${x.fields.join(", ")}`, x.expires_days && `expires after ${x.expires_days} days`, x.hook && `hook ${x.hook}`].filter(Boolean).join(" · "),
+    writing_material: (x) => [`tools ${(x.tools || []).join(", ") || "-"}`, `uses ${JSON.stringify(x.consumes || {})}`].join(" · ")
+  };
+  for (const type of ["note_category", "note_board", "note_type", "journal_folder", "writing_material"]) {
+    const list = defs[type] || [];
+    const det = el("details", { open: type === "note_board" }, el("summary", {}, `${type.replace(/^note_/, "").replace(/_/g, " ")}s (${list.length})`));
+    if (d.can_edit) det.append(el("button", { onclick: () => formModal(`New ${type.replace(/_/g, " ")}`, [["id", ""]], (val) => statRecord(type, val.id.trim())) }, "+ new"));
+    det.append(el("table", {}, ...list.map((x) => el("tr", { title: x.description || "" },
+      el("td", {}, x.id), el("td", {}, x.name || ""), el("td", { class: "muted" }, (describe[type] || (() => x.description || ""))(x)),
+      el("td", {}, el("span", { class: "chip" }, x.origin || "?")),
+      el("td", {}, d.can_edit ? el("button", { onclick: () => statRecord(type, x.id) }, "Edit") : "")))));
+    body.append(det);
+  }
+  body.append(el("p", { class: "muted" }, `Access requirements: ${d.access_keys.join(", ")} · permissions: ${d.permissions.join(", ")}. Note types are hooks for other systems: they carry fields and expiry, never behaviour.`));
+}
+function notesPreview(body, d) {
+  const boards = (d.draft || d.live).note_board || [];
+  const pick = el("select", {}, ...boards.map((b) => el("option", { value: b.id }, `${b.name} (${b.id})`)));
+  const view = el("select", {}, el("option", { value: "note" }, "a note"), el("option", { value: "board" }, "the board's list"));
+  const width = el("input", { type: "number", value: 80, size: 4 });
+  const subject = el("input", { value: "A sample note", size: 30 });
+  const text = el("textarea", { rows: 5, cols: 60 }, "What a note looks like.\nColour codes like {r this} show as typed unless the board allows colours.");
+  const out = el("div");
+  const run = async () => {
+    clear(out);
+    const b = boards.find((x) => x.id === pick.value);
+    const params = { view: view.value, width: Number(width.value), note: { subject: subject.value, body: text.value } };
+    if (d.draft && b) params.record = Object.fromEntries(Object.entries(b).filter(([k]) => !["id", "origin"].includes(k))); else params.board = pick.value;
+    try {
+      const r = await api("/api/notes/preview", params);
+      out.append(el("pre", { class: "terminal", style: `width:${r.width + 2}ch` }, ...r.segments.map(([t, css]) => css ? el("span", { style: css }, t) : t)));
+    } catch (e) { out.append(el("p", { class: "error" }, e.message || String(e))); }
+  };
+  body.append(el("div", { class: "toolbar" }, pick, view, "width", width, el("button", { onclick: run }, "Preview")),
+    el("div", {}, "Subject ", subject), text, el("p", { class: "muted" }, "A preview uses this sample, never anyone's real notes; nothing is written."), out);
+}
+async function notesBoards(body) {
+  let r;
+  try { r = await get("/api/notes/boards"); } catch (e) { body.append(el("p", { class: "error" }, e.message || String(e))); return; }
+  body.append(el("p", { class: "muted" }, Object.entries(r.stats || {}).map(([k, x]) => `${k} ${x}`).join(" · ")));
+  const detail = el("div");
+  const show = async (b, page = 1) => {
+    clear(detail);
+    let priv = false;
+    if (b.private) { if (!confirm(`${b.name} is private. Reading it is logged. Go on?`)) return; priv = true; }
+    const x = await get(`/api/notes/board?id=${encodeURIComponent(b.id)}&page=${page}${priv ? "&private=true" : ""}`);
+    const act = async (n, action) => {
+      const why = action === "delete" || action === "purge" ? prompt(`Why ${action} #${n.num}?`) : null;
+      if ((action === "delete" || action === "purge") && why === null) return;
+      await api("/api/notes/action", { board: b.id, num: n.num, action, why });
+      show(b, page);
+    };
+    detail.append(el("h3", {}, `${x.board.name} (${x.total} notes, page ${x.page}/${x.pages})`),
+      el("div", { class: "toolbar" }, x.page > 1 ? el("button", { onclick: () => show(b, x.page - 1) }, "← newer") : "", x.page < x.pages ? el("button", { onclick: () => show(b, x.page + 1) }, "older →") : ""),
+      partyTable(x.notes.map((n) => [`#${n.num}`, n.subject, `${n.author}${n.anonymous ? " (anonymous)" : ""}`, n.status + (n.pinned ? ", pinned" : "") + (n.locked ? ", locked" : ""),
+        new Date(n.created * 1000).toLocaleString(), n.replies,
+        el("span", {}, ...[[n.pinned ? "unpin" : "pin"], [n.locked ? "unlock" : "lock"], [n.status === "archived" ? "unarchive" : "archive"],
+          [n.status === "deleted" ? "restore" : "delete"], ["purge"]].map(([a]) => el("button", { onclick: () => act(n, a) }, a)))]),
+      ["#", "subject", "author", "state", "written", "replies", ""]));
+  };
+  body.append(partyTable(r.boards.map((b) => [b.name, b.scope, b.class, b.published, b.archived, b.deleted, b.capacity, b.reports,
+    el("button", { onclick: () => show(b) }, b.private ? "Inspect (logged)" : "Inspect")]), ["board", "scope", "kind", "notes", "archived", "deleted", "capacity", "reports", ""]), detail);
+}
+async function notesModeration(body) {
+  let r;
+  try { r = await get("/api/notes/moderation"); } catch (e) { body.append(el("p", { class: "error" }, e.message || String(e))); return; }
+  body.append(el("h3", {}, `Open reports (${r.reports.length})`));
+  body.append(partyTable(r.reports.map((x) => [x.id, `${x.board} #${x.num}`, x.by, x.why, new Date(x.t * 1000).toLocaleString(),
+    el("button", { onclick: async () => { const o = prompt("Outcome?"); if (o === null) return; await api("/api/notes/resolve", { id: x.id, outcome: o }); showTab("notes"); } }, "Resolve")]),
+  ["#", "note", "by", "why", "when", ""]));
+  body.append(el("h3", {}, "Moderation log"), partyTable(r.log.map((e) => [new Date(e.t * 1000).toLocaleString(), e.by, e.action,
+    [e.board, e.num && `#${e.num}`, e.character].filter(Boolean).join(" "), e.why || ""]), ["when", "by", "action", "what", "why"]));
+}
+// -- Resource extraction (docs/EXTRACTION.md) ------------------------------------------------------
+// The room inspector's deposits: what is placed here or in the area, live amounts; builders place
+// new ones as their area's own records (extraction_deposit), drafted and published like the rest.
+async function roomDeposits(box, roomId) {
+  let r;
+  try { r = await get("/api/extraction/room", { id: roomId }); } catch (e) { return; }
+  if (!r.enabled) return;
+  box.append(el("h3", {}, "Resource deposits"));
+  for (const d of r.deposits) {
+    box.append(el("div", { class: "row" }, el("span", {}, `${d.name} — ${d.quantity}/${d.capacity} (${d.kind}, ${d.regen}${d.visibility !== "visible" ? ", " + d.visibility : ""})`),
+      d.id.includes(".") ? el("button", { onclick: () => editRecord("extraction_deposit", d.id.split(".").slice(1).join("."), d.id.split(".")[0]) }, "edit") : el("span", { class: "muted" }, d.place)));
+  }
+  if (!r.deposits.length) box.append(el("p", { class: "muted" }, "No deposits here."));
+  if (r.can_place && r.area) {
+    box.append(el("div", { class: "row" }, el("button", { onclick: () => formModal("Place a deposit here", [["id", ""], ["type", r.types[0] ? r.types[0].id : ""], ["name", ""]],
+      async (v) => {
+        await api("/api/record/create", { type: "extraction_deposit", where: r.area, id: v.id, data: { type: v.type, room: roomId, name: v.name || undefined } });
+        refreshBadge(); selectRoom(roomId);
+        toast(`Deposit ${r.area}.${v.id} drafted: publish the area to place it.`);
+      }) }, "+ Place deposit")));
+    box.append(el("p", { class: "muted" }, `Types: ${r.types.map((t) => t.id).join(", ") || "none"}`));
+  }
+}
+
+async function viewExtraction() {
+  const v = clear($("view"));
+  S.exView = S.exView || "definitions";
+  const views = [["definitions", "Definitions"], ["monitor", "Monitor"], ["simulator", "Yield simulator"], ["admin", "Administration"]];
+  v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
+    el("button", { class: "tool" + (S.exView === id ? " active" : ""), onclick: () => { S.exView = id; showTab("extraction"); } }, label))));
+  const body = el("div"); v.append(body);
+  const d = await get("/api/extraction/defs");
+  if (!d.enabled) body.append(el("p", { class: "warn" }, "Extraction is not enabled (add the \"extraction\" pack, or extraction records of your own)."));
+  ({ definitions: exDefinitions, monitor: exMonitor, simulator: exSimulator, admin: exAdmin })[S.exView](body, d);
+}
+function exDefinitions(body, d) {
+  const defs = d.draft || d.live;
+  body.append(el("p", { class: "muted" }, `definitions version ${d.live.version}` +
+    (d.draft ? " · showing the geography draft (publish or discard it in Drafts → Geography draft)" : " · live (edits start a geography draft)") +
+    (d.can_edit ? "" : " · read-only here: global definitions are admins'; place deposits from the room inspector")));
+  const problems = [...(defs.problems || []), ...((d.draft && d.draft.new_problems) || []).map((p) => `draft: ${p}`)];
+  if (problems.length) body.append(el("ul", {}, ...problems.map((p) => el("li", { class: "error" }, p))));
+  if (d.can_edit) body.append(el("div", { class: "toolbar" }, el("button", { onclick: () => statRecord("extraction_policy", "default") }, "Policy…")));
+  body.append(el("h3", {}, "Policy"), compTable(Object.entries(defs.policy || {}).map(([k, x]) => [k, typeof x === "object" && x ? JSON.stringify(x) : x])));
+  body.append(el("p", { class: "muted" }, `Pack hooks: ${Object.entries(defs.hooks || {}).map(([k, x]) => `${k}: ${x.length ? x.join(", ") : "-"}`).join(" · ")}`));
+  const describe = {
+    extraction_resource: (x) => [x.category, x.rarity, `→ ${x.item}`, x.tools && x.tools.length && `tools ${x.tools.join(", ")}`, x.difficulty && `difficulty ${x.difficulty}`,
+      x.yield && `yield ${JSON.stringify(x.yield)}`, x.qualities && `qualities ${JSON.stringify(x.qualities)}`].filter(Boolean).join(" · "),
+    extraction_activity: (x) => [x.mode, x.command && `command ${x.command}${x.aliases && x.aliases.length ? " (" + x.aliases.join(", ") + ")" : ""}`,
+      x.tools && x.tools.length && `tools ${x.tools.join(", ")}`, x.categories && x.categories.length && `takes ${x.categories.join(", ")}`, x.seconds && `${x.seconds}s`,
+      x.costs && `costs ${JSON.stringify(x.costs)}`, x.consumes && `uses ${JSON.stringify(x.consumes)}`].filter(Boolean).join(" · "),
+    deposit_type: (x) => [x.kind, `capacity ${x.capacity}`, x.resources && JSON.stringify(x.resources), x.regen && `regen ${x.regen.model || "continuous"}`,
+      x.visibility && x.visibility !== "visible" && x.visibility, x.extractors && `≤${x.extractors} at once`, x.effects && x.effects.length && "environmental effects"].filter(Boolean).join(" · "),
+    extraction_deposit: (x) => [x.type, x.room || `area ${x.area}`, x.access && "restricted", x.fee && "fee"].filter(Boolean).join(" · "),
+    extraction_machine: (x) => [`${x.rate}/h`, x.storage && `stores ${x.storage}`, x.fuel && `fuel ${x.fuel.item} ${x.fuel.per_hour}/h`, (x.items || []).join(", ")].filter(Boolean).join(" · "),
+    extraction_quality: (x) => [`rank ${x.rank || 0}`, x.gear && `equipment quality ${x.gear}`].filter(Boolean).join(" · ")
+  };
+  for (const type of ["extraction_category", "extraction_quality", "extraction_resource", "extraction_activity", "deposit_type", "extraction_deposit", "extraction_machine"]) {
+    const list = defs[type] || [];
+    const det = el("details", { open: type === "extraction_resource" }, el("summary", {}, `${type.replace(/^extraction_/, "").replace(/_/g, " ")}s (${list.length})`));
+    if (d.can_edit) det.append(el("button", { onclick: () => formModal(`New ${type.replace(/_/g, " ")}`, [["id", ""]], (val) => statRecord(type, val.id.trim())) }, "+ new"));
+    det.append(el("table", {}, ...list.map((x) => el("tr", { title: x.description || "" },
+      el("td", {}, x.id), el("td", {}, x.name || ""), el("td", { class: "muted" }, (describe[type] || (() => x.description || ""))(x)),
+      el("td", {}, el("span", { class: "chip" }, x.origin || "?")),
+      el("td", {}, d.can_edit && !String(x.origin || "").startsWith("area:") ? el("button", { onclick: () => statRecord(type, x.id) }, "Edit") : "")))));
+    body.append(det);
+  }
+  body.append(el("p", { class: "muted" }, `Regeneration: ${d.regen_models.join(", ")} · kinds: ${d.deposit_kinds.join(", ")} · visibility: ${d.visibility.join(", ")} · access: ${d.access_keys.join(", ")}`));
+}
+async function exMonitor(body) {
+  const area = el("input", { value: S.area || "", placeholder: "area (empty: all)", size: 12 });
+  const out = el("div");
+  const load = async () => {
+    clear(out);
+    const r = await get("/api/extraction/deposits", area.value ? { area: area.value } : {});
+    if (!r.enabled) { out.append(el("p", { class: "muted" }, "Not enabled.")); return; }
+    out.append(el("p", { class: "muted" }, Object.entries(r.stats || {}).map(([k, x]) => `${k} ${x}`).join(" · ")));
+    out.append(el("h3", {}, "Consumption and regrowth by resource"), partyTable(Object.entries(r.resources).map(([k, x]) => [k, x.deposits, x.extracted, x.regenerated]),
+      ["resource", "deposits", "taken", "regrown"]));
+    out.append(el("h3", {}, `Deposits (${r.total})`), partyTable(r.deposits.map((x) => [x.id, x.name, x.place, `${x.quantity}/${x.capacity}`,
+      `${Math.round(x.fraction * 100)}%`, x.regen, x.kind + (x.exhausted ? " (exhausted)" : ""), x.effects.join(", ") || "-", x.working, x.extracted, x.regenerated]),
+      ["id", "name", "where", "amount", "%", "regrowth", "kind", "effects", "working", "taken", "regrown"]));
+  };
+  body.append(el("div", { class: "toolbar" }, area, el("button", { onclick: load }, "Refresh")), out);
+  load();
+}
+function exSimulator(body, d) {
+  const defs = d.draft || d.live;
+  const act = el("select", {}, ...(defs.extraction_activity || []).filter((a) => a.mode === "extract").map((a) => el("option", { value: a.id }, a.name)));
+  const dep = el("select", {}, ...(defs.deposit_type || []).map((t) => el("option", { value: t.id }, `${t.name} (type)`)),
+    ...(defs.extraction_deposit || []).map((t) => el("option", { value: t.id }, `${t.name || t.id} (deposit)`)));
+  const nums = Object.fromEntries([["skill", 0], ["power", 1], ["efficiency", 1], ["rank", 0], ["speed", 1], ["trials", 500]].map(([k, x]) => [k, el("input", { type: "number", value: x, size: 5, step: "any" })]));
+  const out = el("div");
+  const run = async () => {
+    clear(out);
+    try {
+      const r = await api("/api/extraction/simulate", { activity: act.value, deposit: dep.value, ...Object.fromEntries(Object.entries(nums).map(([k, x]) => [k, Number(x.value)])) });
+      out.append(compTable([["successes", `${r.success} of ${r.trials}`], ["criticals", r.critical], ["units", r.units], ["per cycle", r.per_cycle], ["per success", r.per_success],
+        ["seconds a cycle", r.seconds], ["units an hour", r.per_hour], ["cycles to empty", r.cycles_to_empty], ["resources", JSON.stringify(r.resources)], ["qualities", JSON.stringify(r.qualities)]]));
+    } catch (e) { out.append(el("p", { class: "error" }, e.message || String(e))); }
+  };
+  body.append(el("div", { class: "toolbar" }, act, dep), el("div", { class: "toolbar" }, ...Object.entries(nums).flatMap(([k, x]) => [k, x])),
+    el("button", { onclick: run }, "Simulate"), el("p", { class: "muted" }, "Nothing is extracted: the numbers come from the definitions and the policy."), out);
+}
+async function exAdmin(body) {
+  let r;
+  try { r = await get("/api/extraction/deposits", {}); } catch (e) { body.append(el("p", { class: "error" }, e.message || String(e))); return; }
+  const pick = el("select", {}, ...(r.deposits || []).map((x) => el("option", { value: x.id }, `${x.name} (${x.id}) ${x.quantity}/${x.capacity}`)));
+  const amount = el("input", { type: "number", value: 0, size: 6 });
+  const why = el("input", { placeholder: "why (logged)", size: 24 });
+  const doit = async (action) => {
+    try { await api("/api/extraction/admin", { deposit: pick.value, action, quantity: Number(amount.value), why: why.value }); toast(`${action} done`); showTab("extraction"); }
+    catch (e) { toast(e.message || String(e), true); }
+  };
+  body.append(el("div", { class: "toolbar" }, pick, "quantity", amount, why),
+    el("div", { class: "toolbar" }, ...["set", "reset", "refill", "exhaust", "clear_effects"].map((a) => el("button", { onclick: () => doit(a) }, a.replace("_", " ")))),
+    el("p", { class: "muted" }, "Admins only; every change is audited and kept in the log."));
+  try {
+    const log = await get("/api/extraction/log", {});
+    body.append(el("h3", {}, "Log"), partyTable(log.log.map((e) => [new Date(e.t * 1000).toLocaleString(), e.by, e.action, e.deposit || "", e.why || ""]), ["when", "by", "action", "deposit", "why"]));
+  } catch (e) { /* builders: no log */ }
+}
+// -- Territorial claims and sovereignty (docs/TERRITORY.md) -----------------------------------------
+// The room inspector's territories: which territories hold this room (outermost first), whether it is
+// on their border; admins add the room to a territory or take it out (audited).
+async function roomTerritories(box, roomId) {
+  let r;
+  try { r = await get("/api/territory/room", { id: roomId }); } catch (e) { return; }
+  if (!r.enabled) return;
+  box.append(el("h3", {}, "Territories"));
+  for (const t of r.territories) {
+    box.append(el("div", { class: "row" }, el("span", {}, `${"· ".repeat(Math.max(t.level - 1, 0))}${t.name} (${t.type}, level ${t.level}) — ${t.state}${t.holder ? ", " + t.holder : ""}${r.border.includes(t.id) ? " · border" : ""}`),
+      el("button", { onclick: () => { S.trView = "territories"; S.trPick = t.id; showTab("territory"); } }, "open"),
+      r.can_edit ? el("button", { onclick: () => trAdmin({ id: t.id, action: "remove_room", room: roomId }, () => selectRoom(roomId)) }, "remove room") : ""));
+  }
+  if (!r.territories.length) box.append(el("p", { class: "muted" }, "No territory holds this room."));
+  if (r.can_edit) box.append(el("div", { class: "row" }, el("button", { onclick: () => formModal("Add this room to a territory", [["territory", ""], ["why", ""]],
+    (v) => trAdmin({ id: v.territory, action: "add_room", room: roomId, why: v.why }, () => selectRoom(roomId))) }, "+ Add to territory")));
+}
+
+async function trAdmin(body, after) {
+  try { const r = await api("/api/territory/admin", body); toast(`${body.action.replace("_", " ")} done${r.done && r.done.length ? ": " + r.done.join("; ") : ""}`); if (after) after(r); }
+  catch (e) { /* toast shown */ }
+}
+
+async function viewTerritory() {
+  const v = clear($("view"));
+  S.trView = S.trView || "territories";
+  const views = [["territories", "Territories"], ["definitions", "Definitions"], ["validation", "Validation"], ["audit", "Audit"]];
+  v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
+    el("button", { class: "tool" + (S.trView === id ? " active" : ""), onclick: () => { S.trView = id; showTab("territory"); } }, label))));
+  const body = el("div"); v.append(body);
+  const d = await get("/api/territory/defs");
+  if (!d.enabled) body.append(el("p", { class: "warn" }, "Territory is not enabled (add the \"territory\" pack, or territory records of your own)."));
+  ({ territories: trTerritories, definitions: trDefinitions, validation: trValidation, audit: trAudit })[S.trView](body, d);
+}
+function trDefinitions(body, d) {
+  const defs = d.draft || d.live;
+  body.append(el("p", { class: "muted" }, `definitions version ${d.live.version}` +
+    (d.draft ? " · showing the geography draft (publish or discard it in Drafts → Geography draft)" : " · live (edits start a geography draft)") +
+    (d.can_edit ? "" : " · read-only: territory definitions are admins'")));
+  const problems = [...(defs.problems || []), ...((d.draft && d.draft.new_problems) || []).map((p) => `draft: ${p}`)];
+  if (problems.length) body.append(el("ul", {}, ...problems.map((p) => el("li", { class: "error" }, p))));
+  if (d.can_edit) body.append(el("div", { class: "toolbar" }, el("button", { onclick: () => statRecord("territory_policy", "default") }, "Policy…")));
+  body.append(el("h3", {}, "Policy"), compTable(Object.entries(defs.policy || {}).map(([k, x]) => [k, typeof x === "object" && x ? JSON.stringify(x) : x])));
+  body.append(el("p", { class: "muted" }, `Pack hooks: ${Object.entries(defs.hooks || {}).map(([k, x]) => `${k}: ${x.length ? x.join(", ") : "-"}`).join(" · ")}`));
+  const describe = {
+    territory_type: (x) => [`level ${x.level}`, x.claimable ? "claimable" : "not claimable", x.foundable && "foundable", x.contiguous && "contiguous",
+      x.max_rooms && `≤${x.max_rooms} rooms`, x.parents && x.parents.length && `inside ${x.parents.join("/")}`, x.cost && `cost ${x.cost.amount}`,
+      x.establish && `${x.establish}s to establish`, x.upkeep && `upkeep ${x.upkeep.amount || 0}/${x.upkeep.every || 24}h`].filter(Boolean).join(" · "),
+    territory: (x) => [x.type, x.parent && `in ${x.parent}`, x.rooms && x.rooms.length && `${x.rooms.length} rooms`, x.areas && x.areas.length && `areas ${x.areas.join(", ")}`,
+      x.zones && x.zones.length && `zones ${x.zones.join(", ")}`, x.controller && `held by ${x.controller}`, x.protected && "protected", x.price && `for sale ${x.price}`].filter(Boolean).join(" · "),
+    territory_alliance: (x) => (x.members || []).join(", ")
+  };
+  for (const type of ["territory_type", "territory", "territory_alliance"]) {
+    const list = defs[type] || [];
+    const det = el("details", { open: type === "territory" }, el("summary", {}, `${type.replace(/^territory_/, "").replace(/_/g, " ")} definitions (${list.length})`));
+    if (d.can_edit) det.append(el("button", { onclick: () => formModal(`New ${type.replace(/_/g, " ")}`, [["id", ""]], (val) => statRecord(type, val.id.trim())) }, "+ new"));
+    det.append(el("table", {}, ...list.map((x) => el("tr", { title: x.description || "" },
+      el("td", {}, x.id), el("td", {}, x.name || ""), el("td", { class: "muted" }, describe[type](x)),
+      el("td", {}, el("span", { class: "chip" }, x.origin || "?")),
+      el("td", {}, d.can_edit ? el("button", { onclick: () => statRecord(type, x.id) }, "Edit") : "")))));
+    body.append(det);
+  }
+  body.append(el("p", { class: "muted" }, `States: ${d.states.join(", ")} · topics: ${d.topics.join(", ")} · rule words: ${d.rule_words.join(", ")} · relations: ${d.relations.join(", ")} · agreements: ${d.agreements.join(", ")}`));
+  body.append(el("h3", {}, "Valid state changes"), compTable(Object.entries(d.transitions).map(([k, x]) => [k, x.join(", ")])));
+}
+async function trTerritories(body, d) {
+  const type = el("select", {}, el("option", { value: "" }, "every type"), ...((d.live.territory_type || []).map((t) => el("option", { value: t.id }, t.name))));
+  const state = el("select", {}, el("option", { value: "" }, "every state"), ...d.states.map((s) => el("option", { value: s }, s)));
+  const out = el("div");
+  const detail = el("div");
+  const load = async () => {
+    clear(out);
+    const r = await get("/api/territory/list", { type: type.value, state: state.value });
+    if (!r.enabled) { out.append(el("p", { class: "muted" }, "Not enabled.")); return; }
+    out.append(el("p", { class: "muted" }, Object.entries(r.stats || {}).map(([k, x]) => `${k} ${x}`).join(" · ")));
+    out.append(el("table", {}, el("tr", {}, ...["", "territory", "type", "level", "state", "holder", "in", "rooms", "origin"].map((h) => el("th", {}, h))),
+      ...r.territories.map((t) => el("tr", {},
+        el("td", {}, el("button", { onclick: () => { S.trPick = t.id; show(t.id); } }, "open")),
+        el("td", {}, `${t.name}${t.suspended ? " (suspended)" : ""}${t.protected ? " (protected)" : ""}`), el("td", {}, t.type), el("td", {}, t.level),
+        el("td", {}, t.state), el("td", {}, t.holder || "-"), el("td", {}, t.parent || "-"),
+        el("td", {}, `${t.rooms}${t.areas.length ? " + areas " + t.areas.join(",") : ""}${t.zones.length ? " + zones " + t.zones.join(",") : ""}`),
+        el("td", {}, el("span", { class: "chip" }, t.origin))))));
+  };
+  const show = async (id) => {
+    clear(detail);
+    let t;
+    try { t = await get("/api/territory/show", { id }); } catch (e) { return; }
+    detail.append(el("h3", {}, `${t.name} (${t.id})`), el("p", { class: "muted" }, t.description || ""));
+    detail.append(compTable([["type / level", `${t.type} / ${t.level}`], ["state", `${t.state}${t.suspended ? " (suspended)" : ""} → ${t.transitions.join(", ") || "-"}`],
+      ["holder", t.holder ? `${t.holder} (${t.controller})` : "nobody"], ["part of", t.parent || "-"], ["subdivisions", t.children.join(", ") || "-"],
+      ["extent", `${t.room_ids.length} rooms`], ["treasury", t.treasury], ["officers", t.officers.join(", ") || "-"],
+      ["pending", t.pending ? JSON.stringify(t.pending) : "-"], ["offer", t.offer ? JSON.stringify(t.offer) : "-"],
+      ["upkeep", t.upkeep_spec ? `${JSON.stringify(t.upkeep_spec)} · ${JSON.stringify(t.upkeep || {})}` : "none"]]));
+    detail.append(el("h4", {}, "Statistics"), compTable(Object.entries(t.stats).map(([k, x]) => [k, Math.round(x * 100) / 100])));
+    detail.append(el("h4", {}, "Policies (in force)"), compTable(Object.entries(t.policies).map(([k, x]) => [k, JSON.stringify(x) + (t.own_policies[k] ? " (holder's)" : "")])));
+    detail.append(el("h4", {}, `Boundary: ${t.room_ids.length} rooms, ${Object.keys(t.borders).length} on the border`),
+      el("div", {}, ...t.room_ids.slice(0, 400).map((r) => el("span", { class: "chip" + (t.borders[r] ? " warn" : ""), title: t.borders[r] ? t.borders[r].map((b) => `${b.dir} → ${b.to}${b.territory ? " (" + b.territory + ")" : ""}`).join("; ") : "" }, r))));
+    if (d.can_edit) {
+      const why = el("input", { placeholder: "why (audited)", size: 24 });
+      detail.append(el("h4", {}, "Administration"), el("div", { class: "toolbar" }, why,
+        el("button", { onclick: () => formModal("Assign a holder", [["controller", t.controller || ""]], (v) => trAdmin({ id, action: "assign", controller: v.controller, why: why.value }, () => show(id))) }, "Assign…"),
+        el("button", { onclick: () => formModal("Set the state", [["state", t.state]], (v) => trAdmin({ id, action: "state", state: v.state, why: why.value }, () => show(id))) }, "State…"),
+        el("button", { onclick: () => formModal("Set a statistic", [["stat", "influence"], ["value", "50"]], (v) => trAdmin({ id, action: "stat", stat: v.stat, value: Number(v.value), why: why.value }, () => show(id))) }, "Statistic…"),
+        el("button", { onclick: () => formModal("Set a policy (word, JSON or default)", [["topic", "entry"], ["rule", "public"]], (v) => trAdmin({ id, action: "policy", topic: v.topic, rule: v.rule, why: why.value }, () => show(id))) }, "Policy…"),
+        el("button", { onclick: () => formModal("Add a room", [["room", ""]], (v) => trAdmin({ id, action: "add_room", room: v.room, why: why.value }, () => show(id))) }, "+ room"),
+        el("button", { onclick: () => formModal("Remove a room", [["room", ""]], (v) => trAdmin({ id, action: "remove_room", room: v.room, why: why.value }, () => show(id))) }, "− room"),
+        el("button", { onclick: () => trAdmin({ id, action: "repair", why: why.value }, () => show(id)) }, "Repair")));
+    }
+    detail.append(el("h4", {}, "History"), partyTable(t.history.map((e) => [new Date(e.t * 1000).toLocaleString(), e.event,
+      Object.entries(e).filter(([k]) => !["t", "event"].includes(k)).map(([k, x]) => `${k} ${typeof x === "object" ? JSON.stringify(x) : x}`).join(", ")]), ["when", "what", "details"]));
+  };
+  body.append(el("div", { class: "toolbar" }, type, state, el("button", { onclick: load }, "Refresh"),
+    d.can_edit ? el("button", { onclick: () => trAdmin({ action: "sweep" }, load) }, "Sweep now") : ""), out, detail);
+  await load();
+  if (S.trPick) show(S.trPick);
+}
+async function trValidation(body) {
+  const r = await get("/api/territory/validate");
+  if (!r.enabled) return;
+  body.append(el("p", { class: "muted" }, "Conflicts and broken references: overlaps at one level, rooms outside their parent territory, missing rooms, areas or zones, broken contiguity, impossible states. Repair from a territory's page."));
+  body.append(r.problems.length ? partyTable(r.problems.map((p) => [p.severity, p.territory || "-", p.problem]), ["severity", "territory", "problem"])
+    : el("p", {}, "Every territory is sound."));
+}
+async function trAudit(body) {
+  let r;
+  try { r = await get("/api/territory/audit", { n: 500 }); } catch (e) { body.append(el("p", { class: "muted" }, "The audit is for admins.")); return; }
+  body.append(partyTable(r.log.map((e) => [new Date(e.t * 1000).toLocaleString(), e.territory || "-", e.event, e.by || "-",
+    Object.entries(e).filter(([k]) => !["t", "territory", "event", "by"].includes(k)).map(([k, x]) => `${k} ${typeof x === "object" ? JSON.stringify(x) : x}`).join(", ")]),
+    ["when", "territory", "what", "by", "details"]));
+}
+// -- Property ownership and real estate (docs/PROPERTY.md) ---------------------------------------
+// The room inspector's property: which property the room belongs to, its owners, whether it is an
+// entrance; admins open it or add the room to a property (audited).
+async function roomProperty(box, roomId) {
+  let r;
+  try { r = await get("/api/property/room", { id: roomId }); } catch (e) { return; }
+  if (!r.enabled) return;
+  box.append(el("h3", {}, "Property"));
+  if (r.property) {
+    const p = r.property;
+    box.append(el("div", { class: "row" }, el("span", {}, `${p.name} (${p.type}) — ${p.state}, ${p.owner_names}${r.entrance ? " · entrance" : ""}`),
+      el("button", { onclick: () => { S.prView = "properties"; S.prPick = p.id; showTab("property"); } }, "open")));
+  } else {
+    box.append(el("p", { class: "muted" }, "Not part of any property."));
+    if (r.can_edit) box.append(el("div", { class: "row" }, el("button", { onclick: () => formModal("Add this room to a property", [["property", ""], ["why", ""]],
+      (v) => prAdmin({ id: v.property, action: "add_room", room: roomId, why: v.why }, () => selectRoom(roomId))) }, "+ Add to property")));
+  }
+}
+
+async function prAdmin(body, after) {
+  try { const r = await api("/api/property/admin", body); toast(`${body.action.replace("_", " ")} done${r.done && r.done.length ? ": " + r.done.join("; ") : ""}`); if (after) after(r); }
+  catch (e) { /* toast shown */ }
+}
+
+async function viewProperty() {
+  const v = clear($("view"));
+  S.prView = S.prView || "properties";
+  const views = [["properties", "Properties"], ["definitions", "Definitions"], ["validation", "Validation"], ["audit", "Audit"]];
+  v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
+    el("button", { class: "tool" + (S.prView === id ? " active" : ""), onclick: () => { S.prView = id; showTab("property"); } }, label))));
+  const body = el("div"); v.append(body);
+  const d = await get("/api/property/defs");
+  if (!d.enabled) body.append(el("p", { class: "warn" }, "Property is not enabled (add the \"property\" pack, or property records of your own)."));
+  ({ properties: prList, definitions: prDefinitions, validation: prValidation, audit: prAudit })[S.prView](body, d);
+}
+function prDefinitions(body, d) {
+  const defs = d.draft || d.live;
+  body.append(el("p", { class: "muted" }, `definitions version ${d.live.version}` +
+    (d.draft ? " · showing the geography draft (publish or discard it in Drafts → Geography draft)" : " · live (edits start a geography draft)") +
+    (d.can_edit ? "" : " · read-only: property definitions are admins'")));
+  const problems = [...(defs.problems || []), ...((d.draft && d.draft.new_problems) || []).map((p) => `draft: ${p}`)];
+  if (problems.length) body.append(el("ul", {}, ...problems.map((p) => el("li", { class: "error" }, p))));
+  if (d.can_edit) body.append(el("div", { class: "toolbar" }, el("button", { onclick: () => statRecord("property_policy", "default") }, "Policy…")));
+  body.append(el("h3", {}, "Policy"), compTable(Object.entries(defs.policy || {}).map(([k, x]) => [k, typeof x === "object" && x ? JSON.stringify(x) : x])));
+  const describe = {
+    property_type: (x) => [x.category, `≤${x.max_rooms} rooms`, `storage ${x.storage}`, `furnishing ${x.furnishing}`, x.price && `price ${x.price}`, x.rent && `rent ${x.rent}`,
+      x.tiers && x.tiers.length && `tiers ${x.tiers.join("/")}`, x.tax && "tax", x.maintenance && "maintenance"].filter(Boolean).join(" · "),
+    property: (x) => [x.type, `${(x.rooms || []).length} rooms`, x.owners && Object.keys(x.owners).join(", "), x.listed && "listed", x.price && `price ${x.price}`].filter(Boolean).join(" · "),
+    property_tier: (x) => [`rank ${x.rank || 0}`, x.cost && `cost ${x.cost.amount}`, x.storage && `+${x.storage} storage`, x.rooms && `+${x.rooms} rooms`, x.value && `×${x.value} value`].filter(Boolean).join(" · "),
+    furnishing_category: (x) => [x.items && x.items.length && x.items.join(", "), x.tags && x.tags.length && `tags ${x.tags.join(", ")}`, `${x.slots || 1} slots`, x.flags && x.flags.length && `gives ${x.flags.join(", ")}`].filter(Boolean).join(" · "),
+    lease_template: (x) => [`every ${x.period}h`, x.periods && `${x.periods} periods`, x.deposit && `deposit ×${x.deposit}`, x.renew && "renews", x.sublease && "may be sublet"].filter(Boolean).join(" · "),
+    property_service: (x) => [x.kind, `${x.amount} every ${x.every || 24}h`, x.to && `to ${x.to}`].filter(Boolean).join(" · "),
+    remodel_template: (x) => [x.action, x.cost && `cost ${x.cost.amount}`, x.seconds && `${x.seconds}s`].filter(Boolean).join(" · ")
+  };
+  for (const type of ["property_type", "property", "property_tier", "furnishing_category", "lease_template", "property_service", "remodel_template"]) {
+    const list = defs[type] || [];
+    const det = el("details", { open: type === "property" }, el("summary", {}, `${type.replace(/_/g, " ")} definitions (${list.length})`));
+    if (d.can_edit) det.append(el("button", { onclick: () => formModal(`New ${type.replace(/_/g, " ")}`, [["id", ""]], (val) => statRecord(type, val.id.trim())) }, "+ new"));
+    det.append(el("table", {}, ...list.map((x) => el("tr", { title: x.description || "" },
+      el("td", {}, x.id), el("td", {}, x.name || ""), el("td", { class: "muted" }, describe[type](x)),
+      el("td", {}, el("span", { class: "chip" }, x.origin || "?")),
+      el("td", {}, d.can_edit ? el("button", { onclick: () => statRecord(type, x.id) }, "Edit") : "")))));
+    body.append(det);
+  }
+  body.append(el("h3", {}, "Default permissions by role"), compTable(Object.entries(d.default_perms).map(([k, x]) => [k, x.join(", ") || "-"])));
+}
+async function prList(body, d) {
+  const type = el("select", {}, el("option", { value: "" }, "every type"), ...((d.live.property_type || []).map((t) => el("option", { value: t.id }, t.name))));
+  const state = el("select", {}, el("option", { value: "" }, "every state"), ...["available", "owned", "leased", "vacant"].map((s) => el("option", { value: s }, s)));
+  const out = el("div");
+  const detail = el("div");
+  const load = async () => {
+    clear(out);
+    const r = await get("/api/property/list", { type: type.value, state: state.value });
+    if (!r.enabled) { out.append(el("p", { class: "muted" }, "Not enabled.")); return; }
+    out.append(el("p", { class: "muted" }, Object.entries(r.stats || {}).map(([k, x]) => `${k} ${x}`).join(" · ")));
+    out.append(el("table", {}, el("tr", {}, ...["", "property", "type", "state", "owners", "rooms", "for sale", "value", "origin"].map((h) => el("th", {}, h))),
+      ...r.properties.map((p) => el("tr", {},
+        el("td", {}, el("button", { onclick: () => { S.prPick = p.id; show(p.id); } }, "open")),
+        el("td", {}, p.name), el("td", {}, p.type), el("td", {}, p.state + (p.auction ? " (auction)" : "")), el("td", {}, p.owner_names),
+        el("td", {}, p.rooms.length), el("td", {}, p.listed || "-"), el("td", {}, p.value), el("td", {}, el("span", { class: "chip" }, p.origin))))));
+  };
+  const show = async (id) => {
+    clear(detail);
+    let p;
+    try { p = await get("/api/property/show", { id }); } catch (e) { return; }
+    detail.append(el("h3", {}, `${p.name} (${p.id})`), el("p", { class: "muted" }, p.description || ""));
+    detail.append(compTable([["type / tier", `${p.type} / ${p.tier || "-"}`], ["state", p.state], ["owners", p.owner_names],
+      ["lease", p.lease ? `${p.lease.tenant}: ${p.lease.rent} every ${p.lease.period}h, ${p.lease.arrears || 0} late${p.lease.sub ? ", sublet to " + p.lease.sub.tenant : ""}` : "-"],
+      ["listing", p.listing ? `${p.listing.price} ${p.listing.currency || ""}` : "-"], ["auction", p.auction_state ? JSON.stringify(p.auction_state) : "-"],
+      ["value / condition", `${p.value} / ${Math.round(p.condition)}%`], ["account", p.balance],
+      ["capacity", `rooms ${p.rooms.length}/${p.capacity.rooms} · storage ${p.used.storage}/${p.capacity.storage} · furnishing ${p.used.furnishing}/${p.capacity.furnishing}`],
+      ["front door", p.exterior || "-"], ["work", (p.jobs || []).map((j) => j.template || j.tier).join(", ") || "-"]]));
+    detail.append(el("h4", {}, "Rooms and entrances"), el("div", {}, ...p.rooms.map((r) => el("span", { class: "chip" + (p.borders.some((b) => b.room === r) ? " warn" : "") }, r))),
+      el("p", { class: "muted" }, p.borders.map((b) => `${b.room} ${b.dir} → ${b.to}`).join(" · ")));
+    detail.append(el("h4", {}, "Permissions"), compTable(Object.entries(p.permissions).map(([k, x]) => [k, x.join(", ") || "-"])));
+    detail.append(el("h4", {}, "Charges"), compTable(Object.entries(p.charges).map(([k, x]) => [k, JSON.stringify(x)])));
+    detail.append(el("h4", {}, `Furniture (${Object.keys(p.furniture).length})`), compTable(Object.entries(p.furniture).map(([k, x]) => [k, `${x.cat} in ${x.room}`])));
+    if (d.can_edit) {
+      const why = el("input", { placeholder: "why (audited)", size: 24 });
+      detail.append(el("h4", {}, "Administration"), el("div", { class: "toolbar" }, why,
+        el("button", { onclick: () => formModal("Assign an owner", [["owner", "c:"]], (v) => prAdmin({ id, action: "assign", owner: v.owner, why: why.value }, () => show(id))) }, "Assign…"),
+        el("button", { onclick: () => prAdmin({ id, action: "release", why: why.value }, () => show(id)) }, "Release"),
+        el("button", { onclick: () => formModal("List for sale", [["price", "100"]], (v) => prAdmin({ id, action: "list", price: Number(v.price), why: why.value }, () => show(id))) }, "List…"),
+        el("button", { onclick: () => prAdmin({ id, action: "unlist", why: why.value }, () => show(id)) }, "Unlist"),
+        el("button", { onclick: () => prAdmin({ id, action: "end_lease", why: why.value }, () => show(id)) }, "End lease"),
+        el("button", { onclick: () => formModal("A role's permissions (comma list, or default)", [["role", "guest"], ["perms", "enter"]], (v) => prAdmin({ id, action: "perms", role: v.role, perms: v.perms === "default" ? "default" : v.perms.split(/[\s,]+/).filter(Boolean), why: why.value }, () => show(id))) }, "Permissions…"),
+        el("button", { onclick: () => formModal("Add a room", [["room", ""]], (v) => prAdmin({ id, action: "add_room", room: v.room, why: why.value }, () => show(id))) }, "+ room"),
+        el("button", { onclick: () => formModal("Remove an added room", [["room", ""]], (v) => prAdmin({ id, action: "remove_room", room: v.room, why: why.value }, () => show(id))) }, "− room"),
+        el("button", { onclick: () => prAdmin({ id, action: "repair", why: why.value }, () => show(id)) }, "Repair"),
+        el("button", { onclick: () => { if (confirm(`Remove ${p.name} as a property? Occupants are shown out and belongings held for their owners.`)) prAdmin({ id, action: "delete", why: why.value }, load); } }, "Remove…")));
+    }
+    detail.append(el("h4", {}, "Statement"), partyTable(p.statement.map((e) => [new Date(e.t * 1000).toLocaleString(), e.what, e.amount, e.currency || ""]), ["when", "what", "amount", "currency"]));
+    detail.append(el("h4", {}, "History"), partyTable(p.history.map((e) => [new Date(e.t * 1000).toLocaleString(), e.event,
+      Object.entries(e).filter(([k]) => !["t", "event"].includes(k)).map(([k, x]) => `${k} ${typeof x === "object" ? JSON.stringify(x) : x}`).join(", ")]), ["when", "what", "details"]));
+  };
+  body.append(el("div", { class: "toolbar" }, type, state, el("button", { onclick: load }, "Refresh"),
+    d.can_edit ? el("button", { onclick: () => prAdmin({ action: "sweep" }, load) }, "Sweep now") : ""), out, detail);
+  await load();
+  if (S.prPick) show(S.prPick);
+}
+async function prValidation(body) {
+  const r = await get("/api/property/validate");
+  if (!r.enabled) return;
+  body.append(r.problems.length ? partyTable(r.problems.map((p) => [p.severity, p.property || "-", p.problem]), ["severity", "property", "problem"])
+    : el("p", {}, "Every property is sound."));
+}
+async function prAudit(body) {
+  let r;
+  try { r = await get("/api/property/audit", { n: 500 }); } catch (e) { body.append(el("p", { class: "muted" }, "The audit is for admins.")); return; }
+  body.append(partyTable(r.log.map((e) => [new Date(e.t * 1000).toLocaleString(), e.property || "-", e.event, e.by || "-",
+    Object.entries(e).filter(([k]) => !["t", "property", "event", "by"].includes(k)).map(([k, x]) => `${k} ${typeof x === "object" ? JSON.stringify(x) : x}`).join(", ")]),
+    ["when", "property", "what", "by", "details"]));
 }
 function partySimulate(body, d) {
   const cols = ["name", "damage", "prevented", "healing", "taken", "support", "level", "idle", "present", "online"];
@@ -2385,17 +3705,20 @@ async function viewPresentation() {
 }
 // Preview options (width, characters, screen reader, detail, theme) shared by every preview.
 function presOptions(d, onchange) {
-  S.presOpt = S.presOpt || { width: 80, charset: "unicode", screenreader: false, detail: "standard", theme: "default" };
+  S.presOpt = S.presOpt || { width: 80, charset: "unicode", screenreader: false, detail: "standard", theme: "default", color: "truecolor" };
   const o = S.presOpt;
   const theme = el("select", {}, ...Object.keys(d.themes).sort().map((t) => el("option", { value: t, selected: t === o.theme }, t)));
   const width = el("input", { type: "number", min: 40, max: 250, value: o.width, size: 4 });
   const charset = el("select", {}, ...["unicode", "ascii"].map((c) => el("option", { value: c, selected: c === o.charset }, c)));
   const detail = el("select", {}, ...["compact", "standard", "detailed"].map((c) => el("option", { value: c, selected: c === o.detail }, c)));
   const sr = el("input", { type: "checkbox", checked: o.screenreader });
-  const changed = () => { Object.assign(o, { theme: theme.value, width: Number(width.value), charset: charset.value, detail: detail.value, screenreader: sr.checked }); onchange(); };
-  [theme, width, charset, detail, sr].forEach((x) => x.addEventListener("change", changed));
-  return el("div", { class: "row" }, el("label", {}, "theme ", theme), el("label", {}, " width ", width), el("label", {}, " characters ", charset),
-    el("label", {}, " detail ", detail), el("label", {}, " screen reader ", sr));
+  // (1.0.0) the colours a client shows: true colour, 256, 16 or none
+  const color = el("select", { "aria-label": "colour depth" }, ...[["truecolor", "true colour"], ["256", "256 colours"], ["16", "16 colours"], ["none", "no colour"]].map(([v, l]) => el("option", { value: v, selected: v === (o.color || "truecolor") }, l)));
+  const widths = el("select", { "aria-label": "common widths", onchange: () => { if (widths.value) { width.value = widths.value; changed(); } } }, el("option", { value: "" }, "…"), ...[40, 60, 80, 100, 120].map((n) => el("option", { value: String(n) }, `${n}`)));
+  const changed = () => { Object.assign(o, { theme: theme.value, width: Number(width.value), charset: charset.value, detail: detail.value, screenreader: sr.checked, color: color.value }); onchange(); };
+  [theme, width, charset, detail, sr, color].forEach((x) => x.addEventListener("change", changed));
+  return el("div", { class: "row" }, el("label", {}, "theme ", theme), el("label", {}, " width ", width, widths), el("label", {}, " characters ", charset),
+    el("label", {}, " colours ", color), el("label", {}, " detail ", detail), el("label", {}, " screen reader ", sr));
 }
 async function presRender(out, req) {
   clear(out);
@@ -2403,7 +3726,9 @@ async function presRender(out, req) {
   try { r = await api("/api/presentation/preview", Object.assign({}, S.presOpt, req), { quiet: true }); }
   catch (e) { out.append(el("p", { class: "error" }, e.message || String(e))); return; }
   // (text and colours as nodes: the Studio never inserts HTML)
-  const pre = el("pre", { class: "terminal", style: `width:${r.width + 2}ch` }, ...r.segments.map(([t, css]) => css ? el("span", { style: css }, t) : t));
+  // (colours through the CSSOM: the CSP refuses inline style attributes)
+  const pre = el("pre", { class: "terminal", "aria-label": `Preview at ${r.width} columns` }, ...r.segments.map(([t, css]) => css ? styled(el("span", {}, t), css) : t));
+  if (pre.style) pre.style.width = `${r.width + 2}ch`;
   out.append(pre);
 }
 function presHelp(body, d) {
@@ -2443,14 +3768,31 @@ function presThemes(body, d) {
   const sel = el("select", {}, ...names.map((n) => el("option", { value: n, selected: n === S.presTheme }, n)));
   const out = el("div");
   const inputs = {};
+  const styleInputs = {};
   const grid = el("div", { class: "fields" });
+  // (1.0.0) the screen to preview the theme on: its sample of every role, or one of the game's screens
+  const screen = el("select", { "aria-label": "Preview screen" }, el("option", { value: "" }, "every role"),
+    ...(d.samples || []).map((x) => el("option", { value: x, selected: x === S.presThemeScreen }, x.replace("_", " "))));
   const run = () => {
-    const roles = {};
+    const roles = {}, style = {};
     for (const [r, i] of Object.entries(inputs)) if (i.value !== (d.themes[S.presTheme][r] || "")) roles[r] = i.value;
-    presRender(out, { kind: "theme", theme: S.presTheme, roles });
+    for (const [k, i] of Object.entries(styleInputs)) if (i.value !== (d.themes[S.presTheme][`style.${k}`] || d.styles[k].default)) style[k] = i.value;
+    S.presThemeScreen = screen.value;
+    presRender(out, screen.value ? { kind: "sample", screen: screen.value, theme: S.presTheme, roles, style } : { kind: "theme", theme: S.presTheme, roles, style });
   };
+  screen.onchange = run;
   const load = () => {
     S.presTheme = sel.value; clear(grid);
+    // (1.0.0) layout: header, borders, bars, spacing, notices, density, prompt, separator
+    grid.append(el("label", { class: "muted" }, "layout"), el("span"));
+    for (const [k, spec] of Object.entries(d.styles || {})) {
+      const cur = d.themes[S.presTheme][`style.${k}`] || spec.default;
+      const i = spec.values ? el("select", { title: spec.help }, ...spec.values.map((v) => el("option", { value: v, selected: v === cur }, v)))
+        : el("input", { value: cur, title: spec.help, size: 6 });
+      i.addEventListener(spec.values ? "change" : "input", run); styleInputs[k] = i;
+      grid.append(el("label", { title: spec.help }, k), i);
+    }
+    grid.append(el("label", { class: "muted" }, "colours"), el("span"));
     for (const [r, help] of Object.entries(d.roles)) {
       const i = el("input", { value: d.themes[S.presTheme][r] || "", title: help });
       i.addEventListener("input", run); inputs[r] = i;
@@ -2459,10 +3801,10 @@ function presThemes(body, d) {
     run();
   };
   sel.onchange = load;
-  body.append(presOptions(d, run), el("div", { class: "row" }, el("label", {}, "theme ", sel),
+  body.append(presOptions(d, run), el("div", { class: "row" }, el("label", {}, "theme ", sel), el("label", {}, " preview on ", screen),
     d.can_edit ? el("button", { onclick: () => statRecord("presentation_theme", S.presTheme) }, "Save as record…") : "",
     d.can_edit ? el("button", { onclick: () => formModal("New theme", [["id", ""]], (v) => statRecord("presentation_theme", v.id.trim().toLowerCase())) }, "+ new theme") : ""),
-  el("p", { class: "muted" }, "Each role is colour tags ({bold}{red}, {#ff8800}, {c208}). Edit them here to try them; a record keeps only the roles it changes from its base."),
+  el("p", { class: "muted" }, "Each role is colour tags ({bold}{red}, {#ff8800}, {c208}); layout sets headers, borders, bars and spacing. Edit them here to try them on any screen; a record keeps only what it changes from its base (roles and style)."),
   el("div", { class: "split" }, grid, out));
   load();
 }
@@ -2489,13 +3831,202 @@ function presPrompt(body, d) {
   run();
 }
 function presOutput(body, d) {
-  const kind = el("select", {}, ...["command", "text", "theme"].map((k) => el("option", { value: k }, k)));
+  const kind = el("select", {}, ...["sample", "command", "text", "theme"].map((k) => el("option", { value: k, selected: k === (S.presOutputKind || "sample") }, k)));
+  const sample = el("select", { "aria-label": "Sample screen" }, ...(d.samples || []).map((x) => el("option", { value: x, selected: x === S.presSample }, x.replace("_", " "))));
   const input = el("textarea", { rows: 4, cols: 80 });
   input.value = S.presOutputText || "help newplayer";
   const out = el("div");
-  const run = () => { S.presOutputText = input.value; presRender(out, kind.value === "command" ? { kind: "command", command: input.value } : { kind: kind.value, text: input.value }); };
-  kind.onchange = run; input.addEventListener("input", run);
-  body.append(presOptions(d, run), el("div", { class: "row" }, el("label", {}, "show ", kind)),
-    el("p", { class: "muted" }, "command: a read-only screen (help ..., commands). text: any text with colour tags. theme: a sample screen."), input, out);
+  const run = () => {
+    S.presOutputText = input.value; S.presOutputKind = kind.value; S.presSample = sample.value;
+    input.classList.toggle("hidden", kind.value === "sample" || kind.value === "theme");
+    sample.classList.toggle("hidden", kind.value !== "sample");
+    presRender(out, kind.value === "command" ? { kind: "command", command: input.value } : kind.value === "sample" ? { kind: "sample", screen: sample.value } : { kind: kind.value, text: input.value });
+  };
+  kind.onchange = run; sample.onchange = run; input.addEventListener("input", run);
+  body.append(presOptions(d, run), el("div", { class: "row" }, el("label", {}, "show ", kind), sample),
+    el("p", { class: "muted" }, "sample: the game's screens (character sheet, equipment, item, room, combat in every verbosity, HUD) with made-up values. command: a read-only screen (help ..., commands). text: any text with colour tags. theme: every role."), input, out);
   run();
+}
+
+// -- Faction Warfare (1.0.0) -------------------------------------------------------------------------
+// Monitoring (builders): wars in progress, objectives and their capture, factions, diplomacy,
+// supplies, contribution, history, a read-only capture simulation, validation. Definitions are
+// records, edited through the geography draft (review, publish, rollback in Drafts). Admin actions
+// (end a war, set an objective, a relation or supplies, dissolve) are audited on the server.
+const WF_VIEWS = [["overview", "Wars"], ["objectives", "Objectives"], ["factions", "Factions"], ["diplomacy", "Diplomacy"], ["logistics", "Logistics"],
+  ["history", "History"], ["simulate", "Simulation"], ["definitions", "Definitions"], ["validation", "Validation"], ["audit", "Audit"]];
+const WF_TYPES = ["war_faction_type", "war_faction", "war_diplomacy_state", "war_relation", "war_rule", "war_objective", "war_reward", "war_supply"];
+async function viewWarfare() {
+  const v = clear($("view"));
+  S.wfView = S.wfView || "overview";
+  v.append(el("div", { class: "toolbar", role: "tablist", "aria-label": "Warfare views" }, ...WF_VIEWS.map(([id, label]) =>
+    el("button", { class: "tool" + (S.wfView === id ? " active" : ""), role: "tab", "aria-selected": String(S.wfView === id), onclick: () => { S.wfView = id; showTab("warfare"); } }, label))));
+  const body = el("div"); v.append(body);
+  const d = await get("/api/warfare/defs");
+  if (!d.enabled) body.append(el("p", { class: "warn" }, "Faction warfare is not enabled (add the \"warfare\" pack, or warfare records of your own)."));
+  const fn = { overview: wfOverview, objectives: wfObjectives, factions: wfFactions, diplomacy: wfDiplomacy, logistics: wfLogistics,
+    history: wfHistory, simulate: wfSimulate, definitions: wfDefinitions, validation: wfValidation, audit: wfAudit }[S.wfView];
+  await fn(body, d);
+}
+function wfBar(frac, label) {
+  const bar = el("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round((frac || 0) * 100)), title: label || "" }, el("div"));
+  bar.firstChild.style.width = `${Math.round(Math.max(0, Math.min(1, frac || 0)) * 100)}%`;
+  return bar;
+}
+async function wfAdmin(body, after) {
+  try { await api("/api/warfare/admin", body); toast(`${body.action.replace(/_/g, " ")} done`); if (after) after(); } catch (e) { toast(e.message, "error"); }
+}
+async function wfOverview(body, d) {
+  const o = await get("/api/warfare/overview");
+  if (!o.enabled) return;
+  const st = o.stats;
+  body.append(el("div", { class: "summary-cards" }, ...[["Factions", st.factions], ["Wars", st.wars], ["Being fought", st.fighting], ["Objectives", st.objectives],
+    ["NPC units", st.units], ["Proposals", st.proposals], ["Tick", st.last_tick_ms == null ? "-" : `${st.last_tick_ms} ms`]].map(([k, x]) => el("div", { class: "scard" }, el("div", { class: "kind" }, k), el("b", {}, String(x))))));
+  if (!o.wars.length) body.append(UI.empty("No war is being fought. Wars are declared in the game ('war declare'); finished ones are under History."));
+  const fname = Object.fromEntries(o.factions.map((f) => [f.id, f.name]));
+  for (const w of o.wars) {
+    const sec = el("section", { class: "card" });
+    sec.append(el("h3", {}, `${w.name} `, el("span", { class: "chip" }, w.phase), " ", el("span", { class: "muted" }, w.id)));
+    const total = Math.max(1, (w.score.attackers || 0) + (w.score.defenders || 0));
+    for (const side of ["attackers", "defenders"]) {
+      sec.append(el("div", { class: "row" }, el("b", {}, side), " ", (w[side] || []).map((x) => fname[x] || x).join(", "),
+        el("span", { class: "muted" }, ` score ${w.score[side]} · territories ${w.captures[side] || 0}`)), wfBar((w.score[side] || 0) / total, `${side} share of the score`));
+    }
+    sec.append(el("p", { class: "muted" }, `zone: ${(w.territories || []).join(", ") || "-"} · objectives: ${w.objectives} · ends by ${new Date(w.ends_by * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`));
+    sec.append(el("div", { class: "row" }, el("button", { onclick: () => wfWar(w.id) }, "Details"),
+      d.can_edit ? el("button", { class: "danger", onclick: () => formModal(`End ${w.name}`, [["outcome", "cancelled"], ["winner", ""]],
+        (x) => UI.confirm(`End ${w.name} as ${x.outcome}?`, "Rewards and consequences of the outcome apply; this can't be undone.").then((ok) => ok && wfAdmin({ action: "end_war", war: w.id, outcome: x.outcome, winner: x.winner }, () => showTab("warfare")))) }, "End…") : ""));
+    body.append(sec);
+  }
+}
+async function wfWar(id) {
+  const w = await get("/api/warfare/war", { id });
+  modal(el("h2", {}, w.name), el("p", { class: "muted" }, `${w.phase} · ${w.contributors} contributors · rewards paid: ${w.rewards_paid}${w.settled ? " · settled" : ""}`),
+    el("h3", {}, "Objectives"), compTable(w.objectives.map((o) => [o.name, o.state, o.owner_name || "-", `${Math.round(o.progress * 100)}%`, o.max_durability ? `${o.durability}/${o.max_durability}` : ""]), ["objective", "state", "held by", "progress", "structure"]),
+    el("h3", {}, "Contribution"), compTable(w.rankings.map((r, i) => [String(i + 1), r.name, r.side, String(Math.round(r.total * 10) / 10), Object.entries(r.by).map(([k, x]) => `${k} ${Math.round(x)}`).join(", ")]), ["#", "who", "side", "points", "by kind"]),
+    el("h3", {}, "Log"), compTable(w.log.map((e) => [new Date(e.t * 1000).toISOString().slice(5, 16).replace("T", " "), e.event, Object.entries(e).filter(([k]) => !["t", "event"].includes(k)).map(([k, x]) => `${k}=${x}`).join(" ")])));
+}
+async function wfObjectives(body, d) {
+  const o = await get("/api/warfare/overview");
+  if (!o.enabled) return;
+  const states = d.objective_states;
+  const filter = el("select", { "aria-label": "objective state" }, el("option", { value: "" }, "every state"), ...states.map((x) => el("option", { value: x }, x)));
+  const out = el("div");
+  const draw = () => {
+    const list = o.objectives.filter((x) => !filter.value || x.state === filter.value);
+    clear(out).append(UI.table([
+        { key: "name", label: "Objective" }, { key: "kind", label: "Kind" }, { key: "state", label: "State", render: (x) => el("span", { class: "chip" }, x.state) },
+        { key: "owner_name", label: "Held by", render: (x) => x.owner_name || "-" },
+        { key: "progress", label: "Capture", render: (x) => el("div", {}, wfBar(x.progress, `${Math.round(x.progress * 100)}% towards ${x.capturer || "-"}`), el("span", { class: "muted" }, x.progress ? `${Math.round(x.progress * 100)}% ${x.capturer || ""}` : "")) },
+        { key: "durability", label: "Structure", render: (x) => x.max_durability ? el("div", {}, wfBar(x.durability / x.max_durability), el("span", { class: "muted" }, `${x.durability}/${x.max_durability}`)) : "" },
+        { key: "room", label: "Room", render: (x) => el("button", { class: "link", onclick: () => { S.mapFocus = x.room; showTab("map"); } }, x.room) },
+        { key: "blocked", label: "Why not", render: (x) => x.blocked || "" }
+      ], { id: "wf-objectives", rows: list, empty: "No objectives.",
+      actions: d.can_edit ? (x) => [{ label: "Set…", run: () => formModal(`Set ${x.name}`, [["owner", x.owner || "none"], ["state", x.state]],
+        (val) => wfAdmin({ action: "objective", objective: x.id, owner: val.owner, state: val.state }, () => showTab("warfare"))) }] : null }));
+  };
+  filter.addEventListener("change", draw);
+  body.append(el("div", { class: "toolbar" }, filter, el("button", { onclick: () => showTab("warfare") }, "Refresh")), out);
+  draw();
+}
+async function wfFactions(body, d) {
+  const o = await get("/api/warfare/overview");
+  if (!o.enabled) return;
+  body.append(UI.table([{ key: "name", label: "Faction" }, { key: "origin", label: "Origin" }, { key: "members", label: "Members" }, { key: "leader", label: "Leader", render: (f) => f.leader || "-" },
+      { key: "territories", label: "Holds", render: (f) => f.territories.join(", ") }, { key: "wars", label: "Wars" }, { key: "treasury", label: "Treasury" },
+      { key: "shortage", label: "Supplies", render: (f) => (f.shortage ? "short · " : "") + Object.entries(f.supplies || {}).map(([k, x]) => `${k} ${Math.floor(x)}`).join(", ") }],
+    { id: "wf-factions", rows: o.factions, empty: "No factions.", onOpen: (f) => wfFaction(f.id, d), actions: (f) => [{ label: "Open", run: () => wfFaction(f.id, d) }] }));
+}
+async function wfFaction(id, d) {
+  const f = await get("/api/warfare/faction", { id });
+  const parts = [el("h2", {}, f.name), el("p", { class: "muted" }, `${f.origin} · ${f.members} members · leader ${f.leader || "none"} · treasury ${f.treasury}`)];
+  parts.push(el("h3", {}, "Ranks"), compTable(f.ranks.map((r) => [r.name, String(r.level), r.permissions.join(" ")]), ["rank", "level", "permissions"]));
+  parts.push(el("h3", {}, "Members"), compTable(f.member_list.map((m) => [m.name, m.rank, new Date(m.joined * 1000).toISOString().slice(0, 10)]), ["member", "rank", "joined"]));
+  if (f.applications.length) parts.push(el("h3", {}, "Applications"), compTable(f.applications.map((a) => [a.name, a.message || ""])));
+  parts.push(el("h3", {}, "Diplomacy"), compTable(f.diplomacy.map((x) => [x.name, x.state, x.relation, x.war || ""]), ["with", "state", "relation", "war"]));
+  parts.push(el("h3", {}, "History"), compTable(f.history.map((h) => [new Date(h.t * 1000).toISOString().slice(0, 16).replace("T", " "), h.event, Object.entries(h).filter(([k]) => !["t", "event"].includes(k)).map(([k, x]) => `${k}=${x}`).join(" ")])));
+  if (d.can_edit) parts.push(el("div", { class: "row" }, el("button", { class: "danger", onclick: () => UI.confirm(`Dissolve ${f.name}?`, "Its members leave, its territories are abandoned, its wars end in surrender.").then((ok) => ok && wfAdmin({ action: "dissolve", faction: f.id }, () => { closeModal(); showTab("warfare"); })) }, "Dissolve…")));
+  modal(...parts);
+}
+async function wfDiplomacy(body, d) {
+  const o = await get("/api/warfare/overview");
+  if (!o.enabled) return;
+  const fname = Object.fromEntries(o.factions.map((f) => [f.id, f.name]));
+  body.append(el("h3", {}, "Relations (other than neutral)"), compTable(o.relations.map((r) => [fname[r.a] || r.a, fname[r.b] || r.b, r.state, r.relation]), ["faction", "and", "state", "territory relation"]));
+  body.append(el("h3", {}, "Proposals"), o.proposals.length ? compTable(o.proposals.map((p) => [p.id, fname[p.from] || p.from, fname[p.to] || p.to, p.state, new Date(p.until * 1000).toISOString().slice(0, 16).replace("T", " ")]), ["id", "from", "to", "state", "lapses"]) : UI.empty("No proposals."));
+  if (d.can_edit) body.append(el("div", { class: "row" }, el("button", { onclick: () => formModal("Set a relation", [["a", ""], ["b", ""], ["state", "neutral"]], (x) => wfAdmin({ action: "relation", a: x.a, b: x.b, state: x.state }, () => showTab("warfare"))) }, "Set a relation…")));
+}
+async function wfLogistics(body, d) {
+  const o = await get("/api/warfare/overview");
+  if (!o.enabled) return;
+  const kinds = (d.live.war_supply || []).map((x) => x.id);
+  body.append(compTable(o.factions.map((f) => [f.name, ...kinds.map((k) => String(Math.floor((f.supplies || {})[k] || 0))), f.shortage ? "short" : ""]), ["faction", ...kinds, ""]));
+  if (d.can_edit) body.append(el("div", { class: "row" }, el("button", { onclick: () => formModal("Adjust supplies", [["faction", ""], ["supply", kinds[0] || ""], ["amount", "10"]], (x) => wfAdmin({ action: "supply", faction: x.faction, supply: x.supply, amount: x.amount }, () => showTab("warfare"))) }, "Adjust…")));
+}
+async function wfHistory(body) {
+  const h = await get("/api/warfare/history");
+  body.append(el("h3", {}, "Finished wars"), h.wars.length ? compTable(h.wars.map((w) => [new Date((w.ended || 0) * 1000).toISOString().slice(0, 10), w.name, w.outcome, w.winner || "-", `${Math.round(w.score.attackers)} : ${Math.round(w.score.defenders)}`, (w.top || []).map((t) => `${t.name} ${t.total}`).join(", ")]), ["ended", "war", "outcome", "winner", "score", "top"]) : UI.empty("No war has been fought yet."));
+  const r = h.rankings || {};
+  if (r.factions) body.append(el("h3", {}, "Factions"), compTable(r.factions.map((f) => [f.name, String(f.wins), String(f.losses), String(f.wars)]), ["faction", "won", "lost", "wars"]));
+  if (r.players) body.append(el("h3", {}, "Fighters"), compTable(r.players.map((p) => [p.name || p.id, String(p.points), String(p.wars), String(p.wins)]), ["who", "points", "wars", "won"]));
+}
+async function wfSimulate(body, d) {
+  const objs = d.live.war_objective || [];
+  const sel = el("select", { "aria-label": "objective" }, ...objs.map((o) => el("option", { value: o.id }, o.name || o.id)));
+  const fields = [["attackers", "3"], ["defenders", "1"], ["durability", ""], ["stability", ""]].map(([k, x]) => { const i = el("input", { "aria-label": k, value: x, placeholder: k }); i.dataset.k = k; return i; });
+  const supplied = el("input", { type: "checkbox", checked: true, "aria-label": "supplied" });
+  const out = el("div");
+  const run = async () => {
+    const q = { objective: sel.value, supplied: String(supplied.checked) };
+    fields.forEach((i) => { if (i.value !== "") q[i.dataset.k] = i.value; });
+    try {
+      const r = await get("/api/warfare/simulate", q);
+      clear(out).append(compTable([["rate per second", String(r.rate_per_second)], ["factor", String(r.factor)],
+        ["time to capture", r.seconds_to_capture == null ? "never" : `${r.seconds_to_capture} s`], ["blocked", r.blocked.join("; ") || "-"]]));
+    } catch (e) { clear(out).append(el("p", { class: "error" }, e.message)); }
+  };
+  body.append(el("p", { class: "muted" }, "How long a capture would take under this world's formulas. Nothing changes in the game."),
+    el("div", { class: "toolbar" }, sel, ...fields, el("label", {}, supplied, " supplied"), el("button", { class: "primary", onclick: run }, "Simulate")), out);
+  if (objs.length) run();
+}
+function wfDefinitions(body, d) {
+  const defs = d.draft || d.live;
+  body.append(el("p", { class: "muted" }, `definitions version ${d.live.version}` +
+    (d.draft ? " · showing the geography draft (publish or discard it in Drafts → Geography draft)" : " · live (edits start a geography draft)") +
+    (d.can_edit ? "" : " · read-only: warfare definitions are admins'")));
+  const problems = [...(defs.problems || []), ...((d.draft && d.draft.new_problems) || []).map((p) => `draft: ${p}`)];
+  if (problems.length) body.append(el("ul", {}, ...problems.map((p) => el("li", { class: "error" }, p))));
+  if (d.can_edit) body.append(el("div", { class: "toolbar" }, el("button", { onclick: () => statRecord("war_policy", "default") }, "Policy…")));
+  body.append(el("h3", {}, "Policy"), compTable(Object.entries(defs.policy || {}).map(([k, x]) => [k, typeof x === "object" && x ? JSON.stringify(x) : String(x)])));
+  body.append(el("p", { class: "muted" }, `Pack hooks: ${Object.entries(defs.hooks || {}).map(([k, x]) => `${k}: ${x.length ? x.join(", ") : "-"}`).join(" · ")}`));
+  for (const type of WF_TYPES) {
+    const list = defs[type] || [];
+    const det = el("details", { open: type === "war_objective" }, el("summary", {}, `${type.replace(/^war_/, "").replace(/_/g, " ")} (${list.length})`));
+    if (d.can_edit) det.append(el("button", { onclick: () => formModal(`New ${type.replace(/_/g, " ")}`, [["id", ""]], (val) => statRecord(type, val.id.trim(), d.templates[type])) }, "+ new"));
+    det.append(el("table", {}, ...list.map((x) => el("tr", { title: x.description || "" }, el("td", {}, x.id), el("td", {}, x.name || ""),
+      el("td", { class: "muted" }, wfDescribe(type, x)), el("td", {}, d.can_edit ? el("button", { onclick: () => statRecord(type, x.id) }, "Edit") : "")))));
+    body.append(det);
+  }
+  body.append(el("p", { class: "muted" }, `Rank permissions: ${d.permissions.join(", ")} · objective kinds: ${d.objective_kinds.join(", ")} · requirements: ${d.requirements.join(", ")} · contribution kinds: ${d.contributions.join(", ")} · reward types: ${d.reward_types.join(", ")} · consequences: ${d.consequences.join(", ")}`));
+}
+function wfDescribe(type, x) {
+  switch (type) {
+    case "war_objective": return [x.kind, x.room, x.territory && `in ${x.territory}`, (x.requires || []).join("+"), x.capture_seconds && `${x.capture_seconds}s`, x.durability && `structure ${x.durability}`, x.garrison && `garrison ${x.garrison.count}× ${x.garrison.proto}`].filter(Boolean).join(" · ");
+    case "war_rule": return [x.preparation_hours != null && `prepare ${x.preparation_hours}h`, x.max_hours && `≤${x.max_hours}h`, x.victory && `victory ${JSON.stringify(x.victory)}`, (x.territories || []).length && `zone ${x.territories.join(", ")}`].filter(Boolean).join(" · ");
+    case "war_faction": return [x.type, x.npc && "npc", x.open && "open", x.hq && `hq ${x.hq}`].filter(Boolean).join(" · ");
+    case "war_diplomacy_state": return [x.relation, x.proposal ? "by agreement" : "declared", x.hours && `${x.hours}h → ${x.after}`].filter(Boolean).join(" · ");
+    case "war_relation": return `${x.a} ↔ ${x.b}: ${x.state}`;
+    case "war_reward": return (x.entries || []).map((e) => `${e.type}${e.amount ? ` ${e.amount}` : ""}${e.who ? ` (${e.who})` : ""}`).join(", ");
+    case "war_supply": return [x.unit, Object.keys(x.items || {}).join(", "), x.generated && `from ${Object.keys(x.generated).join(", ")}`].filter(Boolean).join(" · ");
+    default: return [x.player && "players found", x.max_members && `≤${x.max_members}`].filter(Boolean).join(" · ");
+  }
+}
+async function wfValidation(body) {
+  const r = await get("/api/warfare/validate");
+  body.append(r.problems.length ? el("ul", {}, ...r.problems.map((p) => el("li", { class: p.level === "error" ? "error" : "warn" }, p.text))) : el("p", { class: "ok" }, "No problems."));
+}
+async function wfAudit(body) {
+  let r;
+  try { r = await get("/api/warfare/audit"); } catch (e) { body.append(el("p", { class: "muted" }, "The audit is for admins.")); return; }
+  body.append(r.log.length ? compTable(r.log.map((e) => [new Date(e.t * 1000).toISOString().slice(0, 16).replace("T", " "), e.event, e.by, Object.entries(e).filter(([k]) => !["t", "event", "by"].includes(k)).map(([k, x]) => `${k}=${x}`).join(" ")]), ["when", "what", "by", ""]) : UI.empty("Nothing audited yet."));
 }

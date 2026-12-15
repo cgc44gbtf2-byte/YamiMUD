@@ -67,12 +67,13 @@ class TestGearIntegration < Minitest::Test
     out = a.cmd("eq", /Carrying[^\n]*\n/)
     assert_match(/<primary hand>\s+a steel sword/, YamiMUD::ANSI.strip(out))
     a.cmd("drop sword", "You must remove a steel sword first")
-    insp = YamiMUD::ANSI.strip(a.cmd("inspect sword", /requires[^\n]*\n/))
-    assert_match(/Standard, Weapons, sword/, insp)
-    assert_match(/made of Steel/, insp)
-    assert_match(/slash: 4-9 slashing/, insp)
-    assert_match(/\+2 strength/, insp)
-    assert_match(/requires: strength 5\+/, insp)
+    insp = YamiMUD::ANSI.strip(a.cmd("inspect sword", /\+2 Strength[^\n]*\n/))
+    assert_match(/STANDARD QUALITY/, insp)
+    assert_match(/Steel . One-handed sword/, insp)
+    assert_match(/Slash\s+Thrust/, insp)
+    assert_match(/Damage\s+4.9\s/, insp)
+    assert_match(/\+2 Strength/, insp)
+    assert_match(/Requires\s+strength 5\+/, insp)
     a.cmd("remove sword", "You remove a steel sword")
     give("Aria", "armory:steel_sword")
     cmp = YamiMUD::ANSI.strip(a.cmd("compare sword with dagger", /durability[^\n]*\n/))
@@ -111,7 +112,7 @@ class TestGearIntegration < Minitest::Test
     give("Aria", "armory:steel_sword")
     give("Aria", "armory:ruby")
     a.cmd("socket ruby in sword", "You set a ruby into a steel sword")
-    assert_match(/sockets: 1 gem \(a ruby\)/, YamiMUD::ANSI.strip(a.cmd("inspect sword", /requires[^\n]*\n/)))
+    assert_match(/[◆*] Ruby\s+\+[\d.]+ /, YamiMUD::ANSI.strip(a.cmd("inspect sword", /Ruby[^\n]*\n/)))
     a.cmd("detach ruby from sword", "You take a ruby out of a steel sword")
     a.cmd("appraise sword", /You guess a steel sword is worth \d+-\d+ coins/)
     give("Aria", "armory:mail_hauberk")
@@ -241,6 +242,35 @@ class TestGearIntegration < Minitest::Test
     m.wait_for { count.() > idle }
     last = m.gmcp.reverse.find { |p, _| p == "Char.Equipment" }[1]
     assert_equal ["a silver ring"], last["slots"].find { |s| s["slot"] == "finger" }["items"].map { |i| i["name"] }
+  end
+
+  # The client's panels name an item as the game's own text does: its
+  # custom name when it has one.
+  def test_gmcp_shows_custom_item_names
+    start_engine(@root, config)
+    m = client(mudlet: true)
+    m.expect("Account name:")
+    m.cmd("Nia", "(y/n)")
+    m.cmd("y", "Choose a password:")
+    m.cmd("secret123", "Repeat")
+    m.cmd("secret123", "Choice:")
+    m.cmd("new", "Character name:")
+    m.cmd("Nira", "> ")
+    ring, dagger = give("Nira", "armory:silver_ring") + give("Nira", "armory:iron_dagger")
+    on_loop do
+      gear.change_item(ring) { |g| g["name"] = "the Ring of Hollow Stars" }
+      gear.change_item(dagger) { |g| g["name"] = "Pip's old knife" }
+    end
+    eq_count = -> { m.gmcp.count { |p, _| p == "Char.Equipment" } }
+    before = eq_count.()
+    m.cmd("wear ring", "You wear the Ring of Hollow Stars")
+    m.wait_for { eq_count.() > before }
+    eq = m.gmcp.reverse.find { |p, _| p == "Char.Equipment" }[1]
+    assert_equal ["the Ring of Hollow Stars"], eq["slots"].find { |s| s["slot"] == "finger" }["items"].map { |i| i["name"] }
+    m.wait_for { m.gmcp.reverse.find { |p, _| p == "Char.Inventory" }&.dig(1, "items")&.any? { |i| i["name"] == "Pip's old knife" } }
+    inv = m.gmcp.reverse.find { |p, _| p == "Char.Inventory" }[1]
+    assert_includes inv["items"].map { |i| i["name"] }, "Pip's old knife"
+    refute_includes inv["items"].map { |i| i["name"] }, "an iron dagger"
   end
 
   # -- studio ----------------------------------------------------------------------

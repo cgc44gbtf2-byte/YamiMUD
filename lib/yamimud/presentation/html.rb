@@ -12,7 +12,16 @@ module YamiMUD
 
       module_function
 
-      def from_tags(text) = from_ansi(ANSI.render(text.to_s, mode: :truecolor))
+      # (1.0.0) mode: :truecolor, or :mono for themes without colour (as the
+      # game sends them): previews show what players get.
+      def from_tags(text, mode: :truecolor) = from_ansi(ANSI.render(text.to_s, mode: mode))
+
+      # The mode a format's theme renders in: :mono when its style says
+      # colour none (monochrome), otherwise full colour.
+      def mode_for(f)
+        theme = f.respond_to?(:style) && f.style.respond_to?(:theme) ? f.style.theme : nil
+        theme.is_a?(Hash) && theme["style.colour"] == "none" ? :mono : :truecolor
+      end
 
       def from_ansi(text)
         segments_of(text).map { |t, css| css ? %(<span style="#{css}">#{CGI.escapeHTML(t)}</span>) : CGI.escapeHTML(t) }.join
@@ -20,7 +29,7 @@ module YamiMUD
 
       # [[text, css or nil], ...]: for pages that build their own nodes (the
       # Studio never inserts HTML).
-      def segments(text) = segments_of(ANSI.render(text.to_s, mode: :truecolor))
+      def segments(text, mode: :truecolor) = segments_of(ANSI.render(text.to_s, mode: mode))
 
       def segments_of(ansi)
         st = { fg: nil, bg: nil, bold: false, under: false }

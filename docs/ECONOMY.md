@@ -141,7 +141,7 @@ Off by default (`pricing: fixed`). A shop or region with `pricing: dynamic` keep
 
 `tax_policy` kinds: `sales` (customers buying), `import` / `export` (goods sold away from where they came from), `transaction` (payments and trades between players), `employment` (wages), `banking` (interest), `exchange`; `commission`, `business` and `toll` are defined for stages 3 and 4. `applies` narrows when; `rate` (exact percent), `flat`, `min`, `max`; `inclusive: yes` when the price already contains it (the merchant pays it out of the price); `currencies`, `categories`; `exempt` (classless requirements). Revenue goes to `treasury` (a ledger account `t:<id>`) or, with `destroy: yes`, out of the economy. A tax is collected in the same transaction as what it taxes.
 
-Where taxes apply: the `economy_policy`'s `taxes` everywhere, plus each region's and its parents', plus any **policy source**: `economy.register_policy_source(:my_factions) { |region| { "taxes" => [...], "prices" => {...} } }`. That is the interface for factions, governments and territory to set economic policy; the engine defines none of them.
+Where taxes apply: the `economy_policy`'s `taxes` everywhere, plus each region's and its parents', plus any **policy source**: `economy.register_policy_source(:my_factions) { |region| { "taxes" => [...], "prices" => {...} } }`. That is the interface for factions, governments and territory to set economic policy; the engine defines none of them. *(1.0.0)* A block that takes more than the region is also given the room and the actor (`{ |region, room, actor| ... }`), for sources that govern rooms, and may return a list of policies, one per jurisdiction. A `"treasury"` in one receives its taxes that name none of their own (with `"override": true`, all of them). The same tax going to the same treasury is collected once; to different treasuries, once each. Territories' trade taxes use it ([TERRITORY.md](TERRITORY.md#money)).
 
 ## Secure trading
 
@@ -351,6 +351,7 @@ toll :city_gate, rooms: %w[city:gate], amount: 5          # entering the room fr
 - The toll is paid at the gate, as the move starts, into the `treasury` (or out of the economy without one), and the payer is told. A move that doesn't stop at the gate (fleeing or pursuing a fight) is charged on arrival instead; whoever can't pay slips through unpaid, told so, and the game hears of it (`economy_toll_evaded`: guards, a fine).
 - A mover who can't pay is turned back, with the reason ("The harbour lane toll charges 2 copper bits; you have nothing."). Tolls are checked after every other rule about the move, so a move refused anyway costs nothing.
 - Trade routes list the tolls on their way (`tolls:`), and each caravan pays them (above).
+- *(1.0.0)* Other systems add tolls of their own: `economy.tolls.register_toll_source(:name) { |actor, from, to, how| [toll, ...] }` (each answers `id`, `name` and `[]` for `amount`, `currency`, `treasury`, `per`, `npcs`; the source decides whom it spares). Territories charge their entry fees this way ([TERRITORY.md](TERRITORY.md#money)), paid at the gate with the rest.
 - Event: `economy_toll_paid`. `economy_policy logistics: { tolls: false }` turns tolls off. Tolls are economy definitions like the others, edited in the Studio's Economy tab.
 
 ## Studio
@@ -522,4 +523,4 @@ Optimisations made in this stage, each measured: undo snapshots copy only what t
 - Large economies (thousands of players trading continuously) cost about twice the CPU of 0.15.8 and 2.5× the memory ([Performance](#performance)).
 - Player banks lend only their own money (full reserve): deposits are never lent out. Collateral can't be a bank account (pledge the money itself) or a share of a business (only a wholly owned one).
 - Landed costs come from caravans. Goods players carry and sell don't set them: a shop's price for those follows its usual pricing, and a pack can add more with `economy_formula(:price)`.
-- Factions, territory, housing, skills, quests and transformation are not part of the economy; they connect through the [integration interfaces](#integration-interfaces).
+- Factions, territory, housing, skills, quests and transformation are not part of the economy; they connect through the [integration interfaces](#integration-interfaces). *(1.0.0)* Property ownership ([PROPERTY.md](PROPERTY.md)) pays through the ledger: prices, escrowed bids and deposits (`t:property_escrow`), rent, and taxes to territories' treasuries.

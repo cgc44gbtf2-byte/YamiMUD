@@ -38,6 +38,19 @@ module YamiMUD
       @spawned_by = spawned_by
     end
 
+    # (1.0.0) The name the game shows everywhere (messages, lists, the
+    # client's panels): the item's own custom or generated name when it
+    # has one (Gear::ItemData "name": a named ring, a crafted sword's
+    # name), otherwise its base name. Saved as the base name (Entity#to_h
+    # saves @name), so clearing
+    # the custom name gives the original back; keywords are unchanged.
+    def name
+      custom = @gear && @gear["name"]
+      custom.is_a?(String) && !custom.strip.empty? ? custom : @name
+    end
+
+    def base_name = @name
+
     def container? = flag?("container")
     def closed? = flag?("closed")
     def locked? = flag?("locked")

@@ -32,8 +32,8 @@ class PermissionAuditTest < Minitest::Test
                   generate goto link mech medit mind oedit pcreate plist pset pshow purge qedit rcreate recedit reclist redit
                   reset revision rlist rpgres rpgstat rset sedit shopstate simstat spawn stat tedit template unlink vehicleadmin
                   wevent xedit zcreate zedit zlist],
-    "admin" => %w[acreate adminnet announce backup ban companionadmin copyover grant integrity kick ledger metrics repset
-                  saveall setrole shutdown storage tls transfer unban users zdelete],
+    "admin" => %w[acreate adminnet announce backup ban boardadmin companionadmin copyover depositadmin grant integrity kick ledger metrics notemod repset
+                  propertyadmin saveall setrole shutdown storage territoryadmin tls transfer unban users waradmin zdelete],
     "owner" => %w[reload]
   }.freeze
 
@@ -336,6 +336,7 @@ class PermissionAuditTest < Minitest::Test
       ["POST /api/proto/delete", :area, { "id" => "companions:audit_item" }],
       ["POST /api/room/delete", :area, { "id" => "companions:audit_room" }],
       ["GET /api/draft/diff", :area, { "area" => "companions" }], ["GET /api/draft/validate", :area, { "area" => "companions" }],
+      ["GET /api/draft/entity", :area, { "area" => "companions", "kind" => "room", "id" => "companions:stable" }],
       ["GET /api/draft/preview", :area, { "area" => "companions", "room" => "companions:stable" }],
       ["POST /api/draft/undo", :area, { "area" => "companions" }], ["POST /api/draft/redo", :area, { "area" => "companions" }],
       ["POST /api/draft/publish", :area, { "area" => "companions" }],
@@ -393,6 +394,14 @@ class PermissionAuditTest < Minitest::Test
       ["GET /api/parties/defs", :any, {}], ["POST /api/parties/simulate", :any, { "members" => [{ "name" => "a", "damage" => 1 }] }],
       ["GET /api/parties/live", :admin, {}], ["GET /api/parties/show", :admin, { "id" => :party }],
       ["POST /api/parties/action", :admin, { "id" => :party, "action" => "disband" }],
+      ["GET /api/extraction/defs", :any, {}], ["GET /api/extraction/deposits", :any, {}], ["GET /api/extraction/log", :admin, {}],
+      ["GET /api/territory/defs", :any, {}], ["GET /api/territory/list", :any, {}], ["GET /api/territory/validate", :any, {}],
+      ["GET /api/territory/audit", :admin, {}],
+      ["GET /api/property/defs", :any, {}], ["GET /api/property/list", :any, {}], ["GET /api/property/validate", :any, {}],
+      ["GET /api/property/audit", :admin, {}],
+      ["GET /api/warfare/defs", :any, {}], ["GET /api/warfare/overview", :any, {}], ["GET /api/warfare/history", :any, {}],
+      ["GET /api/warfare/validate", :any, {}], ["GET /api/warfare/audit", :admin, {}],
+      ["GET /api/notes/defs", :any, {}], ["GET /api/notes/boards", :admin, {}], ["GET /api/notes/moderation", :admin, {}],
       ["GET /api/presentation/defs", :any, {}], ["POST /api/presentation/preview", :any, { "kind" => "help", "query" => "combat" }],
       ["POST /api/logout", :any, {}]
     ]
@@ -411,6 +420,13 @@ class PermissionAuditTest < Minitest::Test
     "POST /api/combat/preview/attack" => :any, "POST /api/combat/preview/trajectory" => :any, "POST /api/combat/preview/area" => :any,
     "POST /api/combat/simulate" => :any, "GET /api/combat/job" => :any, "POST /api/combat/replay" => :any,
     "POST /api/combat/peace" => :admin, "POST /api/vehicles/preview" => :any, "POST /api/vehicles/restore" => :admin,
+    "GET /api/extraction/room" => :any, "POST /api/extraction/simulate" => :any, "POST /api/extraction/admin" => :admin,
+    "GET /api/territory/show" => :any, "GET /api/territory/room" => :any, "POST /api/territory/admin" => :admin,
+    "GET /api/property/show" => :any, "GET /api/property/room" => :any, "POST /api/property/admin" => :admin,
+    "GET /api/warfare/faction" => :any, "GET /api/warfare/war" => :any, "GET /api/warfare/simulate" => :any,
+    "POST /api/warfare/admin" => :admin,
+    "POST /api/notes/preview" => :any, "GET /api/notes/board" => :admin, "POST /api/notes/action" => :admin,
+    "POST /api/notes/resolve" => :admin,
     "POST /api/appearance/preview" => :any, "POST /api/appearance/effect_preview" => :any, "POST /api/appearance/scene_preview" => :any
   }.freeze
 

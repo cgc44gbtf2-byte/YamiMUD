@@ -19,6 +19,11 @@ module YamiMUD
     #   %{mount}           your mount's or vehicle's resources
     #   %{env}             time of day and weather, where simulated
     #   %{room} %{exits}   where you are and the ways out
+    #   %{territory}       the territory you are in, and who holds it
+    #   %{name}            your name (1.0.0)
+    #   %{hud}             the HUD's line (1.0.0, Presentation::Hud)
+    #   %{sep}             the theme's separator (1.0.0)
+    #   %{n}               a new line: prompts of several lines (1.0.0)
     #
     #   %{?TOKEN}...%{/}   only when TOKEN has something to show
     class Prompt
@@ -35,7 +40,10 @@ module YamiMUD
         "target" => "your opponent's condition", "move" => "riding, aboard, or nothing on foot",
         "weapon" => "what you wield", "effects" => "states you are in", "companion" => "your companions' condition",
         "mount" => "your mount's or vehicle's resources", "env" => "time of day and weather, where simulated",
-        "room" => "the room you are in", "exits" => "the ways out"
+        "room" => "the room you are in", "exits" => "the ways out",
+        "territory" => "the territory you are in, and who holds it",
+        "name" => "your name", "hud" => "the HUD's status line (see 'hud')", "sep" => "the theme's separator",
+        "n" => "a new line (a prompt of several lines)"
       }.freeze
       TOKENS = TOKEN_HELP.keys.freeze
       TOKEN = /%\{([a-z]+)(?::([A-Za-z0-9_]+))?\}/
@@ -59,10 +67,39 @@ module YamiMUD
         @engine = presentation.engine
       end
 
-      # The prompt for a session, as text with colour tags.
+      # The prompt for a session, as text with colour tags. (1.0.0) With the
+      # HUD on, its line comes first; a player who hasn't chosen a prompt
+      # gets their theme's.
       def render(session)
         char = session.character
-        preset = Prefs.get(@engine, char, "prompt")
+        text = fit(render_prompt(session), @p.format_for(session))
+        return text if Prefs.get(@engine, char, "hud") == "off"
+        return text if Prefs.get(@engine, char, "prompt") == "custom" && Prefs.get(@engine, char, "prompt_custom").include?("%{hud}")
+
+        "#{@p.hud.line(char, @p.format_for(session))}\n#{text}"
+      end
+
+      NBSP = "\u00A0"
+      GLUE = / (?=(?:\{[^{}\s]*\})*[+-]?\d)/
+
+      # (1.0.0) A prompt wider than the screen wraps between its parts (never
+      # inside a number), the rest indented under it, and still ends in its
+      # space for typing. Prompts that fit are left exactly as they are.
+      def fit(text, f)
+        return text if text.split("\n").all? { |l| f.visible(l) <= f.width }
+
+        tail = text[/ +\z/].to_s
+        # a label stays with the number after it ("HP 100/100", "cub 50%"):
+        # joined for the wrap, then given back its plain space
+        body = text.rstrip.gsub(GLUE, NBSP)
+        # (the typing space counts too: lines are fitted that much narrower,
+        # so the last one never ends a column past the width)
+        "#{f.fit(body, [f.width - tail.length, 1].max).tr(NBSP, ' ')}#{tail}"
+      end
+
+      def render_prompt(session)
+        char = session.character
+        preset = @p.default_by_theme(char, "prompt", @p.theme_of(char), "prompt")
         case preset
         when "off" then "> "
         when "classic" then "#{@engine.rpg.prompt_for(char)}{x}> "
@@ -77,6 +114,9 @@ module YamiMUD
       # A template filled in for a session's character, as it would show
       # (nothing is kept).
       def preview(session, tpl) = "#{fill(Prompt.check!(tpl), session.character, @p.format_for(session)).rstrip} "
+
+      # (1.0.0) One token's value for a character (the HUD reads these).
+      def value(name, char, f, arg = nil) = token(name, arg, char, f).to_s
 
       # A template filled in for a character.
       def fill(tpl, char, f)
@@ -129,6 +169,11 @@ module YamiMUD
         when "mount" then mount(char, f)
         when "env" then env(char)
         when "room" then char.room ? ANSI.strip(char.room.name) : ""
+        when "territory" then @engine.respond_to?(:territories) ? (@engine.territories.prompt_label(char) || "") : ""
+        when "name" then char.name.to_s
+        when "hud" then @p.hud.line(char, f)
+        when "sep" then f.separator
+        when "n" then "\n"
         when "exits" then char.room ? "[#{char.room.visible_exits.map { |e| Directions::ABBREV.key(e.direction) || e.direction }.join(' ')}]" : ""
         else ""
         end

@@ -242,7 +242,7 @@ class TestEquipmentRanks < Minitest::Test
     assert_equal [1.6, 1.55, 2.5], i["items"][0].values_at("score", "weight", "adds")
     assert_equal({ "fine" => { "score" => 1.6, "rank" => nil } }, @g.item_ranks(mail))
     assert_match(/Fine rank: Beta  score 2\.5, Gamma at 9\.875/, act(a, "equipment"), "a threshold as written")
-    assert_match(/fine rank: scores 1\.6 \(x1\.55 where it is worn: adds 2\.5\)/, act(a, "inspect hauberk"))
+    assert_match(/fine rank: scores 1\.6 \(x1\.55 where it is worn: adds 2\.5\)/i, act(a, "inspect hauberk"))
     assert_match(/mail hauberk\s+1\.6\s+x1\.55\s+2\.5/, act(a, "ranks"))
     assert_equal 2.5, @g.equipment_payload(a)["ranks"]["fine"]["score"]
     assert_equal 2.5, @g.rank_leaderboard("fine")[0]["score"]
@@ -417,7 +417,11 @@ class TestEquipmentRanksPack < Minitest::Test
 
     policy!("ranks" => false)
     refute @g.ranks_on?
-    checks.call.each { |k, v| refute_match(/\brank\b|Ranks|stuff of legend|ordinary one/i, v, "#{k}: #{v}") }
+    checks.call.each do |k, v|
+      # (stats has a Rank column of its own: statistic ranks, not equipment ranks)
+      pattern = k == "stats" ? /armor rank|weapon rank|plate rank|blade rank|Equipment|stuff of legend|ordinary one/i : /\brank\b|Ranks|stuff of legend|ordinary one/i
+      refute_match(pattern, v, "#{k}: #{v}")
+    end
     assert_empty @g.ranks(a)
     assert_empty @g.item_ranks(sword)
     assert_empty @g.rank_effects(a)

@@ -36,11 +36,11 @@ More: [the help system](../HELP.md). Every command, by role: [COMMANDS.md](../CO
 
 ## Making it yours
 
-`prefs` lists your preferences and `prefs <name> <value>` changes one; they are saved with your character.
+`prefs` lists your preferences and `prefs <name> <value>` changes one; they are saved with your character. *(1.0.0)* `display` shows the same choices with a sample and changes them in plain words: `display theme modern_dark`, `display mode compact`, `display unicode off`, `display hud compact` (a status line above your prompt; `hud` shows it all), `display map on` (a small map under each room), `display room sections` (rooms grouped by kind), `display gap off` (no blank line before the prompt), `display reset`.
 
 | | |
 |---|---|
-| `theme <name>` | colours: `default`, `muted`, `high_contrast`, `plain` (none), and any the game adds; `theme` shows samples |
+| `theme <name>` | colours and layout: `classic` (also `default`), `modern_dark`, `minimal`, `high_contrast`, `monochrome`, `muted`, `plain` (none), and any the game adds; `theme` shows samples |
 | `prefs width 100` | lines this long (`auto`: your window) |
 | `prefs detail compact` | shorter screens; `detailed` also lays out people you look at, with each visible effect on its own line and their equipment by slot |
 | `prefs charset ascii` | plain `-` and `#` instead of lines and blocks |
@@ -79,6 +79,10 @@ Each is optional; a game has the ones its builders chose. In the game, `help <ca
 | Combat | `attack`, `combat`, `flee`, `consider` ([Combat](../COMBAT.md)) |
 | Economy | `list`, `buy`, `sell`, `wallet`, `bank`, `market` ([Economy](../ECONOMY.md)) |
 | Companions | `companions`, `companion` ([Companions](../COMPANIONS.md)) |
+| Gathering resources | `deposits`, `survey`, `prospect`, `mine`, `chop`, `fish`, `gather`, `salvage`, `stop`, `machine` (as a game names them): take ore, timber, fish and more from the world ([Resource extraction](../EXTRACTION.md)) |
+| Territories | `territory`: who holds the land you stand in and what they allow; claim, buy or found land, grow it, set its policies, give permits, keep its treasury and upkeep ([Territorial claims](../TERRITORY.md)) |
+| Property | `property`: who owns the room you're in; buy, sell, auction or lease houses, shops, warehouses and land; invite guests, hand out keys or a code, furnish, extend and upgrade; pay taxes and upkeep from its account; `property reclaim` returns anything held for you ([Property](../PROPERTY.md)) |
+| Boards and writing | `boards`, `board`, `note`, `journal`, `read`, `write`, `sign`, `seal`: bulletin boards, letters, your journal, books and scrolls ([Notes and boards](../NOTES.md)) |
 | Parties | `party`, `pchat` (alias `gt`): invite, follow, ready checks, shared rewards and loot ([Parties](../PARTIES.md)) |
 | Mounts and vehicles | `mount`, `board`, `pilot`, `vehicle` ([Vehicles](../VEHICLES.md)) |
 | Appearance and identity | `describe`, `introduce`, `disguise`, `effects` ([Appearance](../APPEARANCE.md), [Effects](../EFFECTS.md)) |

@@ -513,7 +513,7 @@ class CompanionsWorldTest < Minitest::Test
     assert_match(/Wolf/, out)
     assert_match(/1 active/, out)
     st = ccmd(o, "companion status #{nm(w)}")
-    assert_match(/Mode: defensive/, st)
+    assert_match(/Mode\s+defensive/, st)
     assert_match(/Hunger/, st)
     assert_match(/Your bond with/, ccmd(o, "companion bond #{nm(w)}"))
     assert_match(/Strength/, ccmd(o, "companion statistics #{nm(w)}"))

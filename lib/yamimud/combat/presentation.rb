@@ -43,7 +43,8 @@ module YamiMUD
           h = mine.last
         end
         mode = listener.is_a?(Character) ? ::YamiMUD::Presentation::Prefs.get(@engine, listener, "combat") : "standard"
-        h[mode] || h["standard"]
+        mode = ::YamiMUD::Presentation::Prefs::COMBAT_ALIASES.fetch(mode, mode) # (1.0.0: minimal is compact)
+        h[mode] || (mode == "technical" && h["detailed"]) || h["standard"]
       end
 
       # {@role} -> the reader's theme (Presentation::Theme).
@@ -223,6 +224,7 @@ module YamiMUD
 
           { "standard" => "{@#{role}}#{text}{x}#{detail ? num : ''}",
             "detailed" => "{@#{role}}#{text}{x}#{detail ? "#{num}#{note(o, detail)}" : ''}",
+            "technical" => "{@#{role}}#{text}{x}#{detail ? "#{num}#{note(o, detail, technical: true)}" : ''}",
             "compact" => compact && "{@#{role}}#{compact}{x}" }
         end
         others_v = line.(others, "others", msg.fill("combat.compact.others", ov), nil)
@@ -256,10 +258,67 @@ module YamiMUD
       end
       def owner_of_companion(e) = YamiMUD.best_effort("combat: companion owner") { @engine.companions.owner_of(e) }
 
-      def note(o, who)
-        n = detail_note(o, who)
+      def note(o, who, technical: false)
+        n = technical ? technical_note(o, who) : detail_note(o, who)
         n.empty? ? "" : " {@dim}[#{n}]{x}"
       end
+
+      # (1.0.0) The technical mode's note: the detailed one, plus what else
+      # the reader's own side of the exchange may know. Both sides: the body
+      # part and the damage dealt by type (from the resolved components).
+      # The attacker: their critical chance and how much was prevented in
+      # all. The defender: what prevented it, source by source (armour,
+      # resistance, durability, shield, immunity; vulnerability added).
+      # Onlookers get no note at all.
+      def technical_note(o, who)
+        bits = [detail_note(o, who)]
+        bits << "crit #{(o.chances[:crit].to_f * 100).round}%" if who == :attacker && o.chances[:crit]
+        bits << "at #{o.part.to_s.tr('_', ' ')}" if o.part.is_a?(String) || o.part.is_a?(Symbol)
+        comps = Array(o.components).select { |c| c.is_a?(Hash) && c["type"] }
+        unless comps.empty?
+          by_type = comps.group_by { |c| c["type"].to_s }.map { |t, cs| [t, cs.sum { |c| c["final"].to_f }] }
+          bits << by_type.map { |t, n| "#{t.tr('_', ' ')} #{tech_num(n)}" }.join(" + ")
+        end
+        prevented = comps.empty? ? (o.raw.to_f - o.final.to_f) : comps.sum { |c| c["raw"].to_f - c["final"].to_f }
+        if who == :defender && !comps.empty?
+          src = mitigation_sources(comps)
+          bits << "prevented #{tech_num(prevented)}: #{src.map { |k, n| "#{k} #{tech_num(n)}" }.join(', ')}" if prevented.round(1).positive? && !src.empty?
+          vuln = comps.sum { |c| [-c.dig("by", "resistance").to_f, 0].max }
+          bits << "vulnerable +#{tech_num(vuln)}" if vuln.round(1).positive?
+        elsif prevented.round(1).positive?
+          bits << "prevented #{tech_num(prevented)}"
+        end
+        bits.reject { |b| b.to_s.empty? }.join(", ")
+      end
+
+      SOURCES = { "armor" => "armour", "resistance" => "resistance", "durability" => "durability", "shield" => "shield" }.freeze
+
+      # What prevented damage, summed over the components: immunity takes a
+      # component whole; otherwise each stage's share as mitigation recorded
+      # it, scaled down where the floor let some through again, and "other"
+      # for what a pack's mitigation formula took beyond the stages.
+      def mitigation_sources(comps)
+        out = Hash.new(0.0)
+        comps.each do |c|
+          raw = c["raw"].to_f
+          actual = raw - c["final"].to_f
+          if c["immune"]
+            out["immunity"] += raw
+            next
+          end
+          by = c["by"].is_a?(Hash) ? c["by"] : {}
+          pos = by.select { |_, n| n.to_f.positive? }
+          neg = by.values.sum { |n| [n.to_f, 0].min }
+          want = [actual - neg, 0.0].max
+          have = pos.values.sum(&:to_f)
+          scale = have > want && have.positive? ? want / have : 1.0
+          pos.each { |k, n| out[SOURCES[k] || k] += n.to_f * scale }
+          out["other"] += want - have if want - have > 0.05
+        end
+        out.select { |_, n| n.round(1).positive? }.sort_by { |_, n| -n }
+      end
+
+      def tech_num(n) = (n.to_f.round(1) == n.to_f.round ? n.to_f.round.to_s : n.to_f.round(1).to_s)
 
       # The detailed mode's note: what the attacker or the defender may know
       # of this exchange (their own chances and the damage dealt).

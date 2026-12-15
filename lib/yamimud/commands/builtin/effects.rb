@@ -135,7 +135,7 @@ module YamiMUD
               lines << "  #{Appearance::Grammar.cap(t)}" if t
             end
           end
-          ctx.reply(lines.join("\n"))
+          ctx.reply(ctx.engine.presentation.format_for(ctx.session || me).fit(lines.join("\n")))
         end
 
         def overview(ctx, a)
@@ -153,7 +153,7 @@ module YamiMUD
           own = a.own_effects(me, { wearer: true, env: false }).select { |x| a.sensed?(x.defn, me) }
           own.each { |x| any = true; lines << "  around you: #{label(a, x)}" }
           lines << "  (none)" unless any
-          ctx.reply(lines.join("\n"))
+          ctx.reply(ctx.engine.presentation.format_for(ctx.session || me).fit(lines.join("\n")))
         end
 
         def label(a, x)

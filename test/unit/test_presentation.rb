@@ -69,7 +69,7 @@ class TestPresentation < Minitest::Test
   # -- themes, preferences, prompts, messages -------------------------------------------------------
 
   def test_themes_are_checked_and_plain_has_no_colour
-    assert(P::Theme::BUILTIN["plain"].values.all?(&:empty?))
+    assert(P::Theme::BUILTIN["plain"].slice(*P::Theme::ROLES.keys).values.all?(&:empty?), "no colour in any role")
     assert_equal P::Theme::ROLES.keys.sort, P::Theme::DEFAULT.keys.sort, "the default theme colours every role"
     assert_raises(ValidationError) { P::Theme.check!({ "nope" => "{red}" }) }
     assert_raises(ValidationError) { P::Theme.check!({ "heading" => "{send:quit}" }) }
@@ -266,6 +266,9 @@ class TestPresentation < Minitest::Test
     cs.change_bond(horse, 20, :test, quiet: true)
     cs.refresh(horse)
     @engine.vehicles.prepare(horse)
+    lucky = Object.new
+    lucky.define_singleton_method(:rand) { |*| 0.0 }
+    @engine.vehicles.rng = lucky # (the mount lets its rider up: this test is about the messages, not the roll)
     @engine.vehicles.board(r, horse, silent: true)
     resolved = lambda do |c|
       out = []
@@ -411,6 +414,21 @@ class TestPresentation < Minitest::Test
     assert_includes r["html"], "color:#123456", "unsaved roles preview"
     r = api.presentation_preview(b, opts.merge("kind" => "command", "command" => "commands combat", "screenreader" => true))
     assert_match(/\ACommands: \d+ available/, r["plain"])
+    # (1.0.0) monochrome previews as players get it: no colour, even from
+    # roles or text that name colours; weight still shows. So does a theme
+    # given colour none while it is being edited.
+    [{ "theme" => "monochrome" }, { "theme" => "classic", "style" => { "colour" => "none" } }].each do |t|
+      %w[character item combat hud].each do |screen|
+        r = api.presentation_preview(b, opts.merge(t).merge("kind" => "sample", "screen" => screen))
+        refute_match(/color:|background:/, r["html"], "#{t.inspect} #{screen}: no colour in the preview")
+        assert(r["segments"].none? { |_, css| css.to_s.match?(/color|background/) })
+      end
+      r = api.presentation_preview(b, opts.merge(t).merge("kind" => "text", "text" => "{red}HP{x} {#ff0000}rgb{x} {bold}strong{x}"))
+      refute_match(/color:/, r["html"])
+      assert_includes r["html"], "font-weight:bold"
+    end
+    r = api.presentation_preview(b, opts.merge("theme" => "classic", "kind" => "text", "text" => "{red}HP{x}"))
+    assert_match(/color:/, r["html"], "other themes keep their colour")
     assert_raises(YamiMUD::Studio::BadRequest) { api.presentation_preview(b, opts.merge("kind" => "command", "command" => "quit")) }
     assert_raises(ValidationError) { api.presentation_preview(b, opts.merge("kind" => "theme", "roles" => { "you_hit" => "{send:x}" })) }
     assert_raises(YamiMUD::PermissionDenied) { api.presentation_defs(StudioCtx.new("player"), {}) }

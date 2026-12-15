@@ -67,6 +67,7 @@ module YamiMUD
       @local = {}
       @remote = {}
       @pending_local = {}
+      @queued_local = {}
       @pending_remote = {}
       @delegate = nil
     end
@@ -104,14 +105,21 @@ module YamiMUD
 
     # -- initiating negotiation -------------------------------------------
 
+    # (1.0.0) An offer made while a withdrawal of the same option still
+    # waits for the client's DONT (echo turned back on, then off again for
+    # a retried password) is queued and sent once that DONT arrives: before,
+    # it was dropped and the retry was echoed in plain sight.
     def offer(opt)
-      return if @local[opt] || @pending_local.key?(opt)
+      return if @local[opt]
+      return @queued_local[opt] = true if @pending_local[opt] == false
+      return if @pending_local.key?(opt)
 
       @pending_local[opt] = true
       send_cmd(WILL, opt)
     end
 
     def withdraw(opt)
+      @queued_local.delete(opt)
       return unless @local[opt]
 
       @local[opt] = false
@@ -140,6 +148,7 @@ module YamiMUD
     def reset_local(opt)
       @local.delete(opt)
       @pending_local.delete(opt)
+      @queued_local.delete(opt)
     end
 
     def send_subneg(opt, payload = "")
@@ -223,6 +232,7 @@ module YamiMUD
         if @pending_local.key?(opt)
           @pending_local.delete(opt)
           @local[opt] = false
+          offer(opt) if @queued_local.delete(opt)
         elsif @local[opt]
           @local[opt] = false
           send_cmd(WONT, opt)

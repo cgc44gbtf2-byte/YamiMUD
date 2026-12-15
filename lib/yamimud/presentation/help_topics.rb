@@ -43,21 +43,28 @@ module YamiMUD
           syntax: ["prefs", "prefs <name> <value>", "prefs reset <name>"],
           arguments: { "<name>" => "a preference, as listed by 'prefs'", "<value>" => "one of the values it lists" },
           text: <<~TEXT,
-            'prefs' shows every preference with its current value and the choices it has. They are saved with your character.
+            'prefs' shows every preference with its current value and the choices it has. They are saved with your character. 'display' shows the same choices with a sample, and changes them in plain words ('display theme modern_dark', 'display mode compact', 'display unicode off', 'display reset').
 
-              theme         colours: default, muted, high_contrast, plain (and any this game adds)
+              theme         colours and layout: classic (also called default), modern_dark, minimal, high_contrast, monochrome, muted, plain (and any this game adds)
               width         'auto' follows your client's window; or a number of columns
               detail        compact, standard or detailed output from commands
               prompt        the prompt preset (see 'help prompt')
-              combat        compact, standard or detailed combat messages
+              combat        minimal (compact), standard, detailed or technical combat messages
+              hud           off, compact (a status line above your prompt) or full (see 'hud')
+              map           a small map under the room when you look or arrive
+              room          classic room lines, or sections grouped by kind
+              gap           a blank line between output and your prompt (on, or off)
+              bars          progress bars: theme, blocks, shades, dots, ascii or brackets
+              slots         equipment shows filled slots, or all of them
+              notices       how success, warnings and errors are marked: theme, symbols, words or brackets
               charset       unicode or ascii lines, bars and symbols (auto: what your client supports)
               page          lines per page of long output; 0 shows everything at once
               screenreader  output without frames and bars, read aloud well (auto: your client says)
               autolook      see the room when you arrive
               brief         arriving shows a room without its description ('look' still shows it all)
           TEXT
-          examples: ["prefs", "prefs theme high_contrast", "prefs width 100", "prefs combat compact", "prefs reset theme"],
-          related: %w[prompt accessibility color theme], keywords: %w[theme width colour color compact verbose]
+          examples: ["display", "display theme modern_dark", "display hud compact", "prefs width 100", "prefs combat technical", "prefs reset theme"],
+          related: %w[prompt accessibility color theme display hud], keywords: %w[theme width colour color compact verbose display hud map]
         },
         "prompt" => {
           title: "Your prompt", aliases: %w[prompts], category: "getting_started",
@@ -74,7 +81,7 @@ module YamiMUD
               %{pct:ID} %{bar:ID} its percentage, or a bar
               %{combat} %{target} your fight, your target's state
               %{move} %{weapon} %{effects} %{companion}
-              %{mount} %{env} %{room} %{exits}
+              %{mount} %{env} %{room} %{exits} %{territory}
 
             A section shows only when its token has something to show: %{?combat}[%{combat} %{target}]%{/}. Colour tags such as {{red} and theme colours such as {{@warn} work here too; players without colour see plain text.
           TEXT
@@ -125,7 +132,7 @@ module YamiMUD
 
             'flee' tries to get away. Some places don't allow fighting at all.
 
-            Messages: your attacks, attacks on you, other fighters and your companions are told apart by colour and wording. 'prefs combat compact' shows one short line per exchange; 'prefs combat detailed' adds the numbers.
+            Messages: your attacks, attacks on you, other fighters and your companions are told apart by colour and wording. 'prefs combat minimal' shows one short line per exchange; 'prefs combat detailed' adds your chances and the damage before armour; 'prefs combat technical' adds the body part, armour and damage by type.
           TEXT
           examples: ["consider guard", "attack guard", "flee", "prefs combat compact"],
           related: %w[attack flee consider preferences], keywords: %w[kill attack battle damage]
@@ -199,6 +206,45 @@ module YamiMUD
           examples: ["exits", "map", "go archway", "prefs brief on"],
           related: %w[look exits map go search], keywords: %w[walk move door map direction]
         },
+        "territory_basics" => {
+          title: "Territories", aliases: %w[territories land claims sovereignty], category: "exploration",
+          summary: "Who holds the land, what they allow, and claiming your own.",
+          text: <<~TEXT,
+            Parts of the world may be held: a region by a faction, a town inside it, a homestead inside that. The line under a room's title says which territory you are in and who holds it; 'territory' shows every territory here and what you may not do in it.
+
+            A territory's holder decides who may come in, pass through, take resources, hunt, build, trade, fight or use abilities there, and may charge an entry fee, royalties or a trade tax. The world's own rules always come first, and a territory inside another can only be stricter. 'territory permissions' lists what you may do here; a holder may give you a permit ('territory invite').
+
+            Land that is unclaimed can be claimed ('territory claim'), bought if it is for sale, or founded where a kind of territory allows it ('territory found <type> <name>'), then grown room by room ('territory expand'). Holding land costs upkeep, paid from its treasury: unpaid, it loses influence, its rules are suspended, and in the end it is abandoned.
+          TEXT
+          examples: ["territory", "territory inspect", "territory claim", "territory found settlement Brookend", "territory permissions"],
+          related: %w[territory exploration economy_basics], keywords: %w[claim land kingdom settlement faction territory]
+        },
+        "warfare_basics" => {
+          title: "Factions and war", aliases: %w[warfare war wars factions diplomacy sieges], category: "combat",
+          summary: "Joining a faction, diplomacy, and fighting wars over territory.",
+          text: <<~TEXT,
+            Factions are organisations: some belong to the world and have their own soldiers, others are founded by players. 'faction list' shows them, 'faction join <name>' asks to join one (an open faction takes you at once), 'faction create <name>' founds your own. Ranks decide who may invite, recruit, promote, speak for the faction in diplomacy, declare war, or take from its treasury. Nobody can hand out a rank or a permission above their own.
+
+            Factions stand with each other as allied, friendly, neutral, rival or hostile, or bound by a ceasefire or a non-aggression pact. Making things better takes both sides ('diplomacy propose <faction> <state>', then 'diplomacy accept'); one side alone can make things worse. Alliances open trade and passage through each other's land.
+
+            A war is declared ('war declare <faction>'), prepared for, and fought over territories. Walking into enemy land takes nothing: its objectives (capture points, watchposts, gates, strongholds, depots) must be taken and held, by being there, working them ('war capture'), breaking a structure ('war siege'), beating its garrison, or delivering supplies. Hold every objective of a territory long enough and it changes hands. Everything you do counts towards your contribution - fighting, defending, healing, repairing, delivering, scouting - and rewards go to those who took real part. Safe rooms stay safe, and new factions and absent defenders are protected.
+          TEXT
+          examples: ["faction", "faction join ashford league", "diplomacy", "war", "war objectives", "war capture", "war contribution"],
+          related: %w[faction diplomacy war territory_basics combat], keywords: %w[faction war siege capture diplomacy alliance ceasefire]
+        },
+        "property_basics" => {
+          title: "Property", aliases: %w[properties housing homes real_estate estates], category: "economy",
+          summary: "Owning, renting and keeping a house, a shop, a workshop or land.",
+          text: <<~TEXT,
+            Buildings and land can be owned: alone, in shares, or by a faction, an organisation or a business. The line under a room's title says whose it is and whether it is for sale; 'property' shows what you may do where you stand.
+
+            Buy what is for sale where it stands or through an estate agent ('property buy'), sell it ('property sell <p> for <price>'), offer it to someone ('property offer'), or put it up for auction ('property auction', 'property bid'). Owners lease it out ('property lease <p> to <who> for <rent>'); tenants accept ('property rent') and pay each period from their purse. Owners and tenants invite guests, make keys and set codes, and decide what each role may do ('property permissions').
+
+            Furnish it with what you carry ('property furnish'), remodel and extend it ('property remodel', 'property expand'), and improve it a tier at a time ('property upgrade'). Taxes and upkeep are paid from its account ('property finances <p> deposit <amount>'). If you lose a property, whatever you left there is held for you: 'property reclaim' brings it back.
+          TEXT
+          examples: ["property", "property list sale", "property buy", "property lease rose to Aria for 20", "property invite Aria to rose", "property furnish bed"],
+          related: %w[property economy_basics territory_basics], keywords: %w[house home shop rent lease buy sell own]
+        },
         "communication" => {
           title: "Talking to others", aliases: %w[talking chatting], category: "communication",
           summary: "Saying, telling and channels.",
@@ -271,6 +317,16 @@ module YamiMUD
         "prompt" => { examples: ["prompt", "prompt minimal", "prompt custom %{resources} > "], related: %w[preferences prefs] },
         "theme" => { examples: ["theme", "theme high_contrast"], related: %w[prefs color accessibility] },
         "map" => { examples: %w[map], related: %w[exits look exploration] },
+        "property" => { examples: ["property", "property list mine", "property inspect rose", "property buy", "property sell rose for 500",
+                                   "property auction rose from 300", "property bid rose 350", "property lease rose to Aria for 20", "property rent rose",
+                                   "property invite Aria to rose", "property key rose", "property code rose set 4711", "property furnish bed",
+                                   "property remodel rename_room The Parlour", "property expand east Pantry", "property upgrade rose", "property finances rose",
+                                   "property reclaim"],
+                        related: %w[property_basics economy_basics] },
+        "territory" => { examples: ["territory", "territory list mine", "territory inspect highwater", "territory claim", "territory expand brookend",
+                                    "territory policy brookend entry members", "territory invite Aria entry to brookend", "territory transfer brookend to Aria for 50",
+                                    "territory treasury brookend deposit 20", "territory relation brookend faction:wardens allied"],
+                         related: %w[territory_basics exploration] },
         "exits" => { related: %w[look map go] },
         "craft" => { examples: ["craft rope"], related: %w[recipes crafting_basics] },
         "recipes" => { examples: ["recipes", "recipes rope"], related: %w[craft crafting_basics] },

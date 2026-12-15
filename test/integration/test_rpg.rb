@@ -66,7 +66,7 @@ class TestRPGIntegration < Minitest::Test
     assert_match(/Natural:\s+40 \(D\+\)/, out)
     assert_match(/Modifier:\s+\+50% from potion:haste \(temporary\), \d+m left/, out)
     assert_match(/Effective:\s+60 \(C\)/, out)
-    assert_match(/Speed\s+60 C\s+natural 40 D\+ progression \+30 1 modifier/, a.cmd("stats", /Intelligence/))
+    assert_match(/Speed\s+60\s+C\s+40 D\+\s+\+20\s+\+30/, a.cmd("stats", /Intelligence/)) # (value, rank, natural with its rank, modifiers' total, progression)
     a.cmd("stats luck", "There is no statistic called luck")
     # Persisted with the character, across a restart.
     a.cmd("quit", "Goodbye")

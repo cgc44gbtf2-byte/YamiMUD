@@ -13,12 +13,15 @@ module YamiMUD
   #   {send:look north}north{/send}            MXP clickable link
   #   {{                                       literal brace
   #
-  # Render modes: :none, :ansi (16 colours), :xterm256, :truecolor. Richer
+  # Render modes: :none, :ansi (16 colours), :xterm256, :truecolor, and
+  # (1.0.0) :mono: no colour at all, but bold, dim, italic, underline and
+  # reverse still shown (for themes such as monochrome). Richer
   # colours are converted down to what the client supports. Links become MXP
   # <send> tags when the client negotiated MXP, otherwise plain text.
   module ANSI
     BASE = %w[black red green yellow blue magenta cyan white].freeze
-    MODES = %i[none ansi xterm256 truecolor].freeze
+    MODES = %i[none ansi xterm256 truecolor mono].freeze
+    ATTRIBUTES = %w[0 1 2 3 4 5 7].freeze # (the codes :mono keeps)
 
     CODES = begin
       codes = {
@@ -68,7 +71,11 @@ module YamiMUD
       return text.frozen? ? text : text.dup.freeze unless text.include?("{")
       return render_uncached(text, mode, mxp) if text.bytesize > RENDER_CACHE_TEXT
 
-      key = [text, mode, mxp]
+      # (1.0.0) the key holds its own frozen copy: a caller that keeps
+      # appending to its string (word-wrapping builds lines that way) would
+      # otherwise change a key already in the cache, and equal text later
+      # found the stale result
+      key = [text.frozen? ? text : text.dup.freeze, mode, mxp]
       RENDER_LOCK.synchronize do
         RENDER_CACHE[key] ||= begin
           RENDER_CACHE.clear if RENDER_CACHE.size >= RENDER_CACHE_MAX
@@ -122,7 +129,27 @@ module YamiMUD
     # Neutralises link tags only (players may use colours but not links).
     def escape_links(text) = text.to_s.gsub(%r{\{(/?send)}i, '{{\1')
 
-    def visible_length(text) = strip(text).length
+    # Columns text takes on a terminal, without its tags (1.0.0): wide
+    # characters (CJK, fullwidth forms, most emoji) take two, combining
+    # marks and zero-width characters none. Plain ASCII is counted fast.
+    def visible_length(text) = display_width(strip(text))
+
+    ZERO_WIDTH = /[\p{Mn}\p{Me}\u200B-\u200F\u2028-\u202E\u2060-\u2064\uFE00-\uFE0F\uFEFF]/
+    WIDE = /[\u1100-\u115F\u231A\u231B\u2329\u232A\u23E9-\u23EC\u23F0\u23F3\u25FD\u25FE\u2614\u2615\u2648-\u2653\u267F\u2693\u26A1\u26AA\u26AB\u26BD\u26BE\u26C4\u26C5\u26CE\u26D4\u26EA\u26F2\u26F3\u26F5\u26FA\u26FD\u2705\u270A\u270B\u2728\u274C\u274E\u2753-\u2755\u2757\u2795-\u2797\u27B0\u27BF\u2B1B\u2B1C\u2B50\u2B55\u2E80-\u303E\u3041-\u33FF\u3400-\u4DBF\u4E00-\u9FFF\uA000-\uA4CF\uA960-\uA97F\uAC00-\uD7A3\uF900-\uFAFF\uFE10-\uFE19\uFE30-\uFE6F\uFF00-\uFF60\uFFE0-\uFFE6\u{1F004}\u{1F0CF}\u{1F18E}\u{1F191}-\u{1F19A}\u{1F200}-\u{1F251}\u{1F300}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{1F900}-\u{1F9FF}\u{1FA70}-\u{1FAFF}\u{20000}-\u{2FFFD}\u{30000}-\u{3FFFD}]/
+
+    def display_width(text)
+      s = text.to_s
+      return s.length if s.ascii_only?
+
+      s.each_char.sum { |ch| char_width(ch) }
+    end
+
+    def char_width(ch)
+      return 1 if ch.ord < 0x300
+      return 0 if ZERO_WIDTH.match?(ch)
+
+      WIDE.match?(ch) ? 2 : 1
+    end
 
     # Normalises raw player input: valid UTF-8, no control characters
     # (which also removes any raw escape sequences), no trailing whitespace.
@@ -165,7 +192,7 @@ module YamiMUD
 
     def colour(rgb, xterm, bg, mode)
       case mode
-      when :none then ""
+      when :none, :mono then ""
       when :truecolor
         rgb ? "\e[#{bg ? 48 : 38};2;#{rgb.join(';')}m" : "\e[#{bg ? 48 : 38};5;#{xterm}m"
       when :xterm256
@@ -183,15 +210,17 @@ module YamiMUD
 
       if m[2]
         hex = m[2]
-        [colour([hex[0, 2].hex, hex[2, 2].hex, hex[4, 2].hex], nil, m[1], mode), mode != :none]
+        [colour([hex[0, 2].hex, hex[2, 2].hex, hex[4, 2].hex], nil, m[1], mode), !%i[none mono].include?(mode)]
       elsif m[4]
-        [colour(nil, m[4].to_i.clamp(0, 255), m[3], mode), mode != :none]
+        [colour(nil, m[4].to_i.clamp(0, 255), m[3], mode), !%i[none mono].include?(mode)]
       elsif m[5]
         cmd = m[5].strip
         [mxp ? %(<send href="#{mxp_attr(cmd)}" hint="#{mxp_attr(cmd)}">) : "", false]
       elsif m[0] == "{/send}"
         [mxp ? "</send>" : "", false]
       elsif (code = CODES[m[6]])
+        return ["", false] if mode == :mono && !ATTRIBUTES.include?(code)
+
         [mode == :none ? "" : "\e[#{code}m", mode != :none]
       else
         [m[0], false]

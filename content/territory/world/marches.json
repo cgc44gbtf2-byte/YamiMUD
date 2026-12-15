@@ -1,0 +1,256 @@
+{
+ "format": 2,
+ "key": "marches",
+ "name": "The Marches",
+ "builders": [],
+ "reset_interval": 600,
+ "flags": [],
+ "props": {},
+ "rooms": [
+  {
+   "kind": "room",
+   "id": "marches:crossroads",
+   "name": "The Crossroads",
+   "description": "Four roads meet at a weathered milestone. North lies the walled town of Highwater, east open fields, west a quiet shrine, and south the dark edge of the Wildwood.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "marches:gate",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "marches:fields",
+     "flags": []
+    },
+    {
+     "direction": "west",
+     "to": "marches:shrine",
+     "flags": []
+    },
+    {
+     "direction": "south",
+     "to": "marches:wildwood",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "marches:gate",
+   "name": "Highwater Gate",
+   "description": "A gatehouse of pale stone spans the road. Wardens in grey cloaks watch who comes and goes.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "marches:crossroads",
+     "flags": []
+    },
+    {
+     "direction": "north",
+     "to": "marches:market",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "marches:market",
+   "name": "Highwater Market",
+   "description": "Stalls crowd a cobbled square around a well. Traders call out over the noise.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "marches:gate",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "marches:keep",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "marches:keep",
+   "name": "The Wardens' Keep",
+   "description": "A squat tower overlooks the town. Maps of the Marches cover a long table.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "marches:market",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "marches:fields",
+   "name": "Open Fields",
+   "description": "Unfenced fields roll away under a wide sky. Nobody seems to farm them.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "marches:crossroads",
+     "flags": []
+    },
+    {
+     "direction": "north",
+     "to": "marches:orchard",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "marches:meadow",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "plains"
+   }
+  },
+  {
+   "kind": "room",
+   "id": "marches:orchard",
+   "name": "Old Orchard",
+   "description": "Gnarled fruit trees stand in loose rows, long untended.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "marches:fields",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "plains"
+   }
+  },
+  {
+   "kind": "room",
+   "id": "marches:meadow",
+   "name": "Long Meadow",
+   "description": "Tall grass sways in a meadow that runs to a slow stream.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "marches:fields",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "marches:ford",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "plains"
+   }
+  },
+  {
+   "kind": "room",
+   "id": "marches:ford",
+   "name": "The Ford",
+   "description": "Stepping stones cross a shallow river. The far bank is somebody else's problem.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "marches:meadow",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "plains"
+   }
+  },
+  {
+   "kind": "room",
+   "id": "marches:shrine",
+   "name": "The Quiet Shrine",
+   "description": "A ring of standing stones around a still pool. Whatever is honoured here, nobody fights in its sight.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "east",
+     "to": "marches:crossroads",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "marches:wildwood",
+   "name": "Edge of the Wildwood",
+   "description": "Old trees press close to the road. A notice nailed to an oak offers the woodland for sale.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "marches:crossroads",
+     "flags": []
+    }
+   ],
+   "attrs": {
+    "terrain": "forest"
+   }
+  }
+ ],
+ "prototypes": [
+  {
+   "id": "marches:boundary_stone",
+   "kind": "item",
+   "data": {
+    "name": "a boundary stone",
+    "keywords": [
+     "boundary",
+     "stone",
+     "marker"
+    ],
+    "description": "A squared stone carved with a blank shield, ready for a holder's mark.",
+    "value": 10
+   }
+  },
+  {
+   "id": "marches:survey_stake",
+   "kind": "item",
+   "data": {
+    "name": "a survey stake",
+    "keywords": [
+     "survey",
+     "stake"
+    ],
+    "description": "A painted stake for marking out land.",
+    "value": 2
+   }
+  }
+ ],
+ "resets": []
+}

@@ -1,0 +1,238 @@
+{
+ "format": 2,
+ "key": "notes",
+ "name": "The Scriptorium",
+ "builders": [],
+ "reset_interval": 600,
+ "flags": [],
+ "props": {},
+ "rooms": [
+  {
+   "kind": "room",
+   "id": "notes:scriptorium",
+   "name": "The Scriptorium",
+   "description": "A quiet hall of tall windows and long desks, smelling of ink and wax. Paper, blank books and quills wait in neat stacks; a notice board hangs by the door, and the town charter lies under glass on a lectern.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [],
+   "attrs": {
+    "size": "large",
+    "lighting": 80
+   },
+   "coords": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "prototypes": [
+  {
+   "id": "notes:notice_board",
+   "kind": "item",
+   "data": {
+    "name": "a notice board",
+    "keywords": [
+     "notice",
+     "board",
+     "noticeboard"
+    ],
+    "description": "A broad board of weathered planks, studded with nails and pins. Notices of every kind are tacked to it; 'read board' to see them, 'note write town <subject>' to add one.",
+    "flags": [
+     "no_take"
+    ]
+   }
+  },
+  {
+   "id": "notes:sign",
+   "kind": "item",
+   "data": {
+    "name": "a painted sign",
+    "keywords": [
+     "sign",
+     "painted"
+    ],
+    "description": "A wooden sign, its letters painted in careful black.",
+    "flags": [
+     "no_take"
+    ],
+    "writable": {
+     "kind": "sign",
+     "readonly": true,
+     "title": "The Scriptorium",
+     "text": "The Scriptorium\n\nPaper, books and quills for every hand.\nWrite with care: ink does not forgive.\n\nLetters may be sealed at the desk."
+    }
+   }
+  },
+  {
+   "id": "notes:charter",
+   "kind": "item",
+   "data": {
+    "name": "the town charter",
+    "keywords": [
+     "charter",
+     "town"
+    ],
+    "description": "A long sheet of vellum under glass, its edges gilded. Room has been left beneath the text for signatures.",
+    "flags": [
+     "no_take"
+    ],
+    "writable": {
+     "kind": "document",
+     "readonly": true,
+     "signable": true,
+     "copyable": true,
+     "title": "The Town Charter",
+     "text": "We who sign below agree to keep the peace of the town, to settle our quarrels before its council, and to help our neighbours in fire, flood and famine."
+    }
+   }
+  },
+  {
+   "id": "notes:blank_book",
+   "kind": "item",
+   "data": {
+    "name": "a blank book",
+    "keywords": [
+     "book",
+     "blank"
+    ],
+    "description": "A small book bound in brown leather, its pages crisp and empty.",
+    "writable": {
+     "kind": "book",
+     "pages": 10,
+     "page_length": 1500,
+     "signable": true,
+     "copyable": true
+    }
+   }
+  },
+  {
+   "id": "notes:letter_paper",
+   "kind": "item",
+   "data": {
+    "name": "a sheet of letter paper",
+    "keywords": [
+     "paper",
+     "letter",
+     "sheet"
+    ],
+    "description": "A folded sheet of good paper, ready for a letter. It can be sealed with wax.",
+    "writable": {
+     "kind": "letter",
+     "pages": 1,
+     "page_length": 2000,
+     "sealable": true,
+     "signable": true,
+     "copyable": true
+    }
+   }
+  },
+  {
+   "id": "notes:scroll",
+   "kind": "item",
+   "data": {
+    "name": "a vellum scroll",
+    "keywords": [
+     "scroll",
+     "vellum"
+    ],
+    "description": "A roll of fine vellum. What is written on it in ink stays written.",
+    "writable": {
+     "kind": "scroll",
+     "pages": 1,
+     "page_length": 3000,
+     "permanent": true,
+     "signable": true,
+     "sealable": true,
+     "material": "ink"
+    }
+   }
+  },
+  {
+   "id": "notes:quill",
+   "kind": "item",
+   "data": {
+    "name": "a goose quill",
+    "keywords": [
+     "quill",
+     "goose",
+     "pen"
+    ],
+    "description": "A goose feather cut to a fine nib."
+   }
+  },
+  {
+   "id": "notes:ink",
+   "kind": "item",
+   "data": {
+    "name": "a pot of ink",
+    "keywords": [
+     "ink",
+     "pot"
+    ],
+    "description": "A small stoppered pot of black ink: enough for one good page."
+   }
+  }
+ ],
+ "resets": [
+  {
+   "id": "board1",
+   "type": "item",
+   "proto": "notes:notice_board",
+   "room": "notes:scriptorium",
+   "limit": 1
+  },
+  {
+   "id": "sign1",
+   "type": "item",
+   "proto": "notes:sign",
+   "room": "notes:scriptorium",
+   "limit": 1
+  },
+  {
+   "id": "charter1",
+   "type": "item",
+   "proto": "notes:charter",
+   "room": "notes:scriptorium",
+   "limit": 1
+  },
+  {
+   "id": "book1",
+   "type": "item",
+   "proto": "notes:blank_book",
+   "room": "notes:scriptorium",
+   "limit": 3
+  },
+  {
+   "id": "paper1",
+   "type": "item",
+   "proto": "notes:letter_paper",
+   "room": "notes:scriptorium",
+   "limit": 5
+  },
+  {
+   "id": "scroll1",
+   "type": "item",
+   "proto": "notes:scroll",
+   "room": "notes:scriptorium",
+   "limit": 2
+  },
+  {
+   "id": "quill1",
+   "type": "item",
+   "proto": "notes:quill",
+   "room": "notes:scriptorium",
+   "limit": 3
+  },
+  {
+   "id": "ink1",
+   "type": "item",
+   "proto": "notes:ink",
+   "room": "notes:scriptorium",
+   "limit": 5
+  }
+ ]
+}

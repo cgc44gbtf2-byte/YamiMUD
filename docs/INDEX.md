@@ -4,7 +4,7 @@
 
 Every section of the documentation, A to Z (search this page). Where to start: [docs/README.md](README.md); the guides: [Player](guides/PLAYER_GUIDE.md), [Builder](guides/BUILDER_GUIDE.md), [Content packs](guides/CONTENT_PACK_DEVELOPMENT.md), [Engine](guides/ENGINE_DEVELOPMENT.md), [Server administration](guides/SERVER_ADMINISTRATION.md); references: [API](reference/API_REFERENCE.md), [Configuration](reference/CONFIGURATION.md), [Commands](COMMANDS.md).
 
-[#](#symbols) [A](#a) [B](#b) [C](#c) [D](#d) [E](#e) [F](#f) [G](#g) [H](#h) [I](#i) [L](#l) [M](#m) [N](#n) [O](#o) [P](#p) [R](#r) [S](#s) [T](#t) [U](#u) [V](#v) [W](#w) [Y](#y) [Z](#z)
+[#](#symbols) [A](#a) [B](#b) [C](#c) [D](#d) [E](#e) [F](#f) [G](#g) [H](#h) [I](#i) [J](#j) [L](#l) [M](#m) [N](#n) [O](#o) [P](#p) [Q](#q) [R](#r) [S](#s) [T](#t) [U](#u) [V](#v) [W](#w) [Y](#y) [Z](#z)
 
 ## Symbols
 
@@ -65,6 +65,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Admins: Administration](COMMANDS.md#admins-administration) · Commands
 - [Admins: Building](COMMANDS.md#admins-building) · Commands
 - [Admins: Communication](COMMANDS.md#admins-communication) · Commands
+- [Admins: Staff](COMMANDS.md#admins-staff) · Commands
 - [ai](reference/CONFIGURATION.md#ai) · Configuration Reference
 - [API reference](STUDIO.md#api-reference) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Appearance](COMPANIONS.md#appearance) · Companions, pets and summons
@@ -95,6 +96,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Behaviour and commands](COMPANIONS.md#behaviour-and-commands) · Companions, pets and summons
 - [Benchmarks](OPERATIONS.md#benchmarks) · Running a server
 - [Boarding, positions and roles](VEHICLES.md#boarding-positions-and-roles) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [Boards](NOTES.md#boards) · Notes and boards
 - [Body, injuries and states](COMBAT.md#body-injuries-and-states) · Universal Combat and Projectile System (0.14.0)
 - [body_feature (record body_feature)](APPEARANCE.md#body_feature-record-body_feature) · Appearance and Identity
 - [Bond](COMPANIONS.md#bond) · Companions, pets and summons
@@ -102,6 +104,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Builders](COMMANDS.md#builders) · Commands
 - [Builders: Building](COMMANDS.md#builders-building) · Commands
 - [Builders: Communication](COMMANDS.md#builders-communication) · Commands
+- [Building wars](WARFARE.md#building-wars) · Faction Warfare
 - [Building worlds](README.md#building-worlds) · Documentation
 - [Bundled packs](CONTENT_PACKS.md#bundled-packs) · Content packs and the DSL
 - [Businesses](ECONOMY.md#businesses) · Economy
@@ -110,11 +113,13 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 ## C
 
 - [Capacity](guides/SERVER_ADMINISTRATION.md#capacity) · Server Administration
+- [Cards](PRESENTATION.md#cards) · Presentation
 - [Care](COMPANIONS.md#care) · Companions, pets and summons
 - [Categories](HELP.md#categories) · The help system
 - [Changing something public](STABILITY.md#changing-something-public) · Stability (1.0)
 - [Checking a pack](guides/CONTENT_PACK_DEVELOPMENT.md#checking-a-pack) · Content Pack Development
 - [Checking packs before using them](CONTENT_PACKS.md#checking-packs-before-using-them) · Content packs and the DSL
+- [Claiming](TERRITORY.md#claiming) · Territorial claims and sovereignty
 - [Clients](guides/SERVER_ADMINISTRATION.md#clients) · Server Administration
 - [Clients and accessibility](PRESENTATION.md#clients-and-accessibility) · Presentation
 - [Combat](COMPANIONS.md#combat) · Companions, pets and summons
@@ -128,7 +133,12 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Commands](COMPANIONS.md#commands) · Companions, pets and summons
 - [Commands](ECONOMY.md#commands) · Economy
 - [Commands](EFFECTS.md#commands) · Appearance effects
+- [Commands](EXTRACTION.md#commands) · Resource extraction and regeneration
+- [Commands](NOTES.md#commands) · Notes and boards
 - [Commands](PARTIES.md#commands) · Parties
+- [Commands](PROPERTY.md#commands) · Property ownership and real estate
+- [Commands](TERRITORY.md#commands) · Territorial claims and sovereignty
+- [Commands](WARFARE.md#commands) · Faction Warfare
 - [Commands](reference/API_REFERENCE.md#commands) · API Reference
 - [Communication](PARTIES.md#communication) · Parties
 - [Companion data](COMPANIONS.md#companion-data) · Companions, pets and summons
@@ -137,9 +147,15 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Components](EQUIPMENT.md#components) · Equipment, Crafting and Item Sets (0.13.0)
 - [Components and hardpoints](VEHICLES.md#components-and-hardpoints) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Concepts](ADVANCEMENT.md#concepts) · Equipment Advancement (0.23.0)
+- [Concepts](WARFARE.md#concepts) · Faction Warfare
 - [Conditions](EFFECTS.md#conditions) · Appearance effects
+- [Configuration](EXTRACTION.md#configuration) · Resource extraction and regeneration
+- [Configuration](NOTES.md#configuration) · Notes and boards
 - [Configuration](OPERATIONS.md#configuration) · Running a server
 - [Configuration](PARTIES.md#configuration) · Parties
+- [Configuration](PROPERTY.md#configuration) · Property ownership and real estate
+- [Configuration](TERRITORY.md#configuration) · Territorial claims and sovereignty
+- [Configuration](WARFARE.md#configuration) · Faction Warfare
 - [Configuration](guides/SERVER_ADMINISTRATION.md#configuration) · Server Administration
 - [Connecting](guides/PLAYER_GUIDE.md#connecting) · Player Guide
 - [Consistency](OPERATIONS.md#consistency) · Running a server
@@ -160,8 +176,11 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Contents](RPG.md#contents) · Universal RPG Library: statistics (0.11.0)
 - [Contents](STUDIO.md#contents) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Contents](VEHICLES.md#contents) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [Contents](WARFARE.md#contents) · Faction Warfare
 - [Contracts](ECONOMY.md#contracts) · Economy
+- [Contribution](WARFARE.md#contribution) · Faction Warfare
 - [Controller, combatant, target](COMBAT.md#controller-combatant-target) · Universal Combat and Projectile System (0.14.0)
+- [Controllers](TERRITORY.md#controllers) · Territorial claims and sovereignty
 - [Crafting](EQUIPMENT.md#crafting) · Equipment, Crafting and Item Sets (0.13.0)
 - [Customization and unlocks](EFFECTS.md#customization-and-unlocks) · Appearance effects
 
@@ -180,17 +199,27 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Defenses](COMBAT.md#defenses) · Universal Combat and Projectile System (0.14.0)
 - [Definitions](COMPANIONS.md#definitions) · Companions, pets and summons
 - [Definitions](EFFECTS.md#definitions) · Appearance effects
+- [Definitions](EXTRACTION.md#definitions) · Resource extraction and regeneration
+- [Definitions](NOTES.md#definitions) · Notes and boards
 - [Definitions](PARTIES.md#definitions) · Parties
+- [Definitions](PROPERTY.md#definitions) · Property ownership and real estate
+- [Definitions](TERRITORY.md#definitions) · Territorial claims and sovereignty
 - [Definitions (builder reference)](APPEARANCE.md#definitions-builder-reference) · Appearance and Identity
+- [Deposits](EXTRACTION.md#deposits) · Resource extraction and regeneration
 - [Descriptions](APPEARANCE.md#descriptions) · Appearance and Identity
 - [Design](ECONOMY.md#design) · Economy
 - [Design](PRESENTATION.md#design) · Presentation
 - [Developing](README.md#developing) · Documentation
+- [Diplomacy](TERRITORY.md#diplomacy) · Territorial claims and sovereignty
+- [Diplomatic states](WARFARE.md#diplomatic-states) · Faction Warfare
+- [Discovery](EXTRACTION.md#discovery) · Resource extraction and regeneration
 - [disguise_template (record disguise_template)](APPEARANCE.md#disguise_template-record-disguise_template) · Appearance and Identity
 - [Disguises and detection](APPEARANCE.md#disguises-and-detection) · Appearance and Identity
 - [Drafts and revisions](STUDIO.md#drafts-and-revisions) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
+- [Drafts and the editor](NOTES.md#drafts-and-the-editor) · Notes and boards
 - [Drafts, publishing and rollback](guides/BUILDER_GUIDE.md#drafts-publishing-and-rollback) · Builder Guide
 - [Drafts, validation, publishing, revisions, rollback](WORLD_BUILDING.md#drafts-validation-publishing-revisions-rollback) · YamiMUD World Building (0.8.0)
+- [DSL reference](WARFARE.md#dsl-reference) · Faction Warfare
 - [Durability, repair, salvage](EQUIPMENT.md#durability-repair-salvage) · Equipment, Crafting and Item Sets (0.13.0)
 - [Dynamic prices](ECONOMY.md#dynamic-prices) · Economy
 
@@ -199,6 +228,10 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Economy](EQUIPMENT.md#economy) · Equipment, Crafting and Item Sets (0.13.0)
 - [Economy, storage and towing](VEHICLES.md#economy-storage-and-towing) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Editors](WORLD_BUILDING.md#editors) · YamiMUD World Building (0.8.0)
+- [Enabling](EXTRACTION.md#enabling) · Resource extraction and regeneration
+- [Enabling](PROPERTY.md#enabling) · Property ownership and real estate
+- [Enabling](TERRITORY.md#enabling) · Territorial claims and sovereignty
+- [Enabling and removing](NOTES.md#enabling-and-removing) · Notes and boards
 - [Enabling and removing](PARTIES.md#enabling-and-removing) · Parties
 - [Engagements and modes](COMBAT.md#engagements-and-modes) · Universal Combat and Projectile System (0.14.0)
 - [Enhancements, sockets and attachments](EQUIPMENT.md#enhancements-sockets-and-attachments) · Equipment, Crafting and Item Sets (0.13.0)
@@ -209,25 +242,38 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Entries](HELP.md#entries) · The help system
 - [env](reference/CONFIGURATION.md#env) · Configuration Reference
 - [Environment](COMBAT.md#environment) · Universal Combat and Projectile System (0.14.0)
+- [Environmental effects](EXTRACTION.md#environmental-effects) · Resource extraction and regeneration
 - [Equipment and clothing layers](APPEARANCE.md#equipment-and-clothing-layers) · Appearance and Identity
 - [Equipment attribute scaling](ADVANCEMENT.md#equipment-attribute-scaling) · Equipment Advancement (0.23.0)
 - [Equipment ranks](ADVANCEMENT.md#equipment-ranks) · Equipment Advancement (0.23.0)
 - [Escrow and collections](ECONOMY.md#escrow-and-collections) · Economy
 - [Events](APPEARANCE.md#events) · Appearance and Identity
+- [Events](EXTRACTION.md#events) · Resource extraction and regeneration
+- [Events](NOTES.md#events) · Notes and boards
 - [Events](PARTIES.md#events) · Parties
+- [Events](PROPERTY.md#events) · Property ownership and real estate
+- [Events](TERRITORY.md#events) · Territorial claims and sovereignty
+- [Events](WARFARE.md#events) · Faction Warfare
 - [Events](reference/API_REFERENCE.md#events) · API Reference
 - [Events and transactions](EFFECTS.md#events-and-transactions) · Appearance effects
 - [Events, hooks and logs](COMBAT.md#events-hooks-and-logs) · Universal Combat and Projectile System (0.14.0)
 - [Evolution, rebirth and ascension](COMPANIONS.md#evolution-rebirth-and-ascension) · Companions, pets and summons
 - [Execution](EQUIPMENT.md#execution) · Equipment, Crafting and Item Sets (0.13.0)
 - [Explorer and map](STUDIO.md#explorer-and-map) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
+- [Extension hooks](NOTES.md#extension-hooks) · Notes and boards
+- [Extension points](WARFARE.md#extension-points) · Faction Warfare
+- [Extraction](EXTRACTION.md#extraction) · Resource extraction and regeneration
+- [extraction](reference/CONFIGURATION.md#extraction) · Configuration Reference
 
 ## F
 
+- [Factions](WARFARE.md#factions) · Faction Warfare
 - [Fault isolation](ARCHITECTURE.md#fault-isolation) · Architecture
 - [Finding help](guides/PLAYER_GUIDE.md#finding-help) · Player Guide
+- [For players](WARFARE.md#for-players) · Faction Warfare
 - [Formatting](PRESENTATION.md#formatting) · Presentation
 - [Formulas](ADVANCEMENT.md#formulas) · Equipment Advancement (0.23.0)
+- [Furnishing](PROPERTY.md#furnishing) · Property ownership and real estate
 - [Fusion, augmentation and breeding](COMPANIONS.md#fusion-augmentation-and-breeding) · Companions, pets and summons
 
 ## G
@@ -238,7 +284,12 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [GMCP](APPEARANCE.md#gmcp) · Appearance and Identity
 - [GMCP](COMPANIONS.md#gmcp) · Companions, pets and summons
 - [GMCP](EFFECTS.md#gmcp) · Appearance effects
+- [GMCP](EXTRACTION.md#gmcp) · Resource extraction and regeneration
+- [GMCP](NOTES.md#gmcp) · Notes and boards
 - [GMCP](PARTIES.md#gmcp) · Parties
+- [GMCP](PROPERTY.md#gmcp) · Property ownership and real estate
+- [GMCP](TERRITORY.md#gmcp) · Territorial claims and sovereignty
+- [GMCP](WARFARE.md#gmcp) · Faction Warfare
 - [GMCP packages](reference/API_REFERENCE.md#gmcp-packages) · API Reference
 - [GMCP, MSDP, web client](COMBAT.md#gmcp-msdp-web-client) · Universal Combat and Projectile System (0.14.0)
 - [GMCP, MSDP, web client](EQUIPMENT.md#gmcp-msdp-web-client) · Equipment, Crafting and Item Sets (0.13.0)
@@ -252,9 +303,11 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Help files, themes and messages](guides/BUILDER_GUIDE.md#help-files-themes-and-messages) · Builder Guide
 - [Help, themes and messages](guides/CONTENT_PACK_DEVELOPMENT.md#help-themes-and-messages) · Content Pack Development
 - [Hooks](PARTIES.md#hooks) · Parties
+- [Hooks](WARFARE.md#hooks) · Faction Warfare
 - [Hot reboot (copyover)](OPERATIONS.md#hot-reboot-copyover) · Running a server
 - [How a resource works](RESOURCES.md#how-a-resource-works) · Universal Resource System (0.12.0)
 - [How values are calculated](RPG.md#how-values-are-calculated) · Universal RPG Library: statistics (0.11.0)
+- [HUD](PRESENTATION.md#hud) · Presentation
 
 ## I
 
@@ -262,23 +315,32 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [In-game help](CONTENT_PACKS.md#in-game-help) · Content packs and the DSL
 - [Inheritance](WORLD_BUILDING.md#inheritance) · YamiMUD World Building (0.8.0)
 - [Instances](PARTIES.md#instances) · Parties
+- [Integration](PROPERTY.md#integration) · Property ownership and real estate
 - [Integration and security tests (0.27.0)](TESTING.md#integration-and-security-tests-0270) · Testing
 - [Integration interfaces](ECONOMY.md#integration-interfaces) · Economy
 - [Integration points](COMBAT.md#integration-points) · Universal Combat and Projectile System (0.14.0)
 - [Intensity and stages](EFFECTS.md#intensity-and-stages) · Appearance effects
 - [Interface](README.md#interface) · Documentation
 - [Interiors, docking and nesting](VEHICLES.md#interiors-docking-and-nesting) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [Inventory and economy](EXTRACTION.md#inventory-and-economy) · Resource extraction and regeneration
 - [Inventory, containers, stacks and encumbrance](EQUIPMENT.md#inventory-containers-stacks-and-encumbrance) · Equipment, Crafting and Item Sets (0.13.0)
 - [Invitations, joining and recruitment](PARTIES.md#invitations-joining-and-recruitment) · Parties
 - [Item sets](EQUIPMENT.md#item-sets) · Equipment, Crafting and Item Sets (0.13.0)
 - [Items](EQUIPMENT.md#items) · Equipment, Crafting and Item Sets (0.13.0)
 
+## J
+
+- [Journals](NOTES.md#journals) · Notes and boards
+
 ## L
 
+- [Later systems](TERRITORY.md#later-systems) · Territorial claims and sovereignty
 - [Launcher options](OPERATIONS.md#launcher-options) · Running a server
 - [Launcher options](reference/API_REFERENCE.md#launcher-options) · API Reference
 - [Leadership and succession](PARTIES.md#leadership-and-succession) · Parties
+- [Leases](PROPERTY.md#leases) · Property ownership and real estate
 - [Legacy purses](ECONOMY.md#legacy-purses) · Economy
+- [Letters](NOTES.md#letters) · Notes and boards
 - [Lifecycle](ADVANCEMENT.md#lifecycle) · Equipment Advancement (0.23.0)
 - [Limitations](ADVANCEMENT.md#limitations) · Equipment Advancement (0.23.0)
 - [Limitations](APPEARANCE.md#limitations) · Appearance and Identity
@@ -291,16 +353,20 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Limitations](RPG.md#limitations) · Universal RPG Library: statistics (0.11.0)
 - [Limitations](STUDIO.md#limitations) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Limitations](VEHICLES.md#limitations) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [Limitations](WARFARE.md#limitations) · Faction Warfare
 - [Limitations resolved in 0.4.0](HARDENING.md#limitations-resolved-in-040) · YamiMUD Milestone 2: Engine Hardening Report
+- [Limits and sanitising](NOTES.md#limits-and-sanitising) · Notes and boards
 - [Live world](STUDIO.md#live-world) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Live: the bench world with fights (bench/combat.rb)](COMBAT.md#live-the-bench-world-with-fights-benchcombatrb) · Universal Combat and Projectile System (0.14.0)
 - [Living worlds](guides/BUILDER_GUIDE.md#living-worlds) · Builder Guide
 - [logging](reference/CONFIGURATION.md#logging) · Configuration Reference
+- [Logistics](WARFARE.md#logistics) · Faction Warfare
 - [Loot](PARTIES.md#loot) · Parties
 - [Loot and item generation](EQUIPMENT.md#loot-and-item-generation) · Equipment, Crafting and Item Sets (0.13.0)
 
 ## M
 
+- [Machines](EXTRACTION.md#machines) · Resource extraction and regeneration
 - [Main loop](ARCHITECTURE.md#main-loop) · Architecture
 - [Making it yours](guides/PLAYER_GUIDE.md#making-it-yours) · Player Guide
 - [Marketplaces and auctions](ECONOMY.md#marketplaces-and-auctions) · Economy
@@ -313,9 +379,11 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Metrics](HARDENING.md#metrics) · YamiMUD Milestone 2: Engine Hardening Report
 - [metrics](reference/CONFIGURATION.md#metrics) · Configuration Reference
 - [Model](VEHICLES.md#model) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [Moderation](NOTES.md#moderation) · Notes and boards
 - [Modifications](APPEARANCE.md#modifications) · Appearance and Identity
 - [Modifiers](RPG.md#modifiers) · Universal RPG Library: statistics (0.11.0)
 - [Modifiers and effects](EQUIPMENT.md#modifiers-and-effects) · Equipment, Crafting and Item Sets (0.13.0)
+- [Money](TERRITORY.md#money) · Territorial claims and sovereignty
 - [Mounts](COMPANIONS.md#mounts) · Companions, pets and summons
 - [Mounts](VEHICLES.md#mounts) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Mounts, vehicles and mechs](APPEARANCE.md#mounts-vehicles-and-mechs) · Appearance and Identity
@@ -332,12 +400,18 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 ## N
 
 - [network](reference/CONFIGURATION.md#network) · Configuration Reference
+- [Notes](NOTES.md#notes) · Notes and boards
+- [notes](reference/CONFIGURATION.md#notes) · Configuration Reference
+- [Notifications](NOTES.md#notifications) · Notes and boards
 - [NPC combat AI and threat](COMBAT.md#npc-combat-ai-and-threat) · Universal Combat and Projectile System (0.14.0)
+- [NPC forces](WARFARE.md#npc-forces) · Faction Warfare
 
 ## O
 
+- [Objectives](WARFARE.md#objectives) · Faction Warfare
 - [Observers and disguises](EFFECTS.md#observers-and-disguises) · Appearance effects
 - [Offline characters](RESOURCES.md#offline-characters) · Universal Resource System (0.12.0)
+- [Operations](WARFARE.md#operations) · Faction Warfare
 - [Operations and transactions](RESOURCES.md#operations-and-transactions) · Universal Resource System (0.12.0)
 - [Optimization history](CAPACITY.md#optimization-history) · YamiMUD Capacity
 - [Optional game systems](README.md#optional-game-systems) · Documentation
@@ -346,6 +420,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Output](guides/ENGINE_DEVELOPMENT.md#output) · Engine Development
 - [Owner](COMMANDS.md#owner) · Commands
 - [Owner: Administration](COMMANDS.md#owner-administration) · Commands
+- [Owners](PROPERTY.md#owners) · Property ownership and real estate
+- [Ownership and access](EXTRACTION.md#ownership-and-access) · Resource extraction and regeneration
 - [Ownership and customization](EFFECTS.md#ownership-and-customization) · Appearance effects
 - [Ownership and limits](COMPANIONS.md#ownership-and-limits) · Companions, pets and summons
 - [Ownership and permissions](WORLD_BUILDING.md#ownership-and-permissions) · YamiMUD World Building (0.8.0)
@@ -362,24 +438,32 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Performance](COMPANIONS.md#performance) · Companions, pets and summons
 - [Performance](ECONOMY.md#performance) · Economy
 - [Performance](EFFECTS.md#performance) · Appearance effects
+- [Performance](WARFARE.md#performance) · Faction Warfare
 - [Performance (measured)](COMBAT.md#performance-measured) · Universal Combat and Projectile System (0.14.0)
 - [Performance (measured)](EQUIPMENT.md#performance-measured) · Equipment, Crafting and Item Sets (0.13.0)
 - [Performance (measured)](RESOURCES.md#performance-measured) · Universal Resource System (0.12.0)
 - [Performance (measured)](RPG.md#performance-measured) · Universal RPG Library: statistics (0.11.0)
 - [Performance (measured)](VEHICLES.md#performance-measured) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Permissions](HELP.md#permissions) · The help system
+- [Permissions](NOTES.md#permissions) · Notes and boards
+- [Permissions](PROPERTY.md#permissions) · Property ownership and real estate
 - [Permissions](guides/BUILDER_GUIDE.md#permissions) · Builder Guide
 - [Persistence](ADVANCEMENT.md#persistence) · Equipment Advancement (0.23.0)
 - [Persistence](ARCHITECTURE.md#persistence) · Architecture
 - [Persistence](COMBAT.md#persistence) · Universal Combat and Projectile System (0.14.0)
 - [Persistence](ECONOMY.md#persistence) · Economy
 - [Persistence](EFFECTS.md#persistence) · Appearance effects
+- [Persistence](NOTES.md#persistence) · Notes and boards
+- [Persistence](PROPERTY.md#persistence) · Property ownership and real estate
 - [Persistence](RESOURCES.md#persistence) · Universal Resource System (0.12.0)
 - [Persistence](RPG.md#persistence) · Universal RPG Library: statistics (0.11.0)
+- [Persistence](TERRITORY.md#persistence) · Territorial claims and sovereignty
+- [Persistence and exploits](EXTRACTION.md#persistence-and-exploits) · Resource extraction and regeneration
 - [Persistence and integrity](EQUIPMENT.md#persistence-and-integrity) · Equipment, Crafting and Item Sets (0.13.0)
 - [Persistence and lifecycle](PARTIES.md#persistence-and-lifecycle) · Parties
 - [Persistence and migration](VEHICLES.md#persistence-and-migration) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Persistence model: consistent snapshots](HARDENING.md#persistence-model-consistent-snapshots) · YamiMUD Milestone 2: Engine Hardening Report
+- [Persistence, recovery and security](WARFARE.md#persistence-recovery-and-security) · Faction Warfare
 - [Person references](APPEARANCE.md#person-references) · Appearance and Identity
 - [Personality](COMPANIONS.md#personality) · Companions, pets and summons
 - [Players](COMMANDS.md#players) · Commands
@@ -396,13 +480,18 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Players: Economy](COMMANDS.md#players-economy) · Commands
 - [Players: Equipment and crafting](COMMANDS.md#players-equipment-and-crafting) · Commands
 - [Players: Example](COMMANDS.md#players-example) · Commands
+- [Players: Extraction](COMMANDS.md#players-extraction) · Commands
 - [Players: General](COMMANDS.md#players-general) · Commands
 - [Players: Information](COMMANDS.md#players-information) · Commands
 - [Players: Mounts and vehicles](COMMANDS.md#players-mounts-and-vehicles) · Commands
 - [Players: Movement](COMMANDS.md#players-movement) · Commands
 - [Players: Objects](COMMANDS.md#players-objects) · Commands
+- [Players: Property](COMMANDS.md#players-property) · Commands
 - [Players: Shops, factions and quests](COMMANDS.md#players-shops-factions-and-quests) · Commands
+- [Players: Territory](COMMANDS.md#players-territory) · Commands
+- [Players: Warfare](COMMANDS.md#players-warfare) · Commands
 - [Players: Your character](COMMANDS.md#players-your-character) · Commands
+- [Policies](TERRITORY.md#policies) · Territorial claims and sovereignty
 - [Policy](EFFECTS.md#policy) · Appearance effects
 - [Policy](PARTIES.md#policy) · Parties
 - [Policy reference](COMBAT.md#policy-reference) · Universal Combat and Projectile System (0.14.0)
@@ -417,33 +506,45 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Progression resources](ADVANCEMENT.md#progression-resources) · Equipment Advancement (0.23.0)
 - [Projectiles](COMBAT.md#projectiles) · Universal Combat and Projectile System (0.14.0)
 - [Prompts](PRESENTATION.md#prompts) · Presentation
+- [property](reference/CONFIGURATION.md#property) · Configuration Reference
+- [Protection and balancing](WARFARE.md#protection-and-balancing) · Faction Warfare
 - [Protocols](ECONOMY.md#protocols) · Economy
 - [protocols](reference/CONFIGURATION.md#protocols) · Configuration Reference
 - [Prototypes, generation and cloning](STUDIO.md#prototypes-generation-and-cloning) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [PvP, safe rooms, logging out](COMBAT.md#pvp-safe-rooms-logging-out) · Universal Combat and Projectile System (0.14.0)
+
+## Q
+
+- [Quality](EXTRACTION.md#quality) · Resource extraction and regeneration
 
 ## R
 
 - [Randomized stability runs](TESTING.md#randomized-stability-runs) · Testing
 - [Ranged combat across rooms](COMBAT.md#ranged-combat-across-rooms) · Universal Combat and Projectile System (0.14.0)
 - [Ranks](RPG.md#ranks) · Universal RPG Library: statistics (0.11.0)
+- [Reading](NOTES.md#reading) · Notes and boards
 - [Reading the numbers](CAPACITY.md#reading-the-numbers) · YamiMUD Capacity
+- [Real estate](PROPERTY.md#real-estate) · Property ownership and real estate
 - [Records, quests, dialogue and mechanisms](STUDIO.md#records-quests-dialogue-and-mechanisms) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Recovery and decay](RESOURCES.md#recovery-and-decay) · Universal Resource System (0.12.0)
 - [Reference scenarios (measured)](COMBAT.md#reference-scenarios-measured) · Universal Combat and Projectile System (0.14.0)
 - [References](README.md#references) · Documentation
+- [Regeneration](EXTRACTION.md#regeneration) · Resource extraction and regeneration
 - [Regions](ECONOMY.md#regions) · Economy
 - [Relationships: owner, controller, combatant, crew](VEHICLES.md#relationships-owner-controller-combatant-crew) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Remaining concerns addressed in 0.5.0](HARDENING.md#remaining-concerns-addressed-in-050) · YamiMUD Milestone 2: Engine Hardening Report
+- [Remodelling](PROPERTY.md#remodelling) · Property ownership and real estate
 - [Representations](ECONOMY.md#representations) · Economy
 - [Requirements](EQUIPMENT.md#requirements) · Equipment, Crafting and Item Sets (0.13.0)
 - [Requirements](VEHICLES.md#requirements) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Resolution pipeline](COMBAT.md#resolution-pipeline) · Universal Combat and Projectile System (0.14.0)
 - [Resonance](ADVANCEMENT.md#resonance) · Equipment Advancement (0.23.0)
 - [Resource Designer (Studio)](RESOURCES.md#resource-designer-studio) · Universal Resource System (0.12.0)
+- [Resource rights](TERRITORY.md#resource-rights) · Territorial claims and sovereignty
 - [Resources and equipment](COMBAT.md#resources-and-equipment) · Universal Combat and Projectile System (0.14.0)
 - [Restoring](OPERATIONS.md#restoring) · Running a server
 - [Rewards](PARTIES.md#rewards) · Parties
+- [Rewards and consequences](WARFARE.md#rewards-and-consequences) · Faction Warfare
 - [Roles](EFFECTS.md#roles) · Appearance effects
 - [Roles](PARTIES.md#roles) · Parties
 - [Room attributes](WORLD_BUILDING.md#room-attributes) · YamiMUD World Building (0.8.0)
@@ -461,18 +562,27 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 - [Scale](VEHICLES.md#scale) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Schema migrations](HARDENING.md#schema-migrations) · YamiMUD Milestone 2: Engine Hardening Report
+- [Screens](PRESENTATION.md#screens) · Presentation
 - [Script API](APPEARANCE.md#script-api) · Appearance and Identity
+- [Script API](EXTRACTION.md#script-api) · Resource extraction and regeneration
+- [Script API](NOTES.md#script-api) · Notes and boards
 - [Script API](PARTIES.md#script-api) · Parties
+- [Script API](PROPERTY.md#script-api) · Property ownership and real estate
+- [Script API](TERRITORY.md#script-api) · Territorial claims and sovereignty
+- [Script API](WARFARE.md#script-api) · Faction Warfare
 - [Script API](reference/API_REFERENCE.md#script-api) · API Reference
 - [Script safeguards](HARDENING.md#script-safeguards) · YamiMUD Milestone 2: Engine Hardening Report
 - [scripts](reference/CONFIGURATION.md#scripts) · Configuration Reference
 - [Search](HELP.md#search) · The help system
 - [Secure trading](ECONOMY.md#secure-trading) · Economy
 - [Security](HARDENING.md#security) · YamiMUD Milestone 2: Engine Hardening Report
+- [Security](NOTES.md#security) · Notes and boards
 - [Security](PARTIES.md#security) · Parties
+- [Security](PROPERTY.md#security) · Property ownership and real estate
 - [Security](RESOURCES.md#security) · Universal Resource System (0.12.0)
 - [Security](RPG.md#security) · Universal RPG Library: statistics (0.11.0)
 - [Security](STUDIO.md#security) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
+- [Security](TERRITORY.md#security) · Territorial claims and sovereignty
 - [Security](VEHICLES.md#security) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Security](guides/SERVER_ADMINISTRATION.md#security) · Server Administration
 - [security](reference/CONFIGURATION.md#security) · Configuration Reference
@@ -481,6 +591,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [server](reference/CONFIGURATION.md#server) · Configuration Reference
 - [Services](ADVANCEMENT.md#services) · Equipment Advancement (0.23.0)
 - [Session](STUDIO.md#session) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
+- [Siege](WARFARE.md#siege) · Faction Warfare
 - [Slots, bodies and wearing](EQUIPMENT.md#slots-bodies-and-wearing) · Equipment, Crafting and Item Sets (0.13.0)
 - [Source layout](ARCHITECTURE.md#source-layout) · Architecture
 - [Sources](EFFECTS.md#sources) · Appearance effects
@@ -498,6 +609,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Start here](guides/CONTENT_PACK_DEVELOPMENT.md#start-here) · Content Pack Development
 - [Starting](OPERATIONS.md#starting) · Running a server
 - [States](EFFECTS.md#states) · Appearance effects
+- [States](TERRITORY.md#states) · Territorial claims and sovereignty
+- [Statistics](TERRITORY.md#statistics) · Territorial claims and sovereignty
 - [Statistics and resources](VEHICLES.md#statistics-and-resources) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Statistics Designer](RPG.md#statistics-designer) · Universal RPG Library: statistics (0.11.0)
 - [Statistics: only explicit links](RESOURCES.md#statistics-only-explicit-links) · Universal Resource System (0.12.0)
@@ -509,7 +622,11 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Studio](COMPANIONS.md#studio) · Companions, pets and summons
 - [Studio](ECONOMY.md#studio) · Economy
 - [Studio](EFFECTS.md#studio) · Appearance effects
+- [Studio](EXTRACTION.md#studio) · Resource extraction and regeneration
+- [Studio](NOTES.md#studio) · Notes and boards
 - [Studio](PARTIES.md#studio) · Parties
+- [Studio](PROPERTY.md#studio) · Property ownership and real estate
+- [Studio](TERRITORY.md#studio) · Territorial claims and sovereignty
 - [studio](reference/CONFIGURATION.md#studio) · Configuration Reference
 - [Summary](HARDENING.md#summary) · YamiMUD Milestone 2: Engine Hardening Report
 - [Summoning](COMPANIONS.md#summoning) · Companions, pets and summons
@@ -522,9 +639,13 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 - [Targeting](APPEARANCE.md#targeting) · Appearance and Identity
 - [Taxes](ECONOMY.md#taxes) · Economy
+- [Taxes and maintenance](PROPERTY.md#taxes-and-maintenance) · Property ownership and real estate
 - [Templates, cloning, bulk edits](WORLD_BUILDING.md#templates-cloning-bulk-edits) · YamiMUD World Building (0.8.0)
 - [Temporary effects](EFFECTS.md#temporary-effects) · Appearance effects
 - [Terrain](WORLD_BUILDING.md#terrain) · YamiMUD World Building (0.8.0)
+- [Territories and boundaries](TERRITORY.md#territories-and-boundaries) · Territorial claims and sovereignty
+- [territory](reference/CONFIGURATION.md#territory) · Configuration Reference
+- [Territory capture](WARFARE.md#territory-capture) · Faction Warfare
 - [Test results](HARDENING.md#test-results) · YamiMUD Milestone 2: Engine Hardening Report
 - [Testing](STUDIO.md#testing) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Tests](ADVANCEMENT.md#tests) · Equipment Advancement (0.23.0)
@@ -534,17 +655,25 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Tests](ECONOMY.md#tests) · Economy
 - [Tests](EFFECTS.md#tests) · Appearance effects
 - [Tests](EQUIPMENT.md#tests) · Equipment, Crafting and Item Sets (0.13.0)
+- [Tests](EXTRACTION.md#tests) · Resource extraction and regeneration
+- [Tests](NOTES.md#tests) · Notes and boards
 - [Tests](PRESENTATION.md#tests) · Presentation
+- [Tests](PROPERTY.md#tests) · Property ownership and real estate
 - [Tests](RESOURCES.md#tests) · Universal Resource System (0.12.0)
 - [Tests](RPG.md#tests) · Universal RPG Library: statistics (0.11.0)
+- [Tests](TERRITORY.md#tests) · Territorial claims and sovereignty
 - [Tests](VEHICLES.md#tests) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Tests](guides/ENGINE_DEVELOPMENT.md#tests) · Engine Development
 - [Text, display modes and accessibility](EFFECTS.md#text-display-modes-and-accessibility) · Appearance effects
 - [The default resources](RESOURCES.md#the-default-resources) · Universal Resource System (0.12.0)
+- [The display command](PRESENTATION.md#the-display-command) · Presentation
 - [The DSL](guides/CONTENT_PACK_DEVELOPMENT.md#the-dsl) · Content Pack Development
 - [The eight default statistics](RPG.md#the-eight-default-statistics) · Universal RPG Library: statistics (0.11.0)
+- [The example pack](WARFARE.md#the-example-pack) · Faction Warfare
 - [The GC pressure and snapshot cost found in 0.11.0](RESOURCES.md#the-gc-pressure-and-snapshot-cost-found-in-0110) · Universal Resource System (0.12.0)
 - [The Studio](PRESENTATION.md#the-studio) · Presentation
+- [The Studio](WARFARE.md#the-studio) · Faction Warfare
+- [The workspace (1.0.0)](STUDIO.md#the-workspace-100) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [The world](guides/BUILDER_GUIDE.md#the-world) · Builder Guide
 - [Themes](PRESENTATION.md#themes) · Presentation
 - [Threads and processes](HARDENING.md#threads-and-processes) · YamiMUD Milestone 2: Engine Hardening Report
@@ -552,8 +681,10 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Tiers and schemas](ADVANCEMENT.md#tiers-and-schemas) · Equipment Advancement (0.23.0)
 - [tls](reference/CONFIGURATION.md#tls) · Configuration Reference
 - [Tolls](ECONOMY.md#tolls) · Economy
+- [Tools](EXTRACTION.md#tools) · Resource extraction and regeneration
 - [Tracks](ADVANCEMENT.md#tracks) · Equipment Advancement (0.23.0)
 - [Trade routes and caravans](ECONOMY.md#trade-routes-and-caravans) · Economy
+- [Transactions](PROPERTY.md#transactions) · Property ownership and real estate
 - [Transactions and events](ADVANCEMENT.md#transactions-and-events) · Equipment Advancement (0.23.0)
 - [Transactions and events](COMPANIONS.md#transactions-and-events) · Companions, pets and summons
 - [Transfer](ADVANCEMENT.md#transfer) · Equipment Advancement (0.23.0)
@@ -565,6 +696,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 - [Upgrades, backups, content and docs (0.29.0)](TESTING.md#upgrades-backups-content-and-docs-0290) · Testing
 - [Upgrading](OPERATIONS.md#upgrading) · Running a server
+- [Upkeep](TERRITORY.md#upkeep) · Territorial claims and sovereignty
 - [Using and running](README.md#using-and-running) · Documentation
 - [Using help](HELP.md#using-help) · The help system
 - [Using it](COMBAT.md#using-it) · Universal Combat and Projectile System (0.14.0)
@@ -582,6 +714,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 ## W
 
 - [Warehouses and freight](ECONOMY.md#warehouses-and-freight) · Economy
+- [warfare](reference/CONFIGURATION.md#warfare) · Configuration Reference
+- [Wars](WARFARE.md#wars) · Faction Warfare
 - [Weapons, armor, shields, damage types](EQUIPMENT.md#weapons-armor-shields-damage-types) · Equipment, Crafting and Item Sets (0.13.0)
 - [websocket](reference/CONFIGURATION.md#websocket) · Configuration Reference
 - [WebSocket listener](HARDENING.md#websocket-listener) · YamiMUD Milestone 2: Engine Hardening Report
@@ -606,6 +740,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Write-ahead journal (format 3)](HARDENING.md#write-ahead-journal-format-3) · YamiMUD Milestone 2: Engine Hardening Report
 - [Writing a pack](CONTENT_PACKS.md#writing-a-pack) · Content packs and the DSL
 - [Writing help files](HELP.md#writing-help-files) · The help system
+- [Written items](NOTES.md#written-items) · Notes and boards
 
 ## Y
 

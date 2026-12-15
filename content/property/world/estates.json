@@ -1,0 +1,401 @@
+{
+  "format": 2,
+  "key": "estates",
+  "name": "Tanners' Lane",
+  "builders": [],
+  "reset_interval": 600,
+  "flags": [],
+  "props": {},
+  "rooms": [
+    {
+      "kind": "room",
+      "id": "estates:lane",
+      "name": "Tanners' Lane",
+      "description": "A cobbled lane of houses, shops and yards. Painted boards advertise what is for sale; the estate office is at the far end.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "north",
+          "to": "estates:cottage",
+          "flags": [
+            "door",
+            "closed"
+          ],
+          "door_name": "front door"
+        },
+        {
+          "direction": "east",
+          "to": "estates:shop",
+          "flags": [
+            "door",
+            "closed"
+          ],
+          "door_name": "shop door"
+        },
+        {
+          "direction": "south",
+          "to": "estates:warehouse",
+          "flags": [
+            "door",
+            "closed"
+          ],
+          "door_name": "loading door"
+        },
+        {
+          "direction": "west",
+          "to": "estates:garage",
+          "flags": [
+            "door",
+            "closed"
+          ],
+          "door_name": "garage door"
+        },
+        {
+          "direction": "northeast",
+          "to": "estates:plot",
+          "flags": []
+        },
+        {
+          "direction": "southeast",
+          "to": "estates:office",
+          "flags": []
+        }
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "estates:office",
+      "name": "The Estate Office",
+      "description": "Plans of the lane's buildings hang on the walls. A clerk keeps the listings.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "northwest",
+          "to": "estates:lane",
+          "flags": []
+        }
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "estates:cottage",
+      "name": "Rose Cottage",
+      "description": "A snug parlour with a low beamed ceiling and a hearth. Narrow stairs climb to the loft.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "south",
+          "to": "estates:lane",
+          "flags": [
+            "door",
+            "closed"
+          ],
+          "door_name": "front door"
+        },
+        {
+          "direction": "up",
+          "to": "estates:cottage_loft",
+          "flags": []
+        }
+      ],
+      "attrs": {
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "estates:cottage_loft",
+      "name": "The Loft",
+      "description": "A sloping attic room under the thatch, with a small round window.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "down",
+          "to": "estates:cottage",
+          "flags": []
+        }
+      ],
+      "attrs": {
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "estates:shop",
+      "name": "The Corner Shop",
+      "description": "An empty shopfront with a long window onto the lane and bare shelves.",
+      "keywords": [],
+      "flags": [
+        "premises"
+      ],
+      "props": {},
+      "exits": [
+        {
+          "direction": "west",
+          "to": "estates:lane",
+          "flags": [
+            "door",
+            "closed"
+          ],
+          "door_name": "shop door"
+        }
+      ],
+      "attrs": {
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "estates:warehouse",
+      "name": "The Old Warehouse",
+      "description": "A high, dusty storehouse with a loading door and room for a great many crates.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "north",
+          "to": "estates:lane",
+          "flags": [
+            "door",
+            "closed"
+          ],
+          "door_name": "loading door"
+        }
+      ],
+      "attrs": {
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "estates:garage",
+      "name": "The Coach House",
+      "description": "A wide stone coach house with room for carts, carriages or anything that rolls.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "east",
+          "to": "estates:lane",
+          "flags": [
+            "door",
+            "closed"
+          ],
+          "door_name": "garage door"
+        }
+      ],
+      "attrs": {
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "estates:plot",
+      "name": "An Empty Plot",
+      "description": "A walled plot of bare ground between two houses, waiting for whoever buys it.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "southwest",
+          "to": "estates:lane",
+          "flags": []
+        }
+      ]
+    }
+  ],
+  "prototypes": [
+    {
+      "id": "estates:key",
+      "kind": "item",
+      "data": {
+        "name": "a key",
+        "keywords": [
+          "key"
+        ],
+        "description": "A plain iron key on a ring.",
+        "value": 1
+      }
+    },
+    {
+      "id": "estates:bed",
+      "kind": "item",
+      "data": {
+        "name": "a wooden bed",
+        "keywords": [
+          "bed",
+          "wooden"
+        ],
+        "description": "A sturdy bed with a straw mattress.",
+        "value": 40,
+        "props": {
+          "furniture": [
+            "furniture",
+            "bed"
+          ]
+        }
+      }
+    },
+    {
+      "id": "estates:table",
+      "kind": "item",
+      "data": {
+        "name": "an oak table",
+        "keywords": [
+          "table",
+          "oak"
+        ],
+        "description": "A scrubbed oak table.",
+        "value": 25,
+        "props": {
+          "furniture": [
+            "furniture"
+          ]
+        }
+      }
+    },
+    {
+      "id": "estates:lamp",
+      "kind": "item",
+      "data": {
+        "name": "a brass lamp",
+        "keywords": [
+          "lamp",
+          "brass"
+        ],
+        "description": "A brass oil lamp.",
+        "value": 15,
+        "props": {
+          "furniture": [
+            "lighting"
+          ]
+        }
+      }
+    },
+    {
+      "id": "estates:chest",
+      "kind": "item",
+      "data": {
+        "name": "a storage chest",
+        "keywords": [
+          "chest",
+          "storage"
+        ],
+        "description": "An iron-bound chest, for keeping things in.",
+        "value": 30,
+        "props": {
+          "furniture": [
+            "storage"
+          ]
+        },
+        "flags": [
+          "container"
+        ]
+      }
+    },
+    {
+      "id": "estates:workbench",
+      "kind": "item",
+      "data": {
+        "name": "a workbench",
+        "keywords": [
+          "workbench",
+          "bench"
+        ],
+        "description": "A heavy workbench with vices and racks of tools.",
+        "value": 60,
+        "props": {
+          "furniture": [
+            "workstation"
+          ]
+        }
+      }
+    },
+    {
+      "id": "estates:counter",
+      "kind": "item",
+      "data": {
+        "name": "a shop counter",
+        "keywords": [
+          "counter",
+          "shop"
+        ],
+        "description": "A polished counter with a till.",
+        "value": 50,
+        "props": {
+          "furniture": [
+            "counter"
+          ]
+        }
+      }
+    },
+    {
+      "id": "estates:stall",
+      "kind": "item",
+      "data": {
+        "name": "a stable stall",
+        "keywords": [
+          "stall",
+          "stable"
+        ],
+        "description": "A timber stall with a hay rack.",
+        "value": 35,
+        "props": {
+          "furniture": [
+            "stable"
+          ]
+        }
+      }
+    },
+    {
+      "id": "estates:plank",
+      "kind": "item",
+      "data": {
+        "name": "a plank",
+        "keywords": [
+          "plank",
+          "timber"
+        ],
+        "description": "A length of sawn timber.",
+        "value": 2,
+        "gear": {
+          "category": "material",
+          "stack_limit": 100
+        }
+      }
+    },
+    {
+      "id": "estates:agent",
+      "kind": "npc",
+      "data": {
+        "name": "the estate clerk",
+        "keywords": [
+          "clerk",
+          "agent",
+          "estate"
+        ],
+        "description": "A clerk with ink-stained fingers and a ledger of properties for sale."
+      }
+    }
+  ],
+  "resets": [
+    {
+      "id": "clerk",
+      "type": "npc",
+      "proto": "estates:agent",
+      "room": "estates:office",
+      "limit": 1
+    }
+  ]
+}

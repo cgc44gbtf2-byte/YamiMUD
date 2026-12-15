@@ -461,12 +461,24 @@ takes 1.5 times as long) and overburdened (150%, no moving).
 categories. Placing a container inside itself, directly or not, is
 refused. Items cannot be in two places.
 
+**Custom names** *(1.0.0)*. An item's own name (`"name"` in its gear
+data: a crafted item's generated name, or one a game gives it, such as
+"the Ring of Hollow Stars") is its name everywhere: messages ("You wear
+the Ring of Hollow Stars"), lists, `inspect` and the client's panels.
+Players still find it by its keywords (`wear ring`). It is saved under its
+base name, so removing the custom name gives the original back.
+
 **Stacks** join automatically when identical stackable items come together
 (same prototype and same state apart from quantity), up to the stack limit.
 `split <item> <n>` splits them, and `get`, `drop`, `put` and `give` take a
 number first: `drop 5 ingot`, `give 2 arrows to Pim` (the units are
 split off and moved; if the move is refused they join their stack again).
-Crafting and salvage take and give units.
+Crafting and salvage take and give units. *(1.0.0)* A system that marks
+whose an item is adds those properties' names to `gear.stack_apart`, and
+items whose marks differ never join. Property ownership adds the marks for
+who left an item in a property and whom it is held for
+([PROPERTY.md](PROPERTY.md#real-estate)). With nothing registered, stacks
+join as before.
 
 ## Ownership and restrictions
 
@@ -939,6 +951,9 @@ Endpoints: `GET /api/gear/defs`, `POST /api/gear/preview/{item,set,recipe,loot,e
   active, sets, unlocks), `Char.Inventory` (loose items with quantity,
   weight, category, condition, reservation; encumbrance) and
   `Char.Crafting` (jobs, progress, paused).
+  - (1.0.0) Items are named in `Char.Equipment` and `Char.Inventory` as
+    everywhere else (custom names: see
+    [Inventory, containers, stacks and encumbrance](#inventory-containers-stacks-and-encumbrance)).
   - (1.0.0) `Char.Equipment` also carries `ranks` when the game has
     equipment ranks: `{track: {name, measures, score, rank, rank_name,
     next, next_name, next_at, weapons: [{item, name, score, rank,

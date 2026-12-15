@@ -29,7 +29,11 @@ module YamiMUD
           return "You can't attack your own companion." if controller.equal?(tc) && cb.equal?(controller) && !target.equal?(controller)
         end
         if Combatant.player?(controller) && Combatant.player?(tc) && !controller.equal?(tc)
-          unless pvp_allowed?(cb.room, target.room) || consented?(controller, tc)
+          # (1.0.0) an extension may lift the default rule for these two
+          # (faction warfare between players at war); nopvp and safe rooms
+          # are its to respect
+          unless pvp_allowed?(cb.room, target.room) || consented?(controller, tc) ||
+                 (!@extensions.empty? && ext_value(:pvp_permitted?, controller, tc, cb, target) == true)
             return "You can't attack other players here."
           end
         end

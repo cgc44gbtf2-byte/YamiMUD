@@ -42,6 +42,455 @@ Each fix has regression tests in `test/unit/test_release_hardening.rb` (and, for
 4. **Offline tools.** `--fsck`, `--fsck --repair`, `--create-owner` and `--set-role` hold the maintenance lock until they exit. They are refused while a restore or a server's start holds it, and they finish or undo an interrupted restore before reading anything. Before, they took only the data directory's own lock, which a restore replaces.
 5. **In-game record commands.** `reclist` and `recedit` (show, set, create, delete) apply the same help-record rule as the Studio, from one shared check (`Presentation::Help.record_readable?`). A builder can't list, read, change or delete a restricted help record in an area they build, nor create one for an admin command.
 
+### Faction warfare final hardening
+
+Each fix has regression tests in `test/integration/test_warfare_final_hardening.rb` (12 tests). Each fix was checked by removing it and seeing a test fail; where two layers guard the same thing, by removing both.
+
+1. **Treaty acceptance has no side effects when it is refused.**
+   - Before, accepting a proposal paid its terms and removed the proposal before checking whether a war had begun since; a refusal then left the money moved and the proposal gone.
+   - Now everything is checked first: both factions, the time, a war begun since, the protection hooks (now also at acceptance), and the treasury for paid terms.
+   - The payment and the new state are one economy unit: if the state cannot be set, the payment is undone. The proposal is removed only once accepted.
+   - A paid peace that fails part way through ending the war puts the war back exactly as it was (its phase, the cooldowns, the diplomacy, the objectives) as well as rolling back the payment. Before, only the payment was undone. Ending a war is now two steps: the state change, run as one unit (`war_unit`), and what follows (settlement, history, archive, news), run only once it holds. News from inside the unit (diplomacy changes) is given only if it succeeds.
+2. **War consequences: no swallowed errors, one completion id per operation.**
+   - Every operation of a consequence has a persistent completion id in the war (`consequence_ops`): per territory, per faction, per member. Retries, restarts and second settlements run only what is not done. Before, a retry lowered stability again, added reparations again and changed reputation again.
+   - Occupation and reputation no longer swallow errors, and the treasury penalty no longer takes a ledger error for an empty treasury. A failed operation is raised after the others have been tried, so the settlement stays open.
+   - Members who are away get their reputation change when they come in. Before, they were skipped.
+   - Recipients are fixed at the first attempt (`consequence_targets` in the war): the factions, the losers' members, the territories they held and each penalty's sum. Before, a retry recomputed them, so a character who had joined a losing faction since could be penalised, and one who had left could be missed.
+   - A reparation installment that fails for a reason other than an empty treasury is kept and retried under the same one-time id. Before, it was counted as missed.
+3. **Healing is credited to the healer who did it.**
+   - Before, any rise in an ally's vital resource within five seconds of a heal (regeneration, a potion, another healer) was credited to whoever completed a heal.
+   - Now a restoration counts only if it names its healer (`by:`, as party credit already requires), that healer is carrying out a healing ability aimed at that ally, and the ally is not the healer. It is credited as it happens, for what was restored. A companion's healing is its controller's.
+   - Several wars on the same ground: healing and support go to the war whose enemies the ally is fighting, else whose enemies are present, else whose objective the room is. Before, the first matching war was taken. If it is still ambiguous, nothing is credited.
+
+### Faction warfare hardening
+
+Each fix has regression tests in `test/integration/test_warfare_hardening.rb` (15 tests). Each fix was checked by removing it and seeing a test fail; where two layers guard the same thing, by removing both.
+
+1. **Rewards and consequences that fail are never recorded as done.**
+   - Before, every grant and consequence was marked paid whether or not it had succeeded, and a war was marked settled regardless.
+   - Now a grant is recorded only after it succeeds. A failure is kept with its error (`settle_failures`), the settlement stays open, and `war_settlement_failed` is published.
+   - The tick retries open settlements with a backoff (30 s to an hour). This includes those left open by a crash or a restart: the war's file holds what was paid and what failed.
+   - Recipients are fixed at the first attempt. Money keeps the ledger's one-time ids, and characters remember the rewards they have had, so retries pay nothing twice.
+2. **Offline rewards are kept until they arrive.** Delivery on login removed the whole waiting list before granting it, so a failure lost the rewards. Now each one leaves the list only once granted; failed ones stay (with an attempt count) and are retried while the character is online.
+3. **Item rewards are all or nothing.** The prototype is checked first, and copies made before a failure are taken back.
+4. **Silently failing rewards.** Reputation and resource-access rewards were wrapped in error-swallowing code, so a failure counted as success.
+   - Resource-access rewards could never succeed: the territory system refused the warfare system as a grantor. `Territory#grant_permit!` gains `force:` for system grants; its default behaviour is unchanged.
+5. **Strategic objectives.** Before, defeating any NPC of the right prototype, anywhere, captured the objective, skipping every capture rule.
+   - Now the objective tracks one instance (adopted in its room, or fielded by its holder). A defeat counts only for that instance, in the objective's room, during a fought war in which the objective is in play.
+   - Protection, safe rooms, the capture cooldown, offline protection and the objective's requirements still apply. Occupation now requires someone of the capturing side to be present.
+   - Captures are once per change of hands: repeated defeats publish nothing.
+6. **Allies.** Joining a war now applies a declaration's checks against every foe: treaties (the rule's `declare.from`), the pair's cooldown, the foe's new-faction protection, not already fighting that foe, `max_wars` and protection hooks. Nobody fights beside a faction it is at war with. Before, only an alliance with a foe kept a faction out.
+7. **Diplomacy under war.** While a war is being fought, nothing but its own peace changes the two factions' state: not a proposal made before the war, not a lapse, not staff (`waradmin relation`, the Studio). Before, accepting an older proposal could make two factions allies in the middle of their war.
+8. **Concurrent wars.**
+   - One war per objective: a war takes only the objectives no war in progress already fights over. Before, an objective in two wars was captured and scored twice.
+   - Ending a war no longer makes peace between factions still at war with each other in another war.
+   - Ending a war releases its objectives (captures under way, deliveries, working).
+   - A consequence no longer hands over a territory being fought over in another war.
+9. **Contribution.**
+   - Battlefield kinds (damage, defending, healing, support, kills) count only while the war is fought, and on its battlefield: its zone and objectives, or everywhere with `pvp.zone: everywhere`.
+   - Healing is credited for what was actually restored (`resource_changed`), not per action; other support only when the ally is fighting or faces an enemy.
+   - With several wars, support goes to the war both allies share on that battlefield.
+   - `record_contribution` gains `war:`, and credits nothing rather than the wrong war when it's ambiguous.
+   - Zero amounts are ignored.
+
+### Faction warfare
+
+A modular warfare system ([docs/WARFARE.md](docs/WARFARE.md)), built on the faction, territory, property, combat, economy, extraction, NPC and event systems. It is dormant without definitions and switched off with `warfare.enabled: false`. Pure Ruby, genre-independent, content-pack driven; the save format is unchanged (new files under `warfare/`).
+
+1. **Organisations.**
+   - Player, NPC and hybrid factions: members, ranks with levels and permissions, applications, invitations, recruitment requirements, treasuries, headquarters, announcements, faction talk, membership history, succession and dissolution.
+   - Membership limits and creation requirements and costs.
+   - Ranks never escalate: nobody gives, changes or defines a rank at or above their own level, or grants a permission they don't hold.
+   - The territory system now asks warfare who belongs to a faction and what rank they hold (`Territory::Relations`, unchanged without warfare).
+2. **Diplomacy.**
+   - Neutral, friendly, allied, rival, hostile, at war, ceasefire, non-aggression pact and vassal, plus a pack's own states.
+   - Proposals that are accepted, rejected, cancelled or lapse; treaty payments made once, with the acceptance; timed states.
+   - Improving a relation always needs both sides; "at war" only comes from a war.
+   - States feed territory relations and agreements (trade, passage, resource sharing), NPC reactions and combat: pacts stop members fighting.
+3. **Wars.** Content-defined war rules:
+   - who declares (rank permission, from which states, minimum members), the cost (treasury or character), cooldowns and the number of wars at once;
+   - preparation; continuous fighting or weekly windows;
+   - allies (through alliance or vassalage, with a maximum);
+   - victory by score, objectives held, territories or a pack's condition;
+   - surrender, negotiated peace, maximum duration, PvP and peace state;
+   - rewards and consequences.
+4. **Territorial warfare.**
+   - Objectives in a territory's rooms are what is fought over; walking in takes nothing.
+   - A side holding every objective that holds a territory, for the rule's duration, takes it through the territory system (`set_controller!` with method `conquest`, then `occupied`). Its first holder taking it back liberates it.
+   - Private property is never touched.
+5. **Objectives and siege.**
+   - Fifteen objective kinds, and seven persisted states (neutral, contested, capturing, controlled, disabled, recovering, protected).
+   - Requirements: occupation, interaction (`war capture`), combat, delivery, or a pack's condition.
+   - The capture rate weighs presence, defenders, structures, supplies, stability and population balance, or uses a pack's formula.
+   - Structures are worn down by combat or siege equipment, breached, repaired with materials and fortified. Gates hold their exit against the holder's enemies.
+   - Run-time structures (`register_structure!`) and `war_structure` hooks are ready for player construction.
+6. **Contribution** covers damage, damage taken while defending, healing and support, captures, defence, deliveries, repairs, logistics, reinforcement, reconnaissance, operations and kills. It has per-target limits, diminishing returns, eligibility thresholds and rankings.
+7. **Logistics.**
+   - Faction supplies, handed in as items at depots (each item used up before it is counted) and generated by territories.
+   - Spent on reinforcements, repairs, fortification, deliveries and objective upkeep; shortages slow captures.
+   - A pack can turn logistics off or change any cost.
+8. **NPC forces.** Garrisons, patrols, assaults from headquarters, retreat and faction-based targeting, all through the combat system. Caps apply to units, units per objective, patrols and moves per tick.
+9. **Rewards and consequences.**
+   - Rewards: reputation, currency, items, titles, achievements, merchants' discount flags, treasury money, territory statistics, resource access and supplies.
+   - Consequences: territory loss, treasury penalties, occupation, stability, daily reparations, surrender terms and reputation.
+   - Each grant has a one-time id, and money moves in economy units; absent characters are paid when they return.
+10. **Protection.** New factions, protected territories, safe zones, optional war PvP, offline protection, minimum attackers and defenders, population balance, capture and declaration cooldowns, limits on wars and on size mismatch, a logout grace, and alliance limits. War lifts only the server's default no-PvP rule, inside the war zone; `nopvp` rooms, safe rooms and territory policies still win. Combat has a new extension point, `pvp_permitted?`.
+11. **Commands.**
+    - `faction` (27 words), `diplomacy` (`diplo`), `war` (`wars`, 19 words, plus `ceasefire`), and `waradmin` for admins (audited).
+    - A `help warfare` topic.
+    - Names and aliases are configurable (`warfare.commands`, `warfare.aliases`).
+12. **DSL and scripting.**
+    - Directives: `war_faction_type`, `war_faction`, `war_diplomacy_state`, `war_relation`, `war_rule`, `war_objective`, `war_reward` and `war_supply`, each with `configure_`/`remove_`; plus `war_policy`.
+    - Hooks: `war_capture_formula`, `war_contribution_formula`, `war_victory_condition`, `war_protection`, `war_condition`, `war_supply_rule`, `war_structure` and `war_tactic`.
+    - `api.warfare`; 37 events.
+    - GMCP `War.Status`, `War.Objectives`, `War.Territory`, `War.Contribution` and `War.Faction`, batched per tick.
+13. **The Studio.**
+    - A Faction Warfare workspace: wars, objectives with capture and structure bars, factions, diplomacy, logistics, history and rankings, capture simulation, definitions, validation and audit.
+    - Definitions are records, through the geography draft (review, publishing, rollback), validated by warfare's own rules.
+    - Builders read and admins change; every change is audited.
+14. **Persistence.** Factions, diplomacy, wars, capture progress, contributions, supplies, units, structures, pending rewards and history are queued into the world's journaled snapshot. A capture, its territory and its money are written together, and they survive restarts and hot reboots.
+15. **The `warfare` pack:** The Contested Front.
+    - Two rival factions; Stonebridge, a contested territory with five objectives (a capture point, a worked watchpost, a gate, a garrisoned keep, a supply depot).
+    - Defensive NPCs, supplies, a border-war rule with rewards and consequences, a negotiated ceasefire and a pack-defined truce.
+16. **Tests and performance.**
+    - 48 new tests: `test_warfare.rb` (34), `test_warfare_studio.rb` (3) and `test_warfare_rules.rb` (11).
+    - `bin/bench-warfare`: a median tick of 18 ms with 1,000 players, 8 wars and 200 NPC units, and 97 ms with 3,000 players, 20 wars and 600 units, all crowded into seven rooms (the tick runs every 10 seconds).
+
+### Sign-in fixes
+
+1. **Telnet password retries stay hidden.** After a wrong password, the login hands echo back to the client (WONT ECHO) and takes it again (WILL ECHO) for the next attempt, before the client has answered the WONT. That second offer was dropped (`Telnet#offer` saw the withdrawal still pending), so the retried password showed on the player's screen. Creating an account after "Passwords did not match" had the same problem. An offer made during a pending withdrawal is now queued and sent once the client's DONT arrives, and a later withdrawal cancels it. Web clients were not affected.
+2. **Studio sign-in.** The screen uses the theme saved in this browser (it was always dark before signing in). It has a brand mark, a full-width button, the account field focused, a "Signing in…" state that allows one attempt at a time, and the password cleared after a failure. Authentication is unchanged.
+3. **The account menu fits 80 columns.** Its hint was one 82-column line, so an 80-column terminal broke "quit" across two lines. It is now two lines: "Enter a number or name to play." then "Type 'new' for a new character, 'password' to change it, or 'quit'." An account with no characters is told "Type 'new' to create one, 'password' to change it, or 'quit'." instead, with no mention of picking by number. The commands are unchanged.
+4. **Draft comparisons follow zone visibility on each side.** `/api/draft/entity` showed both versions of a zone (and of a zone's records) if the role could see the zone on either side. A geography draft that moved a hidden zone above one a builder works in therefore opened the live zone's settings and records to that builder. Each side is now shown only where the explorer's rule allows it in that geography; a withheld side is `null` and named in `hidden`. A zone hidden on both sides answers 404 like a missing one (it was 403, which confirmed that the zone existed). Geography draft, preview and revision diffs no longer name zones the role may not see. Admins see everything, as before.
+5. **Records in draft comparisons are authorised by their canonical ids.** For an area record, `/api/draft/entity` accepted `<area>:<id>` and found the record stored as `<id>`, but authorised it under the id as written. The readability rule looks up registered help topics and commands by id, so a help topic sharing an id with a restricted command (`shutdown`) or registered topic (`administration_basics`) inherited no restriction when asked for with any prefix, and a builder could read it.
+   - The id is now resolved once and authorised as stored, separately for the live and the draft record; a record unreadable on either side answers 404.
+   - Only an identifier or `<this area>:<identifier>` is accepted. Malformed ids, another area's prefix, and a prefixed id that also names a record stored with a colon (data from before the id rule) answer 400. Geography record ids follow the same identifier rule.
+   - Private note boards keep their rules, and room and prototype ids are handled as before.
+6. **A flaky test pinned.** `test_companions_and_mounts_in_combat_by_side` boarded a warhorse without pinning its cooperation roll, so it failed whenever the mount refused. It now fixes the roll, as the vehicle tests do.
+
+### Studio hardening
+
+1. **Record rules for draft comparisons.** `/api/draft/entity` applies the record-level rules used by the record routes (`Presentation::Help.record_readable?`: staff help topics, private note boards) to both the live and the draft version. A record unreadable on either side answers 404, as if it weren't there, so a draft can't reveal what the live record hides, nor the live record what the draft now restricts. When area or zone settings are compared, records this role may not read are left out of both sides, ids included.
+2. **Saving in order.** A Studio field remembers the value it sent. An edit made while that save is on its way stays marked unsaved and is sent when the save ends: after a success, or after a failure if the text has changed since. Before, such an edit was dropped and the field was marked saved with it.
+3. **Structured values as JSON.** Field lists now carry `json`, the value itself, for structured fields (`hash`, `json`, `list_text`, nested lists and objects), and the editors start from it.
+   - A list of objects or lists now shows as JSON in the text `value` too, where it used to show as Ruby text the editors couldn't read. Other `value`s are unchanged.
+   - The editors send only valid JSON. A highlighted bad part (unparsable raw text, an unfinished number) stops the field from saving.
+   - Nested effects, requirements, conditions and modifiers keep their nulls, fractions and nesting. Lists keep repeats and phrases with spaces, and quest steps and other `list_text` fields are edited one per line instead of being split into words.
+4. **More side-by-side comparisons.** Geography reviews compare zones (also named by level, such as `region`), terrains, global records and a zone's own records. Area reviews compare the area's own settings, with the changed key first. Each uses the permissions of its own screen: zones the role may see, and build for global records and terrains.
+
+### Studio workspace
+
+The Studio's interface was modernized without changing what it may do: every change still goes through the same validated server API, with the same authorization, conflict checks, drafts, transactional publishing and rollback. No framework was added ([docs/STUDIO.md](docs/STUDIO.md#the-workspace-100)).
+
+1. **Navigation and layout.**
+   - **Navigation:** the row of 22 tabs became a sidebar grouping every system: World building, Content creation, Character systems, Combat and gameplay, Economy and resources, Organizations and warfare, Presentation, Administration. It is searchable, with favourites and recently opened editors, and folds to icons.
+   - **Workspace:** a top bar with breadcrumbs and a LIVE or DRAFT indicator, the world explorer, the work area, a context inspector, and an activity and validation panel.
+   - **Panels:** resizable (mouse or keyboard), collapsible, independently scrollable and remembered in the browser.
+   - **Small screens:** the explorer and inspector become drawers on tablets, and the navigation does too on phones.
+2. **Map.**
+   - **Navigation:** smooth pan and zoom around the cursor, fit the area, zoom to the selection, a floor selector.
+   - **Detail by zoom:** cells far out, symbols and markers closer, room names close up.
+   - **Exits:** one-way exits drawn as arrows, two-way as a single line.
+   - **Overlays:** territories, properties and resource deposits, from `/api/map?overlays=1`.
+   - **Selecting:** search that highlights; Shift-click or Shift-drag to select several; a selection bar and right-click menus.
+   - **Also:** a legend, a grid, and the draft shown by the map's frame.
+3. **Context inspector.** One inspector names what is selected (rooms, areas, zones, NPCs, objects, equipment, quests, territories, properties, factions, vehicles, companions, resource deposits, warfare objectives and the rest), says whether it is live or a draft, and shows its fields in collapsible sections, with unset fields folded away. The room inspector gathers exits (one-way marked), placements, live contents, deposits, territories and property.
+4. **Structured editors.**
+   - **Where the controls come from:** every field list now says what control a field needs (`kind`, `group`, `options`, `range`), taken from the engine's own schemas: record field types, `Attributes::SCHEMA`, room and exit flags, terrains.
+   - **Controls:** toggles, numbers with ranges, choices, flag toggles, chip lists, entity pickers, coordinates, and nested records as rows and tables, with a raw JSON mode.
+   - **Saving:** values are sent as before and validated by the server as before. A refused value keeps the field unsaved with the server's message beneath it.
+5. **Tables.** One component for prototypes, records, drafts, changes and revisions: search, sorting, filters, columns, pagination, selection with bulk actions (confirmed), row and right-click actions, status chips, empty states.
+6. **Creating and deleting.** New prototypes and records start blank or from an existing one as a template. Rooms, prototypes and records can be duplicated. Destructive actions ask first and say what will happen.
+7. **Review and publish.**
+   - **What changed:** counts of added, changed and removed; validation errors and warnings; the changes as a filterable table.
+   - **Compare:** each change opens beside its live version, field by field, through a new read-only `GET /api/draft/entity`.
+   - **Publishing** waits for a confirmation showing the summary, validation and message. Discards and rollbacks are confirmed too, and history has diffs.
+   - **Editing a field never publishes.**
+8. **Presentation previews.**
+   - **Settings:** a colour depth choice (true colour, 256, 16, none; `color` on `/api/presentation/preview`) and common widths.
+   - **Fixed: preview colours never showed in a real browser.** They were written as inline style attributes, which the Studio's own Content-Security-Policy (`style-src 'self'`) refuses. Colours now go through the CSSOM. The same applies everywhere the old code set inline styles: extraction odds bars, simulation charts, input widths. The resource chart was built as an HTML string; it is built as nodes now.
+9. **Design system.**
+   - **Themes:** dark (default), light and high contrast, plus following the system, set from tokens.
+   - **Consistency:** buttons, inputs, tables, tabs, dialogs, menus, notifications, loading and validation messages look and behave alike.
+   - **Accessibility:** labelled controls, visible focus, reduced motion, text sizes, and keyboard shortcuts (Ctrl+K go to, ? lists them).
+10. **Tests.**
+    - **`test/integration/test_studio_workspace.rb`** (13 tests): the server additions; static safety; and the real front end under Node (navigation, inspector, structured fields with server validation, map, drafts, comparison, undo and redo, confirmed publishing, a field edit that never publishes, permissions and errors).
+    - **Real browser:** a check at four screen sizes (skipped without Chrome and Playwright).
+    - **Harness:** the Node harness loads `studio-ui.js` and has a more faithful fake DOM (classes, ids, `disabled`); it also reports the dialog, navigation, breadcrumbs and activity panel.
+    - **Earlier tests:** every earlier Studio test passes unchanged.
+    - **Mutation checks:** each protection was checked by removing it.
+
+### Presentation hardening
+
+No gameplay calculation changed ([docs/PRESENTATION.md](docs/PRESENTATION.md)).
+
+1. **Narrow screens.**
+   - **Fixed: a table could recurse until the stack overflowed.** At 40 columns, a table whose last column shrank below 10 columns wrapped it at 10 (the old wrap floor). A first piece wider than its column made the row lay itself out again, for ever. Wrapping is now exact (at least one column), and each piece is cut to its column besides.
+   - **Stacked tables.** A table that can't fit even at 8 columns each is stacked, one row at a time: its first cell on a line, then the others on one wrapped line (`Value: 12 · Rank: E+`), with category rows kept as titles.
+   - **Wrapping and truncation.** `truncate` keeps colour tags whole and fits widths of 1 to 3 columns. Headers drop their right-hand text, then shorten. Name/value pairs wrap long values, bars shrink to fit, and cards never exceed the screen. A new `fit` wraps long text lines under their indent.
+   - **Screens.** `stats`, `equipment`, `sets`, `effects`, `inventory`, `display` and rooms in `sections` now fit the width (rank lines, hints and suggestions overflowed at 40 and 60 columns). A room's description in `sections` wraps flush, like prose, rather than with the hanging indent of a list line.
+2. **Perception.**
+   - **Rooms in sections:** someone seen only vaguely, or in a disguise the viewer hasn't seen through, was still grouped as a player or a companion, in the players' colour, and marked link-dead. They are now one of the Others, in the neutral colour.
+   - **Hostility:** the hostile colour came from a creature's `aggressive` flag; it now means fighting the viewer.
+   - **Classic rooms:** they coloured NPCs yellow and players white even as "a figure"; such figures are now one colour.
+   - **Minimap and `map`:**
+     - Hidden and secret exits gave themselves away through the `▲ ▼ ↕` symbols and their colour.
+     - A link counted as two-way when its way back was hidden.
+     - The legend's "exits up/down here" counted hidden exits.
+     - Only exits the viewer can see count now; builders see all.
+3. **Technical combat output.**
+   - **Damage by type:** the note read components as a hash of type to amount. Resolution produces an array of component records, so damage by type never showed. It is now read from the records (final amounts by type).
+   - **What prevented damage:** all prevented damage was called "armour". Mitigation now records what each stage took (armour, resistance, durability, shield; immunity takes a component whole), for this view only; the calculation is unchanged.
+   - **Who learns what:** the defender sees the sources, plus vulnerability and any `other` that a pack's formula took. The attacker sees only the total prevented; onlookers see nothing.
+4. **A blank line before the prompt.** A command's output and the prompt after it are now divided by a blank line, through Telnet and the web client alike. This is the new `gap` preference (`display gap on|off`, server default `presentation.gap: "on"`). It is added where the session sends the prompt, so the prompt's own text, `prompt` previews and protocols are unchanged. No blank line is added after Enter alone, when nothing was output, so blank lines never pile up. A test through a real connection covers on, off and Enter alone, and each fix was checked by removing it.
+5. **Monochrome is colourless everywhere.** The theme only replaced its own colour roles, so prompts (`{red}HP`), messages and content that wrote colours themselves still showed them. A new theme style, `colour: none`, renders everything that player sees in a new `:mono` mode: no colour codes of any kind (16, 256, true colour or background), with bold, dim, italic, underline and reverse kept. Monochrome uses it, and pack and Studio themes can too. Colour `off` still sends no codes at all. Studio previews (themes, sample screens, help, prompts, messages, notes) render the same way: a theme with `colour: none`, saved or being edited, previews without colour instead of in forced true colour.
+6. **Wide prompts wrap.** A prompt wider than the screen (a detailed or custom prompt at 40 or 60 columns) now wraps between its parts, never inside a value, with the rest indented and the typing space kept. Prompts that fit are sent byte for byte as before. The typing space counts when the lines are fitted, so a prompt's last line never ends a column past the width. A label stays with the number after it (`HP 100/100`, a companion's `cub 50%`); the full suite caught `cub` and `50%` split across lines.
+7. **Tests.** There are 12 new tests in `test/unit/test_presentation_hardening.rb`: narrow tables and their stacking, wrapping and truncation bounds, the `:mono` mode, wrapped prompts with their typing space (at the exact edge and 630 random prompts), dim light, disguises, hidden and secret exits, flush descriptions, and technical notes from real resolved outcomes (with a fire component, resistance and immunity), vulnerability and the floor. The overhaul tests add `test_gameplay_screens_fit_every_width` (14 screens, five themes, three modes, 40/60/80/120 columns); their artificial component hash was removed. The Studio preview test checks monochrome, and a theme edited to `colour: none`, across sample screens and text. The client tests add, through real connections: the blank line before the prompt (on, off, Enter alone), monochrome (with a test client that keeps the colour codes it receives) and a wide prompt at 40 and 120 columns. Each fix was checked by removing it and seeing its test fail; the table recursion reproduces as a stack overflow.
+
+### Presentation and user experience
+
+The game's text made consistent, readable and customizable, by extending the presentation system rather than adding a second one ([docs/PRESENTATION.md](docs/PRESENTATION.md)). No gameplay formula, threshold or balance changed; every screen shows what its system already computed.
+
+- **Widths.** Text is measured in terminal columns: wide characters (CJK, fullwidth, emoji) take two, combining marks none. Before, `漢字ab` measured 4 and an accented `é` built from two codes measured 2, which broke alignment. Tables, padding, truncation and wrapping use the new measure. Over-long words break to fit, and a fallback width is configurable (`presentation.fallback_width`).
+- **Components.** The formatter gained `section`, `sections`, `notice`, `signed`, `tier`, `progress`, `compare`, `suggest` and `paginate`. Packs reach the formatter through the script API (`api.format(player)`) without writing colour codes.
+- **Semantic roles.** Health, stamina, energy, physical and magical damage, positive and negative effects, errors, friendly, neutral and hostile, exits, currency, commands, text, and seven tiers (`tier_0` to `tier_6`) shared by equipment rarity, statistic ranks and equipment ranks.
+- **Themes.** The five named themes: `classic` (the former `default`, which still names it), `modern_dark`, `minimal`, `high_contrast` and `monochrome` (no colour, but bold and underline still mark what matters). Themes now also set their layout (`style`): header, borders, bars, spacing, table rules, notices, default density, default prompt and separator. Packs (`presentation_theme ..., style: {...}`) and Studio records set them too.
+- **The `display` command.** Every display choice in one place, with a sample: themes, mode, colour depth, Unicode, width, HUD, map, room layout, bars, slots, notices, combat, prompt, reset. It writes the same preferences as `prefs`, `theme`, `prompt` and `color`.
+- **New preferences.** `hud`, `map`, `room`, `bars`, `slots` and `notices`. `combat` gains `minimal` (the compact form) and `technical` (adds the attacker's critical chance, body part, armour taken and damage by type, only to the side entitled to know it). Players who haven't chosen a detail level or prompt get their theme's.
+- **HUD.** `hud` shows status at a glance, with only the rows that apply: place, resource bars, combat and target, states, mount, companions, party, equipment ranks, sets and load. `display hud compact|full` puts its line above the prompt. It is built from the prompt's tokens, so it perceives exactly what the prompt does, and it never exceeds the screen width.
+- **Prompts.** New tokens: `%{name}`, `%{hud}`, `%{sep}` and `%{n}` (prompts of several lines). All earlier tokens and presets are unchanged.
+- **Screens.** `stats`, `equipment`, `inspect`, `sets` and `companion status` were redesigned on the formatter:
+  - `stats`: one aligned table, ranks in tier colours, modifiers as one signed total (sources still under `stats <statistic>`).
+  - `equipment`: rarity colours, enhancement levels, sockets; compact and detailed views; empty slots configurable.
+  - `inspect`: a card. At the top: rarity and quality, the name in its tier's colour, weapon rank, material and kind. Then only what applies: condition and fit, attack profiles side by side, defence, bonuses (added up only for the same statistic, operation and condition, each source named), effects, upgrades (`Sharpen III`, capacity, each gem with what it gives), ranks, the set with pieces worn, notes.
+  - `sets`: completion bar, missing pieces, bonuses on or inactive.
+  - `companion status`: a card with level, bond and obedience bars, and the companion's own resources and needs.
+  - `companions`: a card each (name and level, kind and mode badge, bond bar, where it is). With more than six, in compact mode or for screen readers: one table as before.
+- **Cards.** A new formatter component (`card`) frames one thing in the theme's border, with parts divided by rules. It is never wider than the screen; tables too wide for it become lines; screen readers get plain labelled lines.
+- **Fixed: wrong widths after word-wrapping.** The colour-rendering cache used the caller's own string in its key. Word-wrapping keeps adding words to a line after measuring it, which changed keys already in the cache, so equal text could later be measured from a stale entry. A line could then be padded as if it were much shorter. The key now holds its own frozen copy.
+- **Rooms.** A `sections` layout groups rooms into players, others, companions, mounts and vehicles, objects, features and exits, showing only groups with something in them. Both layouts come from one perceived list, so sections never show, count or give away what classic hides. Builders set `room_style` on rooms or areas; a player's choice wins; the default stays `classic`.
+- **Minimap.** `display map on` shows a radius-2 map under the room, with the same exploration and visibility as `map`. It draws Unicode links, `▲ ▼ ↕` for vertical exits and `◆` for landmarks. One-way exits are now drawn faint in both maps.
+- **Studio.** Theme layout controls, plus sample screens with made-up values: character sheet, equipment, item, room in both layouts, combat in every verbosity, and the HUD. Any theme can be tried on any of them, at any width and character set.
+- **Tests.** There are 24 new tests in `test/unit/test_presentation_overhaul.rb`, and the Studio presentation test now covers sample screens and layout controls. Tests that read the old screens' exact spacing were updated to the new layouts.
+
+### Custom item names everywhere
+
+- An item's custom or generated name ("the Ring of Hollow Stars", a crafted item's name) was shown only by `equipment` and `inspect`. Messages ("You wear a silver ring"), lists and the web client's equipment and inventory panels (GMCP `Char.Equipment` and `Char.Inventory`) used the prototype's name. `Item#name` now returns the custom name when there is one, so it shows everywhere. Players still find the item by its keywords.
+- It is saved under its base name (`Item#base_name`), so save files are unchanged, and removing the custom name gives the original back.
+- Tests: `test_gear.rb` (`test_gmcp_shows_custom_item_names`, a live client) and `test/unit/test_gear.rb` (`test_an_items_custom_name_is_its_name_everywhere`). Each was checked by removing its fix and seeing it fail.
+
+### Property ownership: final hardening
+
+Each fix has regression tests in `test/integration/test_property_final.rb` (13). Each test was checked by removing its fix and seeing it fail. Two restore paths for exits back each other up, so only removing both fails.
+
+1. **Complete rollback.**
+   - Removing a room (taking down an extension, removing a property) inside a unit that then fails now puts back the same room: in its area and the world's index, with the ways into it, what was in it (furniture included, still placed) and who was there. The property's room index is rebuilt too.
+   - People shown out come back if the unit fails.
+   - Items made for a refund are unmade if their unit fails.
+   - Removing a property is now one unit. Refunds, the lease, owners, belongings, added rooms, occupants and the definition record either all change or none do, and definitions are rebuilt only after the commit.
+   - Failure-injection tests: a room removal, refunds, and a deletion failing at its last step.
+2. **Construction materials are reserved.**
+   - Work used to check materials when ordered and use them up after its unit committed, so two orders in one larger unit could both count the same units. The exact units are now split off and put in the economy's escrow (the vault) inside the order's unit.
+   - Completion uses them up once its unit commits. A failed completion leaves them reserved.
+   - Cancellation gives the same units back, and a second cancellation gives nothing. A failed order or cancellation puts them back where they were.
+   - Work saved by earlier versions keeps its old refund: its materials are made again when cancelled.
+3. **Partial share transfers.**
+   - Every share change is now reconciled. A shareholder who leaves loses their keys (the locks change), the code, their role, groups and invitation. What they, or anyone else who may no longer take things out, left there is held for them.
+   - Listings, offers, auctions and lease offers whose maker may no longer sell (or let) are withdrawn, or called off with the bid paid back. Before, a partial transfer cleared every listing and offer, valid or not, and an auction or listing outlived its maker's authority.
+   - Auctions and listings are also checked when bid on, settled or bought, so an officer who loses rank can't sell their faction's property. Staff's and definitions' listings stand.
+
+### Property ownership: hardening
+
+Each fix has regression tests in `test/integration/test_property_regressions.rb` (27). Each test was checked by removing its fix and seeing it fail.
+
+1. **Majority ownership and permission escalation.**
+   - The majority share was lowered by the number of owners, so 40% of a property with three owners counted as a majority. It is now exactly the configured `majority`.
+   - Managers and co-owners can no longer give a group, or a role they appoint, a permission they don't hold themselves, nor `sell`. Nor can they join a group that has more.
+   - Only the majority appoints or dismisses managers, and a manager can't change their own role.
+   - Permission changes are checked in full before anything changes. A refused group change used to leave an empty group behind.
+2. **Auctions and escrow.**
+   - A grant, release or removal during an auction used to clear it, keeping the highest bid in escrow for good. It now ends the auction and pays the bid back. Staff may cancel an auction with bids the same way.
+   - While an auction runs, private offers, accepting an earlier offer and share transfers are refused, as listing and buying already were.
+   - Settlement used to remove the auction before the sale went through. It is now one transaction with operation ids of its own: a failure pays nothing, changes no owners and keeps the auction for a later sweep, and a restart never settles it twice.
+   - Removing a property pays back its bids, its deposit and the money held for unfinished work.
+3. **Transaction rollback.**
+   - Property changes run in one economy unit with the economy's own guard and rollback. If a change fails, even after the owners have changed, everything comes back: the money, the property's state, held belongings, the audit, the items touched and the rooms changed. Rooms the change created are removed.
+   - Events are published only after the outermost unit commits.
+   - Materials for work are used up only once the order commits.
+   - Tests inject failures after ownership has changed, during furnishing and during remodelling.
+4. **Belongings and storage.**
+   - Only items on the floor were held; now items inside containers are held too, at any depth. Belongings are held for everyone who can no longer take them out, not just the leaving owners or tenants who happened to be online.
+   - Taking things out of a container standing in a property now needs `withdraw` as well as `storage`. Putting things in needs `deposit` and `storage`. Storage capacity counts container contents, for both `drop` and `put`.
+   - Held items, containers holding them and held containers' contents are protected by the items' own marks, so they stay protected after the property is removed or while properties are switched off. Nothing goes into someone else's held container.
+   - Marked stacks never merge with someone else's: gear gains `stack_apart`, a list of item properties that keep stacks apart, empty unless a system adds to it.
+   - Who left an item is noted when it actually arrives, and the marks are cleared when it is taken back.
+5. **Pending operations and stale authority.**
+   - Lease offers are checked again when accepted: the offerer's authority (an offline offerer as saved), the property still owned and unleased. A sublease offer needs its very lease, still sublettable and not sublet.
+   - An offer from the old owners is void once owners change. Sale offers are checked the same way.
+   - Remodelling and upgrade jobs hold their payment in escrow. At completion they check the orderer's authority (an offline orderer as saved), the territory's current construction policy and the property itself. Failing jobs are cancelled, with the money refunded and the materials returned (held in the property for an offline orderer). Jobs survive restarts.
+
+Also: the demo chest is now a container, and PROPERTY.md now gives the right share syntax (`property transfer rose to bob share 25`).
+
+### Property ownership and real estate
+
+Who owns which rooms, and what that lets them do there. Like every other system, it is optional ([docs/PROPERTY.md](docs/PROPERTY.md)). Without the new `property` pack, a game is unchanged. Ownership is kept apart from sovereignty: permissions ask the world first, then territories (outermost first), then the property. A change of a territory's controller never takes property.
+
+- **Properties.** A property is one or more connected rooms of a property type. The pack defines fourteen types: house, apartment, mansion, shop, market hall, workshop, warehouse, farm, mine, guild hall, coach house/hangar, inn, dock and vacant land. Games add their own with `property_type` or Studio records. A property has owners, price, rent, an appraisal, a tier, storage and furnishing capacity, room limits, taxes, maintenance, services, attributes and a history. A room belongs to one property. Rooms must connect, and entrances are validated.
+- **Owners.** Owners hold shares that add up to 100. They can be characters, NPCs, factions, organisations, businesses (paying from their account) and governments. Majority decisions take `majority` percent of the shares.
+- **The market.** Owners can list a property for sale, make private offers, or auction it (bids held in escrow, outbid bidders refunded at once). Agents, fees to the territory or a treasury, transfers, grants and release are also supported. Every sale is one atomic economy transaction with unique operation ids, and its events are published after it commits. `before_property_purchase` can cancel a purchase. Two buyers can't both buy one property, and a failure partway changes nothing.
+- **Leases.** Each lease template sets the period, number of periods, deposit, grace, late fee, renewal, eviction threshold and subletting. Rent is paid once per period, from a wallet online or a purse offline. Late rent turns into arrears and then eviction. When a lease ends, the deposit is refunded less anything owed.
+- **Belongings are never destroyed.** When owners change, a lease ends or staff remove a property, deposits and furniture left there are held for their owners. Only the owner may take a held item back (`property reclaim`).
+- **Permissions.** There are sixteen permissions, granted by role (owner, co-owner, manager, tenant, subtenant, employee, member, guest), by custom group, or by `property_condition` hooks. Types, properties and owners can change them. Leased owners keep only `tenants`, `finances` and `sell`.
+- **Security.**
+  - Keys: limited in number, made only with `doors`; rekeying voids every old key.
+  - Codes: salted and hashed, valid for a while once entered.
+  - Guest invitations expire.
+  - `property_access` hooks add other ways in.
+  - Every way in is checked: walking, vehicles (`park`), companions (`mounts`) and doors (the new `:before_door` event, which the door commands now publish). Teleports, scripts and summons into a property are turned back unless its type allows them.
+- **Furnishing.** Furnishing categories match items by prototype or tag, and set slots, a maximum and the room flags they give (bed, workshop, premises, stable). Furnishing moves the very item, never a copy. A flag a builder set on a room is never removed. Storage capacity covers deposits, and taking items needs `withdraw`.
+- **Remodelling and tiers.**
+  - Remodelling can rename, describe or change a room's environment, add capacity, build or remove extensions, connect rooms and hang doors. It costs money, materials and requirements, and needs the territory's construction policy.
+  - Work runs as jobs that the sweep finishes, and survives restarts. Work that can no longer be done fails and changes nothing.
+  - Removing an extension moves its contents and occupants out, and is refused if it would cut off other rooms.
+  - Configurable tiers add rooms, storage, furnishing, value, security and access.
+- **Taxes and maintenance.** Charges are paid from the property's own account: tax (a rate of the appraisal, or an amount) goes to the territory's treasury by default, maintenance and services (utilities, insurance, licences) to theirs. Each period is charged once, under its own operation id, so restarts, hot reboots and crashes between payment and save never charge twice. Downtime isn't charged. Unpaid maintenance lowers condition and value unless insurance covers it. Owners can be exempt (governments in the pack).
+- **Integration.** Property works with territories (policies first, taxes and fees to treasuries), the economy and businesses (premises), inventory, crafting, extraction and machines, vehicles and companions, room annotations, `Property.Here` (GMCP), and the script API (`properties`).
+- **Commands.** `property` covers `list`, `inspect`, `buy`, `sell`, `offer`, `accept`, `auction`, `bid`, `transfer`, `lease`, `rent`, `invite`, `revoke`, `permissions`, `role`, `group`, `lock`, `key`, `rekey`, `code`, `furnish`, `unfurnish`, `remodel`, `expand`, `upgrade`, `taxes`, `maintenance`, `finances`, `history` and `reclaim`. The staff command `propertyadmin` covers `assign`, `list`, `endlease`, `repair`, `delete` (safe), `validate`, `audit` and `sweep`. Commands can be renamed and given aliases in config.
+- **Studio.** The Property tab has four views: Properties (with audited administration), Definitions, Validation and Audit. The room inspector shows the room's property.
+- **Scale.** With 3,000 properties: boot 0.4 s; 60,000 room lookups take 8 ms, 3,000 permission checks 41 ms, a sweep 12 ms and a reindex 4 ms.
+- **Tests.** There are 65 tests:
+  - `test_property.rb`: 23
+  - `_leasing`: 10
+  - `_furnishing`: 14
+  - `_upkeep`: 8
+  - `_hardening`: 8, with the benchmark
+  - `_studio`: 2
+
+  The key protections were mutation-checked: teleport turn-back, held belongings, the not-for-sale check, one charge per period across a lost save, and new owners' due dates.
+
+### Territorial claims: hardening
+
+- **Prices can't be bypassed.** `territory claim by unoccupied` (or `by marker`) on land for sale took it for nothing. Land with a price is now always bought. Players choose only `unoccupied`, `purchase` and `marker`; quests and contracts are the game's awards (`requirements: false` or `authorized: true` in the API); grants and transfers go only through their own commands; `admin` only for staff.
+- **Pending claims are checked again when they complete.** A claim made for a faction completed even after its claimant lost the rank that let them speak for it. Now authority, the controller's kind, the type's limit, protection, `no_claim` and world rules, the land's `claims` policy and `before_territory_claim` (with `completing: true`) are checked at completion; an offline claimant is checked as saved, across restarts and hot reboots. A refused claim goes back to unclaimed (`territory_claim_failed`). Pending claims count toward limits.
+- **Grants keep the rules.** Grants ignored controller kinds and limits, and any officer of the land above could grant. Now the grantee's kind and limit are checked, protected, restricted and pending land is never granted, and only those who act for the parent's holder, or officers given sovereignty explicitly (`territory delegate <player> in <t> with sovereignty`), may grant, transfer or relinquish.
+- **Combat is checked at both ends.** Only the attacker's room was checked, so a shot into a sanctuary or a town that forbids PvP went through. Combat, PvP, hunting and abilities are now checked in the attacker's room (or its vehicle's) and every target's (or the room of the vehicle it is aboard), at declaration, execution, in flight and on impact, for the pilot or owner who decides.
+- **Nested trade taxes reach their own treasuries.** Every territory's tax went to the first governing territory's treasury, and a tax levied by two jurisdictions was silently collected once. Each territory's tax now goes to its rule's treasury or its own; the same tax reaching the same treasury is collected once, different treasuries once each. Economy policy sources may return a policy per jurisdiction.
+- **Pending claims check all their land.** Completion only looked at a territory's seat, so area and zone territories without one weren't checked at all. Every room (named, from areas and zones, added) is now checked for `no_claim` and world rules, protected land, another territory of its level and its parent's bounds. Claims saved before claimant names were kept look the name up from the saved characters, or fail safely if the character is gone.
+- **Vehicles in territorial combat.** The combat check read a character's `aboard`, which is the seat's saved data, not the vehicle, so vehicles were never found. They are now resolved through the vehicle system (seated occupants, interiors, docking), and the room the vehicle stands in is checked for pilots, gunners, passengers, targets inside and the vehicle itself. Tests: `test_territory_vehicles.rb` (5, real vehicles and interiors) and `test_territory_pending.rb` (7).
+- **Immediate claims and grants check all their land too.** The room-by-room check pending claims make (`no_claim` rooms, world rules, protected land, another territory of the same level, the parent's bounds; now also restricted land) runs before any immediate claim, game award or grant pays, uses up materials or changes hands. Staff assignment still overrides. Offline holders' names are now found from their saved characters (an undefined lookup was being called). Tests: `test_territory_boundaries.rb` (8).
+- **The Studio's tabs wrap.** With every system's tab, the tab row ran under the inspector at common widths, hiding Territory, Presentation and Drafts. The row now wraps and the centre column can't push the inspector aside.
+- **Tests**: `test_territory_regressions.rb` (20 tests: price bypasses, award methods, unauthorized faction claims, offline claimants and restarts, limits, protection, restricted grants, sovereignty, cross-border, ranged, vehicle and ability combat, nested taxation). Every fix was mutation-checked.
+
+### Territorial claims and sovereignty
+
+Who governs which part of the world, and what that allows, optional like every other system ([docs/TERRITORY.md](docs/TERRITORY.md)). Without the new `territory` pack, a game is unchanged. Sovereignty is kept apart from property: a territory decides what may be done in its rooms, not who owns what is in them.
+
+- **Definitions, not ranks or genres**: territory types with a jurisdictional level, territories, alliances and a policy, from packs (`territory_type`, `territory`, `territory_alliance`, `territory_policy`, with `configure_` and `remove_`) and builders' global records. Hooks: `territory_condition`, `territory_membership` (a pack's own controller kinds), `territory_rule`, `territory_upkeep_rule`.
+- **Territories** are rooms, whole areas or whole geography zones, nested by level (a region, a province, a settlement, a district). No two of one level share a room. Types can be contiguous, limited in size, tagged (underground, underwater, air, space) and protected. A room's territories come from an index, a few hash lookups, cached until boundaries or the geography change.
+- **Controllers**: characters, factions (by property or standing; ranks act for them), organisations, alliances, or a pack's own kinds. Holders may delegate a territory to officers, who govern it but can't give it away.
+- **Nine states** (unclaimed, pending, claimed, protected, contested, occupied, disputed, abandoned, restricted) with validated transitions, exposed to scripts.
+- **Claiming**: unclaimed land, purchase, markers, founding new territories room by room, negotiated transfers with a price, grants by the holder of the land above, quests and contracts through the API, and staff assignment. Requirements are data: conditions, cost, materials, markers, members in the world, adjacency, a limit per controller, time to establish. `before_territory_claim` can refuse. Conquest is left to warfare, later.
+- **Policies** on sixteen topics (entry, passage, extraction, machines, hunting, harvesting, construction, trade, vehicles, parking, combat, pvp, abilities, mounts, pets, claims), for individuals, members, ranks, allies, neutrals, enemies, licences, permits, standing, properties, roles and scripted conditions. Precedence is fixed: the world, then each territory from the outermost in, each only able to restrict. Movement, vehicles and mounts, companions, extraction and machines, combat, shops and resource nodes all ask.
+- **Resource rights**: extraction and machine policies re-checked every cycle and every machine settlement; royalties to the treasury in the delivery's own transaction; quotas; reserved deposits; temporary permits. Changes of control never touch deposits or machines.
+- **Money through the economy**: claim costs, prices, expansion, entry fees (as economy tolls), royalties (as extraction fees), trade taxes (as economy taxes), upkeep, and a treasury per territory. Unique operation ids mean nothing is paid twice.
+- **Statistics** (influence, control, stability, security, prosperity, population, importance, and a game's own), changed only by events, rules and scripts.
+- **Upkeep** in money, influence, presence, standing markers and stocked resources, worked out by one sweep (no timers per territory). Grace, then failures with consequences: lost statistics, suspension, abandonment; paying restores it. Each period is paid exactly once; downtime moves due times on instead of charging them all.
+- **Diplomacy**: relations and agreements between controllers (alliance and agreements need both sides, hostility one), from faction records and alliances when undeclared.
+- **Persistence and audit**: state per territory in the world's snapshot transaction, pending claims and offers resumed after restarts, every change audited.
+- **Commands**: `territory` (here, list, inspect, map, borders, permissions, claim, found, expand, contract, relinquish, cancel, transfer, accept, decline, grant, policy, invite, revoke, delegate, dismiss, treasury, upkeep, relation, agree, history) and `territoryadmin` (assign, state, addroom, removeroom, stat, repair, validate, audit, sweep). Rooms show their territory, entering one is announced, and prompts have `%{territory}`. `help territory`, `help territory_basics`.
+- **The Studio's Territory tab**: territories and their detail (boundary and borders, policies, upkeep, history), definitions, validation (overlaps, missing rooms, rooms outside their parents, broken contiguity, impossible states) and the audit; audited admin actions; the room inspector's territories.
+- **Engine hooks other systems can use**: `extraction.register_fee_source`, `economy.tolls.register_toll_source`, policy sources given the room and actor, `world.room_annotators`, and machines refused by `:before_extract` no longer start.
+- **GMCP**: `Territory.Here`.
+- **Tests**: `test_territory.rb` (45), `test_territory_upkeep.rb` (11), `test_territory_extraction.rb` (8), `test_territory_hardening.rb` (10, with 3,000 territories and rooms: lookups in microseconds), `test_territory_studio.rb` (2). Every protection was mutation-checked.
+
+### Resource extraction: hardening
+
+- **Fractional production is kept.** Part-made units carry over between settlements, status checks, restarts and hot reboots. Fuel, durability and time are no longer rounded at each settlement. A drill making twelve an hour makes twelve with a one-minute tick, where before it made none.
+- **Machines are re-checked while they run**, for their owner (online, or as saved when offline): the world's rules, the deposit's access (owners, licences, rules), the environment and `:before_extract`, which now carries `machine:`. A revoked licence, a change of hands or a claim stops the machine. Per-unit and per-cycle deposit fees now apply to machines.
+- **Running costs build up as fractions** and are paid a coin at a time, independent of tick frequency and status checks. Nothing runs on credit: a stretch is produced only if it and the next coin's share can be paid. Without currencies, costs and fees are free.
+- **One resource and one tool per cycle.** The resource and tool chosen when a cycle begins are the ones whose requirements are checked, costs paid and time taken, and which produce and wear at the end. A cycle whose tool is gone yields nothing. Tools without an extraction `wear` wear by their ordinary tool `wear`.
+- **Reinstalling keeps the machine's state**: durability, fuel, unpaid costs, part-made units and totals. No free repairs or refuels, and only the installer (or staff) may reinstall it. Repairs work wear out first.
+- **Machines stop paying when they would have stopped.** A settlement after a long downtime caps running time at the moment storage filled or the deposit ran out. It no longer spends fuel, durability and running costs for the hours after.
+- **Paid extraction is transactional.** Per-unit fees were collected after delivery, and a failed payment was swallowed, so unpaid resources could be kept. Now delivery and the fee run as one economy unit, and the deposit is touched only after it succeeds. On failure, the items made are destroyed (they join stacks only once paid), the purse and the deposit are unchanged, and the player is told.
+- **Several items in one paid delivery.** A paid delivery of more than one item failed. Its item counter was overwritten with an item, and every rollback callback shared one variable, so only the last item would have been removed. Each item now registers its own rollback. Separate (non-stackable) items are no longer merged into one when the payment succeeds. Successful and failed deliveries of several stacks, of several separate items, and of items dropped on the ground are tested.
+- **Tests**: `test_extraction_hardening.rb` (18 tests, using normal scheduler intervals, mixed-resource deposits, revoked permissions, reinstallation and restarts). Every fix was mutation-checked.
+
+### Resource extraction and regeneration
+
+A persistent, data-driven system for taking resources from the world, optional like every other system ([docs/EXTRACTION.md](docs/EXTRACTION.md)). Without the new `extraction` pack, a game is unchanged. The 0.9.0 resource nodes and `gather`, and the RPG `resources` command, keep working beside it.
+
+- **Definitions, not professions**: resource categories, quality tiers (mapped to the equipment system's qualities, so crafting uses them), resources, activities with their own commands, deposit types, deposits, machines and the policy. Packs declare them; builders refine them as global records, and place deposits in their own areas' records.
+- **Resources** have:
+  - item prototypes, per quality if wanted;
+  - rarity, purity ranges, weight, volume and value;
+  - required tool tags, classless requirements and difficulty;
+  - environmental requirements and modifiers (season, weather, time, terrain, conditions);
+  - yields, byproducts, rare finds, hazards, contamination and processing notes.
+- **Deposits** sit in rooms, across areas and in objects (an item prototype's `deposit`), any number per room. Quantities are shared by everyone. Each deposit has:
+  - a mixed composition and a quality distribution;
+  - capacity, difficulty and visibility (visible, hidden, concealed);
+  - an extractor limit and a low threshold;
+  - renewable, nonrenewable or exhaustible behaviour;
+  - ownership, access, licences and fees.
+- **Eight regeneration models**: none, continuous, interval, percent, seasonal, environmental, assisted and conditional (requirements or a pack's `regen_rule`). Each takes season, weather and condition multipliers, a delay after extraction and a cap. They are worked out from elapsed time when a deposit is looked at: no timer per deposit or machine.
+- **Extraction** is timed, repeatable and interruptible (moving, fighting, logging out, `stop`). Each cycle checks again and pays its costs: RPG resources, consumables like bait, and tools' own costs on mounts and vehicles. Success, criticals, units, quality, purity and time come from skill against difficulty, tool power, speed, efficiency and quality, the environment and degradation; a pack's `extraction_formula` may change any of them. Tools wear through the equipment system, statistics can advance, and hazards can hurt, set conditions or stop the work.
+- **Tools** are equipment tools with tags and an `extraction` part (power, speed, efficiency, maximum yield, which activities, resources and categories, costs, requirements). Hand tools, mounts' equipment and operational vehicles' equipment all count where an activity allows them.
+- **Discovery**: surveying gives estimates that narrow with skill; prospecting finds hidden deposits. Detection tools and abilities (flags), maps and research (`reveals`), NPCs (`api.extraction.reveal`) and party sharing also reveal deposits. Knowledge is private and persisted, and hidden deposits leak nowhere: listings, commands, GMCP and surveys.
+- **Ownership and access** never bypass the world (`no_extraction`, `extraction: false` rules), not even for owners and staff. Deposits can be public, private, owned by characters, NPCs or organisations, licensed, or charge fees per unit or per cycle through the economy. `extraction_access_rule` and the cancellable `:before_extract` let claims, territory and war systems decide.
+- **Environmental effects**: overwork sets environment conditions (deforestation, pollution, muddy water: content's names) and lowers quality. Regrowth and restoring activities (replanting) recover.
+- **Machines** (drills, pumps, harvesters) have:
+  - installation requirements and consumables;
+  - fuel, running costs, rates and storage;
+  - wear, repair, start and stop, and collection.
+
+  They never take more than the deposit, their storage or their fuel allow, and they carry on across restarts. One shared task runs all of them, and only while any machine runs.
+- **Inventory and economy**: outputs are ordinary items through every inventory rule (volume, containers, stacks, binding). What can't be carried is dropped, put in a container or left in the deposit (`overflow`). A deposit always loses exactly what was delivered.
+- **Exploits**:
+  - deposit states are queued into the world's own snapshot, in the same transaction as the items and the characters who carry them;
+  - every take is capped at what is left;
+  - regrowth is wall-clock time counted once (optionally not while the game is down; a clock going back gives nothing);
+  - disconnecting delivers nothing, and hot reboots resume projects.
+- **Commands**:
+  - `deposits` (and `resources here`), `survey`, `prospect`, `extract`, `extraction`, `stop`, `machine`, and for staff `depositadmin`;
+  - the content's activity commands (the pack's `mine`, `chop`, `quarry`, `fish`, `gather`, `salvage`, `replant`), which share names with existing commands without breaking them;
+  - `inspect deposit`;
+  - renames and aliases in config.
+- **Studio**: an **Extraction** tab with definitions, live monitoring, consumption and regrowth statistics, a yield simulator, and audited administration (set, reset, refill, exhaust, clear effects). The room inspector shows a room's deposits and lets builders place new ones.
+- **Example pack**: The Wilds shows manual and automated extraction (a quarry, a forest, a river, a scrapyard and a depot with a steam drill), plus `extraction` and `machines` help pages. There are 25 events, two GMCP packages (`Extraction.Status`, `Extraction.Deposits`), and the DSL, record types, the public API manifest and help are updated.
+- **Tests**: `test_extraction.rb`, `test_extraction_regen.rb` and `test_extraction_studio.rb` (40 tests, including 5,000 deposits). The accounting, limits, disconnection, downtime, visibility, access, interval carry-over, capacity and snapshot protections were mutation-checked.
+
+### Notes and boards: hardening
+
+- **Saving keeps changes until the store confirms them.** Boards, people and the moderation record carry revisions, and a write marks them saved only on success: synchronous writes that raise, and background writes that report failure to their callback, both leave everything unsaved. Failed writes are retried with a growing delay (5 s up to 5 minutes). A change made while a write is in flight is never lost to it. Forced writes before a restart try three times and report whether they succeeded.
+- **Signed documents keep their integrity.** Signatures record a digest of what they signed. Writing on a signed document makes a new revision, with the old signatures and what they signed kept in its history. Content changed any other way shows its signatures as void. Copies start with no signatures or history. Every field (text, title, page, state) is checked before any writing material is used.
+- **Private boards stay private in the Studio.** Boards with a private scope or a member list are left out, for anyone but the notes staff role, of the Notes tab's definitions (live and draft, with problems, overrides and placements), the generic record routes and in-game record commands, geography draft and revision diffs, previews, and the boards, moderation and report routes. Previews never read live notes or replies.
+- **Edits are atomic.** Subject, body, permissions, locks and pack filters are all checked against the new text before a note changes.
+- **Deleted notes leave nothing behind.** Their subjects and bodies are hidden from readers in lists, thread headers, searches and bookmarks, along with replies' derived "Re:" subjects and quotes of them.
+- **Unsaved notes stop a clean shutdown or reboot.** A forced notes write that still fails after its retries makes `Engine#save_all!` raise once the world is saved ("saved the world, but not notes (...)"). So a shutdown reports that saving failed and keeps the recovery marker, and a hot reboot is cancelled before exec, with players and the admin told. Saves report success again once notes are written.
+- **Redaction outlives tombstones and reaches everything built from a note.** Removing a note with replies keeps digests of its subject and quote (never the text), so replies stay redacted after purging and restarts. Subjects are checked against every deleted ancestor, nested quotes show the quoted reply as it now reads, and quotes, forwards and reply subjects are built from what readers may see. Quotes no longer end lines with spaces, so stored quotes are recognised.
+- **Tests**: `test_notes_hardening.rb` (20 tests). Every fix was mutation-checked: removing it makes a test fail.
+
+### Notes and boards
+
+A persistent, genre-independent system of bulletin boards, letters, journals and written items, optional like every other system ([docs/NOTES.md](docs/NOTES.md)). Without the new `notes` pack, a game is unchanged.
+
+- **Boards** can be global, area, room, physical (an object in the world, read where it stands unless `remote`), private (members only), staff-only, or limited to an organization, faction, guild or property through access requirements (props, standing, flags, owners, builders, roles, pack rules). Each has a category, IC or OOC class, listing, anonymity, retention, archiving, capacity, length limits, cooldown, rate and notification settings. Boards that someone may not read don't exist for them: not in listings, searches, subscriptions, notifications or the Studio.
+- **Permissions** are separate (read, write, reply, edit, delete, pin, lock, archive, moderate), each an access spec checked by the system itself for every caller.
+- **Notes** keep their numbers for good (deletion leaves a tombstone that staff can restore). They can be written, edited, deleted, replied to (with quoting), forwarded, pinned, locked, archived, typed (with fields and expiry) and posted anonymously; the author is kept for moderators.
+- **Reading**: newest first with pinned notes on top, threads, archives, pages, unread tracking (a high-water mark plus out-of-order reads), next unread, catch-up, subscriptions, bookmarks, and search by words, author, subject and date over what the reader may see.
+- **Letters** between players, readable only by their author and recipients.
+- **Journals**: private folders (journal, backstory, diary, research, quests, and your own), with search. Staff reads are logged.
+- **Written items**: any item prototype becomes writable (`writable`: pages, page length, title, text, read-only, permanent, signable, sealable, copyable, writing material). There are commands to read, write, sign, seal and unseal (a broken seal shows), and to copy onto a blank item. The writing is stored on the item, so it moves and persists with it.
+- **One multiline editor** for everything: append, insert, replace and delete lines, list, preview through the presentation system, subject, save, cancel. Every change is kept in the writer's draft, so a disconnection or restart loses nothing: drafts are mentioned at login and can be continued, published or dropped.
+- **Notifications** go only to readers who could read the board, for subscribed or important boards and for @mentions. There is a login summary and GMCP `Notes.Unread` and `Notes.Notify` (never a body).
+- **`board` is shared** with the vehicles' `board <vehicle>`: lines about notes go to the boards and anything else to the vehicles, and without the notes pack nothing changes.
+- **Moderation**: reports, `notemod` (pin, lock, archive, delete, restore, reveal an anonymous author, read any note, read a journal; all logged) and `boardadmin`.
+- **Limits**: per-account cooldowns, hourly rates, duplicate refusal, length and line limits, capacity, control and protocol characters removed, codes escaped when shown, and pack filters.
+- **Extension hooks** for other systems: note types with `note_type_hook`, `board_access_rule`, `note_filter`, `api.notes.post_system` and 20 events. The pack declares placeholder types (announcement, recruitment, treaty, war, bounty, contract, quest, property, settlement, guild) without implementing any of them.
+- **Studio**: a **Notes & Boards** tab with definitions (and where physical boards stand), live previews, boards with staff actions, reports and the moderation log. Private boards are shown only on an explicit, logged ask.
+- **Persistence** goes through the store: batched writes, flushed at every save, shutdown and hot reboot. Storage is bounded (capacity, retention, letter boxes, drafts, journal size, logs).
+- **Tests**: `test_notes.rb`, `test_notes_writing.rb` and `test_notes_studio.rb` (42 tests, including a 3,000-note board and boarding a vehicle with the boards on). The private-board, notification, letter, proximity and draft-recovery protections were mutation-checked. Writing them found and fixed one leak before release: a private board with no read rule of its own was readable by everyone.
+
 ### Parties
 
 A universal, optional party system ([docs/PARTIES.md](docs/PARTIES.md)), switched on by the new `parties` pack. It assumes no class, race, faction, currency or lore, and a game without it is unchanged.
@@ -160,7 +609,7 @@ How the game is shown, made consistent and adjustable, with no change to what ha
   - generated API and configuration references, and an A-Z index of every section;
   - tests keep them current.
 - **Public surface:** 3 DSL methods, 4 commands and 10 settings added (recorded in `test/fixtures/api.json`); nothing removed.
-- **Results:** 1,232 runs (157 more than before these sections: 18 for equipment ranks, 43 for parties, 43 for the boss-fight fixes, mounted combat, its modes, hardening and regressions, and blow naming), 0 failures and no deprecation warnings on both reactors (1,090,332 assertions on epoll, 1,094,131 on select). One select run failed in `test_vehicle_crash.rb`: a construction finishing after a hot reboot printed between the vehicle list and the prompt the test waited for. The test now allows such news there; it passed alone and in the next full run.
+- **Results:** 1,722 runs (647 more than before these sections: 18 for equipment ranks, 43 for parties, 43 for the boss-fight fixes, mounted combat, its modes, hardening and regressions, and blow naming, 42 for notes and boards, 20 for their hardening, 40 for resource extraction, 18 for its hardening, 76 for territorial claims, 40 for their hardening, 65 for property ownership, 27 for its hardening, 13 for its final hardening, 2 for custom item names, 24 for the presentation overhaul, 16 for its hardening, 13 for the Studio workspace, 14 for its hardening, 5 for the sign-in fixes, 48 for faction warfare, 15 for its hardening and 12 for its final hardening), 0 failures and no deprecation warnings on both reactors (1,108,961 assertions on epoll, 1,111,154 on select). One select run failed in `test_vehicle_crash.rb`: a construction finishing after a hot reboot printed between the vehicle list and the prompt the test waited for. The test now allows such news there; it passed alone and in the next full run.
 
 ## 0.29.0 — Documentation, deployment and developer experience
 

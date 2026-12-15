@@ -41,7 +41,14 @@ module YamiMUD
         preflight!
         Log.info("COPYOVER started by #{by}")
         @engine.announce("{byellow}Hot reboot in progress. Please wait a moment...{x}")
-        @engine.save_all!
+        begin
+          @engine.save_all!
+        rescue StandardError => e
+          # nothing unsaved is ever carried into an exec: the reboot stops here
+          Log.exception(e, "copyover save")
+          @engine.announce("{byellow}Hot reboot cancelled: the game could not be saved. Play on.{x}")
+          raise Error, "copyover aborted, the save failed: #{e.message}"
+        end
         state = build_state
         AtomicFile.write(state_path, JSON.generate(state))
         fds = state["listeners"].values + state["sessions"].map { |s| s["fd"] }

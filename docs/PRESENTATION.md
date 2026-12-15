@@ -8,8 +8,11 @@ Related: [the help system](HELP.md), [Player Guide](guides/PLAYER_GUIDE.md), [St
 - [Formatting](#formatting)
 - [Themes](#themes)
 - [Preferences](#preferences)
+- [The display command](#the-display-command)
+- [HUD](#hud)
 - [Prompts](#prompts)
 - [Combat messages](#combat-messages)
+- [Screens](#screens)
 - [Message templates](#message-templates)
 - [Packs](#packs)
 - [The Studio](#the-studio)
@@ -32,6 +35,7 @@ Related: [the help system](HELP.md), [Player Guide](guides/PLAYER_GUIDE.md), [St
 | `theme.rb` | roles, built-in themes, validation |
 | `prefs.rb` | preferences: names, values, defaults, storage |
 | `prompt.rb` | prompt presets, tokens, templates |
+| `hud.rb` | the HUD: its line above the prompt and the `hud` screen (1.0.0) |
 | `messages.rb` | message templates and their precedence |
 | `help.rb`, `help_topics.rb` | the [help system](HELP.md) |
 | `html.rb` | text with colour tags as HTML (Studio previews) |
@@ -57,16 +61,42 @@ ctx.reply(f.lines(
 | `header(title, right = nil)` | a framed title line (screen readers: `title: right`) |
 | `subheader(title)` | a section title |
 | `divider` | a full-width rule |
-| `table(rows, headers:, align:, indent:, min:, rule:, wrap:)` | aligned columns, measured without colour tags; too wide, the last column wraps under itself (others shrink and end in `…`); screen readers get `header: value` rows |
-| `kv(pairs)` | aligned `Label: value` lines |
+| `table(rows, headers:, align:, indent:, min:, rule:, wrap:)` | aligned columns, measured without colour tags; too wide, the last column wraps under itself (others shrink, to 8 columns at least, and end in `…`); still too wide, each row is stacked (1.0.0); screen readers get `header: value` rows |
+| `stacked(rows, headers, indent)` | a row at a time: its first cell, then the others on one wrapped line, `Value: 12 · Rank: E+`; a row with one cell filled in (a category) is that cell alone (1.0.0) |
+| `kv(pairs)` | aligned `Label: value` lines; long labels give way, long values wrap under themselves |
+| `fit(text, width)` | every line at most the width: longer lines wrap under their own indent (1.0.0) |
 | `list(items, bullet:)` | a bulleted list |
 | `bar(value, max, size:, label:)` | a progress bar coloured by fullness; screen readers: `42 of 60 (70%)` |
 | `success`, `warning`, `error`, `hint` | messages with a symbol (`✔ ! ✘`, ASCII `+ ! x`) or words for screen readers |
 | `status(ok, text)` | a ✔ / ✘ status indicator |
+| `notice(kind, text)` | `:success`, `:warning`, `:error` or `:info`, marked as the theme or player chooses (1.0.0) |
+| `section(title, lines)` | a titled section, or nothing when it has nothing to show (1.0.0) |
+| `sections(groups)` | categorized lists: `{"Weapons" => [...]}`, empty groups left out (1.0.0) |
+| `signed(n, unit)` | `+2.5` / `-1` in the positive or negative colour (1.0.0) |
+| `tier(text, n)`, `tier_of(i, size)` | text in a tier's colour (0 lowest to 6 highest); a ladder position as a tier (1.0.0) |
+| `progress(value, goal, label:)` | progress toward something: `to Steel: ███░ 38/45` (1.0.0) |
+| `compare(rows, headers:, higher:)` | values side by side with the change, coloured better or worse (1.0.0) |
+| `suggest(commands)` | `Try: look, inventory` (1.0.0) |
+| `paginate(items, page:, per:)` | one page and its `Page 2 of 5` footer (1.0.0) |
 | `wrap(text, width, indent:)` | word wrap that ignores colour tags |
 | `pad`, `truncate`, `visible` | colour-aware alignment |
 | `pages(text)` | split into the viewer's page length |
 | `lines(*parts)` | join parts; `nil` is left out, `""` is one blank line |
+
+**Widths** *(1.0.0)*. Text is measured in terminal columns: wide characters (CJK, fullwidth forms, most emoji) take two, combining marks and zero-width characters none (`ANSI.visible_length`, `ANSI.display_width`). Tables, padding, truncation and wrapping all use it, so columns line up with any script. A word wider than the line (a long URL, CJK text without spaces) is broken to fit. When the client reports no window size, `presentation.fallback_width` (80) is used.
+
+**Narrow screens** *(1.0.0)*. Every component stays within the viewer's width (40 to 250 columns):
+
+- **Tables:** when columns can't fit even at 8 columns each, the table is stacked, one row at a time. Its first cell goes on a line, then the other cells on one wrapped line under it, as `Value: 12 · Rank: E+`. A category's title row stays a title.
+- **Wrapped last columns:** wrapped to the column's own width. The old floor of 10 columns could make a first piece wider than a narrower column, and the row was laid out again for ever (a stack overflow at 40 columns with four columns and long words).
+- **Wrapping and truncation:** `wrap` never makes a line wider than asked (at least one column). `truncate` keeps colour tags whole and drops the `…` when there is no room for it.
+- **Headers:** drop their right-hand text, then shorten their title.
+- **Bars:** shrink, to 3 cells at least.
+- **Cards:** are never wider than the screen.
+- **`fit`:** wraps long text lines (rank lines, hints, effect lines) under their indent.
+- **Screens on `fit`:** `stats`, `equipment`, `sets`, `effects`, `inventory`, `display` and rooms in `sections` use it. A room's own description in the `classic` layout is left to the client's wrapping, as before.
+
+**Packs** use the same formatter through the script API, without writing colour codes: `api.format(player)` (or `api.format` for plain 80-column text).
 
 `Commands::Views.table(rows, headers)` (used by many commands since 0.x) is now this table with a rule under its headers, and `Views.heading(viewer, title, right)` the shared heading. Long output (help pages, command lists) is paged with `engine.presentation.paged(session, text)` when the player sets a page length; `more` shows the next page.
 
@@ -74,13 +104,48 @@ Screens on the formatter in 1.0.0: help (index, categories, topics, search, entr
 
 ## Themes
 
-Roles (`Presentation::Theme::ROLES`): `heading`, `subheading`, `border`, `label`, `value`, `dim`, `emphasis`, `accent`, `link`, `good`, `warn`, `bad`, `info`, `you_hit`, `hit_you`, `others`, `companion`, `critical`, `avoid`, `status`, `heal`, `defeat`.
+Roles (`Presentation::Theme::ROLES`):
 
-Built in: `default`, `muted`, `high_contrast` and `plain` (no colour at all). A theme names a `base` and changes only the roles it lists:
+| | |
+|---|---|
+| layout | `heading`, `subheading`, `border`, `label`, `value`, `dim` (secondary), `emphasis`, `accent`, `link`, `text`, `command` |
+| state | `good`, `warn`, `bad`, `error`, `info` |
+| combat | `you_hit`, `hit_you`, `others`, `companion`, `critical`, `avoid`, `status`, `heal`, `defeat`, `physical`, `magical` |
+| game meanings *(1.0.0)* | `health`, `stamina`, `energy`, `positive`, `negative`, `friendly`, `neutral`, `hostile`, `exit`, `currency` |
+| tiers *(1.0.0)* | `tier_0` to `tier_6`, lowest to highest: equipment rarity (by its rank), statistic ranks and equipment ranks (by their place on their ladder) |
+
+Built in *(1.0.0: the five named themes first)*:
+
+| Theme | |
+|---|---|
+| `classic` | the engine's colours (before 1.0.0 called `default`, which still names it) |
+| `modern_dark` | a restrained true-colour palette (clients with fewer colours get the nearest), shaded bars, ruled tables, the standard prompt |
+| `minimal` | little colour, no frames, ASCII bars, compact spacing and detail, the minimal prompt |
+| `high_contrast` | bold and bright, heavy rules, words for notices |
+| `monochrome` | no colour at all, but bold and underline still mark headings, warnings, errors and critical hits (nothing relies on colour alone). Its `colour: none` style removes colour from everything the player sees, not only the theme's roles: prompts, messages, room lines and content that write colours themselves *(1.0.0)* |
+| `muted`, `plain` | quieter colours; no styling from the theme |
+
+**Layout** *(1.0.0)*: besides colours, a theme sets `style`:
+
+| Style | Values | |
+|---|---|---|
+| `header` | `rule`, `box`, `underline`, `bracket`, `plain` | how screen titles are drawn |
+| `border` | `single`, `double`, `heavy`, `ascii`, `none` | rules and frames (ASCII clients always get `ascii`) |
+| `bars` | `blocks`, `shades`, `dots`, `ascii`, `brackets` | progress bars |
+| `spacing` | `compact`, `normal`, `relaxed` | space between columns |
+| `table_rule` | `on`, `off` | a rule under table headings |
+| `notices` | `symbols`, `words`, `brackets` | how success, warnings and errors are marked |
+| `density` | `compact`, `standard`, `detailed` | detail for players who haven't chosen |
+| `prompt` | `classic`, `minimal`, `standard`, `detailed` | prompt for players who haven't chosen |
+| `separator` | up to 5 characters | between parts of a line (prompts, the HUD) |
+| `colour` *(1.0.0)* | `full`, `none` | `none`: no colour reaches the player at all, whatever wrote it; bold, dim, italic, underline and reverse still do (the session renders in the `:mono` mode). The player's colour setting still applies: colour `off` sends no codes at all. Studio previews render such themes the same way |
+
+A theme names a `base` and changes only what it lists:
 
 ```ruby
-presentation_theme :ember, base: :default, description: "Warm tones",
-  roles: { "heading" => "{#ffb060}{bold}", "border" => "{#7a3b10}", "good" => "{#9ccc65}" }
+presentation_theme :ember, base: :modern_dark, description: "Warm tones",
+  roles: { "heading" => "{#ffb060}{bold}", "border" => "{#7a3b10}", "good" => "{#9ccc65}" },
+  style: { header: :box, bars: :dots }
 ```
 
 Roles are colour tags only (`{red}`, `{bold}`, `{#rrggbb}`, `{c208}`, `{bg_blue}`); anything else is refused when the pack loads or the record is saved. Colour depth follows each client (16, 256 or truecolor), and `color off` still turns all colour off.
@@ -103,7 +168,48 @@ Roles are colour tags only (`{red}`, `{bold}`, `{#rrggbb}`, `{c208}`, `{bg_blue}
 | `autolook` | `on`, `off` | the room when you arrive (off: its name only) |
 | `brief` | `on`, `off` | arriving shows rooms without their description (`look` shows all) |
 
-They are stored in the character's settings (`settings.prefs`, only the ones that differ from the defaults), saved and restored with the character, and survive hot reboots. `theme <name>` and `prompt <preset>` are shortcuts.
+*(1.0.0)* `combat` also takes `minimal` (the compact form) and `technical`. New:
+
+| Preference | Values | |
+|---|---|---|
+| `hud` | `off`, `compact`, `full` | a status line above the prompt ([HUD](#hud)) |
+| `map` | `off`, `on` | a small map under the room when you look or arrive |
+| `room` | `classic`, `sections` | rooms as classic lines, or [grouped by kind](#screens) |
+| `bars` | `theme`, `blocks`, `shades`, `dots`, `ascii`, `brackets` | progress bars (theme: the theme's) |
+| `slots` | `filled`, `all` | equipment: filled slots, or every slot |
+| `notices` | `theme`, `symbols`, `words`, `brackets` | how success, warnings and errors are marked |
+
+They are stored in the character's settings (`settings.prefs`, only the ones that differ from the defaults), saved and restored with the character, and survive hot reboots. `theme <name>` and `prompt <preset>` are shortcuts. A player who hasn't chosen a detail level or a prompt gets their theme's (`density`, `prompt`), else the server's.
+
+## The display command
+
+*(1.0.0)* `display` shows every display choice with what it is now, the choices, and a sample. It changes them in plain words, writing the same stored preferences `prefs`, `theme`, `prompt` and `color` use:
+
+| | |
+|---|---|
+| `display` | everything, with a sample |
+| `display themes` / `display theme <name>` | the themes; use one |
+| `display mode compact\|standard\|detailed` | how much commands show |
+| `display color auto\|off\|16\|256\|truecolor` | colour depth (the `color` setting) |
+| `display unicode on\|off\|auto` | Unicode or ASCII lines, bars and symbols |
+| `display width <n>\|auto` | columns |
+| `display hud off\|compact\|full`, `display map on\|off` | the HUD and the minimap |
+| `display gap on\|off` | a blank line between a command's output and the prompt (on unless the player or the server, `presentation.gap`, turns it off); none after Enter alone, when nothing was output; the prompt's own text is unchanged |
+| `display bars`, `slots`, `notices`, `room`, `combat`, `prompt`, `screenreader`, `page` | the other preferences |
+| `display reset` | the game's defaults (every preference, and colour back to auto) |
+
+## HUD
+
+*(1.0.0)* `hud` shows your status at a glance. Only the rows that apply right now appear:
+- where you are and your resources (as bars, in the game's own resources);
+- combat and your target, as far as combat lets you perceive them;
+- states;
+- your mount or vehicle, on its own resources (never yours);
+- companions by their own condition;
+- your party;
+- equipment ranks, active sets and load.
+
+With `display hud compact` (or `full`), the HUD's one line (name, place, resources, fight, mount) comes above your prompt. A custom prompt can place it itself with `%{hud}`. The line is never wider than the screen. Everything comes from the prompt's tokens, so the HUD sees exactly what the prompt sees, and needs no graphical client.
 
 ## Prompts
 
@@ -117,7 +223,9 @@ They are stored in the character's settings (`settings.prefs`, only the ones tha
 | `detailed` | all of that, your weapon, states, companions and the time and weather |
 | `off` | `> ` |
 
-Tokens: `%{resources}`, `%{res:ID}`, `%{max:ID}`, `%{pct:ID}`, `%{bar:ID}` (by resource id or abbreviation), `%{combat}`, `%{target}`, `%{move}`, `%{weapon}`, `%{effects}`, `%{companion}`, `%{mount}`, `%{env}`, `%{room}`, `%{exits}`. A section `%{?token}...%{/}` shows only when its token has something to show. Colour with tags or roles: `{@warn}`.
+*(1.0.0)* A prompt wider than the player's screen wraps between its parts, never inside a value such as `100/100`. The rest goes on the next lines, indented by two, and the prompt still ends in its space for typing. That space counts when fitting, so no line passes the width. A label stays with the number after it (`HP 100/100`, `cub 50%`). A prompt that fits is sent exactly as before. The HUD line above it is shortened to fit, as it always was.
+
+Tokens: `%{resources}`, `%{res:ID}`, `%{max:ID}`, `%{pct:ID}`, `%{bar:ID}` (by resource id or abbreviation), `%{combat}`, `%{target}`, `%{move}`, `%{weapon}`, `%{effects}`, `%{companion}`, `%{mount}`, `%{env}`, `%{room}`, `%{exits}`, `%{territory}` (the territory you are in, [TERRITORY.md](TERRITORY.md#commands)). *(1.0.0)* `%{name}`, `%{hud}` (the HUD's line), `%{sep}` (the theme's separator) and `%{n}` (a new line: prompts of several lines). A section `%{?token}...%{/}` shows only when its token has something to show. Colour with tags or roles: `{@warn}`.
 
 ```
 prompt custom %{res:hp}/%{max:hp} %{?combat}{@bad}[%{target}]{x} %{/}%{?mount}(%{mount}) %{/}>
@@ -137,9 +245,20 @@ Each exchange is told three ways, as before: to the attacker, the defender and o
 
 | Mode | |
 |---|---|
-| `compact` | `> the bandit -12!`, `< the bandit hit`, `Aria > the bandit: hit` |
+| `minimal` (also `compact`) | `> the bandit -12!`, `< the bandit hit`, `Aria > the bandit: hit` |
 | `standard` | the sentence and, for those involved, the amount and `critical!` |
 | `detailed` | as standard, plus your chance to hit or defend and the damage before armour |
+| `technical` *(1.0.0)* | as detailed, plus what your own side may know (below) |
+
+The technical note is read from the resolved outcome: its components, one record per damage type with what it was before (`raw`) and after (`final`) mitigation.
+
+- **Both sides:** the body part, and the damage dealt by type (`blunt 2.3 + fire 0`).
+- **The attacker:** their critical chance, and how much was prevented in all (`prevented 7.4`), but not by what.
+- **The defender:** what prevented it, source by source: `prevented 6.6: immunity 6, durability 0.6`. Sources are armour, resistance, durability, shield and immunity, plus `vulnerable +2` where a weakness added damage.
+  - Mitigation records what each stage took in each component (`"by"`), for this view only; the calculation is unchanged.
+  - Where the minimum that always gets through gave some back, the stages are scaled down to what was actually prevented.
+  - What a pack's mitigation formula took beyond the stages is shown as `other`.
+- **Onlookers:** no note in any mode.
 
 What a blow is called, the first of these that applies:
 
@@ -157,6 +276,46 @@ An area attack made in the same room names its maker and its attack ("Grakk's ea
 Roles tell lines apart: `you_hit` your attacks, `hit_you` incoming, `others` other combatants, `companion` your companion's attacks, `avoid` dodges, blocks and parries, `dim` misses, `critical`. Status, healing and defeat lines keep their wording.
 
 Companions and living mounts (a tamed griffin as much as a companion warhorse): their owner, and the rider of a mount, hear their fight by name, injuries and bleeding included ("A griffin suffers a deep wound to its legs.") ("A black warhorse's bite hits a grey wolf's legs. (7)"): its attacks in the `companion` colour, blows it takes and attacks aimed at it ("A grey wolf swings at a black warhorse!") in the `hit_you` colour, with the amounts. A machine's pilot still hears "you" of the machine. Onlookers get no numbers in any mode. The prompt's `%{combat}` and `%{target}` follow the fight of the mount or vehicle a player rides.
+
+## Screens
+
+*(1.0.0)* The game's screens are built on the formatter. None of them computes anything new: values, ranks, totals and visibility come from their systems as before.
+
+- **`stats`**: one aligned table: abbreviation, statistic, value, rank (in its tier's colour), natural value, and the modifiers' total as one signed number, under the game's own categories. Progression is a column when any statistic has some. Where each modifier comes from is still shown by `stats <statistic>`.
+- **`equipment`**: slot by slot. Names are in their rarity's tier colour, with enhancement levels (`+3`), sockets filled (`[1/2]`), condition when not pristine, appearance effects and why an item isn't working. Then active sets with how many bonuses are on, equipment ranks and the load (with a bar).
+  - `detailed` adds quality, rarity and condition columns; `compact` shows names and levels only.
+  - Empty slots: `equipment all`, or always with `display slots all`.
+  - Slots are the game's own.
+- **`inspect`**: a card (see Cards below).
+  - At the top: rarity and quality (`EPIC · PERFECT QUALITY`), the name in its tier's colour, the weapon rank and score, and material and kind (`Steel · One-handed sword`).
+  - Then only the parts that apply: condition, weight, slots and requirements; Attack profiles side by side (damage, type, interval, reach, range, penetration, parry; a column per profile); Defence; Bonuses; Effects; Upgrades (enhancements as `Sharpen III` with the capacity used, each gem with what it gives, `◆ Ruby  +2.5 STR`, empty sockets, components); armour ranks; the set with how many pieces you wear; Notes (binding, trading, who made it).
+  - **Bonuses** adds up modifiers only where that is honest: the same statistic, the same operation and the same condition. A total from several sources says so, with every source on the line below: `+10 Strength  total bonus` / `Sharpen x3 +5, a ruby x2 +5`. Multipliers, overrides and conditional modifiers stay on their own rows.
+  - A gem's share is its own modifiers divided among identical gems; nothing new is computed.
+- **`sets`**: completion as a bar, worn pieces ✔ and missing ones `·`, every bonus marked on or `(inactive)`, abilities unlocked, the next bonus.
+- **`companions`**: a card for each (up to six): name and level, kind and mode, bond as a bar and where it is. With more, in `compact` mode or for screen readers: one table as before.
+- **`companion status`**: a card: name and level, kind and mode; what it is doing; Progress (level and xp, bond and obedience as bars); Condition (its own resources and needs, never its owner's); Abilities; Equipment; Ranks. Only what applies.
+- **Rooms**: `classic` (the lines as before), or `sections`:
+  - The title with its area, the description, sky and annotations.
+  - Then Players, Others, Companions (yours marked), Mounts and vehicles, Objects and Features (fixtures), and the exits in the exit colour. Groups with nothing in them don't appear.
+  - Both layouts come from one list of what the viewer perceives: darkness, concealment, invisibility, disguises and names are decided before layout, so sections can never show, count or give away anyone classic wouldn't.
+  - *(1.0.0 hardening)* Grouping and colour use only what the viewer can tell. Someone seen vaguely (dim light, from inside a vehicle) or in a disguise not seen through is one of the Others, never Players or Companions. They are not in the players' colour and are not marked link-dead. Classic colours such figures alike too (before, NPCs were yellow and players white even as "a figure").
+  - Hostile colour means fighting you, never a creature's hidden `aggressive` nature.
+  - A builder sets a room's or an area's `room_style` prop; a player's own `display room` choice wins over it; the server default is `presentation.room`.
+- **Minimap** (`display map on`): a radius-2 map under the room, with the same exploration and visibility rules as `map` (unexplored neighbours as `?`, hidden exits not drawn).
+  - In Unicode, links are drawn with `─ │ ╱ ╲`; rooms with a way up or down show `▲ ▼ ↕`; rooms flagged `landmark` show `◆` (`*` in ASCII).
+  - One-way and closed exits are drawn faint, in both `map` and the minimap.
+  - *(1.0.0 hardening)* Only exits the viewer can see count: hidden exits never, secret ones once found, expired ones not at all. That holds for the `▲ ▼ ↕` symbols (and their colour, in ASCII too), for whether a link is drawn two-way, and for the legend's "way up", "way down" and "exits up/down here". Builders see every exit.
+  - The world stays room-based: coordinates only help draw.
+
+### Cards
+
+*(1.0.0)* `Format#card(head, blocks, max: 64)` frames one thing. `head` is its top lines; each block is `[title or nil, rows]`. A row is a line of text, `[left, right]` (the right side aligned right) or `[:table, rows, headers]`. Blocks with no rows are left out.
+
+- The frame follows the theme's border (single, double, heavy, ASCII), with a rule between parts. With border `none` there is no frame, only blank lines between parts.
+- A card is at most `max` columns wide and never wider than the screen. Long text wraps inside the frame. When a `[left, right]` row doesn't fit, the right side goes on its own line.
+- A table too wide for the card turns into one line per column: `Slash: damage 5–11, reach 1`.
+- Screen readers get no frame or alignment: `Condition: Pristine — 300/300`, `Damage: Slash 5–11, Thrust 3–10`, and each part titled.
+- Packs reach it through `api.format(player).card(...)`.
 
 ## Message templates
 
@@ -188,10 +347,10 @@ The **Presentation** tab ([STUDIO.md](STUDIO.md)):
 |---|---|
 | Help files | every entry your role may read, with its category, kind, source and permission; preview any `help ...` query; edit or override (a `help_topic` record) |
 | Help categories | titles and order; preview a category page |
-| Themes | edit roles and see a sample screen change as you type; save as a record |
+| Themes | edit roles and *(1.0.0)* layout (header, borders, bars, spacing, notices, density, prompt, separator, colour) and see any sample screen change as you type; save as a record |
 | Messages | every template with its source; try changes with sample values; override |
 | Prompt designer | presets, your template, sample values, the token list |
-| Output preview | any read-only screen (`help ...`, `commands`), any text, or a sample screen |
+| Output preview | the game's screens with made-up values (*1.0.0*: character sheet, equipment, item inspection, room in both layouts, combat in every verbosity, HUD), any read-only screen (`help ...`, `commands`), any text, or every role |
 
 Every preview takes a theme, width, character set, detail and screen-reader mode, and is rendered by the server exactly as a truecolor client shows it (`POST /api/presentation/preview`). Edits are records in the geography draft, published and rolled back like any other.
 
@@ -208,11 +367,12 @@ The `plain` and `high_contrast` themes, `charset ascii`, `width`, `page` and `co
 
 ## Tests
 
-`test/unit/test_presentation.rb` (formatting, themes, preferences, prompts, messages, help, HTML), `test/integration/test_presentation_clients.rb` (Telnet with and without NAWS, UTF-8 and screen readers; WebSocket; GMCP unchanged; persistence across logins and hot reboot; pack and Studio overrides; permissions; combat modes as seen by each reader), `test/integration/test_presentation_studio.rb` (the Presentation tab in the real front end under Node; admins' records through drafts and publishing), `test_permission_audit.rb` and `test_hostile_input.rb` (the new Studio routes).
+`test/unit/test_presentation.rb` (formatting, themes, preferences, prompts, messages, help, HTML), `test/unit/test_presentation_overhaul.rb` (1.0.0: display widths, components, named themes and layout, the display command, the HUD, prompts of several lines, combat verbosity, the redesigned screens, visibility in room sections, the minimap, the script API's formatter, sample screens, speed), `test/unit/test_presentation_hardening.rb` (1.0.0 hardening: tables that recursed, stacked tables, wrapping and truncation bounds, components at narrow widths; dim light, disguises, hostility, hidden and secret exits in rooms and the minimap; the technical note from real resolved outcomes, vulnerability and the floor), the overhaul test's `test_gameplay_screens_fit_every_width` (14 screens, five themes, three modes, 40 to 120 columns), `test/integration/test_presentation_clients.rb` (Telnet with and without NAWS, UTF-8 and screen readers; WebSocket; GMCP unchanged; persistence across logins and hot reboot; pack and Studio overrides; permissions; combat modes as seen by each reader), `test/integration/test_presentation_studio.rb` (the Presentation tab in the real front end under Node; admins' records through drafts and publishing), `test_permission_audit.rb` and `test_hostile_input.rb` (the new Studio routes).
 
 ## Limitations
 
-- Themes colour roles, not individual commands; a command that does not use the formatter keeps its own colours (most older detail screens colour a few words directly; they follow `color` and the client's depth, not the theme).
+- Themes colour roles, not individual commands; a command that does not use the formatter keeps its own colours (some older detail screens colour a few words directly; they follow `color` and the client's depth, not the theme). In 1.0.0 the main character screens (stats, equipment, inspect, sets, companions, the HUD and rooms in sections) moved onto the formatter. Others (shops, quests, crafting, parties, notes, territories, properties, extraction) were already on it, or use the shared table and heading.
+- Repetitive combat lines are not merged; `minimal` keeps each exchange to one short line instead.
 - `detail` changes help and the formatted screens; other commands' wording is the same in every mode.
 - Combat message modes cover exchanges (hits, avoids, misses, cover); status, healing and defeat lines are worded by their systems.
 - Previews in the Studio use sample values, not a live character.

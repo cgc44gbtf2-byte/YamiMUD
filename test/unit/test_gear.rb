@@ -785,4 +785,45 @@ class TestGear < Minitest::Test
   ensure
     store&.close rescue nil # rubocop:disable Style/RescueModifier
   end
+
+  # -- custom names (1.0.0) ----------------------------------------------------------------------
+
+  def run_line(actor, line, role: "player")
+    out = []
+    sess = Struct.new(:lines) do
+      def send_line(l = "") = lines << l.to_s
+      def account = nil
+      def character = nil
+      def gmcp(*) = nil
+    end.new(out)
+    verb, args = line.split(" ", 2)
+    command = @engine.commands.lookup(verb, role) or return "no command #{verb}"
+    ctx = Commands::Context.new(engine: @engine, session: sess, actor: actor, command: command, verb: verb, args: args.to_s)
+    begin
+      command.handler.call(ctx)
+    rescue CommandError => e
+      out << e.message
+    end
+    ANSI.strip(out.join("\n"))
+  end
+
+  def test_an_items_custom_name_is_its_name_everywhere
+    boot
+    a = char
+    ring = give(a, "armory:silver_ring")
+    @g.change_item(ring) { |g| g["name"] = "the Ring of Hollow Stars" }
+    assert_equal "the Ring of Hollow Stars", ring.name
+    assert_equal "a silver ring", ring.base_name
+    assert_match(/You wear the Ring of Hollow Stars/, run_line(a, "wear ring"), "found by its keywords, named by its name")
+    assert_match(/You remove the Ring of Hollow Stars/, run_line(a, "remove ring"))
+    assert_match(/You drop the Ring of Hollow Stars/, run_line(a, "drop ring"))
+    h = ring.to_h
+    assert_equal "a silver ring", h["name"], "saved under its base name"
+    back = Item.from_h(h)
+    assert_equal "the Ring of Hollow Stars", back.name, "and named again when loaded"
+    @g.change_item(ring) { |g| g.delete("name") }
+    assert_equal "a silver ring", ring.name, "without a custom name: the original"
+    plain = give(a, "armory:iron_dagger")
+    assert_equal "an iron dagger", plain.name, "items without one are as before"
+  end
 end
