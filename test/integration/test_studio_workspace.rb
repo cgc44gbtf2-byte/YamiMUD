@@ -143,7 +143,7 @@ class TestStudioWorkspace < Minitest::Test
     assert_equal nav["ids"].uniq, nav["ids"]
     assert_includes step(r, "start")["nav"], "Organizations and warfare"
     assert_equal ["territory"], JSON.parse(step(r, "filter")["result"])
-    assert_equal %w[territory property warfare], JSON.parse(step(r, "filter2")["result"]), "by group too"
+    assert_equal %w[territory property warfare construction], JSON.parse(step(r, "filter2")["result"]), "by group too"
     f = JSON.parse(step(r, "fav")["result"])
     assert_equal ["territory"], f["fav"]
     assert_equal %w[property map], f["recent"]

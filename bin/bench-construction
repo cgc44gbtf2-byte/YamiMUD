@@ -1,0 +1,137 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Construction under load: many structures (workshops that need power,
+# wheels that make it, gardens that produce, shelters that wear), projects
+# in progress with hired workers, and players walking in and out of
+# built rooms. Measures the construction tick (what the scheduler runs
+# every construction_policy tick), room lookups, and the cost of a move
+# into a structure (the event-driven path). Nothing is saved.
+#
+#   bin/bench-construction [sites] [projects] [players] [ticks]
+#   bin/bench-construction 2000 300 500 100
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "yamimud"
+require "tmpdir"
+require "fileutils"
+
+sites = (ARGV[0] || 1000).to_i
+projects = (ARGV[1] || 200).to_i
+players = (ARGV[2] || 300).to_i
+ticks = (ARGV[3] || 100).to_i
+
+FakeSession = Struct.new(:lines, :character) do
+  def send_line(*) = nil
+  def gmcp(*) = nil
+  def gmcp?(*) = true
+  def account = nil
+  def protocols = nil
+  def closed? = false
+end
+
+def median(a) = a.sort[a.size / 2]
+def ms(t) = (t * 1000).round(2)
+def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+YamiMUD::Log.level = :warn if YamiMUD::Log.respond_to?(:level=)
+Dir.mktmpdir("yamimud-bench") do |root|
+  FileUtils.cp_r(File.join(YamiMUD::ROOT, "content"), root)
+  FileUtils.mkdir_p(File.join(root, "content", "benchland"))
+  File.write(File.join(root, "content", "benchland", "pack.rb"), <<~RUBY)
+    construction_policy max_structures_per_owner: 100_000, max_projects_per_character: 1000, max_rooms_per_area: 0, max_rooms_total: 0,
+                        max_structures_per_site: 8
+    configure_construction_blueprint :water_wheel, ownership: {}
+    construction_zone :benchland, name: "Benchland", areas: %w[reach], wilderness: true, barriers: true, links: true, order: 99
+  RUBY
+  cfg = YamiMUD::Config.load(nil, root: root, overrides: {
+                               "game" => { "content_packs" => %w[example worldkit rpg resources equipment economy construction benchland], "start_room" => "sanctum:hall" },
+                               "network" => { "host" => "127.0.0.1", "port" => 0 }, "logging" => { "enabled" => false },
+                               "storage" => { "fsync" => false, "autosave_interval" => 86_400 }, "security" => { "landlock" => "off" }
+                             })
+  engine = YamiMUD::Engine.new(cfg)
+  engine.boot!
+  s = engine.construction
+  world = engine.world
+  area = world.areas["reach"]
+  t0 = clock
+
+  owners = Array.new([players, 1].max) do |i|
+    c = YamiMUD::Character.new(account_name: "bench#{i}", id: "c-bench#{i}", name: "Bench#{i}")
+    c.session = FakeSession.new([], c)
+    world.place_character(c, world.room("reach:landing"))
+    c
+  end
+  # Sites: a row of plots far from the settlement, each with ground to build north of it.
+  plots = Array.new(sites) do |i|
+    r = world.create_room(area, "bench_#{i}", "Plot #{i}")
+    r.coords = [100 + (i * 2), 100, 0]
+    r
+  end
+  kinds = %w[shelter workshop water_wheel kitchen_garden storehouse]
+  plots.each_with_index do |room, i|
+    c = owners[i % owners.size]
+    world.move_actor(c, room, silent: true)
+    k = kinds[i % kinds.size]
+    bp = s.defs.blueprint(k)
+    p = s.plan!(c, bp, room, dir: bp["kind"] == "building" ? "north" : nil)
+    s.admin_complete!("bench", p)
+    next unless i % 5 == 1 # (a wheel for every workshop's owner, in the same place)
+
+    q = s.plan!(c, s.defs.blueprint("water_wheel"), room)
+    s.admin_complete!("bench", q)
+  end
+  live = 0
+  plots.first(projects).each_with_index do |room, i|
+    c = owners[i % owners.size]
+    world.move_actor(c, room, silent: true)
+    p = s.plan!(c, s.defs.blueprint("cottage"), room, dir: "east")
+    s.start!(c, p)
+    p["stages"][0]["cost"] = nil
+    p["stage"] = 1
+    p["stages"][1]["delivered"] = p["stages"][1]["materials"].dup
+    p["workers"] << { "id" => "w1", "def" => "labourers", "name" => "Labourers", "kind" => "npc", "rate" => 0.5, "by" => c.id, "until" => nil }
+    live += 1
+  end
+  setup = clock - t0
+  puts "construction benchmark: #{s.structures.size} structures (#{s.made_rooms_total} rooms made), #{live} projects with hired workers, " \
+       "#{owners.size} players (setup #{setup.round(2)} s)"
+
+  now = Time.now.to_f
+  s.clock = -> { now }
+  times = Array.new(ticks) do
+    now += s.policy("tick").to_f
+    a = clock
+    s.tick!
+    clock - a
+  end
+  puts "  tick: median #{ms(median(times))} ms, worst #{ms(times.max)} ms, mean #{ms(times.sum / times.size)} ms (every #{s.policy('tick')} s)"
+
+  ids = world.rooms.map(&:id)
+  a = clock
+  200_000.times { |i| s.structure_at(ids[i % ids.size]) }
+  puts "  200,000 room lookups: #{ms(clock - a)} ms"
+
+  inside = s.structures.select { |x| x["work"] == "building" }.first(2000)
+  a = clock
+  n = 0
+  inside.each do |st|
+    c = owners[n % owners.size]
+    n += 1
+    site = world.room(st["site"])
+    world.move_actor(c, site, silent: true)
+    ev = engine.events.publish(:before_move, actor: c, from: site, to: world.room(st["rooms"].first), exit: site.exits[st["dir"]])
+    world.move_actor(c, world.room(st["rooms"].first), silent: true) unless ev.cancelled?
+  end
+  puts "  #{inside.size} moves into structures (checked, with GMCP): #{ms(clock - a)} ms (#{ms((clock - a) / [inside.size, 1].max)} ms each)"
+
+  a = clock
+  v = s.validate
+  puts "  validation of everything: #{ms(clock - a)} ms (#{v.count { |x| x['level'] == 'error' }} errors)"
+  a = clock
+  s.reindex!
+  puts "  reindex: #{ms(clock - a)} ms"
+  a = clock
+  engine.save_all!
+  puts "  save of everything: #{ms(clock - a)} ms"
+  engine.shutdown!
+end

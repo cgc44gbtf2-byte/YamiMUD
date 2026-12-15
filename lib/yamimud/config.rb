@@ -142,6 +142,11 @@ module YamiMUD
         "commands" => {},                # renames: {"property" => "home", ...}
         "aliases" => {}                  # extra aliases: {"property" => ["estate"], ...}
       },
+      "construction" => {                # player construction and base building (docs/CONSTRUCTION.md)
+        "enabled" => true,               # master switch (dormant unless a pack declares definitions)
+        "commands" => {},                # renames: {"build" => "construct", "structures" => "buildings", ...}
+        "aliases" => {}                  # extra aliases: {"build" => ["construct"], ...}
+      },
       "warfare" => {                     # faction warfare: factions, diplomacy, wars, objectives (docs/WARFARE.md)
         "enabled" => true,               # master switch (dormant unless a pack declares definitions)
         "commands" => {},                # renames: {"war" => "conflict", "faction" => "guild", ...}

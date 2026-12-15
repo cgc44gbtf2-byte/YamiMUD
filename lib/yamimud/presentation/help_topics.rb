@@ -232,6 +232,19 @@ module YamiMUD
           examples: ["faction", "faction join ashford league", "diplomacy", "war", "war objectives", "war capture", "war contribution"],
           related: %w[faction diplomacy war territory_basics combat], keywords: %w[faction war siege capture diplomacy alliance ceasefire]
         },
+        "construction_basics" => {
+          title: "Building", aliases: %w[construction building_things base_building structures blueprints], category: "economy",
+          summary: "Planning, building and looking after structures of your own.",
+          text: <<~TEXT,
+            Where the land allows it, you can build: homes, shops, workshops, stores, walls, bridges. 'build blueprints' lists what can be built, and 'build inspect <blueprint>' shows what one takes and whether you could build it where you stand. Land is zoned: a lot takes houses, a market row takes shops. On a property, its owners decide.
+
+            'build plan <blueprint> <direction>' plans a project there; nothing is paid until you 'build start' it. A project is built in stages. Each stage needs its materials and money ('build contribute' hands in what you carry that it needs), then its work ('build work', sometimes with a tool, or 'build hire <worker>'), then sometimes time. 'build status' shows what is still needed. Others can help once you 'build allow' them, and a cancelled project gives back what its unfinished stage holds ('build reclaim' if you were away).
+
+            What stands is yours: its rooms can be named and described, locked and given keys, and opened to guests, tenants or co-owners ('build permissions'). Structures wear, and can be repaired, reinforced, upgraded to something better without being rebuilt, or taken down for some of their materials. Some do things: a workshop is a place to craft, a storehouse stores, a garden grows. Leave one alone for too long and it is abandoned, for someone else to claim.
+          TEXT
+          examples: ["build", "build blueprints", "build inspect shelter", "build plan shelter north", "build contribute", "build work", "structures"],
+          related: %w[build structures property_basics territory_basics], keywords: %w[build construction blueprint structure house base upgrade repair]
+        },
         "property_basics" => {
           title: "Property", aliases: %w[properties housing homes real_estate estates], category: "economy",
           summary: "Owning, renting and keeping a house, a shop, a workshop or land.",

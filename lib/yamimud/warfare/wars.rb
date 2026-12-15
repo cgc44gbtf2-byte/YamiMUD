@@ -161,7 +161,8 @@ module YamiMUD
         ids = Array(rule["objectives"]).map(&:to_s)
         return ids.select { |o| @defs.objective(o) } unless ids.empty?
 
-        @defs.all(:objective).values.select { |o| o["territory"] && zone.include?(o["territory"]) }.map(&:id)
+        # (with the structures registered at run time that stand in the zone)
+        (@defs.all(:objective).values + structure_defs).select { |o| o["territory"] && zone.include?(o["territory"]) }.map(&:id)
       end
 
       # An ally takes a side: its diplomacy with that side's leader must

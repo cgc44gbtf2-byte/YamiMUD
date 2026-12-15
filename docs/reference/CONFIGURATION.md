@@ -4,7 +4,7 @@
 
 Every setting of YamiMUD 1.0.0, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
 
-[server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [parties](#parties) · [extraction](#extraction) · [territory](#territory) · [warfare](#warfare) · [property](#property) · [notes](#notes) · [gear](#gear) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [tls](#tls) · [websocket](#websocket) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging)
+[server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [parties](#parties) · [extraction](#extraction) · [territory](#territory) · [warfare](#warfare) · [construction](#construction) · [property](#property) · [notes](#notes) · [gear](#gear) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [tls](#tls) · [websocket](#websocket) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging)
 
 ## server
 
@@ -155,6 +155,14 @@ Every setting of YamiMUD 1.0.0, from the annotated [config/yamimud.yml](../../co
 | `warfare.enabled` | `true` | false: keep factions, wars and their state but switch the system off (territory and combat behave as without it) |
 | `warfare.commands` | `{}` | rename a command: {war: conflict, faction: guild, diplomacy: treaty, waradmin: conflictadmin} |
 | `warfare.aliases` | `{}` | extra aliases: {war: [battle], faction: [clan]} |
+
+## construction
+
+| Setting | Default | |
+|---|---|---|
+| `construction.enabled` | `true` | false: keep structures, projects and their state but switch the system off |
+| `construction.commands` | `{}` | rename a command: {build: construct, structures: buildings, buildadmin: constructadmin} |
+| `construction.aliases` | `{}` | extra aliases: {build: [construct]} |
 
 ## property
 

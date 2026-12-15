@@ -562,6 +562,8 @@ module YamiMUD
         contribute!(w, c, "repair", add, target: d.id) if w
         structure_event(d, "fortified", { "max" => st["max"] })
         state_dirty!
+        # (told at once: a structure built by players shares this maximum)
+        publish(:war_objective_fortified, war: w&.[]("id"), objective: d.id, amount: add, max: st["max"], durability: st["durability"], by: c)
         st["max"]
       end
 
@@ -621,9 +623,39 @@ module YamiMUD
         (@state["structures"] ||= {})[id] = data
         @state["objectives"].delete(id)
         reindex_objectives!
+        # (built while a war is fought over its ground: it is part of that
+        # war, the oldest one if several, unless the rule names its objectives)
+        if data["territory"] && live_wars.none? { |w| Array(w["objectives"]).include?(id) }
+          w = live_wars.select { |x| Array(x["territories"]).include?(data["territory"]) && Array(rule_of(x)["objectives"]).empty? }
+                       .min_by { |x| [x["declared"].to_f, x["id"].to_s[/\d+/].to_i] }
+          if w
+            (w["objectives"] ||= []) << id
+            war_dirty!(w)
+          end
+        end
         state_dirty!
         audit!(:structure_registered, by: by, objective: id)
         publish(:war_structure_registered, objective: id, by: by)
+        structure_def(id)
+      end
+
+      # Changes what a registered structure is (stronger, renamed, another
+      # owner's) without taking it out of play: its state (holder, capture
+      # progress, durability, cooldowns) and its place in a war stay.
+      def update_structure!(id, attrs, by: nil)
+        id = id.to_s
+        raise ValidationError, "#{id} is not a registered structure." unless @state.dig("structures", id)
+
+        data = {}
+        attrs.each do |k, v|
+          f = KINDS[:objective][:fields][k.to_s] or raise ValidationError, "unknown objective field #{k}"
+          data[k.to_s] = Warfare.field(k.to_s, f, v)
+        end
+        Registry.check_shape!(:objective, data)
+        @state["structures"][id] = data
+        reindex_objectives!
+        state_dirty!
+        audit!(:structure_updated, by: by, objective: id)
         structure_def(id)
       end
 

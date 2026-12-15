@@ -15,7 +15,7 @@ module YamiMUD
   module APISurface
     module_function
 
-    PACKS = %w[example worldkit rpg resources equipment advancement combat appearance effects vehicles economy companions parties notes extraction territory property warfare].freeze
+    PACKS = %w[example worldkit rpg resources equipment advancement combat appearance effects vehicles economy companions parties notes extraction territory property warfare construction].freeze
     SYSTEM_FACADES = %w[rpg combat gear appearance vehicles parties notes extraction territories properties].freeze
 
     def lib(*parts) = File.join(ROOT, "lib", "yamimud", *parts)

@@ -221,6 +221,7 @@ module YamiMUD
           tr = @engine.territories
           pr = @engine.properties
           ex = @engine.extraction
+          cs = @engine.construction
           lambda do |id|
             room = world.room(id) or next nil
             o = {}
@@ -234,6 +235,15 @@ module YamiMUD
             if ex&.active?
               n = ex.deposits_in(room).size
               o["deposits"] = n if n.positive?
+            end
+            if cs&.active?
+              if (st = cs.structure_at(room))
+                o["structure"] = { "id" => st["id"], "name" => st["name"], "state" => st["state"] }
+              end
+              at = cs.structures_on(room).map { |x| { "id" => x["id"], "name" => x["name"], "kind" => x["work"], "state" => x["state"] } }
+              o["built"] = at unless at.empty?
+              pj = cs.projects_at(room.id).map { |x| { "id" => x["id"], "name" => x["name"], "status" => x["status"] } }
+              o["projects"] = pj unless pj.empty?
             end
             o.empty? ? nil : o
           end

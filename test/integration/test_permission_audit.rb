@@ -32,7 +32,7 @@ class PermissionAuditTest < Minitest::Test
                   generate goto link mech medit mind oedit pcreate plist pset pshow purge qedit rcreate recedit reclist redit
                   reset revision rlist rpgres rpgstat rset sedit shopstate simstat spawn stat tedit template unlink vehicleadmin
                   wevent xedit zcreate zedit zlist],
-    "admin" => %w[acreate adminnet announce backup ban boardadmin companionadmin copyover depositadmin grant integrity kick ledger metrics notemod repset
+    "admin" => %w[acreate adminnet announce backup ban boardadmin buildadmin companionadmin copyover depositadmin grant integrity kick ledger metrics notemod repset
                   propertyadmin saveall setrole shutdown storage territoryadmin tls transfer unban users waradmin zdelete],
     "owner" => %w[reload]
   }.freeze
@@ -401,6 +401,8 @@ class PermissionAuditTest < Minitest::Test
       ["GET /api/property/audit", :admin, {}],
       ["GET /api/warfare/defs", :any, {}], ["GET /api/warfare/overview", :any, {}], ["GET /api/warfare/history", :any, {}],
       ["GET /api/warfare/validate", :any, {}], ["GET /api/warfare/audit", :admin, {}],
+      ["GET /api/construction/defs", :any, {}], ["GET /api/construction/overview", :any, {}], ["GET /api/construction/validate", :any, {}],
+      ["GET /api/construction/audit", :admin, {}],
       ["GET /api/notes/defs", :any, {}], ["GET /api/notes/boards", :admin, {}], ["GET /api/notes/moderation", :admin, {}],
       ["GET /api/presentation/defs", :any, {}], ["POST /api/presentation/preview", :any, { "kind" => "help", "query" => "combat" }],
       ["POST /api/logout", :any, {}]
@@ -425,6 +427,8 @@ class PermissionAuditTest < Minitest::Test
     "GET /api/property/show" => :any, "GET /api/property/room" => :any, "POST /api/property/admin" => :admin,
     "GET /api/warfare/faction" => :any, "GET /api/warfare/war" => :any, "GET /api/warfare/simulate" => :any,
     "POST /api/warfare/admin" => :admin,
+    "GET /api/construction/structure" => :any, "GET /api/construction/project" => :any, "GET /api/construction/preview" => :any,
+    "POST /api/construction/admin" => :admin,
     "POST /api/notes/preview" => :any, "GET /api/notes/board" => :admin, "POST /api/notes/action" => :admin,
     "POST /api/notes/resolve" => :admin,
     "POST /api/appearance/preview" => :any, "POST /api/appearance/effect_preview" => :any, "POST /api/appearance/scene_preview" => :any

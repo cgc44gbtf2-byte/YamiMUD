@@ -361,18 +361,18 @@ async function showZone(key) {
 const TABS = [["map", "Map"], ["objects", "Objects"], ["npcs", "NPCs"], ["dialogue", "Dialogue"], ["quests", "Quests"],
   ["mechanisms", "Mechanisms"], ["environment", "Environment"], ["statistics", "Statistics"],
   ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["vehicles", "Vehicles & Mounts"], ["economy", "Economy"],
-  ["appearance", "Appearance"], ["companions", "Companions"], ["parties", "Parties"], ["notes", "Notes & Boards"], ["extraction", "Extraction"], ["territory", "Territory"], ["property", "Property"], ["warfare", "Faction Warfare"], ["presentation", "Presentation"], ["drafts", "Drafts"]];
+  ["appearance", "Appearance"], ["companions", "Companions"], ["parties", "Parties"], ["notes", "Notes & Boards"], ["extraction", "Extraction"], ["territory", "Territory"], ["property", "Property"], ["warfare", "Faction Warfare"], ["construction", "Construction"], ["presentation", "Presentation"], ["drafts", "Drafts"]];
 const VIEWS = { map: () => viewMap(), objects: () => viewObjects(), npcs: () => viewNpcs(), dialogue: () => viewDialogue(), quests: () => viewQuests(),
   mechanisms: () => viewMechanisms(), environment: () => viewEnvironment(), statistics: () => viewStatistics(), resources: () => viewResources(),
   equipment: () => viewEquipment(), combat: () => viewCombat(), vehicles: () => viewVehicles(), economy: () => viewEconomy(),
-  appearance: () => viewAppearance(), companions: () => viewCompanions(), parties: () => viewParties(), notes: () => viewNotes(), extraction: () => viewExtraction(), territory: () => viewTerritory(), property: () => viewProperty(), warfare: () => viewWarfare(), presentation: () => viewPresentation(), drafts: () => viewDrafts() };
+  appearance: () => viewAppearance(), companions: () => viewCompanions(), parties: () => viewParties(), notes: () => viewNotes(), extraction: () => viewExtraction(), territory: () => viewTerritory(), property: () => viewProperty(), warfare: () => viewWarfare(), construction: () => viewConstruction(), presentation: () => viewPresentation(), drafts: () => viewDrafts() };
 const NAV = [
   ["World building", [["map", "◫", "Rooms, exits and placements on the map"], ["environment", "☁", "Terrains, climates, calendars"], ["mechanisms", "⚙", "Doors, levers, traps and machines"]]],
   ["Content creation", [["objects", "◇", "Object prototypes"], ["npcs", "☺", "NPC prototypes and live NPCs"], ["dialogue", "❝", "Conversation trees"], ["quests", "✦", "Quest definitions"], ["notes", "✎", "Notes, boards and moderation"]]],
   ["Character systems", [["statistics", "Σ", "Statistics, ranks and modifiers"], ["appearance", "☻", "Appearance, effects and scenes"], ["companions", "♞", "Companions, bonds and growth"], ["parties", "⚇", "Parties and shared rewards"]]],
   ["Combat and gameplay", [["combat", "⚔", "Attacks, defences and simulation"], ["equipment", "⛨", "Equipment, sets, upgrades and loot"], ["vehicles", "⛵", "Vehicles and mounts"]]],
   ["Economy and resources", [["economy", "¤", "Currencies, shops and markets"], ["resources", "♦", "Resources and pools"], ["extraction", "⛏", "Deposits, gathering and yields"]]],
-  ["Organizations and warfare", [["territory", "⚑", "Territories, claims and objectives"], ["property", "⌂", "Properties, estates and permissions"], ["warfare", "⚔", "Factions, diplomacy, wars, objectives and supplies"]]],
+  ["Organizations and warfare", [["territory", "⚑", "Territories, claims and objectives"], ["property", "⌂", "Properties, estates and permissions"], ["warfare", "⚔", "Factions, diplomacy, wars, objectives and supplies"], ["construction", "⌂", "Blueprints, projects, structures and their owners"]]],
   ["Presentation", [["presentation", "▣", "Themes, messages, help, prompts and previews"]]],
   ["Administration", [["drafts", "⇪", "Drafts, review, publishing and history"]]]
 ];
@@ -747,6 +747,8 @@ function renderMap() {
       if (r.overlay.territory) grp.append(el("svg:rect", { class: "terr", x: -3, y: -3, width: size + 6, height: size + 6, stroke: hashColor(r.overlay.territory[r.overlay.territory.length - 1].id) }));
       if (r.overlay.property) grp.append(el("svg:rect", { class: "prop", x: -1.5, y: -1.5, width: size + 3, height: size + 3 }));
       if (r.overlay.deposits && s >= 16) grp.append(el("svg:text", { class: "badge-t", x: -2, y: size + 1, fill: "#56b6c2" }, "◆"));
+      if (r.overlay.structure) grp.append(el("svg:rect", { class: `built${r.overlay.structure.state === "standing" ? "" : " worn"}`, x: 1.5, y: 1.5, width: size - 3, height: size - 3 }));
+      if ((r.overlay.built || r.overlay.projects) && s >= 16) grp.append(el("svg:text", { class: "badge-t", x: size - 7, y: size + 1, fill: r.overlay.built ? "#98c379" : "#e5c07b" }, r.overlay.built ? "▣" : "▢"));
     }
     if (s >= 20) {
       const ups = r.exits.filter((e) => e.dir === "up" || e.dir === "down").map((e) => (e.dir === "up" ? "▲" : "▼")).join("");
@@ -773,6 +775,9 @@ function overlayText(o) {
   if (o.territory) parts.push(`territory: ${o.territory.map((t) => t.name).join(" › ")}`);
   if (o.property) parts.push(`property: ${o.property.name}${o.property.entrance ? " (entrance)" : ""}`);
   if (o.deposits) parts.push(`${o.deposits} resource deposit(s)`);
+  if (o.structure) parts.push(`built by players: ${o.structure.name} (${o.structure.state})`);
+  if (o.built) parts.push(`stands here: ${o.built.map((b) => `${b.name} (${b.kind}${b.state === "standing" ? "" : ", " + b.state})`).join(", ")}`);
+  if (o.projects) parts.push(`being built: ${o.projects.map((b) => `${b.name} (${b.status})`).join(", ")}`);
   return parts.length ? `\n${parts.join("\n")}` : "";
 }
 function drawLegend(data) {
@@ -786,7 +791,7 @@ function drawLegend(data) {
     ...[["", "two-way"], ["oneway", "one way (arrow)"], ["secret", "hidden or secret"], ["cond", "has requirements"], ["cross", "to another area"]].map(([c, l]) => el("div", { class: "li" }, el("span", { class: `ln ${c}` }), l)),
     el("div", { class: "li" }, el("span", { class: "vert" }, "▲▼"), "up and down"),
     el("div", { class: "kind" }, "Placed"), el("div", { class: "li" }, "● yellow: NPCs · ● blue: objects"));
-  if (mapOpts().overlays) box.append(el("div", { class: "kind" }, "Overlays"), el("div", { class: "li" }, "coloured outline: territory"), el("div", { class: "li" }, "dashed outline: property"), el("div", { class: "li" }, "◆ resource deposit"));
+  if (mapOpts().overlays) box.append(el("div", { class: "kind" }, "Overlays"), el("div", { class: "li" }, "coloured outline: territory"), el("div", { class: "li" }, "dashed outline: property"), el("div", { class: "li" }, "◆ resource deposit"), el("div", { class: "li" }, "inner outline: a room players built"), el("div", { class: "li" }, "▣ a structure stands here · ▢ one is being built"));
 }
 function drawSelBar() {
   const bar = $("map-selbar"); if (!bar) return;
@@ -4029,4 +4034,208 @@ async function wfAudit(body) {
   let r;
   try { r = await get("/api/warfare/audit"); } catch (e) { body.append(el("p", { class: "muted" }, "The audit is for admins.")); return; }
   body.append(r.log.length ? compTable(r.log.map((e) => [new Date(e.t * 1000).toISOString().slice(0, 16).replace("T", " "), e.event, e.by, Object.entries(e).filter(([k]) => !["t", "event", "by"].includes(k)).map(([k, x]) => `${k}=${x}`).join(" ")]), ["when", "what", "by", ""]) : UI.empty("Nothing audited yet."));
+}
+
+// -- Construction (1.0.0) ------------------------------------------------------------------------------
+// Definitions (builders): categories, blueprints (materials, stages, upgrade paths, functions, terrain,
+// utilities), zones, utilities and workers, as records edited through the geography draft, with a
+// preview of the rooms and exits a blueprint makes. Inspection: projects in progress, structures,
+// their owners and permissions, validation. Admin actions (finish or cancel a project, remove,
+// protect or re-own a structure, review room texts) are audited on the server. Rooms players built
+// are the world's own rooms: they are on the map, marked when Overlays is on.
+const CN_VIEWS = [["structures", "Structures"], ["projects", "Projects"], ["blueprints", "Blueprints"], ["definitions", "Definitions"],
+  ["validation", "Validation"], ["audit", "Audit"]];
+const CN_TYPES = ["construction_category", "construction_blueprint", "construction_zone", "construction_utility", "construction_worker"];
+async function viewConstruction() {
+  const v = clear($("view"));
+  S.cnView = S.cnView || "structures";
+  v.append(el("div", { class: "toolbar", role: "tablist", "aria-label": "Construction views" }, ...CN_VIEWS.map(([id, label]) =>
+    el("button", { class: "tool" + (S.cnView === id ? " active" : ""), role: "tab", "aria-selected": String(S.cnView === id), onclick: () => { S.cnView = id; showTab("construction"); } }, label))));
+  const body = el("div"); v.append(body);
+  const d = await get("/api/construction/defs");
+  if (!d.enabled) body.append(el("p", { class: "warn" }, "Construction is not enabled (add the \"construction\" pack, or construction records of your own)."));
+  const fn = { structures: cnStructures, projects: cnProjects, blueprints: cnBlueprints, definitions: cnDefinitions, validation: cnValidation, audit: cnAudit }[S.cnView];
+  await fn(body, d);
+}
+async function cnAdmin(body, after) {
+  try { await api("/api/construction/admin", body); toast(`${body.action.replace(/_/g, " ")} done`); if (after) after(); } catch (e) { toast(e.message, "error"); }
+}
+function cnWhen(t) { return t ? new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ") : "-"; }
+async function cnStructures(body, d) {
+  const o = await get("/api/construction/overview");
+  if (o.stats) body.append(el("p", { class: "muted" }, `${o.structures.length} structures · ${o.stats.rooms} rooms built by players · ${o.projects.length} projects in progress` +
+    (o.hidden ? ` · ${o.hidden} more in areas you don't build in` : "") + (o.stats.last_tick_ms != null ? ` · last tick ${o.stats.last_tick_ms} ms` : "")));
+  if (o.pending_texts && o.pending_texts.length) {
+    body.append(el("h3", {}, "Room texts waiting for review"), el("table", {}, ...o.pending_texts.map((t) => el("tr", {}, el("td", {}, t.name), el("td", {}, `${t.what} of ${t.room}`), el("td", {}, t.text),
+      el("td", {}, el("button", { onclick: () => cnAdmin({ action: "review", id: t.id, approve: true }, () => showTab("construction")) }, "Approve"), " ",
+        el("button", { class: "danger", onclick: () => cnAdmin({ action: "review", id: t.id, approve: false }, () => showTab("construction")) }, "Reject"))))));
+  }
+  if (!o.structures.length) { body.append(UI.empty("Nothing has been built yet. Players plan projects in the game ('build plan <blueprint>').")); return; }
+  const filter = el("input", { type: "search", placeholder: "Filter by name, owner, blueprint or place", "aria-label": "Filter structures" });
+  const out = el("div");
+  const draw = () => {
+    const q = filter.value.trim().toLowerCase();
+    const list = o.structures.filter((x) => !q || [x.name, x.owner_name, x.owner, x.blueprint, x.site, x.site_name, x.state].some((f) => String(f || "").toLowerCase().includes(q)));
+    clear(out).append(el("table", {}, el("tr", {}, ...["id", "structure", "blueprint", "owner", "where", "state", "condition", ""].map((h) => el("th", {}, h))),
+      ...list.map((x) => el("tr", {}, el("td", {}, x.id), el("td", {}, x.name), el("td", { class: "muted" }, `${x.blueprint} · ${x.kind}`), el("td", {}, x.owner_name || x.owner),
+        el("td", { class: "muted" }, `${x.site_name || x.site}${x.rooms ? ` · ${x.rooms} rooms` : ""}${x.property ? ` · property ${x.property}` : ""}`),
+        el("td", {}, `${x.state}${x.working ? "" : " (not working)"}${x.protected ? " · protected" : ""}${x.objective ? " · objective" : ""}`),
+        el("td", {}, wfBar(x.max ? x.durability / x.max : 0, `${x.durability}/${x.max}`)),
+        el("td", {}, el("button", { onclick: () => cnStructure(x.id, o) }, "Inspect"))))));
+  };
+  filter.oninput = draw;
+  body.append(el("div", { class: "toolbar" }, filter, el("button", { onclick: () => showTab("construction") }, "Refresh")), out);
+  draw();
+}
+async function cnStructure(id, o) {
+  const st = await get("/api/construction/structure", { id });
+  const v = st.view;
+  const parts = [el("h3", {}, `${st.name} (${st.id})`),
+    compTable([["blueprint", st.blueprint], ["kind", v.kind], ["state", v.state], ["owner", `${st.owner_name} (${st.owner})`],
+      ["co-owners", (v.co_owners || []).join(", ") || "-"], ["property", st.property_name ? `${st.property_name} (${st.property})` : "-"],
+      ["place", `${v.place || "-"}${v.zone ? ` · zone ${v.zone}` : ""}`], ["site", `${st.site}${st.dir ? ` · ${st.dir}` : ""}${st.target ? ` → ${st.target}` : ""}`],
+      ["durability", `${st.durability}/${st.max} (${v.condition}%)`], ["quality", String(v.quality)], ["functions", `${(v.functions || []).join(", ") || "-"}${v.working ? "" : " (not working)"}`],
+      ["locked", v.locked ? "yes" : "no"], ["objective", st.objective || "-"], ["built", cnWhen(st.built)],
+      ["dismantling", st.dismantle_refusal ? `refused: ${st.dismantle_refusal}` : `would recover ${Object.entries(st.recoverable || {}).map(([k, n]) => `${n}× ${k}`).join(", ") || "nothing"}`]])];
+  if (st.room_list.length) {
+    parts.push(el("h3", {}, "Rooms and exits"), el("table", {}, ...st.room_list.map((r) => el("tr", {}, el("td", {}, el("button", { class: "ghost", onclick: () => { closeModal(); selectRoom(r.id); } }, r.id)), el("td", {}, r.name),
+      el("td", { class: "muted" }, Object.entries(r.exits).map(([dir, to]) => `${dir} → ${to}`).join(" · ")), el("td", { class: "muted" }, (st.restricted || {})[r.id] ? `kept for ${st.restricted[r.id]}` : "")))));
+  }
+  parts.push(el("h3", {}, "Permissions"), st.property_name ? el("p", { class: "muted" }, `Part of ${st.property_name}: its access is the property's (see Property).`) :
+    compTable(Object.entries(st.roles_text).map(([role, perms]) => [role, perms.join(", ") || "-"]), ["role", "may"]));
+  const roles = Object.values(st.roles || {});
+  if (roles.length) parts.push(el("p", {}, `Appointed: ${roles.map((r) => `${r.name} (${r.role})`).join(", ")}`));
+  if (st.utilities.length) parts.push(el("h3", {}, "Utilities"), compTable(st.utilities.map((u) => [u.name, u.produced, u.consumed, `${u.stored}/${u.capacity} ${u.unit || ""}`]), ["utility", "makes", "uses", "stored"]));
+  if ((st.history || []).length) parts.push(el("h3", {}, "History"), compTable(st.history.slice(-15).reverse().map((h) => [cnWhen(h.t), h.event, Object.entries(h).filter(([k]) => !["t", "event"].includes(k)).map(([k, x]) => `${k}=${x}`).join(" ")]), ["when", "what", ""]));
+  if (o.can_edit) {
+    const again = () => { closeModal(); showTab("construction"); };
+    parts.push(el("div", { class: "row" },
+      el("button", { onclick: () => cnAdmin({ action: "protect", structure: st.id, on: !st.protected }, again) }, st.protected ? "Unprotect" : "Protect"),
+      el("button", { onclick: () => formModal("Set durability", [["value", String(st.durability)]], (x) => cnAdmin({ action: "durability", structure: st.id, value: x.value }, again)) }, "Durability…"),
+      el("button", { onclick: () => formModal("Give to another owner", [["owner", st.owner]], (x) => cnAdmin({ action: "owner", structure: st.id, owner: x.owner }, again)) }, "Owner…"),
+      el("button", { class: "danger", onclick: () => UI.confirm(`Remove ${st.name}?`, "Its rooms are removed (what is in them goes to its site). Nothing is recovered. This can't be undone.").then((ok) => ok && cnAdmin({ action: "remove", structure: st.id }, again)) }, "Remove…")));
+  }
+  modal(...parts);
+}
+async function cnProjects(body) {
+  const o = await get("/api/construction/overview");
+  if (!o.projects.length) { body.append(UI.empty("No project is under way.")); return; }
+  body.append(el("table", {}, el("tr", {}, ...["id", "project", "kind", "for", "where", "stage", "progress", ""].map((h) => el("th", {}, h))),
+    ...o.projects.map((p) => el("tr", {}, el("td", {}, p.id), el("td", {}, p.name), el("td", { class: "muted" }, `${p.kind} · ${p.blueprint}`), el("td", {}, `${p.owner_name} (by ${p.by})`),
+      el("td", { class: "muted" }, p.site_name || p.site), el("td", {}, `${p.status}${p.stage_name ? ` · ${p.stage_name} (${p.stage_index + 1}/${p.stages})` : ""}${p.blocked ? ` · held up: ${p.blocked}` : ""}`),
+      el("td", {}, wfBar(p.progress / 100, `${p.progress}%`)), el("td", {}, el("button", { onclick: () => cnProject(p.id, o) }, "Inspect"))))));
+}
+async function cnProject(id, o) {
+  const p = await get("/api/construction/project", { id });
+  const parts = [el("h3", {}, `${p.name} (${p.id})`),
+    compTable([["blueprint", p.blueprint], ["kind", p.kind], ["status", p.status + (p.blocked ? ` · held up: ${p.blocked}` : "")], ["for", `${p.owner_name} (${p.owner})`], ["planned by", p.by.name],
+      ["site", `${p.site_name || p.site}${p.dir ? ` · ${p.dir}` : ""}`], ["progress", `${p.progress}%`], ["estimated completion", p.eta == null ? "-" : `${p.eta} s`],
+      ["spent", Object.entries(p.spent || {}).map(([c, n]) => `${n} ${c}`).join(", ") || "-"], ["public work", p.public ? "yes" : "no"]]),
+    el("h3", {}, "Stages"), compTable(p.stage_list.map((s, i) => [`${i + 1}. ${s.name}`, s.done ? "done" : (i === p.stage_index ? "now" : ""),
+      Object.entries(s.materials || {}).map(([k, n]) => `${(s.delivered || {})[k] || 0}/${n} ${k}`).join(", ") || "-", s.cost ? `${s.paid || 0}/${s.cost.amount}` : "-",
+      s.work ? `${Math.round((s.worked || 0) * 10) / 10}/${s.work}` : "-", s.seconds ? `${s.seconds} s` : "-"]), ["stage", "", "materials", "money", "work", "time"])];
+  const contrib = Object.values(p.contributions || {});
+  if (contrib.length) parts.push(el("h3", {}, "Contributions"), compTable(contrib.map((c) => [c.name, Object.entries(c.materials || {}).map(([k, n]) => `${n}× ${k}`).join(", ") || "-", String(c.money || 0), String(Math.round((c.work || 0) * 10) / 10)]), ["who", "materials", "money", "work"]));
+  if ((p.workers || []).length) parts.push(el("p", {}, `Workers: ${p.workers.map((w) => `${w.name} (${w.rate}/h)`).join(", ")}`));
+  const allowed = Object.values(p.contributors || {});
+  if (allowed.length) parts.push(el("p", { class: "muted" }, `May contribute: ${allowed.join(", ")}`));
+  if (o.can_edit && ["planned", "active"].includes(p.status)) {
+    const again = () => { closeModal(); showTab("construction"); };
+    parts.push(el("div", { class: "row" },
+      el("button", { onclick: () => UI.confirm(`Finish ${p.name} now?`, "Its remaining stages are completed without their materials, money or work.").then((ok) => ok && cnAdmin({ action: "complete", project: p.id }, again)) }, "Complete…"),
+      el("button", { class: "danger", onclick: () => UI.confirm(`Cancel ${p.name}?`, "What its unfinished stage holds goes back to those who gave it.").then((ok) => ok && cnAdmin({ action: "cancel", project: p.id }, again)) }, "Cancel…")));
+  }
+  modal(...parts);
+}
+async function cnBlueprints(body, d) {
+  const defs = d.draft || d.live;
+  const list = defs.construction_blueprint || [];
+  if (!list.length) { body.append(UI.empty("No blueprints are defined. Add one under Definitions.")); return; }
+  const sel = el("select", { "aria-label": "Blueprint" }, ...list.map((b) => el("option", { value: b.id }, `${b.name || b.id} (${b.kind || "building"})`)));
+  if (S.cnBlueprint && list.some((b) => b.id === S.cnBlueprint)) sel.value = S.cnBlueprint;
+  const out = el("div");
+  const run = async () => {
+    S.cnBlueprint = sel.value;
+    const b = list.find((x) => x.id === sel.value);
+    try {
+      const r = await get("/api/construction/preview", { blueprint: sel.value, draft: d.draft ? 1 : null });
+      const rows = [["kind", r.kind], ["category", b.category || "-"], ["stages", String(r.stages)],
+        ["materials", Object.entries(r.materials).map(([k, m]) => `${m.count}× ${m.name}${m.exists ? "" : " (no such prototype!)"}`).join(", ") || "-"],
+        ["money", String(r.money)], ["work", String(r.work)], ["time", `${r.seconds} s`], ["durability", String(b.durability)],
+        ["functions", Object.keys(b.functions || {}).join(", ") || "-"],
+        ["utilities", b.utilities ? ["produces", "consumes", "stores"].filter((k) => b.utilities[k]).map((k) => `${k} ${Object.entries(b.utilities[k]).map(([u, n]) => `${n} ${u}`).join(", ")}`).join(" · ") : "-"],
+        ["terrain", b.site ? JSON.stringify(b.site) : "anywhere its zone allows"], ["ownership", b.ownership ? JSON.stringify(b.ownership) : "anyone, anywhere its zone allows"],
+        ["upgrade path", cnPath(r.upgrade_path) || "-"]];
+      clear(out).append(compTable(rows));
+      if (r.rooms.length) out.append(el("h3", {}, "Rooms and exits it makes"), cnPlan(r), compTable(r.rooms.map((x) => [x.key === r.entrance ? `${x.key} (entrance)` : x.key, x.name, x.coords ? x.coords.join(", ") : "-",
+        Object.entries(x.exits).map(([dir, to]) => `${dir} → ${to}`).join(" · ") || "-", [x.function, x.restricted && `kept for ${x.restricted}`].filter(Boolean).join(" · ")]), ["room", "name", "offset", "exits", ""]));
+      if (d.can_edit) out.append(el("div", { class: "row" }, el("button", { onclick: () => statRecord("construction_blueprint", b.id) }, "Edit this blueprint…")));
+    } catch (e) { clear(out).append(el("p", { class: "error" }, e.message)); }
+  };
+  sel.onchange = run;
+  body.append(el("p", { class: "muted" }, "What a blueprint costs in all and the rooms and exits it would make. Nothing changes in the game."), el("div", { class: "toolbar" }, sel), out);
+  await run();
+}
+function cnPath(list) { return (list || []).map((u) => `${u.name}${u.then && u.then.length ? ` → ${cnPath(u.then)}` : ""}`).join(" | "); }
+// A small plan of one floor of a blueprint (the entrance's level): rooms as boxes, exits as lines.
+function cnPlan(r) {
+  const rooms = r.rooms.filter((x) => x.coords && x.coords[2] === 0);
+  if (!rooms.length) return el("span");
+  const xs = rooms.map((x) => x.coords[0]), ys = rooms.map((x) => x.coords[1]);
+  const minX = Math.min(...xs), maxY = Math.max(...ys), cell = 56, box = 36;
+  const w = (Math.max(...xs) - minX + 1) * cell, h = (maxY - Math.min(...ys) + 1) * cell;
+  const at = (c) => [(c[0] - minX) * cell + cell / 2, (maxY - c[1]) * cell + cell / 2];
+  const svg = el("svg:svg", { class: "cn-plan", width: w, height: h, viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": `Plan of ${r.name}: ${rooms.map((x) => x.name).join(", ")}` });
+  const byKey = Object.fromEntries(r.rooms.map((x) => [x.key, x]));
+  for (const room of rooms) for (const to of Object.values(room.exits)) {
+    const other = byKey[to];
+    if (!other || !other.coords || other.coords[2] !== 0) continue;
+    const [x1, y1] = at(room.coords), [x2, y2] = at(other.coords);
+    svg.append(el("svg:line", { x1, y1, x2, y2 }));
+  }
+  for (const room of rooms) {
+    const [x, y] = at(room.coords);
+    svg.append(el("svg:rect", { class: room.key === r.entrance ? "entrance" : "", x: x - box / 2, y: y - box / 2, width: box, height: box, rx: 3 }), el("svg:text", { x, y: y + 3, "text-anchor": "middle" }, room.key.slice(0, 6)));
+  }
+  return svg;
+}
+function cnDefinitions(body, d) {
+  const defs = d.draft || d.live;
+  body.append(el("p", { class: "muted" }, `definitions version ${d.live.version}` +
+    (d.draft ? " · showing the geography draft (publish or discard it in Drafts → Geography draft)" : " · live (edits start a geography draft)") +
+    (d.can_edit ? "" : " · read-only: construction definitions are admins'")));
+  const problems = [...(defs.problems || []), ...((d.draft && d.draft.new_problems) || []).map((p) => `draft: ${p}`)];
+  if (problems.length) body.append(el("ul", {}, ...problems.map((p) => el("li", { class: "error" }, p))));
+  if (d.can_edit) body.append(el("div", { class: "toolbar" }, el("button", { onclick: () => statRecord("construction_policy", "default") }, "Policy…")));
+  body.append(el("h3", {}, "Policy"), compTable(Object.entries(defs.policy || {}).map(([k, x]) => [k, typeof x === "object" && x ? JSON.stringify(x) : String(x)])));
+  body.append(el("p", { class: "muted" }, `Pack hooks: ${Object.entries(defs.hooks || {}).map(([k, x]) => `${k}: ${x.length ? x.join(", ") : "-"}`).join(" · ")}`));
+  for (const type of CN_TYPES) {
+    const list = defs[type] || [];
+    const det = el("details", { open: type === "construction_blueprint" }, el("summary", {}, `${type.replace(/^construction_/, "").replace(/_/g, " ")} (${list.length})`));
+    if (d.can_edit) det.append(el("button", { onclick: () => formModal(`New ${type.replace(/_/g, " ")}`, [["id", ""]], (val) => statRecord(type, val.id.trim(), d.templates[type])) }, "+ new"));
+    det.append(el("table", {}, ...list.map((x) => el("tr", { title: x.description || "" }, el("td", {}, x.id), el("td", {}, x.name || ""),
+      el("td", { class: "muted" }, cnDescribe(type, x)), el("td", {}, d.can_edit ? el("button", { onclick: () => statRecord(type, x.id) }, "Edit") : "")))));
+    body.append(det);
+  }
+  body.append(el("p", { class: "muted" }, `Kinds: ${d.kinds.join(", ")} · functions: ${d.functions.join(", ")} · roles: ${d.roles.join(", ")} · permissions: ${d.permissions.join(", ")} · owners: ${d.owner_kinds.join(", ")} · built on: ${d.places.join(", ")}`));
+}
+function cnDescribe(type, x) {
+  switch (type) {
+    case "construction_blueprint": return [x.kind, x.category, (x.stages || []).length ? `${x.stages.length} stages` : Object.entries(x.materials || {}).map(([k, n]) => `${n}× ${k}`).join(", "),
+      (x.rooms || []).length && `${x.rooms.length} rooms`, x.durability && `durability ${x.durability}`, Object.keys(x.functions || {}).join("+"), (x.upgrades || []).length && `→ ${x.upgrades.join(", ")}`, x.warfare && "military"].filter(Boolean).join(" · ");
+    case "construction_zone": return [(x.rooms || []).join(", "), (x.areas || []).length && `areas ${x.areas.join(", ")}`, x.room_flag && `flag ${x.room_flag}`, (x.categories || []).length && `for ${x.categories.join(", ")}`,
+      x.wilderness && "private building", x.public && "public works", x.barriers && "barriers", x.links && "links"].filter(Boolean).join(" · ");
+    case "construction_worker": return [x.kind, x.rate && `${x.rate} work/h`, x.wage && `${x.wage.amount}/h`, x.item].filter(Boolean).join(" · ");
+    case "construction_utility": return x.unit || "";
+    default: return [x.military && "military", x.max_per_owner && `≤${x.max_per_owner} an owner`].filter(Boolean).join(" · ");
+  }
+}
+async function cnValidation(body) {
+  const r = await get("/api/construction/validate");
+  body.append(r.problems.length ? el("ul", {}, ...r.problems.map((p) => el("li", { class: p.level === "error" ? "error" : "warn" }, p.text))) : el("p", { class: "ok" }, "No problems."));
+}
+async function cnAudit(body) {
+  let r;
+  try { r = await get("/api/construction/audit"); } catch (e) { body.append(el("p", { class: "muted" }, "The audit is for admins.")); return; }
+  body.append(r.log.length ? compTable(r.log.map((e) => [cnWhen(e.t), e.event, e.by, Object.entries(e).filter(([k]) => !["t", "event", "by"].includes(k)).map(([k, x]) => `${k}=${typeof x === "object" ? JSON.stringify(x) : x}`).join(" ")]), ["when", "what", "by", ""]) : UI.empty("Nothing audited yet."));
 }

@@ -180,6 +180,7 @@ module YamiMUD
       def extraction = @engine.extraction # deposits, extraction, regeneration, machines (docs/EXTRACTION.md)
       def territories = @engine.territories # territorial claims, sovereignty, policies (docs/TERRITORY.md)
       def warfare = @engine.warfare # factions, diplomacy, wars, objectives, supplies (docs/WARFARE.md)
+      def construction = @engine.construction # blueprints, projects, structures, utilities (docs/CONSTRUCTION.md)
       def properties = @engine.properties # property ownership, real estate, leases (docs/PROPERTY.md)
 
       # (1.0.0) Output laid out for one viewer (docs/PRESENTATION.md#formatting):

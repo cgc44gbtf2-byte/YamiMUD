@@ -1,0 +1,404 @@
+{
+ "format": 2,
+ "key": "reach",
+ "name": "Fallow Reach",
+ "builders": [],
+ "reset_interval": 600,
+ "flags": [],
+ "props": {},
+ "rooms": [
+  {
+   "kind": "room",
+   "id": "reach:landing",
+   "name": "The Landing",
+   "description": "A gravel bank where the river boats put in, stacked with sawn timber and dressed stone waiting for a buyer. A cart track runs east to the commons.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "east",
+     "to": "reach:commons",
+     "flags": []
+    }
+   ],
+   "coords": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "reach:commons",
+   "name": "The Commons",
+   "description": "Trampled grass around a boundary stone: the settlement's shared ground, where what is built is built for everyone. Lots lie north, Market Row east and the works yard south.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "reach:landing",
+     "flags": []
+    },
+    {
+     "direction": "north",
+     "to": "reach:north_lot",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "reach:market_row",
+     "flags": []
+    },
+    {
+     "direction": "south",
+     "to": "reach:works",
+     "flags": []
+    }
+   ],
+   "coords": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "reach:north_lot",
+   "name": "The North Lot",
+   "description": "A staked plot of level ground above the commons, cleared of scrub and waiting for a house.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "reach:commons",
+     "flags": []
+    }
+   ],
+   "coords": [
+    1,
+    1,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "reach:market_row",
+   "name": "Market Row",
+   "description": "A broad, rutted way with room on either side for stalls and trading houses. The commons is west; open lots lie east.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "reach:commons",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "reach:east_lot",
+     "flags": []
+    }
+   ],
+   "coords": [
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "reach:east_lot",
+   "name": "The East Lot",
+   "description": "Rough pasture running down to the river. The far bank is close enough to shout across, but there is no way over.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "reach:market_row",
+     "flags": []
+    }
+   ],
+   "coords": [
+    3,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "reach:far_bank",
+   "name": "The Far Bank",
+   "description": "Reeds and alder on the river's far side, looking back at the settlement. A deer path leads southwest into the verge.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "southwest",
+     "to": "reach:wilds",
+     "flags": []
+    }
+   ],
+   "coords": [
+    4,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "reach:works",
+   "name": "The Works Yard",
+   "description": "Packed earth, sawpits and a leat running off the river: ground set aside for workshops, stores and wheels.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "reach:commons",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "reach:palisade",
+     "flags": []
+    }
+   ],
+   "coords": [
+    1,
+    -1,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "reach:palisade",
+   "name": "The Palisade Line",
+   "description": "A cleared strip at the settlement's edge, with a ditch half dug. The works yard is west; the wild verge begins east.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "reach:works",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "reach:wilds",
+     "flags": []
+    }
+   ],
+   "coords": [
+    2,
+    -1,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "reach:wilds",
+   "name": "The Wild Verge",
+   "description": "Thorn, bracken and the edge of the forest. Whatever comes for the settlement comes this way. A deer path climbs northeast to the river.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "reach:palisade",
+     "flags": []
+    },
+    {
+     "direction": "northeast",
+     "to": "reach:far_bank",
+     "flags": []
+    }
+   ],
+   "coords": [
+    3,
+    -1,
+    0
+   ]
+  }
+ ],
+ "prototypes": [
+  {
+   "id": "reach:timber",
+   "kind": "item",
+   "data": {
+    "name": "a length of timber",
+    "keywords": [
+     "timber",
+     "length",
+     "wood"
+    ],
+    "description": "A sawn beam, square and seasoned.",
+    "value": 2
+   }
+  },
+  {
+   "id": "reach:stone",
+   "kind": "item",
+   "data": {
+    "name": "a block of stone",
+    "keywords": [
+     "stone",
+     "block"
+    ],
+    "description": "A dressed block of grey stone, heavy enough to want two hands.",
+    "value": 3
+   }
+  },
+  {
+   "id": "reach:fittings",
+   "kind": "item",
+   "data": {
+    "name": "a set of iron fittings",
+    "keywords": [
+     "fittings",
+     "iron",
+     "set"
+    ],
+    "description": "Hinges, nails, straps and a latch, tied in a bundle.",
+    "value": 5
+   }
+  },
+  {
+   "id": "reach:seed",
+   "kind": "item",
+   "data": {
+    "name": "a sack of seed",
+    "keywords": [
+     "seed",
+     "sack"
+    ],
+    "description": "A small sack of seed grain.",
+    "value": 1
+   }
+  },
+  {
+   "id": "reach:grain",
+   "kind": "item",
+   "data": {
+    "name": "a measure of grain",
+    "keywords": [
+     "grain",
+     "measure"
+    ],
+    "description": "A measure of threshed grain.",
+    "value": 2
+   }
+  },
+  {
+   "id": "reach:hammer",
+   "kind": "item",
+   "data": {
+    "name": "a builder's hammer",
+    "keywords": [
+     "hammer",
+     "builder's"
+    ],
+    "description": "A heavy-headed hammer with a worn ash handle.",
+    "value": 4,
+    "props": {
+     "construction_tool": [
+      "hammer"
+     ]
+    }
+   }
+  },
+  {
+   "id": "reach:tackle",
+   "kind": "item",
+   "data": {
+    "name": "a block and tackle",
+    "keywords": [
+     "tackle",
+     "block",
+     "pulley"
+    ],
+    "description": "Two pulley blocks and a coil of rope: it does the lifting of three people.",
+    "value": 20
+   }
+  },
+  {
+   "id": "reach:key",
+   "kind": "item",
+   "data": {
+    "name": "a key",
+    "keywords": [
+     "key"
+    ],
+    "description": "A stout key cut for a new lock.",
+    "value": 1
+   }
+  },
+  {
+   "id": "reach:workbench",
+   "kind": "item",
+   "data": {
+    "name": "a workbench",
+    "keywords": [
+     "workbench",
+     "bench"
+    ],
+    "description": "A solid bench with a vice and a rack of tools, built into the floor.",
+    "value": 30
+   }
+  },
+  {
+   "id": "reach:hearth",
+   "kind": "item",
+   "data": {
+    "name": "a stone hearth",
+    "keywords": [
+     "hearth",
+     "fireplace"
+    ],
+    "description": "A hearth of fitted stone with an iron hook for a pot.",
+    "value": 10
+   }
+  },
+  {
+   "id": "reach:well_head",
+   "kind": "item",
+   "data": {
+    "name": "a well head",
+    "keywords": [
+     "well",
+     "head",
+     "bucket"
+    ],
+    "description": "A ring of stone with a windlass and a bucket on a chain.",
+    "value": 15
+   }
+  },
+  {
+   "id": "reach:watchman",
+   "kind": "npc",
+   "data": {
+    "name": "a watchman",
+    "keywords": [
+     "watchman",
+     "watch",
+     "guard"
+    ],
+    "description": "A watchman in a leather jack, with a horn at the belt and an eye on the verge."
+   }
+  }
+ ],
+ "resets": []
+}

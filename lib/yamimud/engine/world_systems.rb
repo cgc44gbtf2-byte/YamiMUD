@@ -35,6 +35,8 @@ module YamiMUD
       def properties = (@properties ||= Property::System.new(self))
       # Faction warfare: organisations, diplomacy, wars, objectives, supplies (Warfare::System); dormant without definitions.
       def warfare = (@warfare ||= Warfare::System.new(self))
+      # Player construction: blueprints, projects, structures, utilities (Construction::System); dormant without definitions.
+      def construction = (@construction ||= Construction::System.new(self))
       # Themes, formatting, preferences, help, prompts and message templates (Presentation::System).
       def presentation = (@presentation ||= Presentation::System.new(self))
 
@@ -53,6 +55,7 @@ module YamiMUD
         territories.rebuild!
         properties.rebuild!
         warfare.rebuild!
+        construction.rebuild!
         @world&.geo_changed! # terrain definitions may have changed
         @gameplay&.records_changed! # record types may have changed
         @presentation&.records_changed!
@@ -103,6 +106,7 @@ module YamiMUD
         territories.start
         properties.start
         warfare.start
+        construction.start
         @world_systems_ready = true
         restart_world_systems
         @world.routine_runner = @routines if config["world.routines"] != false
@@ -136,6 +140,7 @@ module YamiMUD
         @territories&.definitions_changed!
         @properties&.definitions_changed!
         @warfare&.definitions_changed!
+        @construction&.definitions_changed!
         return unless @world_systems_ready
 
         @world_events.start

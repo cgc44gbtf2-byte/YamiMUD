@@ -4,13 +4,13 @@
 
 The public surface of YamiMUD 1.0.0 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
 
-- [Pack DSL](#pack-dsl) (508)
-- [Script API](#script-api) (64)
+- [Pack DSL](#pack-dsl) (531)
+- [Script API](#script-api) (65)
 - [Systems through the script API](#systems-through-the-script-api)
-- [Events](#events) (422)
-- [GMCP packages](#gmcp-packages) (58)
+- [Events](#events) (451)
+- [GMCP packages](#gmcp-packages) (61)
 - [Launcher options](#launcher-options) (11)
-- [Commands](#commands) (308)
+- [Commands](#commands) (311)
 
 ## Pack DSL
 
@@ -119,6 +119,11 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `configure_companion_template(id, **attrs, &block)` |  | `lib/yamimud/companions/dsl.rb` |
 | `configure_component_type(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `configure_condition_state(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
+| `configure_construction_blueprint(id, **attrs, &block)` |  | `lib/yamimud/construction/dsl.rb` |
+| `configure_construction_category(id, **attrs, &block)` |  | `lib/yamimud/construction/dsl.rb` |
+| `configure_construction_utility(id, **attrs, &block)` |  | `lib/yamimud/construction/dsl.rb` |
+| `configure_construction_worker(id, **attrs, &block)` |  | `lib/yamimud/construction/dsl.rb` |
+| `configure_construction_zone(id, **attrs, &block)` |  | `lib/yamimud/construction/dsl.rb` |
 | `configure_control_policy(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `configure_craft_discipline(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `configure_crew_role(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
@@ -207,6 +212,19 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `configure_warehouse(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
 | `configure_weapon_class(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `configure_writing_material(id, **attrs, &block)` |  | `lib/yamimud/notes/dsl.rb` |
+| `construction_access(name, &block)` |  | `lib/yamimud/construction/dsl.rb` |
+| `construction_blueprint(id, **attrs, &block)` |  | `lib/yamimud/construction/dsl.rb` |
+| `construction_category(id, **attrs, &block)` |  | `lib/yamimud/construction/dsl.rb` |
+| `construction_function(name, &block)` |  | `lib/yamimud/construction/dsl.rb` |
+| `construction_hooks()` |  | `lib/yamimud/construction/dsl.rb` |
+| `construction_labor(name, &block)` |  | `lib/yamimud/construction/dsl.rb` |
+| `construction_ops()` |  | `lib/yamimud/construction/dsl.rb` |
+| `construction_policy(**attrs)` |  | `lib/yamimud/construction/dsl.rb` |
+| `construction_quality(name, &block)` |  | `lib/yamimud/construction/dsl.rb` |
+| `construction_requirement(name, &block)` |  | `lib/yamimud/construction/dsl.rb` |
+| `construction_utility(id, **attrs, &block)` |  | `lib/yamimud/construction/dsl.rb` |
+| `construction_worker(id, **attrs, &block)` |  | `lib/yamimud/construction/dsl.rb` |
+| `construction_zone(id, **attrs, &block)` |  | `lib/yamimud/construction/dsl.rb` |
 | `control_policy(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `cost_rule(&block)` |  | `lib/yamimud/rpg/dsl.rb` |
 | `craft_discipline(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
@@ -371,6 +389,11 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `remove_companion_template(id)` |  | `lib/yamimud/companions/dsl.rb` |
 | `remove_component_type(id)` |  | `lib/yamimud/gear/dsl.rb` |
 | `remove_condition_state(id)` |  | `lib/yamimud/gear/dsl.rb` |
+| `remove_construction_blueprint(id)` |  | `lib/yamimud/construction/dsl.rb` |
+| `remove_construction_category(id)` |  | `lib/yamimud/construction/dsl.rb` |
+| `remove_construction_utility(id)` |  | `lib/yamimud/construction/dsl.rb` |
+| `remove_construction_worker(id)` |  | `lib/yamimud/construction/dsl.rb` |
+| `remove_construction_zone(id)` |  | `lib/yamimud/construction/dsl.rb` |
 | `remove_control_policy(id)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `remove_craft_discipline(id)` |  | `lib/yamimud/gear/dsl.rb` |
 | `remove_crew_role(id)` |  | `lib/yamimud/vehicles/dsl.rb` |
@@ -545,6 +568,7 @@ The `api` a hook receives (`YamiMUD::Content::ScriptAPI`).
 | `combat()` |  | `lib/yamimud/content/script_api.rb` |
 | `condition_intensity(scope, name)` |  | `lib/yamimud/content/script_api.rb` |
 | `config(key)` |  | `lib/yamimud/content/script_api.rb` |
+| `construction()` |  | `lib/yamimud/content/script_api.rb` |
 | `content()` |  | `lib/yamimud/content/script_api.rb` |
 | `currency()` |  | `lib/yamimud/content/script_api.rb` |
 | `damage(item, amount, actor: …)` |  | `lib/yamimud/content/script_api.rb` |
@@ -650,8 +674,15 @@ Subscribe with `on :name do |e| ... end` in a pack (payloads: [examples/dsl_refe
 | `companion_leveled` | `companion_recovered` | `companion_released` | `companion_summoned` |
 | `companion_synchronization_ended` | `companion_synchronized` | `companion_tamed` | `companion_trained` |
 | `companion_transferred` | `component_installed` | `component_removed` | `condition_changed` |
-| `condition_ended` | `constructed` | `construction_cancelled` | `construction_stage` |
-| `construction_started` | `control_changed` | `craft_cancelled` | `deposit_depleted` |
+| `condition_ended` | `constructed` | `construction_abandoned` | `construction_access_changed` |
+| `construction_access_denied` | `construction_blocked` | `construction_cancelled` | `construction_charge_missed` |
+| `construction_charge_paid` | `construction_collected` | `construction_completed` | `construction_contributed` |
+| `construction_damaged` | `construction_dismantled` | `construction_owner_changed` | `construction_planned` |
+| `construction_produced` | `construction_rebuilt` | `construction_reinforced` | `construction_renovated` |
+| `construction_reoccupied` | `construction_repaired` | `construction_room_changed` | `construction_ruined` |
+| `construction_stage` | `construction_stage_completed` | `construction_started` | `construction_taken_over` |
+| `construction_text_submitted` | `construction_upgraded` | `construction_utility_changed` | `construction_worked` |
+| `construction_worker_hired` | `control_changed` | `craft_cancelled` | `deposit_depleted` |
 | `deposit_discovered` | `deposit_environment_changed` | `deposit_exhausted` | `deposit_low` |
 | `deposit_regenerated` | `deposit_restored` | `deposit_shared` | `deposits_studied` |
 | `destroyed` | `dialogue_node` | `dialogue_started` | `disguise_applied` |
@@ -720,11 +751,11 @@ Subscribe with `on :name do |e| ... end` in a pack (payloads: [examples/dsl_refe
 | `war_diplomacy_rejected` | `war_ended` | `war_faction_created` | `war_faction_dissolved` |
 | `war_invitation` | `war_joined` | `war_leader_changed` | `war_member_joined` |
 | `war_member_left` | `war_npc_retreated` | `war_npc_spawned` | `war_npc_withdrawn` |
-| `war_objective_captured` | `war_objective_damaged` | `war_objective_repaired` | `war_objective_state_changed` |
-| `war_phase_changed` | `war_rank_changed` | `war_reparations_missed` | `war_reward_distributed` |
-| `war_settlement_failed` | `war_shortage` | `war_started` | `war_structure_registered` |
-| `war_supply_changed` | `war_surrendered` | `war_territory_captured` | `war_treasury_changed` |
-| `weather_changed` | `world_event` |
+| `war_objective_captured` | `war_objective_damaged` | `war_objective_fortified` | `war_objective_repaired` |
+| `war_objective_state_changed` | `war_phase_changed` | `war_rank_changed` | `war_reparations_missed` |
+| `war_reward_distributed` | `war_settlement_failed` | `war_shortage` | `war_started` |
+| `war_structure_registered` | `war_supply_changed` | `war_surrendered` | `war_territory_captured` |
+| `war_treasury_changed` | `weather_changed` | `world_event` |
 
 ## GMCP packages
 
@@ -739,14 +770,15 @@ Subscribe with `on :name do |e| ... end` in a pack (payloads: [examples/dsl_refe
 | `Client.Media.Default` | `Client.Media.Load` | `Client.Media.Play` | `Client.Media.Stop` |
 | `Comm.Channel.List` | `Comm.Channel.Text` | `Companion.Abilities` | `Companion.Appearance` |
 | `Companion.Bond` | `Companion.Equipment` | `Companion.List` | `Companion.Progression` |
-| `Companion.Resources` | `Companion.Stats` | `Companion.Status` | `Core.Goodbye` |
-| `Core.Ping` | `Economy.Business` | `Economy.Market` | `Economy.Notice` |
-| `Economy.Shipment` | `Economy.Shop` | `Economy.Trade` | `External.Discord.Info` |
-| `External.Discord.Status` | `Extraction.Deposits` | `Extraction.Status` | `Notes.Notify` |
-| `Notes.Unread` | `Party.Info` | `Party.Invites` | `Party.Members` |
-| `Property.Here` | `Room.Info` | `Room.Occupants` | `Territory.Here` |
-| `War.Contribution` | `War.Faction` | `War.Objectives` | `War.Status` |
-| `War.Territory` | `Yami.Input` |
+| `Companion.Resources` | `Companion.Stats` | `Companion.Status` | `Construction.Here` |
+| `Construction.Projects` | `Construction.Structures` | `Core.Goodbye` | `Core.Ping` |
+| `Economy.Business` | `Economy.Market` | `Economy.Notice` | `Economy.Shipment` |
+| `Economy.Shop` | `Economy.Trade` | `External.Discord.Info` | `External.Discord.Status` |
+| `Extraction.Deposits` | `Extraction.Status` | `Notes.Notify` | `Notes.Unread` |
+| `Party.Info` | `Party.Invites` | `Party.Members` | `Property.Here` |
+| `Room.Info` | `Room.Occupants` | `Territory.Here` | `War.Contribution` |
+| `War.Faction` | `War.Objectives` | `War.Status` | `War.Territory` |
+| `Yami.Input` |
 
 ## Launcher options
 
@@ -796,6 +828,8 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `boards` |  |
 | `bootstrap` |  |
 | `brake` |  |
+| `build` |  |
+| `buildadmin` |  |
 | `buildnet` |  |
 | `bulk` |  |
 | `business` | biz |
@@ -1026,6 +1060,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `stock` |  |
 | `stop` |  |
 | `storage` |  |
+| `structures` | structure |
 | `surrender` | yield |
 | `survey` |  |
 | `takecover` | cover |

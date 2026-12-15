@@ -28,7 +28,7 @@ module YamiMUD
       # pvp and arena, economy's premises, companions' crafting stations.
       # Before, the room editor refused these and validation warned.
       def self.room_flags(content, engine = nil)
-        sys = %i[combat economy companions].flat_map do |name|
+        sys = %i[combat economy companions construction].flat_map do |name|
           s = engine.respond_to?(name) ? engine.public_send(name) : nil
           s.respond_to?(:room_flags) ? Array(s.room_flags).map(&:to_s) : []
         end

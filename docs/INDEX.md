@@ -56,6 +56,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 ## A
 
 - [Abilities](COMPANIONS.md#abilities) · Companions, pets and summons
+- [Access and security](CONSTRUCTION.md#access-and-security) · Player construction and base building
 - [Accessibility](guides/PLAYER_GUIDE.md#accessibility) · Player Guide
 - [Accounts](ECONOMY.md#accounts) · Economy
 - [Acquisition](COMPANIONS.md#acquisition) · Companions, pets and summons
@@ -95,6 +96,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Banks run by players](ECONOMY.md#banks-run-by-players) · Economy
 - [Behaviour and commands](COMPANIONS.md#behaviour-and-commands) · Companions, pets and summons
 - [Benchmarks](OPERATIONS.md#benchmarks) · Running a server
+- [Blueprints](CONSTRUCTION.md#blueprints) · Player construction and base building
 - [Boarding, positions and roles](VEHICLES.md#boarding-positions-and-roles) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Boards](NOTES.md#boards) · Notes and boards
 - [Body, injuries and states](COMBAT.md#body-injuries-and-states) · Universal Combat and Projectile System (0.14.0)
@@ -131,6 +133,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Commands](ADVANCEMENT.md#commands) · Equipment Advancement (0.23.0)
 - [Commands](APPEARANCE.md#commands) · Appearance and Identity
 - [Commands](COMPANIONS.md#commands) · Companions, pets and summons
+- [Commands](CONSTRUCTION.md#commands) · Player construction and base building
 - [Commands](ECONOMY.md#commands) · Economy
 - [Commands](EFFECTS.md#commands) · Appearance effects
 - [Commands](EXTRACTION.md#commands) · Resource extraction and regeneration
@@ -149,6 +152,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Concepts](ADVANCEMENT.md#concepts) · Equipment Advancement (0.23.0)
 - [Concepts](WARFARE.md#concepts) · Faction Warfare
 - [Conditions](EFFECTS.md#conditions) · Appearance effects
+- [Configuration](CONSTRUCTION.md#configuration) · Player construction and base building
 - [Configuration](EXTRACTION.md#configuration) · Resource extraction and regeneration
 - [Configuration](NOTES.md#configuration) · Notes and boards
 - [Configuration](OPERATIONS.md#configuration) · Running a server
@@ -160,6 +164,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Connecting](guides/PLAYER_GUIDE.md#connecting) · Player Guide
 - [Consistency](OPERATIONS.md#consistency) · Running a server
 - [Construction](VEHICLES.md#construction) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [construction](reference/CONFIGURATION.md#construction) · Configuration Reference
 - [Content](ECONOMY.md#content) · Economy
 - [Content packs](HARDENING.md#content-packs) · YamiMUD Milestone 2: Engine Hardening Report
 - [Content-pack DSL](COMBAT.md#content-pack-dsl) · Universal Combat and Projectile System (0.14.0)
@@ -170,6 +175,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Contents](COMBAT.md#contents) · Universal Combat and Projectile System (0.14.0)
 - [Contents](COMMANDS.md#contents) · Commands
 - [Contents](COMPANIONS.md#contents) · Companions, pets and summons
+- [Contents](CONSTRUCTION.md#contents) · Player construction and base building
 - [Contents](EFFECTS.md#contents) · Appearance effects
 - [Contents](EQUIPMENT.md#contents) · Equipment, Crafting and Item Sets (0.13.0)
 - [Contents](RESOURCES.md#contents) · Universal Resource System (0.12.0)
@@ -219,7 +225,9 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Drafts and the editor](NOTES.md#drafts-and-the-editor) · Notes and boards
 - [Drafts, publishing and rollback](guides/BUILDER_GUIDE.md#drafts-publishing-and-rollback) · Builder Guide
 - [Drafts, validation, publishing, revisions, rollback](WORLD_BUILDING.md#drafts-validation-publishing-revisions-rollback) · YamiMUD World Building (0.8.0)
+- [DSL reference](CONSTRUCTION.md#dsl-reference) · Player construction and base building
 - [DSL reference](WARFARE.md#dsl-reference) · Faction Warfare
+- [Durability](CONSTRUCTION.md#durability) · Player construction and base building
 - [Durability, repair, salvage](EQUIPMENT.md#durability-repair-salvage) · Equipment, Crafting and Item Sets (0.13.0)
 - [Dynamic prices](ECONOMY.md#dynamic-prices) · Economy
 
@@ -228,6 +236,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Economy](EQUIPMENT.md#economy) · Equipment, Crafting and Item Sets (0.13.0)
 - [Economy, storage and towing](VEHICLES.md#economy-storage-and-towing) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Editors](WORLD_BUILDING.md#editors) · YamiMUD World Building (0.8.0)
+- [Enabling](CONSTRUCTION.md#enabling) · Player construction and base building
 - [Enabling](EXTRACTION.md#enabling) · Resource extraction and regeneration
 - [Enabling](PROPERTY.md#enabling) · Property ownership and real estate
 - [Enabling](TERRITORY.md#enabling) · Territorial claims and sovereignty
@@ -248,6 +257,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Equipment ranks](ADVANCEMENT.md#equipment-ranks) · Equipment Advancement (0.23.0)
 - [Escrow and collections](ECONOMY.md#escrow-and-collections) · Economy
 - [Events](APPEARANCE.md#events) · Appearance and Identity
+- [Events](CONSTRUCTION.md#events) · Player construction and base building
 - [Events](EXTRACTION.md#events) · Resource extraction and regeneration
 - [Events](NOTES.md#events) · Notes and boards
 - [Events](PARTIES.md#events) · Parties
@@ -270,9 +280,11 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Factions](WARFARE.md#factions) · Faction Warfare
 - [Fault isolation](ARCHITECTURE.md#fault-isolation) · Architecture
 - [Finding help](guides/PLAYER_GUIDE.md#finding-help) · Player Guide
+- [For players](CONSTRUCTION.md#for-players) · Player construction and base building
 - [For players](WARFARE.md#for-players) · Faction Warfare
 - [Formatting](PRESENTATION.md#formatting) · Presentation
 - [Formulas](ADVANCEMENT.md#formulas) · Equipment Advancement (0.23.0)
+- [Functions](CONSTRUCTION.md#functions) · Player construction and base building
 - [Furnishing](PROPERTY.md#furnishing) · Property ownership and real estate
 - [Fusion, augmentation and breeding](COMPANIONS.md#fusion-augmentation-and-breeding) · Companions, pets and summons
 
@@ -283,6 +295,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [gear](reference/CONFIGURATION.md#gear) · Configuration Reference
 - [GMCP](APPEARANCE.md#gmcp) · Appearance and Identity
 - [GMCP](COMPANIONS.md#gmcp) · Companions, pets and summons
+- [GMCP](CONSTRUCTION.md#gmcp) · Player construction and base building
 - [GMCP](EFFECTS.md#gmcp) · Appearance effects
 - [GMCP](EXTRACTION.md#gmcp) · Resource extraction and regeneration
 - [GMCP](NOTES.md#gmcp) · Notes and boards
@@ -302,6 +315,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Headless simulation and balance](COMBAT.md#headless-simulation-and-balance) · Universal Combat and Projectile System (0.14.0)
 - [Help files, themes and messages](guides/BUILDER_GUIDE.md#help-files-themes-and-messages) · Builder Guide
 - [Help, themes and messages](guides/CONTENT_PACK_DEVELOPMENT.md#help-themes-and-messages) · Content Pack Development
+- [Hooks](CONSTRUCTION.md#hooks) · Player construction and base building
 - [Hooks](PARTIES.md#hooks) · Parties
 - [Hooks](WARFARE.md#hooks) · Faction Warfare
 - [Hot reboot (copyover)](OPERATIONS.md#hot-reboot-copyover) · Running a server
@@ -334,6 +348,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 ## L
 
+- [Land and property](CONSTRUCTION.md#land-and-property) · Player construction and base building
 - [Later systems](TERRITORY.md#later-systems) · Territorial claims and sovereignty
 - [Launcher options](OPERATIONS.md#launcher-options) · Running a server
 - [Launcher options](reference/API_REFERENCE.md#launcher-options) · API Reference
@@ -346,6 +361,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Limitations](APPEARANCE.md#limitations) · Appearance and Identity
 - [Limitations](COMBAT.md#limitations) · Universal Combat and Projectile System (0.14.0)
 - [Limitations](COMPANIONS.md#limitations) · Companions, pets and summons
+- [Limitations](CONSTRUCTION.md#limitations) · Player construction and base building
 - [Limitations](EFFECTS.md#limitations) · Appearance effects
 - [Limitations](EQUIPMENT.md#limitations) · Equipment, Crafting and Item Sets (0.13.0)
 - [Limitations](PRESENTATION.md#limitations) · Presentation
@@ -368,6 +384,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 - [Machines](EXTRACTION.md#machines) · Resource extraction and regeneration
 - [Main loop](ARCHITECTURE.md#main-loop) · Architecture
+- [Maintenance and abandonment](CONSTRUCTION.md#maintenance-and-abandonment) · Player construction and base building
 - [Making it yours](guides/PLAYER_GUIDE.md#making-it-yours) · Player Guide
 - [Marketplaces and auctions](ECONOMY.md#marketplaces-and-auctions) · Economy
 - [Materials, quality, rarity, condition](EQUIPMENT.md#materials-quality-rarity-condition) · Equipment, Crafting and Item Sets (0.13.0)
@@ -436,6 +453,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Performance](ADVANCEMENT.md#performance) · Equipment Advancement (0.23.0)
 - [Performance](APPEARANCE.md#performance) · Appearance and Identity
 - [Performance](COMPANIONS.md#performance) · Companions, pets and summons
+- [Performance](CONSTRUCTION.md#performance) · Player construction and base building
 - [Performance](ECONOMY.md#performance) · Economy
 - [Performance](EFFECTS.md#performance) · Appearance effects
 - [Performance](WARFARE.md#performance) · Faction Warfare
@@ -463,6 +481,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Persistence and lifecycle](PARTIES.md#persistence-and-lifecycle) · Parties
 - [Persistence and migration](VEHICLES.md#persistence-and-migration) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Persistence model: consistent snapshots](HARDENING.md#persistence-model-consistent-snapshots) · YamiMUD Milestone 2: Engine Hardening Report
+- [Persistence, recovery and security](CONSTRUCTION.md#persistence-recovery-and-security) · Player construction and base building
 - [Persistence, recovery and security](WARFARE.md#persistence-recovery-and-security) · Faction Warfare
 - [Person references](APPEARANCE.md#person-references) · Appearance and Identity
 - [Personality](COMPANIONS.md#personality) · Companions, pets and summons
@@ -477,6 +496,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Players: commands, prompt, GMCP, MSDP, web client](RESOURCES.md#players-commands-prompt-gmcp-msdp-web-client) · Universal Resource System (0.12.0)
 - [Players: Communication](COMMANDS.md#players-communication) · Commands
 - [Players: Companions](COMMANDS.md#players-companions) · Commands
+- [Players: Construction](COMMANDS.md#players-construction) · Commands
 - [Players: Economy](COMMANDS.md#players-economy) · Commands
 - [Players: Equipment and crafting](COMMANDS.md#players-equipment-and-crafting) · Commands
 - [Players: Example](COMMANDS.md#players-example) · Commands
@@ -505,6 +525,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Progression](COMPANIONS.md#progression) · Companions, pets and summons
 - [Progression resources](ADVANCEMENT.md#progression-resources) · Equipment Advancement (0.23.0)
 - [Projectiles](COMBAT.md#projectiles) · Universal Combat and Projectile System (0.14.0)
+- [Projects](CONSTRUCTION.md#projects) · Player construction and base building
 - [Prompts](PRESENTATION.md#prompts) · Presentation
 - [property](reference/CONFIGURATION.md#property) · Configuration Reference
 - [Protection and balancing](WARFARE.md#protection-and-balancing) · Faction Warfare
@@ -548,6 +569,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Roles](EFFECTS.md#roles) · Appearance effects
 - [Roles](PARTIES.md#roles) · Parties
 - [Room attributes](WORLD_BUILDING.md#room-attributes) · YamiMUD World Building (0.8.0)
+- [Rooms and exits](CONSTRUCTION.md#rooms-and-exits) · Player construction and base building
 - [rpg](reference/CONFIGURATION.md#rpg) · Configuration Reference
 - [Ruby API](ADVANCEMENT.md#ruby-api) · Equipment Advancement (0.23.0)
 - [Ruby API](COMBAT.md#ruby-api) · Universal Combat and Projectile System (0.14.0)
@@ -564,6 +586,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Schema migrations](HARDENING.md#schema-migrations) · YamiMUD Milestone 2: Engine Hardening Report
 - [Screens](PRESENTATION.md#screens) · Presentation
 - [Script API](APPEARANCE.md#script-api) · Appearance and Identity
+- [Script API](CONSTRUCTION.md#script-api) · Player construction and base building
 - [Script API](EXTRACTION.md#script-api) · Resource extraction and regeneration
 - [Script API](NOTES.md#script-api) · Notes and boards
 - [Script API](PARTIES.md#script-api) · Parties
@@ -652,6 +675,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Tests](APPEARANCE.md#tests) · Appearance and Identity
 - [Tests](COMBAT.md#tests) · Universal Combat and Projectile System (0.14.0)
 - [Tests](COMPANIONS.md#tests) · Companions, pets and summons
+- [Tests](CONSTRUCTION.md#tests) · Player construction and base building
 - [Tests](ECONOMY.md#tests) · Economy
 - [Tests](EFFECTS.md#tests) · Appearance effects
 - [Tests](EQUIPMENT.md#tests) · Equipment, Crafting and Item Sets (0.13.0)
@@ -669,8 +693,10 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [The display command](PRESENTATION.md#the-display-command) · Presentation
 - [The DSL](guides/CONTENT_PACK_DEVELOPMENT.md#the-dsl) · Content Pack Development
 - [The eight default statistics](RPG.md#the-eight-default-statistics) · Universal RPG Library: statistics (0.11.0)
+- [The example pack](CONSTRUCTION.md#the-example-pack) · Player construction and base building
 - [The example pack](WARFARE.md#the-example-pack) · Faction Warfare
 - [The GC pressure and snapshot cost found in 0.11.0](RESOURCES.md#the-gc-pressure-and-snapshot-cost-found-in-0110) · Universal Resource System (0.12.0)
+- [The Studio](CONSTRUCTION.md#the-studio) · Player construction and base building
 - [The Studio](PRESENTATION.md#the-studio) · Presentation
 - [The Studio](WARFARE.md#the-studio) · Faction Warfare
 - [The workspace (1.0.0)](STUDIO.md#the-workspace-100) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
@@ -694,6 +720,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 ## U
 
+- [Upgrades](CONSTRUCTION.md#upgrades) · Player construction and base building
 - [Upgrades, backups, content and docs (0.29.0)](TESTING.md#upgrades-backups-content-and-docs-0290) · Testing
 - [Upgrading](OPERATIONS.md#upgrading) · Running a server
 - [Upkeep](TERRITORY.md#upkeep) · Territorial claims and sovereignty
@@ -703,6 +730,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Using it](EQUIPMENT.md#using-it) · Equipment, Crafting and Item Sets (0.13.0)
 - [Using it](RESOURCES.md#using-it) · Universal Resource System (0.12.0)
 - [Using it](RPG.md#using-it) · Universal RPG Library: statistics (0.11.0)
+- [Utilities](CONSTRUCTION.md#utilities) · Player construction and base building
 
 ## V
 
@@ -714,6 +742,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 ## W
 
 - [Warehouses and freight](ECONOMY.md#warehouses-and-freight) · Economy
+- [Warfare](CONSTRUCTION.md#warfare) · Player construction and base building
 - [warfare](reference/CONFIGURATION.md#warfare) · Configuration Reference
 - [Wars](WARFARE.md#wars) · Faction Warfare
 - [Weapons, armor, shields, damage types](EQUIPMENT.md#weapons-armor-shields-damage-types) · Equipment, Crafting and Item Sets (0.13.0)

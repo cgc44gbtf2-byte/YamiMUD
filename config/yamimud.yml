@@ -126,6 +126,10 @@ warfare:                     # faction warfare: factions, diplomacy, wars, objec
   enabled: true              # false: keep factions, wars and their state but switch the system off (territory and combat behave as without it)
   commands: {}               # rename a command: {war: conflict, faction: guild, diplomacy: treaty, waradmin: conflictadmin}
   aliases: {}                # extra aliases: {war: [battle], faction: [clan]}
+construction:                # player construction and base building (docs/CONSTRUCTION.md); dormant unless a pack declares it (the "construction" pack)
+  enabled: true              # false: keep structures, projects and their state but switch the system off
+  commands: {}               # rename a command: {build: construct, structures: buildings, buildadmin: constructadmin}
+  aliases: {}                # extra aliases: {build: [construct]}
 property:                    # property ownership and real estate (docs/PROPERTY.md); dormant unless a pack declares it (the "property" pack)
   enabled: true              # false: keep definitions and property states but switch the system off
   commands: {}               # rename a command: {property: home, propertyadmin: estateadmin}

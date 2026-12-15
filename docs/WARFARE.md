@@ -539,6 +539,7 @@ Every event can be subscribed to with `on :<event> do |e| ... end`.
 | `war_objective_captured` | war, objective, faction, from, side |
 | `war_objective_damaged` | war, objective, amount, durability, by, how |
 | `war_objective_repaired` | war, objective, amount, durability, by |
+| `war_objective_fortified` | war, objective, amount, max, durability, by |
 | `war_territory_captured` | war, territory, faction, from, liberated |
 | `war_structure_registered` | objective, by |
 | `war_contribution` | war, character, kind, points, total |

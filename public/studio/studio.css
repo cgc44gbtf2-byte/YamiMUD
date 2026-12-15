@@ -301,6 +301,13 @@ svg .room text.label { font: 11px var(--font); fill: var(--fg-2); pointer-events
 svg .room.auto rect.body { stroke-dasharray: 3 2; }
 svg .room .terr { fill: none; stroke-width: 2; }
 svg .room .prop { fill: none; stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 3 2; }
+svg .room .built { fill: none; stroke: var(--ok); stroke-width: 1.5; }
+svg .room .built.worn { stroke: var(--err); stroke-dasharray: 2 2; }
+svg.cn-plan { display: block; margin: 6px 0; max-width: 100%; height: auto; }
+svg.cn-plan line { stroke: var(--fg-3); stroke-width: 2; }
+svg.cn-plan rect { fill: var(--bg-2); stroke: var(--line-2); stroke-width: 1.5; }
+svg.cn-plan rect.entrance { stroke: var(--accent); stroke-width: 2; }
+svg.cn-plan text { font: 9px var(--font); fill: var(--fg); pointer-events: none; }
 svg .badge-dot { pointer-events: none; }
 svg text.badge-t { font: bold 9px var(--font); pointer-events: none; }
 svg .exit { stroke: #8a93a6; stroke-width: 2; }
