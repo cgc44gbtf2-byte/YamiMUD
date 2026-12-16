@@ -8,21 +8,48 @@ module YamiMUD
     # tests, its boot check, its content check, its offline migration):
     #
     #   - in its own process group, so a timeout or a cancellation kills it
-    #     and everything it started (TERM, then KILL);
+    #     and everything it started (TERM, then KILL), and every process is
+    #     reaped;
+    #   - with a deadline that holds until the process AND its output pipes
+    #     are done: a descendant that keeps stdout or stderr open after the
+    #     leader exited is found, killed with its group, and the run is not
+    #     a success (leftovers); processes of the group still alive at the
+    #     end are killed the same way;
+    #   - with bounded output (max_output bytes kept per stream; the rest is
+    #     read and dropped, never buffered);
     #   - with a scrubbed environment: only PATH, LANG, LC_*, TZ and what the
     #     caller adds; never a token, a webhook secret or the server's own
     #     variables;
-    #   - optionally inside a Landlock jail of its own (jail: {path =>
-    #     :read|:write|:exec}) when the kernel supports it, so candidate code
-    #     can read only its scratch copy and write only there.
+    #   - with resource limits (address space, CPU time, file size, open
+    #     files, no core dumps) when asked;
+    #   - inside a Landlock jail of its own (jail: {path => :read|:write|
+    #     :exec}) according to an isolation policy (see .isolation):
+    #       required   no jail possible => the command is refused, not run
+    #       automatic  jailed when the kernel can; otherwise run, and the
+    #                  result says it was NOT isolated
+    #       disabled   never jailed (and reported so)
+    #     The jail can also refuse every TCP bind/connect (deny_network,
+    #     kernels with Landlock ABI 4+).
     module Sandbox
       ENV_ALLOW = %w[PATH LANG LANGUAGE TZ].freeze
-      Result = Struct.new(:status, :stdout, :stderr, :timed_out, :cancelled, :jailed, keyword_init: true) do
-        def ok? = status&.success? && !timed_out && !cancelled
+      POLICIES = %w[required automatic disabled].freeze
+      DEFAULT_LIMITS = { "memory_mb" => 4096, "cpu_seconds" => 900, "file_mb" => 2048, "open_files" => 1024 }.freeze
+
+      class IsolationUnavailable < Error; end
+
+      Result = Struct.new(:status, :stdout, :stderr, :timed_out, :cancelled, :jailed, :network_denied, :leftovers,
+                          :truncated, :isolation, keyword_init: true) do
+        def ok? = status&.success? && !timed_out && !cancelled && !leftovers ? true : false
         def output = "#{stdout}\n#{stderr}".strip
       end
 
       CHILDREN = Set.new # process groups started here and still running
+
+      class << self
+        # Called with each new process group's id (a worker records them so
+        # whoever kills the worker can kill them too).
+        attr_accessor :on_spawn, :on_reap
+      end
 
       module_function
 
@@ -40,18 +67,80 @@ module YamiMUD
         env.merge(extra.transform_keys(&:to_s).transform_values { |v| v&.to_s })
       end
 
+      # What this host can do to contain a candidate, whatever the policy.
+      def capabilities
+        abi = Security::Landlock.abi
+        { "landlock_abi" => abi, "filesystem" => abi.positive?, "network" => abi >= 4, "signals_scoped" => abi >= 6,
+          "execution" => abi.positive?, "resource_limits" => Process.respond_to?(:setrlimit),
+          "environment_scrubbed" => true, "process_group" => true }
+      end
+
+      # The effective isolation for a policy: what will actually be applied,
+      # and what is missing. "ok" is false only when the policy is required
+      # and filesystem isolation can't be established (the candidate must
+      # then not run at all).
+      def isolation(policy = "automatic", deny_network: true)
+        policy = policy.to_s
+        policy = "automatic" unless POLICIES.include?(policy)
+        cap = capabilities
+        lim = []
+        if policy == "disabled"
+          return { "policy" => policy, "level" => "none", "ok" => true, "jail" => false, "network_denied" => false,
+                   "capabilities" => cap,
+                   "limitations" => ["isolation disabled by configuration (deployment.validation.isolation: disabled): " \
+                                     "candidate code runs with this user's full filesystem and network access"] }
+        end
+        jail = cap["filesystem"]
+        lim << "no Landlock on this kernel: candidate code is NOT filesystem-isolated" unless jail
+        net = jail && deny_network && cap["network"]
+        lim << "network not restricted (Landlock ABI #{cap['landlock_abi']} < 4)" if jail && deny_network && !cap["network"]
+        lim << "network allowed by configuration (deployment.validation.network: allow)" unless deny_network
+        lim << "signals to other processes not scoped (Landlock ABI < 6)" if jail && !cap["signals_scoped"]
+        level = if !jail then "none"
+                elsif lim.empty? then "isolated"
+                else "partial"
+                end
+        { "policy" => policy, "level" => level, "ok" => jail || policy != "required", "jail" => jail,
+          "network_denied" => net ? true : false, "capabilities" => cap, "limitations" => lim }
+      end
+
+      def rlimits(limits)
+        return {} unless limits
+
+        l = DEFAULT_LIMITS.merge(limits.transform_keys(&:to_s))
+        mb = 1_048_576
+        out = { rlimit_core: 0 }
+        out[:rlimit_as] = l["memory_mb"].to_i * mb if l["memory_mb"].to_i.positive?
+        out[:rlimit_cpu] = l["cpu_seconds"].to_i if l["cpu_seconds"].to_i.positive?
+        out[:rlimit_fsize] = l["file_mb"].to_i * mb if l["file_mb"].to_i.positive?
+        out[:rlimit_nofile] = l["open_files"].to_i if l["open_files"].to_i.positive?
+        out
+      end
+
       # argv: [program, *args]. Returns a Result. cancel: a callable polled
       # while waiting (truthy => kill). input: written to stdin.
-      def run(argv, chdir:, timeout:, env: {}, jail: nil, cancel: nil, input: nil, max_output: 1_000_000)
-        argv = jail_argv(jail, argv) if jail && Security::Landlock.available?
+      # isolation: a hash from .isolation (default: automatic). limits: a
+      # resource-limit hash (DEFAULT_LIMITS keys), or nil for none.
+      def run(argv, chdir:, timeout:, env: {}, jail: nil, isolation: nil, cancel: nil, input: nil, max_output: 1_000_000,
+              limits: nil, pipe_grace: 2.0)
+        iso = isolation || (jail ? self.isolation("automatic", deny_network: false) : nil)
+        jailed = false
+        if jail && iso
+          raise IsolationUnavailable, "candidate isolation is required but unavailable: #{iso['limitations'].join('; ')}" unless iso["ok"]
+
+          if iso["jail"]
+            argv = jail_argv(jail, argv, deny_network: iso["network_denied"])
+            jailed = true
+          end
+        end
         out_r, out_w = IO.pipe
         err_r, err_w = IO.pipe
         in_r, in_w = IO.pipe
-        pid = Security::Guard.privileged do
-          Process.spawn(clean_env(env), *argv, chdir: chdir, pgroup: true, unsetenv_others: true,
-                                                in: in_r, out: out_w, err: err_w, close_others: true)
-        end
+        opts = { chdir: chdir, pgroup: true, unsetenv_others: true, in: in_r, out: out_w, err: err_w, close_others: true }
+        opts.merge!(rlimits(limits))
+        pid = Security::Guard.privileged { Process.spawn(clean_env(env), *argv, **opts) }
         CHILDREN << pid
+        on_spawn&.call(pid)
         [out_w, err_w, in_r].each(&:close)
         begin
           in_w.write(input.to_s) if input
@@ -61,41 +150,74 @@ module YamiMUD
         in_w.close
         out = +""
         err = +""
-        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout.to_f
+        truncated = false
+        now = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
+        deadline = now.() + timeout.to_f
         status = nil
-        timed_out = cancelled = false
+        leader_exited_at = nil
+        timed_out = cancelled = leftovers = false
         readers = [out_r, err_r]
-        until readers.empty? && status
-          ready, = IO.select(readers, nil, nil, 0.1)
+        loop do
+          ready, = IO.select(readers, nil, nil, 0.1) unless readers.empty?
           Array(ready).each do |io|
             chunk = io.read_nonblock(65_536, exception: false)
             if chunk.nil?
               readers.delete(io)
             elsif chunk != :wait_readable
               buf = io.equal?(out_r) ? out : err
-              buf << chunk if buf.bytesize < max_output
+              room = max_output - buf.bytesize
+              buf << chunk.byteslice(0, room) if room.positive?
+              truncated = true if chunk.bytesize > room
             end
           end
-          status ||= Process.wait2(pid, Process::WNOHANG)&.last
-          next if status
-
-          if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
-            timed_out = true
-          elsif cancel&.call
-            cancelled = true
-          else
-            next
+          sleep 0.05 if readers.empty? && status.nil?
+          unless status
+            status = reap(pid, block: false)
+            leader_exited_at = now.() if status
           end
-          status = kill_group(pid) || :killed
+          break if status && readers.empty?
+
+          why = if now.() > deadline then :timeout
+                elsif cancel&.call then :cancel
+                elsif status && now.() - leader_exited_at > pipe_grace then :pipes
+                end
+          next unless why
+
+          timed_out = why == :timeout
+          cancelled = why == :cancel
+          leftovers = true if why == :pipes # descendants kept the output open
+          status = kill_group(pid) || status
           readers.each(&:close)
           readers = []
+          break
         end
-        Result.new(status: status.is_a?(Process::Status) ? status : nil, stdout: out, stderr: err, timed_out: timed_out, cancelled: cancelled,
-                   jailed: jail && Security::Landlock.available? ? true : false)
+        # Whatever of the group is still alive (a descendant that closed
+        # its output and stayed): never reported as finished work.
+        if group_alive?(pid)
+          leftovers = true
+          kill_group(pid)
+        end
+        Result.new(status: status.is_a?(Process::Status) ? status : nil, stdout: out, stderr: err, timed_out: timed_out,
+                   cancelled: cancelled, jailed: jailed, network_denied: jailed && iso && iso["network_denied"] ? true : false,
+                   leftovers: leftovers, truncated: truncated, isolation: iso && iso.except("capabilities"))
       ensure
-        CHILDREN.delete(pid) if pid
+        if pid
+          if status.nil? # (only when the loop above was interrupted)
+            kill_group(pid)
+          end
+          CHILDREN.delete(pid)
+          on_reap&.call(pid)
+        end
         [out_r, err_r, in_w].each { |io| io&.close unless io&.closed? }
-        kill_group(pid) if pid && status.nil? # (only when the loop above was interrupted)
+      end
+
+      def group_alive?(pgid)
+        Process.kill(0, -pgid)
+        true
+      rescue Errno::ESRCH
+        false
+      rescue Errno::EPERM
+        true
       end
 
       # TERM the whole group, then KILL whatever is left of it. Returns the
@@ -110,11 +232,8 @@ module YamiMUD
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + grace
         while Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
           status ||= reap(pid, block: false)
-          begin
-            Process.kill(0, -pid)
-          rescue Errno::ESRCH
-            return status
-          end
+          return status unless group_alive?(pid)
+
           sleep 0.05
         end
         begin
@@ -133,7 +252,7 @@ module YamiMUD
 
       # Wraps argv in a small Ruby program that applies the jail, then
       # execs the real command (the restriction survives exec).
-      def jail_argv(jail, argv)
+      def jail_argv(jail, argv, deny_network: false)
         rules = base_rules.merge(jail.to_h { |p, k| [File.expand_path(p), k.to_sym] })
         prog = <<~RUBY
           require "json"
@@ -143,7 +262,7 @@ module YamiMUD
           require "fiddle"
           require "yamimud/security/landlock"
           rules = JSON.parse(#{JSON.generate(rules).inspect}).transform_values(&:to_sym)
-          YamiMUD::Security::Landlock.restrict!(rules)
+          YamiMUD::Security::Landlock.restrict!(rules, deny_network: #{deny_network ? 'true' : 'false'})
           exec(*JSON.parse(#{JSON.generate(argv).inspect}))
         RUBY
         [RbConfig.ruby, "--disable-gems", "-e", prog]

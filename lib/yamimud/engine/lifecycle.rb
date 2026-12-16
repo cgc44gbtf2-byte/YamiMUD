@@ -15,6 +15,8 @@ module YamiMUD
         install_signal_handlers if @install_signals
         Log.info("YamiMUD #{VERSION} booting (Ruby #{RUBY_VERSION}, root #{config.root})")
         File.umask(0o077) if config["security.restrict_permissions"]
+        # (1.0.1) a supervised server says it is booting before anything slow
+        @boot_beat_id = Deployment::Health.boot_beat!(config) if ENV["YAMIMUD_SUPERVISOR_PID"].to_i.positive?
         apply_sandbox
         # Fork hash workers first, before any listener or data file is open.
         @hash_pool = Security::HashPool.new(size: config["security.hash_workers"], completions: @completions,
@@ -49,6 +51,9 @@ module YamiMUD
         crash_recovery if File.exist?(marker_path) && !@copyover_state
         replayed = @store.recover!
         Log.info("journal: replayed #{replayed} committed transaction(s)") if replayed.positive?
+        # (1.0.1) unfinished migrations and content transactions, before
+        # any migration or pack load (Deployment::Recovery)
+        Deployment::Recovery.pre_boot!(self)
         Migrator.new(@store, backups: @backups).migrate!
         File.write(marker_path, "#{Process.pid} #{Time.now.utc.iso8601}\n")
 
@@ -164,7 +169,10 @@ module YamiMUD
 
       attr_reader :sandbox
 
-      def request_shutdown(reason = "shutdown", delay: 0)
+      # exit_status: what bin/yamimud exits with afterwards (a deployment
+      # asks for EXIT_RESTART when it needs a clean restart).
+      def request_shutdown(reason = "shutdown", delay: 0, exit_status: nil)
+        @exit_status = exit_status if exit_status
         cancel_shutdown
         if delay.to_f <= 0
           @stop_requested = reason

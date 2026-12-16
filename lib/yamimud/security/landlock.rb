@@ -28,6 +28,7 @@ module YamiMUD
       PR_SET_NO_NEW_PRIVS = 38
       CREATE_RULESET_VERSION = 1
       RULE_PATH_BENEATH = 1
+      RULE_NET_PORT = 2
 
       EXECUTE = 1 << 0
       WRITE_FILE = 1 << 1
@@ -47,6 +48,8 @@ module YamiMUD
       IOCTL_DEV = 1 << 15 # ABI 5
       SCOPE_ABSTRACT_UNIX = 1 << 0 # ABI 6
       SCOPE_SIGNAL = 1 << 1        # ABI 6
+      NET_BIND_TCP = 1 << 0        # ABI 4
+      NET_CONNECT_TCP = 1 << 1     # ABI 4
 
       READ = READ_FILE | READ_DIR
       WRITE = READ | WRITE_FILE | REMOVE_DIR | REMOVE_FILE | MAKE_DIR | MAKE_REG | REFER | TRUNCATE
@@ -75,14 +78,17 @@ module YamiMUD
         # rules: { path => :read | :write | :exec }. Missing paths are
         # skipped. Returns a summary hash. Raises Unavailable if the kernel
         # refuses.
-        def restrict!(rules)
+        # deny_network: refuse every TCP bind and connect (ABI 4+; ignored,
+        # and reported as such, on older kernels).
+        def restrict!(rules, deny_network: false)
           version = abi
           raise Unavailable, "Landlock is not supported by this kernel" unless version.positive?
 
           handled = handled_fs(version)
           scoped = version >= 6 ? (SCOPE_ABSTRACT_UNIX | SCOPE_SIGNAL) : 0
+          net = deny_network && version >= 4 ? (NET_BIND_TCP | NET_CONNECT_TCP) : 0
           attr = [handled]
-          attr << 0 if version >= 4          # handled_access_net: networking is not restricted
+          attr << net if version >= 4 # handled_access_net (no net rules: every handled access is refused)
           attr << scoped if version >= 6
           attr_buf = Fiddle::Pointer.to_ptr(attr.pack("Q*"))
           ruleset = syscall_fn.call(SYS_CREATE_RULESET, attr_buf.to_i, attr.size * 8, 0, 0)
@@ -106,6 +112,13 @@ module YamiMUD
               IO.for_fd(fd).close rescue nil # rubocop:disable Style/RescueModifier
             end
           end
+          if net.positive?
+            # binding an ephemeral port (port 0: a server listening for its
+            # own boot check) stays possible; connecting anywhere does not
+            port = Fiddle::Pointer.to_ptr([NET_BIND_TCP, 0].pack("QQ"))
+            rc = syscall_fn.call(SYS_ADD_RULE, ruleset, RULE_NET_PORT, port.to_i, 0)
+            raise Unavailable, "landlock_add_rule(net port 0) failed (errno #{Fiddle.last_error})" if rc.negative?
+          end
           if prctl_fn.call(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0).negative?
             raise Unavailable, "prctl(NO_NEW_PRIVS) failed (errno #{Fiddle.last_error})"
           end
@@ -116,7 +129,7 @@ module YamiMUD
           IO.for_fd(ruleset).close
           @active = true
           ENV[ENV_FLAG] = "1" # a copyover exec inherits the domain; don't stack layers
-          { abi: version, rules: applied.size, scoped: scoped.positive? }
+          { abi: version, rules: applied.size, scoped: scoped.positive?, network_denied: net.positive? }
         end
 
         # Rule set for an engine configuration.
@@ -164,7 +177,7 @@ module YamiMUD
             FileUtils.mkdir_p(File.dirname(p))
             write.(File.dirname(p))
           end
-          if config["deployment.enabled"]
+          if config["deployment.enabled"] || ENV["YAMIMUD_SUPERVISOR_PID"].to_i.positive? # (a supervised server beats there)
             # Deployments (1.0.1): the server writes only its own deployment
             # state (deployment/engine/). Releases, the `current` link and
             # the supervisor's records are read-only to it: activation is a

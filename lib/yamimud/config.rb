@@ -317,10 +317,34 @@ module YamiMUD
         "maintenance_timeout" => 1800,    # supervisor: an offline migration's time limit
         "archive" => {                    # bounded streaming download and extraction
           "max_download_bytes" => 268_435_456, "max_bytes" => 536_870_912, "max_file_bytes" => 67_108_864,
-          "max_files" => 20_000, "max_depth" => 24, "max_path" => 512, "timeout" => 300
+          "max_files" => 20_000, "max_entries" => 40_000, "max_depth" => 24, "max_path" => 512,
+          "timeout" => 300,               # extraction
+          "download_timeout" => 600       # the whole download
+        },
+        "http" => {                       # every GitHub API exchange
+          "max_json_bytes" => 8_388_608,  # a JSON response (counted while it streams in)
+          "max_redirects" => 5,
+          "request_timeout" => 60         # one request, redirects included
         },
         "validation" => {                 # the candidate run in isolation (docs/DEPLOYMENT.md#validation)
-          "timeout" => 180, "keep_scratch" => false
+          "timeout" => 180, "keep_scratch" => false,
+          "isolation" => "automatic",     # required | automatic | disabled (docs/DEPLOYMENT.md#candidate-isolation)
+          "network" => "deny",            # deny | allow (TCP, Landlock ABI 4+)
+          "snapshot" => true,             # the candidate gets a verified copy of a consistent snapshot of the data
+          "limits" => { "memory_mb" => 4096, "cpu_seconds" => 900, "file_mb" => 2048, "open_files" => 1024 }
+        },
+        "watchdog" => {                   # supervisor, every launch (docs/DEPLOYMENT.md#the-supervisor-watchdog)
+          "first_heartbeat_timeout" => 60, "max_loop_lag" => 10, "lag_grace" => 30, "verification_stall" => 30,
+          "stable_after" => 300, "restart_window" => 600, "max_restarts" => 10
+        },
+        "shutdown_timeout" => 60,         # supervisor: TERM, then KILL after this many seconds
+        "request_timeout" => 30,          # how long the server waits for the supervisor to answer a request
+        "allow_startup_migration" => false, # true: an ordinary start may migrate the data (1.0.0 behaviour)
+        "ci" => {                         # GitHub Actions gate (docs/DEPLOYMENT.md#continuous-integration)
+          "check" => true,                # record the commit's CI state when fetching
+          "required_checks" => [],        # names that must have succeeded (empty: every check that ran)
+          "require_for_automatic" => true, # automatic deployments only for commits whose CI passed
+          "require_for_manual" => false   # also refuse manual applies of commits whose CI didn't pass
         },
         "rollback_policy" => "auto_on_crash", # auto_on_crash | manual
         "max_attempts" => 3,              # failed deployment circuit breaker
@@ -510,7 +534,22 @@ module YamiMUD
       integer("deployment.maintenance_countdown", 0, 3600)
       integer("deployment.maintenance_timeout", 60, 86_400)
       integer("deployment.validation.timeout", 10, 3600)
-      %w[max_download_bytes max_bytes max_file_bytes max_files max_depth max_path timeout].each do |k|
+      unless %w[required automatic disabled].include?(self["deployment.validation.isolation"].to_s)
+        raise ConfigError, "deployment.validation.isolation must be required, automatic or disabled"
+      end
+      unless %w[deny allow].include?(self["deployment.validation.network"].to_s)
+        raise ConfigError, "deployment.validation.network must be deny or allow"
+      end
+      integer("deployment.shutdown_timeout", 2, 3600)
+      integer("deployment.request_timeout", 5, 600)
+      integer("deployment.http.max_json_bytes", 1024, 268_435_456)
+      integer("deployment.http.max_redirects", 0, 10)
+      integer("deployment.http.request_timeout", 2, 3600)
+      %w[first_heartbeat_timeout max_loop_lag lag_grace verification_stall stable_after restart_window max_restarts].each do |k|
+        v = self["deployment.watchdog.#{k}"]
+        raise ConfigError, "deployment.watchdog.#{k} must be a positive number" unless v.is_a?(Numeric) && v.positive?
+      end
+      %w[max_download_bytes max_bytes max_file_bytes max_files max_entries max_depth max_path timeout download_timeout].each do |k|
         integer("deployment.archive.#{k}", 1, 10_000_000_000)
       end
     end

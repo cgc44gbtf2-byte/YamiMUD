@@ -1,0 +1,64 @@
+# systemd unit for YamiMUD with GitHub-integrated deployments
+# (docs/DEPLOYMENT.md). Use this instead of yamimud.service when
+# deployment.enabled is true: systemd runs the deployment supervisor, and
+# the supervisor runs (and watches) the server from /opt/yamimud/current.
+#
+#   sudo cp contrib/yamimud-supervisor.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now yamimud-supervisor
+#
+# Exit status 3 means the supervisor stopped for an administrator (a failed
+# migration, a restart loop, a content transaction it couldn't put back):
+# systemd must not restart it then. Read `bin/yamimud-supervisor --status`,
+# fix the cause, run --clear-intervention, then start the unit again.
+#
+# Stopping: the supervisor forwards SIGTERM to the server (which saves and
+# says goodbye) and sends SIGKILL after deployment.shutdown_timeout. Keep
+# TimeoutStopSec above that.
+
+[Unit]
+Description=YamiMUD deployment supervisor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=yamimud
+Group=yamimud
+WorkingDirectory=/opt/yamimud
+ExecStart=/usr/bin/ruby /opt/yamimud/current/bin/yamimud-supervisor --config /opt/yamimud/shared/config/yamimud.yml --root /opt/yamimud
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=90
+Restart=on-failure
+RestartSec=5
+RestartPreventExitStatus=3
+LimitNOFILE=65536
+UMask=0077
+
+# The supervisor (not sandboxed by Landlock: it moves `current` and runs
+# migrations) writes the releases, the deployment records and, during a
+# migration or a recovery, the data and backups. The server it starts
+# applies its own Landlock sandbox inside these limits.
+ProtectSystem=strict
+ReadWritePaths=/opt/yamimud
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

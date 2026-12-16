@@ -31,6 +31,7 @@ module YamiMUD
       @tx_seq = 0
       @needs_recovery = false
       @mutex = Mutex.new
+      @commit_lock = Mutex.new # (held for a whole commit; deployment snapshots hold it, reads never take it)
       @pending = {}         # rel path => [version, data or :deleted]
       @pending_version = 0
       @last_error = nil
@@ -130,6 +131,19 @@ module YamiMUD
 
     def write_json(rel, obj) = transaction { |tx| tx.write_json(rel, obj) }
 
+    # Runs the block while no commit can be applied (deployment snapshots:
+    # a consistent cut of the files). Refused while the fallback journal
+    # holds transactions the primary files don't have yet.
+    # Only commits wait meanwhile (the commit lock); reads and the
+    # read-your-writes overlay don't.
+    def quiesced
+      @commit_lock.synchronize do
+        raise StorageError, "storage is degraded (fallback journal in use); no consistent snapshot possible" if @fallback_active
+
+        yield
+      end
+    end
+
     def delete(rel) = transaction { |tx| tx.delete(rel) }
 
     # Replays committed-but-unapplied transactions (primary journal, then
@@ -157,6 +171,10 @@ module YamiMUD
     def commit(ops)
       return 0 if ops.empty?
 
+      @commit_lock.synchronize { commit_unlocked(ops) }
+    end
+
+    def commit_unlocked(ops)
       @mutex.synchronize do
         # While the fallback holds unreplayed transactions, keep writing there
         # so that order is preserved, unless the primary has recovered.

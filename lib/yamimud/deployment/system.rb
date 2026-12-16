@@ -36,6 +36,7 @@ module YamiMUD
     class System
       IN_FLIGHT = Journal::IN_FLIGHT_STATES
       REQUEST_TIMEOUT = 30
+      EXIT_RESTART = 75 # bin/yamimud's exit status when a deployment needs a clean restart
 
       attr_reader :engine, :config, :layout, :journal, :notifications, :validator, :client, :activator, :operations, :health
       attr_accessor :test_runner
@@ -88,7 +89,9 @@ module YamiMUD
         return false unless pid.positive?
 
         doc = JSON.parse(File.read(@layout.supervisor_presence_path))
-        doc["pid"] == pid && Time.now.utc - Time.parse(doc["heartbeat_at"].to_s) < 10
+        # (a supervisor that adopted this server after the first one died
+        # lists the original's pid among its own)
+        (doc["pid"] == pid || Array(doc["pids"]).include?(pid)) && Time.now.utc - Time.parse(doc["heartbeat_at"].to_s) < 10
       rescue StandardError
         false
       end
@@ -97,10 +100,15 @@ module YamiMUD
 
       # Called at the end of Engine#boot!.
       def on_boot!
+        # (a supervised server always beats: the supervisor's watchdog
+        # needs it, deployments enabled or not)
+        @health.start_heartbeat! if ENV["YAMIMUD_SUPERVISOR_PID"].to_i.positive?
         return unless enabled?
 
         @layout.ensure_engine_directories!
         adopt_lock_from_copyover
+        @operations.reconcile!
+        reconcile_requests!
         if activation_mode == "in_process"
           @activator.recover!
           @activator.register_baseline! if @layout.current_release_id.nil? && @config["deployment.register_baseline"] != false
@@ -108,7 +116,47 @@ module YamiMUD
         @health.start_heartbeat!
         verify_startup_health!
         start_background_checks!
+        refresh_content_digests!
       end
+
+      # Requests a previous process wrote and never saw answered are
+      # cancelled: nobody waits for them any more, so they must never be
+      # carried out.
+      def reconcile_requests!
+        Dir.glob(File.join(@layout.requests_dir, "req-*.json")).each do |f|
+          id = File.basename(f, ".json")
+          doc = JSON.parse(File.read(f)) rescue {} # rubocop:disable Style/RescueModifier
+          next if doc["kind"] == "maintenance"
+
+          Activator.cancel_request!(@layout, id)
+        end
+      rescue SystemCallError => e
+        Log.warn("deployment requests: #{e.message}")
+      end
+
+      # The digests of the packs this server runs (status, health), computed
+      # by a background thread.
+      # Returns the generation number of this computation (a later one
+      # always wins; an earlier one finishing late never overwrites it).
+      def refresh_content_digests!
+        dir = File.expand_path(@config.path_for("game.content_dir").to_s)
+        packs = Array(@config["game.content_packs"]).map(&:to_s)
+        gen = (@digest_gen = @digest_gen.to_i + 1)
+        Security::Guard.privileged do
+          Thread.new do
+            out = packs.to_h do |n|
+              d = File.join(dir, n)
+              [n, File.directory?(d) ? Content::Pinning.digest(d).first : nil]
+            end
+            @content_digests = { "computed_at" => Time.now.utc.iso8601, "packs" => out, "gen" => gen } if gen == @digest_gen
+          rescue StandardError => e
+            @content_digests = { "error" => e.message, "gen" => gen } if gen == @digest_gen
+          end
+        end
+        gen
+      end
+
+      attr_reader :content_digests
 
       def start_background_checks!
         return unless enabled? && @config["deployment.auto_check"]
@@ -203,19 +251,48 @@ module YamiMUD
                                      "tls" => tls_facts }, by: by, &done)
       end
 
+      # (blocking: tools and tests; the snapshot is taken right here)
       def validate(release_id: nil, by: "system", run_tests: nil, skip_reason: nil)
         require_enabled!
         @layout.with_lock(what: "validate by #{by}") do
-          res = pipeline.validate(release_id: release_id, by: by, run_tests: run_tests, skip_reason: skip_reason)
+          @layout.ensure_engine_directories!
+          snap = File.join(@layout.snapshots_dir, "validate-#{SecureRandom.hex(4)}")
+          Snapshot.capture!(@engine.store, @engine.data_dir, snap) if @engine.store
+          res = pipeline.validate(release_id: release_id, by: by, run_tests: run_tests, skip_reason: skip_reason,
+                                  snapshot: @engine.store ? snap : nil, fingerprint: fingerprint)
           validated_recorded(res, by)
           res
+        ensure
+          Snapshot.remove!(snap) if snap
         end
       end
 
+      # The candidate runs against a verified copy of a consistent snapshot
+      # of the production data, taken first by the writer (never the live
+      # files); the snapshot is removed when the validation ends.
       def validate_async(release_id: nil, by: "system", run_tests: nil, skip_reason: nil, &done)
         require_enabled!
         id = pipeline.staged_meta!(release_id)["release_id"]
-        @operations.start("validate", { "release_id" => id, "run_tests" => run_tests, "skip_reason" => skip_reason }, by: by, &done)
+        params = { "release_id" => id, "run_tests" => run_tests, "skip_reason" => skip_reason, "fingerprint" => fingerprint }
+        return @operations.start("validate", params, by: by, &done) if @config["deployment.validation.snapshot"] == false
+
+        op = @operations.reserve!("validate", by: by)
+        capture_snapshot("validate") do |rec, err|
+          @operations.unreserve!
+          if err
+            tell(by, "Validation of #{id} not started: no consistent data snapshot (#{err.message})")
+            @operations.fail_reserved!(op, "no consistent data snapshot: #{err.message}")
+          else
+            begin
+              @operations.start("validate", params.merge("snapshot" => rec["path"]), by: by, id: op["id"], &done)
+            rescue StandardError => e
+              Snapshot.remove!(rec["path"])
+              @operations.fail_reserved!(op, e.message)
+              tell(by, "Validation of #{id} not started: #{e.message}")
+            end
+          end
+        end
+        op
       end
 
       # Called on the loop when a background operation ends.
@@ -244,27 +321,24 @@ module YamiMUD
       # -- apply ----------------------------------------------------------------
 
       # Activates a staged, validated release. approval: the digest the
-      # administrator approved (when given, it must be this exact tree).
+      # administrator approved (when given, it must be this exact tree; pin
+      # changes need it). Returns at once ("preparing"): the expensive part
+      # (re-hashing the tree, the verified backup, content preparation) runs
+      # in a background worker, then the activation happens on the loop.
+      # The admin who asked is told how it ends.
       def apply(by: "system", release_id: nil, hotboot: false, approve_migration: false, skip_exec: false,
                 approve_content_pins: false, approval: nil)
         require_enabled!
         check_attempt_limit!
         refuse_while_in_flight!
-        @last_apply = nil
-        meta = pipeline.staged_meta!(release_id)
+        raise Error, "a #{@operations.busy_kind} operation is running (#{@operations.busy_id}); wait for it or cancel it" if @operations.busy?
+
+        meta, val = approved_release!(release_id, approval)
         id = meta["release_id"]
-        val = pipeline.validation_for(id)
-        raise ValidationError, "release #{id} has not been validated (update validate #{id})" unless val
-        raise ValidationError, "release #{id} failed validation: #{Array(val['errors']).join('; ')}" unless val["ok"]
-
         digest = val["digest"]
-        if approval && approval != digest
-          raise ValidationError, "the approval was given for #{approval.to_s[0, 12]}, but #{id} is #{digest.to_s[0, 12]}: review it again"
+        if approve_content_pins && approval.to_s != digest
+          raise ValidationError, "content pin approval is bound to one validated release: approve it with --approve #{digest}"
         end
-        unless meta["digest"] == digest && Manifest.digest(@layout.staged_path(id)) == digest
-          raise ValidationError, "staged release #{id} changed after it was validated; fetch and validate it again"
-        end
-
         cls = meta["classification"] || {}
         mode = activation_mode
         raise Error, "this server runs in the Landlock sandbox without a deployment supervisor: start it with bin/yamimud-supervisor" unless mode
@@ -272,7 +346,8 @@ module YamiMUD
         if cls["category"] == "migration"
           raise ValidationError, "Migration update (#{Array(cls['reasons']).join(', ')}) requires explicit approval (--approve-migration)." unless approve_migration
           raise ValidationError, "a migration release can't be hot-booted: it runs only through maintenance (update apply --approve-migration)" if hotboot
-          return start_maintenance!(meta, val, by: by, mode: mode)
+
+          return start_maintenance!(meta, val, by: by, mode: mode, approve_pins: approve_content_pins)
         end
         raise Error, "cannot deploy while a Studio draft publish is in progress; retry shortly" if studio_publish_busy?
 
@@ -280,33 +355,26 @@ module YamiMUD
           raise Error, "automatic deployment refused outside the maintenance window (#{@config['deployment.maintenance_window']})"
         end
         live = !hotboot && cls["live_reload_eligible"] && @config["deployment.live_reload_content"] != false
-        content = Content::Transaction.new(@engine, new_root: @layout.staged_path(id), changes: cls["pack_changes"],
-                                                    old_root: @layout.current_release_path, approve_pins: approve_content_pins)
+        content = content_transaction(meta, val, approve_pins: approve_content_pins, deployment: nil)
         problems = content.conflicts
         raise ValidationError, "deployment refused: #{problems.join('; ')}" unless problems.empty?
 
         lock = @layout.acquire_lock(what: "apply #{id} by #{by}")
+        dep = nil
         begin
           dep = begin_deployment!(meta, val, by: by, mode: mode, category: cls["category"], live: live)
-          backup = create_deployment_backup!(dep)
-          @notifications.announce("reconnect_required") if cls["tls_reconnect_required"] && !live
-          @notifications.announce("saving")
-          @journal.transition!("saving", detail: "Saving all world and character state", extra: { "backup" => backup })
-          @engine.save_all!
+          @held_lock = lock
+          plan = { meta: meta, val: val, live: live, skip_exec: skip_exec, by: by, dep: dep, approve_pins: approve_content_pins,
+                   content_mode: content.mode, packs: content.changed }
+          op = prepare!(plan, backup: @config["deployment.require_backup"] != false) { |prep| prepared(plan, prep) }
         rescue StandardError => e
+          @held_lock = nil
           @layout.release_lock(lock)
-          fail_deployment!(e.message)
+          fail_deployment!(e.message) if dep
           raise
         end
-        @held_lock = lock
-        @notifications.announce("applying")
-        @journal.transition!("activating", detail: "Requesting activation of #{id} (#{mode})")
-        request_activation("activate", release_id: id, digest: digest, deployment: dep) do |res|
-          activation_done(res, meta, content: content, live: live, skip_exec: skip_exec, by: by)
-        end
-        raise Error, "deployment of #{id} failed: #{@last_apply['error']}" if @last_apply && !@last_apply["ok"]
-
-        @last_apply || { "ok" => true, "mode" => "activating", "release_id" => id, "deployment" => dep, "backup" => backup }
+        { "ok" => true, "mode" => "preparing", "release_id" => id, "deployment" => dep, "operation" => op,
+          "live" => live ? true : false }
       end
 
       def hotboot(by: "system", release_id: nil, approve_migration: false, approval: nil, approve_content_pins: false)
@@ -320,13 +388,7 @@ module YamiMUD
         raise ValidationError, "schedule delay must be a non-negative integer (seconds)" unless delay && delay >= 0
 
         cancel(by: by, silent: true) if @scheduled
-        meta = pipeline.staged_meta!(release_id)
-        val = pipeline.validation_for(meta["release_id"])
-        raise ValidationError, "validate #{meta['release_id']} before scheduling it" unless val && val["ok"]
-        if approval && !approval.to_s.empty? && approval.to_s != val["digest"]
-          raise ValidationError, "the approval was given for #{approval.to_s[0, 12]}, but #{meta['release_id']} is #{val['digest'].to_s[0, 12]}: review it again"
-        end
-
+        meta, val = approved_release!(release_id, approval.to_s.empty? ? nil : approval)
         @scheduled = { "release_id" => meta["release_id"], "digest" => val["digest"], "scheduled_by" => by,
                        "scheduled_at" => Time.now.utc.iso8601, "execute_at" => (Time.now + delay).utc.iso8601,
                        "remaining" => delay, "hotboot" => hotboot, "approve_migration" => approve_migration }
@@ -374,6 +436,8 @@ module YamiMUD
       # An administrator's rollback. Only to a release that runs on the data
       # as it is now (same schema): never a downgrade of the data, never a
       # restore of an older snapshot (that is done offline, deliberately).
+      # A content transaction left open (held for an administrator) is put
+      # back with it.
       def rollback(target_release_id: nil, by: "system", hotboot: false, confirm_data_loss: false, skip_exec: false)
         require_enabled!
         refuse_while_in_flight!
@@ -397,6 +461,13 @@ module YamiMUD
                                     previous_release: cur, by: by, category: "rollback", extra: { "mode" => mode })
         @engine.save_all!
         @held_lock = lock
+        ct_ok, ct_detail = ContentState.revert!(@layout, reason: "rollback by #{by}")
+        @journal.append_log(dep, "content: #{ct_detail}")
+        unless ct_ok
+          @journal.finalize!(outcome: "failed", detail: "rollback refused: the open content transaction can't be reverted (#{ct_detail})")
+          release_held_lock
+          raise Error, "rollback refused: #{ct_detail}"
+        end
         request_activation("rollback", release_id: target, deployment: dep, reason: "rollback by #{by}") do |res|
           if res["ok"]
             @notifications.announce("rollback", release: target)
@@ -409,9 +480,11 @@ module YamiMUD
               @journal.finalize!(outcome: "rolled_back", detail: "Rolled back from #{cur || 'unknown'} to #{target}#{hotboot ? '' : ' (takes effect at the next restart or copyover)'}")
               release_held_lock
             end
+            tell(by, "Rolled back to #{target}.")
           else
             @journal.finalize!(outcome: "failed", detail: "rollback refused: #{res['error']}")
             release_held_lock
+            tell(by, "Rollback to #{target} refused: #{res['error']}")
           end
         end
         { "ok" => true, "from" => cur, "to" => target, "path" => @layout.release_path(target), "deployment" => dep }
@@ -420,17 +493,26 @@ module YamiMUD
       # -- after a copyover or a restart ----------------------------------------
 
       # Picks up a deployment in flight: verifies a new release, or recovers
-      # from an interruption.
+      # from an interruption. A live content update is verified only in the
+      # process that reloaded it: found at a start, it was interrupted.
       def verify_startup_health!
         j = @journal.current
         return nil unless j && IN_FLIGHT.include?(j["state"])
 
         target = j["target"] || {}
         running = @layout.running_release_id
-        if j["state"] == "maintenance" && running != target["release_id"]
-          return nil # the supervisor hasn't migrated yet (or refused): nothing to verify here
+        if j["state"] == "maintenance"
+          mig = Migration.current(@layout)
+          return nil if mig && mig["id"] == j["id"] && Migration.incomplete?(mig) && running != target["release_id"]
+          # (the supervisor hasn't migrated yet, or refused: nothing to verify here)
+          return recover_interrupted! if running != target["release_id"]
         end
-        if %w[copyover verifying maintenance activated].include?(j["state"]) && (target["release_id"].nil? || running == target["release_id"] || j["live"])
+        # Only the start the deployment asked for is verified; a start that
+        # merely finds it in flight (a crash or a power loss mid-window)
+        # recovers it instead (Recovery.continuing?).
+        cont, = Recovery.continuing?(@layout, j["id"], running, @engine.copyover_report&.dig("deployment", "id"))
+        if cont && !j["live"] && %w[copyover verifying confirming maintenance activated].include?(j["state"]) &&
+           (target["release_id"].nil? || running == target["release_id"])
           start_verification!(j)
           return "verifying"
         end
@@ -440,7 +522,7 @@ module YamiMUD
       def start_verification!(j)
         @journal.transition!("verifying", detail: "Health verification of #{j.dig('target', 'release_id') || 'the update'} " \
                                                    "for #{@health.window_seconds}s (pid #{Process.pid}, boot #{@health.boot_id})",
-                                          extra: { "verifying" => { "boot_id" => @health.boot_id, "pid" => Process.pid } })
+                                          extra: { "verifying" => { "boot_id" => @health.boot_id, "pid" => Process.pid }, "restart_pending" => nil })
         target = j["live"] ? j["target"].merge("release_id" => nil) : j["target"]
         @health.verify!(j.merge("target" => target)) { |state, report| verification_done(state, report) }
       end
@@ -448,38 +530,110 @@ module YamiMUD
       def verification_done(state, report)
         j = @journal.current or return
         failed = report["checks"].reject { |c| c["ok"] }
-        if state == "healthy"
-          id = @layout.running_release_id
-          ident = @health.running_identity
-          if activation_mode == "in_process"
-            lkg_id = j["live"] ? j.dig("target", "release_id") : id
-            @activator.record_last_known_good!(release_id: lkg_id, version: ident["version"], commit: j.dig("target", "commit"),
-                                               schema: ident["schema"], deployment: j["id"])
+        if state == "healthy" && activation_mode == "supervisor"
+          # The supervisor has the last word: its own window (heartbeats
+          # throughout) must end too. Until it records the release as last
+          # known good (and commits the content), the deployment isn't done;
+          # if the server dies meanwhile, the supervisor rolls it back.
+          @journal.transition!("confirming", detail: "Healthy for #{@health.window_seconds}s; waiting for the supervisor to confirm",
+                                             extra: { "health" => report })
+          task = nil
+          task = @engine.scheduler.every(0.5, name: "deployment confirmation") do
+            cur = @journal.current
+            if cur.nil? || cur["id"] != j["id"] || cur["state"] != "confirming"
+              task.cancel!
+            elsif @activator.last_known_good&.dig("deployment") == j["id"]
+              task.cancel!
+              healthy_done(cur, report, confirmed: true)
+            end
           end
-          @journal.finalize!(outcome: "healthy", detail: "Health verification passed for #{@health.window_seconds}s on YamiMUD #{YamiMUD::VERSION}",
-                             extra: { "health" => report })
-          reset_attempts!
-          @notifications.announce("complete", version: YamiMUD::VERSION)
-          @client.send_notification({ "event" => "deployment_completed", "release_id" => j.dig("target", "release_id"), "version" => YamiMUD::VERSION })
-          Log.info("DEPLOYMENT verified healthy: #{j.dig('target', 'release_id')} (YamiMUD #{YamiMUD::VERSION})")
-          @engine.events.publish(:deployment_verified, release_id: j.dig("target", "release_id"), deployment: j["id"])
-          release_held_lock
+          return
+        end
+        if state == "healthy"
+          healthy_done(j, report, confirmed: false)
         else
           detail = "Health verification failed: #{failed.map { |c| "#{c['name']} (#{c['detail']})" }.join('; ')}"
           note_failure!(j.dig("target", "release_id"), detail)
           @journal.transition!("failed", detail: detail, extra: { "health" => report })
           @engine.alert_staff("{bred}Deployment #{j['id']} failed verification: #{ANSI.escape(detail)}{x}")
+          tell(j["by"], "Deployment #{j['id']} failed verification: #{detail}")
           health_failed!(j, detail)
         end
       end
 
-      # A release that failed its checks: back to the last known good one
-      # when the policy allows and the data is compatible; otherwise stop
-      # for an administrator.
+      # The end of a healthy deployment. confirmed: the supervisor recorded
+      # it as last known good and committed its content (supervisor mode);
+      # otherwise (in-process) both are done here.
+      def healthy_done(j, report, confirmed:)
+        committed = false
+        unless confirmed
+          ident = @health.running_identity
+          if ContentState.read(@layout)&.dig("id") == j["id"]
+            committed = ContentState.commit!(@layout, remove: ->(del) { Security::Guard.privileged { Thread.new { del.call } } })
+          end
+          lkg_id = j["live"] ? j.dig("target", "release_id") : @layout.running_release_id
+          @activator.record_last_known_good!(release_id: lkg_id, version: ident["version"], commit: j.dig("target", "commit"),
+                                             schema: ident["schema"], deployment: j["id"])
+        end
+        @journal.finalize!(outcome: "healthy", detail: "Health verification passed for #{@health.window_seconds}s on YamiMUD #{YamiMUD::VERSION}" \
+                                                       "#{confirmed ? '; confirmed by the supervisor (last known good, content committed)' : ''}" \
+                                                       "#{committed ? '; content transaction committed' : ''}",
+                           extra: { "health" => report })
+        reset_attempts!
+        @notifications.announce("complete", version: YamiMUD::VERSION)
+        notify_async({ "event" => "deployment_completed", "release_id" => j.dig("target", "release_id"), "version" => YamiMUD::VERSION })
+        Log.info("DEPLOYMENT verified healthy: #{j.dig('target', 'release_id')} (YamiMUD #{YamiMUD::VERSION})")
+        @engine.events.publish(:deployment_verified, release_id: j.dig("target", "release_id"), deployment: j["id"])
+        tell(j["by"], "Deployment #{j['id']} of #{j.dig('target', 'release_id')} verified healthy.")
+        release_held_lock
+        prune_releases
+        refresh_content_digests!
+      end
+
+      # A release that failed its checks. The content it brought is put back
+      # first (a live update's packs are reloaded from their previous files;
+      # files and pins are restored); then back to the last known good
+      # release when the policy allows and the data is compatible;
+      # otherwise it stops for an administrator. When this process can't
+      # trust its registries any more, it restarts (EXIT_RESTART).
       def health_failed!(j, detail)
+        restart = false
+        if j["live"]
+          # A live update is put back whatever the rollback policy: its packs
+          # (in this process), files and pins, and the link (which, in
+          # release mode, is where the content comes from). Nothing else
+          # changed, so there is nothing for an administrator to decide.
+          begin
+            Content::Transaction.revert_live!(@engine, reloaded: j.dig("content", "reloaded"), old_dirs: j.dig("content", "old_dirs") || {},
+                                                       mode: j.dig("content", "mode"), reason: detail)
+          rescue Content::Transaction::RestartRequired => e
+            restart = true
+            @journal.append_log(j["id"], "content: #{e.message}")
+          end
+          @journal.transition!("rolling_back", detail: "Putting the live update back: #{detail}")
+          request_activation("restore", release_id: nil, deployment: j["id"], reason: detail) do |res|
+            if res["ok"]
+              @journal.finalize!(outcome: "rolled_back", detail: "Live content update put back (packs, files, pins; current -> " \
+                                                                 "#{res['release_id'] || 'the previous release'}) after failed verification")
+            else
+              @journal.finalize!(outcome: "failed", detail: "#{detail}. The content was put back but the link could not be: #{res['error']}")
+            end
+            release_held_lock
+            restart_now!("the previous content could not be restored in-process") if restart
+          end
+          return "rolling_back"
+        elsif @config["deployment.rollback_policy"] != "auto_on_crash"
+          ContentState.note!(@layout, "held" => true, "held_reason" => detail) if ContentState.read(@layout)&.dig("id") == j["id"]
+        else
+          ok, ct = ContentState.revert!(@layout, reason: detail)
+          @journal.append_log(j["id"], "content: #{ct}")
+          restart = true unless ok
+        end
         if @config["deployment.rollback_policy"] != "auto_on_crash"
-          @journal.finalize!(outcome: "failed", detail: "#{detail}. Rollback policy is manual: administrator intervention required")
+          @journal.finalize!(outcome: "failed", detail: "#{detail}. Rollback policy is manual: administrator intervention required" \
+                                                         "#{j['live'] ? ' (the live content update was put back)' : ''}")
           release_held_lock
+          restart_now!("the previous content could not be restored in-process") if restart
           return "failed"
         end
         target = @activator.last_known_good&.dig("release_id") || j["previous_release"]
@@ -488,10 +642,15 @@ module YamiMUD
           @journal.finalize!(outcome: "failed", detail: "#{detail}. Automatic rollback impossible (#{why}): administrator intervention required " \
                                                          "(backup #{j['backup'] || 'none'})")
           release_held_lock
+          restart_now!("the previous content could not be restored in-process") if restart
           return "failed"
         end
         request_activation("rollback", release_id: target, deployment: j["id"], reason: detail) do |res|
-          if res["ok"] && !j["live"] && @engine.copyover&.available?
+          if res["ok"] && restart
+            @journal.finalize!(outcome: "rolled_back", detail: "Automatic rollback to #{target} after failed verification; restarting (content registries)")
+            release_held_lock
+            restart_now!("rolled back to #{target}; the content registries must be rebuilt")
+          elsif res["ok"] && !j["live"] && @engine.copyover&.available?
             @journal.transition!("rolled_back", detail: "Rolled back to #{target}; copyover into it")
             @journal.finalize!(outcome: "rolled_back", detail: "Automatic rollback to #{target} after failed verification")
             release_held_lock
@@ -503,9 +662,19 @@ module YamiMUD
           else
             @journal.finalize!(outcome: "failed", detail: "#{detail}. Rollback refused: #{res['error']}")
             release_held_lock
+            restart_now!("the previous content could not be restored in-process") if restart
           end
         end
         "rolling_back"
+      end
+
+      # A controlled restart: everything is saved; the supervisor starts the
+      # server again (without one, an administrator must), and the pre-boot
+      # recovery has already put the content files and pins back.
+      def restart_now!(why)
+        Log.error("DEPLOYMENT controlled restart: #{why}")
+        @engine.alert_staff("{bred}The server restarts: #{ANSI.escape(why)}{x}")
+        @engine.request_shutdown("deployment recovery: #{why}", delay: 3, exit_status: EXIT_RESTART)
       end
 
       # An in-flight deployment found at boot that this process isn't the
@@ -536,7 +705,7 @@ module YamiMUD
             return "failed"
           end
         end
-        outcome = cur == j["previous_release"] ? "rolled_back" : "failed"
+        outcome = cur == j["previous_release"] || (j["live"] && cur != target) ? "rolled_back" : "failed"
         @journal.finalize!(outcome: outcome, detail: "Interrupted deployment found at boot (current #{cur || '-'}): #{outcome == 'failed' ? 'manual review required' : 'previous release running'}")
         outcome
       end
@@ -575,8 +744,70 @@ module YamiMUD
           "releases" => @layout.list_releases,
           "backups" => (@engine.backups&.list || []).last(10).reverse,
           "failed_attempts" => attempts["failed"].to_i,
-          "max_attempts" => @config["deployment.max_attempts"] || 3
+          "max_attempts" => @config["deployment.max_attempts"] || 3,
+          "previous_release" => @activator.pointer["previous"],
+          "migration" => Migration.current(@layout),
+          "content_transaction" => ContentState.read(@layout)&.except("pins"),
+          "content_digests" => @content_digests,
+          "backup_verification" => @journal.current&.dig("backup_verification") || last_history_value("backup_verification"),
+          "snapshot" => staged_id && pipeline.validation_for(staged_id)&.dig("snapshot"),
+          "isolation" => @validator.isolation,
+          "heartbeat" => heartbeat_status,
+          "watchdog" => supervisor_state&.dig("watchdog"),
+          "supervisor" => supervisor_state&.slice("failures", "deployment", "updated_at", "child"),
+          "intervention" => supervisor_state&.dig("intervention"),
+          "pending_recovery" => pending_recovery,
+          "consistency" => consistency
         }
+      end
+
+      def heartbeat_status
+        st = File.stat(@layout.heartbeat_path)
+        doc = JSON.parse(File.read(@layout.heartbeat_path))
+        doc.slice("pid", "boot_id", "release_id", "deployment", "state", "health", "lag").merge("age" => (Time.now - st.mtime).round(1))
+      rescue StandardError
+        nil
+      end
+
+      def supervisor_state
+        doc = JSON.parse(File.read(@layout.supervisor_state_path))
+        doc.is_a?(Hash) ? doc : nil
+      rescue StandardError
+        nil
+      end
+
+      # What still needs finishing or deciding after an interruption.
+      def pending_recovery
+        out = []
+        j = @journal.current
+        out << "deployment #{j['id']} is #{j['state']}" if j && IN_FLIGHT.include?(j["state"])
+        ct = ContentState.read(@layout)
+        out << "content transaction #{ct['id']} is #{ct['state']}#{ct['held'] ? ' (held for an administrator)' : ''}" if ct
+        mig = Migration.current(@layout)
+        out << "migration #{mig['id']} is #{mig['state']}" if Migration.incomplete?(mig)
+        p = @activator.pointer
+        out << "activation pointer is #{p['state']} (#{p['deployment']})" if %w[activating rolling_back].include?(p["state"])
+        n = Dir.glob(File.join(@layout.requests_dir, "req-*.json")).size
+        out << "#{n} activation request(s) waiting for the supervisor" if n.positive?
+        out
+      rescue StandardError => e
+        ["status unavailable: #{e.message}"]
+      end
+
+      # Does what runs match what is current? (code, content)
+      def consistency
+        running = @layout.running_release_id
+        cur = @layout.current_release_id
+        j = @journal.current
+        notes = []
+        if running && cur && running != cur && !(j && IN_FLIGHT.include?(j["state"]))
+          notes << "running #{running} but current is #{cur} (a restart or copyover runs #{cur})"
+        end
+        { "ok" => notes.empty?, "notes" => notes }
+      end
+
+      def last_history_value(key)
+        @journal.history(limit: 5).find { |e| e[key] }&.dig(key)
       end
 
       # Finished deployments, newest first, preceded by the one in flight.
@@ -693,6 +924,7 @@ module YamiMUD
                    "last_known_good" => @activator.last_known_good&.dig("release_id"),
                    "validation" => val.slice("validated_at", "validated_by", "skip_exception") }
         )
+        @journal.transition!("preparing", detail: "Preparing #{meta['release_id']} (#{val['digest'][0, 12]}) in the background")
         dep
       end
 
@@ -720,87 +952,230 @@ module YamiMUD
         @held_lock = nil
       end
 
+      # The validated release an apply or a schedule is for: validation
+      # passed, the approval (if given) names exactly its digest, the staged
+      # record still names that digest, and production hasn't changed since
+      # the validation (schema, configuration, pins, packs). The staged tree
+      # itself is hashed again by the background preparation.
+      def approved_release!(release_id, approval)
+        meta = pipeline.staged_meta!(release_id)
+        id = meta["release_id"]
+        val = pipeline.validation_for(id)
+        raise ValidationError, "release #{id} has not been validated (update validate #{id})" unless val
+        raise ValidationError, "release #{id} failed validation: #{Array(val['errors']).join('; ')}" unless val["ok"]
+
+        digest = val["digest"]
+        if approval && approval != digest
+          raise ValidationError, "the approval was given for #{approval.to_s[0, 12]}, but #{id} is #{digest.to_s[0, 12]}: review it again"
+        end
+        raise ValidationError, "staged release #{id} changed after it was validated; fetch and validate it again" unless meta["digest"] == digest
+        if @config["deployment.ci.require_for_manual"] && meta["ci"] && !meta.dig("ci", "ok")
+          raise ValidationError, "CI has not passed for #{id} (#{meta.dig('ci', 'detail')}); deployment.ci.require_for_manual is on"
+        end
+
+        if (was = val["production"])
+          now = fingerprint
+          diff = now.keys.select { |k| was.key?(k) && was[k] != now[k] }
+          unless diff.empty?
+            raise ValidationError, "production changed since #{id} was validated (#{diff.join(', ')}): validate it again"
+          end
+        end
+        [meta, val]
+      end
+
+      def fingerprint = Validator.fingerprint(@config, @layout)
+
+      def content_transaction(meta, val, approve_pins:, deployment:, pins: nil, root: nil, old_root: nil, prepared: nil)
+        Content::Transaction.new(@engine, new_root: root || @layout.staged_path(meta["release_id"]),
+                                          changes: meta.dig("classification", "pack_changes"),
+                                          old_root: old_root || @layout.current_release_path, approve_pins: approve_pins,
+                                          deployment: deployment, release_id: meta["release_id"], digest: val["digest"], pins: pins,
+                                          prepared: prepared)
+      end
+
+      # A consistent snapshot of the data, taken on the writer thread after
+      # every queued save (Snapshot.capture!). cb.(record, error) on the loop.
+      def capture_snapshot(label, &cb)
+        @layout.ensure_engine_directories!
+        dest = File.join(@layout.snapshots_dir, "#{label}-#{Time.now.utc.strftime('%Y%m%d%H%M%S')}-#{SecureRandom.hex(3)}")
+        rec = nil
+        work = -> { rec = Snapshot.capture!(@engine.store, @engine.data_dir, dest) }
+        if @engine.writer&.alive?
+          @engine.writer.enqueue(label: "deployment snapshot", callback: ->(err) { cb.(err ? nil : rec, err) }) { work.() }
+        else
+          begin
+            work.()
+            cb.(rec, nil)
+          rescue StandardError => e
+            cb.(nil, e)
+          end
+        end
+        dest
+      end
+
+      # The background half of an apply (Preparation): optional verified
+      # backup from a snapshot, the tree hashed again, the content prepared.
+      # The block runs on the loop with the result; a failure fails the
+      # deployment (nothing was changed). Returns the operation id.
+      def prepare!(plan, backup:, &done)
+        meta = plan[:meta]
+        params = { "release_id" => meta["release_id"], "digest" => plan[:val]["digest"],
+                   "content" => { "mode" => plan[:content_mode], "content_dir" => File.expand_path(@config.path_for("game.content_dir")),
+                                  "packs" => plan[:packs] },
+                   "backup_label" => "pre-deploy-#{plan[:dep][-6, 6]}" }
+        on_done = lambda do |op|
+          if op["state"] == "done"
+            done.(op["result"])
+          else
+            prepare_failed(plan, "preparation failed: #{op['error']}")
+          end
+        end
+        start_with_id = lambda do |snap, id|
+          @operations.start("prepare", params.merge("snapshot" => snap), by: plan[:by], id: id, &on_done)
+        rescue StandardError => e
+          Snapshot.remove!(snap) if snap
+          prepare_failed(plan, "preparation could not start: #{e.message}")
+          nil
+        end
+        start = ->(snap) { start_with_id.(snap, nil) }
+        return start.(nil)&.dig("id") unless backup
+
+        @journal.transition!("backing_up", detail: "Saving, then a consistent snapshot for the verified pre-deployment backup")
+        @engine.save_all!
+        op = @operations.reserve!("prepare", by: plan[:by])
+        capture_snapshot("pre-deploy") do |rec, err|
+          @operations.unreserve!
+          if err
+            @operations.fail_reserved!(op, "snapshot failed: #{err.message}")
+            prepare_failed(plan, "snapshot failed: #{err.message}")
+          else
+            start_with_id.(rec["path"], op["id"])
+          end
+        end
+        op["id"]
+      end
+
+      def prepare_failed(plan, why)
+        fail_deployment!(why)
+        release_held_lock
+        @engine.alert_staff("{bred}Deployment of #{plan[:meta]['release_id']} failed: #{ANSI.escape(why)}{x}")
+        tell(plan[:by], "Deployment of #{plan[:meta]['release_id']} failed (nothing was changed): #{why}")
+      end
+
+      # Back on the loop after the preparation: final save, then activation.
+      def prepared(plan, prep)
+        j = @journal.current
+        return unless j && j["id"] == plan[:dep]
+
+        bk = prep["backup"]
+        @journal.transition!("saving", detail: "Saving all world and character state#{bk ? "; backup #{bk['name']} verified" : ''}",
+                                       extra: { "backup" => bk&.dig("name"), "backup_verification" => bk, "prepared" => prep.except("backup") })
+        @notifications.announce("reconnect_required") if plan[:meta].dig("classification", "tls_reconnect_required") && !plan[:live]
+        @notifications.announce("saving")
+        @engine.save_all!
+        @notifications.announce("applying")
+        @journal.transition!("activating", detail: "Requesting activation of #{plan[:meta]['release_id']} (#{activation_mode})")
+        restart = !plan[:live] && (plan[:skip_exec] || !@engine.copyover&.available?)
+        request_activation("activate", release_id: plan[:meta]["release_id"], digest: plan[:val]["digest"], deployment: plan[:dep],
+                                       extra: { "restart" => restart || nil }) do |res|
+          activation_done(res, plan, prep)
+        end
+      rescue StandardError => e
+        prepare_failed(plan, e.message)
+      end
+
       # Sends an activation request to the supervisor and waits for its
-      # answer without blocking the loop (or carries it out right here, in
-      # in-process mode). The block runs on the loop with the response.
-      def request_activation(kind, release_id:, deployment:, digest: nil, reason: nil, &cont)
+      # answer without blocking the loop (in-process mode: carried out by a
+      # background thread). The block runs on the loop with the response,
+      # which always belongs to this request and deployment. When the wait
+      # times out, the request is cancelled under its lock, so it can never
+      # be carried out later; if the supervisor answered first, that answer
+      # is used.
+      def request_activation(kind, release_id:, deployment:, digest: nil, reason: nil, extra: {}, &cont)
         Faults.check!(:deployment_activation, kind: kind, release_id: release_id)
         if activation_mode == "in_process"
-          res = begin
-            @activator.handle({ "kind" => kind, "release_id" => release_id, "digest" => digest, "deployment" => deployment, "reason" => reason })
-          rescue StandardError => e
-            { "ok" => false, "error" => e.message }
+          req = { "kind" => kind, "release_id" => release_id, "digest" => digest, "deployment" => deployment, "reason" => reason }
+          Security::Guard.privileged do
+            Thread.new do
+              res = begin
+                @activator.handle(req)
+              rescue StandardError => e
+                { "ok" => false, "error" => e.message }
+              end
+              @engine.completions.push(->(r) { cont.call(r) }, res)
+            end
           end
-          cont.call(res)
           return
         end
-        rid = Activator.write_request!(@layout, kind: kind, deployment: deployment, release_id: release_id, digest: digest, reason: reason)
+        timeout = (@config["deployment.request_timeout"] || REQUEST_TIMEOUT).to_f
+        rid = Activator.write_request!(@layout, kind: kind, deployment: deployment, release_id: release_id, digest: digest, reason: reason,
+                                                ttl: timeout, extra: extra)
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         task = nil
         task = @engine.scheduler.every(0.1, name: "deployment activation #{rid}") do
           res = Activator.read_response(@layout, rid)
-          if res.nil? && Process.clock_gettime(Process::CLOCK_MONOTONIC) - started > REQUEST_TIMEOUT
-            res = { "ok" => false, "error" => "the supervisor did not answer within #{REQUEST_TIMEOUT}s" }
-            FileUtils.rm_f(File.join(@layout.requests_dir, "#{rid}.json"))
+          if res.nil? && Process.clock_gettime(Process::CLOCK_MONOTONIC) - started > timeout
+            case Activator.cancel_request!(@layout, rid)
+            when :cancelled then res = { "ok" => false, "error" => "the supervisor did not answer within #{timeout.round}s (request cancelled)" }
+            when :answered then res = Activator.read_response(@layout, rid)
+            end # (:busy: being handled now; its answer comes next tick)
           end
           next unless res
 
           task.cancel!
+          if res["deployment"] && res["deployment"] != deployment
+            res = { "ok" => false, "error" => "the supervisor's answer belongs to #{res['deployment']}, not #{deployment}" }
+          end
           cont.call(res)
         end
       end
 
-      def activation_done(res, meta, content:, live:, skip_exec:, by:)
+      def activation_done(res, plan, prep)
+        meta = plan[:meta]
         id = meta["release_id"]
         unless res["ok"]
           fail_deployment!("activation refused: #{res['error']}")
           release_held_lock
           @engine.alert_staff("{bred}Deployment of #{id} failed: #{ANSI.escape(res['error'].to_s)}{x}")
-          @last_apply = { "ok" => false, "error" => res["error"] }
+          tell(plan[:by], "Deployment of #{id} failed (activation refused): #{res['error']}")
           return
         end
         @journal.transition!("activated", detail: "current -> #{id} (previous #{res['previous'] || 'none'})",
                                           extra: { "activated_at" => Time.now.utc.iso8601 })
-        Log.audit("DEPLOYMENT ACTIVATE #{id} by #{by}")
-        @engine.events.publish(:deployment_activated, release_id: id, version: meta["version"], by: by)
-        prune_releases
+        Log.audit("DEPLOYMENT ACTIVATE #{id} by #{plan[:by]}")
+        @engine.events.publish(:deployment_activated, release_id: id, version: meta["version"], by: plan[:by])
         prev_root = res["previous"] && @layout.release_path(res["previous"])
-        content = Content::Transaction.new(@engine, new_root: @layout.release_path(id), changes: meta.dig("classification", "pack_changes"),
-                                                    old_root: prev_root, approve_pins: content.approve_pins)
-        if live
+        content = content_transaction(meta, plan[:val], approve_pins: plan[:approve_pins], deployment: plan[:dep], pins: prep["pins"],
+                                                        root: @layout.release_path(id), old_root: prev_root, prepared: prep["prepared_packs"])
+        if plan[:live]
           begin
             rep = content.apply!
             @journal.transition!("activated", detail: "Live content reload: #{Array(rep['reloaded']).join(', ')} (#{rep['mode']})", extra: { "content" => rep })
-            @last_apply = { "ok" => true, "mode" => "live_reload", "release_id" => id, "reloaded_packs" => rep["reloaded"],
-                            "backup" => @journal.current&.dig("backup"), "deployment" => @journal.current&.dig("id") }
+            tell(plan[:by], "Deployment #{plan[:dep]}: #{id} reloaded live (#{Array(rep['reloaded']).join(', ')}); verifying for #{@health.window_seconds}s.")
             start_verification!(@journal.current)
+          rescue Content::Transaction::RestartRequired => e
+            undo_activation!(e.message)
+            restart_now!(e.message)
           rescue StandardError, ScriptError => e
             undo_activation!(e.message)
-            @last_apply = { "ok" => false, "error" => e.message }
           end
           return
         end
-        if content.mode == "copy"
-          begin
-            content.stage_files!
-          rescue StandardError => e
-            undo_activation!("content files: #{e.message}")
-            @last_apply = { "ok" => false, "error" => e.message }
-            return
-          end
+        begin
+          content.stage_files!
+        rescue StandardError => e
+          undo_activation!("content files and pins: #{e.message}")
+          return
         end
-        @pending_content = content
-        if skip_exec || !@engine.copyover&.available?
-          @journal.transition!("activated", detail: "Release activated; it runs from the next restart (no copyover in this process)")
-          @last_apply = { "ok" => true, "mode" => "staged_restart_required", "release_id" => id,
-                          "backup" => @journal.current&.dig("backup"), "executable" => @layout.executable_for(id),
-                          "deployment" => @journal.current&.dig("id") }
+        if plan[:skip_exec] || !@engine.copyover&.available?
+          @journal.transition!("activated", detail: "Release activated; it runs from the next restart (no copyover in this process)",
+                                            extra: { "restart_pending" => true })
+          tell(plan[:by], "Deployment #{plan[:dep]}: #{id} is activated and runs from the next restart (it is verified then).")
           release_held_lock
           return
         end
         @journal.transition!("copyover", detail: "Executing copyover into #{@layout.executable_for(id)}")
-        @last_apply = { "ok" => true, "mode" => "copyover", "release_id" => id, "deployment" => @journal.current&.dig("id") }
-        copyover_into(id, @journal.current&.dig("id"))
+        copyover_into(id, plan[:dep])
       end
 
       def copyover_into(release_id, dep)
@@ -815,77 +1190,118 @@ module YamiMUD
                                   extra_fds: @held_lock ? [@held_lock.fileno] : [])
       rescue StandardError => e
         @held_lock&.close_on_exec = true
-        @last_apply = { "ok" => false, "error" => "copyover failed: #{e.message}" }
         undo_activation!("copyover failed: #{e.message}") if dep
         raise unless dep
       end
 
-      # Puts back what an activation changed (the link, content files and
-      # pins), then marks the deployment failed. Never touches player data.
+      # Puts back what an activation changed (content files and pins, then
+      # the link), then marks the deployment failed. Never touches player
+      # data.
       def undo_activation!(why)
         dep = @journal.current&.dig("id")
-        @pending_content&.revert_files!
-        @pending_content = nil
+        by = @journal.current&.dig("by")
+        @journal.transition!("rolling_back", detail: "Undoing the activation: #{why}") if dep
+        ct_ok, ct = ContentState.revert!(@layout, reason: why)
         request_activation("restore", release_id: nil, deployment: dep, reason: why) do |res|
-          detail = "#{why}; #{res['ok'] ? "current restored to #{res['release_id'] || 'the previous release'}" : "restore failed: #{res['error']}"}"
+          detail = "#{why}; #{res['ok'] ? "current restored to #{res['release_id'] || 'the previous release'}" : "restore failed: #{res['error']}"}" \
+                   "; content: #{ct}"
           fail_deployment!(detail)
           release_held_lock
           @engine.alert_staff("{bred}Deployment failed: #{ANSI.escape(detail)}{x}")
+          tell(by, "Deployment #{dep} failed: #{detail}")
+          restart_now!("content could not be restored (#{ct})") unless ct_ok
         end
       end
 
+      # Old releases are removed by a background worker (never on the loop),
+      # and never one that recovery might need.
       def prune_releases
-        keep = [@journal.current&.dig("previous_release"), @activator.last_known_good&.dig("release_id"),
-                @activator.pointer["previous"]] + @layout.list_releases.select { |r| @activator.registry(r)&.dig("baseline") }
         return unless activation_mode == "in_process"
+        return if @operations.busy?
 
-        @layout.prune_releases!(retention: @config["deployment.release_retention"] || 5, keep: keep)
+        @operations.start("cleanup", { "retention" => @config["deployment.release_retention"] || 5, "keep" => protected_releases }, by: "system")
       rescue StandardError => e
         Log.warn("release retention: #{e.message}")
       end
 
-      def create_deployment_backup!(dep)
-        if @config["deployment.require_backup"] == false
-          @journal.transition!("backing_up", detail: "No backup (deployment.require_backup: false)")
-          return nil
-        end
-        @journal.transition!("backing_up", detail: "Creating verified pre-deployment backup")
-        @engine.save_all!
-        path = @engine.backups.snapshot!("pre-deploy-#{dep[-6, 6]}")
-        name = File.basename(path)
-        fsck = @engine.backups.check(name)
-        raise StorageError, "pre-deployment backup #{name} failed integrity check (#{fsck.errors} error(s))" unless fsck.ok?
-
-        @journal.append_log(dep, "Verified backup created: #{name}")
-        @journal.transition!("backing_up", detail: "Backup #{name} verified", extra: { "backup" => name })
-        name
+      def protected_releases
+        j = @journal.current
+        mig = Migration.current(@layout)
+        ([j&.dig("previous_release"), j&.dig("target", "release_id"), @activator.last_known_good&.dig("release_id"),
+          @activator.pointer["previous"], @activator.pointer["candidate"], ContentState.read(@layout)&.dig("release_id"),
+          mig && Migration.incomplete?(mig) ? mig["release_id"] : nil, mig && Migration.incomplete?(mig) ? mig["previous_release"] : nil] +
+         @layout.list_releases.select { |r| @activator.registry(r)&.dig("baseline") }).compact.uniq
       end
 
-      # Migrations: never hot. Announce, refuse new logins, save, back up
-      # and verify, then ask the supervisor to stop the server, migrate with
-      # the candidate, check the data, and only then start it.
-      def start_maintenance!(meta, val, by:, mode:)
+      # Webhooks and notifications never wait on the loop.
+      def notify_async(payload)
+        Security::Guard.privileged do
+          Thread.new do
+            @client.send_notification(payload)
+          rescue StandardError => e
+            Log.warn("deployment notification failed: #{ConfigHelpers.redact_text(e.message)}")
+          end
+        end
+      end
+
+      # Migrations: never hot. The durable state machine (Migration): here
+      # pending -> preparing (announce, refuse new logins, countdown) ->
+      # quiescing (everything saved, the request handed to the supervisor,
+      # the server stops). The supervisor then backs up the final data
+      # (verified), activates, migrates, validates and starts the release.
+      def start_maintenance!(meta, val, by:, mode:, approve_pins: false)
         unless mode == "supervisor"
           raise ValidationError, "a migration needs maintenance under the deployment supervisor (bin/yamimud-supervisor). Without it: " \
                                  "stop the server, back up, activate the release and run its bin/yamimud --migrate before starting it."
         end
+        raise Error, "a #{@operations.busy_kind} operation is running (#{@operations.busy_id}); wait for it or cancel it" if @operations.busy?
+
+        content = content_transaction(meta, val, approve_pins: approve_pins, deployment: nil)
+        problems = content.conflicts
+        raise ValidationError, "deployment refused: #{problems.join('; ')}" unless problems.empty?
+
         lock = @layout.acquire_lock(what: "maintenance #{meta['release_id']} by #{by}")
         dep = begin_deployment!(meta, val, by: by, mode: mode, category: "migration", live: false)
-        @notifications.announce("maintenance", reason: "data migration to #{meta['version'] || meta['release_id']}; the server restarts")
+        mig = Migration.start!(@layout, id: dep, release_id: meta["release_id"], digest: val["digest"], from_schema: @activator.data_schema,
+                                        to_schema: meta["schema"], by: by, previous_release: @layout.current_release_id)
+        countdown = (@config["deployment.maintenance_countdown"] || 10).to_i.clamp(0, 3600)
+        mig = Migration.transition!(@layout.engine_migration_path, mig, "preparing", "maintenance announced; new logins refused; #{countdown}s countdown")
+        @held_lock = lock
         @engine.maintenance!("deployment #{dep}")
-        backup = create_deployment_backup!(dep)
-        @engine.save_all!
-        @journal.transition!("maintenance", detail: "Offline migration requested (backup #{backup || 'none'})", extra: { "backup" => backup })
-        Activator.write_request!(@layout, kind: "maintenance", deployment: dep, release_id: meta["release_id"], digest: val["digest"],
-                                          reason: "migration #{meta.dig('classification', 'current_schema')} -> #{meta['schema']}")
+        @notifications.announce("maintenance", reason: "data migration to #{meta['version'] || meta['release_id']}; the server restarts in #{countdown}s")
         Log.audit("DEPLOYMENT MAINTENANCE #{meta['release_id']} (#{val['digest'][0, 12]}) by #{by}")
-        @engine.request_shutdown("deployment maintenance (#{dep})", delay: (@config["deployment.maintenance_countdown"] || 10).to_i)
-        @layout.release_lock(lock)
-        { "ok" => true, "mode" => "maintenance", "release_id" => meta["release_id"], "deployment" => dep, "backup" => backup }
-      rescue StandardError
+        @engine.scheduler.after(countdown, name: "deployment maintenance #{dep}") do
+          quiesce_for_migration!(meta, val, mig, dep, by, approve_pins)
+        end
+        { "ok" => true, "mode" => "maintenance", "release_id" => meta["release_id"], "deployment" => dep, "migration" => mig["state"] }
+      rescue StandardError => e
+        if dep
+          Migration.transition!(@layout.engine_migration_path, mig, "failed", "refused before anything changed: #{e.message}") if mig
+          fail_deployment!(e.message)
+        end
+        @held_lock = nil
         @layout.release_lock(lock) if lock
         @engine.maintenance!(nil)
         raise
+      end
+
+      def quiesce_for_migration!(meta, val, mig, dep, by, approve_pins)
+        # the new release's packs and pins (durable; the supervisor puts
+        # them back if the migration doesn't go ahead)
+        content_transaction(meta, val, approve_pins: approve_pins, deployment: dep).stage_files!
+        @engine.save_all!
+        mig = Migration.transition!(@layout.engine_migration_path, mig, "quiescing", "saved; stopping for the offline migration")
+        @journal.transition!("maintenance", detail: "Offline migration requested (the supervisor backs up, migrates, validates, starts)")
+        Activator.write_request!(@layout, kind: "maintenance", deployment: dep, release_id: meta["release_id"], digest: val["digest"],
+                                          reason: "migration #{mig['from_schema']} -> #{mig['to_schema']}",
+                                          ttl: (@config["deployment.maintenance_timeout"] || 1800).to_i + 600)
+        @engine.request_shutdown("deployment maintenance (#{dep})", delay: 0)
+      rescue StandardError => e
+        Migration.transition!(@layout.engine_migration_path, mig, "failed", "stopped before the server shut down: #{e.message}")
+        fail_deployment!("maintenance failed: #{e.message}")
+        release_held_lock
+        @engine.maintenance!(nil)
+        tell(by, "Maintenance for #{meta['release_id']} failed before anything changed: #{e.message}")
       end
 
       def build_target_restart_command(target_bin)
@@ -918,6 +1334,13 @@ module YamiMUD
         fetch_async(ref: info["commit"] || info["ref"], by: "auto") do |op|
           next unless op["state"] == "done"
           next if op.dig("result", "classification", "requires_approval")
+          if @config["deployment.ci.require_for_automatic"] != false && !op.dig("result", "ci", "ok")
+            msg = "Automatic deployment of #{op.dig('result', 'release_id')} withheld: CI has not passed (#{op.dig('result', 'ci', 'detail') || 'no CI status'})"
+            Log.warn(msg)
+            @journal.append_log("auto", msg)
+            @engine.alert_staff("{byellow}[update] #{ANSI.escape(msg)}{x}")
+            next
+          end
 
           validate_async(release_id: op.dig("result", "release_id"), by: "auto") do |v|
             next unless v["state"] == "done" && v.dig("result", "ok") && in_maintenance_window?

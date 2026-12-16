@@ -14,7 +14,7 @@ module YamiMUD
         codeload.github.com
         objects.githubusercontent.com
       ].freeze
-      SECRET_KEYS = %w[token github_token webhook_secret auth_token password secret].freeze
+      SECRET_KEYS = %w[token github_token webhook_secret auth_token password secret notify_url].freeze # (webhook URLs often embed a secret)
 
       module_function
 

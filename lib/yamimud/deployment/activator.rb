@@ -108,12 +108,19 @@ module YamiMUD
 
       # -- requests (written by the server, carried out here) -----------------
 
-      def self.write_request!(layout, kind:, deployment:, release_id: nil, digest: nil, reason: nil)
+      # A request is bound to its deployment and lives for `ttl` seconds:
+      # the supervisor refuses it once expired or cancelled (the server
+      # cancels it when it stops waiting), and each request is handled
+      # under its own lock, so a cancellation and an activation can never
+      # cross: either the supervisor answered first, or it will refuse.
+      def self.write_request!(layout, kind:, deployment:, release_id: nil, digest: nil, reason: nil, ttl: 30, extra: {})
         raise ValidationError, "unknown activation request #{kind}" unless KINDS.include?(kind)
 
         id = "req-#{Time.now.utc.strftime('%Y%m%d%H%M%S')}-#{SecureRandom.hex(4)}"
-        doc = { "id" => id, "kind" => kind, "deployment" => deployment, "release_id" => release_id, "digest" => digest,
-                "reason" => reason, "pid" => Process.pid, "at" => Time.now.utc.iso8601 }.compact
+        doc = extra.transform_keys(&:to_s).merge(
+          "id" => id, "kind" => kind, "deployment" => deployment, "release_id" => release_id, "digest" => digest,
+          "reason" => reason, "pid" => Process.pid, "at" => Time.now.utc.iso8601(3), "expires_at" => (Time.now.utc + ttl).iso8601(3)
+        ).compact
         layout.ensure_engine_directories!
         AtomicFile.write(File.join(layout.requests_dir, "#{id}.json"), JSON.generate(doc), fsync: true)
         id
@@ -123,37 +130,86 @@ module YamiMUD
         return nil unless ID_PATTERN.match?(id.to_s)
 
         path = File.join(layout.responses_dir, "#{id}.json")
-        File.file?(path) ? JSON.parse(File.read(path)) : nil
+        doc = File.file?(path) ? JSON.parse(File.read(path)) : nil
+        doc && doc["id"] == id ? doc : nil
       rescue JSON::ParserError
         nil
       end
 
+      def self.request_lock(layout, id) = File.join(layout.requests_dir, "#{id}.lock")
+      def self.tombstone(layout, id) = File.join(layout.requests_dir, "#{id}.cancel")
+
+      # The server gives up on a request. Returns :cancelled (the supervisor
+      # will refuse it), :answered (it answered first: read the response),
+      # or :busy (being handled right now: ask again shortly).
+      def self.cancel_request!(layout, id)
+        return :answered if read_response(layout, id)
+
+        File.open(request_lock(layout, id), File::RDWR | File::CREAT, 0o600) do |f|
+          return :busy unless f.flock(File::LOCK_EX | File::LOCK_NB)
+
+          return :answered if read_response(layout, id)
+
+          AtomicFile.write(tombstone(layout, id), Time.now.utc.iso8601, fsync: true)
+          FileUtils.rm_f(File.join(layout.requests_dir, "#{id}.json"))
+        end
+        :cancelled
+      end
+
       # Carries out every pending request (the supervisor's tick). Each gets
-      # a response; a request is never carried out twice.
+      # a response; a request is never carried out twice, never after it
+      # expired or was cancelled, and an activation only for the deployment
+      # the server's journal says is activating.
       def process_requests!(expect_pid: nil)
         return [] unless File.directory?(@layout.requests_dir)
 
         Dir.children(@layout.requests_dir).sort.filter_map do |name|
           next unless name.end_with?(".json")
 
-          path = File.join(@layout.requests_dir, name)
-          req = begin
-            JSON.parse(File.read(path))
-          rescue JSON::ParserError, SystemCallError
-            nil
-          end
-          File.delete(path) rescue nil # rubocop:disable Style/RescueModifier
-          next unless req.is_a?(Hash) && ID_PATTERN.match?(req["id"].to_s)
-          next if File.exist?(File.join(@layout.responses_dir, "#{req['id']}.json"))
+          rid = name.delete_suffix(".json")
+          next unless ID_PATTERN.match?(rid)
 
-          res = if expect_pid && req["pid"].to_i != expect_pid
-                  { "ok" => false, "error" => "request from pid #{req['pid']}, not the supervised server (#{expect_pid})" }
-                else
-                  handle(req)
-                end
-          respond!(req["id"], res)
-          [req, res]
+          File.open(self.class.request_lock(@layout, rid), File::RDWR | File::CREAT, 0o600) do |lk|
+            next unless lk.flock(File::LOCK_EX | File::LOCK_NB)
+
+            path = File.join(@layout.requests_dir, name)
+            req = begin
+              JSON.parse(File.read(path))
+            rescue JSON::ParserError, SystemCallError
+              nil
+            end
+            next unless req.is_a?(Hash) && req["id"] == rid
+            next if File.exist?(File.join(@layout.responses_dir, "#{rid}.json"))
+
+            res = (refusal(req, expect_pid) || handle(req)).merge("deployment" => req["deployment"], "kind" => req["kind"])
+            respond!(rid, res)
+            File.delete(path) rescue nil # rubocop:disable Style/RescueModifier
+            [req, res]
+          end
         end
+      end
+
+      def refusal(req, expect_pid)
+        if File.exist?(self.class.tombstone(@layout, req["id"]))
+          return { "ok" => false, "error" => "request #{req['id']} was cancelled by the server" }
+        end
+        exp = begin
+          Time.parse(req["expires_at"].to_s)
+        rescue ArgumentError
+          nil
+        end
+        return { "ok" => false, "error" => "request #{req['id']} expired at #{req['expires_at']} (stale)" } if exp.nil? || Time.now.utc > exp
+        if expect_pid && req["pid"].to_i != expect_pid
+          return { "ok" => false, "error" => "request from pid #{req['pid']}, not the supervised server (#{expect_pid})" }
+        end
+        j = Journal.new(@layout).current
+        if req["kind"] == "activate" && !(j && j["id"] == req["deployment"] && j["state"] == "activating")
+          return { "ok" => false, "error" => "deployment #{req['deployment']} is not the one activating (journal: #{j&.dig('id') || 'none'} #{j&.dig('state')})" }
+        end
+        if %w[rollback restore].include?(req["kind"]) && req["deployment"] && j && j["id"] != req["deployment"]
+          return { "ok" => false, "error" => "deployment #{req['deployment']} is not the server's current one (#{j['id']})" }
+        end
+        nil
       end
 
       def respond!(id, res)

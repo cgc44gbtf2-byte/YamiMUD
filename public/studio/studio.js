@@ -4669,7 +4669,39 @@ async function viewDeployment() {
       ["Health", st.health ? `${st.health.state}${st.health.failed ? ` — ${st.health.failed}` : ""}` : "-"],
       ["Failed attempts", `${st.failed_attempts || 0} / ${st.max_attempts}`],
       ["Last known good", st.last_known_good ? `${st.last_known_good.release_id} (v${st.last_known_good.version})` : "-"],
+      ["Previous release", st.previous_release || "-"],
       ["Recent backups", st.backups && st.backups.length ? st.backups.slice(0, 3).join(", ") : "None"]
+    ], ["Field", "Value"])
+  );
+
+  // Recovery and safety: what an administrator needs to decide anything.
+  if (st.intervention) {
+    v.append(el("div", { class: "error", role: "alert" },
+      `Administrator intervention required: ${st.intervention.reason || "see the supervisor status"}` +
+      (st.intervention.backup ? ` (pre-deployment backup: ${st.intervention.backup})` : "")));
+  }
+  const iso = st.isolation || {};
+  const hb = st.heartbeat;
+  const wd = st.watchdog;
+  const bv = st.backup_verification;
+  const sn = st.snapshot;
+  const tx = st.content_transaction;
+  const mig = st.migration;
+  const digests = st.content_digests && st.content_digests.packs;
+  v.append(
+    el("h3", {}, "Transactions & Recovery"),
+    compTable([
+      ["Deployment transaction", st.journal ? `${st.journal.id} ${st.journal.state} → ${(st.journal.target || {}).release_id || "-"}` : "none in flight"],
+      ["Migration", mig ? `${mig.id} ${mig.state} → ${mig.release_id} (schema ${mig.from_schema} → ${mig.to_schema})` : "none"],
+      ["Content transaction", tx ? `${tx.id} ${tx.state} (${tx.mode}: ${(tx.packs || []).join(", ") || "-"})${tx.held ? " — held for an administrator" : ""}` : "none open"],
+      ["Active content digests", digests ? Object.entries(digests).map(([k, d]) => `${k} ${(d || "-").slice(0, 12)}`).join(", ") : "computing"],
+      ["Backup verification", bv ? `${bv.name}: ${bv.verified ? "verified" : "NOT verified"} (${bv.files} files, fsck errors ${bv.fsck_errors})` : "-"],
+      ["Validation snapshot", sn ? `${sn.ok ? "consistent" : "INCONSISTENT"} — ${sn.files} files, ${sn.source}` : "-"],
+      ["Candidate isolation", `${iso.level || "-"} (policy ${iso.policy || "-"})${(iso.limitations || []).length ? ": " + iso.limitations.join("; ") : ""}`],
+      ["Heartbeat", hb ? `pid ${hb.pid}, boot ${hb.boot_id}, ${hb.release_id || "-"}, ${hb.age}s old, loop delay ${hb.lag}s` : "none"],
+      ["Watchdog", wd ? `${wd.phase || "-"}${wd.last_kill ? ` — last kill: ${wd.last_kill.why}` : ""}` : "no supervisor"],
+      ["Pending recovery", (st.pending_recovery || []).length ? st.pending_recovery.join("; ") : "none"],
+      ["Consistency", st.consistency && !st.consistency.ok ? st.consistency.notes.join("; ") : "running code and content match"]
     ], ["Field", "Value"])
   );
 

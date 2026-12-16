@@ -359,9 +359,21 @@ All endpoints are under `/api/`. GET parameters go in the query string; POST bod
 
 The **Administration → Updates & Deployment** view and these routes use the same service as the in-game `update` commands ([DEPLOYMENT.md](DEPLOYMENT.md)). Every route needs `admin`, the CSRF token and the origin check. Long work answers at once with an `operation` to follow; the view polls it every second, shows its progress and offers to cancel it.
 
+The view's **Transactions & Recovery** table shows:
+
+- the deployment transaction and migration state;
+- the open content transaction (and whether it is held for an administrator);
+- the active content digests;
+- backup verification and validation-snapshot integrity;
+- the effective candidate isolation and its limitations;
+- heartbeat and watchdog status;
+- pending recovery operations and any running/current mismatch.
+
+An administrator intervention is shown as an alert above it. Apply, Hotboot and Schedule send the validated digest; pin approval goes with it. Failure messages name what failed and never include credentials (the status is built from redacted records).
+
 | Method | Path | Parameters | Result |
 | --- | --- | --- | --- |
-| GET | `/api/deployment/status` | – | mode, current/running release, staged release, validation (with its checks and `digest`), pointer, health, attempts, recent operations, last known good |
+| GET | `/api/deployment/status` | – | mode, current/running/previous release, staged release, validation (checks, `digest`, isolation, snapshot), pointer, health, attempts, recent operations, last known good; and (1.0.1) `migration`, `content_transaction`, `content_digests`, `backup_verification`, `snapshot`, `isolation`, `heartbeat`, `watchdog`, `supervisor`, `intervention`, `pending_recovery`, `consistency` |
 | GET | `/api/deployment/history` / `logs` / `config` | `limit`, `id` | history (in-flight first), redacted logs and configuration |
 | POST | `/api/deployment/check` / `fetch` / `validate` | `ref`, `expected_sha256`, `local_source`; `release_id`, `run_tests`, `test_exception` | `{ operation }` (background) |
 | GET | `/api/deployment/versions` / `changes` | `limit`, `ref` | `{ operation }` (background) |
@@ -369,7 +381,7 @@ The **Administration → Updates & Deployment** view and these routes use the sa
 | GET | `/api/deployment/operation` | `id` | state, progress, result or error (never a credential) |
 | POST | `/api/deployment/operation/cancel` | `id` | cancels it; its processes are killed |
 | GET | `/api/deployment/diff` | `release_id` | files and systems a staged release changes |
-| POST | `/api/deployment/apply` / `hotboot` | `release_id`, `approval` (the validated digest), `approve_migration`, `approve_content_pins` | the deployment (refused if the digest differs) |
+| POST | `/api/deployment/apply` / `hotboot` | `release_id`, `approval` (the validated digest), `approve_migration`, `approve_content_pins` (needs `approval`) | `{ mode: "preparing", deployment, operation }` at once (or `maintenance` for a migration); refused if the digest differs or production changed since validation |
 | POST | `/api/deployment/schedule` / `cancel` | `delay`, `release_id`, `approve_migration` | countdown, bound to the validated digest |
 | POST | `/api/deployment/rollback` | `release_id`, `hotboot` | refused unless the release runs on the current data schema |
 | POST | `/api/deployment/reset_attempts` | – | clears the failed-attempt counter |

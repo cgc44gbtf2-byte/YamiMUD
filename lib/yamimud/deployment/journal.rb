@@ -5,7 +5,7 @@ module YamiMUD
     # Transaction journal, deployment history, per-deployment logs, and
     # last-known-good release tracking.
     class Journal
-      IN_FLIGHT_STATES = %w[backing_up saving activating activated copyover verifying maintenance].freeze
+      IN_FLIGHT_STATES = %w[preparing backing_up saving activating activated copyover verifying confirming maintenance rolling_back].freeze
 
       attr_reader :layout
 

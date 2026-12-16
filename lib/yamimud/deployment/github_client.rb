@@ -19,11 +19,12 @@ module YamiMUD
     class GitHubClient
       API_BASE = "https://api.github.com"
       USER_AGENT = "YamiMUD-Deployer/#{YamiMUD::VERSION}".freeze
-      MAX_REDIRECTS = 5
+      MAX_REDIRECTS = 5 # (default; deployment.http.max_redirects)
       MAX_ARCHIVE_FILES = Archive::DEFAULT_LIMITS["max_files"]
       MAX_ARCHIVE_BYTES = Archive::DEFAULT_LIMITS["max_bytes"]
       MAX_DOWNLOAD_BYTES = 256 * 1024 * 1024 # compressed
-      MAX_JSON_BYTES = 8 * 1024 * 1024
+      MAX_JSON_BYTES = 8 * 1024 * 1024 # (default; deployment.http.max_json_bytes)
+      MAX_ERROR_BODY = 512
       SHA_PATTERN = /\A[0-9a-f]{40}\z/
 
       attr_reader :config, :layout
@@ -41,6 +42,13 @@ module YamiMUD
       end
 
       def token = @token || ConfigHelpers.resolve_token(@config, layout: @layout)
+
+      # Limits on every HTTP exchange (configurable under deployment.http):
+      # response size (JSON), redirects, and the whole request's duration.
+      def max_json_bytes = (@config["deployment.http.max_json_bytes"] || MAX_JSON_BYTES).to_i.clamp(1024, 256 * 1024 * 1024)
+      def max_redirects = (@config["deployment.http.max_redirects"] || MAX_REDIRECTS).to_i.clamp(0, 10)
+      def request_deadline_seconds = (@config["deployment.http.request_timeout"] || 60).to_i.clamp(2, 3600)
+      def download_deadline_seconds = (@config["deployment.archive.download_timeout"] || @config["deployment.archive.timeout"] || 600).to_i.clamp(5, 86_400)
 
       def repository
         repo = @config["deployment.repository"].to_s.strip
@@ -190,6 +198,33 @@ module YamiMUD
         }
       end
 
+      # The CI state of a commit: every check run on it (GitHub Checks API)
+      # and the combined commit status. required: check names that must
+      # have concluded "success" (empty: every check that ran must have
+      # succeeded, and at least one must exist). Returns {"ok", "detail",
+      # "checks"}.
+      def ci_status(sha, required: [])
+        raise ValidationError, "invalid commit #{sha}" unless SHA_PATTERN.match?(sha.to_s)
+
+        runs = Array(get_json("/repos/#{repository}/commits/#{sha}/check-runs?per_page=100")&.dig("check_runs"))
+        checks = runs.select { |r| r.is_a?(Hash) }.map { |r| { "name" => r["name"].to_s, "status" => r["status"].to_s, "conclusion" => r["conclusion"].to_s } }
+        latest = checks.group_by { |c| c["name"] }.transform_values(&:last)
+        bad = latest.values.reject { |c| c["status"] == "completed" && %w[success skipped neutral].include?(c["conclusion"]) }
+        missing = Array(required).map(&:to_s) - latest.keys
+        failed_required = Array(required).map(&:to_s).select { |n| latest[n] && latest[n]["conclusion"] != "success" }
+        ok = if Array(required).empty?
+               !latest.empty? && bad.empty?
+             else
+               missing.empty? && failed_required.empty?
+             end
+        detail = if ok then "#{latest.size} check(s) passed"
+                 elsif latest.empty? then "no CI checks reported for #{sha[0, 12]}"
+                 elsif !missing.empty? then "required check(s) missing: #{missing.join(', ')}"
+                 else "check(s) not passed: #{(failed_required.empty? ? bad.map { |c| c['name'] } : failed_required).first(5).join(', ')}"
+                 end
+        { "ok" => ok, "detail" => detail, "checks" => latest.values }
+      end
+
       # Streams a release tarball to dest_path, never holding it in memory:
       # the compressed size limit and the deadline are enforced while bytes
       # arrive, the SHA-256 is computed on the way, and a partial file is
@@ -197,13 +232,13 @@ module YamiMUD
       def download_archive(url:, dest_path:, expected_sha256: nil, max_bytes: nil, timeout: nil)
         ConfigHelpers.validate_url!(url, @config)
         limit = (max_bytes || @config["deployment.archive.max_download_bytes"] || MAX_DOWNLOAD_BYTES).to_i
-        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + (timeout || @config["deployment.archive.timeout"] || 300).to_i
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + (timeout || download_deadline_seconds).to_i
         FileUtils.mkdir_p(File.dirname(dest_path))
         tmp = "#{dest_path}.part"
         digest = Digest::SHA256.new
         size = 0
         File.open(tmp, File::WRONLY | File::CREAT | File::TRUNC, 0o600) do |out|
-          request_stream("GET", url, accept: "application/vnd.github+json") do |chunk|
+          request_stream("GET", url, accept: "application/vnd.github+json", deadline: deadline) do |chunk|
             size += chunk.bytesize
             raise ValidationError, "release archive is larger than #{limit} bytes (download stopped)" if size > limit
             raise ValidationError, "release download timed out" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
@@ -283,36 +318,57 @@ module YamiMUD
         }
       end
 
+      # A JSON document, streamed: the body is never allowed past
+      # max_json_bytes (counted as it arrives, not after), and the whole
+      # exchange (redirects included) has a deadline.
       def get_json(path, allow_404: false)
         url = path.start_with?("https://") ? path : "#{API_BASE}#{path}"
         ConfigHelpers.validate_url!(url, @config)
-        raw = request_raw("GET", url, accept: "application/vnd.github+json", allow_404: allow_404)
-        return nil if raw.nil?
+        limit = max_json_bytes
+        buf = +""
+        status = request_stream("GET", url, accept: "application/vnd.github+json", allow_404: allow_404,
+                                            deadline: Process.clock_gettime(Process::CLOCK_MONOTONIC) + request_deadline_seconds) do |chunk|
+          raise Error, "GitHub response too large (over #{limit} bytes; stopped reading)" if buf.bytesize + chunk.bytesize > limit
 
-        JSON.parse(raw)
+          buf << chunk
+        end
+        return nil if status == :not_found
+
+        JSON.parse(buf, max_nesting: 64)
       rescue JSON::ParserError => e
-        raise Error, "GitHub API returned invalid JSON: #{e.message}"
+        raise Error, "GitHub API returned invalid JSON: #{e.message[0, 200]}"
       end
 
       # Streams a GET response body to the block in chunks (redirects
       # followed, the token only ever sent to GitHub's own hosts).
-      def request_stream(method, url, accept: nil, redirects: 0, &blk)
-        raise Error, "too many HTTP redirects" if redirects > MAX_REDIRECTS
+      # Returns :ok, or :not_found (allow_404). Non-success responses read
+      # at most MAX_ERROR_BODY bytes of their body (for the message).
+      def request_stream(method, url, accept: nil, redirects: 0, allow_404: false, deadline: nil, &blk)
+        raise Error, "too many HTTP redirects (more than #{max_redirects})" if redirects > max_redirects
 
+        deadline ||= Process.clock_gettime(Process::CLOCK_MONOTONIC) + request_deadline_seconds
+        over = -> { raise Error, "GitHub request timed out" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline }
+        over.()
         uri = ConfigHelpers.validate_url!(url, @config)
         headers = request_headers(uri, accept, {})
         if @transport
           status, resp_headers, body = @transport.call(method, uri.to_s, headers, nil)
           if [301, 302, 303, 307, 308].include?(status)
-            return request_stream("GET", redirect_target!(resp_headers), accept: accept, redirects: redirects + 1, &blk)
+            return request_stream("GET", redirect_target!(resp_headers), accept: accept, redirects: redirects + 1,
+                                                                        allow_404: allow_404, deadline: deadline, &blk)
           end
-          raise Error, "GitHub request failed (HTTP #{status})" unless status.between?(200, 299)
+          return :not_found if allow_404 && status == 404
+          raise Error, "GitHub request failed (HTTP #{status}): #{error_text(body.to_s.b[0, MAX_ERROR_BODY])}" unless status.between?(200, 299)
 
           body = body.to_s.b
-          (0...body.bytesize).step(64 * 1024) { |i| yield body.byteslice(i, 64 * 1024) }
-          return
+          (0...body.bytesize).step(64 * 1024) do |i|
+            over.()
+            yield body.byteslice(i, 64 * 1024)
+          end
+          return :ok
         end
         location = nil
+        outcome = :ok
         http_start(uri) do |http|
           req = Net::HTTP::Get.new(uri)
           headers.each { |k, v| req[k] = v }
@@ -321,16 +377,39 @@ module YamiMUD
             if [301, 302, 303, 307, 308].include?(code)
               location = resp["location"]
               raise Error, "GitHub redirect missing Location header" if location.to_s.empty?
+            elsif allow_404 && code == 404
+              outcome = :not_found
             elsif !code.between?(200, 299)
-              raise Error, "GitHub request failed (HTTP #{code})"
+              head = +""
+              resp.read_body do |c|
+                head << c.byteslice(0, MAX_ERROR_BODY - head.bytesize) if head.bytesize < MAX_ERROR_BODY
+                break if head.bytesize >= MAX_ERROR_BODY
+              end
+              raise Error, "GitHub request failed (HTTP #{code}): #{error_text(head)}"
             else
-              resp.read_body(&blk)
+              resp.read_body do |c|
+                over.()
+                blk.call(c)
+              end
             end
           end
         end
-        request_stream("GET", location, accept: accept, redirects: redirects + 1, &blk) if location
+        if location
+          return request_stream("GET", location, accept: accept, redirects: redirects + 1, allow_404: allow_404, deadline: deadline, &blk)
+        end
+
+        outcome
       rescue SocketError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError => e
         raise Error, "GitHub network error: #{ConfigHelpers.redact_text(e.message)}"
+      end
+
+      def error_text(raw)
+        msg = begin
+          JSON.parse(raw)["message"]
+        rescue StandardError
+          nil
+        end
+        ConfigHelpers.redact_text((msg || raw).to_s.scrub[0, 200], [@token])
       end
 
       def redirect_target!(headers)
@@ -355,7 +434,7 @@ module YamiMUD
       end
 
       def request_raw(method, url, accept: nil, headers: {}, body: nil, allow_404: false, redirects: 0)
-        raise Error, "too many HTTP redirects" if redirects > MAX_REDIRECTS
+        raise Error, "too many HTTP redirects (more than #{max_redirects})" if redirects > max_redirects
 
         uri = ConfigHelpers.validate_url!(url, @config)
         token = self.token
@@ -378,7 +457,7 @@ module YamiMUD
           safe_msg = ConfigHelpers.redact_text(resp_body.to_s[0, 200], [token])
           raise Error, "GitHub request failed (HTTP #{status}): #{safe_msg}"
         end
-        raise Error, "GitHub response too large" if resp_body.to_s.bytesize > MAX_JSON_BYTES && method.upcase == "GET"
+        raise Error, "GitHub response too large" if resp_body.to_s.bytesize > max_json_bytes
 
         resp_body
       end
@@ -402,10 +481,18 @@ module YamiMUD
         headers.each { |k, v| req[k] = v }
         req.body = body if body
 
-        resp = http.request(req)
+        # (POSTs only now: the body read is bounded, never the whole thing)
+        out = +""
         resp_headers = {}
-        resp.each_header { |k, v| resp_headers[k.downcase] = v }
-        [resp.code.to_i, resp_headers, resp.body.to_s]
+        code = nil
+        http.request(req) do |resp|
+          code = resp.code.to_i
+          resp.each_header { |k, v| resp_headers[k.downcase] = v }
+          resp.read_body do |c|
+            out << c.byteslice(0, MAX_ERROR_BODY - out.bytesize) if out.bytesize < MAX_ERROR_BODY
+          end
+        end
+        [code, resp_headers, out]
       rescue SocketError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError => e
         raise Error, "GitHub network error: #{ConfigHelpers.redact_text(e.message)}"
       end

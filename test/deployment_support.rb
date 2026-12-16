@@ -115,6 +115,21 @@ module DeploymentSupport
     assert engine.deployment.operations.wait_all(timeout: timeout), "deployment operations did not finish in #{timeout}s"
   end
 
+  BUSY = %w[preparing backing_up saving activating copyover rolling_back].freeze
+
+  # Runs the loop until the deployment in progress has settled: its
+  # background preparation, activation (and, in-process, the activation
+  # thread) done, i.e. not in a preparation/activation state any more.
+  def settle(engine, timeout: 120)
+    dep = engine.deployment
+    pump_until(engine, timeout: timeout) { !dep.operations.busy? && !BUSY.include?(dep.journal.current&.dig("state")) }
+  end
+
+  # The deployment in flight, or the last one finished.
+  def outcome(engine) = engine.deployment.journal.current || engine.deployment.history(limit: 1).first
+
+  def detail_of(entry) = Array(entry && entry["steps"]).map { |x| x["detail"] }.join("\n")
+
   # Runs the loop's scheduler and completions until the block is true.
   def pump_until(engine, timeout: 30)
     deadline = Time.now + timeout

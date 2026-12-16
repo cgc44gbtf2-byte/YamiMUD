@@ -79,9 +79,14 @@ class TestDeploymentUnit < Minitest::Test
     err = assert_raises(YamiMUD::ValidationError) { @dep.apply(by: "admin", release_id: id, skip_exec: true, approval: "0" * 64) }
     assert_match(/approval was given for 000000000000/, err.message)
     File.write(File.join(@layout.staged_path(id), "lib", "yamimud", "sneaky.rb"), "puts 1\n")
-    err = assert_raises(YamiMUD::ValidationError) { @dep.apply(by: "admin", release_id: id, skip_exec: true, approval: digest) }
-    assert_match(/changed after it was validated/, err.message)
+    res = @dep.apply(by: "admin", release_id: id, skip_exec: true, approval: digest)
+    assert_equal "preparing", res["mode"], "the tree is hashed again in the background"
+    settle(@engine)
+    h = outcome(@engine)
+    assert_equal "failed", h["state"]
+    assert_match(/changed after it was validated/, detail_of(h))
     assert_nil @layout.current_release_id, "nothing was activated"
+    refute @layout.locked?
     # the supervisor's own check refuses it too (a tree changed after the server checked it)
     err = assert_raises(YamiMUD::ValidationError) { @dep.activator.activate!(id, digest: digest, deployment: "dep-x") }
     assert_match(/changed after it was validated/, err.message)
@@ -91,8 +96,9 @@ class TestDeploymentUnit < Minitest::Test
   def test_a_verified_release_id_is_never_overwritten_with_other_content
     boot
     id = staged_and_validated
-    res = @dep.apply(by: "admin", release_id: id, skip_exec: true)
-    assert_equal "staged_restart_required", res["mode"]
+    @dep.apply(by: "admin", release_id: id, skip_exec: true)
+    settle(@engine)
+    assert outcome(@engine)["restart_pending"], detail_of(outcome(@engine))
     before = YamiMUD::Deployment::Manifest.digest(@layout.release_path(id))
     err = assert_raises(YamiMUD::ValidationError) { stage(id, edit: { "lib/yamimud/extra.rb" => "# different\n" }) }
     assert_match(/already exists with different content/, err.message)
@@ -108,8 +114,12 @@ class TestDeploymentUnit < Minitest::Test
     boot
     id = staged_and_validated
     @dep.apply(by: "admin", release_id: id, skip_exec: true)
+    settle(@engine)
     j = @dep.journal.current
     assert_equal "activated", j["state"], "a moved link is not a successful deployment"
+    assert j.dig("backup_verification", "verified"), "the backup was copied from a consistent snapshot and checked"
+    assert_equal j["backup"], j.dig("backup_verification", "name")
+    assert_includes @engine.backups.list, j["backup"]
     assert_nil @dep.activator.last_known_good
     assert_equal "activated", @dep.activator.pointer["state"]
     %w[previous_release config content_pins backup target mode].each { |k| assert j.key?(k), "journal tracks #{k}" }
@@ -126,13 +136,12 @@ class TestDeploymentUnit < Minitest::Test
     @engine.instance_variable_set(:@restart_command, [RbConfig.ruby, "/nonexistent/bin/yamimud"])
     YamiMUD::Faults.inject(:deployment_copyover) { raise YamiMUD::Error, "exec failed (injected)" }
     begin
-      res = @dep.apply(by: "admin", release_id: id)
-      flunk "apply should report the failure: #{res.inspect}"
-    rescue YamiMUD::Error => e
-      assert_match(/exec failed/, e.message)
+      @dep.apply(by: "admin", release_id: id)
+      settle(@engine)
     ensure
       YamiMUD::Faults.clear!
     end
+    assert_match(/exec failed/, detail_of(outcome(@engine)))
     assert_equal "v1.0.0", @layout.current_release_id, "the link is back on the previous release"
     assert_equal "restored", @dep.activator.pointer["state"]
     assert_nil @dep.journal.current
@@ -208,6 +217,7 @@ class TestDeploymentUnit < Minitest::Test
     backups_before = @engine.backups.list
     res = @dep.rollback(target_release_id: "v1.0.0", by: "admin")
     assert res["ok"]
+    pump_until(@engine) { @dep.journal.current.nil? }
     assert_equal "v1.0.0", @layout.current_release_id
     assert_equal backups_before, @engine.backups.list, "no snapshot was restored"
     meta = File.join(@root, "shared", "data", "meta.json")

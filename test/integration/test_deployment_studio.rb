@@ -88,6 +88,7 @@ class TestDeploymentStudio < Minitest::Test
     assert_includes v, "Activation"
     assert_includes v, "in_process"
     assert_includes v, "Failed attempts"
+    %w[Transactions\ &\ Recovery Candidate\ isolation Pending\ recovery Heartbeat Migration Backup\ verification].each { |t| assert_includes v, t }
     assert_includes step(r, "check")["view"], "Available Update"
     assert(step(r, "check")["requests"].any? { |q| q["path"].start_with?("/api/deployment/operation?id=") }, "the view followed the operation")
     assert_includes step(r, "stage")["view"], "Staged Release: v1.0.1"

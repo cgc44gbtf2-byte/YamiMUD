@@ -87,8 +87,7 @@ class TestDeploymentAsync < Minitest::Test
              "def test_sleep = system(RbConfig.ruby, '-e', 'sleep 60', '#{marker}')\nend\n"
     id = @dep.fetch(local_source: build_release(File.join(@root, "s"), tests: { "test/unit/test_deploy_smoke.rb" => sleepy }), ref: "s", by: "a")["release_id"]
     op = @dep.validate_async(release_id: id, by: "a")
-    deadline = Time.now + 120
-    sleep 0.2 until candidate_procs(marker).any? || Time.now > deadline
+    loop_until(timeout: 120) { candidate_procs(marker).any? } # (the snapshot is taken by the writer first)
     refute_empty candidate_procs(marker), "the candidate's test is running"
     @dep.cancel_operation(op["id"], by: "a")
     loop_until(timeout: 30) { !@dep.operations.busy? }

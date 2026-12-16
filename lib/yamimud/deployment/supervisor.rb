@@ -6,28 +6,47 @@ module YamiMUD
   module Deployment
     # The deployment supervisor (bin/yamimud-supervisor): starts the server
     # from `current`, carries out its activation requests (it is not
-    # sandboxed; the server may be), and watches each deployment:
+    # sandboxed; the server may be), watches every launch, verifies each
+    # deployment, and runs migrations offline.
     #
-    #   - every activation starts a verification window of its own, timed
-    #     from the activation (never from when the server first started),
-    #     and the server's heartbeat names the release and boot it runs, so a
-    #     copyover into a new release is seen even with the same pid;
-    #   - the release becomes last known good only when the server reports
-    #     its health checks passed for the whole window and the supervisor
-    #     has seen it alive (heartbeats) throughout;
-    #   - a crash or a hang (stale heartbeat) during the window fails the
-    #     deployment: with the auto_on_crash policy, `current` goes back to
-    #     the last known good release, but only when that release runs on the
-    #     production data's schema; otherwise, or with the manual policy, or
-    #     after too many failures in a row, the supervisor stops and records
-    #     that an administrator must intervene (restoring an older backup is
-    #     never automatic);
-    #   - a maintenance request (a migration) is carried out after the server
-    #     has stopped: activate, migrate with the candidate's own
-    #     bin/yamimud --migrate, check the data, and only then start it.
+    # The watchdog, for every launch (not only deployments):
+    #   - startup deadline: the server must report "running" within
+    #     deployment.boot_timeout of being started;
+    #   - first heartbeat: within deployment.watchdog.first_heartbeat_timeout
+    #     (a server that hangs before its first heartbeat is caught);
+    #   - freshness: a heartbeat is the server's only if it names the
+    #     supervised pid, was written after that launch, and comes from a boot
+    #     the supervisor hasn't seen die; a stale file (an earlier run, a dead
+    #     boot) is ignored, never trusted; no fresh heartbeat for
+    #     deployment.heartbeat_timeout = hung;
+    #   - identity: the pid, the boot id (a copyover keeps the pid, changes
+    #     the boot), the release it runs (only one it was started from or
+    #     was asked to activate), the deployment it verifies;
+    #   - responsiveness: the loop delay the server reports, beyond
+    #     deployment.watchdog.max_loop_lag for deployment.watchdog.lag_grace
+    #     seconds = unresponsive (alive, but not serving);
+    #   - verification progress: a deployment's health report must keep
+    #     moving (deployment.watchdog.verification_stall);
+    #   - graceful shutdown: TERM, then KILL after deployment.shutdown_timeout.
+    # A hung or unresponsive server is stopped and handled as a crash.
     #
-    # Its state (failures, the deployment being verified, any intervention)
-    # is kept in deployment/supervisor/state.json and survives its restarts.
+    # Repeated failures: every failure and restart is counted on disk (they
+    # survive supervisor restarts); max_attempts failures in a row (a run
+    # healthy for deployment.watchdog.stable_after seconds resets the count)
+    # or too many restarts in deployment.watchdog.restart_window stops the
+    # supervisor for an administrator (exit 3) instead of looping.
+    #
+    # Deployments: every activation starts a verification window of its own;
+    # the release becomes last known good only when the server reports its
+    # checks passed for the whole window and the supervisor saw it alive
+    # throughout. A crash, hang or failure during the window rolls back
+    # (policy auto_on_crash, compatible schema only; content files and pins
+    # put back first) or stops for an administrator.
+    #
+    # Supervisor restarts: the server it was supervising keeps running; a
+    # new supervisor adopts it (same pid and start time) instead of starting
+    # a second one. An interrupted migration is resumed (Migration) or stops
+    # for an administrator.
     class Supervisor
       EXIT_INTERVENTION = 3
 
@@ -44,14 +63,25 @@ module YamiMUD
         @journal = Journal.new(@layout)
         @stop = false
         @child = nil
+        @adopted = false
         @state = load_state
+        @dead_boots = []
       end
 
       def window = (@config["deployment.health_check_timeout"] || 15).to_i.clamp(2, 3600)
       def max_failures = (@config["deployment.max_attempts"] || 3).to_i.clamp(1, 20)
-      def heartbeat_timeout = (@config["deployment.heartbeat_timeout"] || 30).to_i.clamp(3, 3600)
-      def boot_timeout = (@config["deployment.boot_timeout"] || 120).to_i.clamp(5, 3600)
+      def heartbeat_timeout = (@config["deployment.heartbeat_timeout"] || 30).to_f.clamp(3, 3600)
+      def boot_timeout = (@config["deployment.boot_timeout"] || 120).to_f.clamp(5, 3600)
       def auto_rollback? = @config["deployment.rollback_policy"].to_s != "manual"
+      def wd(key, default) = (@config["deployment.watchdog.#{key}"] || default).to_f
+      def first_heartbeat_timeout = wd("first_heartbeat_timeout", 60).clamp(3, 3600)
+      def max_loop_lag = wd("max_loop_lag", 10).clamp(0.5, 600)
+      def lag_grace = wd("lag_grace", 30).clamp(1, 3600)
+      def verification_stall = wd("verification_stall", 30).clamp(3, 3600)
+      def stable_after = wd("stable_after", 300).clamp(5, 86_400)
+      def restart_window = wd("restart_window", 600).clamp(10, 86_400)
+      def max_restarts = wd("max_restarts", 10).to_i.clamp(2, 100)
+      def shutdown_timeout = (@config["deployment.shutdown_timeout"] || 60).to_f.clamp(2, 3600)
 
       def log(msg)
         line = "[yamimud-supervisor] #{msg}"
@@ -72,12 +102,16 @@ module YamiMUD
 
       def save_state!
         @state["updated_at"] = Time.now.utc.iso8601
+        FileUtils.mkdir_p(File.dirname(@layout.supervisor_state_path), mode: 0o700)
         AtomicFile.write(@layout.supervisor_state_path, JSON.pretty_generate(@state), fsync: true)
       end
 
+      # (pids: this supervisor and, after an adoption, the one that started
+      # the server: the server knows its supervisor by that pid)
       def presence!
         AtomicFile.write(@layout.supervisor_presence_path,
-                         JSON.generate({ "pid" => Process.pid, "child" => @child, "heartbeat_at" => Time.now.utc.iso8601 }))
+                         JSON.generate({ "pid" => Process.pid, "pids" => [Process.pid, *@adopted_from].uniq, "child" => @child,
+                                         "heartbeat_at" => Time.now.utc.iso8601 }))
       end
 
       def intervention!(reason, backup: nil)
@@ -90,7 +124,17 @@ module YamiMUD
       def clear_intervention!
         @state.delete("intervention")
         @state["failures"] = 0
+        @state["restarts"] = []
+        mig = sup_migration
+        if mig && mig["state"] == "intervention_required"
+          # the administrator resolved it: recorded, never resumed
+          Migration.transition!(@layout.supervisor_migration_path, mig, "failed", "cleared by an administrator (--clear-intervention)")
+        end
         save_state!
+      end
+
+      def watchdog_note!(changes)
+        @state["watchdog"] = (@state["watchdog"] || {}).merge(changes.transform_keys(&:to_s))
       end
 
       # -- the loop -------------------------------------------------------------
@@ -101,22 +145,41 @@ module YamiMUD
           log("not starting: intervention required since #{iv['at']}: #{iv['reason']} (after fixing it: bin/yamimud-supervisor --clear-intervention)")
           return EXIT_INTERVENTION
         end
-        if (r = @activator.recover!)
-          log("recovered an interrupted activation: #{r.inspect}")
-        end
-        if @layout.current_release_id.nil? && @config["deployment.register_baseline"] != false && @config["deployment.enabled"]
-          id = @activator.register_baseline!(root: @launcher_root)
-          log("registered baseline release #{id}")
-        end
         trap_signals
+        adopt_orphan
+        unless @child
+          code = resume_migration
+          return code if code.is_a?(Integer)
+
+          # verifying when this supervisor (and its server) stopped, e.g. a
+          # power loss: that is a failed verification, never a pass
+          dep = @state["deployment"]
+          if code != :resumed && dep && dep["phase"] == "activated" && !dep["restart"]
+            log("deployment #{dep['id']}: #{dep['release_id']} was being verified when the supervisor stopped; handled as a failure")
+            @state["deployment"] = dep.merge("phase" => "failed", "failed" => "interrupted during verification")
+            @state["failures"] = @state["failures"].to_i + 1
+            save_state!
+            @journal.note_failure!(dep["release_id"], "interrupted during verification (supervisor and server stopped)")
+            code = deployment_failed(dep, "interrupted during verification (supervisor and server stopped)")
+            return code if code.is_a?(Integer)
+          end
+
+          if (r = @activator.recover!)
+            log("recovered an interrupted activation: #{r.inspect}")
+          end
+          if @layout.current_release_id.nil? && @config["deployment.register_baseline"] != false && @config["deployment.enabled"]
+            id = @activator.register_baseline!(root: @launcher_root)
+            log("registered baseline release #{id}")
+          end
+        end
         loop do
           status = run_child
           return 0 if @stop
-          return 0 if status.nil?
+          return 0 if status == :stopped
 
           outcome = after_exit(status)
           return outcome if outcome.is_a?(Integer)
-          return(status.success? ? 0 : 1) if once
+          return(exit_ok?(status) ? 0 : 1) if once
 
           sleep 1
         end
@@ -124,12 +187,14 @@ module YamiMUD
         FileUtils.rm_f(@layout.supervisor_presence_path) if @layout
       end
 
+      def exit_ok?(status) = status.respond_to?(:success?) ? status.success? : status == :clean
+
       def trap_signals
         %w[INT TERM].each do |sig|
           Signal.trap(sig) do
             @stop = true
             begin
-              Process.kill(sig, @child) if @child
+              Process.kill("TERM", @child) if @child
             rescue Errno::ESRCH
               nil
             end
@@ -142,40 +207,112 @@ module YamiMUD
         File.file?(exe) ? exe : File.join(@launcher_root, "bin", "yamimud")
       end
 
-      def child_env
-        { "YAMIMUD_SUPERVISOR_PID" => Process.pid.to_s }
+      def child_env(extra = {})
+        { "YAMIMUD_SUPERVISOR_PID" => Process.pid.to_s }.merge(extra)
       end
 
-      # Runs the server until it exits; returns its status.
-      def run_child
+      def proc_starttime(pid)
+        File.read("/proc/#{pid}/stat").split(") ", 2).last.split[19].to_i
+      rescue StandardError
+        nil
+      end
+
+      # A server a previous supervisor started and that is still running
+      # (same pid, same start time) is adopted, never duplicated.
+      def adopt_orphan
+        rec = @state["child"]
+        return unless rec && rec["pid"].to_i.positive?
+
+        pid = rec["pid"].to_i
+        if proc_starttime(pid) && proc_starttime(pid) == rec["starttime"]
+          @child = pid
+          @adopted = true
+          @adopted_from = Array(rec["supervisors"])
+          @child_started = mono # (a fresh grace period: its deadlines restart from the adoption)
+          @spawned_at = Time.now.utc - 1 # (heartbeats written from now on count)
+          @expected = Array(rec["releases"])
+          log("adopted the running server pid #{pid} (started #{rec['started_at']}) from a previous supervisor")
+        else
+          @state.delete("child")
+          save_state!
+        end
+      rescue ArgumentError
+        @state.delete("child")
+      end
+
+      # Runs (or watches) the server until it exits; returns its status
+      # (a Process::Status, or :clean / :crashed for an adopted one), or
+      # :stopped when the supervisor itself is stopping.
+      def run_child(env: {})
+        @killed_for = nil
+        @kill_at = nil
         presence!
-        @child = Process.spawn(child_env, RbConfig.ruby, launcher, *@argv)
-        @child_started = mono
+        unless @child
+          @child = Process.spawn(child_env(env), RbConfig.ruby, launcher, *@argv)
+          @adopted = false
+          @child_started = mono
+          @spawned_at = Time.now.utc
+          @expected = [@layout.current_release_id].compact
+          log("started server pid #{@child} from #{File.dirname(File.dirname(launcher))}")
+        end
+        @adopted_from = [] unless @adopted
+        @state["child"] = { "pid" => @child, "starttime" => proc_starttime(@child), "started_at" => @spawned_at.iso8601(3),
+                            "releases" => @expected, "supervisors" => [Process.pid, *@adopted_from].uniq }
+        watchdog_note!("child" => @child, "spawned_at" => @spawned_at.iso8601, "phase" => "starting", "boot_id" => nil)
+        save_state!
         @last_beat = nil
-        log("started server pid #{@child} from #{File.dirname(File.dirname(launcher))}")
+        @first_beat_mono = nil
+        @running_seen = false
+        @lag_since = nil
+        @stable_noted = false
         status = nil
         last_presence = 0.0
+        stopping_at = nil
         until status
           sleep @poll
           if mono - last_presence >= 1
             presence!
             last_presence = mono
           end
-          handle_requests
-          watch
-          if @kill_at && mono > @kill_at
-            begin
-              Process.kill("KILL", @child)
-            rescue Errno::ESRCH
-              nil
+          if @stop
+            stopping_at ||= begin
+              log("stopping: TERM sent to server pid #{@child} (KILL after #{shutdown_timeout.round}s)")
+              mono
             end
+            kill_now("KILL") if mono - stopping_at > shutdown_timeout
+          else
+            handle_requests
+            watch
+          end
+          if @kill_at && mono > @kill_at
+            kill_now("KILL")
             @kill_at = nil
           end
-          _, status = Process.wait2(@child, Process::WNOHANG)
+          status = child_status
         end
         @kill_at = nil
+        @state.delete("child")
+        save_state!
         @child = nil
-        status
+        @stop ? :stopped : status
+      end
+
+      def kill_now(sig)
+        Process.kill(sig, @child) if @child
+      rescue Errno::ESRCH
+        nil
+      end
+
+      def child_status
+        unless @adopted
+          _, st = Process.wait2(@child, Process::WNOHANG)
+          return st
+        end
+        return nil if proc_starttime(@child) # (not our child: poll it)
+
+        # an adopted server's exit status can't be read: a clean stop
+        # removes the data directory's crash marker
+        File.exist?(File.join(@config.path_for("storage.data_dir"), Engine::MARKER)) ? :crashed : :clean
       end
 
       def mono = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -188,60 +325,127 @@ module YamiMUD
           case req["kind"]
           when "activate"
             @state["deployment"] = { "id" => req["deployment"], "release_id" => req["release_id"], "phase" => "activated",
-                                     "activated_at" => Time.now.utc.iso8601, "activated_mono" => nil, "previous" => res["previous"] }
+                                     "activated_at" => Time.now.utc.iso8601, "previous" => res["previous"],
+                                     "restart" => req["restart"] ? true : nil }.compact
             @deploy_started = mono
             @deploy_boot = nil
+            @expected |= [req["release_id"]]
           when "rollback"
             @state["deployment"] = (@state["deployment"] || {}).merge("phase" => "rolled_back", "rolled_back_to" => res["release_id"])
             @deploy_started = nil
+            @expected |= [res["release_id"]]
           when "restore"
             @state["deployment"] = (@state["deployment"] || {}).merge("phase" => "restored")
             @deploy_started = nil
+            @expected |= [res["release_id"]].compact
           when "maintenance"
             @state["maintenance"] = req
           end
+          @state["child"]["releases"] = @expected if @state["child"]
           save_state!
         end
       end
 
+      # The heartbeat, if it is this launch's: the supervised pid, written
+      # after the launch, from a boot not known dead. Anything else (a file
+      # left by an earlier run, a dead boot) is stale and ignored.
       def heartbeat
         st = File.stat(@layout.heartbeat_path)
         doc = JSON.parse(File.read(@layout.heartbeat_path))
+        return nil unless doc["pid"] == @child
+        return nil if @spawned_at && st.mtime < @spawned_at - 1
+        return nil if @dead_boots.include?(doc["boot_id"])
+
         doc.merge("age" => Time.now - st.mtime)
       rescue StandardError
         nil
       end
 
-      # Watches the server and the deployment being verified.
+      # The watchdog, every tick.
       def watch
+        @child_started ||= mono
+        @expected ||= []
         hb = heartbeat
-        hb = nil unless hb && hb["pid"] == @child
-        @last_beat = mono if hb && hb["age"] < 3
-        dep = @state["deployment"]
-        verifying = dep && dep["phase"] == "activated"
-        if verifying
-          @deploy_started ||= mono # (supervisor restarted mid-window: the window starts again)
-          if hb && hb["deployment"] == dep["id"] && (hb["release_id"] == dep["release_id"] || hb["live"])
-            if @deploy_boot != hb["boot_id"]
-              @deploy_boot = hb["boot_id"]
-              @deploy_seen = mono
-              log("deployment #{dep['id']}: #{dep['release_id']} booted (pid #{hb['pid']}, boot #{hb['boot_id']}); verifying for #{window}s")
-            end
-            report = Health.read_report(@layout, dep["id"])
-            if report && report["state"] == "healthy" && report["boot_id"] == hb["boot_id"] && mono - @deploy_seen >= window
-              healthy!(dep, hb)
-            elsif report && report["state"] == "failed"
-              # the server rolls back itself (copyover into the previous
-              # release); if it doesn't, the grace period ends it
-              kill_child("verification failed and no rollback followed") if mono - @deploy_started > window + 60
-            end
-          elsif mono - @deploy_started > boot_timeout
-            kill_child("release #{dep['release_id']} did not report within #{boot_timeout}s of activation")
+        since = mono - @child_started
+        if hb && hb["age"] < 3
+          @first_beat_mono ||= mono
+          @last_beat = mono
+          @boot_seen = mono if hb["state"] == "booting" && @last_boot_id != hb["boot_id"]
+          @last_boot_id = hb["boot_id"]
+          @last_state = hb["state"]
+          if @state.dig("watchdog", "boot_id") != hb["boot_id"]
+            watchdog_note!("boot_id" => hb["boot_id"], "release_id" => hb["release_id"], "first_heartbeat_after" => since.round(1))
+            save_state!
           end
         end
-        return unless @last_beat && mono - @last_beat > heartbeat_timeout
+        @running_seen ||= hb && hb["state"] == "running"
+        if hb && !@running_seen.nil? && @running_seen && @state.dig("watchdog", "phase") == "starting"
+          watchdog_note!("phase" => "running", "running_after" => since.round(1))
+          save_state!
+        end
+        return kill_child("no heartbeat within #{first_heartbeat_timeout.round}s of starting (hung before its first heartbeat)") if @first_beat_mono.nil? && since > first_heartbeat_timeout
+        return kill_child("not running #{boot_timeout.round}s after it was started (startup deadline)") if !@running_seen && since > boot_timeout
+        if @last_beat && mono - @last_beat > heartbeat_timeout
+          # a server still booting (first boot or a copyover's new image)
+          # has until the startup deadline, counted from its boot
+          booting = @last_state == "booting" && @boot_seen && mono - @boot_seen < boot_timeout
+          return kill_child("no heartbeat for #{heartbeat_timeout.round}s (hung)") unless booting
+          return kill_child("still booting #{boot_timeout.round}s after it began (startup deadline)") if mono - @boot_seen >= boot_timeout
+        end
+        if hb && hb["release_id"] && !@expected.empty? && !@expected.include?(hb["release_id"])
+          return kill_child("running release #{hb['release_id']}, which it was neither started from nor asked to activate (#{@expected.join(', ')})")
+        end
+        if hb && hb["lag"].to_f > max_loop_lag
+          @lag_since ||= mono
+          return kill_child(format("game loop unresponsive (delay %.1fs) for %ds", hb["lag"].to_f, lag_grace)) if mono - @lag_since > lag_grace
+        else
+          @lag_since = nil
+        end
+        if !@stable_noted && @running_seen && since > stable_after && @state["failures"].to_i.positive? && !verifying?
+          @stable_noted = true
+          @state["failures"] = 0
+          save_state!
+          log("server stable for #{stable_after.round}s: failure count reset")
+        end
+        watch_deployment(hb)
+      end
 
-        kill_child("no heartbeat for #{heartbeat_timeout}s (hung)")
+      def verifying? = @state.dig("deployment", "phase") == "activated"
+
+      def watch_deployment(hb)
+        dep = @state["deployment"]
+        return unless dep && dep["phase"] == "activated"
+
+        @deploy_started ||= mono # (supervisor restarted mid-window: the window starts again)
+        # "runs from the next restart": nothing to watch until a boot of
+        # the release reports (then the window starts as usual)
+        return if dep["restart"] && !(hb && hb["release_id"] == dep["release_id"] && hb["deployment"] == dep["id"])
+
+        if hb && hb["deployment"] == dep["id"] && (hb["release_id"] == dep["release_id"] || hb["live"])
+          if @deploy_boot != hb["boot_id"]
+            @deploy_boot = hb["boot_id"]
+            @deploy_seen = mono
+            @report_moved = mono
+            @report_seen = nil
+            log("deployment #{dep['id']}: #{dep['release_id']} booted (pid #{hb['pid']}, boot #{hb['boot_id']}); verifying for #{window}s")
+          end
+          report = Health.read_report(@layout, dep["id"])
+          if report && report["boot_id"] == hb["boot_id"] && report["updated_at"] != @report_seen
+            @report_seen = report["updated_at"]
+            @report_moved = mono
+          end
+          if report && report["state"] == "healthy" && report["boot_id"] == hb["boot_id"] && mono - @deploy_seen >= window
+            healthy!(dep, hb)
+          elsif report && report["state"] == "failed"
+            # the server rolls back itself (copyover into the previous
+            # release); if it doesn't, the grace period ends it
+            kill_child("verification failed and no rollback followed") if mono - @deploy_started > window + 60
+          elsif report&.dig("state") == "verifying" && mono - @report_moved > verification_stall
+            kill_child("verification stalled: no health report for #{verification_stall.round}s")
+          end
+        elsif mono - @deploy_started > boot_timeout
+          kill_child("release #{dep['release_id']} did not report within #{boot_timeout.round}s of activation")
+        end
       end
 
       def healthy!(dep, hb)
@@ -252,40 +456,86 @@ module YamiMUD
         @state["deployment"] = dep.merge("phase" => "healthy", "healthy_at" => Time.now.utc.iso8601)
         @state["failures"] = 0
         save_state!
+        # only now is the content's rollback material no longer needed
+        ContentState.commit!(@layout) if ContentState.read(@layout)&.dig("id") == dep["id"]
+        if (mig = sup_migration) && mig["id"] == dep["id"] && mig["state"] == "verifying"
+          Migration.transition!(@layout.supervisor_migration_path, mig, "completed", "verified for #{window}s; last known good")
+        end
         log("deployment #{dep['id']}: #{id} healthy for #{window}s; recorded as last known good")
+        prune
       end
 
-      # TERM now, KILL if it is still there 10 seconds later (run_child).
+      # Old releases go here, in the supervisor (never on the game loop),
+      # keeping everything recovery could need.
+      def prune
+        keep = [@activator.last_known_good&.dig("release_id"), @activator.pointer["previous"], @activator.pointer["candidate"],
+                ContentState.read(@layout)&.dig("release_id")]
+        mig = Migration.current(@layout)
+        keep += [mig["release_id"], mig["previous_release"]] if mig
+        keep += @layout.list_releases.select { |r| @activator.registry(r)&.dig("baseline") }
+        removed = @layout.prune_releases!(retention: @config["deployment.release_retention"] || 5, keep: keep.compact)
+        log("retention removed #{removed.join(', ')}") unless removed.empty?
+      rescue StandardError => e
+        log("retention: #{e.message}")
+      end
+
+      # TERM now, KILL if it is still there 10 seconds later.
       def kill_child(why)
         return unless @child && !@killed_for
 
         log("stopping server pid #{@child}: #{why}")
         @killed_for = why
+        hb_boot = @state.dig("watchdog", "boot_id")
+        @dead_boots << hb_boot if hb_boot
+        watchdog_note!("last_kill" => { "why" => why, "at" => Time.now.utc.iso8601, "pid" => @child })
+        save_state!
         @kill_at = mono + 10
-        begin
-          Process.kill("TERM", @child)
-        rescue Errno::ESRCH
-          nil
-        end
+        kill_now("TERM")
+        nil
+      end
+
+      def restarts_recent!
+        now = Time.now.utc
+        r = Array(@state["restarts"]).select { |t| now - Time.parse(t) < restart_window rescue false } # rubocop:disable Style/RescueModifier
+        r << now.iso8601
+        @state["restarts"] = r.last(100)
+        r.size
       end
 
       # Decides what happens after the server exited. Returns an exit code
       # to stop the supervisor, or nil to start the server again.
       def after_exit(status)
-        if (req = @state.delete("maintenance"))
+        @dead_boots << @state.dig("watchdog", "boot_id") if @state.dig("watchdog", "boot_id")
+        code = status.respond_to?(:exitstatus) ? status.exitstatus : nil
+        if (req = @state.delete("maintenance")) || engine_migration_handoff
           save_state!
-          return maintenance(req)
+          return resume_migration(req)
         end
-        if status.success? && !@killed_for
+        if code == Recovery::EXIT_BLOCKED
+          intervention!("the server refused to start (exit #{code}): an unfinished migration or content transaction needs an administrator; see its log")
+          return EXIT_INTERVENTION
+        end
+        if exit_ok?(status) && !@killed_for
           log("server exited normally")
           return 0
         end
+        restarts = restarts_recent!
+        if code == System::EXIT_RESTART && !@killed_for
+          save_state!
+          if restarts > max_restarts
+            intervention!("#{restarts} restarts within #{restart_window.round}s")
+            return EXIT_INTERVENTION
+          end
+          log("server asked for a clean restart (deployment recovery); restarting")
+          return nil
+        end
 
-        why = @killed_for || "exit #{status.exitstatus || status.termsig}"
+        why = @killed_for || (status.respond_to?(:exitstatus) ? "exit #{status.exitstatus || "signal #{status.termsig}"}" : "stopped (#{status})")
         @killed_for = nil
         @state["failures"] = @state["failures"].to_i + 1
         cur = @layout.current_release_id
         (@state["by_release"] ||= {})[cur.to_s] = @state["by_release"][cur.to_s].to_i + 1
+        watchdog_note!("last_exit" => { "why" => why, "at" => Time.now.utc.iso8601 })
         save_state!
         dep = @state["deployment"]
         if dep && dep["phase"] == "activated"
@@ -295,8 +545,12 @@ module YamiMUD
           save_state!
           return deployment_failed(dep, why)
         end
-        if @state["failures"] >= max_failures
+        if @state["failures"].to_i >= max_failures
           intervention!("the server failed #{@state['failures']} times in a row (last: #{why})")
+          return EXIT_INTERVENTION
+        end
+        if restarts > max_restarts
+          intervention!("#{restarts} restarts within #{restart_window.round}s (last: #{why})")
           return EXIT_INTERVENTION
         end
         log("server failed (#{why}); restarting (#{@state['failures']}/#{max_failures})")
@@ -305,8 +559,21 @@ module YamiMUD
 
       def deployment_failed(dep, why)
         backup = journal_backup(dep["id"])
+        if (mig = sup_migration) && mig["id"] == dep["id"]
+          # a migrated release that failed: its data can't go back
+          Migration.transition!(@layout.supervisor_migration_path, mig, "intervention_required",
+                                "the migrated release failed its verification (#{why}); the data is already migrated")
+          intervention!("the migrated release #{dep['release_id']} failed (#{why}); the data can't be downgraded automatically",
+                        backup: mig.dig("backup", "name"))
+          return EXIT_INTERVENTION
+        end
         unless auto_rollback?
           intervention!("release #{dep['release_id']} failed (#{why}); rollback policy is manual", backup: backup)
+          return EXIT_INTERVENTION
+        end
+        ok_content, ct = content_revert(dep["id"], "release #{dep['release_id']} failed: #{why}")
+        unless ok_content
+          intervention!("release #{dep['release_id']} failed (#{why}) and its content couldn't be put back: #{ct}", backup: backup)
           return EXIT_INTERVENTION
         end
         res = begin
@@ -318,55 +585,202 @@ module YamiMUD
           intervention!("release #{dep['release_id']} failed (#{why}) and can't be rolled back automatically: #{res['error']}", backup: backup)
           return EXIT_INTERVENTION
         end
-        log("rolled back current -> #{res['release_id']} (data schema unchanged)")
+        log("rolled back current -> #{res['release_id']} (data schema unchanged; content: #{ct})")
         finalize_journal("rolled_back", "Supervisor rolled back #{dep['release_id']} -> #{res['release_id']} after: #{why}")
         @state["deployment"] = dep.merge("phase" => "rolled_back", "rolled_back_to" => res["release_id"])
         save_state!
-        if @state["failures"] >= max_failures
+        if @state["failures"].to_i >= max_failures
           intervention!("#{@state['failures']} failures in a row", backup: backup)
           return EXIT_INTERVENTION
         end
         nil
       end
 
-      def maintenance(req)
-        id = req["release_id"]
-        log("maintenance #{req['deployment']}: activating #{id} and migrating the data with it")
-        begin
-          @activator.activate!(id, digest: req["digest"], deployment: req["deployment"], allow_schema_change: true)
-        rescue Error, SystemCallError => e
-          finalize_journal("failed", "maintenance refused: #{e.message}")
-          log("maintenance refused: #{e.message}; starting the previous release")
+      # The content a failed deployment brought, put back (its own
+      # transaction only).
+      def content_revert(dep_id, reason)
+        ct = ContentState.read(@layout)
+        return [true, "no content transaction"] unless ct && ct["id"] == dep_id
+
+        ContentState.revert!(@layout, reason: reason)
+      end
+
+      # -- migrations (Migration) --------------------------------------------
+
+      def sup_migration = Migration.read(@layout.supervisor_migration_path)
+
+      # The server stopped after handing a migration over (its record is
+      # quiescing), whether or not the request file is still there.
+      def engine_migration_handoff
+        eng = Migration.read(@layout.engine_migration_path)
+        sup = sup_migration
+        eng && eng["state"] == "quiescing" && !(sup && sup["id"] == eng["id"])
+      end
+
+      # Starts or resumes a migration from its last durable state. Returns
+      # an exit code (stop), or nil (start the server: the migrated release
+      # or, when nothing changed, the previous one).
+      def resume_migration(req = nil)
+        sup = sup_migration
+        eng = Migration.read(@layout.engine_migration_path)
+        doc = if sup && Migration.incomplete?(sup) then sup
+              elsif eng && eng["state"] == "quiescing" && !(sup && sup["id"] == eng["id"]) then eng
+              end
+        if doc.nil?
+          log("maintenance request #{req['deployment']} without a quiescing migration record: ignored") if req
           return nil
         end
+        if doc["state"] == "intervention_required"
+          intervention!("migration #{doc['id']} needs an administrator: #{doc.dig('history', -1, 'detail')}", backup: doc.dig("backup", "name"))
+          return EXIT_INTERVENTION
+        end
+        log("migration #{doc['id']} to #{doc['release_id']}: #{doc['state'] == 'quiescing' ? 'starting' : "resuming from #{doc['state']}"}")
+        stop_orphan_step
+        migrate!(doc)
+      end
+
+      def mig!(doc, state, detail = nil, extra = {})
+        Migration.transition!(@layout.supervisor_migration_path, doc, state, detail, extra).tap do |d|
+          log("migration #{d['id']}: #{state}#{detail ? " (#{detail})" : ''}")
+        end
+      end
+
+      # The supervisor's side of the state machine. Each step is safe to
+      # run again after an interruption.
+      def migrate!(doc)
+        id = doc["release_id"]
+        loop do
+          case doc["state"]
+          when "quiescing", "backing_up"
+            doc = mig!(doc, "backing_up", "verified backup of the final data (server stopped)")
+            bk = begin
+              final_backup(doc)
+            rescue StandardError => e
+              return migration_failed(doc, "the pre-migration backup failed: #{e.message}")
+            end
+            doc = mig!(doc, "activating", "backup #{bk['name']} verified", "backup" => bk)
+          when "activating"
+            return migration_failed(doc, "no verified pre-migration backup recorded") unless doc.dig("backup", "verified")
+
+            begin
+              @activator.activate!(id, digest: doc["digest"], deployment: doc["id"], allow_schema_change: true) unless activated?(doc)
+            rescue Error, SystemCallError => e
+              return migration_failed(doc, "activation refused: #{e.message}")
+            end
+            doc = mig!(doc, "migrating", "#{id} is current; migrating with its bin/yamimud --migrate")
+          when "migrating"
+            r = run_release(id, "--migrate", doc)
+            unless r.ok?
+              detail = r.output.lines.last(5).join(" ").strip[0, 500]
+              schema = replayed_schema
+              return migration_failed(doc, "migration failed before any step was applied: #{detail}") if schema == doc["from_schema"]
+
+              doc = mig!(doc, "intervention_required", "migration failed part-way (data schema #{schema.inspect}): #{detail}")
+              intervention!("migration to #{id} failed with the data at schema #{schema.inspect}; it can't be downgraded automatically",
+                            backup: doc.dig("backup", "name"))
+              return EXIT_INTERVENTION
+            end
+            doc = mig!(doc, "validating", "migrated to schema #{@activator.data_schema}; checking the data")
+          when "validating"
+            r = run_release(id, "--fsck", doc)
+            schema = @activator.data_schema
+            unless r.ok? && schema == doc["to_schema"]
+              doc = mig!(doc, "intervention_required", "the migrated data failed its check (schema #{schema.inspect}): #{r.output.lines.last(3).join(' ').strip[0, 300]}")
+              intervention!("the data migrated for #{id} failed validation; nothing was started", backup: doc.dig("backup", "name"))
+              return EXIT_INTERVENTION
+            end
+            doc = mig!(doc, "starting", "data schema #{schema}, fsck clean; starting #{id}")
+          when "starting", "verifying"
+            @state["deployment"] = { "id" => doc["id"], "release_id" => id, "phase" => "activated",
+                                     "activated_at" => Time.now.utc.iso8601, "maintenance" => true }
+            @deploy_started = nil
+            @deploy_boot = nil
+            save_state!
+            mig!(doc, "verifying", "#{id} started; verifying for #{window}s") if doc["state"] == "starting"
+            # the migrated release starts afresh and is verified from the
+            # start (its data can't go back; a failure needs an administrator)
+            return :resumed
+          else
+            return nil
+          end
+        end
+      end
+
+      def activated?(doc)
+        @layout.current_release_id == doc["release_id"] && @activator.registry(doc["release_id"])&.dig("digest") == doc["digest"]
+      end
+
+      def final_backup(doc)
+        if (bk = doc["backup"]) && bk["verified"] && File.directory?(File.join(@config.path_for("storage.backup_dir"), bk["name"].to_s))
+          return bk
+        end
+
+        mgr = BackupManager.new(data_dir: @config.path_for("storage.data_dir"), backup_dir: @config.path_for("storage.backup_dir"),
+                                retention: [(@config["storage.backup_retention"] || 24).to_i, 2].max)
+        name = File.basename(mgr.snapshot!("pre-migration-#{doc['id'].to_s[-6, 6]}"))
+        fsck = mgr.check(name)
+        raise StorageError, "backup #{name} failed its check: #{fsck.report.lines.first(3).join(' ').strip[0, 300]}" unless fsck.ok?
+
+        { "name" => name, "verified" => true, "fsck_errors" => fsck.errors, "at" => Time.now.utc.iso8601 }
+      end
+
+      # Runs a step of the release (its own launcher). Its process group is
+      # recorded, so a supervisor that died while it ran doesn't leave it
+      # running beside the next attempt (stop_orphan_step).
+      def run_release(id, flag, doc)
         exe = @layout.executable_for(id)
-        r = Sandbox.run([RbConfig.ruby, exe, *@argv, "--migrate"], chdir: File.dirname(File.dirname(exe)),
-                                                                    timeout: (@config["deployment.maintenance_timeout"] || 1800).to_i,
-                                                                    env: { "HOME" => ENV.fetch("HOME", "/") })
-        if r.ok?
-          log("migration with #{id} done and the data checked; starting it")
-          @state["deployment"] = { "id" => req["deployment"], "release_id" => id, "phase" => "activated",
-                                   "activated_at" => Time.now.utc.iso8601, "maintenance" => true }
-          @deploy_started = mono
-          @deploy_boot = nil
+        Sandbox.on_spawn = lambda do |pid|
+          @state["migration_step"] = { "pgid" => pid, "flag" => flag, "starttime" => proc_starttime(pid) }
           save_state!
-          return nil
         end
-        detail = r.output.lines.last(5).join(" ").strip[0, 500]
-        log("migration with #{id} FAILED: #{detail}")
-        ok, why = begin
-          p = @activator.pointer["previous"]
-          p ? @activator.compatible?(p) : [false, "no previous release"]
+        Sandbox.run([RbConfig.ruby, exe, *@argv, flag], chdir: File.dirname(File.dirname(exe)),
+                                                        timeout: (@config["deployment.maintenance_timeout"] || 1800).to_i,
+                                                        env: { "HOME" => ENV.fetch("HOME", "/"), "YAMIMUD_MIGRATION_ID" => doc["id"] })
+      ensure
+        Sandbox.on_spawn = nil
+        @state.delete("migration_step")
+        save_state!
+      end
+
+      def stop_orphan_step
+        step = @state["migration_step"] or return
+        pgid = step["pgid"].to_i
+        if pgid.positive? && proc_starttime(pgid) == step["starttime"]
+          log("stopping the #{step['flag']} step (pid #{pgid}) a previous supervisor left running")
+          Sandbox.kill_group(pgid)
         end
-        backup = journal_backup(req["deployment"])
-        if ok
-          @activator.restore!(deployment: req["deployment"], reason: "migration failed")
-          finalize_journal("failed", "Migration failed (#{detail}); the data is unchanged and the previous release runs again")
-          return nil
+        @state.delete("migration_step")
+        save_state!
+      end
+
+      # The data's schema after replaying its storage journal (a step
+      # committed to the journal but not yet applied counts), read with the
+      # data lock held: never decided from a stale meta.json.
+      def replayed_schema
+        dir = @config.path_for("storage.data_dir")
+        File.open(File.join(dir, Engine::LOCK), File::RDWR | File::CREAT, 0o600) do |lk|
+          return nil unless lk.flock(File::LOCK_EX | File::LOCK_NB)
+
+          store = Store.new(dir, fsync: @config["storage.fsync"] != false)
+          store.recover!
+          Migrator.new(store).schema
         end
-        intervention!("migration to #{id} failed and the data no longer matches the previous release (#{why}); " \
-                      "restore the pre-deployment backup offline", backup: backup)
-        EXIT_INTERVENTION
+      rescue StandardError => e
+        log("data schema could not be read after replaying the journal: #{e.message}")
+        nil
+      end
+
+      # Stopped before the data changed: the previous release, previous
+      # content and pins come back, and it starts again.
+      def migration_failed(doc, why)
+        doc = mig!(doc, "failed", "#{why}; the data is unchanged")
+        content_revert(doc["id"], "migration failed: #{why}")
+        p = @activator.pointer
+        if p["deployment"] == doc["id"] && %w[activating activated].include?(p["state"])
+          @activator.restore!(deployment: doc["id"], reason: "migration failed")
+        end
+        finalize_journal("failed", "Migration failed (#{why}); the data is unchanged and the previous release runs again")
+        nil
       end
 
       def journal_backup(dep_id)

@@ -138,6 +138,42 @@ class TestDeploymentSupervisorPolicy < Minitest::Test
     assert_equal "v2", sup.activator.last_known_good["release_id"]
   end
 
+  # (review) the supervisor commits the content only at its own healthy!
+  def test_the_supervisor_commits_content_only_when_it_confirms
+    sup = supervisor("deployment" => { "health_check_timeout" => 2 })
+    deployed(sup)
+    YamiMUD::Deployment::ContentState.write!(sup.layout, { "id" => "dep-1", "state" => "applied", "mode" => "release", "packs" => [] })
+    sup.healthy!(sup.state["deployment"], { "release_id" => "v2", "version" => "2" })
+    assert_nil YamiMUD::Deployment::ContentState.read(sup.layout)
+    assert_equal "committed", JSON.parse(File.read(File.join(sup.layout.content_tx_dir, "dep-1", "record.json")))["state"]
+    assert_equal "dep-1", sup.activator.last_known_good["deployment"]
+  end
+
+  # (review) "runs from the next restart": the old server isn't killed for
+  # not reporting the release it was never meant to run yet
+  def test_a_restart_pending_deployment_is_not_killed_for_silence
+    sup = supervisor("deployment" => { "boot_timeout" => 5 })
+    deployed(sup)
+    sup.state["deployment"]["restart"] = true
+    sup.instance_variable_set(:@child, Process.pid)
+    sup.instance_variable_set(:@deploy_started, sup.mono - 100)
+    killed = []
+    sup.define_singleton_method(:kill_child) { |why| killed << why }
+    YamiMUD::AtomicFile.write(sup.layout.heartbeat_path, JSON.generate({ "pid" => Process.pid, "boot_id" => "b", "release_id" => "v1",
+                                                                         "state" => "running" }))
+    sup.instance_variable_set(:@spawned_at, Time.now - 10)
+    sup.watch
+    assert_empty killed
+    # a supervisor that starts and finds a non-restart deployment verifying handles it as a failure
+    sup.state["deployment"].delete("restart")
+    sup.save_state!
+    sup2 = supervisor("deployment" => { "rollback_policy" => "auto_on_crash" })
+    sup2.define_singleton_method(:run_child) { |**| :stopped }
+    sup2.run
+    assert_equal "v1", sup2.layout.current_release_id, "rolled back instead of re-verified"
+    assert_equal "rolled_back", sup2.state.dig("deployment", "phase")
+  end
+
   def test_start_undoes_an_interrupted_activation
     sup = supervisor
     install(sup, "v1")

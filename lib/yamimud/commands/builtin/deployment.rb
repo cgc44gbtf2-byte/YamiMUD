@@ -147,6 +147,30 @@ module YamiMUD
           Array(st["operations"]).select { |o| %w[queued running].include?(o["state"]) }.each do |o|
             lines << "  running     #{o['id']} #{o['kind']}: #{Array(o['progress']).last&.dig('message')}"
           end
+          lines << "  previous    #{st['previous_release'] || '-'}"
+          if (m = st["migration"])
+            lines << "  migration   #{m['id']} #{m['state']} -> #{m['release_id']} (schema #{m['from_schema']} -> #{m['to_schema']})"
+          end
+          if (ct = st["content_transaction"])
+            lines << "  content tx  #{ct['id']} #{ct['state']} (#{ct['mode']}: #{Array(ct['packs']).join(', ')})#{ct['held'] ? ' HELD' : ''}"
+          end
+          if (bv = st["backup_verification"])
+            lines << "  backup      #{bv['name']} #{bv['verified'] ? 'verified' : 'NOT verified'} (#{bv['files']} files, fsck errors #{bv['fsck_errors'].inspect})"
+          end
+          if (sn = st["snapshot"])
+            lines << "  snapshot    #{sn['ok'] ? 'consistent' : 'INCONSISTENT'} (#{sn['files']} files, #{sn['source']})"
+          end
+          iso = st["isolation"] || {}
+          lines << "  isolation   #{iso['level']} (policy #{iso['policy']})#{Array(iso['limitations']).empty? ? '' : ": #{Array(iso['limitations']).first}"}"
+          if (hb = st["heartbeat"])
+            lines << "  heartbeat   pid #{hb['pid']} boot #{hb['boot_id']} #{hb['release_id'] || '-'} age #{hb['age']}s lag #{hb['lag'].inspect}s"
+          end
+          if (w = st["watchdog"])
+            lines << "  watchdog    #{w['phase'] || '-'} child #{w['child'] || '-'}#{w['last_kill'] ? "; last kill: #{w.dig('last_kill', 'why')}" : ''}"
+          end
+          lines << "  {bred}INTERVENTION REQUIRED{x}: #{ANSI.escape(st.dig('intervention', 'reason').to_s)}" if st["intervention"]
+          Array(st["pending_recovery"]).each { |r| lines << "  recovery    #{ANSI.escape(r)}" }
+          Array(st.dig("consistency", "notes")).each { |n| lines << "  {yellow}mismatch{x}    #{ANSI.escape(n)}" }
           ctx.reply(lines.join("\n"))
         end
 
@@ -205,8 +229,14 @@ module YamiMUD
           rel = rest.reject.with_index { |a, i| a.start_with?("--") || (i.positive? && rest[i - 1] == "--approve") }.first
           res = dep.apply(by: by, release_id: rel, hotboot: hotboot, approve_migration: approve, approve_content_pins: pins,
                           approval: digest)
-          ctx.reply("Deployment #{res['deployment']}: release #{ANSI.escape(res['release_id'].to_s)} (mode: #{res['mode']}, " \
-                    "backup: #{res['backup'] || 'none'}). It is verified for #{dep.health.window_seconds}s before it counts as healthy.")
+          if res["mode"] == "maintenance"
+            return ctx.reply("Deployment #{res['deployment']}: migration to #{ANSI.escape(res['release_id'].to_s)} accepted; maintenance announced. " \
+                             "The server stops, the supervisor backs up, migrates, validates and starts it (migration: #{res['migration']}).")
+          end
+          ctx.reply("Deployment #{res['deployment']}: release #{ANSI.escape(res['release_id'].to_s)} is being prepared in the background " \
+                    "(#{res['operation'] ? "operation #{res['operation']}: " : ''}tree re-checked, verified backup, content). " \
+                    "It is then activated #{res['live'] ? '(live content reload)' : '(copyover or restart)'} and verified for " \
+                    "#{dep.health.window_seconds}s before it counts as healthy; you'll be told how it ends.")
         end
 
         def cmd_schedule(ctx, dep, by, rest)

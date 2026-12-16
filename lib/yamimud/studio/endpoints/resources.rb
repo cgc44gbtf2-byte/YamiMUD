@@ -199,7 +199,7 @@ module YamiMUD
             def now = t
             def capacity_rules = lib.capacity_rules
             def regen_rules = []
-            def guarded(*, &) = lib.guarded(*, &)
+            def guarded(*args, &blk) = lib.guarded(*args, &blk)
             def api = lib.api
             def metrics_calculated = nil
             def prototype_stats(_) = nil

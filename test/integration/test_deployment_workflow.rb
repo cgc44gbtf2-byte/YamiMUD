@@ -49,9 +49,9 @@ class TestDeploymentWorkflow < Minitest::Test
 
       # GitHub double on engine.deployment (operations then run in a thread:
       # a worker process can't see the double)
-      src = build_release(File.join(@root, "src"), version: "1.0.1")
+      src = build_release(File.join(@root, "src"), version: "1.0.2")
       tar = tar_dir(src, wrapper: "acme-YamiMUD-abc1234")
-      transport = github_transport(tarball: tar, tag: "v1.0.1", commit: "abc1234#{'0' * 33}")
+      transport = github_transport(tarball: tar, tag: "v1.0.2", commit: "abc1234#{'0' * 33}")
       engine.deployment.instance_variable_set(:@client, YamiMUD::Deployment::GitHubClient.new(cfg, layout: engine.deployment.layout, transport: transport))
 
       run_cmd = lambda do |line|
@@ -76,11 +76,11 @@ class TestDeploymentWorkflow < Minitest::Test
 
       assert op_result.(run_cmd.call("update check")).dig("result", "update_available")
       assert_match(/Deployment Status/, run_cmd.call("update status"))
-      assert_equal "v1.0.1", op_result.(run_cmd.call("update versions")).dig("result", "versions", 0, "tag")
-      assert_match(/Release v1\.0\.1 notes/, op_result.(run_cmd.call("update changes")).dig("result", "notes"))
+      assert_equal "v1.0.2", op_result.(run_cmd.call("update versions")).dig("result", "versions", 0, "tag")
+      assert_match(/Release v1\.0\.2 notes/, op_result.(run_cmd.call("update changes")).dig("result", "notes"))
       fetched = op_result.(run_cmd.call("update fetch"))
       assert_equal "done", fetched["state"], fetched.inspect
-      assert_equal "v1.0.1", fetched.dig("result", "release_id")
+      assert_equal "v1.0.2", fetched.dig("result", "release_id")
       assert_match(/fetch\s+done/, run_cmd.call("update ops"))
       v = op_result.(run_cmd.call("update validate --skip-tests --exception tests ran in CI build 77"))
       assert v.dig("result", "ok"), v.inspect
@@ -88,13 +88,20 @@ class TestDeploymentWorkflow < Minitest::Test
       assert_match(/OK.*automated_tests.*exception/m, run_cmd.call("update ops #{v['id']}"), "the validation's checks")
       err = assert_raises(YamiMUD::CommandError) { run_cmd.call("update schedule 120 --approve #{'0' * 64}") }
       assert_match(/approval was given for 000000000000/, err.message, "a schedule is bound to the approved tree too")
-      assert_match(/Diff for v1\.0\.1/, run_cmd.call("update diff"))
+      assert_match(/Diff for v1\.0\.2/, run_cmd.call("update diff"))
       assert_match(/Scheduled deployment/, run_cmd.call("update schedule 120"))
       assert_match(/cancelled/i, run_cmd.call("update cancel"))
-      assert_match(/Deployment dep-.*v1\.0\.1 \(mode: staged_restart_required/, run_cmd.call("update apply"))
+      assert_match(/Deployment dep-.*v1\.0\.2 is being prepared in the background/, run_cmd.call("update apply"))
+      err = assert_raises(YamiMUD::CommandError) { run_cmd.call("update apply") }
+      assert_match(/is still (preparing|backing_up)|operation is running/, err.message, "one deployment at a time")
+      settle(engine)
+      assert engine.deployment.journal.current["restart_pending"], detail_of(outcome(engine))
       err = assert_raises(YamiMUD::CommandError) { run_cmd.call("update apply") }
       assert_match(/still activated/, err.message, "one deployment at a time")
-      assert_match(/v1\.0\.1/, run_cmd.call("update history"))
+      st = run_cmd.call("update status")
+      assert_match(/backup .* verified/, st)
+      assert_match(/isolation/, st)
+      assert_match(/v1\.0\.2/, run_cmd.call("update history"))
       assert_match(/Deployment|Staged/, run_cmd.call("update logs"))
       assert_match(/token_configured/, run_cmd.call("update config"))
 
@@ -117,7 +124,7 @@ class TestDeploymentWorkflow < Minitest::Test
       assert_equal 403, call_studio.call(bob, "GET", "/api/deployment/status").first
       st, body = call_studio.call(ada, "GET", "/api/deployment/status")
       assert_equal 200, st
-      assert_equal "v1.0.1", body["current_release"]
+      assert_equal "v1.0.2", body["current_release"]
       st, ops = call_studio.call(ada, "GET", "/api/deployment/operations")
       assert_equal 200, st
       refute_empty ops["operations"]
@@ -134,7 +141,7 @@ class TestDeploymentWorkflow < Minitest::Test
   end
 
   # Real multi-process test, without a supervisor (in-process activation):
-  # copyover from release v1.0.0 into a staged, validated v1.0.1, keeping
+  # copyover from release v1.0.0 into a staged, validated v1.0.2, keeping
   # the player connected and their state, then verified as healthy.
   def test_copyover_into_newly_staged_release_preserves_connection_and_state
     rel_v1 = File.join(@root, "releases", "v1.0.0")
@@ -169,24 +176,24 @@ class TestDeploymentWorkflow < Minitest::Test
       alice.cmd("e", "Walled Garden")
       alice.cmd("get lantern", "You get a brass lantern.")
 
-      src = build_release(File.join(@root, "src"), version: "1.0.1")
+      src = build_release(File.join(@root, "src"), version: "1.0.2")
       inbox = File.join(@root, "deployment", "engine", "inbox")
-      File.binwrite(File.join(inbox, "v1.0.1.tar.gz"), tar_dir(src))
-      alice.cmd("update fetch v1.0.1 --local v1.0.1.tar.gz", "started in the background")
-      alice.expect("[update] Staged release v1.0.1", timeout: 60)
-      alice.cmd("update validate v1.0.1", "started in the background")
-      alice.expect("[update] Validation of v1.0.1: PASSED", timeout: 180)
-      alice.send_line("update hotboot v1.0.1")
+      File.binwrite(File.join(inbox, "v1.0.2.tar.gz"), tar_dir(src))
+      alice.cmd("update fetch v1.0.2 --local v1.0.2.tar.gz", "started in the background")
+      alice.expect("[update] Staged release v1.0.2", timeout: 60)
+      alice.cmd("update validate v1.0.2", "started in the background")
+      alice.expect("[update] Validation of v1.0.2: PASSED", timeout: 180)
+      alice.send_line("update hotboot v1.0.2")
       alice.expect("Hot reboot complete.", timeout: 30)
-      alice.expect("Welcome to YamiMUD v1.0.1", timeout: 30)
+      alice.expect("Welcome to YamiMUD v1.0.2", timeout: 30)
 
       assert_nil Process.waitpid(pid, Process::WNOHANG)
-      assert_equal File.realpath(File.join(@root, "releases", "v1.0.1")), File.realpath(current_link)
+      assert_equal File.realpath(File.join(@root, "releases", "v1.0.2")), File.realpath(current_link)
       alice.cmd("i", "a brass lantern")
       alice.cmd("look", "Walled Garden")
-      alice.cmd("update status", "1.0.1")
+      alice.cmd("update status", "1.0.2")
       lkg = JSON.parse(File.read(File.join(@root, "deployment", "supervisor", "last_known_good.json")))
-      assert_equal "v1.0.1", lkg["release_id"]
+      assert_equal "v1.0.2", lkg["release_id"]
     ensure
       clients.each(&:close)
       if pid

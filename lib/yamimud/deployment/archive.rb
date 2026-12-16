@@ -13,7 +13,8 @@ module YamiMUD
     class Archive
       CHUNK = 64 * 1024
       DEFAULT_LIMITS = {
-        "max_files" => 20_000,
+        "max_files" => 20_000,                   # regular files
+        "max_entries" => 40_000,                 # every entry: files, directories, metadata headers
         "max_bytes" => 512 * 1024 * 1024,       # uncompressed, all files
         "max_file_bytes" => 64 * 1024 * 1024,   # one file
         "max_depth" => 24,
@@ -102,8 +103,11 @@ module YamiMUD
         seen = {}
         files = 0
         bytes = 0
+        entries = 0
         each_entry(path) do |e|
           h = e.header
+          entries += 1
+          raise ValidationError, "archive has too many entries (> #{@limits['max_entries']}, directories and metadata included)" if entries > @limits["max_entries"]
           next if IGNORED_TYPES.include?(h.typeflag)
 
           name = e.full_name.to_s.sub(%r{\A\./}, "")
@@ -144,7 +148,7 @@ module YamiMUD
           raise ValidationError, "archive entry #{n} is nested too deeply" if rel.count("/") + 1 > @limits["max_depth"]
           raise ValidationError, "archive file #{n} stands where the wrapper directory should be" if kind == :file && rel.empty?
         end
-        { files: files, bytes: bytes, wrapper: wrapper, seen: seen }
+        { files: files, bytes: bytes, wrapper: wrapper, seen: seen, entries: entries }
       end
 
       def check_name!(name)
@@ -165,8 +169,11 @@ module YamiMUD
       def write(path, plan, base)
         total = 0
         count = 0
+        entries = 0
         each_entry(path) do |e|
           h = e.header
+          entries += 1
+          raise ValidationError, "archive has too many entries" if entries > @limits["max_entries"]
           next if IGNORED_TYPES.include?(h.typeflag)
 
           name = e.full_name.to_s.sub(%r{\A\./}, "").chomp("/")

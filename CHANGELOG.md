@@ -2,7 +2,106 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
-## Unreleased — Deployment hardening
+## 1.0.1 — Deployment Reliability
+
+1.0.1 is about deployments only: no gameplay changes. v1.0.0 worlds, saves (schema 10) and content packs work unchanged. Commands, Studio routes, settings and public APIs are kept; `update apply` now answers at once and reports how it ends (the expensive part runs in the background), and pin approval names the validated release (`--approve-content-pins` with `--approve <digest>`). It has two parts: the reliability update below, then the hardening pass it builds on. The release report, with root causes, measurements and test results, is [docs/reports/1.0.1-deployment-reliability.md](docs/reports/1.0.1-deployment-reliability.md); recovery is documented in [docs/RECOVERY.md](docs/RECOVERY.md).
+
+### Deployment reliability
+
+1. **Persistent content transactions.** A content update is one durable transaction (`deployment/engine/content_tx.json`).
+   - **Kept until verified:** the previous pack files (`<pack>.deploy-prev`) and the previous content.lock are kept until the deployment passes its whole health window.
+   - **Restored on failure:** every changed pack is put back on any failure — a failed reload, a failed verification (in the same process for live updates), a crash, an interrupted copyover, a supervisor rollback.
+   - **Recovery paths:** the supervisor and a pre-boot recovery (before any pack loads) both restore the files and pins.
+   - **No half-updated registries:** when the previous content can't be reloaded in-process, the server restarts cleanly (exit 75).
+   - **Blocked starts:** a transaction that can't be reverted blocks the start (exit 78).
+2. **Persistent migration recovery.** Migrations are a durable state machine (`Deployment::Migration`): pending, preparing, quiescing, backing_up, activating, migrating, validating, starting, verifying, completed, failed, intervention_required.
+   - **Recorded and resumed:** every state is recorded before its step; an interrupted migration is resumed idempotently by the next supervisor, or stops for an administrator.
+   - **Verified backup:** every migration needs a verified backup of the final data, taken after the server stopped, whatever `require_backup` says.
+   - **No ordinary starts meanwhile:** no ordinary start (or offline tool) runs while a migration is unfinished.
+   - **Data safety:** data is never downgraded and no backup is restored automatically; the migrated data is checked before anyone connects.
+   - **Unmanaged migrations off:** under deployment management an ordinary start never migrates data (`deployment.allow_startup_migration` restores 1.0.0's behaviour).
+3. **Transactional content pinning.** Pins move with the content in every mode (live reloads, copyovers, cold restarts, migrations; release and external content directories).
+   - **Bound to the release:** each new pin is marked `approved_for: "<release>@<digest>"`, and approval is bound to the validated digest.
+   - **Restored on failure:** previous pins are kept until verification and restored on any failure.
+   - **Health check:** a new `content_consistency` check compares the running packs with content.lock.
+   - **Never switched off:** validation no longer switches pinning off for the candidate; it pins the candidate's data copy with the new digests.
+4. **Supervisor watchdog.** Every launch is watched:
+   - startup and first-heartbeat deadlines;
+   - heartbeat freshness (stale files from earlier runs or dead boots are ignored), process, boot, release and deployment identity;
+   - loop responsiveness;
+   - verification progress;
+   - graceful-shutdown deadlines.
+
+   Hung and unresponsive servers are stopped. Failures and restarts are counted on disk; restart loops stop for an administrator. A restarted supervisor adopts the running server instead of starting a second one.
+5. **Consistent validation snapshots.** Validation and backups use a snapshot coordinated with the persistence writer: after every queued save, under the store's commit lock, hard-linked (cheap for large worlds).
+   - **Verified copy:** a worker makes a verified copy (every file hashed; files changed since the snapshot are detected) for the candidate, which never sees production data.
+   - **Cleanup:** snapshots are removed afterwards.
+   - **Invalidation:** a validation stops counting when production's schema, configuration, pins or packs change.
+6. **Subprocess lifecycles.**
+   - **Deadlines:** a deadline holds until the process and its output pipes are done, so descendants keeping stdout/stderr open are found and killed with their group.
+   - **Never a false success:** a run (or an operation) that leaves processes behind is never a success.
+   - **Bounded output:** the rest is read and dropped.
+   - **Orphan workers:** workers record their candidates' process groups and stop when their server dies; a starting server stops and cleans up operations a previous process left running.
+   - **Cleanup:** temporary files are removed after a cancel or failure.
+7. **Candidate isolation policies** (`deployment.validation.isolation`: required, automatic, disabled).
+   - **Required:** refuses to run candidates the host can't contain.
+   - **Jail:** Landlock filesystem jail; execution limited to Ruby; TCP denied (ABI 4+); resource limits; scrubbed environment and configuration secrets.
+   - **Reporting:** the effective isolation and its limitations are reported, and an unisolated run is never called isolated.
+8. **Main-loop performance.** Moved off the game loop:
+   - manifest hashing at apply;
+   - the pre-deployment backup (snapshot copy and fsck);
+   - content preparation;
+   - in-process activation;
+   - webhook delivery;
+   - release cleanup;
+   - pack digests.
+
+   Measured with 20,000 documents: worst game-loop tick gap 61–85 ms during a whole deployment, against 2.7–2.9 s blocked for the same work done synchronously.
+9. **Archive and HTTP limits.**
+   - **Archive:** entry count (directories and metadata included) and download duration are limited.
+   - **HTTP:** GitHub JSON is streamed with a size limit enforced while it arrives; redirects and request duration are configurable and enforced; error bodies are read only up to a small bound.
+10. **State and concurrency.**
+    - **Request lifetime:** activation requests expire, are cancelled under a per-request lock when the server stops waiting (a late supervisor can't carry them out), and are refused unless the server's journal shows that deployment activating.
+    - **Answers:** every answer names its request and deployment.
+    - **Restarts:** a start cancels requests a previous process left unanswered.
+    - **Retention:** retention protects every recovery artifact.
+    - **Consistency:** `update status` reports code/content mismatches.
+
+Also:
+- **Studio and `update status`:**
+  - transaction, migration and content-transaction state;
+  - current and previous releases and active content digests;
+  - backup verification and snapshot integrity;
+  - isolation;
+  - heartbeat and watchdog;
+  - failed attempts, pending recovery and interventions.
+- **GitHub Actions** (`.github/workflows/ci.yml`). The required checks:
+  - syntax;
+  - unit (Ruby 3.1–3.3, two Ubuntu releases);
+  - integration (both reactors);
+  - content;
+  - persistence;
+  - deployment;
+  - public API;
+  - release archive.
+
+  A release job publishes only when every required check passed. The deployment system records each commit's CI state; automatic deployments only promote commits whose CI passed (`deployment.ci`).
+- **Independent review fixes** (found by a review of this release before it shipped):
+  - a supervised deployment becomes `healthy` only after the supervisor confirms it (new `confirming` state); the supervisor records last known good and commits the content;
+  - a crash during verification is handled as a failure at the next start (content, pins and link put back before packs load), never verified again as if nothing happened;
+  - a failed live content update always puts the link back, whatever the rollback policy;
+  - content commits are crash-safe (`committing`), and a revert with missing rollback material is a failure, not a partial success;
+  - a new deployment never reverts another deployment's held content transaction;
+  - the heartbeat starts at boot (also with deployment disabled), so slow boots are not killed as hangs; a restart-pending release is not watched before it boots;
+  - an orphaned migration step is stopped before a migration resumes;
+  - offline tools never migrate managed data outside the supervisor's step;
+  - snapshots take a dedicated commit lock, so reads never wait during a capture;
+  - a validation also stops counting when pack files change; failed preparations remove their staged files; `deployment.notify_url` is treated as a secret.
+- **Ruby 3.1 and systemd:** Ruby 3.1 can load the engine again (one 3.2-only syntax in `studio/endpoints/resources.rb`, present since 1.0.0, replaced). A systemd unit for the supervisor (`contrib/yamimud-supervisor.service`).
+
+**Results (reliability update):** 2,064 runs on each reactor. select: 0 failures. epoll: one run had a single failure in the GC-sensitive latency test (`test_many_concurrent_players_keep_latency_low`, p99 loop CPU 52 ms against 50 ms; it fails intermittently on this 2-CPU host, also seen standalone, limit unchanged); the next run had 0 failures. 37 of 38 mutation checks caught. Details: [docs/reports/1.0.1-deployment-reliability.md](docs/reports/1.0.1-deployment-reliability.md).
+
+### Deployment hardening
 
 A hardening pass on the GitHub-integrated deployment, copyover, validation and recovery systems, after a source review of 1.0.0 (commit c73c058) found ten issues. No gameplay changes. The `update` commands, `/api/deployment/*` routes, settings and data format are kept; long-running commands now answer at once and report when they finish. The full behaviour, and what it still can't do, is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
@@ -67,7 +166,7 @@ A hardening pass on the GitHub-integrated deployment, copyover, validation and r
     - New launcher options: `--check-config`, `--boot-check`, `--migrate`. New supervisor options: `--status`, `--clear-intervention`.
     - Studio's deployment view: operations with progress and cancel, test exceptions, digest-bound Apply, pin approval, health and attempts. In-game help: `help deployment`.
 
-**Tests:** 44 deployment tests, in eight new files and two rewritten ones. They include real supervisor and server processes:
+**Tests (hardening):** 44 deployment tests, in eight new files and two rewritten ones. They include real supervisor and server processes:
 - a deploy with Landlock on;
 - a crash after a copyover on a long-running server;
 - migration maintenance;
@@ -75,16 +174,11 @@ A hardening pass on the GitHub-integrated deployment, copyover, validation and r
 
 Each guard was checked by removing it and seeing a test fail (24 mutations).
 
-**Results:** the full suite runs 2,025 tests on both reactors (epoll and IO.select), with 0 failures, errors or skips; the Landlock tests ran on a Landlock ABI 7 kernel.
+**Results (hardening, before the reliability update):** the full suite ran 2,025 tests on both reactors (epoll and IO.select), with 0 failures, errors or skips; the Landlock tests ran on a Landlock ABI 7 kernel.
 
 The first run found one failure that was already in 1.0.0: `test_notes_hardening.rb`'s copyover-save test built an engine with no restart command, so the copyover was refused before the save it meant to test. The test now gives the engine one.
 
-**Known limitations:**
-- Validation needs candidates that include this hardening (the 1.0.0 launcher lacks the new options).
-- Live content reloads only cover packs in `game.content_dir` (use `current/content` under Landlock).
-- A rollback after a crash is a cold restart (connections drop; characters were saved).
-- In-process mode has no automatic restart.
-- GitHub JSON is size-checked after reading.
+**Known limitations (1.0.1):** see the release report and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#known-limitations). (The hardening's "GitHub JSON is size-checked after reading" was fixed by the reliability update.)
 
 ## 1.0.0 — Stable release
 

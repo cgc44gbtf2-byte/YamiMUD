@@ -8,7 +8,10 @@
 # activation requests (the server may run in the Landlock sandbox, which
 # keeps it from touching releases/ and `current`), verifies each deployment
 # for its own health window, and rolls back or stops for an administrator
-# when one fails. Run it as the same non-root user as the server.
+# when one fails, runs data migrations offline (backup, migrate, validate,
+# start), and watches every launch (startup and heartbeat deadlines, hangs,
+# unresponsive loops, repeated failures). Run it as the same non-root user
+# as the server.
 #
 # Usage:
 #   bin/yamimud-supervisor [--config FILE] [--root DIR] [--once] [server options]
@@ -60,7 +63,9 @@ case action
 when :status
   puts JSON.pretty_generate({ "state" => sup.state, "pointer" => sup.activator.pointer,
                               "last_known_good" => sup.activator.last_known_good,
-                              "current" => sup.layout.current_release_id })
+                              "current" => sup.layout.current_release_id,
+                              "migration" => YamiMUD::Deployment::Migration.current(sup.layout),
+                              "content_transaction" => YamiMUD::Deployment::ContentState.read(sup.layout)&.except("pins") })
   exit 0
 when :clear
   sup.clear_intervention!

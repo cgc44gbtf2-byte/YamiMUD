@@ -12,12 +12,15 @@ module YamiMUD
     #     deployment/
     #       engine/        written by the game server (it may be sandboxed):
     #         staging/ ops/ requests/ health/ history/ logs/ inbox/
+    #         snapshots/ content_tx/
     #         journal.json attempts.json deployment.lock heartbeat.json
+    #         content_tx.json (a content transaction until it is committed)
+    #         migration.json (a migration's engine-side states)
     #       supervisor/    written only by the deployment supervisor (or by
     #                      the server itself when it runs without one and
     #                      without the Landlock sandbox):
     #         responses/ releases/ last_known_good.json state.json
-    #         pointer.json supervisor.json
+    #         pointer.json supervisor.json migration.json
     #
     # Production data, configuration, credentials, player saves, custom packs,
     # TLS certificates, and backups live under shared/ (or the configured
@@ -48,6 +51,11 @@ module YamiMUD
       def requests_dir = File.join(engine_dir, "requests")
       def health_dir = File.join(engine_dir, "health")
       def inbox_dir = File.join(engine_dir, "inbox")
+      def snapshots_dir = File.join(engine_dir, "snapshots")
+      def content_tx_dir = File.join(engine_dir, "content_tx")
+      def content_tx_path = File.join(engine_dir, "content_tx.json")
+      def engine_migration_path = File.join(engine_dir, "migration.json")
+      def supervisor_migration_path = File.join(supervisor_dir, "migration.json")
       def journal_path = File.join(engine_dir, "journal.json")
       def attempts_path = File.join(engine_dir, "attempts.json")
       def heartbeat_path = File.join(engine_dir, "heartbeat.json")
@@ -59,7 +67,8 @@ module YamiMUD
       def supervisor_state_path = File.join(supervisor_dir, "state.json")
       def supervisor_presence_path = File.join(supervisor_dir, "supervisor.json")
 
-      ENGINE_DIRS = %i[engine_dir staging_dir history_dir logs_dir ops_dir requests_dir health_dir inbox_dir].freeze
+      ENGINE_DIRS = %i[engine_dir staging_dir history_dir logs_dir ops_dir requests_dir health_dir inbox_dir snapshots_dir
+                       content_tx_dir].freeze
       SUPERVISOR_DIRS = %i[supervisor_dir responses_dir registry_dir].freeze
 
       def shared_config_dir = File.join(@shared_dir, "config")

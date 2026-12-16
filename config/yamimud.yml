@@ -379,12 +379,42 @@ deployment:
     max_bytes: 536870912        # total uncompressed
     max_file_bytes: 67108864
     max_files: 20000
+    max_entries: 40000          # every entry: files, directories, metadata headers
     max_depth: 24
     max_path: 512
-    timeout: 300
-  validation:                   # the candidate run in isolation against copies of production data
+    timeout: 300                # extraction
+    download_timeout: 600       # the whole download
+  http:                         # every GitHub API exchange
+    max_json_bytes: 8388608     # a JSON response, counted while it streams in
+    max_redirects: 5
+    request_timeout: 60         # one request, redirects included
+  validation:                   # the candidate run against a verified copy of a consistent data snapshot
     timeout: 180
     keep_scratch: false         # keep the scratch copy for inspection (it holds copied player data)
+    isolation: "automatic"      # required (refuse unisolated candidates) | automatic | disabled
+    network: "deny"             # deny | allow: TCP for candidates (Landlock ABI 4+)
+    snapshot: true              # the candidate's data comes from a consistent snapshot (writer-coordinated)
+    limits:                     # resource limits of every candidate process
+      memory_mb: 4096
+      cpu_seconds: 900
+      file_mb: 2048
+      open_files: 1024
+  watchdog:                     # supervisor, every launch (docs/DEPLOYMENT.md#the-supervisor-watchdog)
+    first_heartbeat_timeout: 60 # no first heartbeat this long after starting = hung
+    max_loop_lag: 10            # reported loop delay (s) beyond this ...
+    lag_grace: 30               # ... for this long = unresponsive
+    verification_stall: 30      # a deployment's health report not moving this long = stalled
+    stable_after: 300           # a run this long resets the failure count
+    restart_window: 600         # more than max_restarts restarts in this window = restart loop
+    max_restarts: 10
+  shutdown_timeout: 60          # supervisor: TERM, then KILL after this many seconds
+  request_timeout: 30           # how long the server waits for the supervisor (the request expires then)
+  allow_startup_migration: false # true: an ordinary start may migrate the data (1.0.0 behaviour)
+  ci:                           # GitHub checks gate (docs/DEPLOYMENT.md#continuous-integration)
+    check: true                 # record the commit's CI state when fetching
+    required_checks: []         # names that must have succeeded (empty: every check that ran)
+    require_for_automatic: true # automatic deployments only for commits whose CI passed
+    require_for_manual: false   # also refuse manual applies of commits whose CI didn't pass
   rollback_policy: "auto_on_crash"  # auto_on_crash | manual (never an automatic data downgrade or restore)
   max_attempts: 3               # failed deployments (persisted) before automatic deploys stop
   base_dir: "."

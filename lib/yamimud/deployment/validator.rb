@@ -52,7 +52,12 @@ module YamiMUD
       # run_tests: nil (as configured), true, false (a skip request).
       # skip_reason: the administrator's recorded exception allowing tests
       # to be skipped or to skip some (bound to this tree's digest).
-      def validate(staged_dir:, release_meta: {}, run_tests: nil, test_runner: nil, skip_reason: nil, cancel: nil, progress: nil)
+      # snapshot: a consistent snapshot of the production data taken by the
+      # server's writer (System); the candidate gets a verified copy of it.
+      # fingerprint: the production facts this validation is valid for
+      # (schema, configuration, pins, packs); a change invalidates it.
+      def validate(staged_dir:, release_meta: {}, run_tests: nil, test_runner: nil, skip_reason: nil, cancel: nil, progress: nil,
+                   snapshot: nil, fingerprint: nil)
         checks = []
         errors = []
         warnings = []
@@ -84,9 +89,20 @@ module YamiMUD
           add.("non_root", false, "running as root is discouraged for production deployments", severity: :warn)
         end
 
+        iso = isolation
+        iso_detail = "#{iso['level']} (policy #{iso['policy']}; Landlock ABI #{iso.dig('capabilities', 'landlock_abi')})" \
+                     "#{iso['limitations'].empty? ? '' : ": #{iso['limitations'].join('; ')}"}"
+        if iso["ok"]
+          add.("candidate_isolation", true, iso_detail, severity: iso["level"] == "isolated" ? :error : :warn)
+          add.("isolation_limitations", false, iso_detail, severity: :warn) unless iso["level"] == "isolated"
+        else
+          add.("candidate_isolation", false, "required isolation unavailable, candidate code not run: #{iso_detail}")
+        end
+
         tests = nil
+        snap = nil
         if errors.empty?
-          candidate_checks(staged_dir, add, cancel: cancel, progress: progress)
+          snap = candidate_checks(staged_dir, add, cancel: cancel, progress: progress, snapshot: snapshot)
           tests = tests_check(staged_dir, run_tests, test_runner, skip_reason, manifest["digest"], add, cancel: cancel)
         else
           tests = { "ok" => false, "skipped" => true, "summary" => "not run: earlier checks failed" }
@@ -105,8 +121,47 @@ module YamiMUD
           "warnings" => warnings,
           "tests" => tests,
           "skip_exception" => tests && tests["exception"],
+          "isolation" => iso.except("capabilities").merge("capabilities" => iso["capabilities"]),
+          "snapshot" => snap,
+          "production" => fingerprint,
           "validated_at" => Time.now.utc.iso8601
         }
+      end
+
+      # The effective candidate isolation under the configured policy.
+      def isolation
+        Sandbox.isolation(@config["deployment.validation.isolation"] || "automatic",
+                          deny_network: @config["deployment.validation.network"].to_s != "allow")
+      end
+
+      def limits = Sandbox::DEFAULT_LIMITS.merge((@config["deployment.validation.limits"] || {}).to_h)
+
+      # The production facts a validation holds for: schema, configuration,
+      # pins and configured packs. Cheap (one small file hash each).
+      def self.fingerprint(config, layout)
+        sha = ->(p) { p && File.file?(p) ? Digest::SHA256.file(p).hexdigest : nil }
+        { "data_schema" => Activator.new(config, layout).data_schema,
+          "config_sha256" => sha.(config.path && File.expand_path(config.path)),
+          "pins_sha256" => sha.(Content::Pinning.lock_path(config)),
+          "content_packs" => Array(config["game.content_packs"]).map(&:to_s),
+          "content_files" => content_stat(config),
+          "content_pinning" => config["game.content_pinning"].to_s }
+      end
+
+      # The configured packs' files, cheaply (names, sizes, mtimes; no
+      # hashing): an edit to a pack after validation invalidates it.
+      def self.content_stat(config)
+        dir = config.path_for("game.content_dir")
+        lines = Array(config["game.content_packs"]).map(&:to_s).sort.flat_map do |n|
+          base = File.join(dir.to_s, n)
+          Dir.glob("**/*", File::FNM_DOTMATCH, base: base).sort.filter_map do |f|
+            st = File.lstat(File.join(base, f))
+            "#{n}/#{f}:#{st.size}:#{st.mtime.to_i}" if st.file?
+          rescue SystemCallError
+            nil
+          end
+        end
+        Digest::SHA256.hexdigest(lines.join("\n"))
       end
 
       # statvfs(3) through Fiddle (no subprocess: a sandboxed server may run
@@ -273,20 +328,31 @@ module YamiMUD
 
       def scratch_root = File.join(@layout.staging_dir, ".validate-#{Process.pid}-#{SecureRandom.hex(3)}")
 
-      def candidate_checks(staged_dir, add, cancel:, progress:)
+      def candidate_checks(staged_dir, add, cancel:, progress:, snapshot: nil)
+        iso = isolation
+        return nil unless iso["ok"]
+
         scratch = scratch_root
         cand = File.join(scratch, "release")
         FileUtils.mkdir_p(scratch, mode: 0o700)
         FileUtils.cp_r(staged_dir, cand)
         data = File.join(scratch, "data")
-        copy_data(data)
+        progress&.call("copying the production data snapshot for the candidate")
+        snap = data_copy(data, snapshot, cancel: cancel)
+        add.("data_snapshot", snap["ok"], snap["ok"] ? "#{snap['source']}: #{snap['files']} file(s), #{snap['bytes']} bytes verified (#{snap['digest'].to_s[0, 12]})" :
+                                                     "the data copy is not consistent: #{Array(snap['problems']).join('; ')}")
+        return snap unless snap["ok"]
+
         cfg = File.join(scratch, "config.yml")
         File.write(cfg, YAML.dump(isolated_config(scratch, cand)))
+        pins = candidate_pins(scratch, data)
+        add.("content_pins", true, pins) if pins
         timeout = (@config["deployment.validation.timeout"] || 180).to_i
         jail = { scratch => :write }
         run = lambda do |*args|
           Sandbox.run([RbConfig.ruby, File.join(cand, "bin", "yamimud"), "--config", cfg, "--root", scratch, *args],
-                      chdir: scratch, timeout: timeout, jail: jail, cancel: cancel, env: { "HOME" => scratch, "TMPDIR" => File.join(scratch, "tmp") })
+                      chdir: scratch, timeout: timeout, jail: jail, isolation: iso, limits: limits, cancel: cancel,
+                      env: { "HOME" => scratch, "TMPDIR" => File.join(scratch, "tmp") })
         end
         FileUtils.mkdir_p(File.join(scratch, "tmp"))
 
@@ -303,6 +369,7 @@ module YamiMUD
         progress&.call("candidate boot")
         r = run.("--boot-check")
         add.("candidate_boot", r.ok?, r.ok? ? "the candidate booted on the data copy: #{r.stdout.lines.last.to_s.strip}" : "the candidate failed to boot: #{tail(r)}")
+        snap
       ensure
         Manifest.remove_tree!(scratch) if scratch && File.directory?(scratch) && !@config["deployment.validation.keep_scratch"]
       end
@@ -310,20 +377,60 @@ module YamiMUD
       def tail(r)
         return "timed out" if r.timed_out
         return "cancelled" if r.cancelled
+        return "processes it started kept running after it exited (killed)" if r.leftovers
 
         r.output.lines.reject { |l| l.strip.empty? }.last(4).join(" | ").strip[0, 600]
       end
 
-      def copy_data(dest)
+      # The candidate's data: a verified copy of the server's consistent
+      # snapshot. Without one (a tool run with no server), the data is
+      # copied directly only when no server holds it (nothing can change it
+      # meanwhile); a running server's live files are never copied.
+      def data_copy(dest, snapshot, cancel: nil)
+        if snapshot
+          rec = Snapshot.materialize!(snapshot, dest, cancel: cancel)
+          return rec.merge("source" => "snapshot taken #{rec['taken_at']}")
+        end
         src = @config.path_for("storage.data_dir")
         FileUtils.mkdir_p(dest, mode: 0o700)
-        return unless File.directory?(src)
+        return { "ok" => true, "files" => 0, "bytes" => 0, "digest" => nil, "source" => "no production data yet" } unless File.directory?(src)
 
-        Dir.each_child(src) do |c|
-          next if [Engine::LOCK, "running.pid", "copyover.json"].include?(c) || c.start_with?(".deployment-probe")
-
-          FileUtils.cp_r(File.join(src, c), dest)
+        lock = File.join(src, Engine::LOCK)
+        if File.exist?(lock)
+          held = File.open(lock, File::RDONLY) do |f|
+            got = f.flock(File::LOCK_SH | File::LOCK_NB)
+            f.flock(File::LOCK_UN) if got
+            !got
+          end
+          if held
+            return { "ok" => false, "source" => "live data",
+                     "problems" => ["the server is running: its data can only be copied through a snapshot (validate from the server)"] }
+          end
         end
+        tmp = "#{dest}.snapshot"
+        Snapshot.capture!(nil, src, tmp)
+        rec = Snapshot.materialize!(tmp, dest, cancel: cancel)
+        rec.merge("source" => "stopped server's data directory")
+      ensure
+        Snapshot.remove!(tmp) if tmp
+      end
+
+      # Production pins are kept in force for the candidate (never switched
+      # off): when the server enforces pinning, the candidate's data copy
+      # gets a content.lock with the digests the deployment would approve,
+      # and the candidate must load under it.
+      def candidate_pins(scratch, data)
+        mode = @config["game.content_pinning"].to_s
+        lock = Content::Pinning.read_lock(@config)
+        return nil unless mode == "required" || (mode != "off" && lock)
+
+        content = File.join(scratch, "content")
+        packs = Array(@config["game.content_packs"]).map(&:to_s).select { |n| File.directory?(File.join(content, n)) }
+        doc = { "version" => 1, "pinned_at" => Time.now.utc.iso8601,
+                "packs" => packs.to_h { |n| sha, c = Content::Pinning.digest(File.join(content, n)); [n, { "sha256" => sha, "files" => c }] } }
+        AtomicFile.write(File.join(data, Content::Pinning::LOCK), JSON.pretty_generate(doc), fsync: false)
+        changed = packs.reject { |n| lock&.dig("packs", n, "sha256") == doc.dig("packs", n, "sha256") }
+        "pinning #{mode} kept for the candidate; #{packs.size} pack(s) pinned#{changed.empty? ? ', none changed' : "; new digests for #{changed.join(', ')} (need approval at apply)"}"
       end
 
       # The production configuration, with every path and listener moved
@@ -340,10 +447,10 @@ module YamiMUD
           "network" => { "host" => "127.0.0.1", "port" => 0 },
           "tls" => { "enabled" => false }, "websocket" => { "enabled" => false }, "studio" => { "enabled" => false },
           "deployment" => { "enabled" => false }, "security" => { "landlock" => "off", "hash_workers" => 0 },
-          # (pins are the deployment's own check: new digests need approval at apply)
-          "game" => { "content_dir" => content, "content_pinning" => "off" }
+          # pinning stays as in production (candidate_pins writes the lock)
+          "game" => { "content_dir" => content }
         }
-        Config.deep_merge(base, over)
+        ConfigHelpers.strip_secrets(Config.deep_merge(base, over))
       end
 
       # The content the server would load after the deployment: the
@@ -416,14 +523,18 @@ module YamiMUD
         FileUtils.mkdir_p(File.join(scratch, "tmp"))
         argv = [RbConfig.ruby, "-I#{File.join(cand, 'lib')}", "-I#{File.join(cand, 'test')}", "-e",
                 "ARGV.each { |f| require File.expand_path(f) }", *files]
-        r = Sandbox.run(argv, chdir: cand, timeout: timeout, jail: { scratch => :write }, cancel: cancel,
-                              env: { "HOME" => scratch, "TMPDIR" => File.join(scratch, "tmp") })
+        r = Sandbox.run(argv, chdir: cand, timeout: timeout, jail: { scratch => :write }, isolation: isolation, limits: limits,
+                              cancel: cancel, env: { "HOME" => scratch, "TMPDIR" => File.join(scratch, "tmp") })
         out = r.output
         m = out.scan(SUMMARY).last
         if r.timed_out
           return { "ok" => false, "summary" => "tests timed out after #{timeout}s (killed with their process group)", "output" => out[-4000..] || out }
         end
         return { "ok" => false, "summary" => "tests cancelled" } if r.cancelled
+        if r.leftovers
+          return { "ok" => false, "summary" => "processes started by the tests were still running after they finished (killed): not a pass",
+                   "output" => out[-4000..] || out }
+        end
         unless m
           return { "ok" => false, "summary" => "no test results reported (exit #{r.status&.exitstatus})", "output" => out[-4000..] || out }
         end

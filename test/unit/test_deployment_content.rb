@@ -57,8 +57,9 @@ class TestDeploymentContent < Minitest::Test
     id = content_release("c1")
     assert_equal "content", @dep.diff(release_id: id).dig("classification", "category")
     YamiMUD::Faults.inject(:content_transaction) { |pack:| raise YamiMUD::ContentError, "beta exploded (injected)" if pack == "beta" }
-    err = assert_raises(YamiMUD::Error) { @dep.apply(by: "admin", release_id: id) }
-    assert_match(/rolled back \(restored alpha\): beta exploded/, err.message)
+    @dep.apply(by: "admin", release_id: id)
+    settle(@engine)
+    assert_match(/rolled back \(restored alpha\): beta exploded/, detail_of(outcome(@engine)))
     YamiMUD::Faults.clear!
     assert_equal "alpha old", say("alphaver"), "alpha, already reloaded, is back to its previous version"
     assert_equal "beta old", say("betaver")
@@ -69,15 +70,17 @@ class TestDeploymentContent < Minitest::Test
     @dep.reset_attempts!
 
     id = content_release("c2")
-    res = @dep.apply(by: "admin", release_id: id)
-    assert_equal "live_reload", res["mode"]
-    assert_equal %w[alpha beta], res["reloaded_packs"], "reloaded in load order"
+    @dep.apply(by: "admin", release_id: id)
+    settle(@engine)
+    assert_equal %w[alpha beta], @dep.journal.current&.dig("content", "reloaded"), detail_of(outcome(@engine))
+    assert_equal "applied", YamiMUD::Deployment::ContentState.read(@dep.layout)["state"], "rollback material kept until verified"
     assert_equal "alpha new", say("alphaver")
     assert_equal "beta new", say("betaver")
     pump_until(@engine, timeout: 15) { @dep.journal.current.nil? }
     h = @dep.history(limit: 1).first
     assert_equal "healthy", h["state"], h["steps"].map { |x| x["detail"] }.join("\n")
     assert_equal id, @dep.activator.last_known_good["release_id"], "content updates record the release whose content runs"
+    assert_nil YamiMUD::Deployment::ContentState.read(@dep.layout), "committed after the whole window"
   end
 
   def test_pins_need_approval_and_move_with_the_update
@@ -87,16 +90,26 @@ class TestDeploymentContent < Minitest::Test
     err = assert_raises(YamiMUD::ValidationError) { @dep.apply(by: "admin", release_id: id) }
     assert_match(/content pinning is enforced: approve the new digests of alpha, beta/, err.message)
     before = File.read(YamiMUD::Content::Pinning.lock_path(@cfg))
+    err = assert_raises(YamiMUD::ValidationError) { @dep.apply(by: "admin", release_id: id, approve_content_pins: true) }
+    assert_match(/bound to one validated release/, err.message, "a pin approval names the exact release")
+    err = assert_raises(YamiMUD::ValidationError) { @dep.apply(by: "admin", release_id: id, approve_content_pins: true, approval: "f" * 64) }
+    assert_match(/approval was given for ffffffffffff/, err.message)
+    digest = @dep.pipeline.validation_for(id)["digest"]
     YamiMUD::Faults.inject(:content_transaction) { |pack:| raise YamiMUD::ContentError, "boom" if pack == "beta" }
-    assert_raises(YamiMUD::Error) { @dep.apply(by: "admin", release_id: id, approve_content_pins: true) }
+    @dep.apply(by: "admin", release_id: id, approve_content_pins: true, approval: digest)
+    settle(@engine)
+    assert_equal "failed", outcome(@engine)["state"]
     YamiMUD::Faults.clear!
     assert_equal before, File.read(YamiMUD::Content::Pinning.lock_path(@cfg)), "a failed update puts the pins back"
     assert_equal "alpha old", say("alphaver")
     @dep.reset_attempts!
     id = content_release("p2")
-    @dep.apply(by: "admin", release_id: id, approve_content_pins: true)
+    digest = @dep.pipeline.validation_for(id)["digest"]
+    @dep.apply(by: "admin", release_id: id, approve_content_pins: true, approval: digest)
+    settle(@engine)
     lock = YamiMUD::Content::Pinning.read_lock(@cfg)
     assert_equal YamiMUD::Content::Pinning.digest(File.join(@root, "content", "alpha")).first, lock.dig("packs", "alpha", "sha256")
+    assert_equal "#{id}@#{digest[0, 12]}", lock.dig("packs", "alpha", "approved_for"), "bound to the validated release"
     assert_equal "alpha new", say("alphaver"), "pinning still enforced, now for the approved digest"
   end
 

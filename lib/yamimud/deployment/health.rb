@@ -21,7 +21,7 @@ module YamiMUD
     # and that its loop is alive: a copyover into a new release keeps the pid
     # but changes the boot id, so the supervisor starts a new window.
     class Health
-      CHECKS = %w[engine_identity engine_started world_loaded content_packs persistence data_schema listeners
+      CHECKS = %w[engine_identity engine_started world_loaded content_packs content_consistency persistence data_schema listeners
                   loop_responsive sessions_restored services fatal_errors].freeze
 
       attr_reader :report, :boot_id
@@ -29,7 +29,7 @@ module YamiMUD
       def initialize(engine, system)
         @engine = engine
         @system = system
-        @boot_id = SecureRandom.hex(8)
+        @boot_id = engine.instance_variable_get(:@boot_beat_id) || SecureRandom.hex(8) # (the id its first, booting beat used)
         @lags = []
         @report = nil
         @window_task = nil
@@ -38,6 +38,23 @@ module YamiMUD
       end
 
       def layout = @system.layout
+
+      # The first heartbeat, at the very start of a supervised boot (before
+      # the world loads): the watchdog then allows the startup deadline
+      # instead of the heartbeat timeout while it says "booting". Returns
+      # the boot id.
+      def self.boot_beat!(config)
+        id = SecureRandom.hex(8)
+        lay = Layout.new(config)
+        lay.ensure_engine_directories!
+        AtomicFile.write(lay.heartbeat_path, JSON.generate({ "pid" => Process.pid, "boot_id" => id, "state" => "booting",
+                                                             "release_id" => lay.running_release_id, "version" => YamiMUD::VERSION,
+                                                             "at" => Time.now.utc.iso8601 }))
+        id
+      rescue StandardError => e
+        Log.warn("boot heartbeat not written: #{e.message}")
+        nil
+      end
       def window_seconds = (@engine.config["deployment.health_check_timeout"] || 15).to_i.clamp(2, 3600)
       def max_lag = (@engine.config["deployment.health_max_loop_lag"] || 2.0).to_f
 
@@ -68,7 +85,8 @@ module YamiMUD
         doc = identity.merge("pid" => Process.pid, "boot_id" => @boot_id, "at" => Time.now.utc.iso8601,
                              "mono" => Process.clock_gettime(Process::CLOCK_MONOTONIC),
                              "state" => @engine.state.to_s, "deployment" => @report&.dig("deployment"),
-                             "health" => @report&.dig("state"), "live" => @report&.dig("live"))
+                             "health" => @report&.dig("state"), "live" => @report&.dig("live"),
+                             "lag" => (@lags.last(5).max || 0.0).round(3), "verifying_at" => @report&.dig("updated_at"))
         AtomicFile.write(layout.heartbeat_path, JSON.generate(doc))
       rescue StandardError => e
         Log.warn("deployment heartbeat failed: #{e.message}")
@@ -86,7 +104,8 @@ module YamiMUD
       # -- checks -----------------------------------------------------------
 
       # target: the journal's target ({"release_id", "version", "commit"}).
-      def run_checks(target)
+      # final: the end of the window (checks still being computed fail).
+      def run_checks(target, final: false)
         out = []
         add = ->(name, ok, detail) { out << { "name" => name, "ok" => ok ? true : false, "detail" => detail } }
         id = running_identity
@@ -100,6 +119,7 @@ module YamiMUD
         want = Array(@engine.config["game.content_packs"]).map(&:to_s)
         missing = want - @engine.loader.loaded.keys
         add.("content_packs", missing.empty?, missing.empty? ? "#{want.size} configured pack(s) registered" : "not registered: #{missing.join(', ')}")
+        add.("content_consistency", *content_consistency(final))
         add.("persistence", *persistence_probe)
         schema = begin
           @engine.store.read_json(Migrator::META)&.dig("schema")
@@ -128,6 +148,25 @@ module YamiMUD
         out
       end
 
+      # The packs this server runs against content.lock (when pinning is
+      # enforced): every configured pack pinned, with the digest of the
+      # files it loaded from. Digests are computed off the loop (System).
+      def content_consistency(final)
+        mode = @engine.config["game.content_pinning"].to_s
+        lock = Content::Pinning.read_lock(@engine.config)
+        return [true, "content pinning off"] if mode == "off" || (lock.nil? && mode != "required")
+
+        cd = @system.content_digests
+        cd = nil if cd && @digest_gen && cd["gen"].to_i < @digest_gen # (computed before this window: not evidence)
+        return [!final, "pack digests still being computed"] unless cd && (cd["packs"] || cd["error"])
+        return [false, "pack digests unavailable: #{cd['error']}"] if cd["error"]
+
+        bad = cd["packs"].reject { |n, sha| sha && lock&.dig("packs", n, "sha256") == sha }.keys
+        bad.empty? ? [true, "#{cd['packs'].size} pack(s) match content.lock"] : [false, "pack(s) differ from content.lock: #{bad.join(', ')}"]
+      rescue StandardError => e
+        [false, "content check failed: #{e.message}"]
+      end
+
       def persistence_probe
         name = "deployment-probe-#{@boot_id}"
         path = File.join(@engine.data_dir, ".#{name}")
@@ -149,6 +188,8 @@ module YamiMUD
         # only errors from now on count
         @errors_at_boot = Log.error_count if journal_entry["live"]
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        @digest_gen = @system.refresh_content_digests! # (what this process now runs; off the loop)
+        @lags.clear # (only the loop's pace during this window counts)
         @report = { "deployment" => journal_entry["id"], "state" => "verifying", "release_id" => target["release_id"],
                     "live" => journal_entry["live"] ? true : nil,
                     "boot_id" => @boot_id, "started_at" => Time.now.utc.iso8601, "window" => window_seconds, "checks" => [] }
@@ -167,13 +208,15 @@ module YamiMUD
         return finish.("failed", first) unless first.all? { |c| c["ok"] }
 
         @window_task = @engine.scheduler.every(1, name: "deployment verification") do
-          checks = run_checks(target)
+          final = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started >= window_seconds
+          checks = run_checks(target, final: final)
           if !checks.all? { |c| c["ok"] }
             finish.("failed", checks)
-          elsif Process.clock_gettime(Process::CLOCK_MONOTONIC) - started >= window_seconds
+          elsif final
             finish.("healthy", checks)
           else
             @report["checks"] = checks
+            @report["updated_at"] = Time.now.utc.iso8601
             write_report
           end
         end

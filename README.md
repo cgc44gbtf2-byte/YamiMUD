@@ -4,7 +4,7 @@ A modular, content-agnostic MUD engine in pure Ruby.
 
 YamiMUD keeps the live world in memory, serves many players from a single non-blocking event loop, and persists everything to flat JSON files through a write-ahead journal. The engine itself ships with **no gameplay**: statistics, resources, equipment, combat and vehicles are optional systems switched on by content packs written in a Ruby DSL, so one engine can host very different universes.
 
-- **Version:** 1.0.0, the first stable release: the pack DSL, script API, events, GMCP, settings, commands and data format are kept through 1.x ([stability](docs/STABILITY.md), [changelog](CHANGELOG.md))
+- **Version:** 1.0.1 (Deployment Reliability), on 1.0.0, the first stable release: the pack DSL, script API, events, GMCP, settings, commands and data format are kept through 1.x ([stability](docs/STABILITY.md), [changelog](CHANGELOG.md))
 - **Requires:** Ruby 3.1+ and its standard library only. No database, no gems.
 - **Clients:** any Telnet MUD client (Mudlet gets GMCP, maps and auto-login), TLS, WebSocket and a built-in browser client.
 
@@ -21,7 +21,7 @@ On first start the server prints a one-time owner token (also in `data/bootstrap
 
 More: [running a server](docs/OPERATIONS.md) (launcher options, hot reboot, [backups and restores](docs/OPERATIONS.md#backups-and-restores), [upgrading](docs/OPERATIONS.md#upgrading), benchmarks).
 
-**Updating from GitHub:** with `deployment.enabled`, run the server under `bin/yamimud-supervisor` and use the admin `update` commands or the Studio's Updates & Deployment view. Fetching and validation run in background workers. A candidate is tested on copies of the data, without credentials and inside its own sandbox. Activation is bound to the validated tree, recorded, and undone if interrupted. A release counts as good only after its health window. Rollback never downgrades data, and migrations run offline in maintenance. Landlock stays on. Details and limitations: [deployment](docs/DEPLOYMENT.md).
+**Updating from GitHub:** with `deployment.enabled`, run the server under `bin/yamimud-supervisor` and use the admin `update` commands or the Studio's Updates & Deployment view. Fetching and validation run in background workers. A candidate is tested on copies of the data, without credentials and inside its own sandbox. Activation is bound to the validated tree, recorded, and undone if interrupted. A release counts as good only after its health window. Rollback never downgrades data, and migrations run offline in maintenance through a durable, resumable state machine with a verified backup. Content and pins are transactional until the release is verified. The supervisor watches every start (hangs, stale heartbeats, restart loops) and adopts a running server after its own restart. Landlock stays on. Details and limitations: [deployment](docs/DEPLOYMENT.md), [recovery](docs/RECOVERY.md), and the [1.0.1 report](docs/reports/1.0.1-deployment-reliability.md). CI: `.github/workflows/ci.yml`.
 
 ## What's in it
 
@@ -58,7 +58,7 @@ Every system is tested at unit level and over real connections; measured perform
 | Builders | [Builder Guide](docs/guides/BUILDER_GUIDE.md) | [World building](docs/WORLD_BUILDING.md), [Studio](docs/STUDIO.md), the system documents above |
 | Game developers | [Content Pack Development](docs/guides/CONTENT_PACK_DEVELOPMENT.md) | [Content packs](docs/CONTENT_PACKS.md), [API Reference](docs/reference/API_REFERENCE.md), [examples/](examples/) |
 | Engine developers | [Engine Development](docs/guides/ENGINE_DEVELOPMENT.md) | [Architecture](docs/ARCHITECTURE.md), [Testing](docs/TESTING.md), [Extending](#extending-the-engine), [Stability](docs/STABILITY.md) |
-| Operators | [Server Administration](docs/guides/SERVER_ADMINISTRATION.md) | [Running a server](docs/OPERATIONS.md), [Deployment](docs/DEPLOYMENT.md), [Configuration Reference](docs/reference/CONFIGURATION.md), [Security](docs/SECURITY.md), [Capacity](docs/CAPACITY.md) |
+| Operators | [Server Administration](docs/guides/SERVER_ADMINISTRATION.md) | [Running a server](docs/OPERATIONS.md), [Deployment](docs/DEPLOYMENT.md), [Recovery](docs/RECOVERY.md), [Configuration Reference](docs/reference/CONFIGURATION.md), [Security](docs/SECURITY.md), [Capacity](docs/CAPACITY.md) |
 
 All documents: [docs/README.md](docs/README.md); every section A to Z: [docs/INDEX.md](docs/INDEX.md).
 

@@ -109,7 +109,9 @@ module YamiMUD
         # (the packs that change are what the server loads now against the release's)
         classification["affected_packs"] = (classification["pack_changes"]["changed"] + classification["pack_changes"]["added"]).sort
         classification["live_reload_eligible"] &&= classification["pack_changes"]["configured_removed"].empty?
+        ci = ci_status(info)
         meta = info.merge(
+          "ci" => ci,
           "release_id" => id, "staged_dir" => staged, "version" => facts["version"] || info["version"],
           "schema" => facts["schema"], "copyover_format" => facts["copyover_format"],
           "artifact_sha256" => art["sha256"], "expected_sha256" => expected_sha256, "files_extracted" => art["files"],
@@ -120,17 +122,33 @@ module YamiMUD
         meta
       end
 
-      def validate(release_id:, by: "system", run_tests: nil, skip_reason: nil)
+      def validate(release_id:, by: "system", run_tests: nil, skip_reason: nil, snapshot: nil, fingerprint: nil)
         meta = staged_meta!(release_id)
         progress("validating #{meta['release_id']}")
+        fingerprint ||= Validator.fingerprint(@config, @layout)
         res = @validator.validate(staged_dir: meta["staged_dir"], release_meta: meta, run_tests: run_tests,
                                   test_runner: @test_runner, skip_reason: skip_reason, cancel: @cancel,
-                                  progress: ->(m) { progress(m) })
+                                  progress: ->(m) { progress(m) }, snapshot: snapshot, fingerprint: fingerprint)
+        changed = Array(meta.dig("classification", "pack_changes", "changed")) & Array(@config["game.content_packs"]).map(&:to_s)
+        res["pack_digests"] = changed.to_h { |n| [n, Content::Pinning.digest(File.join(meta["staged_dir"], "content", n))] }
         res = res.merge("release_id" => meta["release_id"], "validated_by" => by)
         res["ok"] = false if res["digest"] != meta["digest"]
         res["errors"] << "artifact_integrity: the staged tree changed after it was fetched" if res["digest"] != meta["digest"]
         AtomicFile.write(validation_path(meta["release_id"]), JSON.generate(res), fsync: true)
         res
+      end
+
+      # The commit's CI state (GitHub Actions and other checks), recorded
+      # with the staged release: automatic deployments need it to have
+      # passed (deployment.ci). Unavailable is recorded as not passed.
+      def ci_status(info)
+        return nil if @config["deployment.ci.check"] == false || info["source"] == "local" || info["commit"].to_s.empty?
+
+        progress("checking CI for #{info['commit'].to_s[0, 12]}")
+        @client.ci_status(info["commit"], required: Array(@config["deployment.ci.required_checks"]))
+               .merge("commit" => info["commit"], "checked_at" => Time.now.utc.iso8601)
+      rescue Error => e
+        { "ok" => false, "detail" => "CI status unavailable: #{ConfigHelpers.redact_text(e.message)[0, 200]}", "commit" => info["commit"] }
       end
 
       def meta_path(id) = File.join(@layout.staging_dir, "#{id}.meta.json")

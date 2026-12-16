@@ -11,7 +11,11 @@ module YamiMUD
   #   YamiMUD::Faults.clear!
   module Faults
     POINTS = %i[atomic_write atomic_rename journal_append apply_op writer_job loader_apply hash_worker
-                content_transaction deployment_activation deployment_copyover].freeze
+                content_transaction deployment_activation deployment_copyover content_swap content_pins
+                migration_state].freeze
+    # (real-process tests) YAMIMUD_TEST_CRASH_AT=<point> makes the process
+    # kill itself with SIGKILL at that point: a power loss, no cleanup.
+    CRASH_ENV = "YAMIMUD_TEST_CRASH_AT"
 
     @handlers = {}
     @mutex = Mutex.new
@@ -28,6 +32,15 @@ module YamiMUD
       end
 
       def active? = !@handlers.empty?
+
+      def crash_point!(name)
+        return unless ENV[CRASH_ENV] && ENV[CRASH_ENV] == name.to_s
+
+        $stderr.puts("[faults] crashing at #{name} (#{CRASH_ENV})")
+        kill = -> { Process.kill("KILL", Process.pid) }
+        defined?(Security::Guard) ? Security::Guard.privileged(&kill) : kill.call
+        sleep 10
+      end
 
       def check!(point, **context)
         return if @handlers.empty?

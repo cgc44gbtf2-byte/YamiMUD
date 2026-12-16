@@ -1,0 +1,8 @@
+data                                                            20000 documents, 17.5 MB
+snapshot capture (writer thread, hard links)                    498.5 ms (20001 linked, 1 copied)
+full copy (1.0.0: on the game loop)                             789.5 ms
+verified copy from the snapshot (worker)                        1311.4 ms (consistent)
+background deployment (prepare + verified backup + activation)  5350.3 ms wall; worst loop tick gap 85.3 ms (106 ticks of 50 ms)
+backup verified                                                 20261216-171624-085-pre-deploy-17fdbf: 20008 files, fsck errors 0
+same work blocking (copy + fsck + hash)                         2904.0 ms the loop would not tick
+archive verify + extract (534 files)                            140.9 ms

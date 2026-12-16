@@ -2,7 +2,7 @@
 
 # Configuration Reference
 
-Every setting of YamiMUD 1.0.0, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
+Every setting of YamiMUD 1.0.1, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
 
 [server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [parties](#parties) · [extraction](#extraction) · [territory](#territory) · [warfare](#warfare) · [achievements](#achievements) · [construction](#construction) · [property](#property) · [notes](#notes) · [gear](#gear) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [tls](#tls) · [websocket](#websocket) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging) · [deployment](#deployment)
 
@@ -457,12 +457,42 @@ GitHub-integrated live update and deployment system (docs/DEPLOYMENT.md). Disabl
 | `deployment.archive.max_bytes` | `536870912` | total uncompressed |
 | `deployment.archive.max_file_bytes` | `67108864` |  |
 | `deployment.archive.max_files` | `20000` |  |
+| `deployment.archive.max_entries` | `40000` | every entry: files, directories, metadata headers |
 | `deployment.archive.max_depth` | `24` |  |
 | `deployment.archive.max_path` | `512` |  |
-| `deployment.archive.timeout` | `300` |  |
+| `deployment.archive.timeout` | `300` | extraction |
+| `deployment.archive.download_timeout` | `600` | the whole download |
+| `deployment.http` |  |  |
+| `deployment.http.max_json_bytes` | `8388608` | a JSON response, counted while it streams in |
+| `deployment.http.max_redirects` | `5` |  |
+| `deployment.http.request_timeout` | `60` | one request, redirects included |
 | `deployment.validation` |  |  |
 | `deployment.validation.timeout` | `180` |  |
 | `deployment.validation.keep_scratch` | `false` | keep the scratch copy for inspection (it holds copied player data) |
+| `deployment.validation.isolation` | `"automatic"` | required (refuse unisolated candidates) \| automatic \| disabled |
+| `deployment.validation.network` | `"deny"` | deny \| allow: TCP for candidates (Landlock ABI 4+) |
+| `deployment.validation.snapshot` | `true` | the candidate's data comes from a consistent snapshot (writer-coordinated) |
+| `deployment.validation.limits` |  |  |
+| `deployment.validation.limits.memory_mb` | `4096` |  |
+| `deployment.validation.limits.cpu_seconds` | `900` |  |
+| `deployment.validation.limits.file_mb` | `2048` |  |
+| `deployment.validation.limits.open_files` | `1024` |  |
+| `deployment.watchdog` |  |  |
+| `deployment.watchdog.first_heartbeat_timeout` | `60` | no first heartbeat this long after starting = hung |
+| `deployment.watchdog.max_loop_lag` | `10` | reported loop delay (s) beyond this ... |
+| `deployment.watchdog.lag_grace` | `30` | ... for this long = unresponsive |
+| `deployment.watchdog.verification_stall` | `30` | a deployment's health report not moving this long = stalled |
+| `deployment.watchdog.stable_after` | `300` | a run this long resets the failure count |
+| `deployment.watchdog.restart_window` | `600` | more than max_restarts restarts in this window = restart loop |
+| `deployment.watchdog.max_restarts` | `10` |  |
+| `deployment.shutdown_timeout` | `60` | supervisor: TERM, then KILL after this many seconds |
+| `deployment.request_timeout` | `30` | how long the server waits for the supervisor (the request expires then) |
+| `deployment.allow_startup_migration` | `false` | true: an ordinary start may migrate the data (1.0.0 behaviour) |
+| `deployment.ci` |  |  |
+| `deployment.ci.check` | `true` | record the commit's CI state when fetching |
+| `deployment.ci.required_checks` | `[]` | names that must have succeeded (empty: every check that ran) |
+| `deployment.ci.require_for_automatic` | `true` | automatic deployments only for commits whose CI passed |
+| `deployment.ci.require_for_manual` | `false` | also refuse manual applies of commits whose CI didn't pass |
 | `deployment.rollback_policy` | `"auto_on_crash"` | auto_on_crash \| manual (never an automatic data downgrade or restore) |
 | `deployment.max_attempts` | `3` | failed deployments (persisted) before automatic deploys stop |
 | `deployment.base_dir` | `"."` |  |

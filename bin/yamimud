@@ -105,6 +105,16 @@ offline_store = lambda do |what|
     warn e.message
     exit 1
   end
+  if config["deployment.enabled"]
+    begin
+      layout = YamiMUD::Deployment::Layout.new(config)
+      YamiMUD::Deployment::Migration.gate!(layout, running_release: layout.running_release_id,
+                                                   role: ENV["YAMIMUD_MIGRATION_ID"] ? :migrate : :server)
+    rescue YamiMUD::Deployment::Migration::Blocked => e
+      warn "Refusing: #{e.message}"
+      exit YamiMUD::Deployment::Recovery::EXIT_BLOCKED
+    end
+  end
   FileUtils.mkdir_p(data_dir, mode: 0o700)
   lock = File.open(File.join(data_dir, YamiMUD::Engine::LOCK), File::RDWR | File::CREAT, 0o600)
   unless lock.flock(File::LOCK_EX | File::LOCK_NB)
@@ -113,7 +123,17 @@ offline_store = lambda do |what|
   end
   store = YamiMUD::Store.new(data_dir, fsync: config["storage.fsync"])
   store.recover!
-  YamiMUD::Migrator.new(store).migrate!
+  migrator = YamiMUD::Migrator.new(store)
+  # (1.0.1) under deployment management only the supervisor's migration
+  # step migrates (with its verified backup); no offline tool does it by
+  # the way
+  if config["deployment.enabled"] && !ENV["YAMIMUD_MIGRATION_ID"] && !config["deployment.allow_startup_migration"] &&
+     migrator.schema < YamiMUD::Migrator::CURRENT
+    warn "Refusing: the data is schema #{migrator.schema} and this release needs #{YamiMUD::Migrator::CURRENT}; under deployment " \
+         "management data is migrated only through maintenance (update apply --approve-migration)."
+    exit YamiMUD::Deployment::Recovery::EXIT_BLOCKED
+  end
+  migrator.migrate!
   store
 end
 
@@ -248,7 +268,11 @@ when :restore
     exit 1
   end
   puts "Restored #{restore_name}.#{aside ? " Previous data moved to #{aside}." : ''}"
-  puts "It is schema #{schema}: the next start migrates it to #{YamiMUD::Migrator::CURRENT}, after a backup." if schema.positive? && schema < YamiMUD::Migrator::CURRENT
+  if schema.positive? && schema < YamiMUD::Migrator::CURRENT
+    puts(config["deployment.enabled"] && !config["deployment.allow_startup_migration"] ?
+           "It is schema #{schema}: run it with a release of that schema (this one needs #{YamiMUD::Migrator::CURRENT}; migrations go through maintenance)." :
+           "It is schema #{schema}: the next start migrates it to #{YamiMUD::Migrator::CURRENT}, after a backup.")
+  end
   exit
 end
 
@@ -269,6 +293,9 @@ engine = YamiMUD::Engine.new(config, install_signals: true, restart_command: res
                                      copyover_state: options[:copyover])
 begin
   engine.run
+rescue YamiMUD::Deployment::Migration::Blocked => e
+  warn "Refusing to start: #{e.message}"
+  exit YamiMUD::Deployment::Recovery::EXIT_BLOCKED
 rescue YamiMUD::Error => e
   warn "Fatal: #{e.message}"
   exit 1
@@ -277,3 +304,4 @@ rescue Exception => e # rubocop:disable Lint/RescueException
   engine.emergency_save!
   raise
 end
+exit(engine.exit_status || 0)

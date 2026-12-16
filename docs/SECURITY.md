@@ -14,11 +14,35 @@ A summary; the full hardening report is [HARDENING.md](HARDENING.md), and the St
 - Passwords use scrypt (memory-hard) with a per-user salt and constant-time comparison, hashed in worker processes; older PBKDF2 hashes are upgraded at the next login. Login responses take similar time whether or not the account exists. Clients hide password input via Telnet ECHO, retries included: an offer to take echo again while the client has not yet answered a WONT is queued and sent once it does (1.0.0; before, a retried password after "Incorrect password" or "Passwords did not match" was echoed). Web clients get a `Yami.Input` GMCP hint to mask the field. Login attempts are limited.
 - Player input is stripped of control characters and escape sequences before any handler sees it. Players can use colour tags but not MXP link tags, so they can't plant clickable commands in chat.
 - TLS 1.2 minimum by default. Telnet subnegotiation buffers, GMCP JSON nesting, MSDP nesting and NEW-ENVIRON variable counts are all bounded.
-- **Deployment** *(deployment hardening)*. Details are in [DEPLOYMENT.md](DEPLOYMENT.md).
-  - **Landlock stays on.** The sandboxed server can write only `deployment/engine/`. It can't move `current`, change releases, the release registry or last known good. It asks the external supervisor (`bin/yamimud-supervisor`, a small unsandboxed process that only starts the server and acts on its requests). The supervisor checks each request against the validated digest, the data schema and the server's pid. Without a supervisor, a sandboxed server refuses to deploy.
-  - **Bound to the tree.** Releases are identified by a digest of their tree. Validation, approval and activation are bound to it; promoted releases are read-only and never overwritten.
-  - **Bounded archives.** Downloads are size- and time-limited and pinned to a resolved commit SHA. Extraction refuses traversal, links, duplicates and special files, and enforces its limits as it reads.
-  - **Isolated candidates.** Candidate releases are tested on copies of the production data, with a scrubbed environment (no token or secrets), port 0, a timeout that kills their process group, and a nested Landlock jail that can write only their scratch directory.
-  - **Credentials.** The GitHub token reaches only the fetch worker, on stdin. It is redacted from logs, operations, events and Studio responses.
-  - **Permissions.** Every `update` command and `/api/deployment/*` route needs `admin`.
-  - **Data.** Rollback never downgrades data, and nothing restores a backup automatically.
+- **Deployment** *(1.0.1)*. Details are in [DEPLOYMENT.md](DEPLOYMENT.md) and [RECOVERY.md](RECOVERY.md).
+  - **Landlock stays on.** The sandboxed server can write only `deployment/engine/`. It can't move `current` or change releases, the release registry or last known good. It asks the external supervisor (`bin/yamimud-supervisor`, a small unsandboxed process that starts and watches the server and acts on its requests). The supervisor checks each request:
+    - its expiry;
+    - that it wasn't cancelled;
+    - the server's pid;
+    - that the server's journal shows that deployment activating;
+    - the validated digest;
+    - the data schema.
+
+    Without a supervisor, a sandboxed server refuses to deploy.
+  - **Bound to the tree.** Releases are identified by a digest of their tree. Validation, approval, content pin approval, scheduling and activation are bound to it; promoted releases are read-only and never overwritten. A validation stops counting when production changes.
+  - **Bounded input.** Downloads are size- and time-limited and pinned to a resolved commit SHA. GitHub JSON is size-limited while it streams, and redirects are limited. Extraction refuses traversal, links, duplicates and special files, and limits entries, sizes, depth and time as it reads.
+  - **Candidate isolation** (`deployment.validation.isolation`: `required`, `automatic` or `disabled`). Candidates run on a verified copy of a consistent data snapshot, never the production data. Every run has a scrubbed environment (no token or secrets; secrets stripped from its configuration), its own process group killed on timeout or cancellation, and resource limits. Where the kernel allows, a nested Landlock jail adds:
+    - writes only to its scratch copy;
+    - execution of the Ruby interpreter only;
+    - no TCP connections (ABI 4+);
+    - scoped signals (ABI 6+).
+
+    `required` refuses to run candidates the host can't contain. `automatic` runs them and reports **NOT isolated**. The effective isolation is in every validation and in `update status`.
+  - **Credentials.** The GitHub token reaches only the fetch worker, on stdin. It is redacted from logs, operations, events, Studio responses and HTTP errors.
+  - **Permissions.** Every `update` command and `/api/deployment/*` route needs `admin` (`test_permission_audit.rb`) and is audited.
+  - **Data.** Rollback never downgrades data, nothing restores a backup automatically, migrations need a verified backup, and an unfinished migration blocks every ordinary start.
+
+## Production hosting recommendations
+
+- **Run the server under the supervisor** (`bin/yamimud-supervisor`), with Landlock on (`security.landlock: on`), as a dedicated non-root user that owns the installation. Use the systemd unit `contrib/yamimud-supervisor.service`: systemd restarts the *supervisor* (`Restart=on-failure`), never on its exit 3, which means an administrator must decide (`RestartPreventExitStatus=3`).
+- **Use a kernel with Landlock ABI 4 or later** (Linux 6.7+) so validation can deny candidates the network as well as the filesystem.
+- **Set `deployment.validation.isolation: required`,** so a host change that loses Landlock stops deployments instead of running unisolated candidates.
+- **Keep `game.content_dir` at `current/content`** (content follows releases; live reloads work under the sandbox). Pin content (`bin/yamimud --pin-content`) and approve changed pins per release.
+- **Keep `shared/` on one filesystem** with `deployment/` so snapshots are hard links (cheap), and leave room for at least two backups and two releases (`deployment.min_disk_mb`).
+- **Leave `automatic_deploy` off** unless the repository's CI is required (`deployment.ci.required_checks`), and set a maintenance window.
+- **Watch `update status`** (or the Studio's *Transactions & Recovery*) after deployments, and the supervisor log (`deployment/engine/logs/supervisor.log`).

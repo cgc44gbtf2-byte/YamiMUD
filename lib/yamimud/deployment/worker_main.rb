@@ -36,6 +36,31 @@ module YamiMUD
               exit!(143)
             end
           end
+          # The process groups this worker starts (candidate runs) are
+          # recorded in the operation file: whoever kills this worker (a
+          # timeout, a cancel, the server after a restart) kills them too.
+          children = []
+          Sandbox.on_spawn = lambda do |pid|
+            children << pid
+            write.("children" => children.dup)
+          end
+          Sandbox.on_reap = lambda do |pid|
+            children.delete(pid)
+            write.("children" => children.dup)
+          end
+          # No orphans: when the server that started this worker is gone,
+          # the worker stops (and stops what it started).
+          parent = Process.ppid
+          Thread.new do
+            loop do
+              sleep 1
+              next if Process.ppid == parent
+
+              Sandbox.kill_children!
+              write.("state" => "failed", "error" => "the server that started this operation stopped", "finished_at" => Time.now.utc.iso8601)
+              exit!(1)
+            end
+          end
         end
         progress = lambda do |msg|
           doc["progress"] = (Array(doc["progress"]) + [{ "at" => Time.now.utc.iso8601, "message" => ConfigHelpers.redact_text(msg.to_s, [token]) }]).last(50)
@@ -55,8 +80,11 @@ module YamiMUD
                    pipe.fetch(ref: p["ref"], by: doc["by"], expected_sha256: p["expected_sha256"], local_source: p["local_source"],
                               tls: p["tls"] || {}).except("manifest", "diff")
                  when "validate"
-                   pipe.validate(release_id: p["release_id"], by: doc["by"], run_tests: p["run_tests"], skip_reason: p["skip_reason"])
+                   pipe.validate(release_id: p["release_id"], by: doc["by"], run_tests: p["run_tests"], skip_reason: p["skip_reason"],
+                                 snapshot: p["snapshot"], fingerprint: p["fingerprint"])
                        .tap { |r| r["tests"]&.delete("output") }
+                 when "prepare" then Preparation.new(config, layout: layout, progress: progress, cancel: cancel || -> { stop }).run(p)
+                 when "cleanup" then Preparation.new(config, layout: layout, progress: progress).cleanup(p)
                  else raise ValidationError, "unknown operation #{doc['kind']}"
                  end
         write.("state" => "done", "result" => result, "finished_at" => Time.now.utc.iso8601)

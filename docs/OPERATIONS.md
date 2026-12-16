@@ -131,7 +131,9 @@ bin/yamimud-supervisor --config ... --status                                    
 bin/yamimud-supervisor --config ... --clear-intervention                        # after fixing what it stopped for (exit code 3)
 ```
 
-When the supervisor stops for an administrator, it has not changed the data. Read `--status` and `deployment/engine/logs/`, decide, and if older data must come back, restore the named pre-deployment backup yourself with the server stopped (`bin/yamimud --restore NAME`). Nothing restores a backup automatically.
+The supervisor also watches every start: startup and first-heartbeat deadlines, stale heartbeats, hangs, an unresponsive loop, release identity, verification progress, graceful-shutdown deadlines, and restart loops. A restarted supervisor adopts the server that is still running instead of starting a second one. Run it from systemd with `contrib/yamimud-supervisor.service`.
+
+When the supervisor stops for an administrator (exit 3), it has not changed the data. Read `--status` and `deployment/engine/logs/`, decide, and if older data must come back, restore the named backup yourself with the server stopped (`bin/yamimud --restore NAME`). Nothing restores a backup automatically. [RECOVERY.md](RECOVERY.md) lists what is recovered automatically, what stops for you, and the exit codes: `bin/yamimud` 75 (restart requested by a deployment) and 78 (refused: an unfinished migration or content transaction); the supervisor 3.
 
 The manual procedure, without the deployment system:
 

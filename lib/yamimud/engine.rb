@@ -44,7 +44,7 @@ module YamiMUD
                 :accounts, :players, :channels, :sessions, :server, :behavior_runner, :api, :backups,
                 :started_at, :state, :restart_command, :data_dir, :boot_time, :copyover, :metrics, :copyover_report,
                 :writer, :hash_pool, :rate_limiter, :bootstrap, :completions, :password_policy, :watchdog,
-                :metrics_http, :prompt_queue, :jobs, :studio
+                :metrics_http, :prompt_queue, :jobs, :studio, :exit_status
 
     # restart_command: argv used to re-exec the server for a copyover
     #   (bin/yamimud supplies it; without it copyover is unavailable).
