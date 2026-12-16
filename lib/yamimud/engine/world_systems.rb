@@ -41,6 +41,8 @@ module YamiMUD
       def achievements = (@achievements ||= Achievements::System.new(self))
       # Themes, formatting, preferences, help, prompts and message templates (Presentation::System).
       def presentation = (@presentation ||= Presentation::System.new(self))
+      # GitHub-integrated live updates and deployments (Deployment::System).
+      def deployment = (@deployment ||= Deployment::System.new(self))
 
       def content_changed
         Records.custom = @content.all(:record_type).to_h { |d| [d.id, record_fields(d)] }

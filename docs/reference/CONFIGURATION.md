@@ -4,7 +4,7 @@
 
 Every setting of YamiMUD 1.0.0, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
 
-[server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [parties](#parties) · [extraction](#extraction) · [territory](#territory) · [warfare](#warfare) · [achievements](#achievements) · [construction](#construction) · [property](#property) · [notes](#notes) · [gear](#gear) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [tls](#tls) · [websocket](#websocket) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging)
+[server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [parties](#parties) · [extraction](#extraction) · [territory](#territory) · [warfare](#warfare) · [achievements](#achievements) · [construction](#construction) · [property](#property) · [notes](#notes) · [gear](#gear) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [tls](#tls) · [websocket](#websocket) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging) · [deployment](#deployment)
 
 ## server
 
@@ -423,4 +423,44 @@ Mudlet-specific GMCP extras.
 | `logging.file` | `"log/yamimud.log"` |  |
 | `logging.audit_file` | `"log/audit.log"` | role changes, bans, kicks, bootstrap, copyover, reload, shutdown |
 | `logging.stdout` | `true` |  |
+
+## deployment
+
+GitHub-integrated live update and deployment system (docs/DEPLOYMENT.md). Disabled by default; never put tokens in this file (use token_env or a 0600 token_file).
+
+| Setting | Default | |
+|---|---|---|
+| `deployment.enabled` | `false` |  |
+| `deployment.repository` | `null` | e.g. "org/YamiMUD" |
+| `deployment.branch` | `"main"` |  |
+| `deployment.channel` | `"stable"` | stable \| development |
+| `deployment.auto_check` | `false` |  |
+| `deployment.check_interval` | `3600` |  |
+| `deployment.automatic_deploy` | `false` | disabled by default; requires explicit opt-in |
+| `deployment.require_tests` | `true` |  |
+| `deployment.require_backup` | `true` |  |
+| `deployment.live_reload_content` | `true` |  |
+| `deployment.countdown_seconds` | `60` |  |
+| `deployment.maintenance_window` | `null` | optional UTC window "HH:MM-HH:MM" |
+| `deployment.release_retention` | `5` |  |
+| `deployment.backup_retention` | `24` |  |
+| `deployment.health_check_timeout` | `15` |  |
+| `deployment.rollback_policy` | `"auto_on_crash"` |  |
+| `deployment.max_attempts` | `3` |  |
+| `deployment.base_dir` | `"."` |  |
+| `deployment.releases_dir` | `"releases"` |  |
+| `deployment.shared_dir` | `"shared"` |  |
+| `deployment.state_dir` | `"deployment"` |  |
+| `deployment.current_link` | `"current"` |  |
+| `deployment.token_env` | `"YAMIMUD_GITHUB_TOKEN"` |  |
+| `deployment.token_file` | `null` | optional 0600 file under shared/secrets/ |
+| `deployment.allowed_hosts` | `[]` |  |
+| `deployment.min_ruby_version` | `"3.1.0"` |  |
+| `deployment.min_disk_mb` | `50` |  |
+| `deployment.http_timeout` | `20` |  |
+| `deployment.test_timeout` | `120` |  |
+| `deployment.test_files` | `[]` |  |
+| `deployment.notify_url` | `null` |  |
+| `deployment.notify_secret_env` | `"YAMIMUD_DEPLOY_WEBHOOK_SECRET"` |  |
+| `deployment.messages` | `{}` |  |
 

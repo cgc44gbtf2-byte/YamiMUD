@@ -105,6 +105,7 @@ module YamiMUD
         @copyover_state = nil
         @started_at = Time.now
         @state = :running
+        deployment.on_boot!
         @events.publish(:boot, engine: self)
         Log.info("boot complete: #{@world.areas.size} areas, #{@world.entity_count} entities, " \
                  "#{@content.count} content definitions, port #{@server.port}")
@@ -210,6 +211,7 @@ module YamiMUD
         safely("stopping TLS front") { stop_tls_front }
         @metrics_http&.close
         @studio&.close
+        @deployment&.stop!
         safely("stopping writer") { @writer&.stop }
         safely("stopping hash workers") { @hash_pool&.stop }
         @completions.drain
@@ -247,6 +249,7 @@ module YamiMUD
       def register_core
         [Commands::Builtin::General, Commands::Builtin::Interface, Commands::Builtin::Movement, Commands::Builtin::Objects,
          Commands::Builtin::Communication, Commands::Builtin::Building, Commands::Builtin::Admin,
+         Commands::Builtin::DeploymentCommands,
          Commands::Builtin::WorldBuilding, Commands::Builtin::Mapping].each do |mod|
           mod.register(@commands)
         end

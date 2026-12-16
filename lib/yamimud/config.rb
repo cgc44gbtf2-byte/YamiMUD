@@ -291,6 +291,41 @@ module YamiMUD
         "file" => "log/yamimud.log",
         "audit_file" => "log/audit.log",
         "stdout" => true
+      },
+      "deployment" => {
+        "enabled" => false,               # GitHub-integrated live update and deployment system (docs/DEPLOYMENT.md)
+        "repository" => nil,              # GitHub owner/repo slug, e.g. "org/YamiMUD"
+        "branch" => "main",
+        "channel" => "stable",            # stable | development
+        "auto_check" => false,            # periodically check GitHub for updates
+        "check_interval" => 3600,         # seconds between automatic update checks
+        "automatic_deploy" => false,      # disabled by default; requires explicit opt-in
+        "require_tests" => true,          # run staged automated tests before activation
+        "require_backup" => true,         # create & verify production backup before activation
+        "live_reload_content" => true,    # live-reload content-only pack updates when safe
+        "countdown_seconds" => 60,        # default player countdown for scheduled/auto updates
+        "maintenance_window" => nil,      # optional UTC window "HH:MM-HH:MM" for automatic deploys
+        "release_retention" => 5,         # number of previous releases kept in releases/
+        "backup_retention" => 24,         # retention guidance for pre-deployment backups
+        "health_check_timeout" => 15,     # seconds supervisor waits before treating boot as crash
+        "rollback_policy" => "auto_on_crash", # auto_on_crash | manual
+        "max_attempts" => 3,              # failed deployment circuit breaker
+        "base_dir" => ".",                # base directory for current/, releases/, shared/, deployment/
+        "releases_dir" => "releases",
+        "shared_dir" => "shared",
+        "state_dir" => "deployment",
+        "current_link" => "current",
+        "token_env" => "YAMIMUD_GITHUB_TOKEN", # env var holding GitHub token (never put tokens in YAML)
+        "token_file" => nil,              # optional 0600 file under shared/secrets/
+        "allowed_hosts" => [],            # extra approved HTTPS hosts beyond GitHub defaults
+        "min_ruby_version" => "3.1.0",
+        "min_disk_mb" => 50,
+        "http_timeout" => 20,
+        "test_timeout" => 120,
+        "test_files" => [],               # empty = staged unit suite; or list of relative test paths
+        "notify_url" => nil,              # optional HTTPS webhook for deployment notifications
+        "notify_secret_env" => "YAMIMUD_DEPLOY_WEBHOOK_SECRET",
+        "messages" => {}                  # optional custom player announcement templates
       }
     }.freeze
 
@@ -440,6 +475,21 @@ module YamiMUD
       raise ConfigError, "game.content_packs must be a list" unless self["game.content_packs"].is_a?(Array)
       raise ConfigError, "game.start_room must look like 'area:room'" unless ID.ref?(self["game.start_room"])
       raise ConfigError, "storage.data_dir is required" if self["storage.data_dir"].to_s.empty?
+      unless %w[stable development].include?(self["deployment.channel"].to_s)
+        raise ConfigError, "deployment.channel must be stable or development"
+      end
+      unless %w[auto_on_crash manual].include?(self["deployment.rollback_policy"].to_s)
+        raise ConfigError, "deployment.rollback_policy must be auto_on_crash or manual"
+      end
+      integer("deployment.check_interval", 60, 86_400)
+      integer("deployment.countdown_seconds", 0, 86_400)
+      integer("deployment.release_retention", 1, 100)
+      integer("deployment.backup_retention", 1, 10_000)
+      integer("deployment.health_check_timeout", 2, 300)
+      integer("deployment.max_attempts", 1, 20)
+      integer("deployment.min_disk_mb", 0, 1_000_000)
+      integer("deployment.http_timeout", 2, 120)
+      integer("deployment.test_timeout", 5, 600)
     end
 
     def integer(key, min, max)
