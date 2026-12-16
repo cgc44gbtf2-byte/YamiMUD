@@ -75,7 +75,8 @@ module YamiMUD
         "priority" => { type: :int, min: -100, max: 100 }, "group" => { type: :id },
         "conflict" => { type: :choice, in: %w[replace refuse stack] }, "duration" => { type: :num, min: 0, max: 31_536_000 },
         "permanent" => { type: :bool }, "message_on" => { type: :string }, "message_off" => { type: :string },
-        "fx" => { type: :ids }, "order" => { type: :int }
+        "fx" => { type: :ids }, "order" => { type: :int },
+        "skills" => { type: :hash } # (1.0.0) skill access while transformed {"flying": 0} (docs/SKILLS.md)
       } },
       modification: { record: "appearance_mod", dsl: :appearance_mod, fields: {
         "name" => { type: :string }, "description" => { type: :text }, "kind" => { type: :id },

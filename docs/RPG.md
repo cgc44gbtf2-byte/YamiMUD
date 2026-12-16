@@ -154,6 +154,8 @@ Ranks are names for ranges of numbers. Numbers stay authoritative, and ranks nev
 - **Natural and effective ranks** are computed from the natural and the effective value. A temporary modifier changes only the effective rank.
 - **Transitions.** Every promotion or demotion publishes `:stat_rank_changed` with `kind` (natural or effective), `from`, `to` and `promoted`.
 
+**Skills** (1.0.0) are statistics of scope `skill`, with ranks, progression, modifiers and transactions from this library and their own commands, sheet and GMCP package. See [SKILLS.md](SKILLS.md).
+
 ## Players and NPCs
 
 - **Shared framework.** Players and NPCs use the same framework (`Entity#stats`).

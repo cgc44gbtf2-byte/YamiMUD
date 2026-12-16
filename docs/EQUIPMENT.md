@@ -348,6 +348,8 @@ enhancements and set bonuses:
 {"condition": "blessed"}  {"all": [...]}  {"any": [...]}  {"not": {...}}
 ```
 
+Since 1.0.0 also `{"skill": "swordsmanship", "min": 300}` or `{"skill": {"archery": "Adept"}}` (a skill's value or rank), `{"knows": "quick_slash"}` (a technique learned) and `{"wielding": "sword"}` (worn, working equipment of that weapon class, category or tag; for techniques and trainers, not for an item's own requirements). See [SKILLS.md](SKILLS.md).
+
 Any other key is an extension point. A pack's
 `requirement_type(:race) { |entity, value, spec, api| ... }` decides it,
 returning true, false or a reason. That is where races, classes, traits,
@@ -958,6 +960,10 @@ Endpoints: `GET /api/gear/defs`, `POST /api/gear/preview/{item,set,recipe,loot,e
     equipment ranks: `{track: {name, measures, score, rank, rank_name,
     next, next_name, next_at, weapons: [{item, name, score, rank,
     rank_name}]}}` ([ADVANCEMENT.md](ADVANCEMENT.md#equipment-ranks)).
+  - (1.0.0) each worn item of `Char.Equipment` carries `ascension`
+    (`tier`, `name`, `track`, `specializations`, `capacity`, `used`)
+    once it has ascended, and each set its ascended `pieces`, `points`
+    and `thresholds` ([ASCENSION.md](ASCENSION.md#presentation-and-gmcp)).
   - They are sent at login and after a copyover, then only when changed,
     coalesced every `gear.protocol_interval`.
   - Progress is refreshed only for players with running jobs.

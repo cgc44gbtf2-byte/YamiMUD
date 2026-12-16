@@ -31,12 +31,12 @@ module YamiMUD
       PATH = /\A[a-z_][a-z0-9_]*(\.([a-z0-9_]+|\*))*\z/
       TIER_KEYS = %w[key name description min max materials material_qty resources money chance scale attributes requires
                      prereq services service_required on_failure].freeze
-      ELIGIBLE_KEYS = %w[categories tags slots materials min_quality max_quality rarities vehicle].freeze
+      ELIGIBLE_KEYS = %w[categories tags slots materials min_quality max_quality rarities vehicle props].freeze
       TRANSFER_KEYS = %w[allowed compatible fee max_levels level_loss resources resource_loss destroy_source bound ownership].freeze
       LIFECYCLE_KEYS = %w[on_break on_transform salvage_refund].freeze
       ITEM_KEYS = %w[store grants tracks exclude resonance transfer].freeze
-      POINT_KEYS = %w[base per_level tracks per_tier quality rarity categories materials tags rule].freeze
-      THRESHOLD_KEYS = %w[name description mods effects unlocks requires per_item].freeze
+      POINT_KEYS = %w[base per_level tracks per_tier quality rarity categories materials tags rule ascension specializations].freeze
+      THRESHOLD_KEYS = %w[name description mods effects unlocks requires per_item looks].freeze
       EVENTS = %i[equipment_advanced advancement_failed advancement_transferred advancement_resource_stored
                   advancement_resource_consumed advancement_tier_reached resonance_changed resonance_threshold_reached].freeze
 
@@ -82,6 +82,7 @@ module YamiMUD
 
         %w[categories tags slots materials rarities].each { |k| Array(f[k]).each { |x| Gear.id!(x, "#{what}.#{k}") } }
         %w[min_quality max_quality].each { |k| Gear.id!(f[k], "#{what}.#{k}") if f[k] }
+        raise ValidationError, "#{what}.props must be an object" if f["props"] && !f["props"].is_a?(Hash)
       end
 
       def self.check_costs!(h, what, defs)
@@ -204,7 +205,7 @@ module YamiMUD
         check_money!(data["fee"], "fee") if data["fee"]
         Gear.check_inputs!(data["materials"], "materials") if data["materials"]
         Array(data["npcs"]).each { |r| Gear.field("npcs", { type: :ref }, r) }
-        raise ValidationError, "needs tracks" if Array(data["tracks"]).empty?
+        raise ValidationError, "needs tracks or specializations" if Array(data["tracks"]).empty? && Array(data["specializations"]).empty?
         raise ValidationError, "needs a provider: npcs, stations or performer" if Array(data["npcs"]).empty? && Array(data["stations"]).empty? && data["performer"].nil?
       end
 
@@ -213,12 +214,12 @@ module YamiMUD
         bad = pts.keys - POINT_KEYS
         raise ValidationError, "points: unknown fields #{bad.join(', ')} (fields: #{POINT_KEYS.join(', ')})" unless bad.empty?
 
-        %w[base per_level per_tier].each { |k| Gear.number(pts[k], "points.#{k}") if pts[k] }
-        %w[tracks quality rarity categories materials tags].each do |k|
+        %w[base per_level per_tier ascension].each { |k| Gear.number(pts[k], "points.#{k}") if pts[k] }
+        %w[tracks quality rarity categories materials tags specializations].each do |k|
           next unless pts[k]
           raise ValidationError, "points.#{k} must be an object" unless pts[k].is_a?(Hash)
 
-          pts[k].each { |id, n| Gear.id!(id, "points.#{k}") && Gear.number(n, "points.#{k}.#{id}") }
+          pts[k].each { |id, n| (id == "*" || Gear.id!(id, "points.#{k}")) && Gear.number(n, "points.#{k}.#{id}") }
         end
         pts["tracks"]&.each_key { |t| defs[:enhancement]&.key?(t) || raise(ValidationError, "points.tracks: unknown enhancement #{t}") }
         Gear.id!(pts["rule"], "points.rule") if pts["rule"]
@@ -237,6 +238,7 @@ module YamiMUD
           Gear.check_mods!(b["mods"] || [], "thresholds.#{points}.mods")
           Gear.check_effects!(b["effects"], "thresholds.#{points}.effects") if b["effects"]
           Array(b["unlocks"]).each { |u| Gear.id!(u, "unlock") }
+          Array(b["looks"]).each { |u| Gear.id!(u, "look") }
           if (pi = b["per_item"])
             raise ValidationError, "thresholds.#{points}.per_item must be an object" unless pi.is_a?(Hash)
 
@@ -534,6 +536,10 @@ module YamiMUD
           return false if v.quality_rank > (q["rank"] || 0)
         end
         return false if f.key?("vehicle") && (f["vehicle"] ? v.gear_data["vehicle"].nil? : !v.gear_data["vehicle"].nil?)
+        if (pr = f["props"]) # (1.0.0) {"edged": true} its property set, {"grade": 2} equal
+          own = v.gear_data["props"] || {}
+          return false unless pr.all? { |k, want| want == true ? ![nil, false].include?(own[k]) : own[k] == want }
+        end
 
         true
       end
@@ -546,6 +552,9 @@ module YamiMUD
         adv = v.gear_data["advancement"] || {}
         return [false, "#{item.name} can't take #{t.name}."] if adv["tracks"] && !Array(adv["tracks"]).include?(t.id)
         return [false, "#{item.name} can't take #{t.name}."] if Array(adv["exclude"]).include?(t.id)
+        if Gear.ascension_track?(t) && (own = v.gear_data["ascension"])
+          return [false, "#{item.name} can't take #{t.name}."] if (own["tracks"] && !Array(own["tracks"]).include?(t.id)) || Array(own["exclude"]).include?(t.id)
+        end
         if t["applies"] && (t["applies"] & v.categories).empty?
           return [false, "#{t.name} works on #{t['applies'].join(', ')}, not #{item.name}."]
         end
@@ -579,11 +588,18 @@ module YamiMUD
         end
         add_money.(t["money"])
         add_money.(tier&.[]("money"))
+        # (1.0.0) the ascension tier entered at this level: its own costs
+        asc = Gear.ascension_track?(t) ? ascension_quote_extra(t, lvl, vars, ctx) : nil
+        if asc
+          materials += asc["materials"]
+          asc["money"].each { |c, n| money[c] += n }
+        end
         # (a provider's fee: nobody charges themselves for their own work)
         add_money.(service&.[]("fee")) unless actor && provider.equal?(actor)
         money.delete_if { |_, n| n <= 0 }
         resources = Hash.new(0.0)
         [t["resources"], tier&.[]("resources")].each { |h| (h || {}).each { |r, f| resources[r] += formula(f, vars, ctx) } }
+        asc&.[]("resources")&.each { |r, n| resources[r] += n }
         resources = resources.transform_values { |n| n.round(4) }.reject { |_, n| n <= 0 }
         chance = if tier&.[]("chance") then formula(tier["chance"], vars, ctx)
                  elsif t["chance_formula"] then formula(t["chance_formula"], vars, ctx)
@@ -593,7 +609,7 @@ module YamiMUD
         { "track" => t.id, "level" => lvl, "current" => cur, "max" => track_max(t), "tier" => tier && tier.except("attributes"),
           "materials" => materials, "money" => money.to_h, "resources" => resources, "costs" => (t["costs"] || {}).transform_values(&:to_f),
           "chance" => chance.round(4), "on_failure" => tier&.[]("on_failure") || t["on_failure"] || "materials",
-          "service" => service&.id }
+          "service" => service&.id }.merge(asc ? { "ascension" => asc.slice("tier", "name") } : {})
       end
 
       # What stops an advancement, if anything: [problems, quote, plan].
@@ -638,6 +654,8 @@ module YamiMUD
           r = @defs.adv_resource(res)
           problems << "You need #{fmt_res(n)} #{r ? r.name : res} (you have #{fmt_res(have)})." if have + 1e-9 < n
         end
+        problems.concat(ascension_problems(actor, item, t, q)) if Gear.ascension_track?(t)
+        problems.concat(enchantment_problems(item, t, q))
         r = Def.new(:recipe, "adv_#{t.id}", { "name" => t.name, "inputs" => q["materials"], "tools" => t["tools"],
                                               "station" => provider_station?(provider) ? nil : t["station"], "costs" => q["costs"],
                                               "money" => q["money"], "outputs" => [] }, "advancement")
@@ -698,7 +716,13 @@ module YamiMUD
       # Advances an item one level along a track. Immediate (a track with a
       # duration still runs as a 0.13 crafting job). All of it happens in
       # one economy unit, or none of it. Returns {"outcome", "level", ...}.
-      def advance(actor, item, track_id, service: nil, seed: nil, by: nil)
+      def advance(actor, item, track_id, service: nil, seed: nil, by: nil, op: nil)
+        # (an operation id already carried out changes nothing, whatever the
+        # item has become since: the shared entry point checks it)
+        if op && (prev = operation_result(op, item))
+          return prev.merge("duplicate" => true)
+        end
+
         t = track!(track_id)
         service = service.id if service.is_a?(Def)
         svc, provider = service.is_a?(Array) ? service : (service ? find_service(actor, t, service) : nil)
@@ -719,6 +743,8 @@ module YamiMUD
           success = rng.rand < q["chance"]
           consume = success || q["on_failure"] != "none"
           guard_item(item)
+          # (what was really used, kept with an ascended item for reversion)
+          taken = pl.takes.flat_map { |_, chosen| chosen.map { |i, n, _| [i.proto_id, n] } }.group_by(&:first).map { |p, l| [p, l.sum(&:last)] }
           if consume
             pl.takes.each { |_, chosen| chosen.each { |i, n, _| eco.set_aside(i, n) } }
             spend_resources(actor, item, q["resources"], reason: "#{t.id} #{q['level']}")
@@ -732,7 +758,8 @@ module YamiMUD
             eco.charge(actor, cur, n, to: payee, sink: "advancement", by: actor, meta: { "item" => item.proto_id, "track" => t.id })
           end
           pl.tools.each_value { |tool| guard_item(tool) && degrade(tool, (view(tool).tool["wear"] || 1).to_f) if tool && view(tool).max_durability }
-          result = success ? level_up(actor, item, t, q, svc, provider, by) : level_failed(actor, item, t, q, by)
+          result = success ? level_up(actor, item, t, q, svc, provider, by, taken: taken) : level_failed(actor, item, t, q, by)
+          note_operation!(item, op, result.merge("kind" => Gear.ascension_track?(t) ? "ascend" : "advance"))
         end
         @stats[:"advance_#{result['outcome'] == 'success' ? 'success' : 'failure'}"] += 1
         result
@@ -782,13 +809,17 @@ module YamiMUD
         true
       end
 
-      def level_up(actor, item, t, q, svc, provider, by)
+      def level_up(actor, item, t, q, svc, provider, by, taken: [])
         lvl = q["level"]
         tier_before = tier_for(t, q["current"])
         tier_now = tier_for(t, lvl)
+        asc = Gear.ascension_track?(t)
+        result = { "outcome" => "success", "level" => lvl, "track" => t.id, "item" => item.id, "tier" => tier_now&.[]("index") }
+        result["tier"] = ascension_tier_at(t, lvl) if asc
         change_item(item, history: ["enhanced", "#{t.id} #{lvl} by #{actor.name}#{" at #{svc.id}" if svc}"]) do |g|
           (g["enh"] ||= {})[t.id] = lvl
           (g["o"] ||= {})["rarity"] = t["rarity"] if t["rarity"]
+          note_ascension_paid(g, t, lvl, q, taken) if asc
         end
         eco = @engine.economy
         new_tier = tier_now && tier_before && tier_before["index"] != tier_now["index"] # (not the first tier, at level 1)
@@ -799,13 +830,17 @@ module YamiMUD
           events.publish(:equipment_advanced, actor: actor, item: item, track: t.id, level: lvl, tier: tier_now&.[]("index"),
                                               service: svc&.id, provider: provider_id(provider), quote: q)
           events.publish(:advancement_tier_reached, actor: actor, item: item, track: t.id, tier: tier_now["index"], name: tier_now["name"], level: lvl) if new_tier
+          ascension_events(actor, item, t, q, result, svc, provider) if asc
           Log.audit("GEAR advance #{item.id} #{t.id} #{lvl} by #{by}") if by
         end
-        { "outcome" => "success", "level" => lvl, "track" => t.id, "item" => item.id, "tier" => tier_now&.[]("index") }
+        result
       end
 
       def level_failed(actor, item, t, q, by)
         outcome = failure_consequence_quiet(item, t, q)
+        if Gear.ascension_track?(t) && outcome == "level_down"
+          ItemData.change(item) { |g| (g.dig("asc", "paid", t.id) || {}).delete_if { |l, _| l.to_i > q["current"] - 1 } }
+        end
         eco = @engine.economy
         msg = case outcome
               when "damaged" then "{yellow}The work goes wrong and #{item.name} is damaged.{x}"
@@ -818,6 +853,10 @@ module YamiMUD
           actor.send_text(msg)
           events.publish(:item_enhanced, actor: actor, item: item, enhancement: t.id, level: lvl_now, success: false, outcome: outcome)
           events.publish(:advancement_failed, actor: actor, item: item, track: t.id, level: lvl_now, outcome: outcome, quote: q)
+          if Gear.ascension_track?(t) && q["ascension"]
+            events.publish(:ascension_failed, actor: actor, item: item, track: t.id, tier: q["ascension"]["tier"], name: q["ascension"]["name"],
+                                              level: lvl_now, outcome: outcome, quote: q)
+          end
           Log.audit("GEAR advance #{item.id} #{t.id} #{outcome} by #{by}") if by
         end
         { "outcome" => outcome, "level" => lvl_now, "track" => t.id, "item" => item.id }
@@ -1095,6 +1134,8 @@ module YamiMUD
       def transfer_check(actor, src, dst, t)
         rules = t["transfer"]
         problems = []
+        # (1.0.0) ascension is the item's own: what it cost is recorded with it
+        problems << "#{t.name} can't be moved to another item." if Gear.ascension_track?(t)
         problems << "#{t.name} can't be transferred." if rules.nil? || rules["allowed"] == false
         rules ||= {}
         problems << "Choose two different items." if src.equal?(dst)
@@ -1272,7 +1313,16 @@ module YamiMUD
           change_item(fresh, history: ["transformed", "from #{item.proto_id} #{item.id}"]) do |g|
             g["enh"] = keep unless keep.empty?
             g["own"] = old["own"] if old["own"]
+            # (1.0.0) an ascension kept is kept whole: its record and specializations
+            kept_asc = keep.keys.select { |tid| Gear.ascension_track?(@defs.enhancement(tid)) }
+            unless kept_asc.empty?
+              rec = Gear.deep_copy(old["asc"] || {})
+              rec["paid"] = (rec["paid"] || {}).slice(*kept_asc)
+              g["asc"] = rec unless rec.compact.empty?
+              g["spec"] = Gear.deep_copy(old["spec"]) if old["spec"]
+            end
           end
+          prune_specializations!(actor, fresh, reason: "transformed") # (what no longer suits the new item)
           balances(item).each do |res, n|
             target = resource_capacity(fresh, res).to_f.positive? ? fresh : actor
             withdraw_resource(item, res, n, reason: "transform", by: by)

@@ -1,0 +1,457 @@
+{
+ "format": 2,
+ "key": "skills",
+ "name": "The Training Grounds",
+ "builders": [],
+ "reset_interval": 600,
+ "flags": [],
+ "props": {},
+ "rooms": [
+  {
+   "kind": "room",
+   "id": "skills:gate",
+   "name": "The Training Grounds Gate",
+   "description": "A wooden gate opens on a yard of packed earth. A board lists who teaches what: 'train' with any teacher here shows their terms.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "skills:yard",
+     "flags": []
+    }
+   ],
+   "coords": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skills:yard",
+   "name": "The Practice Yard",
+   "description": "Straw posts stand in rows, cut and patched many times over. A swordsman drills recruits by the fence; 'practice' with a post here. Sparring is allowed here.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "skills:gate",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "skills:barracks",
+     "flags": []
+    },
+    {
+     "direction": "west",
+     "to": "skills:library",
+     "flags": []
+    },
+    {
+     "direction": "north",
+     "to": "skills:path",
+     "flags": []
+    }
+   ],
+   "coords": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skills:barracks",
+   "name": "The Guardhouse",
+   "description": "Racks of shields line the walls. The guard captain teaches only those who can take a blow.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "skills:yard",
+     "flags": []
+    }
+   ],
+   "coords": [
+    1,
+    1,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skills:library",
+   "name": "The Study",
+   "description": "Shelves of training manuals and a long reading table. A physician keeps a corner for those who would learn to heal.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "east",
+     "to": "skills:yard",
+     "flags": []
+    }
+   ],
+   "coords": [
+    -1,
+    1,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skills:path",
+   "name": "The Mountain Path",
+   "description": "A steep track climbs towards a hermit's hut. A travelling swordsman rests on a rock by the way.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "skills:yard",
+     "flags": []
+    },
+    {
+     "direction": "up",
+     "to": "skills:hut",
+     "flags": []
+    }
+   ],
+   "coords": [
+    0,
+    2,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skills:hut",
+   "name": "The Hermit's Hut",
+   "description": "A single room, swept bare. The hermit teaches the control of inner energy to those already able to feel it.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "down",
+     "to": "skills:path",
+     "flags": []
+    }
+   ],
+   "coords": [
+    0,
+    2,
+    1
+   ]
+  }
+ ],
+ "prototypes": [
+  {
+   "id": "skills:swordsman",
+   "kind": "npc",
+   "data": {
+    "name": "a village swordsman",
+    "keywords": [
+     "swordsman",
+     "village"
+    ],
+    "description": "A broad-shouldered man with a notched practice blade. He teaches the basics of the sword.",
+    "dialogue": "swordsman_talk"
+   }
+  },
+  {
+   "id": "skills:captain",
+   "kind": "npc",
+   "data": {
+    "name": "the guard captain",
+    "keywords": [
+     "captain",
+     "guard"
+    ],
+    "description": "A captain in a dented breastplate, a round shield on her back."
+   }
+  },
+  {
+   "id": "skills:wanderer",
+   "kind": "npc",
+   "data": {
+    "name": "a travelling swordsman",
+    "keywords": [
+     "wanderer",
+     "travelling",
+     "swordsman"
+    ],
+    "description": "A lean traveller with a sword worn at the hip for a fast draw."
+   }
+  },
+  {
+   "id": "skills:hermit",
+   "kind": "npc",
+   "data": {
+    "name": "an old hermit",
+    "keywords": [
+     "hermit",
+     "old"
+    ],
+    "description": "A thin old man who sits very still."
+   }
+  },
+  {
+   "id": "skills:physician",
+   "kind": "npc",
+   "data": {
+    "name": "a physician",
+    "keywords": [
+     "physician"
+    ],
+    "description": "A physician in a stained apron, with a satchel of herbs and bandages."
+   }
+  },
+  {
+   "id": "skills:whetstone",
+   "kind": "item",
+   "data": {
+    "name": "a whetstone",
+    "keywords": [
+     "whetstone",
+     "stone"
+    ],
+    "description": "A grey stone for keeping an edge.",
+    "value": 5,
+    "gear": {
+     "stackable": true,
+     "category": "material",
+     "weight": 0.5
+    }
+   }
+  },
+  {
+   "id": "skills:post",
+   "kind": "item",
+   "data": {
+    "name": "a training post",
+    "keywords": [
+     "post",
+     "training"
+    ],
+    "description": "A straw-wrapped post, scarred by practice cuts.",
+    "value": 5,
+    "gear": {
+     "training": {
+      "skills": {
+       "swordsmanship": 6,
+       "weapon_mastery": 3,
+       "unarmed_combat": 4,
+       "striking": 4
+      }
+     },
+     "category": "tool"
+    },
+    "flags": [
+     "no_take"
+    ]
+   }
+  },
+  {
+   "id": "skills:crescent_manual",
+   "kind": "item",
+   "data": {
+    "name": "a manual of the crescent strike",
+    "keywords": [
+     "manual",
+     "crescent",
+     "book"
+    ],
+    "description": "Diagrams of a rising, curved cut.",
+    "value": 5,
+    "gear": {
+     "teaches_skill": {
+      "technique": "crescent_strike",
+      "kind": "book",
+      "consume": false
+     },
+     "category": "misc",
+     "weight": 0.5
+    }
+   }
+  },
+  {
+   "id": "skills:sword_primer",
+   "kind": "item",
+   "data": {
+    "name": "a sword primer",
+    "keywords": [
+     "primer",
+     "sword",
+     "book"
+    ],
+    "description": "A thin book on the first lessons of the sword.",
+    "value": 5,
+    "gear": {
+     "teaches_skill": {
+      "skill": "swordsmanship",
+      "xp": 30,
+      "kind": "book",
+      "consume": true
+     },
+     "category": "misc",
+     "weight": 0.5
+    }
+   }
+  },
+  {
+   "id": "skills:flame_bolt_scroll",
+   "kind": "item",
+   "data": {
+    "name": "a flame bolt scroll",
+    "keywords": [
+     "scroll",
+     "flame",
+     "bolt"
+    ],
+    "description": "A scroll inked in red, warm to the touch.",
+    "value": 5,
+    "gear": {
+     "teaches_skill": {
+      "technique": "flame_bolt",
+      "kind": "scroll",
+      "consume": true
+     },
+     "category": "misc",
+     "weight": 0.5
+    }
+   }
+  }
+ ],
+ "resets": [
+  {
+   "id": "sword1",
+   "type": "npc",
+   "proto": "skills:swordsman",
+   "room": "skills:yard",
+   "limit": 1
+  },
+  {
+   "id": "capt1",
+   "type": "npc",
+   "proto": "skills:captain",
+   "room": "skills:barracks",
+   "limit": 1
+  },
+  {
+   "id": "wand1",
+   "type": "npc",
+   "proto": "skills:wanderer",
+   "room": "skills:path",
+   "limit": 1
+  },
+  {
+   "id": "herm1",
+   "type": "npc",
+   "proto": "skills:hermit",
+   "room": "skills:hut",
+   "limit": 1
+  },
+  {
+   "id": "phys1",
+   "type": "npc",
+   "proto": "skills:physician",
+   "room": "skills:library",
+   "limit": 1
+  },
+  {
+   "id": "post1",
+   "type": "item",
+   "proto": "skills:post",
+   "room": "skills:yard",
+   "limit": 1
+  },
+  {
+   "id": "book1",
+   "type": "item",
+   "proto": "skills:crescent_manual",
+   "room": "skills:library",
+   "limit": 1
+  },
+  {
+   "id": "book2",
+   "type": "item",
+   "proto": "skills:sword_primer",
+   "room": "skills:library",
+   "limit": 1
+  }
+ ],
+ "records": {
+  "quest": {
+   "the_phantom_blade": {
+    "name": "The Phantom Blade",
+    "giver": "skills:wanderer",
+    "summary": "Climb to the hermit's hut and back, and the travelling swordsman will show you a cut that is not where it seems.",
+    "objectives": [
+     "visit:skills:hut"
+    ]
+   }
+  },
+  "dialogue": {
+   "swordsman_talk": {
+    "name": "The village swordsman",
+    "start": "hello",
+    "nodes": {
+     "hello": {
+      "text": "Sword up, elbow in. Want a lesson?",
+      "choices": [
+       {
+        "text": "Teach me the sword.",
+        "to": "lesson",
+        "if": [
+         "skill:weapon_mastery"
+        ]
+       },
+       {
+        "text": "I've never held a weapon.",
+        "to": "first",
+        "if": [
+         "!skill:weapon_mastery"
+        ]
+       },
+       {
+        "text": "Goodbye.",
+        "to": "end"
+       }
+      ]
+     },
+     "first": {
+      "text": "Then hit the post a few times first. Weapon mastery starts with the swing, not with me.",
+      "end": true
+     },
+     "lesson": {
+      "text": "Again. And again.",
+      "do": [
+       "action:swordsman_trains"
+      ],
+      "end": true
+     }
+    }
+   }
+  }
+ }
+}

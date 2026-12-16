@@ -102,6 +102,7 @@ module YamiMUD
           e.is_a?(Hash) ? add.(e["id"], "prototype", e["when"]) : add.(e, "prototype")
         end
         Array(fx["add"]).each { |id| add.(id, "item") }
+        view&.looks&.each { |id| add.(id, "ascension") } # (1.0.0: an ascended item's own looks)
         @defs.all(:effect).each_value { |d| add.(d.id, "auto") if d["auto"] && (d["scope"] || "item") == "item" }
         deps[:scores] = item_scores(item, view, holder, deps)
         deps[:scores].each { |sid, info| info["effects"].each { |id| add.(id, "score:#{sid}") } }
@@ -224,6 +225,8 @@ module YamiMUD
         # (1.0.0) equipment ranks name effects for their holder
         g = @engine.gear
         g.rank_effects(e).each { |id, tid| sources[id.to_s] << "#{Gear::Ranks::MOD_PREFIX}#{tid}" } if g.enabled? && Gear.holder?(e)
+        # (1.0.0) ascended sets' and resonance thresholds' looks
+        g.ascension_wearer_looks(e).each { |id, src| sources[id.to_s] << src } if g.enabled? && Gear.holder?(e)
         scores = fx_uses[:scores] ? entity_scores(e, deps) : {}
         deps[:entity_scores] = scores
         scores.each { |sid, info| info["effects"].each { |id| sources[id.to_s] << "score:#{sid}" } }

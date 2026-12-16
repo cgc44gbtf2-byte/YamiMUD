@@ -44,10 +44,11 @@ module YamiMUD
         @defs = {}
         # Order matters: kinds referred to are built first.
         %i[slot layout category damage quality rarity condition encumbrance material weapon_class station discipline
-           component attachment affix recipe adv_schema adv_resource enhancement adv_service set resonance rank loot].each do |kind|
+           component attachment affix recipe adv_schema adv_resource enhancement adv_service rank specialization set resonance loot].each do |kind|
           @defs[kind] = build_all(raw[kind], kind)
         end
         Advancement.cross_check(@defs).each { |p| @problems << p }
+        Ascension.cross_check(@defs).each { |p| @problems << p }
         @policy = build_policy(policy)
         @hooks = hooks.freeze
         @proto_sets = index_sets
@@ -309,7 +310,10 @@ module YamiMUD
           Gear.check_mods!(l["mods"] || [], "levels[#{i}].mods")
         end
         Advancement.check_track!(data, @defs)
+        Ascension.check_track!(data, @defs)
       end
+
+      def check_specialization(_id, data) = Ascension.check_specialization!(data, @defs)
 
       def check_adv_schema(_id, data)
         raise ValidationError, "needs tiers" if Array(data["tiers"]).empty?
@@ -353,11 +357,12 @@ module YamiMUD
           raise ValidationError, "bonuses: #{count} is not a piece count" unless c&.positive?
           raise ValidationError, "bonuses.#{count} must be an object" unless b.is_a?(Hash)
 
-          b.each_key { |k| raise ValidationError, "bonuses.#{count}: unknown field #{k}" unless %w[mods effects unlocks requires name description].include?(k) }
+          b.each_key { |k| raise ValidationError, "bonuses.#{count}: unknown field #{k}" unless %w[mods effects unlocks requires name description skills].include?(k) }
           Gear.check_mods!(b["mods"] || [], "bonuses.#{count}.mods")
           Array(b["unlocks"]).each { |u| Gear.id!(u, "unlock") }
           [c.to_s, b]
         end.sort_by { |k, _| k.to_i }.to_h
+        Ascension.check_set!(data["ascension"], @defs) if data["ascension"]
         _ = id
       end
 

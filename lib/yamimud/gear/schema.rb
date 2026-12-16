@@ -107,7 +107,8 @@ module YamiMUD
         "mode" => { type: :choice, in: %w[cumulative replace] }, "bonuses" => { type: :hash }, "requires" => COND,
         "min_quality" => { type: :id, ref: :quality }, "min_condition" => { type: :num, min: 0, max: 100 },
         "duplicates" => { type: :choice, in: %w[unique count] }, "exclusive" => { type: :ids, ref: :set },
-        "stacking" => { type: :choice, in: %w[stack highest] }
+        "stacking" => { type: :choice, in: %w[stack highest] },
+        "ascension" => { type: :hash } # (1.0.0) bonuses for ascended pieces (docs/ASCENSION.md)
       } },
       discipline: { record: "craft_discipline", dsl: :craft_discipline, fields: {
         "name" => { type: :string }, "description" => { type: :text }, "stations" => { type: :ids, ref: :station },
@@ -158,13 +159,29 @@ module YamiMUD
         "attributes" => { type: :list }, "resources" => { type: :hash }, "material_qty" => { type: :json },
         "chance_formula" => { type: :json }, "eligible" => { type: :hash }, "services" => { type: :ids },
         "service_required" => { type: :bool }, "prereq" => { type: :hash }, "transfer" => { type: :hash },
-        "lifecycle" => { type: :hash }, "order" => { type: :int }
+        "lifecycle" => { type: :hash }, "order" => { type: :int },
+        # (1.0.0) an ascension track (docs/ASCENSION.md): its ascension tiers'
+        # names, costs, requirements and bonuses, capacities and reversion
+        "ascension" => { type: :hash }
       } },
       adv_service: { record: "advancement_service", dsl: :advancement_service, fields: {
         "name" => { type: :string }, "description" => { type: :text }, "tracks" => { type: :ids, ref: :enhancement },
         "fee" => { type: :hash }, "materials" => { type: :list }, "requires" => COND, "performer" => COND,
         "npcs" => { type: :list }, "stations" => { type: :ids, ref: :station }, "chance_bonus" => { type: :num, min: -1, max: 1 },
-        "max_level" => { type: :int, min: 1, max: 1000 }, "currency" => { type: :id }
+        "max_level" => { type: :int, min: 1, max: 1000 }, "currency" => { type: :id },
+        "specializations" => { type: :ids } # (1.0.0) specializations it applies (docs/ASCENSION.md)
+      } },
+      # (1.0.0) a specialization of ascended equipment (docs/ASCENSION.md)
+      specialization: { record: "equipment_specialization", dsl: :specialization, fields: {
+        "name" => { type: :string }, "description" => { type: :text }, "group" => { type: :id },
+        "applies" => { type: :ids, ref: :category }, "eligible" => { type: :hash }, "tracks" => { type: :ids, ref: :enhancement },
+        "min_tier" => { type: :int, min: 0, max: 64 }, "requires" => COND, "item" => { type: :hash },
+        "conflicts" => { type: :ids }, "uses" => { type: :int, min: 0, max: 16 }, "max_rank" => { type: :int, min: 1, max: 100 },
+        "mods" => { type: :list }, "attributes" => { type: :list }, "effects" => { type: :list }, "unlocks" => { type: :ids },
+        "looks" => { type: :ids }, "ranks" => { type: :list }, "materials" => { type: :list }, "money" => { type: :hash },
+        "resources" => { type: :hash }, "services" => { type: :ids }, "service_required" => { type: :bool },
+        "remove" => { type: :hash }, "replace" => { type: :hash }, "hook" => { type: :id }, "order" => { type: :int },
+        "incompatible" => { type: :choice, in: %w[dormant remove] }
       } },
       attachment: { record: "attachment_type", dsl: :attachment_type, fields: {
         "name" => { type: :string }, "description" => { type: :text }, "applies" => { type: :ids },
@@ -213,7 +230,9 @@ module YamiMUD
         "stack_limit" => { type: :int, min: 1, max: 1_000_000 },
         "currency" => { type: :id }, "resonance" => { type: :bool },
         "ranks" => { type: :bool }, "rank_bonuses" => { type: :bool }, "rank_leaderboard_size" => { type: :int, min: 1, max: 100 },
-        "rank_precision" => { type: :int, min: 0, max: 3 }
+        "rank_precision" => { type: :int, min: 0, max: 3 },
+        "ascension" => { type: :bool }, "ascension_tier_name" => { type: :string }, "unascended_name" => { type: :string },
+        "incompatible_specializations" => { type: :choice, in: %w[dormant remove] }
       } }
     }.freeze
 
@@ -229,7 +248,9 @@ module YamiMUD
       "interrupt" => { "move" => "cancel", "logout" => "pause", "station_lost" => "cancel" },
       "enhancement" => true, "max_history" => 32, "sell_bound" => true, "abstract_production" => false,
       "max_concurrent_crafts" => 3, "stack_limit" => 999, "currency" => nil, "resonance" => true,
-      "ranks" => true, "rank_bonuses" => false, "rank_leaderboard_size" => 10, "rank_precision" => 1
+      "ranks" => true, "rank_bonuses" => false, "rank_leaderboard_size" => 10, "rank_precision" => 1,
+      "ascension" => true, "ascension_tier_name" => "Ascension %{roman}", "unascended_name" => "Unascended",
+      "incompatible_specializations" => "dormant"
     }.freeze
 
     OUTCOMES = %w[failure partial standard high exceptional].freeze
@@ -260,7 +281,12 @@ module YamiMUD
 
     # An advancement track with tiers, a schema, resources or attributes
     # (0.23.0) rather than a 0.13 enhancement.
-    def new_style_track?(t) = !(t["tiers"] || t["schema"] || t["resources"] || t["attributes"]).nil?
+    def new_style_track?(t) = !(t["tiers"] || t["schema"] || t["resources"] || t["attributes"] || t["ascension"]).nil?
+
+    # (1.0.0) An ascension track (docs/ASCENSION.md): one with an
+    # "ascension" field, or of kind "ascension" (an advancement track from
+    # before ascension keeps working as one).
+    def ascension_track?(t) = !t.nil? && (!t["ascension"].nil? || t["kind"] == "ascension")
 
     # Whether a track's levels take up the item's capacity (shared with
     # sockets): yes for 0.13 enhancements, no for advancement tracks,

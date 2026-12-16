@@ -62,6 +62,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Achievements](ACHIEVEMENTS.md#achievements) · Achievements, titles, records and leaderboards
 - [achievements](reference/CONFIGURATION.md#achievements) · Configuration Reference
 - [Acquisition](COMPANIONS.md#acquisition) · Companions, pets and summons
+- [Acquisition](SKILLS.md#acquisition) · Skills
 - [Actions and timing](COMBAT.md#actions-and-timing) · Universal Combat and Projectile System (0.14.0)
 - [Adding a system](guides/ENGINE_DEVELOPMENT.md#adding-a-system) · Engine Development
 - [Admins](COMMANDS.md#admins) · Commands
@@ -71,6 +72,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Admins: Staff](COMMANDS.md#admins-staff) · Commands
 - [ai](reference/CONFIGURATION.md#ai) · Configuration Reference
 - [API reference](STUDIO.md#api-reference) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
+- [Appearance](ASCENSION.md#appearance) · Equipment ascension
 - [Appearance](COMPANIONS.md#appearance) · Companions, pets and summons
 - [appearance](reference/CONFIGURATION.md#appearance) · Configuration Reference
 - [Appearance scores](EFFECTS.md#appearance-scores) · Appearance effects
@@ -89,6 +91,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Architecture](guides/ENGINE_DEVELOPMENT.md#architecture) · Engine Development
 - [Architecture changes](HARDENING.md#architecture-changes) · YamiMUD Milestone 2: Engine Hardening Report
 - [Area attacks](COMBAT.md#area-attacks) · Universal Combat and Projectile System (0.14.0)
+- [Ascension tracks and tiers](ASCENSION.md#ascension-tracks-and-tiers) · Equipment ascension
 - [Attachment points](EFFECTS.md#attachment-points) · Appearance effects
 - [Autonomy and drones](VEHICLES.md#autonomy-and-drones) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 
@@ -104,6 +107,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Body, injuries and states](COMBAT.md#body-injuries-and-states) · Universal Combat and Projectile System (0.14.0)
 - [body_feature (record body_feature)](APPEARANCE.md#body_feature-record-body_feature) · Appearance and Identity
 - [Bond](COMPANIONS.md#bond) · Companions, pets and summons
+- [Bonuses: how equipment evolves](ASCENSION.md#bonuses-how-equipment-evolves) · Equipment ascension
+- [Books, scrolls, training equipment and instructors](SKILLS.md#books-scrolls-training-equipment-and-instructors) · Skills
 - [Builder workflows](STUDIO.md#builder-workflows) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Builders](COMMANDS.md#builders) · Commands
 - [Builders: Building](COMMANDS.md#builders-building) · Commands
@@ -117,10 +122,12 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 ## C
 
+- [Capacities](ASCENSION.md#capacities) · Equipment ascension
 - [Capacity](guides/SERVER_ADMINISTRATION.md#capacity) · Server Administration
 - [Cards](PRESENTATION.md#cards) · Presentation
 - [Care](COMPANIONS.md#care) · Companions, pets and summons
 - [Categories](HELP.md#categories) · The help system
+- [Categories and hierarchy](SKILLS.md#categories-and-hierarchy) · Skills
 - [Changing something public](STABILITY.md#changing-something-public) · Stability (1.0)
 - [Checking a pack](guides/CONTENT_PACK_DEVELOPMENT.md#checking-a-pack) · Content Pack Development
 - [Checking packs before using them](CONTENT_PACKS.md#checking-packs-before-using-them) · Content packs and the DSL
@@ -132,10 +139,12 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Combat](VEHICLES.md#combat) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Combat messages](PRESENTATION.md#combat-messages) · Presentation
 - [Combat messages](guides/PLAYER_GUIDE.md#combat-messages) · Player Guide
+- [Combinations](SKILLS.md#combinations) · Skills
 - [Combined effects](EFFECTS.md#combined-effects) · Appearance effects
 - [Commands](ACHIEVEMENTS.md#commands) · Achievements, titles, records and leaderboards
 - [Commands](ADVANCEMENT.md#commands) · Equipment Advancement (0.23.0)
 - [Commands](APPEARANCE.md#commands) · Appearance and Identity
+- [Commands](ASCENSION.md#commands) · Equipment ascension
 - [Commands](COMPANIONS.md#commands) · Companions, pets and summons
 - [Commands](CONSTRUCTION.md#commands) · Player construction and base building
 - [Commands](ECONOMY.md#commands) · Economy
@@ -144,6 +153,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Commands](NOTES.md#commands) · Notes and boards
 - [Commands](PARTIES.md#commands) · Parties
 - [Commands](PROPERTY.md#commands) · Property ownership and real estate
+- [Commands](SKILLS.md#commands) · Skills
 - [Commands](TERRITORY.md#commands) · Territorial claims and sovereignty
 - [Commands](WARFARE.md#commands) · Faction Warfare
 - [Commands](reference/API_REFERENCE.md#commands) · API Reference
@@ -266,11 +276,13 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Escrow and collections](ECONOMY.md#escrow-and-collections) · Economy
 - [Events](ACHIEVEMENTS.md#events) · Achievements, titles, records and leaderboards
 - [Events](APPEARANCE.md#events) · Appearance and Identity
+- [Events](ASCENSION.md#events) · Equipment ascension
 - [Events](CONSTRUCTION.md#events) · Player construction and base building
 - [Events](EXTRACTION.md#events) · Resource extraction and regeneration
 - [Events](NOTES.md#events) · Notes and boards
 - [Events](PARTIES.md#events) · Parties
 - [Events](PROPERTY.md#events) · Property ownership and real estate
+- [Events](SKILLS.md#events) · Skills
 - [Events](TERRITORY.md#events) · Territorial claims and sovereignty
 - [Events](WARFARE.md#events) · Faction Warfare
 - [Events](reference/API_REFERENCE.md#events) · API Reference
@@ -312,6 +324,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [GMCP](NOTES.md#gmcp) · Notes and boards
 - [GMCP](PARTIES.md#gmcp) · Parties
 - [GMCP](PROPERTY.md#gmcp) · Property ownership and real estate
+- [GMCP](SKILLS.md#gmcp) · Skills
 - [GMCP](TERRITORY.md#gmcp) · Territorial claims and sovereignty
 - [GMCP](WARFARE.md#gmcp) · Faction Warfare
 - [GMCP packages](reference/API_REFERENCE.md#gmcp-packages) · API Reference
@@ -332,6 +345,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Hooks](WARFARE.md#hooks) · Faction Warfare
 - [Hot reboot (copyover)](OPERATIONS.md#hot-reboot-copyover) · Running a server
 - [How a resource works](RESOURCES.md#how-a-resource-works) · Universal Resource System (0.12.0)
+- [How it is built](ASCENSION.md#how-it-is-built) · Equipment ascension
+- [How it is built](SKILLS.md#how-it-is-built) · Skills
 - [How values are calculated](RPG.md#how-values-are-calculated) · Universal RPG Library: statistics (0.11.0)
 - [HUD](PRESENTATION.md#hud) · Presentation
 
@@ -342,6 +357,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Inheritance](WORLD_BUILDING.md#inheritance) · YamiMUD World Building (0.8.0)
 - [Instances](PARTIES.md#instances) · Parties
 - [Integration](PROPERTY.md#integration) · Property ownership and real estate
+- [Integration](SKILLS.md#integration) · Skills
 - [Integration and security tests (0.27.0)](TESTING.md#integration-and-security-tests-0270) · Testing
 - [Integration interfaces](ECONOMY.md#integration-interfaces) · Economy
 - [Integration points](COMBAT.md#integration-points) · Universal Combat and Projectile System (0.14.0)
@@ -401,6 +417,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Maintenance and abandonment](CONSTRUCTION.md#maintenance-and-abandonment) · Player construction and base building
 - [Making it yours](guides/PLAYER_GUIDE.md#making-it-yours) · Player Guide
 - [Marketplaces and auctions](ECONOMY.md#marketplaces-and-auctions) · Economy
+- [Mastery and specialization](SKILLS.md#mastery-and-specialization) · Skills
 - [Materials, quality, rarity, condition](EQUIPMENT.md#materials-quality-rarity-condition) · Equipment, Crafting and Item Sets (0.13.0)
 - [Measurements](HARDENING.md#measurements) · YamiMUD Milestone 2: Engine Hardening Report
 - [Measurements](STUDIO.md#measurements) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
@@ -436,6 +453,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Notifications](NOTES.md#notifications) · Notes and boards
 - [NPC combat AI and threat](COMBAT.md#npc-combat-ai-and-threat) · Universal Combat and Projectile System (0.14.0)
 - [NPC forces](WARFARE.md#npc-forces) · Faction Warfare
+- [NPCs, dialogue and services](ASCENSION.md#npcs-dialogue-and-services) · Equipment ascension
 
 ## O
 
@@ -461,9 +479,12 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 ## P
 
 - [Pack DSL](reference/API_REFERENCE.md#pack-dsl) · API Reference
+- [Pack DSL and script API](ASCENSION.md#pack-dsl-and-script-api) · Equipment ascension
+- [Pack DSL and script API](SKILLS.md#pack-dsl-and-script-api) · Skills
 - [Packs](PRESENTATION.md#packs) · Presentation
 - [parties](reference/CONFIGURATION.md#parties) · Configuration Reference
 - [Parties and members](PARTIES.md#parties-and-members) · Parties
+- [Passive effects](SKILLS.md#passive-effects) · Skills
 - [Performance](ACHIEVEMENTS.md#performance) · Achievements, titles, records and leaderboards
 - [Performance](ADVANCEMENT.md#performance) · Equipment Advancement (0.23.0)
 - [Performance](APPEARANCE.md#performance) · Appearance and Identity
@@ -490,8 +511,10 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Persistence](PROPERTY.md#persistence) · Property ownership and real estate
 - [Persistence](RESOURCES.md#persistence) · Universal Resource System (0.12.0)
 - [Persistence](RPG.md#persistence) · Universal RPG Library: statistics (0.11.0)
+- [Persistence](SKILLS.md#persistence) · Skills
 - [Persistence](TERRITORY.md#persistence) · Territorial claims and sovereignty
 - [Persistence and exploits](EXTRACTION.md#persistence-and-exploits) · Resource extraction and regeneration
+- [Persistence and integrity](ASCENSION.md#persistence-and-integrity) · Equipment ascension
 - [Persistence and integrity](EQUIPMENT.md#persistence-and-integrity) · Equipment, Crafting and Item Sets (0.13.0)
 - [Persistence and lifecycle](PARTIES.md#persistence-and-lifecycle) · Parties
 - [Persistence and migration](VEHICLES.md#persistence-and-migration) · Mounts, Vehicles and Mechanical Entities (0.15.0)
@@ -535,11 +558,15 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Policy reference](VEHICLES.md#policy-reference) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Positioning and range](COMBAT.md#positioning-and-range) · Universal Combat and Projectile System (0.14.0)
 - [Power, states and heat](VEHICLES.md#power-states-and-heat) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [Practice](SKILLS.md#practice) · Skills
 - [Preferences](PRESENTATION.md#preferences) · Presentation
+- [Presentation](SKILLS.md#presentation) · Skills
 - [presentation](reference/CONFIGURATION.md#presentation) · Configuration Reference
 - [Presentation (1.0.0)](TESTING.md#presentation-100) · Testing
+- [Presentation and GMCP](ASCENSION.md#presentation-and-gmcp) · Equipment ascension
 - [Production](ECONOMY.md#production) · Economy
 - [Progression](COMPANIONS.md#progression) · Companions, pets and summons
+- [Progression and ranks](SKILLS.md#progression-and-ranks) · Skills
 - [Progression resources](ADVANCEMENT.md#progression-resources) · Equipment Advancement (0.23.0)
 - [Projectiles](COMBAT.md#projectiles) · Universal Combat and Projectile System (0.14.0)
 - [Projects](CONSTRUCTION.md#projects) · Player construction and base building
@@ -576,12 +603,15 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Representations](ECONOMY.md#representations) · Economy
 - [Requirements](EQUIPMENT.md#requirements) · Equipment, Crafting and Item Sets (0.13.0)
 - [Requirements](VEHICLES.md#requirements) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [Requirements and costs](ASCENSION.md#requirements-and-costs) · Equipment ascension
 - [Resolution pipeline](COMBAT.md#resolution-pipeline) · Universal Combat and Projectile System (0.14.0)
 - [Resonance](ADVANCEMENT.md#resonance) · Equipment Advancement (0.23.0)
+- [Resonance and equipment ranks](ASCENSION.md#resonance-and-equipment-ranks) · Equipment ascension
 - [Resource Designer (Studio)](RESOURCES.md#resource-designer-studio) · Universal Resource System (0.12.0)
 - [Resource rights](TERRITORY.md#resource-rights) · Territorial claims and sovereignty
 - [Resources and equipment](COMBAT.md#resources-and-equipment) · Universal Combat and Projectile System (0.14.0)
 - [Restoring](OPERATIONS.md#restoring) · Running a server
+- [Reversion](ASCENSION.md#reversion) · Equipment ascension
 - [Rewards](ACHIEVEMENTS.md#rewards) · Achievements, titles, records and leaderboards
 - [Rewards](PARTIES.md#rewards) · Parties
 - [Rewards and consequences](WARFARE.md#rewards-and-consequences) · Faction Warfare
@@ -635,11 +665,15 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [server](reference/CONFIGURATION.md#server) · Configuration Reference
 - [Services](ADVANCEMENT.md#services) · Equipment Advancement (0.23.0)
 - [Session](STUDIO.md#session) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
+- [Sets](ASCENSION.md#sets) · Equipment ascension
+- [Settings](ASCENSION.md#settings) · Equipment ascension
+- [Settings](SKILLS.md#settings) · Skills
 - [Siege](WARFARE.md#siege) · Faction Warfare
 - [Slots, bodies and wearing](EQUIPMENT.md#slots-bodies-and-wearing) · Equipment, Crafting and Item Sets (0.13.0)
 - [Source layout](ARCHITECTURE.md#source-layout) · Architecture
 - [Sources](EFFECTS.md#sources) · Appearance effects
 - [Sources and sinks](ECONOMY.md#sources-and-sinks) · Economy
+- [Specializations](ASCENSION.md#specializations) · Equipment ascension
 - [Stability](guides/CONTENT_PACK_DEVELOPMENT.md#stability) · Content Pack Development
 - [Stability (1.0.0)](TESTING.md#stability-100) · Testing
 - [Stacking and priority](EFFECTS.md#stacking-and-priority) · Appearance effects
@@ -655,6 +689,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Starting](OPERATIONS.md#starting) · Running a server
 - [States](EFFECTS.md#states) · Appearance effects
 - [States](TERRITORY.md#states) · Territorial claims and sovereignty
+- [Statistics](SKILLS.md#statistics) · Skills
 - [Statistics](TERRITORY.md#statistics) · Territorial claims and sovereignty
 - [Statistics and resources](VEHICLES.md#statistics-and-resources) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Statistics Designer](RPG.md#statistics-designer) · Universal RPG Library: statistics (0.11.0)
@@ -664,6 +699,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Storage, logout and restarts](COMPANIONS.md#storage-logout-and-restarts) · Companions, pets and summons
 - [Studio](ADVANCEMENT.md#studio) · Equipment Advancement (0.23.0)
 - [Studio](APPEARANCE.md#studio) · Appearance and Identity
+- [Studio](ASCENSION.md#studio) · Equipment ascension
 - [Studio](COMPANIONS.md#studio) · Companions, pets and summons
 - [Studio](ECONOMY.md#studio) · Economy
 - [Studio](EFFECTS.md#studio) · Appearance effects
@@ -671,6 +707,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Studio](NOTES.md#studio) · Notes and boards
 - [Studio](PARTIES.md#studio) · Parties
 - [Studio](PROPERTY.md#studio) · Property ownership and real estate
+- [Studio](SKILLS.md#studio) · Skills
 - [Studio](TERRITORY.md#studio) · Territorial claims and sovereignty
 - [studio](reference/CONFIGURATION.md#studio) · Configuration Reference
 - [Summary](HARDENING.md#summary) · YamiMUD Milestone 2: Engine Hardening Report
@@ -685,7 +722,9 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Targeting](APPEARANCE.md#targeting) · Appearance and Identity
 - [Taxes](ECONOMY.md#taxes) · Economy
 - [Taxes and maintenance](PROPERTY.md#taxes-and-maintenance) · Property ownership and real estate
+- [Techniques, abilities and spells](SKILLS.md#techniques-abilities-and-spells) · Skills
 - [Templates, cloning, bulk edits](WORLD_BUILDING.md#templates-cloning-bulk-edits) · YamiMUD World Building (0.8.0)
+- [Temporary access](SKILLS.md#temporary-access) · Skills
 - [Temporary effects](EFFECTS.md#temporary-effects) · Appearance effects
 - [Terrain](WORLD_BUILDING.md#terrain) · YamiMUD World Building (0.8.0)
 - [Territories and boundaries](TERRITORY.md#territories-and-boundaries) · Territorial claims and sovereignty
@@ -696,6 +735,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Tests](ACHIEVEMENTS.md#tests) · Achievements, titles, records and leaderboards
 - [Tests](ADVANCEMENT.md#tests) · Equipment Advancement (0.23.0)
 - [Tests](APPEARANCE.md#tests) · Appearance and Identity
+- [Tests](ASCENSION.md#tests) · Equipment ascension
 - [Tests](COMBAT.md#tests) · Universal Combat and Projectile System (0.14.0)
 - [Tests](COMPANIONS.md#tests) · Companions, pets and summons
 - [Tests](CONSTRUCTION.md#tests) · Player construction and base building
@@ -708,6 +748,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Tests](PROPERTY.md#tests) · Property ownership and real estate
 - [Tests](RESOURCES.md#tests) · Universal Resource System (0.12.0)
 - [Tests](RPG.md#tests) · Universal RPG Library: statistics (0.11.0)
+- [Tests](SKILLS.md#tests) · Skills
 - [Tests](TERRITORY.md#tests) · Territorial claims and sovereignty
 - [Tests](VEHICLES.md#tests) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Tests](guides/ENGINE_DEVELOPMENT.md#tests) · Engine Development
@@ -737,6 +778,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Tools](EXTRACTION.md#tools) · Resource extraction and regeneration
 - [Tracks](ADVANCEMENT.md#tracks) · Equipment Advancement (0.23.0)
 - [Trade routes and caravans](ECONOMY.md#trade-routes-and-caravans) · Economy
+- [Trainers](SKILLS.md#trainers) · Skills
 - [Transactions](PROPERTY.md#transactions) · Property ownership and real estate
 - [Transactions and events](ADVANCEMENT.md#transactions-and-events) · Equipment Advancement (0.23.0)
 - [Transactions and events](COMPANIONS.md#transactions-and-events) · Companions, pets and summons

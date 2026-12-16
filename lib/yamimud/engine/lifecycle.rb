@@ -254,11 +254,13 @@ module YamiMUD
         Commands::Builtin::Interaction.register(@commands)
         Commands::Builtin::Statistics.register(@commands, name: config["rpg.command"].to_s,
                                                           aliases: Array(config["rpg.aliases"]).map(&:to_s))
+        Commands::Builtin::SkillCommands.register(@commands, config["rpg.skill_commands"] || {})
         Commands::Builtin::Resources.register(@commands, name: config["rpg.resource_command"].to_s,
                                                          aliases: Array(config["rpg.resource_aliases"]).map(&:to_s))
         Commands::Builtin::Equipment.register(@commands)
         Commands::Builtin::AdvancementCommands.register(@commands, config["gear.advancement_commands"] || {})
         Commands::Builtin::AdvancementCommands.register_ranks(@commands, config["gear.advancement_commands"] || {})
+        Commands::Builtin::AscensionCommands.register(@commands, config["gear.ascension_commands"] || {})
         Commands::Builtin::Combat.register(@commands, config["combat.commands"] || {})
         Commands::Builtin::Vehicles.register(@commands)
         Commands::Builtin::EconomyCommands.register(@commands)

@@ -39,7 +39,8 @@ module YamiMUD
       MOD_PREFIX = "rank:"
       HOLDERS = %w[character npc companion mount vehicle].freeze
       DEFAULT_HOLDERS = %w[character companion mount].freeze
-      FACTOR_KEYS = %w[base per_level tracks per_tier quality rarity categories materials tags sockets attributes condition rule].freeze
+      FACTOR_KEYS = %w[base per_level tracks per_tier quality rarity categories materials tags sockets attributes condition rule
+                       ascension specializations].freeze
       RANK_KEYS = %w[id name min color description look effects mods].freeze
       COLOR = /\A(\{[a-z0-9_#]+\})*\z/
       LEADERBOARD_FILE = "gear/ranks.json"
@@ -53,12 +54,12 @@ module YamiMUD
         bad = f.keys - FACTOR_KEYS
         raise ValidationError, "factors: unknown fields #{bad.join(', ')} (fields: #{FACTOR_KEYS.join(', ')})" unless bad.empty?
 
-        %w[base per_level per_tier sockets].each { |k| Gear.number(f[k], "factors.#{k}") if f[k] }
-        %w[tracks quality rarity categories materials tags].each do |k|
+        %w[base per_level per_tier sockets ascension].each { |k| Gear.number(f[k], "factors.#{k}") if f[k] }
+        %w[tracks quality rarity categories materials tags specializations].each do |k|
           next unless f[k]
           raise ValidationError, "factors.#{k} must be an object" unless f[k].is_a?(Hash)
 
-          f[k].each { |id, n| Gear.id!(id, "factors.#{k}") && Gear.number(n, "factors.#{k}.#{id}") }
+          f[k].each { |id, n| (id == "*" || Gear.id!(id, "factors.#{k}")) && Gear.number(n, "factors.#{k}.#{id}") }
         end
         f["tracks"]&.each_key { |t| defs[:enhancement]&.key?(t) || raise(ValidationError, "factors.tracks: unknown enhancement #{t}") }
         if (a = f["attributes"])
@@ -223,6 +224,9 @@ module YamiMUD
       def compute_rank_score(t, item, v, actor)
         f = t["factors"] || {}
         enh = v.enhancements || {}
+        # (1.0.0) with an "ascension" factor, ascension tracks score only
+        # there (and through "tracks" when named): never twice
+        enh = enh.reject { |tid, _| Gear.ascension_track?(@defs.enhancement(tid)) && !(f["tracks"] || {}).key?(tid) } if f.key?("ascension")
         s = f["base"].to_f
         s += f["per_level"].to_f * enh.values.sum
         (f["tracks"] || {}).each { |tr, n| s += n.to_f * enh[tr].to_i }
@@ -235,7 +239,8 @@ module YamiMUD
         s += v.categories.sum { |c| (f["categories"] || {})[c].to_f }
         s += v.materials.values.uniq.sum { |m| (f["materials"] || {})[m].to_f }
         s += v.tags.sum { |x| (f["tags"] || {})[x].to_f }
-        s += f["sockets"].to_f * Array(v.socketed).size
+        s += f["sockets"].to_f * Array(v.socketed).count { |x| !x["dormant"] }
+        s += ascension_points(f, v) if f.key?("ascension") || f.key?("specializations")
         (f["attributes"] || {}).each { |path, n| s += n.to_f * rank_attribute(v, path) }
         s *= (v.durability_pct / 100.0).clamp(0.0, 1.0) if f["condition"]
         if f["rule"]

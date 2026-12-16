@@ -148,6 +148,17 @@ module YamiMUD
           examples: ["inventory", "equipment", "wear sword", "remove helmet"],
           related: %w[inventory equipment wear remove crafting_basics], keywords: %w[wear wield armour armor weapon]
         },
+        "ascension_basics" => {
+          title: "Ascension", aliases: %w[ascending specializations_basics], category: "equipment", system: :gear,
+          summary: "Ascending equipment, its specializations, and undoing it.",
+          text: <<~TEXT,
+            Where the game allows it, a piece of equipment can ascend through tiers. 'ascension' lists what you carry and how far each has come; 'ascension <item>' its capacities (how many attributes, specializations, gems and more it can hold) and 'ascension preview <item>' what the next tier takes and gives.
+
+            'ascend <item>' shows the cost, and 'ascend <item> confirm' does it. 'specialize <item> <specialization>' gives an ascended piece a specialization (again to improve it; 'specializations <item>' lists those that suit it). 'revert <item>' undoes a tier, after showing what is kept, removed and given back.
+          TEXT
+          examples: ["ascension", "ascension preview sword", "ascend sword", "specializations sword", "revert preview sword"],
+          related: %w[ascension ascend specialize revert equipment_basics], keywords: %w[ascend ascension specialize specialization revert tier]
+        },
         "crafting_basics" => {
           title: "Crafting", aliases: %w[making], category: "crafting", system: :gear,
           summary: "Making things from what you gather.",

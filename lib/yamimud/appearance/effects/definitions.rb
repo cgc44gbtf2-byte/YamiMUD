@@ -41,10 +41,10 @@ module YamiMUD
       ENTITY_CONDS = %w[role template trait feature status powered occupied entity_prop vital motion].freeze
       INTENSITY_FROM = %w[score track prop resource level].freeze
       ITEM_CONDS = %w[proto rarity min_rarity quality min_quality category tag material track tier enhanced level attribute socketed
-                      item_condition durability broken item_prop item_flag score worn slot].freeze
+                      item_condition durability broken item_prop item_flag score worn slot ascension specialization].freeze
       WEARER_CONDS = %w[set resonance ability transformation unlocked equipped equipment_rank].freeze
       ENV_CONDS = %w[light weather outdoors].freeze
-      GEAR_CONDS = %w[stat rank resource flag prop faction reputation quest permission terrain indoors room_flag time condition].freeze
+      GEAR_CONDS = %w[stat rank resource flag prop faction reputation quest permission terrain indoors room_flag time condition achievement].freeze
       LOGIC = %w[all any not predicate].freeze
       MAX_TEXT = 400
       PLACEHOLDER = /\{(?:send:|\/send)/i

@@ -17,6 +17,7 @@ module YamiMUD
       include Advancement
       include Resonance
       include Ranks
+      include Ascension
 
       attr_reader :defs, :stats, :engine
 
@@ -59,7 +60,7 @@ module YamiMUD
       end
 
       def merged_hooks(pack_hooks = @pack_hooks)
-        out = PackDSL::HOOK_KINDS.to_h { |k| [k, []] }.merge(requirements: {}, conditions: {}, formulas: {})
+        out = PackDSL::HOOK_KINDS.to_h { |k| [k, []] }.merge(requirements: {}, conditions: {}, formulas: {}, ascension: {})
         rpg.ordered_packs(pack_hooks.keys).each do |p|
           pack_hooks[p].each { |k, v| v.is_a?(Hash) ? out[k].merge!(v) : out[k].concat(v) }
         end
@@ -124,7 +125,7 @@ module YamiMUD
       # (most items: fresh from a prototype, merely worn, owned or reserved)
       # share one view per prototype, so 100,000 such items cost one view
       # each per prototype instead of ~20 objects each.
-      VIEW_KEYS = %w[o n dur dloss enh sock comp aff name advr].freeze # ("ld", loaded ammunition, changes no view)
+      VIEW_KEYS = %w[o n dur dloss enh sock comp aff name advr spec].freeze # ("ld", loaded ammunition, changes no view)
 
       def view(item)
         pdata = item.proto_id && world&.prototype(item.proto_id)&.data
@@ -221,6 +222,7 @@ module YamiMUD
         @engine.scheduler.cancel_owner(:gear)
         @engine.events.unsubscribe_owner(:gear)
         @started = true
+        operations.load! # (1.0.0: operation ids already carried out)
         install_guards
         return unless enabled?
 

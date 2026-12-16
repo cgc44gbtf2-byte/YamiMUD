@@ -56,6 +56,8 @@ Each is a content pack; each document covers design, configuration, the DSL, com
 | [RPG.md](RPG.md) | `rpg` | statistics, modifiers, ranks, stat profiles |
 | [RESOURCES.md](RESOURCES.md) | `resources` | Health, Stamina, Energy and others |
 | [EQUIPMENT.md](EQUIPMENT.md) | `equipment` | equipment, crafting, item sets, loot |
+| [SKILLS.md](SKILLS.md) | `skills` | classless skills (1.0.0): categories, hierarchy and specializations, progression and ranks, statistics, acquisition, techniques, combinations, passives, practice and its limits, temporary access, trainers, books and instructors, integration, commands, presentation, events, GMCP, persistence, Studio |
+| [ASCENSION.md](ASCENSION.md) | `ascension` | equipment ascension (1.0.0): ascension tiers on advancement tracks, requirements and costs, attribute capacities, specializations, set, resonance and rank contributions, appearance, reversion, commands, events, GMCP, Studio |
 | [ADVANCEMENT.md](ADVANCEMENT.md) | `advancement` | advancement tracks, tiers and formulas, equipment attribute scaling, progression resources, services, transfer, resonance, vehicle components, lifecycle, transactions and events, commands, Studio (0.23.0) |
 | [COMBAT.md](COMBAT.md) | `combat` | combat and projectiles |
 | [VEHICLES.md](VEHICLES.md) | `vehicles` | mounts, vehicles, mechs, ships, drones |

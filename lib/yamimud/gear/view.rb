@@ -13,7 +13,7 @@ module YamiMUD
                  slots layer covers conceal excludes tags requires on_unmet mods effects weapon armor shield container
                  station tool component attachment sockets socketed components enhancements bind no_trade no_drop
                  no_destroy unique sets teaches salvage props broken capacity used_capacity loot damage_props
-                 ammo gear_data].freeze
+                 ammo gear_data ascension unlocks looks specializations].freeze
       attr_reader(*ATTRS)
       IVARS = ATTRS.to_h { |a| [a, :"@#{a}"] }.freeze
 
@@ -29,7 +29,7 @@ module YamiMUD
       def total_value = value * qty
       def durability_pct = max_durability.nil? || max_durability.zero? ? 100.0 : (100.0 * durability / max_durability)
       def quality_rank = quality ? (quality["rank"] || 0) : 0
-      def to_h = ATTRS.reject { |a| %i[item gear_data quality rarity condition].include?(a) }.to_h { |a| [a.to_s, Gear.plain(send(a))] }
+      def to_h = ATTRS.reject { |a| %i[item gear_data quality rarity condition].include?(a) || (a == :ascension && ascension.nil?) }.to_h { |a| [a.to_s, Gear.plain(send(a))] }
                       .merge("quality" => quality&.id, "rarity" => rarity&.id, "condition" => condition&.id)
     end
 
@@ -50,6 +50,8 @@ module YamiMUD
     # still being built (Advancement#filter_match? takes it like a View).
     FilterView = Struct.new(:categories, :tags, :materials, :rarity, :quality_rank, :slots, :gear_data)
     NO_MODS = [].freeze
+    NO_LIST = [].freeze
+    NO_HASH = {}.freeze
 
     # Builds the view (no cache: Gear::System#view caches).
     class ViewBuilder
@@ -103,15 +105,34 @@ module YamiMUD
         end
 
         power = (quality ? quality.fetch("power", 1.0) : 1.0) * (rarity ? rarity.fetch("power", 1.0) : 1.0)
+        fv = nil
+        mkfv = lambda do
+          fv ||= FilterView.new(cat_ids, (Array(d["tags"]) + cat_ids).uniq, materials, rarity,
+                                quality ? (quality["rank"] || 0) : 0, d["slots"] ? Array(d["slots"]).map { |a| Array(a) } : [], d)
+        end
+        # (1.0.0) ascension (Gear::Ascension): its tiers' and specializations'
+        # bonuses, and the item's capacities; nothing for an item it can't take
+        asc = depth.zero? && @system.ascension_relevant?(g) ? @system.ascension_parts(item, g, d, mkfv.()) : nil
+        cap = asc && asc[:capacity]
+        enh_in = g["enh"] || NO_HASH
+        dormant_tracks = []
+        if cap && cap["enchantments"] && !enh_in.empty?
+          n = 0
+          enh_in = enh_in.reject do |tid, lvl|
+            next false if Gear.ascension_track?(@defs.enhancement(tid)) || lvl.to_i <= 0
+
+            n += 1
+            (n > cap["enchantments"]).tap { |over| dormant_tracks << tid if over }
+          end
+        end
         # advancement: equipment attribute scaling (Gear::Advancement), from
         # the item's track levels; nothing when it has none
-        amods = if g["enh"] && !g["enh"].empty?
-                  fv = FilterView.new(cat_ids, (Array(d["tags"]) + cat_ids).uniq, materials, rarity,
-                                      quality ? (quality["rank"] || 0) : 0, d["slots"] ? Array(d["slots"]).map { |a| Array(a) } : [], d)
-                  @system.attribute_mods(g["enh"], fv, item)
+        amods = if !enh_in.empty?
+                  @system.attribute_mods(enh_in, mkfv.(), item)
                 else
                   NO_MODS
                 end
+        amods += asc[:amods] if asc && !asc[:amods].empty?
         maxd = d["durability"]&.to_f
         if maxd
           maxd *= mf.("durability") * (quality ? quality.fetch("durability", 1.0) : 1.0)
@@ -135,24 +156,63 @@ module YamiMUD
         mods = Array(d["mods"]).map(&:dup)
         mods.concat(comp_mods)
         enh = {}
-        (g["enh"] || {}).each do |eid, lvl|
+        enh_in.each do |eid, lvl|
           e = @defs.enhancement(eid) or next
           enh[eid] = lvl
           Array(e["levels"]).first(lvl).each { |l| Array(l["mods"]).each { |m| mods << m.merge("label" => e.name) } }
         end
+        # (1.0.0) an attribute capacity: attachments and affixes that would
+        # bring the item over it give nothing (dormant) until it has room
+        attr_cap = cap && cap["attributes"]
+        attr_keys = attr_cap ? mods.map { |m| @system.mod_key(m) }.uniq : nil
+        admit = lambda do |list|
+          next true unless attr_cap
+
+          fresh = list.map { |m| @system.mod_key(m) }.uniq - attr_keys
+          next true if fresh.empty?
+          next false if attr_keys.size + fresh.size > attr_cap
+
+          attr_keys.concat(fresh)
+          true
+        end
+        sock_cap = cap && cap["sockets"]
+        dormant = Hash.new { |h, k| h[k] = [] }
+        dormant_sock = []
+        dormant_attr_sock = []
+        dormant_aff = []
         socketed = []
-        (g["sock"] || []).each do |s|
+        (g["sock"] || []).each_with_index do |s, si|
           ai = Item.from_h(s["item"]) rescue next # rubocop:disable Style/RescueModifier
           av = build(ai, nil, depth + 1)
-          socketed << { "type" => s["type"], "name" => ai.name, "item" => ai.id, "proto" => ai.proto_id, "value" => av.base_value }
-          Array(av.attachment && av.attachment["mods"]).each { |m| mods << m.merge("label" => ai.name) }
+          entry = { "type" => s["type"], "name" => ai.name, "item" => ai.id, "proto" => ai.proto_id, "value" => av.base_value }
+          list = Array(av.attachment && av.attachment["mods"])
+          if sock_cap && socketed.count { |x| !x["dormant"] } >= sock_cap
+            entry["dormant"] = true
+            dormant_sock << si
+            dormant["sockets"] << ai.name
+          elsif !admit.(list)
+            entry["dormant"] = true
+            dormant_attr_sock << si
+            dormant["attributes"] << ai.name
+          else
+            list.each { |m| mods << m.merge("label" => ai.name) }
+          end
+          socketed << entry
           base_value += av.base_value
         end
         Array(g["aff"]).each do |aid|
           a = @defs.affix(aid) or next
+          unless admit.(Array(a["mods"]))
+            dormant_aff << aid
+            dormant["attributes"] << (a["label"] || a.name)
+            next
+          end
           Array(a["mods"]).each { |m| mods << m.merge("label" => a["label"] || a.name) }
         end
+        reg_attrs = asc ? (attr_keys ? attr_keys.size : mods.map { |m| @system.mod_key(m) }.uniq.size) : 0
+        asc&.[](:mods)&.each { |m| mods << m.except("asc") }
         capacity = (d["capacity"] || 0) + (quality ? quality.fetch("capacity", 0) : 0) + (rarity ? rarity.fetch("capacity", 0) : 0)
+        capacity += asc[:enh_capacity] if asc
         mods = mods.each_with_index.map { |m, i| scale_mod(m, power * factor, i) }
 
         value = base_value * mf.("value") * (quality ? quality.fetch("value", 1.0) : 1.0) *
@@ -162,8 +222,38 @@ module YamiMUD
         weapon = d["weapon"] && weapon_view(d["weapon"], wclass, power * factor)
         armor = d["armor"] && scaled_armor(d["armor"], power * factor, mat)
         sockets = (d["sockets"] || {}).transform_values(&:to_i)
+        asc[:sockets].each { |type, n| sockets[type] = sockets[type].to_i + n } if asc && !asc[:sockets].empty?
+        effects = Array(d["effects"])
+        unlocks = NO_LIST
+        asc_info = nil
+        if asc
+          extra = asc[:effects]
+          if (lim = cap && cap["effects"]) && !extra.empty?
+            room = [lim - effects.size, 0].max
+            extra.drop(room).each { |e| dormant["effects"] << (e["description"] || e["id"] || e["asc"]).to_s }
+            extra = extra.first(room)
+          end
+          effects += extra.map { |e| e.except("asc") } unless extra.empty?
+          unlocks = asc[:unlocks]
+          if (lim = cap && cap["abilities"]) && unlocks.size > lim
+            unlocks.drop(lim).each { |u| dormant["abilities"] << u }
+            unlocks = unlocks.first(lim)
+          end
+          asc[:dormant].each { |k, l| dormant[k].concat(l) }
+          dormant_tracks.each { |tid| dormant["enchantments"] << (@defs.enhancement(tid)&.name || tid) }
+          used = { "attributes" => reg_attrs,
+                   "specialized" => asc[:used_specialized], "sockets" => socketed.count { |x| !x["dormant"] },
+                   "enchantments" => enh_in.count { |tid, l| l.to_i.positive? && !Gear.ascension_track?(@defs.enhancement(tid)) },
+                   "effects" => effects.size, "abilities" => unlocks.size }
+          asc_info = Gear.deep_freeze({ "tracks" => asc[:tracks], "capacity" => cap, "used" => used, "dormant" => {}.merge(dormant),
+                                        "specs" => asc[:specs], "attribute_keys" => attr_keys, "dormant_tracks" => dormant_tracks,
+                                        "dormant_sockets" => dormant_sock, "dormant_attr_sockets" => dormant_attr_sock,
+                                        "dormant_affixes" => dormant_aff }.compact)
+        end
         # (an item holding progression resources never stacks: a split would copy them)
-        stackable = d["stackable"] == true && maxd.nil? && sockets.empty? && (g["advr"].nil? || g["advr"].empty?)
+        # (1.0.0: nor one with ascension or specializations: they are paid for once, for one item)
+        stackable = d["stackable"] == true && maxd.nil? && sockets.empty? && (g["advr"].nil? || g["advr"].empty?) &&
+                    g["spec"].nil? && g["asc"].nil? && (asc.nil? || asc[:tracks].values.none? { |x| x["level"].positive? })
         set_ids = (Array(@defs.proto_sets[item.proto_id]) + Array(d["sets"])).uniq
 
         unless amods.empty?
@@ -189,13 +279,15 @@ module YamiMUD
           slots: d["slots"] ? Array(d["slots"]).map { |alt| Array(alt) } : default_slots(d, wclass),
           layer: (d["layer"] || 1).to_i, covers: Array(d["covers"]), conceal: d["conceal"] == true, excludes: Array(d["excludes"]),
           tags: (Array(d["tags"]) + cat_ids).uniq, requires: d["requires"], on_unmet: d["on_unmet"] || @pol["requirement_failure"],
-          mods: mods, effects: Array(d["effects"]), weapon: weapon, armor: armor, shield: d["shield"], container: d["container"],
+          mods: mods, effects: effects, weapon: weapon, armor: armor, shield: d["shield"], container: d["container"],
           station: d["station"], tool: d["tool"], component: d["component"], attachment: d["attachment"], sockets: sockets,
           socketed: socketed, components: comps.transform_values { |cv| { "name" => cv.name, "material" => cv.material, "proto" => cv.proto_id } },
           enhancements: enh, bind: d["bind"], no_trade: d["no_trade"] == true, no_drop: d["no_drop"] == true,
           no_destroy: d["no_destroy"] == true, unique: d["unique"], sets: set_ids, teaches: d["teaches"], salvage: d["salvage"],
           props: d["props"] || {}, broken: broken_policy, capacity: capacity,
-          used_capacity: enh.sum { |tid, l| Gear.capacity_track?(@defs.enhancement(tid)) ? l : 0 } + socketed.size, loot: d["loot"], damage_props: mat[:damage], ammo: d["ammo"], gear_data: d
+          used_capacity: enh.sum { |tid, l| Gear.capacity_track?(@defs.enhancement(tid)) ? l : 0 } + socketed.size, loot: d["loot"], damage_props: mat[:damage], ammo: d["ammo"], gear_data: d,
+          ascension: asc_info, unlocks: unlocks, looks: asc ? asc[:looks].freeze : NO_LIST,
+          specializations: asc ? asc[:specs].select { |_, i| i["active"] }.transform_values { |i| i["rank"] }.freeze : NO_HASH
         }
         out = View.new(**v)
         @system.property_rules.each do |hook|

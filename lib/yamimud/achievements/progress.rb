@@ -78,6 +78,29 @@ module YamiMUD
 
       def points_of(cdoc) = earned_list(cdoc).sum { |a, _| a["points"].to_i }
 
+      # Whether an account's achievement counts in rankings: one of the
+      # characters who earned it is eligible now. (Saved before earners
+      # were kept: the last earner.) A character's own always counts for
+      # them; their own eligibility is the board's business.
+      def ranked_entry?(entry)
+        list = Array(entry["ew"])
+        list = [entry["who"]].compact if list.empty?
+        list.empty? || list.any? { |k| eligible_doc?(subject(k)) }
+      end
+
+      # What a character's achievements count for on a public board.
+      def ranked_earned(cdoc)
+        docs_of(cdoc).flat_map do |d|
+          shared = d["id"] != cdoc["id"]
+          (d["ach"] || {}).filter_map do |aid, e|
+            next unless (a = @defs.achievement(aid)) && e["n"].to_i.positive?
+            next if shared && !ranked_entry?(e)
+
+            [a, e]
+          end
+        end.uniq { |a, _| a.id }
+      end
+
       # -- criteria --------------------------------------------------------------------------------
 
       # [current, target] for one criterion. c may be nil (away): what
@@ -180,6 +203,59 @@ module YamiMUD
         return entry["last"] unless seasonal?(adef)
 
         entry.dig("sl", sk) || (entry["sk"] == sk && !entry.key?("sl") ? entry["last"] : nil)
+      end
+
+      # Entries saved before seasons were kept apart: what they say of the
+      # season they were last earned in (its count, baselines and last
+      # time) is moved into that season's own records before anything is
+      # changed, so a later approval for another season can't erase it.
+      def migrate_season_entry!(entry, adef)
+        return false unless seasonal?(adef) && entry.is_a?(Hash) && (sk = entry["sk"])
+
+        moved = false
+        if !entry["ss"].is_a?(Hash) && entry["n"].to_i.positive?
+          entry["ss"] = { sk => 1 }
+          moved = true
+        end
+        if entry["last"] && !(entry["sl"].is_a?(Hash) && entry["sl"].key?(sk))
+          (entry["sl"] ||= {})[sk] = entry["last"]
+          moved = true
+        end
+        if entry["base"] && !(entry["sb"].is_a?(Hash) && entry["sb"].key?(sk))
+          (entry["sb"] ||= {})[sk] = entry["base"]
+          moved = true
+        end
+        moved
+      end
+
+      def migrate_seasons!
+        @subjects.each_value do |d|
+          moved = (d["ach"] || {}).count do |aid, e|
+            a = @defs.achievement(aid)
+            seeded = e.is_a?(Hash) && seed_earners!(e)
+            (a && migrate_season_entry!(e, a)) || seeded
+          end
+          subject_dirty!(d) if moved.positive?
+        end
+      end
+
+      # An entry saved before earners were kept knows only its last one
+      # ("who"): it begins the history, so a later earner adds to it
+      # rather than replacing it. Returns whether anything was added.
+      def seed_earners!(entry)
+        return false if entry["ew"].is_a?(Array)
+
+        entry["ew"] = [entry["who"]].compact
+        !entry["ew"].empty?
+      end
+
+      # An account's achievement changed: every character of the account,
+      # here or away, and the account itself, stand where they now should.
+      def account_standings!(doc)
+        return unless doc && doc["id"].start_with?("a:")
+
+        members_of(doc["id"]).each { |k| (d = subject(k)) && character_achievement_boards!(d) }
+        account_boards!(doc)
       end
 
       # Baselines for a repeat: each record criterion's value now, by region and period.
@@ -303,8 +379,13 @@ module YamiMUD
         got = []
         unit(doc, cdoc) do
           entry = (doc["ach"][adef.id] ||= { "n" => 0, "t" => now.round })
+          migrate_season_entry!(entry, adef)
+          # (who earned it, each of them: what an account's achievement counts for in rankings follows who earned it)
+          seed_earners!(entry)
+          entry["ew"] << cdoc["id"] unless entry["ew"].include?(cdoc["id"])
+          entry["ew"].shift while entry["ew"].size > 20
           if sk
-            ss = (entry["ss"] ||= (entry["sk"] && entry["n"].to_i.positive? ? { entry["sk"] => 1 } : {}))
+            ss = (entry["ss"] ||= {})
             ss[sk] = ss[sk].to_i + 1
             ss.shift while ss.size > 50
             # (an old season's approval counts for that season, not this one)
@@ -349,6 +430,7 @@ module YamiMUD
                                        first: first, by: by)
         end
         @stats[:awards] += 1
+        guarded("account standings") { account_standings!(doc) }
         after_earned(c, cdoc, adef, entry, got, first)
         entry
       end
@@ -505,6 +587,7 @@ module YamiMUD
         end
         tell(c, "{yellow}#{adef.name} has been taken from your achievements.{x}") if c
         guarded("achievement boards") { sample!(c, only: "achievements") } if c
+        guarded("account standings") { account_standings!(doc) }
         true
       end
 

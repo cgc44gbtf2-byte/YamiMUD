@@ -119,6 +119,11 @@ module YamiMUD
           tr = g.tier_for(t, g.enhancement_level(item, t.id))
           tr && tr["index"] >= (v["min"] || 1).to_i && (v["max"].nil? || tr["index"] <= v["max"].to_i)
         when "enhanced" then Array(v).any? { |t| g.enhancement_level(item, t).positive? }
+        when "ascension" # (1.0.0) {"min": 2} any ascension track's tier, {"track": "ascension", "min": 2}
+          h = v.is_a?(Hash) ? v : { "min" => v }
+          tier = g.ascension_level(item, h["track"])
+          tier >= (h["min"] || 1).to_i && (h["max"].nil? || tier <= h["max"].to_i)
+        when "specialization" then view && Array(v).map(&:to_s).any? { |s| view.specializations.key?(s) }
         when "level"
           total = (Gear::ItemData.get(item)["enh"] || {}).values.sum
           total >= (v["min"] || 0).to_i && (v["max"].nil? || total <= v["max"].to_i)

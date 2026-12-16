@@ -32,6 +32,11 @@ class TestAchievementsIntegrity < Minitest::Test
     achievement :season_check, name: "Season Check", season: true, review: true, scope: :account, criteria: [{ record: :finds, min: 1 }]
     achievement :season_tally, name: "Season Tally", season: true, review: true, repeatable: { cooldown: 100 },
                                criteria: [{ record: :finds, min: 2, period: :lifetime }]
+    record_stat :bonuses, name: "Bonuses", track: [{ event: :bonus }]
+    record_stat :rounds, name: "Rounds", track: [{ event: :round }]
+    achievement :double_purse, name: "Double Purse", criteria: [{ record: :bonuses, min: 1 }], rewards: { currency: { default: 6, crowns: 9 } }
+    achievement :house_rounds, name: "House Rounds", scope: :account, repeatable: {}, points: 10, criteria: [{ record: :rounds, min: 3 }]
+    leaderboard :char_points, name: "Character Points", source: { achievements: :points }, refresh: 0
     achievement :house_points, name: "House Points", scope: :account, points: 40, criteria: [{ record: :finds, min: 50 }]
     leaderboard :moods, name: "Moods", source: { record: :mood }, subject: :account, refresh: 0
     leaderboard :faction_moods, name: "Faction Moods", source: { record: :mood }, subject: :faction, refresh: 0
@@ -388,5 +393,198 @@ class TestAchievementsIntegrity < Minitest::Test
     @as.grant_achievement!("test", a, ach("house_points"))
     @as.sample!(a)
     assert_operator board("house_points")["rows"].find { |r| r["subject"] == "a:alice" }["value"], :>=, 40
+  end
+
+  # -- final pass ----------------------------------------------------------------------------------
+
+  def test_a_default_and_a_named_currency_that_are_the_same_are_both_paid
+    iboot("\neconomy_policy issue_limits: { achievement: { crowns: 20 } }\n")
+    a = player("Alice", "reach:landing")
+    before = coins(a)
+    find!(a)
+    @engine.events.publish(:bonus, actor: a)
+    recs = owed(a, "double_purse").sort_by { |r| r["i"] }
+    assert_equal [%w[default crowns], %w[crowns crowns]], recs.map { |r| r.values_at("currency", "cur") }
+    base = "ach:double_purse:c:#{a.id}:1"
+    assert_equal ["#{base}:default:crowns", "#{base}:crowns"], recs.map { |r| r["lop"] }, "each its own ledger operation"
+    assert_equal "ach:purse:c:#{a.id}:1:crowns", owed(a, "purse").first["lop"], "a default alone keeps the id money always had"
+    # the limits hold some back: as an earlier version left them, without their ledger operation on the record
+    @as.subjects.each { |d| (d["owed"] || {}).each_value { |r| r.delete("lop") if r["state"] == "pending" } }
+    @engine.save_all!
+    irestart
+    a = reload_player("Alice", "reach:landing")
+    3.times do
+      @t += 3600
+      later(61)
+    end
+    assert_equal [%w[done 6], %w[done 9]], owed(a, "double_purse").sort_by { |r| r["i"] }.map { |r| [r["state"], r["issued"].to_s] }
+    assert_equal 25 + 6 + 9, coins(a) - before, "every promised amount, once"
+    assert @engine.economy.ledger.op_seen?("#{base}:default:crowns") && @engine.economy.ledger.op_seen?("#{base}:crowns")
+    irestart
+    a = reload_player("Alice", "reach:landing")
+    @engine.events.publish(:character_login, character: a, session: a.session)
+    later(3700)
+    assert_equal 40, coins(a) - before
+  end
+
+  def test_currency_operations_are_fixed_when_the_reward_is_owed
+    iboot
+    a = player("Alice", "reach:landing")
+    leave!(a)
+    @as.grant_achievement!("test", @as.subject_named("alice"), ach("double_purse"))
+    # the definition changes before she comes back: what was promised, and how it is paid, doesn't
+    pack("integ", INTEG + %(\nconfigure_achievement :double_purse, rewards: { currency: { default: 6 } }\n))
+    irestart
+    a = back!("Alice", "reach:landing")
+    assert_equal [%w[done 6], %w[done 9]], owed(a, "double_purse").sort_by { |r| r["i"] }.map { |r| [r["state"], r["issued"].to_s] }
+    ops = owed(a, "double_purse").map { |r| r["lop"] }.sort
+    assert_equal ["ach:double_purse:c:#{a.id}:1:crowns", "ach:double_purse:c:#{a.id}:1:default:crowns"], ops
+    tx = ops.map { |op| @as.issued_by(op, "crowns") }
+    assert_equal [9, 6], tx, "two operations, each paid in full"
+  end
+
+  def test_an_older_seasonal_entry_keeps_its_cooldown_and_baseline_through_a_historical_approval = older_seasonal_entry(false)
+  def test_an_older_seasonal_entry_migrated_at_start_keeps_its_cooldown_and_baseline = older_seasonal_entry(true)
+
+  def older_seasonal_entry(restart)
+    begin
+      iboot
+      a = player("Alice", "laurels:hall")
+      tally = -> { @as.pending.select { |p| p["achievement"] == "season_tally" } }
+      @as.start_season!("test", "first_laurels")
+      find!(a, 2)
+      p1 = tally.call.first
+      @as.end_season!("test")
+      @as.start_season!("test", "first_laurels")
+      @as.check!(a)
+      @as.approve!("test", tally.call.find { |p| p["sk"] == "first_laurels#2" }["id"])
+      t0 = @t
+      # as an older save had it: this season's last time and baseline on the entry itself
+      e = adoc(a)["ach"]["season_tally"]
+      base = e["sb"]["first_laurels#2"]
+      %w[ss sl sb].each { |k| e.delete(k) }
+      e.merge!("sk" => "first_laurels#2", "last" => t0 + 1_800_000_000, "base" => base)
+      if restart
+        @as.subject_dirty!(adoc(a))
+        @engine.save_all!
+        irestart
+        a = reload_player("Alice", "laurels:hall")
+        e = adoc(a)["ach"]["season_tally"]
+        assert_equal [t0 + 1_800_000_000, base, { "first_laurels#2" => 1 }], [e["sl"]["first_laurels#2"], e["sb"]["first_laurels#2"], e["ss"]],
+                     "moved into this season's records at start"
+      end
+      @t = t0 + 50
+      find!(a)
+      @as.approve!("test", p1["id"])
+      e = adoc(a)["ach"]["season_tally"]
+      assert_equal [t0 + 1_800_000_000, base], [e["sl"]["first_laurels#2"], e["sb"]["first_laurels#2"]], "the approval moved neither (restart: #{restart})"
+      assert_equal({ "first_laurels#1" => 1, "first_laurels#2" => 1 }, e["ss"])
+      @t = t0 + 60
+      find!(a)
+      assert_empty tally.call.select { |p| p["sk"] == "first_laurels#2" }, "this season's cooldown still runs (restart: #{restart})"
+      @t = t0 + 101
+      @as.check!(a)
+      assert_equal 1, tally.call.count { |p| p["sk"] == "first_laurels#2" }, "and its baseline still counts (restart: #{restart})"
+    end
+  end
+
+  def test_an_accounts_achievements_count_for_a_character_only_through_an_eligible_earner
+    iboot
+    a = player("Alice", "laurels:hall")
+    tess = alt!("Tess", "alice")
+    tess.set_flag("test_character")
+    @as.doc_for(tess)
+    alba = alt!("Alba", "alice")
+    pts = ->(c) { board("char_points")["rows"].find { |r| r["subject"] == "c:#{c.id}" }&.[]("value").to_i }
+    # earned for the account by the test character alone
+    find!(tess, 50)
+    3.times { @engine.events.publish(:round, actor: tess) }
+    assert earned?(a, :house_points)
+    assert earned?(a, :house_rounds)
+    @as.sample!(a)
+    @as.sample!(alba)
+    assert_equal [0, 0], [pts.call(a), pts.call(alba)], "a test character's earnings rank for no one"
+    # earned (again) by Alice: it counts, and stays counted when Tess earns it after her
+    @as.revoke_achievement!("test", a, ach("house_points"))
+    @as.grant_achievement!("test", a, ach("house_points"))
+    @as.revoke_achievement!("test", a, ach("house_rounds"))
+    3.times { @engine.events.publish(:round, actor: a) }
+    assert earned?(a, :house_rounds)
+    3.times { @engine.events.publish(:round, actor: tess) }
+    assert_equal 2, @as.subject("a:alice")["ach"]["house_rounds"]["n"]
+    assert_equal "c:#{tess.id}", @as.subject("a:alice")["ach"]["house_rounds"]["who"]
+    @as.sample!(a)
+    @as.sample!(alba)
+    assert_equal [50, 50], [pts.call(a), pts.call(alba)], "earned by an eligible character: it is the account's for everyone in it"
+    irestart
+    a = reload_player("Alice", "laurels:hall")
+    alba = reload_player("Alba", "laurels:hall")
+    @as.sample!(a)
+    @as.sample!(alba)
+    assert_equal [50, 50], [pts.call(a), pts.call(alba)]
+    # Alice becomes a test character herself: what only she and Tess earned no longer counts for Alba
+    a.set_flag("test_character")
+    @as.doc_for(a)
+    assert_equal [0, 0], [pts.call(a), pts.call(alba)], "at once, without Alba logging in"
+    houses = board("house_points")["rows"].find { |r| r["subject"] == "a:alice" }
+    assert_equal 0, houses.to_h["value"].to_i
+    refute(earned?(alba, :house_points) == false, "it is still the account's")
+  end
+
+  def test_an_older_repeatable_entry_keeps_its_earner_when_another_earns_it = older_earner(false)
+  def test_an_older_repeatable_entry_keeps_its_earner_through_a_restart = older_earner(true)
+
+  def older_earner(restart)
+    iboot
+    a = player("Alice", "laurels:hall")
+    tess = alt!("Tess", "alice")
+    tess.set_flag("test_character")
+    @as.doc_for(tess)
+    alba = alt!("Alba", "alice")
+    pts = ->(c) { board("char_points")["rows"].find { |r| r["subject"] == "c:#{c.id}" }&.[]("value").to_i }
+    3.times { @engine.events.publish(:round, actor: a) }
+    # as a save from before earners were kept: Alice, the eligible earner, only as the last one
+    e = @as.subject("a:alice")["ach"]["house_rounds"]
+    e.delete("ew")
+    assert_equal "c:#{a.id}", e["who"]
+    if restart
+      @as.subject_dirty!(@as.subject("a:alice"))
+      @engine.save_all!
+      irestart
+      a = reload_player("Alice", "laurels:hall")
+      tess = reload_player("Tess", "laurels:hall")
+      alba = reload_player("Alba", "laurels:hall")
+      assert_equal ["c:#{a.id}"], @as.subject("a:alice")["ach"]["house_rounds"]["ew"], "the history begins with the earner on file"
+    end
+    # Tess, a test character, earns it again: Alice's earning still counts
+    3.times { @engine.events.publish(:round, actor: tess) }
+    e = @as.subject("a:alice")["ach"]["house_rounds"]
+    assert_equal [2, "c:#{tess.id}"], e.values_at("n", "who")
+    assert_equal ["c:#{a.id}", "c:#{tess.id}"], e["ew"]
+    @as.sample!(alba)
+    assert_equal 10, pts.call(alba), "still the account's, through Alice (restart: #{restart})"
+  end
+
+  def test_an_accounts_award_and_revocation_move_its_characters_who_are_away
+    iboot
+    a = player("Alice", "laurels:hall")
+    alba = alt!("Alba", "alice")
+    pts = ->(id) { board("char_points")["rows"].find { |r| r["subject"] == id }&.[]("value").to_i }
+    find!(alba)
+    @as.sample!(alba)
+    alba_key = "c:#{alba.id}"
+    before = pts.call(alba_key)
+    leave!(alba)
+    @as.grant_achievement!("test", a, ach("house_points"))
+    assert_equal before + 40, pts.call(alba_key), "Alba, away, stands where the award puts her"
+    houses = -> { board("house_points")["rows"].find { |r| r["subject"] == "a:alice" }&.[]("value").to_i }
+    assert_operator houses.call, :>=, 40
+    irestart
+    assert_equal before + 40, pts.call(alba_key), "and after a restart"
+    @as.revoke_achievement!("test", @as.subject_named("alice"), ach("house_points"))
+    assert_equal before, pts.call(alba_key), "taken back: at once, though nobody is here"
+    assert_operator houses.call, :<, 40
+    irestart
+    assert_equal before, pts.call(alba_key)
   end
 end

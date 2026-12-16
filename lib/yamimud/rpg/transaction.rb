@@ -172,6 +172,10 @@ module YamiMUD
 
       def summary = (@ops || NONE_A).join("; ")[0, 400]
 
+      # (1.0.0) A skill whose access or learned state changed: noted, so the
+      # transaction saves the entity and announces it like any change.
+      def skill_touch(id) = touch(id)
+
       private
 
       def have!(id)

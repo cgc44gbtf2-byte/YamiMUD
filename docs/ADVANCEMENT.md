@@ -32,6 +32,8 @@ Contents:
 - [Tests](#tests)
 - [Limitations](#limitations)
 
+An **ascension track** (1.0.0) is an advancement track with named ascension tiers, capacities, specializations and reversion: see [docs/ASCENSION.md](ASCENSION.md).
+
 ## Concepts
 
 | Kind (record type) | DSL | What it is |

@@ -9,7 +9,8 @@ module YamiMUD
     #    "base": {"strength": 12},       # natural starting point (NPCs: only overrides of the prototype)
     #    "prog": {"strength": 3},        # permanent progression
     #    "mods": [{...}, ...],           # modifiers (see Modifier#to_h); transient ones are not saved
-    #    "omit": ["intelligence"]}       # statistics this entity does not have
+    #    "omit": ["intelligence"],       # statistics this entity does not have
+    #    "sk": {...}}                    # (1.0.0) skills learned, techniques known, timed access, practice (docs/SKILLS.md)
     #
     # natural   = base + progression, clamped and rounded
     # effective = natural with the active modifiers (Calculator)
@@ -25,7 +26,7 @@ module YamiMUD
       include ResourceBlock
 
       VERSION = 2
-      KNOWN = %w[v base prog mods omit res romit st ops].freeze
+      KNOWN = %w[v base prog mods omit res romit st ops sk].freeze
       MAX_OPS = 64 # recent operation ids kept (duplicate-operation protection)
 
       attr_reader :entity
@@ -50,6 +51,7 @@ module YamiMUD
         end
         @stats_flag = data["st"] == 1 || data["v"].to_i < 2 && (data.key?("base") || data.key?("prog") || data.key?("mods") || data.key?("omit"))
         @ops = Array(data["ops"]).map(&:to_s).last(MAX_OPS)
+        @sk = Skills.load_state(data["sk"])
         load_resources(data)
         @extra = data.except(*KNOWN) # written by a newer library: kept, not interpreted
         changed!
@@ -97,6 +99,7 @@ module YamiMUD
         # A profile-only statistic exists only where a profile (or an
         # explicit base) gives it.
         return @base.key?(id) || (ps&.key?(id) && !ps[id].nil?) if st.profile_only?
+        return skill_access?(id) if st.skill? # (1.0.0: learned, or granted for now)
 
         !(ps&.key?(id) && ps[id].nil? && !@base.key?(id))
       end
@@ -229,6 +232,7 @@ module YamiMUD
         h["st"] = 1 if @stats_flag
         h.merge!(resources_h)
         h["ops"] = @ops.dup unless @ops.empty?
+        h["sk"] = Skills.dump_state(@sk) unless Skills.empty_state?(@sk)
         h.merge!(@extra) unless @extra.empty?
         h.size == 1 ? nil : h # nothing of its own (an NPC on its prototype's defaults)
       end
@@ -263,8 +267,45 @@ module YamiMUD
           when :res then present ? @res[id] = old : @res.delete(id)
           when :op then @ops.delete(id)
           when :flag then @stats_flag = false
+          when :sk then @sk = old
           end
         end
+        invalidate!
+      end
+
+      # -- skills (1.0.0, docs/SKILLS.md) ----------------------------------------------
+
+      # {"s" => {skill => {"at", "via"}}, "k" => {technique => {"at", "via"}},
+      # "tg" => {source => {"s" => {skill => value}, "u" => until}},
+      # "pd" => {skill => [day, xp]}}: what is saved.
+      def skill_state = @sk
+
+      # Access granted for now by derived sources (equipment, a pack's
+      # sources): {source => {skill => value}}. Never saved.
+      def skill_temp = (@sk_temp ||= {})
+
+      def skill_temp=(h)
+        @sk_temp = h
+        invalidate!
+      end
+
+      def skill_learned?(id) = @sk["s"].key?(id.to_s)
+
+      # Granted access: derived now, or a timed grant still running.
+      def skill_temp_access?(id)
+        id = id.to_s
+        return true if @sk_temp&.any? { |_, h| h.key?(id) }
+
+        t = @lib.now
+        @sk["tg"].any? { |_, g| g["s"].key?(id) && (g["u"].nil? || g["u"] > t) }
+      end
+
+      def skill_access?(id) = skill_learned?(id) || skill_temp_access?(id)
+
+      # Changes the saved skill state (undone with the transaction).
+      def sk_change!
+        undo(:sk, nil, Skills.copy_state(@sk), true)
+        yield @sk
         invalidate!
       end
 

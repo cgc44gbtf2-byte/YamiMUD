@@ -76,6 +76,8 @@ Each is optional; a game has the ones its builders chose. In the game, `help <ca
 |---|---|
 | Statistics and resources | `stats`, `resources` ([RPG](../RPG.md), [Resources](../RESOURCES.md)) |
 | Equipment and crafting | `equipment`, `wear`, `craft`, `recipes` ([Equipment](../EQUIPMENT.md), [Advancement](../ADVANCEMENT.md)) |
+| Skills | `skills`, `skill`, `abilities`, `techniques`, `spells`, `train`, `learn`, `practice`, `masteries`, `teach` ([Skills](../SKILLS.md)) |
+| Ascension | `ascension`, `ascend`, `specializations`, `specialize`, `revert` ([Ascension](../ASCENSION.md)) |
 | Combat | `attack`, `combat`, `flee`, `consider` ([Combat](../COMBAT.md)) |
 | Economy | `list`, `buy`, `sell`, `wallet`, `bank`, `market` ([Economy](../ECONOMY.md)) |
 | Companions | `companions`, `companion` ([Companions](../COMPANIONS.md)) |

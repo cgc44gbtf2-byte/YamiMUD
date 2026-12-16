@@ -149,7 +149,8 @@ module YamiMUD
               if bdef["subject"] == "account"
                 account_achievements(c, cdoc, count)
               else
-                count ? earned_list(cdoc).size : points_of(cdoc)
+                list = ranked_earned(cdoc)
+                count ? list.size : list.sum { |a, _| a["points"].to_i }
               end
             elsif src["wealth"]
               eco.carried(c, src["wealth"] == true ? eco.default_currency(nil) : src["wealth"].to_s) # (one currency for everyone ranked: the world's default)
@@ -188,14 +189,24 @@ module YamiMUD
         mine = (acct["chars"] || {}).select { |k, _| eligible_doc?(subject(k)) }
         return nil if mine.empty?
 
-        # (the account's own achievements count only when earned by an eligible character)
+        # (the account's own achievements count only when an eligible character earned them)
         shared = (acct["ach"] || {}).filter_map do |aid, e|
-          next unless e["n"].to_i.positive?
-          next if e["who"] && !eligible_doc?(subject(e["who"]))
+          next unless e["n"].to_i.positive? && ranked_entry?(e)
 
           @defs.achievement(aid)
         end
         mine.values.sum { |pts, n| count ? n : pts } + (count ? shared.size : shared.sum { |a| a["points"].to_i })
+      end
+
+      # A character's achievement boards, made again without them at hand.
+      def character_achievement_boards!(cdoc)
+        sampled_boards.each do |b|
+          next unless b["subject"] == "character" && (src = b.dig("source", "achievements"))
+          next unless @boards[b.id]&.dig("e", cdoc["id"]) || eligible_doc?(cdoc)
+
+          list = ranked_earned(cdoc)
+          guarded("leaderboard #{b.id}") { board_set!(b, cdoc, src.to_s == "count" ? list.size : list.sum { |a, _| a["points"].to_i }) }
+        end
       end
 
       # An account's achievement boards, made again without a character at hand.

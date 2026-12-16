@@ -12,7 +12,7 @@ module AdvancementSupport
 
   YamiMUD::Log.singleton_class.prepend(Module.new do
     def exception(err, context = nil)
-      if context.to_s.match?(/\A(advancement|resonance)\b/)
+      if context.to_s.match?(/\A(advancement|resonance|ascension)\b/)
         CombatSupport::ERRORS << "#{context}: #{err.class}: #{err.message}\n  #{Array(err.backtrace).first(4).join("\n  ")}"
       end
       super

@@ -78,9 +78,86 @@ module YamiMUD
       end
 
       def rpg_ops = (@rpg_ops ||= [])
-      HOOK_KINDS = %i[progression starting migrate capacity regen cost].freeze
+      HOOK_KINDS = %i[progression starting migrate capacity regen cost skill_progression].freeze
 
-      def rpg_hooks = (@rpg_hooks ||= HOOK_KINDS.to_h { |k| [k, []] }.merge(conditions: {}))
+      def rpg_hooks = (@rpg_hooks ||= HOOK_KINDS.to_h { |k| [k, []] }.merge(conditions: {}, skill_sources: {}, practice_events: {}))
+
+      # (1.0.0) Skills (docs/SKILLS.md). A skill is a statistic of scope
+      # "skill"; its own fields go in "skill":
+      #
+      #   skill_category :combat, name: "Combat"
+      #   rpg_skill :swordsmanship, name: "Swordsmanship", category: :combat, parent: :weapon_mastery do
+      #     stats strength: 10; scaling strength: 0.2, reflexes: 0.2
+      #     methods %w[trainer practice combat book]
+      #     practice on: :combat_hit, xp: 5, when: { weapon_classes: %w[sword] }
+      #     unlock :quick_slash, at: "Novice", action: :quick, mode: :auto
+      #     passive at: "Adept", mods: [{ stat: :reflexes, op: :add, value: 2 }]
+      #   end
+      #   skill_technique :burning_crescent, skills: { swordsmanship: "Adept", fire_manipulation: "Adept" }, mode: :trainer
+      #   skill_trainer :village_swordsman, npcs: %w[dojo:swordsman], skills: { swordsmanship: { max: 300, xp: 40, fee: { crowns: 10 } } }
+      #   skill_policy ladder: :skill_ranks, temporary_progress: :accumulate
+      #   skill_progression_rule { |entity, skill, amount, source, api| amount }
+      #   skill_source(:blessings) { |entity, api| { "restoration" => 50 } }   # access while it says so
+      #   practice_event(:spell_cast) { |payload, api| { actor:, target:, key:, success: true, attrs: {} } }
+      class SkillBuilder < AttrBuilder
+        def initialize
+          super
+          @skill = {}
+        end
+
+        def skill_attrs = @skill
+        SKILL_ONLY = %w[parent requires methods auto start specialization exclusive multiplier cap mastery parent_share
+                        temporary_progress instructor].freeze
+
+        def method_missing(name, *args, **kw)
+          n = name.to_s
+          return @skill[n] = Skills.json(kw.empty? ? args.first : kw) if SKILL_ONLY.include?(n) && (args.size == 1 || !kw.empty?)
+
+          kw.empty? ? super(name, *args) : (@attrs[n] = Skills.json(kw))
+        end
+
+        def respond_to_missing?(_name, _private = false) = true
+        def prereq(skill, min) = (@skill["prereqs"] ||= {})[skill.to_s] = min
+        # (Object#methods otherwise: the acquisition methods a skill allows)
+        def methods(*list) = list.empty? ? super() : (@skill["methods"] = Skills.json(list.flatten))
+        def stats(**h) = @skill["stats"] = Skills.json(h)
+        def scaling(**h) = @skill["scaling"] = Skills.json(h)
+        def practice(**spec) = (@skill["practice"] ||= []) << Skills.json(spec)
+        def unlock(id, **spec) = (@skill["unlocks"] ||= []) << Skills.json(spec.merge(id: id.to_s))
+        def passive(**spec) = (@skill["passives"] ||= []) << Skills.json(spec)
+        def grant(**spec) = (@skill["grants"] ||= []) << Skills.json(spec)
+        def milestone(**spec) = (@skill["milestones"] ||= []) << Skills.json(spec)
+      end
+
+      SKILL_STAT_KEYS = %w[name abbrev description category min max ranks decimals order].freeze
+
+      def rpg_skill(id, **attrs, &block) = skill_op(:define, id, attrs, block)
+      def configure_rpg_skill(id, **attrs, &block) = skill_op(:configure, id, attrs, block)
+      def remove_rpg_skill(id) = rpg_op(:statistic, :remove, id, {}, nil)
+
+      def skill_category(id, **attrs) = rpg_op(:category, :define, id, attrs.merge(skill: true), nil)
+
+      def skill_technique(id, **attrs) = rpg_ops << [:technique, :define, RPG.id!(id, "technique id"), Skills.json(attrs).freeze]
+      def configure_skill_technique(id, **attrs) = rpg_ops << [:technique, :configure, RPG.id!(id, "technique id"), Skills.json(attrs).freeze]
+      def remove_skill_technique(id) = rpg_ops << [:technique, :remove, RPG.id!(id, "technique id"), {}.freeze]
+      def skill_trainer(id, **attrs) = rpg_ops << [:trainer, :define, RPG.id!(id, "trainer id"), Skills.json(attrs).freeze]
+      def configure_skill_trainer(id, **attrs) = rpg_ops << [:trainer, :configure, RPG.id!(id, "trainer id"), Skills.json(attrs).freeze]
+      def remove_skill_trainer(id) = rpg_ops << [:trainer, :remove, RPG.id!(id, "trainer id"), {}.freeze]
+      def skill_policy(**attrs) = rpg_ops << [:skill_policy, :configure, nil, Skills.json(attrs).freeze]
+
+      def skill_progression_rule(&block) = rpg_hook(:skill_progression, block)
+
+      def skill_source(name, &block)
+        raise ContentError, "#{pack_name}: skill_source needs a block" unless block
+
+        rpg_hooks[:skill_sources][RPG.id!(name, "skill source")] = block
+      end
+
+      def practice_event(name, &block)
+        raise ContentError, "#{pack_name}: practice_event needs a block" unless block
+
+        rpg_hooks[:practice_events][name.to_s] = block
+      end
 
       { statistic: :statistic, stat_category: :category, rank_ladder: :ladder, stat_modifier: :modifier,
         stacking_policy: :stacking, rpg_resource: :resource, regen_policy: :regen,
@@ -133,6 +210,24 @@ module YamiMUD
       def on_rank_change(priority: 0, &block) = on(:stat_rank_changed, priority: priority, &block)
 
       private
+
+      def skill_op(verb, id, attrs, block)
+        a = Skills.json(attrs)
+        stat = a.slice(*SKILL_STAT_KEYS)
+        skill = a.except(*SKILL_STAT_KEYS)
+        if block
+          b = SkillBuilder.new
+          b.instance_eval(&block)
+          b.attrs.each { |k, v| SKILL_STAT_KEYS.include?(k) ? stat[k] = Skills.json(v) : skill[k] = Skills.json(v) }
+          skill.merge!(b.skill_attrs)
+        end
+        stat["scope"] = "skill" if verb == :define
+        stat["start"] ||= 0 if verb == :define
+        stat["skill"] = skill
+        rpg_ops << [:statistic, verb, RPG.id!(id, "skill id"), stat.freeze]
+      rescue ValidationError => e
+        raise ContentError, "#{pack_name}: rpg_skill #{id}: #{e.message}"
+      end
 
       def rpg_op(kind, verb, id, attrs, block)
         attrs = rpg_attrs(attrs)

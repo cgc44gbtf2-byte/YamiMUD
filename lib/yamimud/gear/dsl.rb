@@ -95,10 +95,28 @@ module YamiMUD
         def respond_to_missing?(_name, _private = false) = true
       end
 
+      # (1.0.0) ascension_track's block: the track's own fields (as in an
+      # enhancement block) and its ascension tiers, capacity and reversion.
+      class AscensionBuilder < GearBuilder
+        def initialize(conf)
+          super()
+          @conf = conf
+        end
+
+        def ascension_tier(name = nil, **spec)
+          spec = spec.merge(name: name.to_s) if name
+          @conf["tiers"] << Gear.json_value(spec, "ascension tier")
+        end
+
+        def capacity(**spec) = @conf["capacity"] = Gear.json_value(spec, "capacity")
+        def reversion(**spec) = @conf["reversion"] = Gear.json_value(spec, "reversion")
+        def unascended(name) = @conf["unascended"] = name.to_s
+      end
+
       HOOK_KINDS = %i[capacity property craft_score].freeze
 
       def gear_ops = (@gear_ops ||= [])
-      def gear_hooks = (@gear_hooks ||= HOOK_KINDS.to_h { |k| [k, []] }.merge(requirements: {}, conditions: {}, formulas: {}))
+      def gear_hooks = (@gear_hooks ||= HOOK_KINDS.to_h { |k| [k, []] }.merge(requirements: {}, conditions: {}, formulas: {}, ascension: {}))
 
       KINDS.each do |kind, spec|
         dsl = spec[:dsl] or next
@@ -128,6 +146,39 @@ module YamiMUD
         raise ContentError, "#{pack_name}: advancement_formula needs a block" unless block
 
         gear_hooks[:formulas][Gear.id!(name, "formula")] = block
+      end
+
+      # (1.0.0) An ascension tier's or a specialization's "hook" (docs/ASCENSION.md):
+      # called once the change is final with its kind (:ascended, :applied,
+      # :removed) and {actor:, item:, track: | specialization:, tier: | rank:}.
+      def ascension_hook(name, &block)
+        raise ContentError, "#{pack_name}: ascension_hook needs a block" unless block
+
+        gear_hooks[:ascension][Gear.id!(name, "ascension hook")] = block
+      end
+
+      # (1.0.0) An ascension track: an advancement track (an enhancement)
+      # with ascension tiers, capacities and reversion (docs/ASCENSION.md).
+      #   ascension_track :ascension, name: "Ascension" do
+      #     applies %w[weapon armor]; service_required true; services %w[master_smithing]
+      #     capacity attributes: 4, specialized: 0
+      #     ascension_tier "Ascension I", money: { crowns: 500 }, capacity: { attributes: 1, specialized: 1 },
+      #                    attributes: [{ path: "weapon.damage", op: :percent, value: 10 }], looks: %w[violet_haze]
+      #     reversion allowed: true, materials: 0.5, money: 0.5, keep: { sockets: false }
+      #   end
+      def ascension_track(id, **attrs, &block)
+        conf = { "tiers" => [] }
+        b = AscensionBuilder.new(conf)
+        b.instance_eval(&block) if block
+        a = Gear.json_value(attrs, "ascension_track").merge(b.attrs)
+        own = Gear.json_value(a.delete("ascension") || {}, "ascension")
+        conf = own.merge(conf.reject { |k, v| v.respond_to?(:empty?) && v.empty? && own.key?(k) })
+        conf.delete("tiers") if conf["tiers"].empty?
+        a["kind"] ||= "ascension"
+        a["ascension"] = conf
+        gear_ops << [:enhancement, :define, Gear.id!(id, "ascension track id"), a.freeze]
+      rescue ValidationError => e
+        raise ContentError, "#{pack_name}: ascension_track #{id}: #{e.message}"
       end
 
       def gear_condition(name, &block)

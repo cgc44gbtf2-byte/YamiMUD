@@ -70,9 +70,9 @@ module YamiMUD
         st = state(char)
         { "slots" => layout.map do |k, _|
           items = worn.select { |_, ks| ks.include?(k) }.keys
-          { "slot" => k, "name" => slot_name(k), "items" => items.map { |i| { "id" => i.id, "name" => shown_name(i), "active" => st.active.include?(i), "effects" => own_effects_payload(i) }.compact } }
+          { "slot" => k, "name" => slot_name(k), "items" => items.map { |i| { "id" => i.id, "name" => shown_name(i), "active" => st.active.include?(i), "effects" => own_effects_payload(i), "ascension" => ascension_payload(i) }.compact } }
         end,
-          "sets" => (st.sets || {}).map { |sid, i| { "id" => sid, "name" => @defs.set(sid)&.name, "count" => i["count"], "max" => i["max"], "active" => i["active"], "bonuses" => i["thresholds"], "next" => i["next"] } },
+          "sets" => (st.sets || {}).map { |sid, i| { "id" => sid, "name" => @defs.set(sid)&.name, "count" => i["count"], "max" => i["max"], "active" => i["active"], "bonuses" => i["thresholds"], "next" => i["next"], "ascension" => i["ascension"]&.slice("pieces", "points", "thresholds") }.compact },
           "unlocks" => st.unlocks || [] }.merge(ranks_payload(char))
       end
 
@@ -89,6 +89,19 @@ module YamiMUD
                   "next_name" => i["next"] ? rank_name(t, i["next"]) : nil, "next_at" => i["next_at"],
                   "weapons" => i["weapons"]&.map { |w| w.merge("rank_name" => w["rank"] ? rank_name(t, w["rank"]) : nil) } }.compact]
         end.to_h }
+      end
+
+      # (1.0.0) An item's ascension for Char.Equipment: {"tier", "name",
+      # "track", "specializations", "capacity", "used"}; nil when it has none.
+      def ascension_payload(item)
+        a = gear?(item) ? view(item).ascension : nil
+        return nil unless a
+
+        best = (a["tracks"] || {}).max_by { |_, x| x["tier"] }
+        return nil unless best && best[1]["tier"].positive?
+
+        { "tier" => best[1]["tier"], "name" => best[1]["name"], "track" => best[0],
+          "specializations" => view(item).specializations, "capacity" => a["capacity"], "used" => a["used"] }.compact
       end
 
       # The wearer's own items' appearance effects (Appearance: the owner

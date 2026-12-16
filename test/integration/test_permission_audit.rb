@@ -421,6 +421,7 @@ class PermissionAuditTest < Minitest::Test
     "POST /api/economy/restock" => :any, "POST /api/resource/set" => :any, "POST /api/environment/event" => :admin, "POST /api/environment/weather" => :admin,
     "POST /api/gear/entity" => :area, "POST /api/gear/preview/set" => :any, "POST /api/gear/preview/recipe" => :any,
     "POST /api/gear/preview/loot" => :any, "POST /api/gear/preview/enhancement" => :any, "POST /api/gear/preview/advancement" => :any,
+    "POST /api/gear/preview/ascension" => :any, "GET /api/skills/defs" => :any, "POST /api/skills/preview" => :any,
     "POST /api/combat/preview/attack" => :any, "POST /api/combat/preview/trajectory" => :any, "POST /api/combat/preview/area" => :any,
     "POST /api/combat/simulate" => :any, "GET /api/combat/job" => :any, "POST /api/combat/replay" => :any,
     "POST /api/combat/peace" => :admin, "POST /api/vehicles/preview" => :any, "POST /api/vehicles/restore" => :admin,

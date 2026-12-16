@@ -12,6 +12,7 @@ module YamiMUD
     # given statistics, saved ones are kept untouched, and nothing runs.
     class Library
       include ResourceService
+      include SkillService
 
       HOOK_DEPTH = 8
 
@@ -86,10 +87,10 @@ module YamiMUD
       end
 
       def merged_hooks(pack_hooks = @pack_hooks)
-        out = PackDSL::HOOK_KINDS.to_h { |k| [k, []] }.merge(conditions: {})
+        out = PackDSL::HOOK_KINDS.to_h { |k| [k, []] }.merge(conditions: {}, skill_sources: {}, practice_events: {})
         ordered_packs(pack_hooks.keys).each do |p|
           pack_hooks[p].each do |k, list|
-            list.is_a?(Hash) ? out[:conditions].merge!(list) : (out[k] ||= []).concat(list)
+            list.is_a?(Hash) ? (out[k] ||= {}).merge!(list) : (out[k] ||= []).concat(list)
           end
         end
         out
@@ -182,6 +183,7 @@ module YamiMUD
         @proto_cache.clear
         @proto_res_cache.clear
         rebuild!
+        start_skills if @skills_started # (practice from the new definitions' events)
       end
 
       def start
@@ -209,9 +211,12 @@ module YamiMUD
         end
         @engine.scheduler.every(config("protocol_interval", 0.5).to_f.clamp(0.1, 60), owner: :rpg, name: "stat updates") do
           flush_protocols
+          flush_skill_protocols
         end
         start_resources_service
         queue_saved_expiries
+        start_skills # (1.0.0: docs/SKILLS.md)
+        @skills_started = true
       end
 
       # A copyover hands its lineage to the new process, so "session"
@@ -281,7 +286,8 @@ module YamiMUD
       def sheet(entity)
         b = block(entity) or return nil
         t = now
-        b.ids.map { |id| b.row(id, now: t) }
+        # (skills have their own sheet: Char.Skills, 'skills')
+        b.ids.reject { |id| @defs.stat(id)&.skill? }.map { |id| b.row(id, now: t) }
       end
 
       def value(entity, stat, kind = :effective) = block(entity)&.value(stat_id(stat), kind)
@@ -528,7 +534,7 @@ module YamiMUD
           h["modifiers"] = r["modifiers"].size
           h["sources"] = r["modifiers"].map { |m| m["source"] }.uniq if show
           h
-        end, "categories" => @defs.categories.values.map { |c| { "id" => c.id, "name" => c.name } } }
+        end, "categories" => @defs.categories.values.reject(&:skill).map { |c| { "id" => c.id, "name" => c.name } } }
       end
 
       def send_gmcp(session, force: false)

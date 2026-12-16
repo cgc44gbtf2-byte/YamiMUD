@@ -45,10 +45,10 @@ LAYERS = {
   "gameplay" => %w[gameplay/rules gameplay/records_index gameplay/economy gameplay/commerce gameplay/factions gameplay/quests gameplay/dialogue gameplay/system],
   "ai" => %w[ai/spec ai/mind ai/activities ai/context ai/brain],
   "interact" => %w[interact/specs interact/system interact/dynamics],
-  "rpg" => %w[rpg/definitions rpg/modifier rpg/calculator rpg/registry rpg/resource_block rpg/stat_block rpg/resource_ops rpg/transaction rpg/resource_service rpg/library rpg/offline
+  "rpg" => %w[rpg/definitions rpg/skills rpg/modifier rpg/calculator rpg/registry rpg/resource_block rpg/stat_block rpg/resource_ops rpg/transaction rpg/resource_service rpg/skill_service rpg/library rpg/offline
                rpg/dsl],
   "gear" => %w[gear/schema gear/registry gear/item_schema gear/conditions gear/dsl gear/item_data gear/formula gear/advancement
-               gear/resonance gear/ranks gear/view gear/equipment gear/inventory gear/crafting gear/workshop gear/loot gear/market gear/uniques
+               gear/resonance gear/ranks gear/operations gear/ascension gear/view gear/equipment gear/inventory gear/crafting gear/workshop gear/loot gear/market gear/uniques
                gear/system],
   "combat" => %w[combat/schema combat/registry combat/dsl combat/formulas combat/context combat/engagement combat/engagements
                  combat/actions combat/weapons combat/resolution combat/ranged combat/projectiles combat/area combat/body
@@ -93,8 +93,8 @@ LAYERS = {
                    commands/builtin/general commands/builtin/interface commands/builtin/movement commands/builtin/objects
                    commands/builtin/communication commands/builtin/staff_access commands/builtin/building commands/builtin/admin
                    commands/builtin/world_building commands/builtin/mapping commands/builtin/gameplay
-                   commands/builtin/interaction commands/builtin/statistics
-                   commands/builtin/resources commands/builtin/equipment commands/builtin/advancement commands/builtin/effects commands/builtin/combat commands/builtin/vehicles commands/builtin/economy commands/builtin/economy_services commands/builtin/economy_logistics
+                   commands/builtin/interaction commands/builtin/statistics commands/builtin/skills
+                   commands/builtin/resources commands/builtin/equipment commands/builtin/advancement commands/builtin/ascension commands/builtin/effects commands/builtin/combat commands/builtin/vehicles commands/builtin/economy commands/builtin/economy_services commands/builtin/economy_logistics
                    commands/builtin/appearance commands/builtin/companions commands/builtin/party commands/builtin/notes commands/builtin/extraction commands/builtin/territory commands/builtin/property commands/builtin/warfare commands/builtin/construction commands/builtin/achievements],
   "session" => %w[session/handlers session/handlers/form_editor session/handlers/conversation session/handlers/note_editor session/session],
   "studio" => %w[studio/sessions studio/history studio/preview studio/endpoints/world studio/endpoints/content

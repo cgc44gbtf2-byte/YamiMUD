@@ -83,7 +83,10 @@ module YamiMUD
             # (issued already, to this character or another of the account: a revocation and a re-award change nothing)
             next if settled.key?(op) || owed(cdoc).key?(op)
 
-            data = data.merge("cur" => resolve_currency(data["currency"], cdoc)) if kind == "currency"
+            if kind == "currency"
+              data = data.merge("cur" => resolve_currency(data["currency"], cdoc))
+              data["lop"] = ledger_op(data.merge("base" => base, "ach" => adef.id, "op" => "#{base}:#{part}"), data["cur"])
+            end
             owed(cdoc)[op] = { "op" => op, "base" => base, "holder" => doc["id"], "ach" => adef.id, "n" => k, "i" => i, "kind" => kind,
                                "state" => "pending", "t" => now.round, "tries" => 0 }.merge(data)
             settled[op] = cdoc["id"]
@@ -160,11 +163,12 @@ module YamiMUD
       # and the record keeps how much was issued: a retry pays only the rest.
       def deliver_currency(c, cdoc, rec)
         cur = (rec["cur"] ||= resolve_currency(rec["currency"], cdoc))
+        lop = (rec["lop"] ||= ledger_op(rec, cur))
         want = rec["amount"].to_i
         paid_now = 0
         while rec["issued"].to_i < want
           k = rec["tranche"].to_i
-          op = rec["base"] ? "#{rec['base']}:#{cur}#{k.zero? ? '' : ":#{k + 1}"}" : rec["op"]
+          op = "#{lop}#{k.zero? ? '' : ":#{k + 1}"}"
           left = want - rec["issued"].to_i
           n = if eco.ledger.op_seen?(op)
                 # (issued before this record could say so: what the ledger recorded, or all that was left)
@@ -187,6 +191,19 @@ module YamiMUD
         raise Waiting, "#{eco.fmt(cur, left)} of #{eco.fmt(cur, want)} waits for the issuing limits" if left.positive?
 
         text
+      end
+
+      # The ledger operation id of a currency part's first tranche: the
+      # base and the currency paid, as money always had. A "default" part
+      # whose currency the same reward also names outright gets one of its
+      # own ("<base>:default:<currency>"): both amounts are paid, neither is
+      # taken for the other.
+      def ledger_op(rec, cur)
+        return rec["op"] unless rec["base"]
+
+        named = rec["currency"].to_s == "default" &&
+                ((@defs.achievement(rec["ach"])&.dig("rewards", "currency") || {}).keys.map(&:to_s) - ["default"]).include?(cur.to_s)
+        named ? "#{rec['base']}:default:#{cur}" : "#{rec['base']}:#{cur}"
       end
 
       def issued_by(op, cur)

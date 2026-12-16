@@ -173,6 +173,12 @@ module YamiMUD
           "resonance" => "resonance", "resonance_aliases" => ["attunement"],
           "advancement" => "advancement", "advancement_aliases" => ["upgrades"],
           "ranks" => "ranks", "ranks_aliases" => ["equipranks"] # (1.0.0: equipment ranks)
+        },
+        # (1.0.0) equipment ascension's players' commands (docs/ASCENSION.md)
+        "ascension_commands" => {
+          "ascension" => "ascension", "ascension_aliases" => [], "ascend" => "ascend", "ascend_aliases" => [],
+          "specializations" => "specializations", "specializations_aliases" => ["specs"],
+          "specialize" => "specialize", "specialize_aliases" => [], "revert" => "revert", "revert_aliases" => ["unascend"]
         }
       },
       # How the game is shown (1.0.0, docs/PRESENTATION.md): the defaults
@@ -206,7 +212,15 @@ module YamiMUD
         "prompt" => "numbers",          # off | numbers | bars
         "prompt_resources" => %w[health stamina energy],
         "bar_width" => 10,
-        "unrestricted_commands" => %w[look quit help resources stats score who save stand rest sleep sit]
+        "unrestricted_commands" => %w[look quit help resources stats score who save stand rest sleep sit],
+        # (1.0.0) skills' players' commands (docs/SKILLS.md): their names and aliases
+        "skill_commands" => {
+          "skills" => "skills", "skills_aliases" => [], "skill" => "skill", "skill_aliases" => [],
+          "abilities" => "abilities", "abilities_aliases" => [], "techniques" => "techniques", "techniques_aliases" => ["techs"],
+          "spells" => "spells", "spells_aliases" => [], "train" => "train", "train_aliases" => [],
+          "learn" => "learn", "learn_aliases" => [], "practice" => "practice", "practice_aliases" => ["practise"],
+          "masteries" => "masteries", "masteries_aliases" => [], "teach" => "teach", "teach_aliases" => []
+        }
       },
       "env" => {
         "dynamics_tick" => 2,           # seconds between environmental simulation batches

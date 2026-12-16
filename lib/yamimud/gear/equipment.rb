@@ -96,6 +96,8 @@ module YamiMUD
           raise ValidationError, "You can't use #{item.name} yet: it needs #{why}." unless ok
         end
         keys = find_slots(actor, item, v, at)
+        # (1.0.0: specializations that no longer suit it, under a "remove" policy)
+        prune_specializations!(actor, item, reason: "incompatible") unless incompatible_specializations(item).empty?
         ev = events.publish(:before_equip, actor: actor, item: item, slots: keys)
         raise ValidationError, (ev.cancel_reason || "You can't use #{item.name}.") if ev.cancelled?
 
@@ -261,7 +263,9 @@ module YamiMUD
           end
           effects.concat(v.effects.map { |e| e.merge("source" => "item:#{item.id}") })
         end
+        item_unlocks = active.flat_map { |i| view(i).unlocks } # (1.0.0: ascended items' own)
         sets, set_mods, unlocks, set_effects = compute_sets(actor, active)
+        unlocks |= item_unlocks unless item_unlocks.empty?
         desired.merge!(set_mods)
         effects.concat(set_effects)
         res, res_mods, res_unlocks, res_effects = compute_resonance(actor, active)
@@ -300,6 +304,8 @@ module YamiMUD
         resonance_changes(actor)
         rank_changes(actor)
         appearance_effects_check(actor)
+        # (1.0.0) skills that worn items, sets and ascension give access to
+        rpg.refresh_skill_sources(actor) if rpg.enabled? && rpg.skills?
         @stats[:refreshes] += 1
         st
       end
@@ -430,8 +436,61 @@ module YamiMUD
             unlocks.concat(Array(b["unlocks"]))
             effects.concat(Array(b["effects"]).map { |e| e.merge("source" => "set:#{sid}") })
           end
+          # (1.0.0) bonuses for its ascended pieces (docs/ASCENSION.md)
+          next unless (sa = s["ascension"]) && i["active"]
+
+          ai = ascended_set_info(actor, s, sa, i, views)
+          i["ascension"] = ai
+          ai["thresholds"].each do |k|
+            th = sa["thresholds"].find { |x| x["key"] == k }
+            Array(th["mods"]).each_with_index do |m, n|
+              m = m.merge("stacking" => "highest") if s["stacking"] == "highest" && !m["stacking"]
+              next if m["when"] && !Conditions.met?(@engine, actor, m["when"])
+
+              id = "set:#{sid}:asc:#{k}:#{n}"
+              mods[id] = mod_spec(m, "set:#{sid}", id)
+            end
+            unlocks.concat(Array(th["unlocks"]))
+            effects.concat(Array(th["effects"]).map { |e| e.merge("source" => "set:#{sid}") })
+          end
         end
         [info, mods, unlocks.uniq, effects]
+      end
+
+      # An active set's ascended pieces: {"pieces", "points", "tier"
+      # (lowest), "thresholds" reached, "next"}. A piece counts when it
+      # has reached the set's (or the threshold's) minimum tier on the set's
+      # track (any ascension track if it names none).
+      def ascended_set_info(actor, s, sa, info, views)
+        by_id = views.keys.to_h { |it| [it.id, it] }
+        worn = info["pieces"].values.flat_map { |x| Array(x) }.filter_map { |id| by_id[id] }
+        tier_of = lambda do |it|
+          a = views[it].ascension or next 0
+          tr = a["tracks"] || {}
+          sa["track"] ? tr.dig(sa["track"], "tier").to_i : (tr.values.map { |x| x["tier"] }.max || 0)
+        end
+        tiers = worn.to_h { |it| [it, tier_of.(it)] }
+        base_min = (sa["min_tier"] || 1).to_i
+        max = s["max"] || s["pieces"].size
+        met = sa["thresholds"].select do |th|
+          min = (th["min_tier"] || base_min).to_i
+          up = tiers.select { |_, t| t >= [min, 1].max }
+          ok = true
+          ok &&= up.size >= th["pieces"].to_i if th["pieces"] && !th["specialization"]
+          ok &&= up.values.sum >= th["points"].to_i if th["points"]
+          if th["specialization"]
+            with = up.keys.count { |it| views[it].specializations.key?(th["specialization"].to_s) }
+            ok &&= with >= [th["pieces"].to_i, 1].max
+          end
+          ok &&= info["count"] >= max && worn.size >= max && worn.all? { |it| tiers[it] >= [min, 1].max } if th["complete"]
+          ok &&= Conditions.met?(@engine, actor, th["requires"]) if th["requires"]
+          ok
+        end.map { |th| th["key"] }
+        met = [met.last].compact if sa["mode"] == "replace"
+        up = tiers.select { |_, t| t >= base_min }
+        nxt = sa["thresholds"].find { |th| !met.include?(th["key"]) && th["pieces"] && !th["specialization"] }
+        { "pieces" => up.size, "points" => up.values.sum, "tier" => up.values.min || 0, "thresholds" => met,
+          "next" => nxt&.[]("key") }
       end
 
       # [pieces counted, {piece key => item id}] for one set.
@@ -479,7 +538,7 @@ module YamiMUD
       # was undone is never told about, and nothing twice.
       def set_changes(actor, _old, now)
         st = state(actor)
-        st.sets_sig = now.to_h { |sid, i| [sid, [i["thresholds"] || [], i["count"] || 0]] }
+        st.sets_sig = now.to_h { |sid, i| [sid, [i["thresholds"] || [], i["count"] || 0, Array(i.dig("ascension", "thresholds"))]] }
         return if (st.sets_pub || {}) == st.sets_sig
 
         eco = @engine.economy
@@ -496,6 +555,19 @@ module YamiMUD
 
         st.sets_pub = now
         (was.keys | now.keys).each do |sid|
+          s0 = @defs.set(sid)
+          asc_gained = Array(now[sid]&.[](2)) - Array(was[sid]&.[](2))
+          asc_gained.each do |k|
+            th = s0&.dig("ascension", "thresholds")&.find { |x| x["key"] == k } or next
+            actor.send_text("{cyan}#{s0.name}: #{th['name'] || 'ascended bonus'} active.{x}")
+            events.publish(:ascension_set_threshold_reached, actor: actor, set: sid, threshold: k, name: th["name"],
+                                                             pieces: state(actor).sets.dig(sid, "ascension", "pieces"),
+                                                             points: state(actor).sets.dig(sid, "ascension", "points"))
+          end
+          (Array(was[sid]&.[](2)) - Array(now[sid]&.[](2))).each do |k|
+            th = s0&.dig("ascension", "thresholds")&.find { |x| x["key"] == k } or next
+            actor.send_text("{cyan}#{s0.name}: #{th['name'] || 'ascended bonus'} lost.{x}")
+          end
           a = was[sid]&.first || []
           b = now[sid]&.first || []
           next if a == b

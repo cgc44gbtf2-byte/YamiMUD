@@ -25,6 +25,8 @@
     "appearance_transformation",
     "appearance_validator",
     "area_pattern",
+    "ascension_hook",
+    "ascension_track",
     "attachment_type",
     "autonomy_profile",
     "bank",
@@ -178,8 +180,12 @@
     "configure_resonance_category",
     "configure_reward_policy",
     "configure_rpg_resource",
+    "configure_rpg_skill",
     "configure_sensor_profile",
     "configure_sensor_type",
+    "configure_skill_technique",
+    "configure_skill_trainer",
+    "configure_specialization",
     "configure_stacking_policy",
     "configure_stat_category",
     "configure_stat_modifier",
@@ -329,6 +335,7 @@
     "party_reward",
     "party_role",
     "power_system",
+    "practice_event",
     "presentation_theme",
     "production_facility",
     "progression_rule",
@@ -461,8 +468,12 @@
     "remove_resonance_category",
     "remove_reward_policy",
     "remove_rpg_resource",
+    "remove_rpg_skill",
     "remove_sensor_profile",
     "remove_sensor_type",
+    "remove_skill_technique",
+    "remove_skill_trainer",
+    "remove_specialization",
     "remove_stacking_policy",
     "remove_stat_category",
     "remove_stat_modifier",
@@ -503,8 +514,16 @@
     "rpg_hooks",
     "rpg_ops",
     "rpg_resource",
+    "rpg_skill",
     "sensor_profile",
     "sensor_type",
+    "skill_category",
+    "skill_policy",
+    "skill_progression_rule",
+    "skill_source",
+    "skill_technique",
+    "skill_trainer",
+    "specialization",
     "stacking_policy",
     "starting_stats",
     "stat_category",
@@ -639,7 +658,23 @@
       "reveal"
     ],
     "gear": [
-      "generate_loot"
+      "ascend",
+      "ascendable?",
+      "ascension_capacity",
+      "ascension_level",
+      "ascension_summary",
+      "ascension_tiers",
+      "generate_loot",
+      "item_ascension",
+      "operations",
+      "revert",
+      "revert_preview",
+      "specialization_compatible?",
+      "specialization_quote",
+      "specialization_removal_quote",
+      "specializations_for",
+      "specialize",
+      "unspecialize"
     ],
     "notes": [
       "post_system"
@@ -653,12 +688,33 @@
     ],
     "rpg": [
       "apply_modifier",
+      "award_skill_xp",
       "exert",
       "explain",
+      "grant_skill_access",
+      "has_skill?",
+      "learn_skill",
+      "learn_technique",
+      "learned_skill?",
+      "practice",
+      "refresh_skill_sources",
       "resettle",
+      "resolve_skill_unlocks",
       "resource_flag?",
       "resource_value",
       "restore",
+      "revoke_skill_source",
+      "skill_effects",
+      "skill_level",
+      "skill_mastered?",
+      "skill_requirements",
+      "skill_sources",
+      "skill_value",
+      "teach",
+      "technique_known?",
+      "technique_status",
+      "train",
+      "use_skill_item",
       "value"
     ],
     "territories": [
@@ -688,6 +744,10 @@
     "appearance_threshold_reached",
     "area_reset",
     "area_surveyed",
+    "ascension_completed",
+    "ascension_failed",
+    "ascension_resonance_threshold_reached",
+    "ascension_set_threshold_reached",
     "before_buy",
     "before_craft",
     "before_door",
@@ -887,6 +947,7 @@
     "entity_summoned",
     "equipment_advanced",
     "equipment_rank_changed",
+    "equipment_reverted",
     "equipment_visibility_changed",
     "exit_destroyed",
     "exit_expired",
@@ -1052,12 +1113,24 @@
     "set_bonus_changed",
     "shop_restocked",
     "shutdown",
+    "skill_access_granted",
+    "skill_access_removed",
+    "skill_experience_gained",
+    "skill_learned",
+    "skill_mastery_achieved",
+    "skill_rank_advanced",
     "sold",
+    "specialization_applied",
+    "specialization_learned",
+    "specialization_removed",
     "stat_changed",
     "stat_rank_changed",
     "state_changed",
     "talked",
     "tamed",
+    "technique_learned",
+    "technique_unlocked",
+    "technique_used",
     "territory_abandoned",
     "territory_agreement_changed",
     "territory_claim_failed",
@@ -1090,6 +1163,7 @@
     "title_unequipped",
     "told",
     "towing",
+    "training_completed",
     "transferred",
     "transformation_applied",
     "transformation_removed",
@@ -1154,6 +1228,7 @@
     "Char.Look",
     "Char.Name",
     "Char.Resources",
+    "Char.Skills",
     "Char.Stats",
     "Char.Vehicle",
     "Char.Vitals",
@@ -1242,6 +1317,16 @@
     "gear.advancement_commands.ranks_aliases",
     "gear.advancement_commands.resonance",
     "gear.advancement_commands.resonance_aliases",
+    "gear.ascension_commands.ascend",
+    "gear.ascension_commands.ascend_aliases",
+    "gear.ascension_commands.ascension",
+    "gear.ascension_commands.ascension_aliases",
+    "gear.ascension_commands.revert",
+    "gear.ascension_commands.revert_aliases",
+    "gear.ascension_commands.specializations",
+    "gear.ascension_commands.specializations_aliases",
+    "gear.ascension_commands.specialize",
+    "gear.ascension_commands.specialize_aliases",
     "gear.enabled",
     "gear.gmcp",
     "gear.msdp",
@@ -1337,6 +1422,26 @@
     "rpg.resource_command",
     "rpg.show_progression",
     "rpg.show_sources",
+    "rpg.skill_commands.abilities",
+    "rpg.skill_commands.abilities_aliases",
+    "rpg.skill_commands.learn",
+    "rpg.skill_commands.learn_aliases",
+    "rpg.skill_commands.masteries",
+    "rpg.skill_commands.masteries_aliases",
+    "rpg.skill_commands.practice",
+    "rpg.skill_commands.practice_aliases",
+    "rpg.skill_commands.skill",
+    "rpg.skill_commands.skill_aliases",
+    "rpg.skill_commands.skills",
+    "rpg.skill_commands.skills_aliases",
+    "rpg.skill_commands.spells",
+    "rpg.skill_commands.spells_aliases",
+    "rpg.skill_commands.teach",
+    "rpg.skill_commands.teach_aliases",
+    "rpg.skill_commands.techniques",
+    "rpg.skill_commands.techniques_aliases",
+    "rpg.skill_commands.train",
+    "rpg.skill_commands.train_aliases",
     "rpg.unrestricted_commands",
     "rpg.vitals",
     "rpg.vitals_all",
@@ -1448,6 +1553,9 @@
     "--strict"
   ],
   "commands": {
+    "abilities": [
+
+    ],
     "accelerate": [
       "throttle"
     ],
@@ -1494,6 +1602,12 @@
       "advance"
     ],
     "asave": [
+
+    ],
+    "ascend": [
+
+    ],
+    "ascension": [
 
     ],
     "aset": [
@@ -1878,6 +1992,9 @@
     "leaderboards": [
       "rankings"
     ],
+    "learn": [
+
+    ],
     "ledger": [
 
     ],
@@ -1908,6 +2025,9 @@
     "market": [
       "auction",
       "auctions"
+    ],
+    "masteries": [
+
     ],
     "mech": [
 
@@ -2010,6 +2130,9 @@
     ],
     "powerdown": [
       "shutoff"
+    ],
+    "practice": [
+      "practise"
     ],
     "prefs": [
       "preferences"
@@ -2143,6 +2266,9 @@
     "retreat": [
       "backoff"
     ],
+    "revert": [
+      "unascend"
+    ],
     "revision": [
 
     ],
@@ -2219,6 +2345,12 @@
     "sit": [
 
     ],
+    "skill": [
+
+    ],
+    "skills": [
+
+    ],
     "socket": [
       "attach"
     ],
@@ -2235,6 +2367,15 @@
 
     ],
     "spawn": [
+
+    ],
+    "specializations": [
+      "specs"
+    ],
+    "specialize": [
+
+    ],
+    "spells": [
 
     ],
     "split": [
@@ -2288,6 +2429,12 @@
     "target": [
       "tar"
     ],
+    "teach": [
+
+    ],
+    "techniques": [
+      "techs"
+    ],
     "tedit": [
 
     ],
@@ -2325,6 +2472,9 @@
 
     ],
     "trade": [
+
+    ],
+    "train": [
 
     ],
     "transactions": [

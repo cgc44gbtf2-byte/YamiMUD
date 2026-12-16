@@ -7,13 +7,15 @@ module YamiMUD
     # global records on top. Immutable once built; every build has a new
     # version, which is what caches compare against.
     class Registry
-      KINDS = %i[statistic category ladder modifier stacking resource regen profile].freeze
+      KINDS = %i[statistic category ladder modifier stacking resource regen profile technique trainer].freeze
       RECORD_KIND = { "statistic" => :statistic, "stat_category" => :category, "rank_ladder" => :ladder,
                       "stat_modifier" => :modifier, "stacking_policy" => :stacking, "rpg_resource" => :resource,
-                      "regen_policy" => :regen, "stat_profile" => :profile }.freeze
+                      "regen_policy" => :regen, "stat_profile" => :profile, "skill_technique" => :technique,
+                      "skill_trainer" => :trainer }.freeze
       KIND_NAME = { statistic: "statistic", category: "stat_category", ladder: "rank_ladder",
                     modifier: "stat_modifier", stacking: "stacking_policy", resource: "rpg_resource",
-                    regen: "regen_policy", profile: "stat_profile" }.freeze
+                    regen: "regen_policy", profile: "stat_profile", technique: "skill_technique",
+                    trainer: "skill_trainer" }.freeze
       @versions = 0
 
       class << self
@@ -29,7 +31,8 @@ module YamiMUD
       end
 
       attr_reader :stats, :categories, :ladders, :modifiers, :stacking, :policy, :sources, :hooks, :version,
-                  :problems, :overridden, :resources, :regens, :profiles
+                  :problems, :overridden, :resources, :regens, :profiles, :skills, :techniques, :trainers, :skill_policy,
+                  :skill_children
 
       def initialize(ops, records, hooks)
         @problems = []
@@ -38,11 +41,14 @@ module YamiMUD
         policy = DEFAULT_POLICY.dup
         policy_origin = "engine"
         sources = SOURCE_CATEGORIES.to_h { |c| [c, "engine"] }
+        skill_policy = Skills::DEFAULT_POLICY.dup
         ops.each do |pack, (kind, verb, id, attrs)|
           case kind
           when :policy
             policy.merge!(attrs)
             policy_origin = pack
+          when :skill_policy
+            skill_policy.merge!(attrs)
           when :source
             sources[id] = pack
           when :enable
@@ -59,6 +65,10 @@ module YamiMUD
             policy_origin = "studio" if recs["default"]
             next
           end
+          if type == "skill_policy"
+            (recs["default"] || {}).except("enabled", "notes").each { |k, v| skill_policy[k] = v }
+            next
+          end
           kind = RECORD_KIND[type] or next
           recs.each { |id, data| apply_record(raw[kind], kind, id.to_s, data) }
         end
@@ -67,11 +77,21 @@ module YamiMUD
         @stacking = build_all(raw[:stacking], :stacking, BUILTIN_STACKING)
         @categories = build_all(raw[:category], :category)
         @ladders = build_all(raw[:ladder], :ladder)
+        @skill_policy = Skills.build_policy(skill_policy, @problems, @ladders).freeze
+        @skill_policy_ladder = @skill_policy["ladder"]
         @stats = build_all(raw[:statistic], :statistic)
         @regens = build_all(raw[:regen], :regen)
         @resources = build_all(raw[:resource], :resource)
         @modifiers = build_all(raw[:modifier], :modifier)
         @profiles = build_all(raw[:profile], :profile)
+        # (1.0.0) skills (docs/SKILLS.md): statistics of scope "skill", their
+        # tree (no cycles), techniques and trainers
+        Skills.check_graph!(@stats, @categories, @problems).then { |st| @stats = st }
+        @skills = @stats.select { |_, st| st.skill? }.freeze
+        @skill_children = Skills.children_of(@skills)
+        @techniques = Skills.add_unlocks(build_all(raw[:technique], :technique), @skills, @problems)
+        @trainers = build_all(raw[:trainer], :trainer)
+        Skills.check_thresholds!(self, @problems)
         @restricting = @resources.values.any? { |r| r.thresholds.any? { |t| !t.restrict.empty? } }
         @hooks = hooks.freeze
         @version = self.class.next_version
@@ -80,6 +100,26 @@ module YamiMUD
       end
 
       def empty? = @stats.empty? && @resources.empty?
+      def skill(id) = (st = stat(id)) && st.skill? ? st : nil
+      def technique(id) = @techniques[id.to_s]
+      def category(id) = @categories[id.to_s]
+      def trainer(id) = @trainers[id.to_s]
+
+      def find_skill(word)
+        w = word.to_s.downcase.strip
+        return nil if w.empty?
+
+        @skills[w] || @skills[w.tr(" ", "_")] || @skills.values.find { |s| s.name.downcase == w } ||
+          @skills.values.find { |s| s.name.downcase.start_with?(w) || s.id.start_with?(w) }
+      end
+
+      def find_technique(word)
+        w = word.to_s.downcase.strip
+        return nil if w.empty?
+
+        @techniques[w] || @techniques[w.tr(" ", "_")] || @techniques.values.find { |t| t.name.downcase == w } ||
+          @techniques.values.find { |t| t.name.downcase.start_with?(w) || t.id.start_with?(w) }
+      end
       def stat(id) = @stats[id.is_a?(Symbol) ? id.name : id.to_s]
       def profile(id) = @profiles[id.to_s]
       def resource(id) = @resources[id.to_s]
@@ -122,6 +162,8 @@ module YamiMUD
           "statistics" => @stats.values.map(&:to_h), "modifiers" => @modifiers.values.map(&:to_h),
           "stacking" => @stacking.values.map(&:to_h), "resources" => @resources.values.map(&:to_h),
           "regen_policies" => @regens.values.map(&:to_h), "profiles" => @profiles.values.map(&:to_h),
+          "techniques" => @techniques.values.map(&:to_h), "trainers" => @trainers.values.map(&:to_h),
+          "skill_policy" => @skill_policy,
           "problems" => @problems, "overridden" => @overridden }
       end
 
@@ -138,6 +180,8 @@ module YamiMUD
           end
         when :configure
           if table.key?(id)
+            # (a skill's own fields are merged, not replaced: configure_rpg_skill changes what it names)
+            attrs = attrs.merge("skill" => table[id]["skill"].merge(attrs["skill"])) if table[id]["skill"].is_a?(Hash) && attrs["skill"].is_a?(Hash)
             table[id] = table[id].merge(attrs).merge("origin" => "#{table[id]['origin']}+#{pack}")
           else
             @problems << "#{name}: configured by #{pack} but not defined (packs load in game.content_packs order)"
@@ -171,7 +215,7 @@ module YamiMUD
         rescue ValidationError => e
           @problems << "#{KIND_NAME[kind]} #{id}: #{e.message}"
         end
-        %i[statistic category resource].include?(kind) ? out.sort_by { |_, d| [d.order, d.id] }.to_h.freeze : out.freeze
+        %i[statistic category resource technique].include?(kind) ? out.sort_by { |_, d| [d.order, d.id] }.to_h.freeze : out.freeze
       end
 
       def build_policy(h, origin)
@@ -210,7 +254,7 @@ module YamiMUD
         RPG.id!(id, "id")
         Category.new(id: id, name: text(a["name"], 40, "name", id.tr("_", " ").capitalize),
                      description: a["description"].to_s[0, 2000], order: (a["order"] || index).to_i,
-                     origin: a["origin"]).freeze
+                     origin: a["origin"], skill: a["skill"] == true).freeze
       end
 
       def build_ladder(id, a, _index)
@@ -253,7 +297,8 @@ module YamiMUD
         name = text(a["name"], 40, "name", id.tr("_", " ").split.map(&:capitalize).join(" "))
         abbrev = text(a["abbrev"], 6, "abbrev", id[0, 3].upcase)
         min = RPG.number(a["min"] || 0, "min")
-        max = RPG.number(a["max"] || 1000, "max")
+        skillish = a["scope"].to_s == "skill" || (a["scope"].nil? && a["skill"])
+        max = RPG.number(a["max"] || (skillish ? @skill_policy["max"] : 1000), "max") # (skills: the skill policy's max)
         raise ValidationError, "min (#{min}) must be below max (#{max})" unless min < max
 
         start = RPG.number(a["start"] || min, "start")
@@ -265,14 +310,19 @@ module YamiMUD
         ranks = a["ranks"]&.to_s
         raise ValidationError, "unknown rank ladder #{ranks}" if ranks && !@ladders.key?(ranks)
 
-        decimals = a["decimals"].nil? ? nil : Integer(a["decimals"], exception: false)
+        decimals = a["decimals"].nil? ? (skillish ? 1 : nil) : Integer(a["decimals"], exception: false) # (skills: tenths)
         raise ValidationError, "decimals must be 0-6" if !a["decimals"].nil? && !decimals&.between?(0, 6)
 
-        scope = RPG.check_choice(a["scope"] || "all", SCOPES, "scope")
+        scope = RPG.check_choice(a["scope"] || (a["skill"] ? "skill" : "all"), SCOPES, "scope")
+        skill = scope == "skill" ? Skills.check_skill!(id, a["skill"] || {}, self) : nil
         Statistic.new(id: id, name: name, abbrev: abbrev, description: a["description"].to_s[0, 2000],
-                      category: category, start: start, min: min, max: max, ranks: ranks, decimals: decimals,
-                      order: (a["order"] || index).to_i, origin: a["origin"], scope: scope).freeze
+                      category: category, start: start, min: min, max: max, ranks: ranks || (skill && @skill_policy_ladder),
+                      decimals: decimals, order: (a["order"] || index).to_i, origin: a["origin"], scope: scope,
+                      skill: skill).freeze
       end
+
+      def build_technique(id, a, index) = Skills.build_technique(id, a, index, self)
+      def build_trainer(id, a, index) = Skills.build_trainer(id, a, index, self)
 
       def build_profile(id, a, _index)
         RPG.id!(id, "id")

@@ -149,6 +149,8 @@ module YamiMUD
             extra += " #{f.c(:positive, "+#{lv}")}" if lv.positive?
             sock = v.socketed.size
             extra += " #{f.c(:dim, "[#{sock}/#{v.sockets.values.sum}]")}" if !compact && v.sockets.values.sum.positive?
+            asc = g.ascension_label(i) # (1.0.0)
+            extra += " #{f.c(:accent, asc)}" if asc
           end
           "#{name}#{" (#{tags.join(', ')})" unless tags.empty?}#{extra}"
         end
@@ -206,7 +208,9 @@ module YamiMUD
           ranks = g.item_ranks(item).filter_map { |tid, r| (t = g.defs.rank(tid)) && [t, r] }
 
           head = []
-          grade = [v.rarity && f.tier(v.rarity.name.upcase, tier), v.quality && f.c(:dim, "#{v.quality.name.upcase} QUALITY")].compact
+          asc_label = g.ascension_label(item) # (1.0.0: its ascension tier)
+          grade = [v.rarity && f.tier(v.rarity.name.upcase, tier), asc_label && f.c(:accent, asc_label.upcase),
+                   v.quality && f.c(:dim, "#{v.quality.name.upcase} QUALITY")].compact
           head << grade.join(f.c(:dim, dot)) unless grade.empty?
           head << "{bold}#{f.tier(v.name, tier)}{x}#{f.c(:dim, " (x#{v.qty})") if v.qty > 1}"
           ranks.select { |t, _| t["measures"] == "weapon" }.each do |t, r|
@@ -227,6 +231,13 @@ module YamiMUD
           about << ["Weight", "#{n(v.weight)}#{" (#{n(v.total_weight)} in all)" if v.qty > 1}#{dot}volume #{n(v.volume)}"]
           about << ["Worn on", v.slots.map { |alt| alt.map { |s| g.slot_name(s).downcase }.join(' + ') }.join(', or ') + (v.layer == 1 ? "" : " (layer #{v.layer})")] unless v.slots.empty?
           about << ["Covers", v.covers.join(", ")] unless v.covers.empty?
+          if (asc = v.ascension)
+            used = asc["used"] || {}
+            capa = asc["capacity"] || {}
+            about << ["Attributes", f.c(used["attributes"].to_i >= capa["attributes"].to_i ? :dim : :accent, "#{used['attributes']}/#{capa['attributes']}")] if capa["attributes"]
+            names = v.specializations.map { |sid, r| "#{g.defs.specialization(sid)&.name || sid}#{r > 1 ? " #{roman(r)}" : ''}" }
+            about << ["Specialization", names.join(", ")] unless names.empty?
+          end
           if v.requires
             ok, = Gear::Conditions.check(g.engine, actor, v.requires)
             about << ["Requires", ok ? Gear::Conditions.describe(v.requires) : f.c(:bad, "#{Gear::Conditions.describe(v.requires)} (not met)")]
@@ -256,6 +267,7 @@ module YamiMUD
           blocks << ["Defence", defence]
           blocks << ["Bonuses", combined_mods(v.mods, f, card: true)]
           blocks << ["Effects", v.effects.map { |e| "#{f.c(:positive, e['description'] || e['id'])}#{" (on #{e['on']})" if e['on']}" }]
+          blocks.concat(ascension_blocks(g, item, v, f, cap)) if v.ascension
 
           up = []
           cap_txt = v.capacity.positive? ? f.c(v.used_capacity >= v.capacity ? :dim : :accent, "Capacity #{v.used_capacity}/#{v.capacity}") : ""
@@ -305,6 +317,35 @@ module YamiMUD
           end
           blocks << ["Notes", notes]
           f.card(head, blocks, max: staff ? 100 : 64)
+        end
+
+        # (1.0.0) An ascended item's card parts: its tiers, capacities and
+        # what is dormant; its appearance (what the owner can perceive).
+        def ascension_blocks(g, item, v, f, cap)
+          asc = v.ascension
+          rows = []
+          (asc["tracks"] || {}).each_value do |x|
+            rows << [x["track_name"], "#{x['tier'].positive? ? f.c(:accent, x['name']) : f.c(:dim, x['name'])} #{f.c(:dim, "(#{x['tier']}/#{x['max']})")}"]
+          end
+          used = asc["used"] || {}
+          (asc["capacity"] || {}).each do |k, n|
+            next if k == "attributes"
+
+            rows << [cap.(k), "#{used[k].to_i}/#{n}"]
+          end
+          (asc["specs"] || {}).each_value { |s| rows << f.c(:warn, "#{s['name']} is dormant (#{s['why']})") unless s["active"] || s["why"].nil? }
+          (asc["dormant"] || {}).each { |k, l| rows << f.c(:warn, "Dormant #{k}: #{l.uniq.join(', ')}") unless k == "specialized" || l.empty? }
+          looks = []
+          app = g.engine.appearance
+          if app&.respond_to?(:effects_on?) && app.effects_on?
+            looks = YamiMUD.best_effort("ascension: looks") do
+              app.known_item_effects(item, g.carrier_of(item) || item).select { |a| a.sources.include?("ascension") }.filter_map do |a|
+                t = app.fx_text(a, "detail") || app.fx_text(a, "text")
+                t && !t.empty? ? YamiMUD::Appearance::Grammar.cap(t) : nil
+              end
+            end || []
+          end
+          [["Ascension", rows], ["Appearance", looks]]
         end
 
         ROMAN = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]].freeze
@@ -416,6 +457,14 @@ module YamiMUD
           num.("durability", va.max_durability, vb.max_durability)
           rows << ["quality", va.quality&.name.to_s, vb.quality&.name.to_s]
           rows << ["rarity", va.rarity&.name.to_s, vb.rarity&.name.to_s]
+          if va.ascension || vb.ascension # (1.0.0)
+            rows << ["ascension", g.ascension_label(a) || "", g.ascension_label(b) || ""]
+            sp = ->(v) { v.specializations.keys.map { |s| g.defs.specialization(s)&.name || s }.join(", ") }
+            rows << ["specialization", sp.(va), sp.(vb)] unless va.specializations.empty? && vb.specializations.empty?
+            ua = va.ascension&.dig("capacity", "attributes")
+            ub = vb.ascension&.dig("capacity", "attributes")
+            num.("attribute capacity", ua, ub) if ua || ub
+          end
           (Array(va.weapon&.[]("profiles")&.keys) | Array(vb.weapon&.[]("profiles")&.keys)).each do |p|
             da = va.weapon&.dig("profiles", p, "damage")
             db = vb.weapon&.dig("profiles", p, "damage")
@@ -463,6 +512,19 @@ module YamiMUD
                      Array(b["unlocks"]).map { |u| "unlocks #{f.c(on ? :positive : :dim, u.tr('_', ' '))}" }
               desc << b["description"] if b["description"]
               parts << "  #{on ? '{green}' : '{dim}'}#{c} pieces: #{desc.join(', ')}{x}#{on ? '' : f.c(:dim, ' (inactive)')}"
+            end
+            if (sa = s["ascension"]) # (1.0.0) bonuses for ascended pieces
+              ai = i["ascension"] || { "thresholds" => [], "pieces" => 0, "points" => 0 }
+              parts << "  {bwhite}Ascended{x}: #{ai['pieces']} pieces, #{ai['points']} tiers in all"
+              sa["thresholds"].each do |th|
+                on = ai["thresholds"].include?(th["key"])
+                need = [th["pieces"] && "#{th['pieces']} ascended", th["min_tier"] && "#{g.ascension_tier_name(th['min_tier'])}+",
+                        th["points"] && "#{th['points']} tiers", th["specialization"] && (g.defs.specialization(th["specialization"])&.name || th["specialization"]),
+                        th["complete"] && "the whole set"].compact.join(", ")
+                desc = [th["name"], Array(th["mods"]).map { |m| "#{fmt_mod(m)} #{(m['stat'] || m['resource']).tr('_', ' ')}" }.join(", "),
+                        Array(th["unlocks"]).map { |u| "unlocks #{u.tr('_', ' ')}" }.join(", ")].reject { |x| x.to_s.empty? }.join(": ")
+                parts << "  #{on ? '{green}' : '{dim}'}#{need}: #{desc}{x}#{on ? '' : f.c(:dim, ' (inactive)')}"
+              end
             end
             parts << "  next bonus at #{i['next']} pieces" if i["next"]
             parts << "  #{s['mode'] == 'replace' ? 'Only the highest bonus applies.' : 'Bonuses add up.'}"

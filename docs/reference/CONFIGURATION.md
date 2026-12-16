@@ -203,6 +203,17 @@ Every setting of YamiMUD 1.0.0, from the annotated [config/yamimud.yml](../../co
 | `gear.advancement_commands.advancement_aliases` | `[upgrades]` |  |
 | `gear.advancement_commands.ranks` | `ranks` | equipment ranks (docs/ADVANCEMENT.md#equipment-ranks) |
 | `gear.advancement_commands.ranks_aliases` | `[equipranks]` |  |
+| `gear.ascension_commands` |  |  |
+| `gear.ascension_commands.ascension` | `ascension` |  |
+| `gear.ascension_commands.ascension_aliases` | `[]` |  |
+| `gear.ascension_commands.ascend` | `ascend` |  |
+| `gear.ascension_commands.ascend_aliases` | `[]` |  |
+| `gear.ascension_commands.specializations` | `specializations` |  |
+| `gear.ascension_commands.specializations_aliases` | `[specs]` |  |
+| `gear.ascension_commands.specialize` | `specialize` |  |
+| `gear.ascension_commands.specialize_aliases` | `[]` |  |
+| `gear.ascension_commands.revert` | `revert` |  |
+| `gear.ascension_commands.revert_aliases` | `[unascend]` |  |
 
 ## presentation
 
@@ -252,6 +263,27 @@ Every setting of YamiMUD 1.0.0, from the annotated [config/yamimud.yml](../../co
 | `rpg.prompt_resources` | `[health, stamina, energy]` |  |
 | `rpg.bar_width` | `10` |  |
 | `rpg.unrestricted_commands` | `[look, quit, help, resources, stats, score, who, save, stand, rest, sleep, sit]` |  |
+| `rpg.skill_commands` |  | (1.0.0) skills' players' commands (docs/SKILLS.md): their names and aliases |
+| `rpg.skill_commands.skills` | `skills` |  |
+| `rpg.skill_commands.skills_aliases` | `[]` |  |
+| `rpg.skill_commands.skill` | `skill` |  |
+| `rpg.skill_commands.skill_aliases` | `[]` |  |
+| `rpg.skill_commands.abilities` | `abilities` |  |
+| `rpg.skill_commands.abilities_aliases` | `[]` |  |
+| `rpg.skill_commands.techniques` | `techniques` |  |
+| `rpg.skill_commands.techniques_aliases` | `[techs]` |  |
+| `rpg.skill_commands.spells` | `spells` |  |
+| `rpg.skill_commands.spells_aliases` | `[]` |  |
+| `rpg.skill_commands.train` | `train` |  |
+| `rpg.skill_commands.train_aliases` | `[]` |  |
+| `rpg.skill_commands.learn` | `learn` |  |
+| `rpg.skill_commands.learn_aliases` | `[]` |  |
+| `rpg.skill_commands.practice` | `practice` |  |
+| `rpg.skill_commands.practice_aliases` | `[practise]` |  |
+| `rpg.skill_commands.masteries` | `masteries` |  |
+| `rpg.skill_commands.masteries_aliases` | `[]` |  |
+| `rpg.skill_commands.teach` | `teach` |  |
+| `rpg.skill_commands.teach_aliases` | `[]` |  |
 
 ## studio
 

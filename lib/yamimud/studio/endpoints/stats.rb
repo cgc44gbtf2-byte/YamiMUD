@@ -16,7 +16,8 @@ module YamiMUD
       module Stats
         ROUTES = [
           ["GET", "/api/stats/defs", :stats_defs], ["GET", "/api/stats/entity", :stats_entity],
-          ["POST", "/api/stats/preview", :stats_preview], ["POST", "/api/stats/entity", :stats_change, true]
+          ["POST", "/api/stats/preview", :stats_preview], ["POST", "/api/stats/entity", :stats_change, true],
+          ["GET", "/api/skills/defs", :skills_defs], ["POST", "/api/skills/preview", :skills_preview]
         ].freeze
 
         def rpg = @engine.rpg
@@ -160,6 +161,78 @@ module YamiMUD
               raise ValidationError, "change #{i + 1}: #{err.message}"
             end
           end
+        end
+
+        # -- skills (1.0.0, docs/SKILLS.md#studio) -----------------------------------------------------
+        # Skills are statistic records with a "skill" field (scope "skill");
+        # techniques, trainers and the skill policy are records too
+        # (skill_technique, skill_trainer, skill_policy). They are edited,
+        # drafted, validated (circular dependencies included), published and
+        # audited like every statistics record; these show them as a tree.
+
+        def skills_defs(ctx, _p)
+          draft = ws.geo_draft
+          out = { "enabled" => rpg.enabled? && rpg.skills?, "live" => skills_view(rpg.defs), "can_edit" => ctx.can?("admin"),
+                  "modes" => RPG::Skills::MODES, "methods" => RPG::Skills::METHODS, "practice_on" => RPG::Skills::PRACTICE_ON,
+                  "when_keys" => RPG::Skills::WHEN_KEYS, "fields" => RPG::Skills::KEYS, "events" => RPG::Skills::EVENTS.map(&:to_s) }
+          if draft
+            d = RPG::Registry.build(rpg.flat_ops, draft.geo.records)
+            out["draft"] = skills_view(d).merge("new_problems" => rpg.check_records(draft.geo.records))
+          end
+          out
+        end
+
+        def skills_view(d)
+          live = d.equal?(rpg.defs)
+          { "categories" => d.categories.values.select(&:skill).map(&:to_h),
+            "skills" => d.skills.values.map { |st| st.to_h.merge("children" => d.skill_children[st.id] || []) },
+            "roots" => d.skills.values.reject { |st| st.skill["parent"] && d.skill(st.skill["parent"]) }.map(&:id),
+            "techniques" => d.techniques.values.map(&:to_h), "trainers" => d.trainers.values.map(&:to_h),
+            "policy" => d.skill_policy, "ladders" => d.ladders.values.map(&:to_h),
+            "problems" => d.problems.grep(/skill|technique|trainer/) + (live ? rpg.technique_action_problems : []) }
+        end
+
+        # A skill's progression path, without changing anything: each rank
+        # (its threshold and the experience from the one before at the
+        # given statistics' scaling), what opens there (techniques,
+        # passives, milestones, specializations), and what learning it
+        # needs. With "draft": the draft's definitions.
+        def skills_preview(_ctx, p)
+          d = p["draft"] && (draft = ws.geo_draft) ? RPG::Registry.build(rpg.flat_ops, draft.geo.records) : rpg.defs
+          st = d.skill(str(p, "skill")) || d.find_skill(str(p, "skill")) or raise NotFound, "no skill #{p['skill']}"
+          h = st.skill
+          ref = d.skill_policy["stat_ref"].to_f
+          ref = 100.0 unless ref.positive?
+          stats = (p["stats"] || {}).to_h
+          factor = 1.0 + (h["scaling"] || {}).sum { |sid, w| w.to_f * (stats[sid].to_f / ref) }
+          mult = (h["multiplier"] || 1).to_f * d.skill_policy["multiplier"].to_f * factor
+          at = ->(x) { x.is_a?(Numeric) ? x.to_f : (d.ladder_for(st)&.ranks&.find { |n, _| n.casecmp?(x.to_s) }&.last || x.to_s[/\d+/].to_f) }
+          ladder = d.ladder_for(st)
+          cap = [(h["cap"] || st.max).to_f, st.max].min
+          points = (ladder&.ranks || [["", st.min]]).map { |n, v| [n, v.to_f] }.select { |_, v| v <= cap }
+          prev = st.min.to_f
+          steps = points.each_with_index.map do |(name, v), i|
+            nxt = points[i + 1]&.last || cap
+            opens = d.techniques.values.select { |t| t.skills.key?(st.id) && at.(t.skills[st.id]) >= v && at.(t.skills[st.id]) < (i + 1 < points.size ? nxt : cap + 1) }
+            row = { "rank" => name, "index" => i + 1, "at" => v, "experience" => mult.positive? ? ((v - prev) / mult).round(1) : nil,
+                    "techniques" => opens.map { |t| { "id" => t.id, "name" => t.name, "kind" => t.kind, "mode" => t.mode, "combination" => t.skills.size > 1 || !t.any_skills.empty? } },
+                    "passives" => Array(h["passives"]).select { |x| (a = at.(x["at"] || 0)) >= v && a < (i + 1 < points.size ? nxt : cap + 1) },
+                    "milestones" => Array(h["milestones"]).select { |x| (a = at.(x["at"])) >= v && a < (i + 1 < points.size ? nxt : cap + 1) },
+                    "specializations" => (d.skill_children[st.id] || []).filter_map { |c| (cs = d.skill(c)) && (need = (cs.skill["prereqs"] || {})[st.id]) && need.to_f >= v && need.to_f < (i + 1 < points.size ? nxt : cap + 1) ? cs.id : nil } }
+            prev = v
+            row
+          end
+          chain = []
+          cur = st
+          while (par = cur.skill["parent"]) && (ps = d.skill(par)) && chain.size < 32
+            chain << ps.id
+            cur = ps
+          end
+          { "skill" => st.to_h, "ancestors" => chain, "children" => d.skill_children[st.id] || [], "cap" => cap,
+            "experience_factor" => mult.round(4), "steps" => steps,
+            "trainers" => d.trainers.values.select { |t| t.skills.key?(st.id) }.map { |t| { "id" => t.id, "name" => t.name, "spec" => t.skills[st.id] } },
+            "needs" => { "prereqs" => h["prereqs"] || {}, "stats" => h["stats"] || {}, "requires" => h["requires"],
+                         "methods" => h["methods"] || d.skill_policy["methods"] } }
         end
       end
     end

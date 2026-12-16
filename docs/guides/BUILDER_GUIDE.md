@@ -29,7 +29,7 @@ Autonomous NPCs with needs and occupations, dialogue, mechanisms and spreading c
 
 ## Game systems
 
-Each system has a designer in the Studio and a document covering its data: [RPG](../RPG.md), [Resources](../RESOURCES.md), [Equipment](../EQUIPMENT.md), [Advancement](../ADVANCEMENT.md), [Combat](../COMBAT.md), [Vehicles](../VEHICLES.md), [Economy](../ECONOMY.md), [Appearance](../APPEARANCE.md), [Effects](../EFFECTS.md), [Companions](../COMPANIONS.md).
+Each system has a designer in the Studio and a document covering its data: [RPG](../RPG.md), [Resources](../RESOURCES.md), [Equipment](../EQUIPMENT.md), [Advancement](../ADVANCEMENT.md), [Ascension](../ASCENSION.md), [Skills](../SKILLS.md), [Combat](../COMBAT.md), [Vehicles](../VEHICLES.md), [Economy](../ECONOMY.md), [Appearance](../APPEARANCE.md), [Effects](../EFFECTS.md), [Companions](../COMPANIONS.md).
 
 ## Help files, themes and messages
 

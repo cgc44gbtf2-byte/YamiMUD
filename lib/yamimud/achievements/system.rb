@@ -167,6 +167,7 @@ module YamiMUD
           index_members!
           migrate_ranked!
           index_settled!
+          migrate_seasons!
         end
         index_owed!
         index_expiries!

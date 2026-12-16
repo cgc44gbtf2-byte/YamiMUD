@@ -117,6 +117,12 @@ module YamiMUD
       def compute_points(c, item, v, actor)
         p = c["points"] || {}
         enh = v.enhancements || {}
+        # (1.0.0) with "ascension" points, ascension tracks count only there
+        # (never also as levels and tiers): no tier is counted twice
+        if p.key?("ascension") || p.key?("specializations")
+          asc = enh.select { |tid, _| Gear.ascension_track?(@defs.enhancement(tid)) }
+          enh = enh.reject { |tid, _| asc.key?(tid) && !(p["tracks"] || {}).key?(tid) } if p.key?("ascension")
+        end
         pts = p["base"].to_f
         pts += p["per_level"].to_f * enh.values.sum
         (p["tracks"] || {}).each { |t, n| pts += n.to_f * enh[t].to_i }
@@ -130,6 +136,7 @@ module YamiMUD
         pts += v.materials.values.uniq.sum { |m| (p["materials"] || {})[m].to_f }
         pts += v.tags.sum { |t| (p["tags"] || {})[t].to_f }
         pts += (((v.gear_data["advancement"] || {})["resonance"] || {})[c.id]).to_f # (an item's special property)
+        pts += ascension_points(p, v) if p.key?("ascension") || p.key?("specializations")
         if p["rule"]
           vars = { "points" => pts, "level" => enh.values.sum, "current" => enh.values.sum, "tier" => 0, "tier_level" => 0,
                    "quality" => v.quality_rank, "rarity" => v.rarity ? (v.rarity["rank"] || 0) : 0 }
@@ -150,6 +157,22 @@ module YamiMUD
         w = c["slot_weights"] || {}
         vals = keys.map { |k| (w[k.split(".").first] || default).to_f }
         c["combine"] == "max" ? vals.max : vals.sum
+      end
+
+      # (1.0.0) points for ascension: per ascension tier reached (every
+      # ascension track), and per specialization rank ({id or "*" => n}).
+      def ascension_points(p, v)
+        a = v.ascension or return 0.0
+        pts = p["ascension"].to_f * (a["tracks"] || {}).values.sum { |x| x["tier"].to_i }
+        sp = p["specializations"] || {}
+        v.specializations.each { |sid, r| pts += (sp[sid] || sp["*"]).to_f * r.to_i }
+        pts
+      end
+
+      # Whether a category counts ascension (its threshold events say so).
+      def ascension_category?(c)
+        p = c["points"] || {}
+        p.key?("ascension") || p.key?("specializations") || (p["tracks"] || {}).keys.any? { |t| Gear.ascension_track?(@defs.enhancement(t)) }
       end
 
       def resonance(actor) = state(actor).resonance || {}
@@ -189,6 +212,9 @@ module YamiMUD
           events.publish(:resonance_changed, actor: actor, category: cid, points: b ? b[0] : 0, was: a ? a[0] : 0,
                                              thresholds: b ? b[1] : [], gained: gained, lost: lost)
           gained.each { |k| events.publish(:resonance_threshold_reached, actor: actor, category: cid, threshold: k, points: b[0]) }
+          if c && ascension_category?(c)
+            gained.each { |k| events.publish(:ascension_resonance_threshold_reached, actor: actor, category: cid, threshold: k, points: b[0]) }
+          end
         end
       end
     end

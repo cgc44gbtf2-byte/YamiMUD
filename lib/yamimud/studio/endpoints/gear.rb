@@ -17,7 +17,7 @@ module YamiMUD
           ["POST", "/api/gear/preview/set", :gear_preview_set], ["POST", "/api/gear/preview/recipe", :gear_preview_recipe],
           ["POST", "/api/gear/preview/loot", :gear_preview_loot], ["POST", "/api/gear/preview/enhancement", :gear_preview_enhancement],
           ["POST", "/api/gear/preview/advancement", :gear_preview_advancement], ["POST", "/api/gear/preview/resonance", :gear_preview_resonance],
-          ["POST", "/api/gear/preview/ranks", :gear_preview_ranks],
+          ["POST", "/api/gear/preview/ranks", :gear_preview_ranks], ["POST", "/api/gear/preview/ascension", :gear_preview_ascension],
           ["GET", "/api/gear/entity", :gear_entity], ["POST", "/api/gear/entity", :gear_change, true]
         ].freeze
 
@@ -260,6 +260,78 @@ module YamiMUD
           end
         end
 
+        # (1.0.0) Equipment ascension (docs/ASCENSION.md): an item from a
+        # prototype taken from one ascension tier to another: every tier's
+        # costs (each level's quote), requirements, capacities and bonuses;
+        # the item before and after (with specializations, if given); which
+        # specializations would suit it; and what reverting would give back
+        # under the track's reversion policy. Throwaway items only; draft
+        # definitions when asked.
+        def gear_preview_ascension(_ctx, p)
+          reg = gear_registry(p)
+          t = reg.enhancement(str(p, "track")) or raise NotFound, "no enhancement #{p['track']}"
+          raise ValidationError, "#{t.id} is not an ascension track" unless YamiMUD::Gear.ascension_track?(t)
+
+          proto = preview_proto(p)
+          gear.with_defs(reg) do
+            tiers = gear.ascension_tiers(t)
+            from = int(p, "from", 0).clamp(0, tiers.size)
+            to = (p["to"] || (from + 1)).to_i.clamp(from, tiers.size)
+            level_of = ->(i) { i.zero? ? 0 : [tiers[i - 1]["level"], gear.track_max(t)].min }
+            item = preview_item(proto, p.except("specializations"), { t.id => level_of.(from) })
+            ok, why = gear.eligible?(item, t)
+            money = Hash.new(0)
+            res = Hash.new(0.0)
+            rows = (from + 1..to).map do |i|
+              tier = tiers[i - 1]
+              first = level_of.(i - 1) + 1
+              last = i == tiers.size ? gear.track_max(t) : [level_of.(i + 1) - 1, first].max
+              last = first unless gear.tiered_track?(t)
+              mats = []
+              m = Hash.new(0)
+              r = Hash.new(0.0)
+              chance = 1.0
+              (first..last).each do |l|
+                YamiMUD::Gear::ItemData.change(item) { |g| l > 1 ? (g["enh"] ||= {})[t.id] = l - 1 : g["enh"]&.delete(t.id) }
+                q = gear.advancement_quote(nil, item, t)
+                mats.concat(q["materials"].map { |x| gear.input_label(x) })
+                q["money"].each { |c, n| m[c] += n }
+                q["resources"].each { |c, n| r[c] += n }
+                chance = q["chance"] if l == first
+              end
+              m.each { |c, n| money[c] += n }
+              r.each { |c, n| res[c] += n }
+              { "tier" => i, "name" => tier["name"], "description" => tier["description"], "levels" => [first, last], "chance" => chance,
+                "materials" => mats, "money" => m, "resources" => r.transform_values { |x| x.round(4) }, "requires" => tier["requires"],
+                "item" => tier["item"], "irreversible" => tier["irreversible"] == true, "capacity" => tier["capacity"] || {},
+                "bonuses" => tier.slice(*YamiMUD::Gear::Ascension::BONUS_KEYS).except("capacity").merge(
+                  "variants" => Array(tier["variants"]).size
+                ).reject { |_, v| v.nil? || v == 0 || (v.respond_to?(:empty?) && v.empty?) } }
+            end
+            before = preview_item(proto, p, { t.id => level_of.(from) })
+            after = preview_item(proto, p, { t.id => level_of.(to) })
+            bv = gear.view(before)
+            av = gear.view(after)
+            specs = reg.all(:specialization).values.map do |s|
+              sok, swhy = gear.specialization_compatible?(after, s)
+              { "id" => s.id, "name" => s.name, "suits" => sok, "why" => swhy, "group" => s["group"], "min_tier" => s["min_tier"] || 1 }
+            end
+            pol = gear.reversion_policy(t)
+            share = ->(k) { (pol[k] || 0).to_f }
+            { "track" => t.to_h, "eligible" => ok, "why" => why, "from" => from, "to" => to,
+              "tiers" => tiers.map { |x| x.slice("index", "name", "description", "level", "irreversible") }.unshift({ "index" => 0, "name" => gear.unascended_name(t) }),
+              "rows" => rows, "totals" => { "money" => money, "resources" => res.transform_values { |x| x.round(4) } },
+              "before" => gear.preview_attrs(bv).merge("ascension" => bv.ascension&.slice("capacity", "used", "dormant", "specs"), "unlocks" => bv.unlocks, "looks" => bv.looks, "sockets" => bv.sockets),
+              "after" => gear.preview_attrs(av).merge("ascension" => av.ascension&.slice("capacity", "used", "dormant", "specs"), "unlocks" => av.unlocks, "looks" => av.looks, "sockets" => av.sockets),
+              "specializations" => specs,
+              "reversion" => { "policy" => pol, "allowed" => pol["allowed"] == true,
+                               "irreversible" => tiers.select { |x| x["irreversible"] }.map { |x| x["name"] },
+                               "refund" => { "money" => money.transform_values { |n| (n * share.("money") + 1e-9).floor }.reject { |_, n| n <= 0 },
+                                             "resources" => res.transform_values { |n| (n * share.("resources")).round(4) }.reject { |_, n| n <= 0 },
+                                             "materials_share" => share.("materials") } } }
+          end
+        end
+
         def preview_proto(p)
           proto = world.prototype(str(p, "proto")) or raise NotFound, "no prototype #{p['proto']}"
           raise ValidationError, "#{proto.id} is not an item" unless proto.kind == "item"
@@ -274,6 +346,10 @@ module YamiMUD
           g["o"] = YamiMUD::Gear.check_item!(o, "preview") unless o.empty?
           lv = levels.reject { |_, n| n.to_i <= 0 }
           g["enh"] = lv unless lv.empty?
+          if p["specializations"].is_a?(Hash) # (1.0.0) {"brutality": 2}
+            sp = p["specializations"].to_h { |k, v| [k.to_s, v.to_i.clamp(0, 100)] }.select { |_, v| v.positive? }
+            g["spec"] = sp unless sp.empty?
+          end
           item = Item.new(id: "i-preview-#{proto.id}", name: proto.name, proto_id: proto.id)
           item.gear = g.empty? ? nil : g
           item
@@ -300,7 +376,8 @@ module YamiMUD
                 "worn" => worn[i], "active" => st.active.include?(i), "inactive" => st.inactive[i],
                 "reserved" => YamiMUD::Gear::ItemData.reserved(i), "bound" => YamiMUD::Gear::ItemData.bound(i),
                 "view" => v&.to_h&.slice("category", "quality", "rarity", "condition", "durability", "max_durability", "weight",
-                                         "value", "mods", "materials", "enhancements", "socketed", "sets", "functional") }
+                                         "value", "mods", "materials", "enhancements", "socketed", "sets", "functional",
+                                         "ascension", "specializations") }
             end,
             "sets" => st.sets, "unlocks" => st.unlocks, "encumbrance" => gear.encumbrance(e), "jobs" => gear.jobs_of(e),
             "known" => Array(e.craft_data["known"]),

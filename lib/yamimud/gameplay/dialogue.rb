@@ -29,6 +29,7 @@ module YamiMUD
     #   flag:<f>  quest:<id> (completed)  quest_active:<id>  quest_available:<id>
     #   faction:<id>>=<n>  affinity>=<n>  familiarity>=<n>  memory:<kind>
     #   seen:<node>  item:<proto>  money>=<n>  phase:<day phase>
+    #   skill:<id>>=<n> (or skill:<id>)  knows:<technique>   (1.0.0, docs/SKILLS.md)
     # Effects:
     #   set_flag:<f>  clear_flag:<f>  give:<proto>  take:<proto>  pay:<n>  charge:<n>
     #   reputation:<faction>:<n>  affinity:<n>  accept:<quest>  complete:<quest>
@@ -38,7 +39,7 @@ module YamiMUD
     # talked) in their player file; NPC minds remember conversations too.
     class Dialogue
       MAX_STEPS = 16
-      CONDITION = /\A(?<neg>!)?(?<kind>flag|quest|quest_active|quest_available|faction|affinity|familiarity|memory|seen|item|money|phase):?(?<value>.*)\z/
+      CONDITION = /\A(?<neg>!)?(?<kind>flag|quest|quest_active|quest_available|faction|affinity|familiarity|memory|seen|item|money|phase|skill|knows):?(?<value>.*)\z/
       EFFECT = /\A(?<kind>set_flag|clear_flag|give|take|pay|charge|reputation|affinity|accept|complete|remember|action|goto|end)(?::(?<value>.*))?\z/
 
       # One step of a conversation, as hooks and conditions see it.
@@ -237,6 +238,12 @@ module YamiMUD
         when "item" then p.items.any? { |i| i.proto_id == value }
         when "money" then compare(p.balance(@system.default_currency), value)
         when "phase" then @engine.environment.clock_for(p.room).phase == value
+        when "skill" # (1.0.0) skill:<id>>=<n> (or just skill:<id>: has it at all; docs/SKILLS.md)
+          sid, op = value.split(/(?=[<>=])/, 2)
+          rpg = @engine.rpg
+          v = rpg.enabled? && rpg.skills? ? rpg.skill_value(p, sid) : nil
+          op ? !v.nil? && compare(v.floor, op) : !v.nil?
+        when "knows" then @engine.rpg.enabled? && @engine.rpg.skills? && @engine.rpg.technique_known?(p, value) # (1.0.0)
         else false
         end
       end

@@ -40,7 +40,15 @@ module YamiMUD
       # (resources it can hold), "grants": {"essence": 25} (a consumable),
       # "tracks": [...] / "exclude": [...] (which tracks it takes),
       # "resonance": {"attunement": 3} (special points), "transfer": false}
-      "advancement" => { type: :hash }
+      "advancement" => { type: :hash },
+      # (1.0.0) ascension (docs/ASCENSION.md): {"tracks": [...], "exclude": [...],
+      # "capacity": {"attributes": 5}, "tiers": {"2": {bonuses}}, "specializations": [...]}
+      "ascension" => { type: :hash },
+      # (1.0.0) skills (docs/SKILLS.md): "skills" {"swordsmanship": 100} access
+      # while worn and working; "teaches_skill" {"skill", "technique", "xp",
+      # "start", "kind": book|scroll, "consume", "requires"}; "training"
+      # {"skills": {"swordsmanship": 5}} (training equipment for 'practice')
+      "skills" => { type: :hash }, "teaches_skill" => { type: :hash }, "training" => { type: :hash }
     }.freeze
 
     EFFECT_KINDS = %w[passive temporary environmental custom triggered].freeze
@@ -120,6 +128,7 @@ module YamiMUD
       end
       Array(out["salvage"]).each_with_index { |o, i| check_output!(o, "#{what}.salvage[#{i}]") }
       Advancement.check_item_field!(out["advancement"], "#{what}.advancement") if out["advancement"]
+      Ascension.check_item_field!(out["ascension"], "#{what}.ascension") if out["ascension"]
       out
     end
 

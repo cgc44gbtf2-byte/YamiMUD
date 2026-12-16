@@ -234,6 +234,7 @@ module YamiMUD
       # Undoes the last level of a reversible enhancement.
       def revert_enhancement(actor, item, enhancement_id, by: nil)
         e = @defs.enhancement(enhancement_id) or raise ValidationError, "There is no enhancement #{enhancement_id}."
+        raise ValidationError, "#{e.name} is undone with 'revert' (docs/ASCENSION.md)." if Gear.ascension_track?(e)
         raise ValidationError, "#{e.name} can't be undone." unless e["reversible"]
 
         lvl = enhancement_level(item, e.id)
@@ -271,6 +272,9 @@ module YamiMUD
         end
         raise ValidationError, "#{host.name} has no free #{type} socket." unless free_sockets(host)[type].to_i.positive?
         raise ValidationError, "#{host.name} can take nothing more (#{hv.used_capacity}/#{hv.capacity})." if hv.capacity.positive? && hv.used_capacity >= hv.capacity
+        if (why = attach_capacity_problem(host, attachment)) # (1.0.0: an ascended item's capacities)
+          raise ValidationError, why
+        end
 
         attachment = split_stack(attachment, 1) if ItemData.qty(attachment) > 1
         h = embed(attachment)

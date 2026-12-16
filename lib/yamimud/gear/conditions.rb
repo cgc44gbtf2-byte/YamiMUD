@@ -110,6 +110,36 @@ module YamiMUD
           log = entity.respond_to?(:quest_log) ? entity.quest_log : { "active" => {}, "completed" => {} }
           state = (cond["state"] || "completed").to_s
           (log[state] || {}).key?(val.to_s) ? [true, nil] : [false, "quest #{val} #{state}"]
+        when "skill" # (1.0.0) {"skill": "swordsmanship", "min": 300} | {"skill": {"swordsmanship": 300, "archery": "Adept"}}
+          return [false, "skills are not enabled"] unless rpg.enabled? && rpg.respond_to?(:skills?) && rpg.skills?
+
+          want = val.is_a?(Hash) ? val : { val.to_s => cond["min"] || 0 }
+          want.each do |sid, min|
+            st = rpg.defs.find_skill(sid) or return [false, "#{sid} (no such skill)"]
+            v = rpg.skill_value(entity, st.id)
+            need = rpg.skill_at(st, min || 0)
+            return [false, v ? "#{st.name} #{min} (you have #{fmt(v)})" : st.name] if v.nil? || v + 1e-9 < need
+          end
+          [true, nil]
+        when "knows" # (1.0.0) a technique learned: {"knows": "quick_slash"} or a list (all of them)
+          return [false, "skills are not enabled"] unless rpg.enabled? && rpg.respond_to?(:skills?) && rpg.skills?
+
+          missing = Array(val).map(&:to_s).reject { |t| rpg.technique_known?(entity, t) }
+          missing.empty? ? [true, nil] : [false, missing.map { |t| rpg.defs.technique(t)&.name || t }.join(", ")]
+        when "wielding" # (1.0.0) worn, working equipment of a weapon class, category or tag: {"wielding": "sword"} or a list (any)
+          g = engine.gear
+          return [false, "equipment is not enabled"] unless g.enabled? && Gear.holder?(entity)
+
+          want = Array(val).map(&:to_s)
+          ok = (g.state(entity).active || []).any? do |i|
+            v = g.view(i)
+            want.include?(v.weapon&.[]("class").to_s) || !(want & v.categories).empty? || !(want & v.tags).empty?
+          end
+          ok ? [true, nil] : [false, "#{want.join(' or ')} in hand"]
+        when "achievement" # (1.0.0) {"achievement": "dragonslayer"}
+          ach = engine.respond_to?(:achievements) ? engine.achievements : nil
+          ok = ach&.enabled? && YamiMUD.best_effort("condition: achievement") { ach.earned?(entity, val.to_s) }
+          ok ? [true, nil] : [false, "the achievement #{ach&.defs&.achievement(val.to_s)&.name || val}"]
         when "permission"
           role = entity.is_a?(Character) && engine.world.role_of ? engine.world.role_of.call(entity) : nil
           Permissions.allowed?(role || "player", val) ? [true, nil] : [false, "permission to #{val}"]
@@ -161,6 +191,10 @@ module YamiMUD
             when "resource" then "#{v}#{" capacity #{cond['max_at_least']}" if cond['max_at_least']}#{" #{cond['min']}" if cond['min']}"
             when "faction", "reputation" then "standing #{cond['min'] || 1} with #{v}"
             when "quest" then "quest #{v} #{cond['state'] || 'completed'}"
+            when "achievement" then "the achievement #{v}"
+            when "skill" then v.is_a?(Hash) ? v.map { |a, b| "#{a} #{b}" }.join(", ") : "#{v}#{" #{cond['min']}" if cond['min']}"
+            when "knows" then "knowing #{Array(v).join(', ')}"
+            when "wielding" then "#{Array(v).join(' or ')} in hand"
             when *MODIFIER_KEYS then nil
             else "#{k} #{v.is_a?(Hash) ? v.map { |a, b| "#{a}=#{b}" }.join(',') : v}"
             end

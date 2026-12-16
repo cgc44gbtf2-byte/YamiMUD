@@ -102,6 +102,10 @@ module YamiMUD
           ok, why = Gear::Conditions.check(@engine, actor, d["requires"])
           raise ValidationError, "You can't: #{why}." unless ok
         end
+        # (1.0.0) an action a skill technique names: learned (or usable with the equipment)
+        if (why = @engine.rpg.technique_check(actor, d.id))
+          raise ValidationError, "You can't: #{why}."
+        end
         if (hook = @defs.hooks.dig(:checks, d.id)) && (why = guarded("action check #{d.id}") { hook.call(actor, a, api) })
           raise ValidationError, why.to_s if why.is_a?(String)
         end

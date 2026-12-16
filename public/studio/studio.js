@@ -359,17 +359,17 @@ async function showZone(key) {
 // Every system, grouped; searchable, with favourites and recently opened
 // editors. TABS keeps the order and labels every older caller knows.
 const TABS = [["map", "Map"], ["objects", "Objects"], ["npcs", "NPCs"], ["dialogue", "Dialogue"], ["quests", "Quests"],
-  ["mechanisms", "Mechanisms"], ["environment", "Environment"], ["statistics", "Statistics"],
+  ["mechanisms", "Mechanisms"], ["environment", "Environment"], ["statistics", "Statistics"], ["skills", "Skills"],
   ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["vehicles", "Vehicles & Mounts"], ["economy", "Economy"],
   ["appearance", "Appearance"], ["companions", "Companions"], ["parties", "Parties"], ["notes", "Notes & Boards"], ["extraction", "Extraction"], ["territory", "Territory"], ["property", "Property"], ["warfare", "Faction Warfare"], ["construction", "Construction"], ["achievements", "Achievements & Rankings"], ["presentation", "Presentation"], ["drafts", "Drafts"]];
 const VIEWS = { map: () => viewMap(), objects: () => viewObjects(), npcs: () => viewNpcs(), dialogue: () => viewDialogue(), quests: () => viewQuests(),
-  mechanisms: () => viewMechanisms(), environment: () => viewEnvironment(), statistics: () => viewStatistics(), resources: () => viewResources(),
+  mechanisms: () => viewMechanisms(), environment: () => viewEnvironment(), statistics: () => viewStatistics(), skills: () => viewSkills(), resources: () => viewResources(),
   equipment: () => viewEquipment(), combat: () => viewCombat(), vehicles: () => viewVehicles(), economy: () => viewEconomy(),
   appearance: () => viewAppearance(), companions: () => viewCompanions(), parties: () => viewParties(), notes: () => viewNotes(), extraction: () => viewExtraction(), territory: () => viewTerritory(), property: () => viewProperty(), warfare: () => viewWarfare(), construction: () => viewConstruction(), achievements: () => viewAchievements(), presentation: () => viewPresentation(), drafts: () => viewDrafts() };
 const NAV = [
   ["World building", [["map", "◫", "Rooms, exits and placements on the map"], ["environment", "☁", "Terrains, climates, calendars"], ["mechanisms", "⚙", "Doors, levers, traps and machines"]]],
   ["Content creation", [["objects", "◇", "Object prototypes"], ["npcs", "☺", "NPC prototypes and live NPCs"], ["dialogue", "❝", "Conversation trees"], ["quests", "✦", "Quest definitions"], ["notes", "✎", "Notes, boards and moderation"]]],
-  ["Character systems", [["statistics", "Σ", "Statistics, ranks and modifiers"], ["appearance", "☻", "Appearance, effects and scenes"], ["companions", "♞", "Companions, bonds and growth"], ["parties", "⚇", "Parties and shared rewards"], ["achievements", "★", "Achievements, titles, records, leaderboards and seasons"]]],
+  ["Character systems", [["statistics", "Σ", "Statistics, ranks and modifiers"], ["skills", "⚔", "Skills, techniques, trainers and progression"], ["appearance", "☻", "Appearance, effects and scenes"], ["companions", "♞", "Companions, bonds and growth"], ["parties", "⚇", "Parties and shared rewards"], ["achievements", "★", "Achievements, titles, records, leaderboards and seasons"]]],
   ["Combat and gameplay", [["combat", "⚔", "Attacks, defences and simulation"], ["equipment", "⛨", "Equipment, sets, upgrades and loot"], ["vehicles", "⛵", "Vehicles and mounts"]]],
   ["Economy and resources", [["economy", "¤", "Currencies, shops and markets"], ["resources", "♦", "Resources and pools"], ["extraction", "⛏", "Deposits, gathering and yields"]]],
   ["Organizations and warfare", [["territory", "⚑", "Territories, claims and objectives"], ["property", "⌂", "Properties, estates and permissions"], ["warfare", "⚔", "Factions, diplomacy, wars, objectives and supplies"], ["construction", "⌂", "Blueprints, projects, structures and their owners"]]],
@@ -1428,7 +1428,7 @@ function statDefinitions(body, d) {
   const cats = Object.fromEntries(defs.categories.map((c) => [c.id, c.name]));
   body.append(el("h3", {}, "Statistics"), el("div", { class: "toolbar" }, add("statistic", "statistic")),
     el("table", {}, el("tr", {}, ...["", "name", "category", "start", "range", "ranks", "decimals", "origin", ""].map((h) => el("th", {}, h))),
-      ...defs.statistics.map((st) => el("tr", { title: st.description }, el("td", {}, st.abbrev), el("td", {}, `${st.name} `, el("span", { class: "muted" }, st.id)),
+      ...defs.statistics.filter((st) => st.scope !== "skill").map((st) => el("tr", { title: st.description }, el("td", {}, st.abbrev), el("td", {}, `${st.name} `, el("span", { class: "muted" }, st.id)),
         el("td", {}, cats[st.category] || st.category || "-"), el("td", {}, String(st.start)), el("td", {}, `${st.min}..${st.max}`),
         el("td", {}, st.ranks || "-"), el("td", {}, st.decimals == null ? "policy" : String(st.decimals)), el("td", {}, origin(st.origin)), el("td", {}, edit("statistic", st.id))))));
   body.append(el("h3", {}, "Categories"), el("div", { class: "toolbar" }, add("stat_category", "category")),
@@ -1450,6 +1450,61 @@ function statDefinitions(body, d) {
   const pol = defs.policy;
   body.append(el("h3", {}, "Calculation"), el("p", {}, `natural = base + progression → ${pol.order.join(" → ")} (percent: ${pol.percent_mode}) → clamp → ${pol.rounding} to ${pol.decimals} decimals`),
     d.can_edit ? el("button", { onclick: () => statRecord("stat_policy", "default") }, "Edit calculation policy") : "");
+}
+// Skills (1.0.0, docs/SKILLS.md#studio): statistic records with a "skill"
+// field, and skill_technique, skill_trainer and skill_policy records, all in
+// the geography draft like every statistics record (validated, cycles
+// included, then published by admins). Shown as a tree, with a progression
+// preview for one skill.
+async function viewSkills() {
+  const v = clear($("view"));
+  const d = await get("/api/skills/defs");
+  S.skillDefs = d;
+  const defs = d.draft || d.live;
+  v.append(el("p", { class: "muted" }, `${d.enabled ? "Enabled" : "No skills in force"} · ${defs.skills.length} skills, ${defs.techniques.length} techniques, ${defs.trainers.length} trainers` +
+    (d.draft ? " · showing the geography draft" : " · live (edits start a geography draft)") + (d.can_edit ? "" : " · read-only (admins edit)")));
+  const problems = [...(defs.problems || []), ...((d.draft && d.draft.new_problems) || []).map((p) => `draft: ${p}`)];
+  if (problems.length) v.append(el("ul", {}, ...problems.map((p) => el("li", { class: "error" }, p))));
+  const add = (type, label, data) => d.can_edit ? el("button", { onclick: () => formModal(`New ${label}`, [["id", ""]], (val) => statRecord(type, val.id.trim(), data)) }, `+ ${label}`) : "";
+  const edit = (type, id) => d.can_edit ? el("button", { onclick: () => statRecord(type, id) }, "Edit") : "";
+  v.append(el("div", { class: "toolbar" }, add("statistic", "skill", { scope: "skill", skill: {} }), add("stat_category", "skill category", { skill: true }),
+    add("skill_technique", "technique"), add("skill_trainer", "trainer"), d.can_edit ? el("button", { onclick: () => statRecord("skill_policy", "default") }, "Skill policy") : ""));
+  const by = Object.fromEntries(defs.skills.map((s) => [s.id, s]));
+  let tree = null;
+  const line = (s, depth) => {
+    const k = s.skill || {};
+    tree.append(el("div", { class: "row", style: `padding-left:${depth * 1.2}em` },
+      el("a", { href: "#", onclick: (e) => { e.preventDefault(); skillPreview(s.id); } }, s.name), " ",
+      el("span", { class: "muted" }, s.id), k.specialization ? el("span", { class: "chip" }, "specialization") : "",
+      Object.keys(k.prereqs || {}).length ? el("span", { class: "muted" }, ` needs ${Object.entries(k.prereqs).map(([a, b]) => `${a} ${b}`).join(", ")}`) : "",
+      edit("statistic", s.id)));
+    (s.children || []).forEach((c) => by[c] && line(by[c], depth + 1));
+  };
+  for (const c of defs.categories) {
+    tree = el("div", { class: "skill-tree" });
+    defs.roots.filter((r) => by[r] && by[r].category === c.id).forEach((r) => line(by[r], 0));
+    v.append(el("h3", {}, c.name), tree);
+  }
+  v.append(el("h3", {}, "Techniques"), el("table", {}, el("tr", {}, ...["name", "kind", "needs", "mode", "action", ""].map((h) => el("th", {}, h))),
+    ...defs.techniques.map((t) => el("tr", {}, el("td", {}, t.name), el("td", {}, t.kind),
+      el("td", {}, [Object.entries(t.skills || {}).map(([a, b]) => `${a} ${b}`).join(" + "), (t.any_skills || []).map((alt) => Object.entries(alt).map(([a, b]) => `${a} ${b}`).join(" + ")).join(" or ")].filter(Boolean).join("; ")),
+      el("td", {}, t.mode), el("td", {}, t.action || "-"), el("td", {}, edit("skill_technique", t.id))))));
+  v.append(el("h3", {}, "Trainers"), el("table", {}, el("tr", {}, ...["name", "NPCs", "teaches", ""].map((h) => el("th", {}, h))),
+    ...defs.trainers.map((t) => el("tr", {}, el("td", {}, t.name), el("td", {}, (t.npcs || []).join(", ")),
+      el("td", {}, [...Object.entries(t.skills || {}).map(([s, x]) => `${s}${x.max ? ` to ${x.max}` : ""}`), ...(t.techniques || [])].join(", ")), el("td", {}, edit("skill_trainer", t.id))))));
+  v.append(el("div", { id: "skill-preview" }));
+}
+async function skillPreview(id) {
+  const box = $("skill-preview");
+  const p = await api("/api/skills/preview", { skill: id, draft: !!(S.skillDefs && S.skillDefs.draft) }, { quiet: true });
+  clear(box).append(el("h3", {}, `${p.skill.name}: progression`),
+    el("p", { class: "muted" }, `${p.ancestors.length ? `branch of ${p.ancestors.join(" ← ")} · ` : ""}cap ${p.cap} · experience ×${p.experience_factor} (no statistics)` +
+      ` · learned through ${(p.needs.methods || []).join(", ")}`),
+    el("table", {}, el("tr", {}, ...["rank", "at", "experience", "opens"].map((h) => el("th", {}, h))),
+      ...p.steps.map((s) => el("tr", {}, el("td", {}, `${s.index} ${s.rank}`), el("td", {}, String(s.at)), el("td", {}, s.experience == null ? "-" : String(s.experience)),
+        el("td", {}, [...s.techniques.map((t) => `${t.name} (${t.mode}${t.combination ? ", combination" : ""})`), ...s.passives.map((x) => x.name || "passive"),
+          ...s.milestones.map((x) => x.name || "milestone"), ...s.specializations.map((x) => `specialization ${x}`)].join(", ") || "-")))),
+    p.trainers.length ? el("p", {}, `Taught by: ${p.trainers.map((t) => t.name).join(", ")}`) : "");
 }
 async function editLadder(id) {
   const rec = await get("/api/record", { type: "rank_ladder", id, where: "global" });
@@ -1700,7 +1755,7 @@ async function viewEquipment() {
   const v = clear($("view"));
   S.gearView = S.gearView || "definitions";
   const views = [["definitions", "Definitions"], ["item", "Item preview"], ["sets", "Sets"], ["crafting", "Crafting"],
-    ["enhance", "Enhancements"], ["advancement", "Advancement"], ["resonance", "Resonance"], ["ranks", "Ranks"], ["loot", "Loot"], ["inspector", "Live inspector"]];
+    ["enhance", "Enhancements"], ["advancement", "Advancement"], ["ascension", "Ascension"], ["resonance", "Resonance"], ["ranks", "Ranks"], ["loot", "Loot"], ["inspector", "Live inspector"]];
   v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
     el("button", { class: "tool" + (S.gearView === id ? " active" : ""), onclick: () => { S.gearView = id; showTab("equipment"); } }, label))));
   const body = el("div"); v.append(body);
@@ -1708,7 +1763,7 @@ async function viewEquipment() {
   S.gearDefs = d;
   if (!d.pack_enabled) body.append(el("p", { class: "warn" }, "No content pack declares equipment definitions (add \"equipment\", or a pack of your own, to game.content_packs)."));
   ({ definitions: gearDefinitions, item: gearItemPreview, sets: gearSetPreview, crafting: gearCraftPreview, enhance: gearEnhancePreview,
-     advancement: gearAdvancePreview, resonance: gearResonancePreview, ranks: gearRankPreview, loot: gearLootPreview, inspector: gearInspector })[S.gearView](body, d);
+     advancement: gearAdvancePreview, ascension: gearAscensionView, resonance: gearResonancePreview, ranks: gearRankPreview, loot: gearLootPreview, inspector: gearInspector })[S.gearView](body, d);
 }
 function gearDefsOf(d) { return d.draft || d.live; }
 function gearDefinitions(body, d) {
@@ -1743,7 +1798,10 @@ function gearSummary(type, x) {
     case "weapon_class": return `${x.hands ?? 1}-handed, ${Object.entries(x.profiles || {}).map(([n, p]) => (p && p.noun ? `${n} (${p.noun})` : n)).join(", ")}`;
     case "enhancement": return [x.kind, x.schema && `tiers: ${x.schema}`, x.tiers && `${x.tiers.length} tiers`, `max ${x.max_level || "?"}`,
       x.resources && `costs ${Object.keys(x.resources).join(", ")}`, x.attributes && `${x.attributes.length} attributes`,
-      (x.service_required || x.services) && "service", x.transfer && "transferable", x.duration && `${x.duration}s job`].filter(Boolean).join(", ");
+      (x.service_required || x.services) && "service", x.transfer && "transferable", x.duration && `${x.duration}s job`,
+      x.ascension && `ascension: ${(x.ascension.tiers || []).length} tiers`].filter(Boolean).join(", ");
+    case "equipment_specialization": return [x.group && `group ${x.group}`, x.applies && `on ${x.applies.join(", ")}`, `from tier ${x.min_tier ?? 1}`,
+      x.max_rank > 1 && `${x.max_rank} ranks`, x.services && `by ${x.services.join(", ")}`].filter(Boolean).join(", ");
     case "advancement_schema": return `${(x.tiers || []).map((t) => t.name || t.key).join(" → ")}${x.levels_per_tier ? `, ${x.levels_per_tier} levels each` : ""}`;
     case "advancement_resource": return [x.capacity != null && `holds ${x.capacity}`, `overflow ${x.overflow || "refuse"}`,
       x.conversions && `converts to ${Object.keys(x.conversions).join(", ")}`, x.experience && `from ${x.experience.resource}`].filter(Boolean).join(", ");
@@ -1881,6 +1939,85 @@ function gearAdvancePreview(body, d) {
     el("label", {}, "from level"), from, el("label", {}, "to level"), to, el("label", {}, "quality"), qual),
     el("button", { class: "primary", onclick: run }, "Preview"), out);
   if (S.advProto) run();
+}
+// (1.0.0) Equipment ascension (docs/ASCENSION.md): ascension tracks (an
+// enhancement's "ascension" field: tiers, capacities, reversion) and
+// specializations, edited as records in the geography draft; an item from
+// a prototype taken from one tier to another (costs, requirements,
+// capacities, bonuses, before and after, suitable specializations and what
+// reverting gives back). Previews create nothing.
+function gearIsAscension(t) { return !!(t.ascension || t.kind === "ascension"); }
+function gearAscensionView(body, d) {
+  const defs = gearDefsOf(d);
+  const tracks = (defs.enhancement || []).filter(gearIsAscension);
+  const specs = defs.equipment_specialization || [];
+  body.append(el("p", { class: "muted" }, "Ascension tracks are enhancements with an \"ascension\" field (tiers, capacity, reversion); " +
+    "specializations are their own records. Changes go to the geography draft and are validated, reviewed and published there."));
+  if (!tracks.length) { body.append(el("p", {}, "No ascension tracks (add the \"ascension\" content pack, or give an enhancement an \"ascension\" field).")); return; }
+  const tiersOf = (t) => ((t.ascension || {}).tiers || []).map((x, i) => `${x.name || `Tier ${i + 1}`}${x.irreversible ? " (permanent)" : ""}`).join(" → ") || `${t.max_level || "?"} tiers`;
+  body.append(el("h3", {}, "Tracks"), el("table", {}, el("tr", {}, ...["id", "tiers", "capacity", "reversion", ""].map((h) => el("th", {}, h))),
+    ...tracks.map((t) => {
+      const a = t.ascension || {}, r = a.reversion || {};
+      return el("tr", {}, el("td", {}, t.id), el("td", {}, tiersOf(t)),
+        el("td", { class: "muted" }, Object.entries(a.capacity || {}).map(([k, v]) => `${k} ${v}`).join(", ")),
+        el("td", { class: "muted" }, r.allowed ? `back ${r.materials ?? 0}/${r.money ?? 0}/${r.resources ?? 0}${r.fee ? ", fee" : ""}` : "permanent"),
+        el("td", {}, d.can_edit ? el("button", { onclick: () => statRecord("enhancement", t.id) }, "Edit") : ""));
+    })));
+  const sp = el("details", { open: true }, el("summary", {}, `Specializations (${specs.length})`));
+  if (d.can_edit) sp.append(el("button", { onclick: () => formModal("New specialization", [["id", ""]], (val) => statRecord("equipment_specialization", val.id.trim())) }, "+ new"));
+  sp.append(el("table", {}, ...specs.map((x) => el("tr", { title: x.description || "" }, el("td", {}, x.id), el("td", {}, x.name || ""),
+    el("td", { class: "muted" }, gearSummary("equipment_specialization", x)),
+    el("td", {}, d.can_edit ? el("button", { onclick: () => statRecord("equipment_specialization", x.id) }, "Edit") : "")))));
+  body.append(sp);
+  const proto = el("input", { value: S.ascProto || "", placeholder: "item prototype id (area:key)" });
+  const track = el("select", {}, ...gearOpts(tracks));
+  if (S.ascTrack) track.value = S.ascTrack;
+  const from = el("input", { value: S.ascFrom || "0", size: 3 }), to = el("input", { value: S.ascTo || "3", size: 3 });
+  const spIn = el("input", { value: S.ascSpecs || "", placeholder: "specializations, e.g. brutality=1" });
+  const qual = el("select", {}, ...gearOpts(defs.quality_level || [], "(its own quality)"));
+  const out = el("div");
+  const cost = (m) => Object.entries(m || {}).map(([k, v]) => `${Math.round(v * 100) / 100} ${k}`).join(", ");
+  const run = async () => {
+    Object.assign(S, { ascProto: proto.value.trim(), ascTrack: track.value, ascFrom: from.value, ascTo: to.value, ascSpecs: spIn.value });
+    const specsIn = Object.fromEntries(spIn.value.split(/[\s,]+/).filter((x) => x).map((x) => { const [k, v] = x.split("="); return [k, Number(v || 1)]; }));
+    const r = await api("/api/gear/preview/ascension", { proto: S.ascProto, track: track.value, from: from.value, to: to.value, quality: qual.value,
+      specializations: specsIn, draft: !!d.draft });
+    const diff = [];
+    const walk = (a, b, pre) => {
+      for (const k of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) {
+        const x = (a || {})[k], y = (b || {})[k];
+        if (JSON.stringify(x) === JSON.stringify(y) || k === "level") continue;
+        if (x && y && typeof x === "object" && !Array.isArray(x)) walk(x, y, `${pre}${k}.`);
+        else diff.push(el("tr", {}, el("td", {}, `${pre}${k}`), el("td", {}, JSON.stringify(x ?? "—")), el("td", {}, JSON.stringify(y ?? "—"))));
+      }
+    };
+    walk(r.before, r.after, "");
+    const name = (i) => (r.tiers[i] || {}).name || `tier ${i}`;
+    clear(out).append(
+      r.eligible ? "" : el("p", { class: "warn" }, `Not eligible: ${r.why}`),
+      el("p", {}, `${r.track.name || r.track.id}: ${name(r.from)} → ${name(r.to)}`),
+      el("p", { class: "muted" }, `tiers: ${r.tiers.map((t) => `${t.name}${t.irreversible ? " (permanent)" : ""}`).join(" · ")}`),
+      el("table", {}, el("tr", {}, ...["tier", "levels", "chance", "materials", "money", "resources", "requires", "capacity", "bonuses"].map((h) => el("th", {}, h))),
+        ...r.rows.map((l) => el("tr", {}, el("td", {}, l.name), el("td", {}, l.levels.join("-")), el("td", {}, `${Math.round(l.chance * 100)}%`),
+          el("td", {}, l.materials.join(", ")), el("td", {}, cost(l.money)), el("td", {}, cost(l.resources)),
+          el("td", { class: "muted" }, [l.requires && JSON.stringify(l.requires), l.item && `item ${JSON.stringify(l.item)}`].filter(Boolean).join(" ")),
+          el("td", {}, Object.entries(l.capacity).map(([k, v]) => `+${v} ${k}`).join(", ")),
+          el("td", { class: "muted" }, Object.keys(l.bonuses).join(", "))))),
+      el("p", {}, `in all: ${[cost(r.totals.money), cost(r.totals.resources)].filter(Boolean).join("; ") || "materials only"}`),
+      el("h3", {}, "Before and after"),
+      diff.length ? el("table", {}, el("tr", {}, el("th", {}, "attribute"), el("th", {}, name(r.from)), el("th", {}, name(r.to))), ...diff)
+        : el("p", { class: "muted" }, "No attribute changes."),
+      el("h3", {}, "Specializations"),
+      el("ul", {}, ...r.specializations.map((s) => el("li", { class: s.suits ? "" : "muted" }, `${s.name}: ${s.suits ? "suits it" : s.why}`))),
+      el("h3", {}, "Reversion"),
+      el("p", {}, r.reversion.allowed ? `${name(r.to)} → ${name(r.from)} gives back ${[cost(r.reversion.refund.money), cost(r.reversion.refund.resources)].filter(Boolean).join("; ") || "nothing"}` +
+        `${r.reversion.refund.materials_share ? ` and ${r.reversion.refund.materials_share * 100}% of materials` : ""}` : "Not reversible."),
+      r.reversion.irreversible.length ? el("p", { class: "muted" }, `permanent: ${r.reversion.irreversible.join(", ")}`) : "");
+  };
+  body.append(el("h3", {}, "Preview"), el("div", { class: "fields" }, el("label", {}, "prototype"), proto, el("label", {}, "track"), track,
+    el("label", {}, "from tier"), from, el("label", {}, "to tier"), to, el("label", {}, "specializations"), spIn, el("label", {}, "quality"), qual),
+    el("button", { class: "primary", onclick: run }, "Preview"), out);
+  if (S.ascProto) run();
 }
 function gearResonancePreview(body, d) {
   const defs = gearDefsOf(d);

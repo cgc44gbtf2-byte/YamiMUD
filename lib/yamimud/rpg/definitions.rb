@@ -28,7 +28,7 @@ module YamiMUD
     # classes, transformations, abilities) apply their modifiers under these
     # categories; packs may declare more (modifier_source).
     SOURCE_CATEGORIES = %w[permanent temporary equipment passive trait race class transformation ability
-                           environment admin companion].freeze
+                           environment admin companion skill].freeze
     MAX_ABS = 1.0e12
     MAX_DURATION = 10 * 365 * 86_400.0 # ten years
 
@@ -90,17 +90,45 @@ module YamiMUD
     # excluding it: players, NPCs) or "profile" (only entities whose
     # statistic profile lists it: a vehicle's Mobility, a mech's Reactor
     # Output).
-    SCOPES = %w[all profile].freeze
+    # (1.0.0) "skill": a skill (docs/SKILLS.md), which an entity has only
+    # once it has learned it or something grants it access.
+    SCOPES = %w[all profile skill].freeze
 
     Statistic = Struct.new(:id, :name, :abbrev, :description, :category, :start, :min, :max, :ranks, :decimals,
-                           :order, :origin, :scope, keyword_init: true) do
+                           :order, :origin, :scope, :skill, keyword_init: true) do
       def clamp(v) = v.clamp(min, max)
       def profile_only? = scope == "profile"
+      def skill? = scope == "skill"
 
       def to_h
         { "id" => id, "name" => name, "abbrev" => abbrev, "description" => description, "category" => category,
           "start" => start, "min" => min, "max" => max, "ranks" => ranks, "decimals" => decimals,
-          "order" => order, "origin" => origin, "scope" => scope || "all" }
+          "order" => order, "origin" => origin, "scope" => scope || "all" }.merge(skill ? { "skill" => skill } : {})
+      end
+    end
+
+    # (1.0.0) A technique, spell, ability, stance or anything else a game
+    # calls one, that skills open (docs/SKILLS.md#techniques): what it
+    # needs (skills at a value or rank, AND/OR, any condition), how it is
+    # learned (auto, trainer, book, quest, equipment, script) and the
+    # combat action it is, if any.
+    Technique = Struct.new(:id, :name, :kind, :description, :skills, :any_skills, :requires, :mode, :action, :quest,
+                           :equipment, :order, :origin, :effects, keyword_init: true) do
+      def to_h
+        { "id" => id, "name" => name, "kind" => kind, "description" => description, "skills" => skills,
+          "any_skills" => any_skills, "requires" => requires, "mode" => mode, "action" => action, "quest" => quest,
+          "equipment" => equipment, "order" => order, "origin" => origin, "effects" => (effects.nil? || effects.empty? ? nil : effects) }.compact
+      end
+    end
+
+    # (1.0.0) What an NPC trainer teaches (docs/SKILLS.md#trainers):
+    # skills (up to a value, for a fee and materials, under conditions),
+    # techniques, and the NPC prototypes that offer it.
+    Trainer = Struct.new(:id, :name, :npcs, :skills, :techniques, :requires, :fee, :materials, :order, :origin,
+                         keyword_init: true) do
+      def to_h
+        { "id" => id, "name" => name, "npcs" => npcs, "skills" => skills, "techniques" => techniques,
+          "requires" => requires, "fee" => fee, "materials" => materials, "order" => order, "origin" => origin }.compact
       end
     end
 
@@ -126,8 +154,8 @@ module YamiMUD
       end
     end
 
-    Category = Struct.new(:id, :name, :description, :order, :origin, keyword_init: true) do
-      def to_h = { "id" => id, "name" => name, "description" => description, "order" => order, "origin" => origin }
+    Category = Struct.new(:id, :name, :description, :order, :origin, :skill, keyword_init: true) do
+      def to_h = { "id" => id, "name" => name, "description" => description, "order" => order, "origin" => origin }.merge(skill ? { "skill" => true } : {})
     end
 
     # Ranks are only names for numbers: a statistic's value is what counts.
@@ -271,10 +299,20 @@ module YamiMUD
     RECORD_TYPES = {
       "statistic" => { "name" => :string, "abbrev" => :string, "description" => :text, "category" => :id,
                        "start" => :num, "min" => :num, "max" => :num, "ranks" => :id, "decimals" => :int,
-                       "order" => :int, "scope" => :id, "enabled" => :bool, "notes" => :text },
+                       "order" => :int, "scope" => :id, "enabled" => :bool, "notes" => :text,
+                       "skill" => :hash }, # (1.0.0) a skill's own fields (docs/SKILLS.md)
       "stat_profile" => { "name" => :string, "description" => :text, "stats" => :hash, "resources" => :hash,
                           "caps" => :hash, "progression" => :id, "exclusive" => :bool, "enabled" => :bool, "notes" => :text },
-      "stat_category" => { "name" => :string, "description" => :text, "order" => :int, "enabled" => :bool },
+      "stat_category" => { "name" => :string, "description" => :text, "order" => :int, "enabled" => :bool, "skill" => :bool },
+      # (1.0.0) skills (docs/SKILLS.md)
+      "skill_technique" => { "name" => :string, "kind" => :id, "description" => :text, "skills" => :hash, "any_skills" => :list,
+                             "requires" => :json, "mode" => :id, "action" => :id, "quest" => :id, "equipment" => :hash,
+                             "effects" => :list, "order" => :int, "enabled" => :bool, "notes" => :text },
+      "skill_trainer" => { "name" => :string, "npcs" => :list, "skills" => :hash, "techniques" => :list, "requires" => :json,
+                           "fee" => :hash, "materials" => :list, "order" => :int, "enabled" => :bool, "notes" => :text },
+      "skill_policy" => { "ladder" => :id, "max" => :num, "multiplier" => :num, "temporary_progress" => :id,
+                          "practice_cooldown" => :num, "practice_daily" => :num, "repeat_window" => :num, "repeat_decay" => :num,
+                          "stat_ref" => :num, "temporary_stacking" => :id },
       "rank_ladder" => { "name" => :string, "kind" => :id, "thresholds" => :hash, "start" => :num, "step" => :num,
                          "max_level" => :int, "label" => :string, "enabled" => :bool, "notes" => :text },
       "stat_modifier" => { "name" => :string, "stat" => :id, "target" => :id, "resource" => :id, "op" => :id, "value" => :num, "category" => :id,

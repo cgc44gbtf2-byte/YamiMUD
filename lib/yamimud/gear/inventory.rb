@@ -406,6 +406,7 @@ module YamiMUD
         return unless item.world && item.location.equal?(holder)
         return if item.instance_variable_get(:@merge_later) # (joined when the money unit it moved in succeeds)
         return if ItemData.worn?(item) || ItemData.reserved(item)
+        return if ascension_state?(item) # (1.0.0: never one stack for two items' records)
 
         v = view(item)
         key = stack_key(item)
@@ -413,7 +414,7 @@ module YamiMUD
         # be spent go when it commits, and so would anything merged into them;
         # goods waiting to join a stack join it when the unit succeeds)
         target = holder.items.find do |o|
-          !o.equal?(item) && o.proto_id == item.proto_id && !ItemData.worn?(o) && !ItemData.reserved(o) && stack_key(o) == key &&
+          !o.equal?(item) && o.proto_id == item.proto_id && !ItemData.worn?(o) && !ItemData.reserved(o) && !ascension_state?(o) && stack_key(o) == key &&
             ItemData.qty(o) < v.stack_limit && !o.instance_variable_get(:@value_moved) && !o.instance_variable_get(:@merge_later)
         end
         return unless target
@@ -437,6 +438,10 @@ module YamiMUD
         raise ValidationError, "#{item.name} is being used for crafting." if ItemData.reserved(item)
         # (resources stored in an item belong to it: a copy would double them)
         raise ValidationError, "#{item.name} holds stored resources and can't be split." unless (ItemData.get(item)["advr"] || {}).empty?
+        # (1.0.0: what an ascension or a specialization cost is recorded once,
+        # for one item: a copy would give it twice)
+        g0 = ItemData.get(item)
+        raise ValidationError, "#{item.name} has been ascended or specialized and can't be split." if g0["spec"] || g0["asc"]
 
         copy = Item.from_h(item.to_h.merge("id" => YamiMUD::ID.generate("i")))
         copy["appearance"] = Gear.deep_copy(item["appearance"]) if item["appearance"].is_a?(Hash) # (its own state, not shared)

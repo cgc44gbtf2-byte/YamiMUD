@@ -243,6 +243,8 @@ module YamiMUD
         if (acct = cdoc["account"] && subject("a:#{cdoc['account']}"))
           rebuild_ranked!(acct)
           account_boards!(acct)
+          # (the account's achievements this character earned may no longer count for the others)
+          members_of(acct["id"]).each { |k| (d = subject(k)) && character_achievement_boards!(d) }
         end
         @subjects.each_value { |d| rebuild_ranked!(d) if d["id"].start_with?("f:") && d.dig("by", key) }
         @rank = {}
