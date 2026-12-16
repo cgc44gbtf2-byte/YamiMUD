@@ -366,9 +366,27 @@ deployment:
   maintenance_window: null     # optional UTC window "HH:MM-HH:MM"
   release_retention: 5
   backup_retention: 24
-  health_check_timeout: 15
-  rollback_policy: "auto_on_crash"
-  max_attempts: 3
+  health_check_timeout: 15      # verification window (s), timed from each activation
+  health_max_loop_lag: 2.0      # worst game-loop delay (s) tolerated while verifying
+  heartbeat_timeout: 30         # supervisor: no heartbeat this long = hung (killed, handled as a crash)
+  boot_timeout: 120             # supervisor: a new release must report this soon after activation
+  register_baseline: true       # copy the running tree into releases/ as the first rollback target
+  operation_timeout: 600        # background check/fetch operations (killed with their processes)
+  maintenance_countdown: 10     # warning (s) before a migration's maintenance stop
+  maintenance_timeout: 1800     # supervisor: time limit of an offline migration
+  archive:                      # bounded streaming download and extraction (limits enforced while reading)
+    max_download_bytes: 268435456
+    max_bytes: 536870912        # total uncompressed
+    max_file_bytes: 67108864
+    max_files: 20000
+    max_depth: 24
+    max_path: 512
+    timeout: 300
+  validation:                   # the candidate run in isolation against copies of production data
+    timeout: 180
+    keep_scratch: false         # keep the scratch copy for inspection (it holds copied player data)
+  rollback_policy: "auto_on_crash"  # auto_on_crash | manual (never an automatic data downgrade or restore)
+  max_attempts: 3               # failed deployments (persisted) before automatic deploys stop
   base_dir: "."
   releases_dir: "releases"
   shared_dir: "shared"

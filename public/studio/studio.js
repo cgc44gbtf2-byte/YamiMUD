@@ -4597,10 +4597,29 @@ async function viewDeployment() {
     return;
   }
 
+  // Long work (GitHub, downloads, extraction, hashing, tests) runs in a
+  // background operation: follow its progress, allow cancelling it.
+  const opBox = el("div", { class: "deploy-op", "aria-live": "polite" });
+  const draw = S.deployDraw = (S.deployDraw || 0) + 1;
+  const follow = async (op) => {
+    const cancelBtn = el("button", { class: "danger", onclick: async () => {
+      try { await api("/api/deployment/operation/cancel", { id: op.id }); } catch (e) { toast(e.message, "error"); }
+    } }, "Cancel operation");
+    for (;;) {
+      clear(opBox).append(el("p", {}, `${op.kind} ${op.id}: ${op.state}${op.progress ? ` — ${op.progress}` : ""}`), cancelBtn);
+      if (!["queued", "running"].includes(op.state)) break;
+      await new Promise((r) => setTimeout(r, 1000));
+      if (S.tab !== "deployment" || S.deployDraw !== draw) return; // left the view, or it was redrawn (that one follows)
+      try { op = await get("/api/deployment/operation", { id: op.id }); } catch (e) { toast(e.message, "error"); return; }
+    }
+    toast(`${op.kind}: ${op.state}${op.error ? ` (${op.error})` : ""}`, op.state === "done" ? undefined : "error");
+    await viewDeployment();
+  };
   const run = async (path, payload = {}) => {
     try {
-      await api(path, payload);
-      toast("Deployment action completed.");
+      const r = await api(path, payload);
+      if (r && r.operation) return follow(r.operation);
+      toast(r && r.state ? `Deployment ${r.id || ""}: ${r.state}` : "Deployment action completed.");
       await viewDeployment();
     } catch (e) {
       toast(e.message, "error");
@@ -4608,22 +4627,34 @@ async function viewDeployment() {
   };
 
   const refInput = el("input", { placeholder: "tag, branch or commit (optional)", "aria-label": "GitHub ref" });
+  const shaInput = el("input", { placeholder: "expected archive SHA-256 (optional)", "aria-label": "Expected SHA-256", style: "width:16em" });
   const delayInput = el("input", { type: "number", value: "60", min: "0", style: "width:5em", "aria-label": "Delay seconds" });
   const approveBox = el("input", { type: "checkbox", "aria-label": "Approve migration" });
+  const pinsBox = el("input", { type: "checkbox", "aria-label": "Approve content pin changes" });
+  const skipTests = el("input", { type: "checkbox", "aria-label": "Skip the automated tests" });
+  const exceptionInput = el("input", { placeholder: "reason tests may be skipped (recorded)", "aria-label": "Test exception reason", style: "width:16em" });
+  // Approval is bound to the exact validated tree (its digest).
+  const approval = st.validation && st.validation.ok ? st.validation.digest : undefined;
+  const applyPayload = () => ({ approve_migration: approveBox.checked, approve_content_pins: pinsBox.checked, approval });
+  const validatePayload = () => skipTests.checked ? { run_tests: false, test_exception: exceptionInput.value.trim() } : {};
 
   v.append(
     el("div", { class: "toolbar" },
-      refInput,
+      refInput, shaInput,
       el("button", { onclick: () => run("/api/deployment/check", refInput.value ? { ref: refInput.value.trim() } : {}) }, "Check GitHub"),
-      el("button", { onclick: () => run("/api/deployment/fetch", refInput.value ? { ref: refInput.value.trim() } : {}) }, "Stage Update"),
-      el("button", { onclick: () => run("/api/deployment/validate") }, "Validate Staged"),
-      el("button", { class: "primary", onclick: () => confirm("Activate the staged release?") && run("/api/deployment/apply", { approve_migration: approveBox.checked }) }, "Apply"),
-      el("button", { onclick: () => confirm("Hotboot into the staged release via copyover?") && run("/api/deployment/hotboot", { approve_migration: approveBox.checked }) }, "Hotboot"),
+      el("button", { onclick: () => run("/api/deployment/fetch", Object.assign(refInput.value ? { ref: refInput.value.trim() } : {}, shaInput.value ? { expected_sha256: shaInput.value.trim() } : {})) }, "Stage Update"),
+      el("button", { onclick: () => run("/api/deployment/validate", validatePayload()) }, "Validate Staged"),
+      el("label", { class: "muted" }, skipTests, " Skip tests"), exceptionInput),
+    el("div", { class: "toolbar" },
+      el("button", { class: "primary", disabled: !approval, title: approval ? `approves ${approval.slice(0, 12)}` : "validate the staged release first", onclick: () => confirm(`Activate the staged release (${(approval || "").slice(0, 12)})?`) && run("/api/deployment/apply", applyPayload()) }, "Apply"),
+      el("button", { disabled: !approval, onclick: () => confirm(`Hotboot into the staged release (${(approval || "").slice(0, 12)}) via copyover?`) && run("/api/deployment/hotboot", applyPayload()) }, "Hotboot"),
       delayInput,
-      el("button", { onclick: () => run("/api/deployment/schedule", { delay: Number(delayInput.value || 60), approve_migration: approveBox.checked }) }, "Schedule"),
+      el("button", { disabled: !approval, onclick: () => run("/api/deployment/schedule", Object.assign(applyPayload(), { delay: Number(delayInput.value || 60) })) }, "Schedule"),
       el("button", { onclick: () => run("/api/deployment/cancel") }, "Cancel"),
-      el("button", { class: "danger", onclick: () => confirm("Roll back to the previous compatible release?") && run("/api/deployment/rollback") }, "Rollback"),
-      el("label", { class: "muted" }, approveBox, " Approve migration")),
+      el("button", { class: "danger", onclick: () => confirm("Roll back to the last known good release? Refused if it can't run on the current data schema.") && run("/api/deployment/rollback") }, "Rollback"),
+      el("label", { class: "muted" }, approveBox, " Approve migration"),
+      el("label", { class: "muted" }, pinsBox, " Approve content pin changes")),
+    opBox,
     el("h3", {}, "Engine & Repository"),
     compTable([
       ["Enabled", String(st.enabled)],
@@ -4633,6 +4664,10 @@ async function viewDeployment() {
       ["Connected players", String(st.connected_players)],
       ["Copyover", st.copyover_available ? "Available" : "Unavailable (restart required)"],
       ["Deployment lock", st.locked ? "Locked (in progress)" : "Idle"],
+      ["Activation", st.activation_mode || "-"],
+      ["Pointer", st.pointer && st.pointer.state ? `${st.pointer.state} (current ${st.pointer.current || "-"}, previous ${st.pointer.previous || "-"})` : "-"],
+      ["Health", st.health ? `${st.health.state}${st.health.failed ? ` — ${st.health.failed}` : ""}` : "-"],
+      ["Failed attempts", `${st.failed_attempts || 0} / ${st.max_attempts}`],
       ["Last known good", st.last_known_good ? `${st.last_known_good.release_id} (v${st.last_known_good.version})` : "-"],
       ["Recent backups", st.backups && st.backups.length ? st.backups.slice(0, 3).join(", ") : "None"]
     ], ["Field", "Value"])
@@ -4672,6 +4707,17 @@ async function viewDeployment() {
       el("h3", {}, `Validation: ${st.validation.ok ? "PASSED" : "FAILED"}`),
       compTable((st.validation.checks || []).map((c) => [c.ok ? "OK" : "FAIL", c.name, c.detail]), ["Status", "Check", "Detail"])
     );
+  }
+
+  if ((st.failed_attempts || 0) > 0) {
+    v.append(el("div", { class: "toolbar" }, el("button", { onclick: () => confirm("Reset the failed-attempt counter?") && run("/api/deployment/reset_attempts") }, "Reset failed attempts")));
+  }
+
+  if (st.operations && st.operations.length) {
+    v.append(el("h3", {}, "Background Operations"),
+      compTable(st.operations.map((o) => [o.id, o.kind, o.state, o.by || "-", o.progress || o.error || ""]), ["ID", "Kind", "State", "By", "Progress"]));
+    const live = st.operations.find((o) => ["queued", "running"].includes(o.state));
+    if (live) follow(live);
   }
 
   if (st.scheduled) {

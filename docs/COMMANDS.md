@@ -465,7 +465,7 @@ Commands resolve by exact name, then alias, then an unambiguous prefix (by prior
 | `tls` |  | `tls [status\|reload]` | TLS front status, or reload the certificate from disk without a restart (new handshakes use it; connected players are unaffected). SIGHUP also reloads. |
 | `transfer` |  | `transfer <player> [room ref]` | Move a player to you or to a room. |
 | `unban` |  | `unban <account>` | Unban an account. |
-| `update` *(full name)* |  | `update <check\|status\|versions\|changes\|fetch\|validate\|diff\|apply\|hotboot\|schedule\|cancel\|rollback\|history\|logs\|config> [args]` | Manage GitHub-integrated live updates, staged validation, copyover deployments, and rollbacks. |
+| `update` *(full name)* |  | `update <check\|status\|versions\|changes\|fetch\|validate\|ops\|cancel-op\|diff\|apply\|hotboot\|schedule\|cancel\|rollback\|history\|logs\|reset-attempts\|config> [args]` | Manage GitHub-integrated updates: background fetch and validation, digest-bound approval, supervised activation, copyover or transactional content reload, health verification and rollback (docs/DEPLOYMENT.md). |
 | `users` |  | `users` | List connections with host and idle time. |
 
 ### Admins: Building

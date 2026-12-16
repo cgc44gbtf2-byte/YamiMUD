@@ -42,7 +42,7 @@ module YamiMUD
 
     attr_reader :config, :store, :world, :events, :scheduler, :commands, :dispatcher, :content, :loader,
                 :accounts, :players, :channels, :sessions, :server, :behavior_runner, :api, :backups,
-                :started_at, :state, :restart_command, :data_dir, :boot_time, :copyover, :metrics,
+                :started_at, :state, :restart_command, :data_dir, :boot_time, :copyover, :metrics, :copyover_report,
                 :writer, :hash_pool, :rate_limiter, :bootstrap, :completions, :password_policy, :watchdog,
                 :metrics_http, :prompt_queue, :jobs, :studio
 
@@ -54,6 +54,8 @@ module YamiMUD
       @install_signals = install_signals
       @restart_command = restart_command
       @copyover_state_path = copyover_state
+      @log_errors_at_start = Log.error_count # (deployment health: errors since this engine started)
+      @copyover_report = nil
       @msdp_variables = {}
       @metrics = Metrics.new
       @events = EventBus.new

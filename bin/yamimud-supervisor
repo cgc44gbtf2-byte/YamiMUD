@@ -1,23 +1,26 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# External pure-Ruby supervisor for YamiMUD release deployments.
+# Deployment supervisor for YamiMUD (docs/DEPLOYMENT.md).
 #
-# Launches `current/bin/yamimud` (or the local `bin/yamimud` when no release
-# symlink exists yet). If a newly activated release crashes before surviving
-# `deployment.health_check_timeout` seconds, the supervisor automatically
-# reverts the `current` symlink to `last_known_good` (never reverting player
-# data or downgrading across an incompatible schema) and restarts.
+# Starts `current/bin/yamimud` (registering the running tree as the baseline
+# release first, when nothing is managed yet), carries out the server's
+# activation requests (the server may run in the Landlock sandbox, which
+# keeps it from touching releases/ and `current`), verifies each deployment
+# for its own health window, and rolls back or stops for an administrator
+# when one fails. Run it as the same non-root user as the server.
 #
 # Usage:
-#   bin/yamimud-supervisor [--config FILE] [--root DIR] [--once]
+#   bin/yamimud-supervisor [--config FILE] [--root DIR] [--once] [server options]
+#   bin/yamimud-supervisor --status [--config FILE] [--root DIR]
+#   bin/yamimud-supervisor --clear-intervention [--config FILE] [--root DIR]
 
 $LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
-require "optparse"
 require "rbconfig"
 require "yamimud"
 
 once = false
+action = :run
 forward_argv = []
 config_path = nil
 root = nil
@@ -25,18 +28,19 @@ root = nil
 i = 0
 while i < ARGV.size
   arg = ARGV[i]
-  if arg == "--once"
-    once = true
-  elsif arg == "--config" || arg == "-c"
+  case arg
+  when "--once" then once = true
+  when "--status" then action = :status
+  when "--clear-intervention" then action = :clear
+  when "--config", "-c"
     config_path = ARGV[i + 1]
     forward_argv.push(arg, config_path)
     i += 1
-  elsif arg == "--root" || arg == "-r"
+  when "--root", "-r"
     root = ARGV[i + 1]
     forward_argv.push(arg, root)
     i += 1
-  else
-    forward_argv << arg
+  else forward_argv << arg
   end
   i += 1
 end
@@ -44,46 +48,24 @@ end
 default_config = File.expand_path("../config/yamimud.yml", __dir__)
 config_path ||= File.file?(default_config) ? default_config : nil
 root ||= config_path ? File.expand_path("..", File.dirname(File.expand_path(config_path))) : Dir.pwd
-config = YamiMUD::Config.load(config_path, root: root)
-layout = YamiMUD::Deployment::Layout.new(config)
-journal = YamiMUD::Deployment::Journal.new(layout)
-health_timeout = (config["deployment.health_check_timeout"] || 15).to_i.clamp(2, 300)
-max_restarts = (config["deployment.max_attempts"] || 3).to_i.clamp(1, 20)
-
-stop = false
-child_pid = nil
-%w[INT TERM].each do |sig|
-  Signal.trap(sig) do
-    stop = true
-    Process.kill(sig, child_pid) if child_pid rescue nil
-  end
+begin
+  config = YamiMUD::Config.load(config_path, root: root)
+rescue YamiMUD::ConfigError => e
+  warn "Configuration error: #{e.message}"
+  exit 2
 end
 
-failures = 0
-loop do
-  launcher = File.executable?(layout.executable_for) ? layout.executable_for : File.expand_path("yamimud", __dir__)
-  started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-  child_pid = Process.spawn(RbConfig.ruby, launcher, *forward_argv)
-  _, status = Process.wait2(child_pid)
-  child_pid = nil
-  elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at
-
-  break if stop || status.success?
-
-  failures += 1
-  if elapsed < health_timeout && (journal.in_flight? || journal.last_known_good)
-    lkg = journal.last_known_good
-    if lkg && lkg["release_id"] && File.directory?(layout.release_path(lkg["release_id"])) &&
-       layout.current_release_id != lkg["release_id"]
-      warn "[yamimud-supervisor] release crashed after #{elapsed.round(1)}s; rolling back current -> #{lkg['release_id']}"
-      layout.activate!(lkg["release_id"])
-      journal.finalize!(outcome: "rolled_back", detail: "Supervisor rolled back after crash (exit #{status.exitstatus})") if journal.current
-    end
-  end
-
-  break if once || failures >= max_restarts
-
-  sleep 1
+sup = YamiMUD::Deployment::Supervisor.new(config, argv: forward_argv)
+case action
+when :status
+  puts JSON.pretty_generate({ "state" => sup.state, "pointer" => sup.activator.pointer,
+                              "last_known_good" => sup.activator.last_known_good,
+                              "current" => sup.layout.current_release_id })
+  exit 0
+when :clear
+  sup.clear_intervention!
+  puts "Intervention cleared; the supervisor will start the server again."
+  exit 0
 end
 
-exit(failures.zero? ? 0 : 1)
+exit(sup.run(once: once))

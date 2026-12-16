@@ -2,6 +2,90 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## Unreleased — Deployment hardening
+
+A hardening pass on the GitHub-integrated deployment, copyover, validation and recovery systems, after a source review of 1.0.0 (commit c73c058) found ten issues. No gameplay changes. The `update` commands, `/api/deployment/*` routes, settings and data format are kept; long-running commands now answer at once and report when they finish. The full behaviour, and what it still can't do, is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+1. **Landlock (critical).** The server no longer moves `current` itself while sandboxed. Under Landlock it can write only `deployment/engine/`.
+   - Activation is a request carried out by the external supervisor (`bin/yamimud-supervisor`, rewritten). The supervisor checks the request against the validated digest, the data schema and the server's pid.
+   - Without a supervisor, a sandboxed server refuses to deploy; Landlock is never turned off.
+   - Two 1.0.0 bugs under Landlock are also fixed: the server couldn't open `data.maintenance.lock`, and `backups check` used `/tmp`.
+2. **Supervisor uptime (critical).** Every activation starts its own verification window.
+   - The server's heartbeat names its boot, release and deployment, so a copyover into a new release is seen even with the same pid.
+   - A crash right after a copyover is caught whatever the process's earlier uptime.
+   - The supervisor's state (failures, the deployment being verified, any intervention) is in `deployment/supervisor/state.json` and survives its restarts.
+3. **Rollback (critical).**
+   - Automatic rollback happens only under `auto_on_crash` and only to a release whose schema matches the production data's. An unknown schema is refused.
+   - Otherwise, or after `max_attempts` failures in a row, the supervisor stops (exit 3) and records that an administrator must intervene, naming the pre-deployment backup.
+   - Nothing downgrades data or restores a backup automatically. `--confirm-data-loss` no longer overrides this.
+4. **Blocking work (high).** GitHub queries, downloads, extraction, hashing and candidate tests run in background worker processes (`bin/yamimud-deploy-worker`), reported through the engine's completion queue.
+   - Progress is in `update ops` and the Studio.
+   - Operations can be cancelled and time out; the whole process group is killed, the candidate's children included.
+   - Workers hold no world. Activation happens on the loop, at a controlled boundary.
+5. **Transactional activation (high).**
+   - A pointer record names the previous release, the candidate and the state before the link moves.
+   - The journal keeps the config references, content pins, backup, progress, copyover status and health.
+   - A failure before the new release is confirmed restores the link, pins and pack files.
+   - An interruption at any stage (including a kill) is undone or finished at the next start.
+   - Moving the link is never success.
+6. **Validation (high).** Validation now checks:
+   - the Ruby requirement;
+   - Gemfile/Gemfile.lock gems;
+   - the candidate's own `--check-config`;
+   - a strict content check of production packs overlaid with the candidate's;
+   - `--fsck` and `--boot-check` on a **copy** of the production data;
+   - the schema and migration path;
+   - copyover format, permissions, disk space (statvfs) and stable production paths;
+   - the candidate's tests.
+
+   Missing tests, zero runs and skips fail, unless an exception is recorded, bound to the digest. Candidates run with a scrubbed environment (no credentials), port 0, a timeout, and a nested Landlock jail that can write only their scratch copy.
+7. **Startup health (high).** Eleven checks: identity, start, world, packs, persistence, schema, listeners, loop lag, restored sessions, services and fatal errors. They run every second through the window.
+   - Last known good is recorded only after the whole window has passed, from what actually runs.
+   - States: activating, activated, copyover, verifying, healthy, failed, rolled_back (and maintenance).
+8. **Migrations (high).** A migration never hot-boots. It needs `--approve-migration` and the supervisor.
+   - The server announces the downtime, refuses new connections, saves everything, makes and verifies a backup, then stops.
+   - The supervisor migrates with the candidate's `bin/yamimud --migrate` (then fsck) before starting it.
+   - Unsupported migration paths are refused, and approval never overrides a failed check.
+9. **Archives (high).** Downloads stream with limits, and tags resolve to commit SHAs first; only that commit's archive is accepted.
+   - Extraction enforces size, per-file size, count, depth, path and time limits while reading. It refuses traversal, links, duplicates and special files, and cleans up on failure.
+   - A tree digest binds validation, approval and activation.
+   - Promoted releases are read-only and never overwritten with other content.
+10. **Content updates (high).** A live content update is one transaction across all its packs (`Content::Transaction`).
+    - It refuses removed configured packs, pin changes without `--approve-content-pins`, and Studio drafts in changed areas.
+    - Packs reload in order; any failure puts every pack back (files, pins, reloaded packs).
+    - Where atomicity can't be guaranteed, it falls back to a copyover or restart.
+11. **Also:**
+    - A baseline release is registered before the first update.
+    - Shared paths must lie outside releases.
+    - Approval (`--approve DIGEST`, Studio Apply, and `schedule`) is bound to the exact tree.
+    - The deployment lock is handed across the copyover exec.
+    - Failed-attempt counters persist (`update reset-attempts`).
+    - Automatic deploys respect the maintenance window.
+    - Credentials reach only the fetch worker, on stdin.
+    - Retention never deletes the current, running, last-known-good or baseline release.
+    - Every new route and command needs `admin` (classified in the permission audit).
+    - New launcher options: `--check-config`, `--boot-check`, `--migrate`. New supervisor options: `--status`, `--clear-intervention`.
+    - Studio's deployment view: operations with progress and cancel, test exceptions, digest-bound Apply, pin approval, health and attempts. In-game help: `help deployment`.
+
+**Tests:** 44 deployment tests, in eight new files and two rewritten ones. They include real supervisor and server processes:
+- a deploy with Landlock on;
+- a crash after a copyover on a long-running server;
+- migration maintenance;
+- the Studio's view in the Node harness.
+
+Each guard was checked by removing it and seeing a test fail (24 mutations).
+
+**Results:** the full suite runs 2,025 tests on both reactors (epoll and IO.select), with 0 failures, errors or skips; the Landlock tests ran on a Landlock ABI 7 kernel.
+
+The first run found one failure that was already in 1.0.0: `test_notes_hardening.rb`'s copyover-save test built an engine with no restart command, so the copyover was refused before the save it meant to test. The test now gives the engine one.
+
+**Known limitations:**
+- Validation needs candidates that include this hardening (the 1.0.0 launcher lacks the new options).
+- Live content reloads only cover packs in `game.content_dir` (use `current/content` under Landlock).
+- A rollback after a crash is a cold restart (connections drop; characters were saved).
+- In-process mode has no automatic restart.
+- GitHub JSON is size-checked after reading.
+
 ## 1.0.0 — Stable release
 
 The end of the road from 0.26.2: the systems tested together and as an attacker would (0.27), measured and fixed under load (0.28), made dependable to upgrade, back up and extend (0.29), and now frozen. Report: [docs/reports/1.0.0-stable.md](docs/reports/1.0.0-stable.md).

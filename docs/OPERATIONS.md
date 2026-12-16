@@ -23,7 +23,12 @@ bin/yamimud --set-role Alice=admin                   # offline role recovery
 bin/yamimud --fsck [--repair]                        # offline data consistency check
 bin/yamimud --pin-content [pack,...]                 # approve current content code (see SECURITY.md)
 bin/yamimud --check-content [pack,...] [--strict]    # check packs offline (CONTENT_PACKS.md#checking-packs-before-using-them)
+bin/yamimud --check-config                           # load and check the configuration only
+bin/yamimud --boot-check                             # boot the world without listening, print a JSON report, exit
+bin/yamimud --migrate                                # offline: migrate the data to this release's schema, then fsck
 ```
+
+The last three are what deployment validation and the supervisor's maintenance run against a candidate release ([DEPLOYMENT.md](DEPLOYMENT.md)).
 
 Signals: `SIGINT`/`SIGTERM` shut down gracefully (with a save and a backup); `SIGHUP` saves the world and reloads the TLS certificate from disk without disconnecting anyone (`systemctl reload yamimud`).
 
@@ -117,6 +122,18 @@ systemctl start yamimud
 **Practise a restore before you need one.** Restore last night's backup into a copy of the installation (another `--root`) and log in. `test/integration/test_backups.rb` does exactly this on every test run, through the launcher, starting from a real 0.27.0 save.
 
 ## Upgrading
+
+With deployment enabled, run the server under `bin/yamimud-supervisor` and upgrade with the `update` commands instead ([DEPLOYMENT.md](DEPLOYMENT.md)): fetch and validation run in the background, activation is recorded and undone if interrupted, a release is accepted only after its health window, and migrations run offline in maintenance. The supervisor's own commands:
+
+```sh
+bin/yamimud-supervisor --config shared/config/yamimud.yml --root /srv/yamimud   # start (and watch) the server
+bin/yamimud-supervisor --config ... --status                                    # state, pointer, last known good
+bin/yamimud-supervisor --config ... --clear-intervention                        # after fixing what it stopped for (exit code 3)
+```
+
+When the supervisor stops for an administrator, it has not changed the data. Read `--status` and `deployment/engine/logs/`, decide, and if older data must come back, restore the named pre-deployment backup yourself with the server stopped (`bin/yamimud --restore NAME`). Nothing restores a backup automatically.
+
+The manual procedure, without the deployment system:
 
 1. **Read the [CHANGELOG](../CHANGELOG.md)** for the releases you are skipping. A new data schema is always mentioned there.
 2. **Stop the server.** The shutdown backup is your way back.

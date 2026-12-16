@@ -196,6 +196,10 @@ module YamiMUD
       end
 
       def store = @engine.store
+
+      # (deployments) A publish is running, or drafts are open.
+      def busy? = @drafts.each_value.any?(&:publishing) || !@starting.empty?
+      def draft_count = @drafts.size + (respond_to?(:geo_draft) && geo_draft ? 1 : 0)
       def max_rooms = (@engine.config["world.max_draft_rooms"] || 5000).to_i
 
       def load!

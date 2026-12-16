@@ -444,9 +444,27 @@ GitHub-integrated live update and deployment system (docs/DEPLOYMENT.md). Disabl
 | `deployment.maintenance_window` | `null` | optional UTC window "HH:MM-HH:MM" |
 | `deployment.release_retention` | `5` |  |
 | `deployment.backup_retention` | `24` |  |
-| `deployment.health_check_timeout` | `15` |  |
-| `deployment.rollback_policy` | `"auto_on_crash"` |  |
-| `deployment.max_attempts` | `3` |  |
+| `deployment.health_check_timeout` | `15` | verification window (s), timed from each activation |
+| `deployment.health_max_loop_lag` | `2.0` | worst game-loop delay (s) tolerated while verifying |
+| `deployment.heartbeat_timeout` | `30` | supervisor: no heartbeat this long = hung (killed, handled as a crash) |
+| `deployment.boot_timeout` | `120` | supervisor: a new release must report this soon after activation |
+| `deployment.register_baseline` | `true` | copy the running tree into releases/ as the first rollback target |
+| `deployment.operation_timeout` | `600` | background check/fetch operations (killed with their processes) |
+| `deployment.maintenance_countdown` | `10` | warning (s) before a migration's maintenance stop |
+| `deployment.maintenance_timeout` | `1800` | supervisor: time limit of an offline migration |
+| `deployment.archive` |  |  |
+| `deployment.archive.max_download_bytes` | `268435456` |  |
+| `deployment.archive.max_bytes` | `536870912` | total uncompressed |
+| `deployment.archive.max_file_bytes` | `67108864` |  |
+| `deployment.archive.max_files` | `20000` |  |
+| `deployment.archive.max_depth` | `24` |  |
+| `deployment.archive.max_path` | `512` |  |
+| `deployment.archive.timeout` | `300` |  |
+| `deployment.validation` |  |  |
+| `deployment.validation.timeout` | `180` |  |
+| `deployment.validation.keep_scratch` | `false` | keep the scratch copy for inspection (it holds copied player data) |
+| `deployment.rollback_policy` | `"auto_on_crash"` | auto_on_crash \| manual (never an automatic data downgrade or restore) |
+| `deployment.max_attempts` | `3` | failed deployments (persisted) before automatic deploys stop |
 | `deployment.base_dir` | `"."` |  |
 | `deployment.releases_dir` | `"releases"` |  |
 | `deployment.shared_dir` | `"shared"` |  |

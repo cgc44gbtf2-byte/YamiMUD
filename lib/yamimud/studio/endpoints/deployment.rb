@@ -17,6 +17,10 @@ module YamiMUD
           ["GET", "/api/deployment/history", :deployment_history],
           ["GET", "/api/deployment/logs", :deployment_logs],
           ["GET", "/api/deployment/config", :deployment_config],
+          ["GET", "/api/deployment/operations", :deployment_operations],
+          ["GET", "/api/deployment/operation", :deployment_operation],
+          ["POST", "/api/deployment/operation/cancel", :deployment_operation_cancel, true],
+          ["POST", "/api/deployment/reset_attempts", :deployment_reset_attempts, true],
           ["POST", "/api/deployment/check", :deployment_check, true],
           ["POST", "/api/deployment/fetch", :deployment_fetch, true],
           ["POST", "/api/deployment/validate", :deployment_validate, true],
@@ -34,14 +38,39 @@ module YamiMUD
           deployment_sys.status
         end
 
+        # (1.0.1) GitHub, downloads, extraction, hashing and tests run in
+        # background workers: these return the operation; poll
+        # /api/deployment/operation?id= for progress and the result.
         def deployment_versions(ctx, p)
           ctx.require!("admin")
-          { "versions" => deployment_sys.versions(limit: int(p, "limit", 20)) }
+          { "operation" => deployment_sys.versions_async(limit: int(p, "limit", 20), by: "Studio:#{ctx.account&.name}") }
         end
 
         def deployment_changes(ctx, p)
           ctx.require!("admin")
-          deployment_sys.changes(ref: p["ref"])
+          { "operation" => deployment_sys.changes_async(ref: p["ref"], by: "Studio:#{ctx.account&.name}") }
+        end
+
+        def deployment_operations(ctx, p)
+          ctx.require!("admin")
+          { "operations" => deployment_sys.operations.list(limit: int(p, "limit", 10)) }
+        end
+
+        def deployment_operation(ctx, p)
+          ctx.require!("admin")
+          deployment_sys.operation(p["id"].to_s) or raise NotFound, "no operation #{p['id']}"
+        end
+
+        def deployment_operation_cancel(ctx, p)
+          ctx.require!("admin")
+          { "cancelled" => deployment_sys.cancel_operation(p["id"].to_s, by: "Studio:#{ctx.account&.name}") }
+        end
+
+        def deployment_reset_attempts(ctx, _p)
+          ctx.require!("admin")
+          deployment_sys.reset_attempts!
+          Log.audit("DEPLOYMENT attempts reset by Studio:#{ctx.account&.name}")
+          { "ok" => true }
         end
 
         def deployment_diff(ctx, p)
@@ -66,26 +95,20 @@ module YamiMUD
 
         def deployment_check(ctx, p)
           ctx.require!("admin")
-          deployment_sys.check(by: "Studio:#{ctx.account&.name}", ref: p["ref"])
+          { "operation" => deployment_sys.check_async(by: "Studio:#{ctx.account&.name}", ref: p["ref"]) }
         end
 
         def deployment_fetch(ctx, p)
           ctx.require!("admin")
-          deployment_sys.fetch(
-            ref: p["ref"],
-            by: "Studio:#{ctx.account&.name}",
-            expected_sha256: p["expected_sha256"]
-          ).except("diff")
+          { "operation" => deployment_sys.fetch_async(ref: p["ref"], by: "Studio:#{ctx.account&.name}",
+                                                      expected_sha256: p["expected_sha256"], local_source: p["local_source"]) }
         end
 
         def deployment_validate(ctx, p)
           ctx.require!("admin")
           run_tests = p.key?("run_tests") ? (p["run_tests"] == true || p["run_tests"].to_s == "true") : nil
-          deployment_sys.validate(
-            release_id: p["release_id"],
-            by: "Studio:#{ctx.account&.name}",
-            run_tests: run_tests
-          )
+          { "operation" => deployment_sys.validate_async(release_id: p["release_id"], by: "Studio:#{ctx.account&.name}",
+                                                         run_tests: run_tests, skip_reason: p["test_exception"]) }
         end
 
         def deployment_schedule(ctx, p)
@@ -98,7 +121,8 @@ module YamiMUD
             by: "Studio:#{ctx.account&.name}",
             release_id: p["release_id"],
             hotboot: hotboot,
-            approve_migration: approve
+            approve_migration: approve,
+            approval: p["approval"]
           )
         end
 
@@ -110,22 +134,17 @@ module YamiMUD
         def deployment_apply(ctx, p)
           ctx.require!("admin")
           approve = p["approve_migration"] == true || p["approve_migration"].to_s == "true"
-          deployment_sys.apply(
-            by: "Studio:#{ctx.account&.name}",
-            release_id: p["release_id"],
-            hotboot: false,
-            approve_migration: approve
-          )
+          deployment_sys.apply(by: "Studio:#{ctx.account&.name}", release_id: p["release_id"], hotboot: false,
+                               approve_migration: approve, approval: p["approval"],
+                               approve_content_pins: p["approve_content_pins"] == true || p["approve_content_pins"].to_s == "true")
         end
 
         def deployment_hotboot(ctx, p)
           ctx.require!("admin")
           approve = p["approve_migration"] == true || p["approve_migration"].to_s == "true"
-          deployment_sys.hotboot(
-            by: "Studio:#{ctx.account&.name}",
-            release_id: p["release_id"],
-            approve_migration: approve
-          )
+          deployment_sys.hotboot(by: "Studio:#{ctx.account&.name}", release_id: p["release_id"], approve_migration: approve,
+                                 approval: p["approval"],
+                                 approve_content_pins: p["approve_content_pins"] == true || p["approve_content_pins"].to_s == "true")
         end
 
         def deployment_rollback(ctx, p)

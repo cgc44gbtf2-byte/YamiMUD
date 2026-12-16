@@ -7,8 +7,11 @@ require "rubygems/package"
 require "zlib"
 require "stringio"
 
+require_relative "../deployment_support"
+
 class TestDeploymentWorkflow < Minitest::Test
   include SwallowedErrors::Checks
+  include DeploymentSupport
 
   def setup
     @root = tmpdir
@@ -27,7 +30,9 @@ class TestDeploymentWorkflow < Minitest::Test
                                    "enabled" => true,
                                    "repository" => "acme/YamiMUD",
                                    "branch" => "main",
-                                   "require_tests" => false,
+                                   "require_tests" => true,
+                                   "test_files" => ["test/unit/test_deploy_smoke.rb"],
+                                   "min_disk_mb" => 1,
                                    "base_dir" => @root
                                  }
                                })
@@ -42,21 +47,11 @@ class TestDeploymentWorkflow < Minitest::Test
       assert_nil engine.commands.lookup("update", bob.role)
       assert_equal "update", engine.commands.lookup("update", ada.role)&.name
 
-      # Mock client on engine.deployment
-      tar = build_tar_gz(YamiMUD::ROOT, version: "1.0.1")
-      transport = lambda do |_m, url, _h, _b|
-        if url.end_with?("/releases/latest")
-          [200, {}, JSON.generate({ "tag_name" => "v1.0.1", "target_commitish" => "abc123456789", "name" => "v1.0.1",
-                                    "body" => "Release 1.0.1 notes", "published_at" => "2026-12-16T00:00:00Z",
-                                    "tarball_url" => "https://api.github.com/repos/acme/YamiMUD/tarball/v1.0.1" })]
-        elsif url.include?("/releases?")
-          [200, {}, JSON.generate([{ "tag_name" => "v1.0.1", "target_commitish" => "abc123456789", "name" => "v1.0.1", "body" => "Notes", "published_at" => "2026-12-16T00:00:00Z" }])]
-        elsif url.include?("/tarball/")
-          [200, {}, tar]
-        else
-          [404, {}, "{}"]
-        end
-      end
+      # GitHub double on engine.deployment (operations then run in a thread:
+      # a worker process can't see the double)
+      src = build_release(File.join(@root, "src"), version: "1.0.1")
+      tar = tar_dir(src, wrapper: "acme-YamiMUD-abc1234")
+      transport = github_transport(tarball: tar, tag: "v1.0.1", commit: "abc1234#{'0' * 33}")
       engine.deployment.instance_variable_set(:@client, YamiMUD::Deployment::GitHubClient.new(cfg, layout: engine.deployment.layout, transport: transport))
 
       run_cmd = lambda do |line|
@@ -73,19 +68,34 @@ class TestDeploymentWorkflow < Minitest::Test
         cmd.handler.call(ctx)
         out.join("\n")
       end
+      op_result = lambda do |out|
+        id = out[/operation (op-[0-9a-f]+)/, 1] or flunk("no operation started: #{out}")
+        wait_ops(engine)
+        engine.deployment.operation(id)
+      end
 
-      assert_match(/Update available/, run_cmd.call("update check"))
+      assert op_result.(run_cmd.call("update check")).dig("result", "update_available")
       assert_match(/Deployment Status/, run_cmd.call("update status"))
-      assert_match(/v1\.0\.1/, run_cmd.call("update versions"))
-      assert_match(/Release 1\.0\.1 notes/, run_cmd.call("update changes"))
-      assert_match(/Staged release v1\.0\.1/, run_cmd.call("update fetch"))
-      assert_match(/PASSED/, run_cmd.call("update validate --skip-tests"))
+      assert_equal "v1.0.1", op_result.(run_cmd.call("update versions")).dig("result", "versions", 0, "tag")
+      assert_match(/Release v1\.0\.1 notes/, op_result.(run_cmd.call("update changes")).dig("result", "notes"))
+      fetched = op_result.(run_cmd.call("update fetch"))
+      assert_equal "done", fetched["state"], fetched.inspect
+      assert_equal "v1.0.1", fetched.dig("result", "release_id")
+      assert_match(/fetch\s+done/, run_cmd.call("update ops"))
+      v = op_result.(run_cmd.call("update validate --skip-tests --exception tests ran in CI build 77"))
+      assert v.dig("result", "ok"), v.inspect
+      assert_match(/fetch.*done/m, run_cmd.call("update ops #{fetched['id']}"))
+      assert_match(/OK.*automated_tests.*exception/m, run_cmd.call("update ops #{v['id']}"), "the validation's checks")
+      err = assert_raises(YamiMUD::CommandError) { run_cmd.call("update schedule 120 --approve #{'0' * 64}") }
+      assert_match(/approval was given for 000000000000/, err.message, "a schedule is bound to the approved tree too")
       assert_match(/Diff for v1\.0\.1/, run_cmd.call("update diff"))
       assert_match(/Scheduled deployment/, run_cmd.call("update schedule 120"))
       assert_match(/cancelled/i, run_cmd.call("update cancel"))
-      assert_match(/Deployment applied/, run_cmd.call("update apply --approve-migration"))
+      assert_match(/Deployment dep-.*v1\.0\.1 \(mode: staged_restart_required/, run_cmd.call("update apply"))
+      err = assert_raises(YamiMUD::CommandError) { run_cmd.call("update apply") }
+      assert_match(/still activated/, err.message, "one deployment at a time")
       assert_match(/v1\.0\.1/, run_cmd.call("update history"))
-      assert_match(/Deployment/, run_cmd.call("update logs"))
+      assert_match(/Deployment|Staged/, run_cmd.call("update logs"))
       assert_match(/token_configured/, run_cmd.call("update config"))
 
       # Studio endpoints: builder refused (403), admin succeeds (200)
@@ -108,6 +118,13 @@ class TestDeploymentWorkflow < Minitest::Test
       st, body = call_studio.call(ada, "GET", "/api/deployment/status")
       assert_equal 200, st
       assert_equal "v1.0.1", body["current_release"]
+      st, ops = call_studio.call(ada, "GET", "/api/deployment/operations")
+      assert_equal 200, st
+      refute_empty ops["operations"]
+      assert_equal 403, call_studio.call(bob, "GET", "/api/deployment/operations").first
+      assert_equal 403, call_studio.call(bob, "POST", "/api/deployment/reset_attempts").first
+      st, = call_studio.call(ada, "GET", "/api/deployment/operation", { "id" => ops["operations"].first["id"] })
+      assert_equal 200, st
       st2, cfg_body = call_studio.call(ada, "GET", "/api/deployment/config")
       assert_equal 200, st2
       assert cfg_body["config"].key?("token_configured")
@@ -116,49 +133,25 @@ class TestDeploymentWorkflow < Minitest::Test
     end
   end
 
-  # Real multi-process test: copyover from release v1.0.0 into a newly staged
-  # release v1.0.1, keeping the player connected and preserving player state.
+  # Real multi-process test, without a supervisor (in-process activation):
+  # copyover from release v1.0.0 into a staged, validated v1.0.1, keeping
+  # the player connected and their state, then verified as healthy.
   def test_copyover_into_newly_staged_release_preserves_connection_and_state
     rel_v1 = File.join(@root, "releases", "v1.0.0")
-    rel_v2 = File.join(@root, "deployment", "staging", "v1.0.1")
-    FileUtils.mkdir_p(File.dirname(rel_v1))
-    FileUtils.mkdir_p(File.dirname(rel_v2))
-
-    # Build two isolated release trees (symlinking unchanged lib/ to keep test fast,
-    # with an independent version.rb + bin/yamimud in v1.0.1).
     copy_engine_tree(rel_v1)
-    copy_engine_tree(rel_v2)
-    ver_file = File.join(rel_v2, "lib", "yamimud", "version.rb")
-    File.write(ver_file, "# frozen_string_literal: true\nmodule YamiMUD\n  VERSION = \"1.0.1\"\nend\n")
-    File.open(File.join(rel_v2, "content", "example", "pack.rb"), "a") do |f|
-      f.puts 'command("relcheck") { |ctx| ctx.reply("running release #{YamiMUD::VERSION}") }'
-    end
-
     current_link = File.join(@root, "current")
     File.symlink(rel_v1, current_link)
-
     port = free_port
     log_path = File.join(@root, "server.log")
-    cfg = {
-      "network" => { "host" => "127.0.0.1", "port" => port, "linkdead_timeout" => 60 },
-      "tls" => { "enabled" => false },
-      "storage" => { "fsync" => false },
-      "security" => { "pbkdf2_iterations" => 1000, "scrypt_n" => 1024, "min_password_length" => 6,
-                      "dev_first_account_owner" => true, "connections_per_minute" => 1000, "landlock" => "off" },
-      "game" => { "content_packs" => ["example"], "start_room" => "sanctum:hall" },
-      "logging" => { "file" => "server.log", "stdout" => false, "level" => "info" },
-      "server" => { "pulse" => 0.02 },
-      "deployment" => {
-        "enabled" => true,
-        "repository" => "acme/YamiMUD",
-        "require_tests" => false,
-        "require_backup" => true,
-        "base_dir" => @root
-      }
-    }
+    cfg = deployment_config(@root, {
+                              "network" => { "host" => "127.0.0.1", "port" => port, "linkdead_timeout" => 60 },
+                              "security" => { "pbkdf2_iterations" => 1000, "scrypt_n" => 1024, "min_password_length" => 6,
+                                              "dev_first_account_owner" => true, "connections_per_minute" => 1000 },
+                              "logging" => { "enabled" => true, "file" => log_path, "stdout" => false, "level" => "info" },
+                              "server" => { "pulse" => 0.02 }
+                            })
     config_file = File.join(@root, "yamimud.yml")
     File.write(config_file, YAML.dump(cfg))
-
     pid = Process.spawn(RbConfig.ruby, File.join(rel_v1, "bin", "yamimud"), "--config", config_file, "--root", @root,
                         out: File.join(@root, "stdout.log"), err: File.join(@root, "stdout.log"))
     clients = []
@@ -173,23 +166,27 @@ class TestDeploymentWorkflow < Minitest::Test
       alice.cmd("secret123", "Choice:")
       alice.cmd("new", "Character name:")
       alice.cmd("Aria", "> ")
-
-      # Move & pick up an item to verify persistent player data preservation
       alice.cmd("e", "Walled Garden")
       alice.cmd("get lantern", "You get a brass lantern.")
 
-      # Validate and hotboot into the newly staged v1.0.1 release!
-      alice.cmd("update validate v1.0.1 --skip-tests", "PASSED")
+      src = build_release(File.join(@root, "src"), version: "1.0.1")
+      inbox = File.join(@root, "deployment", "engine", "inbox")
+      File.binwrite(File.join(inbox, "v1.0.1.tar.gz"), tar_dir(src))
+      alice.cmd("update fetch v1.0.1 --local v1.0.1.tar.gz", "started in the background")
+      alice.expect("[update] Staged release v1.0.1", timeout: 60)
+      alice.cmd("update validate v1.0.1", "started in the background")
+      alice.expect("[update] Validation of v1.0.1: PASSED", timeout: 180)
       alice.send_line("update hotboot v1.0.1")
-      alice.expect("Hot reboot complete.", timeout: 20)
-      alice.expect("Welcome to YamiMUD v1.0.1", timeout: 20)
+      alice.expect("Hot reboot complete.", timeout: 30)
+      alice.expect("Welcome to YamiMUD v1.0.1", timeout: 30)
 
-      # Verify same process exec'd into v1.0.1, player kept location + item!
       assert_nil Process.waitpid(pid, Process::WNOHANG)
       assert_equal File.realpath(File.join(@root, "releases", "v1.0.1")), File.realpath(current_link)
       alice.cmd("i", "a brass lantern")
       alice.cmd("look", "Walled Garden")
       alice.cmd("update status", "1.0.1")
+      lkg = JSON.parse(File.read(File.join(@root, "deployment", "supervisor", "last_known_good.json")))
+      assert_equal "v1.0.1", lkg["release_id"]
     ensure
       clients.each(&:close)
       if pid
@@ -213,28 +210,6 @@ class TestDeploymentWorkflow < Minitest::Test
     FileUtils.mkdir_p(dest)
     %w[bin lib content].each { |d| FileUtils.cp_r(File.join(YamiMUD::ROOT, d), dest) }
     File.chmod(0o755, File.join(dest, "bin", "yamimud"))
-  end
-
-  def build_tar_gz(_root, version:)
-    io = StringIO.new
-    Zlib::GzipWriter.wrap(io) do |gz|
-      Gem::Package::TarWriter.new(gz) do |tar|
-        files = {
-          "bin/yamimud" => { content: "#!/usr/bin/env ruby\n", mode: 0o755 },
-          "lib/yamimud.rb" => "# frozen_string_literal: true\n",
-          "lib/yamimud/version.rb" => "# frozen_string_literal: true\nmodule YamiMUD\n  VERSION = \"#{version}\"\nend\n",
-          "lib/yamimud/storage/migrator.rb" => "# frozen_string_literal: true\nmodule YamiMUD\n  class Migrator\n    CURRENT = #{YamiMUD::Migrator::CURRENT}\n  end\nend\n",
-          "lib/yamimud/engine/copyover.rb" => "# frozen_string_literal: true\nmodule YamiMUD\n  class Engine\n    class Copyover\n      FORMAT = #{YamiMUD::Engine::Copyover::FORMAT}\n    end\n  end\nend\n",
-          "content/example/pack.rb" => File.read(File.join(YamiMUD::ROOT, "content/example/pack.rb"))
-        }
-        files.each do |rel, spec|
-          content = spec.is_a?(Hash) ? spec[:content] : spec
-          mode = spec.is_a?(Hash) && spec[:mode] ? spec[:mode] : 0o644
-          tar.add_file_simple("acme-YamiMUD-abc1234/#{rel}", mode, content.bytesize) { |t| t.write(content) }
-        end
-      end
-    end
-    io.string
   end
 
   def free_port

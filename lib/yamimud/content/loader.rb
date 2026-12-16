@@ -70,9 +70,12 @@ module YamiMUD
       #   4. if any registration still fails, unregister the partial new
       #      version and re-register the previous version, which was valid.
       # Raises ContentError on failure; the previous version stays active.
-      def reload(name)
+      # dir: load the pack's files from another directory (a deployment
+      # reloading from a release's content, or putting a previous version
+      # back); pinning is still enforced.
+      def reload(name, dir: nil)
         old = @loaded[name] or raise ContentError, "content pack #{name} is not loaded"
-        ctx = build(name)
+        ctx = build(name, dir: dir)
         validate!(ctx)
         unload(name)
         begin
@@ -99,6 +102,19 @@ module YamiMUD
       # (copyover preflight).
       def check(name)
         validate!(build(name))
+        true
+      end
+
+      # Evaluates and validates a pack's new files from another directory
+      # (a deployment's staged release), registering nothing. Pinning is
+      # checked by the deployment itself (its new digests need approval).
+      def check_dir(name, dir)
+        raise ContentError, "invalid content pack name #{name.inspect}" unless NAME_PATTERN.match?(name.to_s)
+
+        ctx = PackContext.new(name, File.realpath(dir))
+        file = File.join(ctx.root, "pack.rb")
+        ctx.instance_eval(File.read(file, encoding: "UTF-8"), file, 1)
+        validate!(ctx)
         true
       end
 
@@ -227,8 +243,8 @@ module YamiMUD
 
       private
 
-      def build(name)
-        dir = pack_dir(name)
+      def build(name, dir: nil)
+        dir = dir ? File.realpath(dir) : pack_dir(name)
         Pinning.verify!(@engine.config, name, dir)
         ctx = PackContext.new(name, dir)
         file = File.join(dir, "pack.rb")

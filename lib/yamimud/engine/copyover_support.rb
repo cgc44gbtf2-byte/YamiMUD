@@ -7,6 +7,14 @@ module YamiMUD
     module CopyoverSupport
       def perform_copyover(by:, command: nil, deployment: nil) = @copyover.perform!(by: by, command: command, deployment: deployment)
 
+      # (deployments) Refuse new connections while a maintenance deployment
+      # stops the server; nil lets them in again.
+      def maintenance!(reason)
+        @maintenance_reason = reason
+      end
+
+      def maintenance? = !@maintenance_reason.nil?
+
       # True while booting from a copyover, until its sessions are restored:
       # systems can keep what belongs to sessions that carry on.
       def resuming_copyover? = !@copyover_state.nil?

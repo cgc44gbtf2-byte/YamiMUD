@@ -120,6 +120,24 @@ module YamiMUD
         systems.to_a.sort
       end
 
+      # Packs added, removed and changed between two trees, and which of the
+      # configured packs a release would remove (a live reload can't).
+      # old_content: the directory the server loads packs from now;
+      # new_root: the release tree (its content/).
+      def pack_changes(old_content, new_root, configured = [])
+        packs = ->(d) { File.directory?(d.to_s) ? Dir.children(d).select { |n| !n.include?(".deploy-") && File.file?(File.join(d, n, "pack.rb")) } : [] }
+        new_content = File.join(new_root, "content")
+        old = packs.(old_content)
+        new = packs.(new_content)
+        changed = (old & new).reject do |n|
+          a = File.join(old_content, n)
+          b = File.join(new_content, n)
+          Content::Pinning.digest(a).first == Content::Pinning.digest(b).first
+        end
+        { "added" => (new - old).sort, "removed" => (old - new).sort, "changed" => changed.sort,
+          "configured_removed" => ((old - new) & Array(configured).map(&:to_s)).sort }
+      end
+
       def detect_packs(files)
         files.filter_map { |f| (m = f.match(%r{\Acontent/([^/]+)/})) && m[1] }.uniq.sort
       end

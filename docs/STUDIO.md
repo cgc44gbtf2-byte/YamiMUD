@@ -355,6 +355,25 @@ All endpoints are under `/api/`. GET parameters go in the query string; POST bod
 | POST | `/api/revision/rollback` | `area`, `n`, `force` | makes revision `n` live as a new revision (202 for large areas) |
 | GET | `/api/draft/entity` | `area`, `kind`, `id`, `where` | (1.0.0) one entity's `live` and `draft` versions and the fields that differ (`changed`); `live` is null for something new, `draft` for something removed. For an area draft, `kind` is `room`, `prototype`, `area` (the area's own settings) or a record type; a record's `id` is its identifier or `<area>:<identifier>` for this area, resolved to the stored id before it is authorised, and anything else answers 400. For the geography draft (`area=geography`), `kind` is `zone`, `terrain` or a record type, with `where` set to `global` (the default) or `zone:<key>`. Each part is read under the rule of its own screen: the area draft must be one this role may see, and global records and terrains need build. A zone (or a zone's record) is shown side by side only where this role may see it in that geography, as in the explorer. A side it may not see is withheld (`null`) and named in `hidden` (`live` or `draft`), and a zone seen on neither side answers 404, as a missing one. Geography draft diffs and revision diffs leave out zones this role may not see, keys and names included. A record must be readable (staff help topics, private boards) both live and in the draft, or the answer is 404, as if it weren't there. Records this role may not read are left out of area and zone settings on both sides, ids included |
 
+### Updates and deployment (admin)
+
+The **Administration → Updates & Deployment** view and these routes use the same service as the in-game `update` commands ([DEPLOYMENT.md](DEPLOYMENT.md)). Every route needs `admin`, the CSRF token and the origin check. Long work answers at once with an `operation` to follow; the view polls it every second, shows its progress and offers to cancel it.
+
+| Method | Path | Parameters | Result |
+| --- | --- | --- | --- |
+| GET | `/api/deployment/status` | – | mode, current/running release, staged release, validation (with its checks and `digest`), pointer, health, attempts, recent operations, last known good |
+| GET | `/api/deployment/history` / `logs` / `config` | `limit`, `id` | history (in-flight first), redacted logs and configuration |
+| POST | `/api/deployment/check` / `fetch` / `validate` | `ref`, `expected_sha256`, `local_source`; `release_id`, `run_tests`, `test_exception` | `{ operation }` (background) |
+| GET | `/api/deployment/versions` / `changes` | `limit`, `ref` | `{ operation }` (background) |
+| GET | `/api/deployment/operations` | `limit` | recent operations |
+| GET | `/api/deployment/operation` | `id` | state, progress, result or error (never a credential) |
+| POST | `/api/deployment/operation/cancel` | `id` | cancels it; its processes are killed |
+| GET | `/api/deployment/diff` | `release_id` | files and systems a staged release changes |
+| POST | `/api/deployment/apply` / `hotboot` | `release_id`, `approval` (the validated digest), `approve_migration`, `approve_content_pins` | the deployment (refused if the digest differs) |
+| POST | `/api/deployment/schedule` / `cancel` | `delay`, `release_id`, `approve_migration` | countdown, bound to the validated digest |
+| POST | `/api/deployment/rollback` | `release_id`, `hotboot` | refused unless the release runs on the current data schema |
+| POST | `/api/deployment/reset_attempts` | – | clears the failed-attempt counter |
+
 ## Testing
 
 `test/integration/test_studio_workspace.rb` (1.0.0) has 13 tests:

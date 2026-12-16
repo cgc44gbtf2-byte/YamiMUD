@@ -307,7 +307,21 @@ module YamiMUD
         "maintenance_window" => nil,      # optional UTC window "HH:MM-HH:MM" for automatic deploys
         "release_retention" => 5,         # number of previous releases kept in releases/
         "backup_retention" => 24,         # retention guidance for pre-deployment backups
-        "health_check_timeout" => 15,     # seconds supervisor waits before treating boot as crash
+        "health_check_timeout" => 15,     # the verification window: seconds a new release must stay healthy (from its activation)
+        "health_max_loop_lag" => 2.0,     # worst game-loop delay (s) tolerated during verification
+        "heartbeat_timeout" => 30,        # supervisor: no heartbeat for this long = hung server (killed, then handled as a crash)
+        "boot_timeout" => 120,            # supervisor: a new release must report within this many seconds of activation
+        "register_baseline" => true,      # copy the running tree into releases/ as the first rollback target
+        "operation_timeout" => 600,       # background check/fetch operations (seconds; killed with their processes)
+        "maintenance_countdown" => 10,    # seconds of warning before a migration's maintenance stop
+        "maintenance_timeout" => 1800,    # supervisor: an offline migration's time limit
+        "archive" => {                    # bounded streaming download and extraction
+          "max_download_bytes" => 268_435_456, "max_bytes" => 536_870_912, "max_file_bytes" => 67_108_864,
+          "max_files" => 20_000, "max_depth" => 24, "max_path" => 512, "timeout" => 300
+        },
+        "validation" => {                 # the candidate run in isolation (docs/DEPLOYMENT.md#validation)
+          "timeout" => 180, "keep_scratch" => false
+        },
         "rollback_policy" => "auto_on_crash", # auto_on_crash | manual
         "max_attempts" => 3,              # failed deployment circuit breaker
         "base_dir" => ".",                # base directory for current/, releases/, shared/, deployment/
@@ -489,7 +503,16 @@ module YamiMUD
       integer("deployment.max_attempts", 1, 20)
       integer("deployment.min_disk_mb", 0, 1_000_000)
       integer("deployment.http_timeout", 2, 120)
-      integer("deployment.test_timeout", 5, 600)
+      integer("deployment.test_timeout", 5, 3600)
+      integer("deployment.heartbeat_timeout", 3, 3600)
+      integer("deployment.boot_timeout", 5, 3600)
+      integer("deployment.operation_timeout", 10, 86_400)
+      integer("deployment.maintenance_countdown", 0, 3600)
+      integer("deployment.maintenance_timeout", 60, 86_400)
+      integer("deployment.validation.timeout", 10, 3600)
+      %w[max_download_bytes max_bytes max_file_bytes max_files max_depth max_path timeout].each do |k|
+        integer("deployment.archive.#{k}", 1, 10_000_000_000)
+      end
     end
 
     def integer(key, min, max)

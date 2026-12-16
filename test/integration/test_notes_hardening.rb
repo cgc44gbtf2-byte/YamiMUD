@@ -114,6 +114,9 @@ class TestNotesHardening < Minitest::Test
     act(a, "note write general Precious = across a reboot")
     notes_writes_fail!
     co = @engine.copyover
+    # as if started by bin/yamimud (a copyover needs its command; without
+    # one it is refused before anything else, which this test isn't about)
+    @engine.instance_variable_set(:@restart_command, [RbConfig.ruby, File.join(YamiMUD::ROOT, "bin", "yamimud")])
     co.define_singleton_method(:available?) { true }
     co.define_singleton_method(:preflight!) { true }
     co.define_singleton_method(:build_state) { raise "went on towards exec" }

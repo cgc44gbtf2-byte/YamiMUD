@@ -10,11 +10,21 @@ module YamiMUD
     #     shared/
     #       config/ data/ backups/ logs/ custom_packs/ secrets/
     #     deployment/
-    #       staging/ history/ logs/
+    #       engine/        written by the game server (it may be sandboxed):
+    #         staging/ ops/ requests/ health/ history/ logs/ inbox/
+    #         journal.json attempts.json deployment.lock heartbeat.json
+    #       supervisor/    written only by the deployment supervisor (or by
+    #                      the server itself when it runs without one and
+    #                      without the Landlock sandbox):
+    #         responses/ releases/ last_known_good.json state.json
+    #         pointer.json supervisor.json
     #
     # Production data, configuration, credentials, player saves, custom packs,
     # TLS certificates, and backups live under shared/ (or the configured
     # production paths) and are never overwritten when activating a release.
+    # A sandboxed server can write only deployment/engine/: releases/, the
+    # `current` link and the supervisor's records are out of its reach, and
+    # activation is a request the supervisor carries out (Activator).
     class Layout
       RELEASE_ID_PATTERN = /\A[A-Za-z0-9][A-Za-z0-9._-]{0,95}\z/
 
@@ -29,12 +39,28 @@ module YamiMUD
         @current_link = resolve_dir(config["deployment.current_link"] || "current")
       end
 
-      def staging_dir = File.join(@deployment_dir, "staging")
-      def history_dir = File.join(@deployment_dir, "history")
-      def logs_dir = File.join(@deployment_dir, "logs")
-      def journal_path = File.join(@deployment_dir, "journal.json")
-      def last_known_good_path = File.join(@deployment_dir, "last_known_good.json")
-      def lock_path = File.join(@deployment_dir, "deployment.lock")
+      def engine_dir = File.join(@deployment_dir, "engine")
+      def supervisor_dir = File.join(@deployment_dir, "supervisor")
+      def staging_dir = File.join(engine_dir, "staging")
+      def history_dir = File.join(engine_dir, "history")
+      def logs_dir = File.join(engine_dir, "logs")
+      def ops_dir = File.join(engine_dir, "ops")
+      def requests_dir = File.join(engine_dir, "requests")
+      def health_dir = File.join(engine_dir, "health")
+      def inbox_dir = File.join(engine_dir, "inbox")
+      def journal_path = File.join(engine_dir, "journal.json")
+      def attempts_path = File.join(engine_dir, "attempts.json")
+      def heartbeat_path = File.join(engine_dir, "heartbeat.json")
+      def lock_path = File.join(engine_dir, "deployment.lock")
+      def responses_dir = File.join(supervisor_dir, "responses")
+      def registry_dir = File.join(supervisor_dir, "releases")
+      def last_known_good_path = File.join(supervisor_dir, "last_known_good.json")
+      def pointer_path = File.join(supervisor_dir, "pointer.json")
+      def supervisor_state_path = File.join(supervisor_dir, "state.json")
+      def supervisor_presence_path = File.join(supervisor_dir, "supervisor.json")
+
+      ENGINE_DIRS = %i[engine_dir staging_dir history_dir logs_dir ops_dir requests_dir health_dir inbox_dir].freeze
+      SUPERVISOR_DIRS = %i[supervisor_dir responses_dir registry_dir].freeze
 
       def shared_config_dir = File.join(@shared_dir, "config")
       def shared_data_dir = File.join(@shared_dir, "data")
@@ -43,16 +69,46 @@ module YamiMUD
       def custom_packs_dir = File.join(@shared_dir, "custom_packs")
       def secrets_dir = File.join(@shared_dir, "secrets")
 
+      # Every directory (before the sandbox, and in the supervisor).
       def ensure_directories!
         [
           @releases_dir, @shared_dir, @deployment_dir,
-          staging_dir, history_dir, logs_dir,
           shared_config_dir, shared_data_dir, shared_backups_dir,
           shared_logs_dir, custom_packs_dir
         ].each { |d| FileUtils.mkdir_p(d) }
+        (ENGINE_DIRS + SUPERVISOR_DIRS).each { |m| FileUtils.mkdir_p(send(m), mode: 0o700) }
         FileUtils.mkdir_p(secrets_dir, mode: 0o700)
         File.chmod(0o700, secrets_dir) if @config["security.restrict_permissions"] && File.directory?(secrets_dir)
+        migrate_legacy!
         true
+      end
+
+      # Only what the server itself may write (it may be sandboxed: never
+      # touches releases/, current or the supervisor's records).
+      def ensure_engine_directories!
+        ENGINE_DIRS.each { |m| FileUtils.mkdir_p(send(m), mode: 0o700) unless File.directory?(send(m)) }
+        true
+      end
+
+      # 1.0.0 kept journal, history, logs, staging and last_known_good.json
+      # directly in deployment/: move them where they now belong.
+      def migrate_legacy!
+        { "journal.json" => journal_path, "last_known_good.json" => last_known_good_path }.each do |old, new|
+          o = File.join(@deployment_dir, old)
+          File.rename(o, new) if File.file?(o) && !File.exist?(new)
+        end
+        %w[staging history logs].each do |d|
+          o = File.join(@deployment_dir, d)
+          next unless File.directory?(o) && !File.symlink?(o)
+
+          Dir.each_child(o) do |c|
+            dst = File.join(engine_dir, d, c)
+            File.rename(File.join(o, c), dst) unless File.exist?(dst)
+          end
+          Dir.rmdir(o) if Dir.empty?(o)
+        end
+      rescue SystemCallError => e
+        Log.warn("deployment: could not move 1.0.0 deployment state (#{e.message})")
       end
 
       # Joins relative path segments beneath root and rejects any traversal
@@ -127,27 +183,31 @@ module YamiMUD
         File.basename(p)
       end
 
-      # Atomically promotes a staged directory into releases/<id>.
-      def promote_staged!(id)
+      # Promotes a staged directory into releases/<id>. A release id that
+      # already exists is never replaced: the same verified tree is reused,
+      # different content under the same id is refused. With a digest, the
+      # staged tree must still be exactly what was validated.
+      def promote_staged!(id, digest: nil)
         src = staged_path(id)
-        raise ValidationError, "staged release not found: #{id}" unless File.directory?(src)
-
         dst = release_path(id)
-        ensure_directories!
         if File.directory?(dst)
-          # If the exact release already exists, replace atomically via a temp swap.
-          old = "#{dst}.replaced-#{Process.pid}-#{Time.now.to_i}"
-          File.rename(dst, old)
-          begin
-            File.rename(src, dst)
-          rescue StandardError
-            File.rename(old, dst) if File.directory?(old) && !File.directory?(dst)
-            raise
+          existing = Manifest.digest(dst)
+          want = digest || (File.directory?(src) ? Manifest.digest(src) : existing)
+          unless existing == want
+            raise ValidationError, "release #{id} already exists with different content; refusing to overwrite a verified release " \
+                                   "(stage it under a new id)"
           end
-          FileUtils.rm_rf(old)
-        else
-          File.rename(src, dst)
+          Manifest.remove_tree!(src) if File.directory?(src)
+          return dst
         end
+        raise ValidationError, "staged release not found: #{id}" unless File.directory?(src)
+        if digest && (now = Manifest.digest(src)) != digest
+          raise ValidationError, "staged release #{id} changed after it was validated (#{now[0, 12]} != #{digest[0, 12]}); validate it again"
+        end
+
+        FileUtils.mkdir_p(@releases_dir)
+        File.rename(src, dst)
+        Manifest.freeze_tree!(dst)
         dst
       end
 
@@ -180,23 +240,44 @@ module YamiMUD
         File.join(dir, "bin", "yamimud")
       end
 
+      # Never removes the running release, the target of `current`, the
+      # last known good release, the baseline, or anything a deployment in
+      # flight may need to fall back to (keep).
       def prune_releases!(retention:, keep: [])
-        retention = [retention.to_i, 1].max
-        protected_ids = (Array(keep).compact + [current_release_id].compact).uniq
+        retention = [retention.to_i, 2].max
+        protected_ids = (Array(keep).compact + [current_release_id, running_release_id].compact).uniq
         existing = list_releases
         return [] if existing.size <= retention
 
         removable = existing.drop(retention) - protected_ids
-        removable.each do |id|
-          FileUtils.rm_rf(release_path(id))
-        end
+        removable.each { |id| Manifest.remove_tree!(release_path(id)) }
         removable
+      end
+
+      # The release this process was started from (its ROOT), if managed.
+      def running_release_id
+        root = File.realpath(YamiMUD::ROOT)
+        rel = File.realpath(@releases_dir)
+        root.start_with?("#{rel}/") ? root.delete_prefix("#{rel}/").split("/").first : nil
+      rescue SystemCallError
+        nil
       end
 
       # Exclusive file lock preventing simultaneous deployments across threads
       # and processes.
       def with_lock(what: "deployment")
-        ensure_directories!
+        f = acquire_lock(what: what)
+        yield
+      ensure
+        release_lock(f)
+      end
+
+      # The lock as an open file, for a holder that keeps it past a block
+      # (a deployment keeps it across its copyover: the descriptor is
+      # inherited by the new process, which releases it once the release
+      # is verified or rolled back).
+      def acquire_lock(what: "deployment")
+        ensure_engine_directories!
         f = File.open(lock_path, File::RDWR | File::CREAT, 0o600)
         unless f.flock(File::LOCK_EX | File::LOCK_NB)
           holder = (f.read.to_s.strip rescue "")
@@ -206,12 +287,14 @@ module YamiMUD
         f.truncate(0)
         f.write("#{what} by pid #{Process.pid} at #{Time.now.utc.iso8601}\n")
         f.flush
-        yield
-      ensure
-        if f && !f.closed?
-          f.flock(File::LOCK_UN) rescue nil
-          f.close rescue nil
-        end
+        f
+      end
+
+      def release_lock(f)
+        return unless f && !f.closed?
+
+        f.flock(File::LOCK_UN) rescue nil
+        f.close rescue nil
       end
 
       def locked?

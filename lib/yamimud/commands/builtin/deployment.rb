@@ -5,20 +5,22 @@ module YamiMUD
     module Builtin
       # GitHub-integrated live update and deployment administrative commands.
       #
-      #   update check [ref]
+      #   update check [ref]                       (background)
       #   update status
       #   update versions [limit]
       #   update changes [ref]
-      #   update fetch [ref]
-      #   update validate [release_id] [--skip-tests]
+      #   update fetch [ref] [--sha256 HEX] [--local FILE]   (background; FILE in deployment/engine/inbox)
+      #   update validate [release_id] [--skip-tests] [--exception REASON...]   (background)
+      #   update ops [id] | update cancel-op <id>
       #   update diff [release_id]
-      #   update apply [release_id] [--approve-migration]
-      #   update hotboot [release_id] [--approve-migration]
+      #   update apply [release_id] [--approve-migration] [--approve-content-pins] [--approve DIGEST]
+      #   update hotboot [release_id] [--approve DIGEST]
       #   update schedule <seconds> [release_id] [--approve-migration]
       #   update cancel
-      #   update rollback [release_id] [--hotboot] [--confirm-data-loss]
+      #   update rollback [release_id] [--hotboot]
       #   update history [limit]
       #   update logs [deployment_id] [limit]
+      #   update reset-attempts
       #   update config
       module DeploymentCommands
         module_function
@@ -29,8 +31,10 @@ module YamiMUD
             capability: "admin",
             category: "admin",
             abbrev: false,
-            usage: "update <check|status|versions|changes|fetch|validate|diff|apply|hotboot|schedule|cancel|rollback|history|logs|config> [args]",
-            help: "Manage GitHub-integrated live updates, staged validation, copyover deployments, and rollbacks."
+            usage: "update <check|status|versions|changes|fetch|validate|ops|cancel-op|diff|apply|hotboot|schedule|cancel|rollback|" \
+                   "history|logs|reset-attempts|config> [args]",
+            help: "Manage GitHub-integrated updates: background fetch and validation, digest-bound approval, supervised " \
+                  "activation, copyover or transactional content reload, health verification and rollback (docs/DEPLOYMENT.md)."
           ) do |ctx|
             sub = ctx.arg(0)&.downcase
             ctx.usage! unless sub
@@ -42,6 +46,9 @@ module YamiMUD
             begin
               case sub
               when "check" then cmd_check(ctx, dep, by, rest)
+              when "ops", "operations", "progress" then cmd_ops(ctx, dep, rest)
+              when "cancel-op" then cmd_cancel_op(ctx, dep, by, rest)
+              when "reset-attempts" then cmd_reset_attempts(ctx, dep, by)
               when "status" then cmd_status(ctx, dep)
               when "versions" then cmd_versions(ctx, dep, rest)
               when "changes" then cmd_changes(ctx, dep, rest)
@@ -64,15 +71,43 @@ module YamiMUD
           end
         end
 
+        def started(ctx, op, what)
+          ctx.reply("#{what} started in the background (operation #{op['id']}); you'll be told when it ends. " \
+                    "'update ops #{op['id']}' shows its progress.")
+        end
+
         def cmd_check(ctx, dep, by, rest)
-          res = dep.check(by: by, ref: rest[0])
-          lines = [
-            "{bwhite}Update Check{x}",
-            "  running     YamiMUD #{res['current_version']} (#{res['current_commit'] || 'unpinned'})",
-            "  available   #{ANSI.escape(res['name'].to_s)} (#{res['commit'].to_s[0, 12]})",
-            "  status      #{res['update_available'] ? '{byellow}Update available{x}' : '{green}Up to date{x}'}"
-          ]
-          ctx.reply(lines.join("\n"))
+          started(ctx, dep.check_async(by: by, ref: rest[0]), "Update check")
+        end
+
+        def cmd_ops(ctx, dep, rest)
+          if rest[0]
+            op = dep.operation(rest[0]) or ctx.fail!("No operation #{rest[0]}.")
+            lines = ["{bwhite}Operation #{op['id']} (#{op['kind']}): #{op['state']}{x}", "  by       #{op['by']}",
+                     "  started  #{op['started_at'] || op['created_at']}"]
+            lines << "  error    #{ANSI.escape(op['error'].to_s)}" if op["error"]
+            Array(op["progress"]).last(12).each { |pr| lines << "  #{pr['at'].to_s[11, 8]} #{ANSI.escape(pr['message'].to_s)}" }
+            ctx.reply(lines.join("\n"))
+            show_validation(ctx, op["result"]) if op["kind"] == "validate" && op["result"].is_a?(Hash)
+            return
+          end
+          list = dep.operations.list(limit: 10)
+          return ctx.reply("No deployment operations.") if list.empty?
+
+          rows = list.map { |o| [o["id"], o["kind"], o["state"], o["by"].to_s, (o["created_at"] || "").to_s[0, 19], Array(o["progress"]).last&.dig("message").to_s[0, 40]] }
+          ctx.reply(Views.table(rows, %w[id kind state by created progress]))
+        end
+
+        def cmd_cancel_op(ctx, dep, by, rest)
+          ctx.usage! unless rest[0]
+          dep.cancel_operation(rest[0], by: by)
+          ctx.reply("Cancelling #{rest[0]} (its processes are being stopped).")
+        end
+
+        def cmd_reset_attempts(ctx, dep, by)
+          dep.reset_attempts!
+          Log.audit("DEPLOYMENT attempts reset by #{by}")
+          ctx.reply("Failed deployment attempts reset.")
         end
 
         def cmd_status(ctx, dep)
@@ -80,69 +115,69 @@ module YamiMUD
           lines = [
             "{bwhite}Deployment Status{x}",
             "  enabled     #{st['enabled']}",
-            "  version     #{st['current_version']} (schema #{st['current_schema']})",
-            "  release     #{st['current_release'] || '(unmanaged root)'}",
+            "  version     #{st['current_version']} (data schema #{st['current_schema'].inspect})",
+            "  release     #{st['current_release'] || '(unmanaged root)'} (running #{st['running_release'] || 'unmanaged tree'})",
+            "  activation  #{st['activation_mode']}#{st['sandboxed'] ? ' (Landlock sandbox active)' : ''}",
             "  repository  #{st['repository'] || '(unset)'} [#{st['branch']} / #{st['channel']}]",
             "  players     #{st['connected_players']} connected",
             "  copyover    #{st['copyover_available'] ? 'available' : 'unavailable (not started with bin/yamimud)'}",
             "  locked      #{st['locked']}",
+            "  attempts    #{st['failed_attempts']} failed (limit #{st['max_attempts']})",
             "  releases    #{st['releases'].size} retained",
             "  backups     #{st['backups'].size} recent"
           ]
           if (staged = st["staged"])
-            lines << "  staged      #{staged['release_id']} (#{staged.dig('classification', 'category')})"
+            lines << "  staged      #{staged['release_id']} (#{staged.dig('classification', 'category')}, tree #{staged['digest'].to_s[0, 12]})"
           end
           if (val = st["validation"])
-            lines << "  validation  #{val['ok'] ? '{green}PASSED{x}' : '{red}FAILED{x}'} (#{val['release_id']})"
+            lines << "  validation  #{val['ok'] ? '{green}PASSED{x}' : '{red}FAILED{x}'} (#{val['release_id']}, #{val['digest'].to_s[0, 12]})"
           end
           if (sch = st["scheduled"])
             lines << "  scheduled   #{sch['release_id']} in #{sch['remaining']}s (by #{sch['scheduled_by']})"
           end
+          if (j = st["journal"])
+            lines << "  in flight   #{j['id']} #{j['state']} -> #{j.dig('target', 'release_id')}"
+          end
+          if (h = st["health"])
+            lines << "  health      #{h['state']} (#{Array(h['checks']).count { |c| c['ok'] }}/#{Array(h['checks']).size} checks)"
+          end
           if (lkg = st["last_known_good"])
-            lines << "  last good   #{lkg['release_id']} (v#{lkg['version']})"
+            lines << "  last good   #{lkg['release_id'] || '(unmanaged)'} (v#{lkg['version']}, verified #{lkg['verified_at']})"
+          end
+          Array(st["operations"]).select { |o| %w[queued running].include?(o["state"]) }.each do |o|
+            lines << "  running     #{o['id']} #{o['kind']}: #{Array(o['progress']).last&.dig('message')}"
           end
           ctx.reply(lines.join("\n"))
         end
 
         def cmd_versions(ctx, dep, rest)
           limit = Integer(rest[0], exception: false) || 15
-          list = dep.versions(limit: limit)
-          return ctx.reply("No releases or tags found.") if list.empty?
-
-          rows = list.map do |r|
-            [r["tag"] || r["name"], (r["commit"] || "-").to_s[0, 12], r["prerelease"] ? "pre" : "stable",
-             (r["published_at"] || "-").to_s[0, 10]]
-          end
-          ctx.reply(Views.table(rows, %w[release commit channel date]))
+          started(ctx, dep.versions_async(limit: limit, by: ctx.actor&.name || "admin"), "Listing releases")
         end
 
         def cmd_changes(ctx, dep, rest)
-          c = dep.changes(ref: rest[0])
-          lines = [
-            "{bwhite}Release Changes: #{ANSI.escape(c['name'].to_s)}{x}",
-            "  commit  #{c['commit'].to_s[0, 12]}",
-            "  date    #{c['published_at'] || '-'}"
-          ]
-          notes = c["notes"].to_s.strip
-          lines << "  notes   #{ANSI.escape(notes[0, 800])}" unless notes.empty?
-          Array(c["commits"]).first(15).each do |cm|
-            lines << "  * #{cm['sha']} #{ANSI.escape(cm['message'].to_s)}"
-          end
-          ctx.reply(lines.join("\n"))
+          started(ctx, dep.changes_async(ref: rest[0], by: ctx.actor&.name || "admin"), "Fetching release notes")
         end
 
         def cmd_fetch(ctx, dep, by, rest)
-          meta = dep.fetch(ref: rest[0], by: by)
-          cat = meta.dig("classification", "category")
-          ctx.reply("Staged release #{ANSI.escape(meta['release_id'])} (version #{meta['version'] || 'unknown'}, category: #{cat}, #{meta['files_extracted']} files).")
+          opt = ->(name) { (i = rest.index(name)) ? rest[i + 1] : nil }
+          ref = rest.reject.with_index { |a, i| a.start_with?("--") || %w[--sha256 --local].include?(rest[i - 1]) && i.positive? }.first
+          op = dep.fetch_async(ref: ref, by: by, expected_sha256: opt.("--sha256"), local_source: opt.("--local"))
+          started(ctx, op, "Fetch")
         end
 
         def cmd_validate(ctx, dep, by, rest)
-          skip_tests = rest.include?("--skip-tests")
-          rel = rest.find { |a| !a.start_with?("--") }
-          res = dep.validate(release_id: rel, by: by, run_tests: skip_tests ? false : nil)
-          lines = ["{bwhite}Validation (#{res['release_id']}): #{res['ok'] ? '{green}PASSED{x}' : '{red}FAILED{x}'}{x}"]
-          res["checks"].each do |chk|
+          ex = (i = rest.index("--exception")) ? rest.drop(i + 1).join(" ") : nil
+          args = (i ? rest.take(i) : rest)
+          skip_tests = args.include?("--skip-tests")
+          rel = args.find { |a| !a.start_with?("--") }
+          op = dep.validate_async(release_id: rel, by: by, run_tests: skip_tests ? false : nil, skip_reason: ex)
+          started(ctx, op, "Validation#{ex ? ' (test exception recorded)' : ''}")
+        end
+
+        def show_validation(ctx, res)
+          lines = ["{bwhite}Validation (#{res['release_id']}): #{res['ok'] ? '{green}PASSED{x}' : '{red}FAILED{x}'}{x} tree #{res['digest'].to_s[0, 12]}"]
+          Array(res["checks"]).each do |chk|
             mark = chk["ok"] ? "{green}OK{x}" : "{red}FAIL{x}"
             lines << "  [#{mark}] #{chk['name'].ljust(22)} #{ANSI.escape(chk['detail'].to_s)}"
           end
@@ -165,9 +200,13 @@ module YamiMUD
 
         def cmd_apply(ctx, dep, by, rest, hotboot:)
           approve = rest.include?("--approve-migration")
-          rel = rest.find { |a| !a.start_with?("--") }
-          res = dep.apply(by: by, release_id: rel, hotboot: hotboot, approve_migration: approve)
-          ctx.reply("Deployment applied: release #{ANSI.escape(res['release_id'].to_s)} (mode: #{res['mode']}, backup: #{res['backup'] || 'none'}).")
+          pins = rest.include?("--approve-content-pins")
+          digest = (i = rest.index("--approve")) ? rest[i + 1] : nil
+          rel = rest.reject.with_index { |a, i| a.start_with?("--") || (i.positive? && rest[i - 1] == "--approve") }.first
+          res = dep.apply(by: by, release_id: rel, hotboot: hotboot, approve_migration: approve, approve_content_pins: pins,
+                          approval: digest)
+          ctx.reply("Deployment #{res['deployment']}: release #{ANSI.escape(res['release_id'].to_s)} (mode: #{res['mode']}, " \
+                    "backup: #{res['backup'] || 'none'}). It is verified for #{dep.health.window_seconds}s before it counts as healthy.")
         end
 
         def cmd_schedule(ctx, dep, by, rest)
@@ -175,8 +214,10 @@ module YamiMUD
           delay = Integer(rest[0], exception: false)
           ctx.usage! unless delay && delay >= 0
           approve = rest.include?("--approve-migration")
-          rel = rest.drop(1).find { |a| !a.start_with?("--") }
-          sch = dep.schedule(delay_seconds: delay, by: by, release_id: rel, approve_migration: approve)
+          i = rest.index("--approve")
+          approval = i && rest[i + 1]
+          rel = rest.drop(1).reject { |a| a == approval }.find { |a| !a.start_with?("--") }
+          sch = dep.schedule(delay_seconds: delay, by: by, release_id: rel, approve_migration: approve, approval: approval)
           ctx.reply("Scheduled deployment of #{ANSI.escape(sch['release_id'])} in #{delay}s (at #{sch['execute_at']}).")
         end
 
@@ -190,9 +231,8 @@ module YamiMUD
 
         def cmd_rollback(ctx, dep, by, rest)
           hotboot = rest.include?("--hotboot")
-          confirm = rest.include?("--confirm-data-loss")
           rel = rest.find { |a| !a.start_with?("--") }
-          res = dep.rollback(target_release_id: rel, by: by, hotboot: hotboot, confirm_data_loss: confirm)
+          res = dep.rollback(target_release_id: rel, by: by, hotboot: hotboot, confirm_data_loss: rest.include?("--confirm-data-loss"))
           ctx.reply("Rolled back from #{res['from'] || '(none)'} to #{ANSI.escape(res['to'])}.")
         end
 

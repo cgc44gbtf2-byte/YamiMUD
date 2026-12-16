@@ -35,7 +35,9 @@ module YamiMUD
         true
       end
 
-      def perform!(by: "system", command: nil, deployment: nil)
+      # extra_fds: other descriptors the new process inherits (a deployment's
+      # lock, held until the new release is verified).
+      def perform!(by: "system", command: nil, deployment: nil, extra_fds: [])
         exec_cmd = command || @engine.restart_command
         raise Error, "copyover is only available when started with bin/yamimud" unless exec_cmd && !exec_cmd.empty?
 
@@ -53,7 +55,7 @@ module YamiMUD
         state = build_state
         state["deployment"] = deployment if deployment
         AtomicFile.write(state_path, JSON.generate(state))
-        fds = state["listeners"].values + state["sessions"].map { |s| s["fd"] }
+        fds = state["listeners"].values + state["sessions"].map { |s| s["fd"] } + Array(extra_fds)
         if (front = state["tls_front"])
           fds += [front["control_fd"], *front["listeners"].values]
         end
@@ -101,11 +103,13 @@ module YamiMUD
       def restore!(state)
         @engine.rpg.adopt_lineage(state["rpg_lineage"]) # before characters come back
         restored = 0
+        failed = []
         Array(state["sessions"]).each do |h|
           restore_session(h)
           restored += 1
         rescue StandardError => e
           Log.exception(e, "restoring copyover session #{h['id']}")
+          failed << h["id"]
           begin
             IO.for_fd(h["fd"].to_i, autoclose: true).close
           rescue StandardError
@@ -113,6 +117,11 @@ module YamiMUD
           end
         end
         Array(state["linkdead"]).each { |name| restore_linkdead(name) }
+        # (deployment health: every session handed over must come back)
+        @engine.instance_variable_set(:@copyover_report, { "expected" => Array(state["sessions"]).size, "restored" => restored,
+                                                           "failed" => failed.size, "failed_ids" => failed,
+                                                           "linkdead" => Array(state["linkdead"]).size,
+                                                           "deployment" => state["deployment"] })
         Log.info("COPYOVER complete: #{restored} session(s) restored, #{Array(state['linkdead']).size} link-dead")
       end
 

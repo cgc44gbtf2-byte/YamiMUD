@@ -5,7 +5,7 @@ module YamiMUD
     # Transaction journal, deployment history, per-deployment logs, and
     # last-known-good release tracking.
     class Journal
-      IN_FLIGHT_STATES = %w[activating copyover verifying].freeze
+      IN_FLIGHT_STATES = %w[backing_up saving activating activated copyover verifying maintenance].freeze
 
       attr_reader :layout
 
@@ -23,7 +23,7 @@ module YamiMUD
       end
 
       def write_journal!(entry)
-        @layout.ensure_directories!
+        @layout.ensure_engine_directories!
         AtomicFile.write(@layout.journal_path, JSON.pretty_generate(entry), fsync: true)
         entry
       end
@@ -42,7 +42,6 @@ module YamiMUD
       end
 
       def record_last_known_good!(release_id:, version:, commit:, schema:, path:)
-        @layout.ensure_directories!
         doc = {
           "release_id" => release_id,
           "version" => version,
@@ -55,7 +54,10 @@ module YamiMUD
         doc
       end
 
-      def start_transaction!(id:, target:, previous_release:, by:, category:, backup_name: nil)
+      # The journal holds everything needed to undo or finish a deployment
+      # after any interruption: the previous and candidate releases, the
+      # configuration and content pins in force, the backup, each step.
+      def start_transaction!(id:, target:, previous_release:, by:, category:, backup_name: nil, extra: {})
         entry = {
           "id" => id,
           "state" => "staging",
@@ -68,7 +70,7 @@ module YamiMUD
           "backup" => backup_name,
           "attempts" => 1,
           "steps" => []
-        }
+        }.merge(extra.transform_keys(&:to_s))
         write_journal!(entry)
         append_log(id, "Deployment #{id} started by #{by} (category=#{category})")
         entry
@@ -86,8 +88,9 @@ module YamiMUD
         entry
       end
 
-      def finalize!(outcome:, detail: nil)
+      def finalize!(outcome:, detail: nil, extra: {})
         entry = current or return nil
+        entry.merge!(extra.transform_keys(&:to_s)) unless extra.empty?
         entry["state"] = outcome.to_s
         entry["finished_at"] = Time.now.utc.iso8601
         entry["updated_at"] = entry["finished_at"]
@@ -100,7 +103,7 @@ module YamiMUD
       end
 
       def save_history!(entry)
-        @layout.ensure_directories!
+        @layout.ensure_engine_directories!
         ts = Time.now.utc.strftime("%Y%m%d-%H%M%S-%L")
         safe_id = entry["id"].to_s.gsub(/[^A-Za-z0-9._-]/, "")[0, 48]
         path = @layout.safe_join!(@layout.history_dir, "#{ts}-#{safe_id}.json")
@@ -120,7 +123,7 @@ module YamiMUD
       end
 
       def append_log(deployment_id, message, secrets: [])
-        @layout.ensure_directories!
+        @layout.ensure_engine_directories!
         safe_id = deployment_id.to_s.gsub(/[^A-Za-z0-9._-]/, "")[0, 64]
         safe_id = "general" if safe_id.empty?
         line = "#{Time.now.utc.iso8601} #{ConfigHelpers.redact_text(message, secrets)}\n"
@@ -141,6 +144,29 @@ module YamiMUD
         return [] unless File.file?(file)
 
         File.readlines(file, chomp: true).last(limit.to_i.clamp(1, 500))
+      end
+
+      # Failed deployment attempts (the circuit breaker), kept on disk so a
+      # restart, a copyover or a supervisor rollback never resets them.
+      def attempts
+        doc = JSON.parse(File.read(@layout.attempts_path))
+        doc.is_a?(Hash) ? doc : {}
+      rescue StandardError
+        {}
+      end
+
+      def note_failure!(release_id, detail)
+        a = attempts
+        a["failed"] = a["failed"].to_i + 1
+        (a["by_release"] ||= {})[release_id.to_s] = a["by_release"][release_id.to_s].to_i + 1
+        a["last_failure"] = { "release_id" => release_id, "detail" => detail.to_s[0, 300], "at" => Time.now.utc.iso8601 }
+        @layout.ensure_engine_directories!
+        AtomicFile.write(@layout.attempts_path, JSON.generate(a), fsync: true)
+        a
+      end
+
+      def reset_attempts!
+        AtomicFile.write(@layout.attempts_path, JSON.generate({ "failed" => 0, "reset_at" => Time.now.utc.iso8601 }), fsync: true)
       end
 
       def in_flight?

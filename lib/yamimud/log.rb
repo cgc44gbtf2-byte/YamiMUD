@@ -83,12 +83,24 @@ module YamiMUD
       def debug(msg) = logger.debug(msg)
       def info(msg) = logger.info(msg)
       def warn(msg) = logger.warn(msg)
-      def error(msg) = logger.error(msg)
-      def fatal(msg) = logger.fatal(msg)
+      def error(msg)
+        @error_count = error_count + 1
+        logger.error(msg)
+      end
+
+      def fatal(msg)
+        @error_count = error_count + 1
+        logger.fatal(msg)
+      end
+
+      # Errors and exceptions logged by this process (a deployment's health
+      # check compares it with the count when the engine was created).
+      def error_count = @error_count || 0
 
       # Logs an exception with backtrace and returns a short incident id.
       def exception(error, context = nil)
         incident = SecureRandom.hex(4)
+        @error_count = error_count + 1
         trace = (error.backtrace || []).first(20).join("\n    ")
         prefix = context ? "#{context}: " : ""
         logger.error("[incident #{incident}] #{prefix}#{error.class}: #{error.message}\n    #{trace}")

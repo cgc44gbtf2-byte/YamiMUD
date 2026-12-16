@@ -11,6 +11,10 @@
 #   bin/yamimud --set-role ACCOUNT ROLE    (offline role recovery)
 #   bin/yamimud --pin-content [PACKS]      (approve the current content code)
 #   bin/yamimud --check-content [PACKS] [--strict]   (check packs offline)
+#   bin/yamimud --check-config             (load and validate the configuration)
+#   bin/yamimud --boot-check               (boot fully, report health, stop; for
+#                                           deployment validation on isolated data)
+#   bin/yamimud --migrate                  (offline: migrate the data, fsck it)
 #
 # The in-game `copyover` command re-executes this script with the same
 # arguments plus --copyover STATE_FILE, keeping player sockets open.
@@ -45,6 +49,9 @@ OptionParser.new do |o|
     options[:packs] = v
   end
   o.on("--strict", "With --check-content: warnings fail too") { options[:strict] = true }
+  o.on("--check-config", "Load and validate the configuration, then exit") { action = :check_config }
+  o.on("--boot-check", "Boot the server fully, report its health as JSON and stop (deployment validation)") { action = :boot_check }
+  o.on("--migrate", "Offline maintenance: migrate the data directory and check it (server must be stopped)") { action = :migrate }
   o.on("--copyover FILE", "(internal) resume after a hot reboot") { |v| options[:copyover] = v }
   o.on("--fsck", "Check the data directory for inconsistencies (server must be stopped)") { action = :fsck }
   o.on("--repair", "With --fsck: repair what can be repaired") { options[:repair] = true }
@@ -111,6 +118,38 @@ offline_store = lambda do |what|
 end
 
 case action
+when :check_config
+  puts "configuration OK (YamiMUD #{YamiMUD::VERSION}, schema #{YamiMUD::Migrator::CURRENT})"
+  exit 0
+when :migrate
+  store = offline_store.call("migrate")
+  fsck = YamiMUD::Fsck.new(store).run(repair: false)
+  meta = store.read_json(YamiMUD::Migrator::META) || {}
+  puts fsck.report
+  puts "data schema #{meta['schema'].inspect} (engine #{YamiMUD::Migrator::CURRENT})"
+  exit(fsck.ok? && meta["schema"] == YamiMUD::Migrator::CURRENT ? 0 : 1)
+when :boot_check
+  engine = YamiMUD::Engine.new(config)
+  report = { "ok" => false }
+  begin
+    engine.boot!
+    want = Array(config["game.content_packs"]).map(&:to_s)
+    missing = want - engine.loader.loaded.keys
+    report = { "ok" => missing.empty? && engine.world.areas.size.positive? && YamiMUD::Log.error_count.zero?,
+               "version" => YamiMUD::VERSION, "areas" => engine.world.areas.size, "packs" => engine.loader.loaded.size,
+               "missing_packs" => missing, "errors_logged" => YamiMUD::Log.error_count, "port" => engine.server.port }
+  rescue Exception => e # rubocop:disable Lint/RescueException
+    report = { "ok" => false, "error" => "#{e.class}: #{e.message}" }
+  ensure
+    begin
+      engine.shutdown! if engine.state == :running
+    rescue StandardError => e
+      report["ok"] = false
+      report["shutdown_error"] = e.message
+    end
+  end
+  puts JSON.generate(report)
+  exit(report["ok"] ? 0 : 1)
 when :pin_content
   names = options[:packs] || Array(config["game.content_packs"])
   base = File.realpath(config.path_for("game.content_dir"))

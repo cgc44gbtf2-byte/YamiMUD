@@ -324,7 +324,22 @@ module YamiMUD
             The operators' guide (docs/OPERATIONS.md) covers backups, restores and upgrades.
           TEXT
           examples: ["users", "backup", "copyover"],
-          related: %w[users setrole saveall backup copyover shutdown], keywords: %w[staff admin backup restart]
+          related: %w[users setrole saveall backup copyover shutdown deployment_basics], keywords: %w[staff admin backup restart]
+        },
+        "deployment_basics" => {
+          title: "Deploying updates", aliases: %w[deployment deploy updates], category: "administration", permission: "admin",
+          summary: "Updating the server from GitHub: fetch, validate, apply, verification and rollback.",
+          text: <<~TEXT,
+            'update fetch' and 'update validate' run in the background; 'update ops' shows their progress and 'update cancel-op' stops one. Validation tests the staged release on copies of the data, without credentials, and must pass before anything is applied. Skipping tests needs a recorded reason: 'update validate --skip-tests --exception <reason>'.
+
+            'update apply' (or 'update hotboot') deploys exactly the tree that was validated; '--approve <digest>' approves that tree and no other. The new release is not accepted until it has stayed healthy for the whole verification window ('update status' shows its health). A failure rolls back when the policy allows and the data is compatible; otherwise the server waits for an administrator.
+
+            Migrations (a data schema change) need '--approve-migration' and the deployment supervisor: the game stops for maintenance, migrates offline and checks the data before players return. Rollback never downgrades data and nothing restores a backup automatically.
+
+            Under the Landlock sandbox, deployments need the server to run under bin/yamimud-supervisor. The full guide is docs/DEPLOYMENT.md.
+          TEXT
+          examples: ["update status", "update fetch", "update ops", "update validate", "update apply --approve <digest>", "update rollback"],
+          related: %w[update copyover backup], keywords: %w[deploy update release rollback github supervisor migration]
         }
       }.freeze
 
@@ -377,8 +392,10 @@ module YamiMUD
         "more" => { related: %w[preferences accessibility] },
         "quit" => { related: %w[save] },
         "color" => { examples: ["color off", "color 256"], related: %w[theme prefs accessibility] },
-        "update" => { examples: ["update check", "update status", "update fetch", "update validate", "update diff", "update hotboot", "update schedule 60", "update cancel", "update rollback", "update history", "update config"],
-                      related: %w[copyover backup saveall] }
+        "update" => { examples: ["update check", "update status", "update fetch", "update fetch v1.2.0 --sha256 <hex>", "update ops", "update cancel-op <op>",
+                                 "update validate", "update validate --skip-tests --exception <reason>", "update diff", "update apply --approve <digest>",
+                                 "update hotboot", "update schedule 60", "update cancel", "update rollback", "update history", "update reset-attempts", "update config"],
+                      related: %w[deployment_basics copyover backup saveall] }
       }.freeze
 
       def self.all = TOPICS

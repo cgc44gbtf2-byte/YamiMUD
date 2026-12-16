@@ -75,7 +75,11 @@ module YamiMUD
     # directory check (Fsck) on a temporary copy. Returns the Fsck.
     def check(name)
       info(name)
-      Dir.mktmpdir("yamimud-backup-check") do |tmp|
+      # (1.0.1) the scratch copy goes inside the backup directory: a
+      # sandboxed server (Landlock) can write there, not in /tmp. Its
+      # name never matches a backup's.
+      FileUtils.mkdir_p(@backup_dir, mode: 0o700)
+      Dir.mktmpdir(".check-", @backup_dir) do |tmp|
         copy = File.join(tmp, "data")
         FileUtils.cp_r(File.join(@backup_dir, name), copy)
         Fsck.new(Store.new(copy, fsync: false)).run

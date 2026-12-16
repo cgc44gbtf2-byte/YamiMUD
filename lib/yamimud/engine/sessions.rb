@@ -107,6 +107,12 @@ module YamiMUD
       def on_connect(conn)
         session = Session.new(self, conn)
         @sessions[conn.id] = session
+        if @maintenance_reason
+          session.send_line("The server is going down for maintenance (an update with a data migration). Please come back in a few minutes.")
+          conn.drain!(1) if conn.respond_to?(:drain!)
+          conn.close("maintenance")
+          return
+        end
         @server.activity.input!(conn) if conn.lines_pending? # lines that arrived first
         conn.protocols = Protocols::Client.new(conn, self, enabled: enabled_protocols,
                                                            strict_supports: config["protocols.gmcp_strict_supports"])

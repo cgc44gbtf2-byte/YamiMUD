@@ -409,6 +409,7 @@ class PermissionAuditTest < Minitest::Test
       ["GET /api/presentation/defs", :any, {}], ["POST /api/presentation/preview", :any, { "kind" => "help", "query" => "combat" }],
       ["GET /api/deployment/status", :admin, {}], ["GET /api/deployment/history", :admin, {}],
       ["GET /api/deployment/logs", :admin, {}], ["GET /api/deployment/config", :admin, {}],
+      ["GET /api/deployment/operations", :admin, {}],
       ["POST /api/logout", :any, {}]
     ]
   end
@@ -441,6 +442,8 @@ class PermissionAuditTest < Minitest::Test
     "POST /api/deployment/check" => :admin, "POST /api/deployment/fetch" => :admin, "POST /api/deployment/validate" => :admin,
     "POST /api/deployment/schedule" => :admin, "POST /api/deployment/cancel" => :admin, "POST /api/deployment/apply" => :admin,
     "POST /api/deployment/hotboot" => :admin, "POST /api/deployment/rollback" => :admin,
+    "GET /api/deployment/operation" => :admin, "POST /api/deployment/operation/cancel" => :admin,
+    "POST /api/deployment/reset_attempts" => :admin,
     "POST /api/appearance/preview" => :any, "POST /api/appearance/effect_preview" => :any, "POST /api/appearance/scene_preview" => :any
   }.freeze
 

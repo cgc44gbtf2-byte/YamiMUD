@@ -150,6 +150,13 @@ module YamiMUD
             FileUtils.mkdir_p(p, mode: 0o700)
             write.(p)
           end
+          # The maintenance lock is a file beside the data directory (outside
+          # the part a restore swaps): only that file, not its directory.
+          if (data = config.path_for("storage.data_dir"))
+            lock = MaintenanceLock.path(data)
+            File.open(lock, File::WRONLY | File::CREAT, 0o600, &:close) unless File.exist?(lock)
+            rules[lock] = :rw_file
+          end
           %w[logging.file logging.audit_file metrics.file].each do |key|
             p = config.path_for(key)
             next unless p
@@ -158,12 +165,18 @@ module YamiMUD
             write.(File.dirname(p))
           end
           if config["deployment.enabled"]
+            # Deployments (1.0.1): the server writes only its own deployment
+            # state (deployment/engine/). Releases, the `current` link and
+            # the supervisor's records are read-only to it: activation is a
+            # request the (unsandboxed) supervisor carries out, after
+            # checking the tree against the validated digest.
             layout = Deployment::Layout.new(config)
             layout.ensure_directories!
-            write.(layout.releases_dir)
-            write.(layout.deployment_dir)
-            write.(File.dirname(layout.current_link))
+            read.(layout.releases_dir)
+            read.(layout.deployment_dir)
             read.(layout.shared_dir)
+            read.(layout.current_release_path) if layout.current_release_path
+            write.(layout.engine_dir)
           end
           # Executable: only the interpreter (copyover) and its loader.
           rules[RbConfig.ruby] = :exec

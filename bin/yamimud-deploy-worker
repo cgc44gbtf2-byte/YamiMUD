@@ -1,0 +1,13 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Background deployment worker (started by the server; not for direct use):
+#   bin/yamimud-deploy-worker OP_FILE
+# Runs one check, fetch or validate operation described in OP_FILE (under
+# deployment/engine/ops/) and writes its progress and result there.
+
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "yamimud"
+
+YamiMUD::Log.null!
+exit(YamiMUD::Deployment::WorkerMain.run(ARGV.fetch(0)))

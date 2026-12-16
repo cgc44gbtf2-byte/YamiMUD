@@ -4,7 +4,7 @@
 
 Every section of the documentation, A to Z (search this page). Where to start: [docs/README.md](README.md); the guides: [Player](guides/PLAYER_GUIDE.md), [Builder](guides/BUILDER_GUIDE.md), [Content packs](guides/CONTENT_PACK_DEVELOPMENT.md), [Engine](guides/ENGINE_DEVELOPMENT.md), [Server administration](guides/SERVER_ADMINISTRATION.md); references: [API](reference/API_REFERENCE.md), [Configuration](reference/CONFIGURATION.md), [Commands](COMMANDS.md).
 
-[#](#symbols) [A](#a) [B](#b) [C](#c) [D](#d) [E](#e) [F](#f) [G](#g) [H](#h) [I](#i) [J](#j) [L](#l) [M](#m) [N](#n) [O](#o) [P](#p) [Q](#q) [R](#r) [S](#s) [T](#t) [U](#u) [V](#v) [W](#w) [Y](#y) [Z](#z)
+[#](#symbols) [A](#a) [B](#b) [C](#c) [D](#d) [E](#e) [F](#f) [G](#g) [H](#h) [I](#i) [J](#j) [K](#k) [L](#l) [M](#m) [N](#n) [O](#o) [P](#p) [Q](#q) [R](#r) [S](#s) [T](#t) [U](#u) [V](#v) [W](#w) [Y](#y) [Z](#z)
 
 ## Symbols
 
@@ -64,8 +64,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Acquisition](COMPANIONS.md#acquisition) · Companions, pets and summons
 - [Acquisition](SKILLS.md#acquisition) · Skills
 - [Actions and timing](COMBAT.md#actions-and-timing) · Universal Combat and Projectile System (0.14.0)
+- [Activation modes](DEPLOYMENT.md#activation-modes) · GitHub-Integrated Live Update & Deployment
 - [Adding a system](guides/ENGINE_DEVELOPMENT.md#adding-a-system) · Engine Development
-- [Administrative Commands](DEPLOYMENT.md#administrative-commands) · GitHub-Integrated Live Update & Deployment
 - [Admins](COMMANDS.md#admins) · Commands
 - [Admins: Administration](COMMANDS.md#admins-administration) · Commands
 - [Admins: Building](COMMANDS.md#admins-building) · Commands
@@ -90,8 +90,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Architecture](EQUIPMENT.md#architecture) · Equipment, Crafting and Item Sets (0.13.0)
 - [Architecture](STUDIO.md#architecture) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Architecture](guides/ENGINE_DEVELOPMENT.md#architecture) · Engine Development
-- [Architecture & Release Directory Layout](DEPLOYMENT.md#architecture--release-directory-layout) · GitHub-Integrated Live Update & Deployment
 - [Architecture changes](HARDENING.md#architecture-changes) · YamiMUD Milestone 2: Engine Hardening Report
+- [Archives](DEPLOYMENT.md#archives) · GitHub-Integrated Live Update & Deployment
 - [Area attacks](COMBAT.md#area-attacks) · Universal Combat and Projectile System (0.14.0)
 - [Ascension tracks and tiers](ASCENSION.md#ascension-tracks-and-tiers) · Equipment ascension
 - [Attachment points](EFFECTS.md#attachment-points) · Appearance effects
@@ -149,6 +149,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Commands](ASCENSION.md#commands) · Equipment ascension
 - [Commands](COMPANIONS.md#commands) · Companions, pets and summons
 - [Commands](CONSTRUCTION.md#commands) · Player construction and base building
+- [Commands](DEPLOYMENT.md#commands) · GitHub-Integrated Live Update & Deployment
 - [Commands](ECONOMY.md#commands) · Economy
 - [Commands](EFFECTS.md#commands) · Appearance effects
 - [Commands](EXTRACTION.md#commands) · Resource extraction and regeneration
@@ -170,6 +171,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Conditions](EFFECTS.md#conditions) · Appearance effects
 - [Configuration](ACHIEVEMENTS.md#configuration) · Achievements, titles, records and leaderboards
 - [Configuration](CONSTRUCTION.md#configuration) · Player construction and base building
+- [Configuration](DEPLOYMENT.md#configuration) · GitHub-Integrated Live Update & Deployment
 - [Configuration](EXTRACTION.md#configuration) · Resource extraction and regeneration
 - [Configuration](NOTES.md#configuration) · Notes and boards
 - [Configuration](OPERATIONS.md#configuration) · Running a server
@@ -184,6 +186,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [construction](reference/CONFIGURATION.md#construction) · Configuration Reference
 - [Content](ECONOMY.md#content) · Economy
 - [Content packs](HARDENING.md#content-packs) · YamiMUD Milestone 2: Engine Hardening Report
+- [Content updates](DEPLOYMENT.md#content-updates) · GitHub-Integrated Live Update & Deployment
 - [Content-pack DSL](COMBAT.md#content-pack-dsl) · Universal Combat and Projectile System (0.14.0)
 - [Content-pack DSL](EQUIPMENT.md#content-pack-dsl) · Equipment, Crafting and Item Sets (0.13.0)
 - [Content-pack DSL](RESOURCES.md#content-pack-dsl) · Universal Resource System (0.12.0)
@@ -205,8 +208,9 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Contribution](WARFARE.md#contribution) · Faction Warfare
 - [Controller, combatant, target](COMBAT.md#controller-combatant-target) · Universal Combat and Projectile System (0.14.0)
 - [Controllers](TERRITORY.md#controllers) · Territorial claims and sovereignty
-- [Copyover State Preservation Audit](DEPLOYMENT.md#copyover-state-preservation-audit) · GitHub-Integrated Live Update & Deployment
+- [Copyover: what is preserved](DEPLOYMENT.md#copyover-what-is-preserved) · GitHub-Integrated Live Update & Deployment
 - [Crafting](EQUIPMENT.md#crafting) · Equipment, Crafting and Item Sets (0.13.0)
+- [Credentials](DEPLOYMENT.md#credentials) · GitHub-Integrated Live Update & Deployment
 - [Customization and unlocks](EFFECTS.md#customization-and-unlocks) · Appearance effects
 
 ## D
@@ -303,7 +307,6 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 ## F
 
 - [Factions](WARFARE.md#factions) · Faction Warfare
-- [Failure & Crash Recovery Runbook](DEPLOYMENT.md#failure--crash-recovery-runbook) · GitHub-Integrated Live Update & Deployment
 - [Fault isolation](ARCHITECTURE.md#fault-isolation) · Architecture
 - [Finding help](guides/PLAYER_GUIDE.md#finding-help) · Player Guide
 - [For players](ACHIEVEMENTS.md#for-players) · Achievements, titles, records and leaderboards
@@ -379,12 +382,17 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 - [Journals](NOTES.md#journals) · Notes and boards
 
+## K
+
+- [Known limitations](DEPLOYMENT.md#known-limitations) · GitHub-Integrated Live Update & Deployment
+
 ## L
 
 - [Land and property](CONSTRUCTION.md#land-and-property) · Player construction and base building
 - [Later systems](TERRITORY.md#later-systems) · Territorial claims and sovereignty
 - [Launcher options](OPERATIONS.md#launcher-options) · Running a server
 - [Launcher options](reference/API_REFERENCE.md#launcher-options) · API Reference
+- [Layout](DEPLOYMENT.md#layout) · GitHub-Integrated Live Update & Deployment
 - [Leaderboards](ACHIEVEMENTS.md#leaderboards) · Achievements, titles, records and leaderboards
 - [Leadership and succession](PARTIES.md#leadership-and-succession) · Parties
 - [Leases](PROPERTY.md#leases) · Property ownership and real estate
@@ -431,6 +439,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Message templates](PRESENTATION.md#message-templates) · Presentation
 - [Metrics](HARDENING.md#metrics) · YamiMUD Milestone 2: Engine Hardening Report
 - [metrics](reference/CONFIGURATION.md#metrics) · Configuration Reference
+- [Migrations (maintenance)](DEPLOYMENT.md#migrations-maintenance) · GitHub-Integrated Live Update & Deployment
 - [Model](VEHICLES.md#model) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Moderation](NOTES.md#moderation) · Notes and boards
 - [Modifications](APPEARANCE.md#modifications) · Appearance and Identity
@@ -570,7 +579,6 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Presentation (1.0.0)](TESTING.md#presentation-100) · Testing
 - [Presentation and GMCP](ASCENSION.md#presentation-and-gmcp) · Equipment ascension
 - [Production](ECONOMY.md#production) · Economy
-- [Production GitHub Setup](DEPLOYMENT.md#production-github-setup) · GitHub-Integrated Live Update & Deployment
 - [Progression](COMPANIONS.md#progression) · Companions, pets and summons
 - [Progression and ranks](SKILLS.md#progression-and-ranks) · Skills
 - [Progression resources](ADVANCEMENT.md#progression-resources) · Equipment Advancement (0.23.0)
@@ -623,6 +631,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Rewards and consequences](WARFARE.md#rewards-and-consequences) · Faction Warfare
 - [Roles](EFFECTS.md#roles) · Appearance effects
 - [Roles](PARTIES.md#roles) · Parties
+- [Rollback and recovery](DEPLOYMENT.md#rollback-and-recovery) · GitHub-Integrated Live Update & Deployment
 - [Room attributes](WORLD_BUILDING.md#room-attributes) · YamiMUD World Building (0.8.0)
 - [Rooms and exits](CONSTRUCTION.md#rooms-and-exits) · Player construction and base building
 - [rpg](reference/CONFIGURATION.md#rpg) · Configuration Reference
@@ -716,7 +725,6 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Studio](SKILLS.md#studio) · Skills
 - [Studio](TERRITORY.md#studio) · Territorial claims and sovereignty
 - [studio](reference/CONFIGURATION.md#studio) · Configuration Reference
-- [Studio Integration](DEPLOYMENT.md#studio-integration) · GitHub-Integrated Live Update & Deployment
 - [Summary](HARDENING.md#summary) · YamiMUD Milestone 2: Engine Hardening Report
 - [Summoning](COMPANIONS.md#summoning) · Companions, pets and summons
 - [Synchronization](COMPANIONS.md#synchronization) · Companions, pets and summons
@@ -761,6 +769,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Tests](guides/ENGINE_DEVELOPMENT.md#tests) · Engine Development
 - [Text, display modes and accessibility](EFFECTS.md#text-display-modes-and-accessibility) · Appearance effects
 - [The default resources](RESOURCES.md#the-default-resources) · Universal Resource System (0.12.0)
+- [The deployment, step by step](DEPLOYMENT.md#the-deployment-step-by-step) · GitHub-Integrated Live Update & Deployment
 - [The display command](PRESENTATION.md#the-display-command) · Presentation
 - [The DSL](guides/CONTENT_PACK_DEVELOPMENT.md#the-dsl) · Content Pack Development
 - [The eight default statistics](RPG.md#the-eight-default-statistics) · Universal RPG Library: statistics (0.11.0)
@@ -796,7 +805,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 ## U
 
-- [Update Categories](DEPLOYMENT.md#update-categories) · GitHub-Integrated Live Update & Deployment
+- [Updates and deployment (admin)](STUDIO.md#updates-and-deployment-admin) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Upgrades](CONSTRUCTION.md#upgrades) · Player construction and base building
 - [Upgrades, backups, content and docs (0.29.0)](TESTING.md#upgrades-backups-content-and-docs-0290) · Testing
 - [Upgrading](OPERATIONS.md#upgrading) · Running a server
@@ -811,6 +820,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 ## V
 
+- [Validation](DEPLOYMENT.md#validation) · GitHub-Integrated Live Update & Deployment
 - [vehicles](reference/CONFIGURATION.md#vehicles) · Configuration Reference
 - [Vehicles, mechs and mounts](ADVANCEMENT.md#vehicles-mechs-and-mounts) · Equipment Advancement (0.23.0)
 - [Visibility and senses](APPEARANCE.md#visibility-and-senses) · Appearance and Identity

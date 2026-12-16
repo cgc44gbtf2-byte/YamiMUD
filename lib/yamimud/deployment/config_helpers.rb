@@ -110,6 +110,17 @@ module YamiMUD
         end
       end
 
+      # A configuration a background worker can load: every value whose key
+      # names a secret outright is dropped (nil). Unlike deep_redact it
+      # keeps settings that merely mention one ("password_algorithm").
+      def strip_secrets(obj)
+        case obj
+        when Hash then obj.to_h { |k, v| [k, SECRET_KEYS.include?(k.to_s.downcase) ? nil : strip_secrets(v)] }
+        when Array then obj.map { |v| strip_secrets(v) }
+        else obj
+        end
+      end
+
       def redact_text(text, secrets = [])
         s = text.to_s.dup
         Array(secrets).compact.reject(&:empty?).each { |sec| s.gsub!(sec, "[REDACTED]") }

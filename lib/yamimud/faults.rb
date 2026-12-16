@@ -10,7 +10,8 @@ module YamiMUD
   #   ...
   #   YamiMUD::Faults.clear!
   module Faults
-    POINTS = %i[atomic_write atomic_rename journal_append apply_op writer_job loader_apply hash_worker].freeze
+    POINTS = %i[atomic_write atomic_rename journal_append apply_op writer_job loader_apply hash_worker
+                content_transaction deployment_activation deployment_copyover].freeze
 
     @handlers = {}
     @mutex = Mutex.new
