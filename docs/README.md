@@ -34,6 +34,7 @@ Start with the guide for what you are doing; each links to the detailed document
 |---|---|
 | [COMMANDS.md](COMMANDS.md) | every command, by role and purpose (generated from the code) |
 | [OPERATIONS.md](OPERATIONS.md) | starting, launcher options, configuration, hot reboot, benchmarks, backups and restores, upgrading |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | GitHub-integrated live updates, isolated release directories, staged validation, copyover deployment, Studio panel, and rollback |
 | [PROTOCOLS.md](PROTOCOLS.md) | client protocols, Mudlet, MUD directories |
 | [SECURITY.md](SECURITY.md) | the security model in brief |
 | [HARDENING.md](HARDENING.md) | the hardening report: threats, defences, failure handling |

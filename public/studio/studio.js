@@ -361,11 +361,11 @@ async function showZone(key) {
 const TABS = [["map", "Map"], ["objects", "Objects"], ["npcs", "NPCs"], ["dialogue", "Dialogue"], ["quests", "Quests"],
   ["mechanisms", "Mechanisms"], ["environment", "Environment"], ["statistics", "Statistics"], ["skills", "Skills"],
   ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["vehicles", "Vehicles & Mounts"], ["economy", "Economy"],
-  ["appearance", "Appearance"], ["companions", "Companions"], ["parties", "Parties"], ["notes", "Notes & Boards"], ["extraction", "Extraction"], ["territory", "Territory"], ["property", "Property"], ["warfare", "Faction Warfare"], ["construction", "Construction"], ["achievements", "Achievements & Rankings"], ["presentation", "Presentation"], ["drafts", "Drafts"]];
+  ["appearance", "Appearance"], ["companions", "Companions"], ["parties", "Parties"], ["notes", "Notes & Boards"], ["extraction", "Extraction"], ["territory", "Territory"], ["property", "Property"], ["warfare", "Faction Warfare"], ["construction", "Construction"], ["achievements", "Achievements & Rankings"], ["presentation", "Presentation"], ["drafts", "Drafts"], ["deployment", "Updates & Deployment"]];
 const VIEWS = { map: () => viewMap(), objects: () => viewObjects(), npcs: () => viewNpcs(), dialogue: () => viewDialogue(), quests: () => viewQuests(),
   mechanisms: () => viewMechanisms(), environment: () => viewEnvironment(), statistics: () => viewStatistics(), skills: () => viewSkills(), resources: () => viewResources(),
   equipment: () => viewEquipment(), combat: () => viewCombat(), vehicles: () => viewVehicles(), economy: () => viewEconomy(),
-  appearance: () => viewAppearance(), companions: () => viewCompanions(), parties: () => viewParties(), notes: () => viewNotes(), extraction: () => viewExtraction(), territory: () => viewTerritory(), property: () => viewProperty(), warfare: () => viewWarfare(), construction: () => viewConstruction(), achievements: () => viewAchievements(), presentation: () => viewPresentation(), drafts: () => viewDrafts() };
+  appearance: () => viewAppearance(), companions: () => viewCompanions(), parties: () => viewParties(), notes: () => viewNotes(), extraction: () => viewExtraction(), territory: () => viewTerritory(), property: () => viewProperty(), warfare: () => viewWarfare(), construction: () => viewConstruction(), achievements: () => viewAchievements(), presentation: () => viewPresentation(), drafts: () => viewDrafts(), deployment: () => viewDeployment() };
 const NAV = [
   ["World building", [["map", "◫", "Rooms, exits and placements on the map"], ["environment", "☁", "Terrains, climates, calendars"], ["mechanisms", "⚙", "Doors, levers, traps and machines"]]],
   ["Content creation", [["objects", "◇", "Object prototypes"], ["npcs", "☺", "NPC prototypes and live NPCs"], ["dialogue", "❝", "Conversation trees"], ["quests", "✦", "Quest definitions"], ["notes", "✎", "Notes, boards and moderation"]]],
@@ -374,7 +374,7 @@ const NAV = [
   ["Economy and resources", [["economy", "¤", "Currencies, shops and markets"], ["resources", "♦", "Resources and pools"], ["extraction", "⛏", "Deposits, gathering and yields"]]],
   ["Organizations and warfare", [["territory", "⚑", "Territories, claims and objectives"], ["property", "⌂", "Properties, estates and permissions"], ["warfare", "⚔", "Factions, diplomacy, wars, objectives and supplies"], ["construction", "⌂", "Blueprints, projects, structures and their owners"]]],
   ["Presentation", [["presentation", "▣", "Themes, messages, help, prompts and previews"]]],
-  ["Administration", [["drafts", "⇪", "Drafts, review, publishing and history"]]]
+  ["Administration", [["drafts", "⇪", "Drafts, review, publishing and history"], ["deployment", "↻", "GitHub live updates, staged validation, copyover and rollback"]]]
 ];
 const TAB_LABEL = Object.fromEntries(TABS);
 const TAB_INFO = Object.fromEntries(NAV.flatMap(([cat, items]) => items.map(([id, icon, desc]) => [id, { cat, icon, desc }])));
@@ -4580,4 +4580,119 @@ async function acAudit(body) {
   let r;
   try { r = await get("/api/achievements/audit"); } catch (e) { body.append(el("p", { class: "muted" }, "The audit is for admins.")); return; }
   body.append(r.log.length ? compTable(r.log.map((e) => [cnWhen(e.t), e.event, e.by, Object.entries(e).filter(([k]) => !["t", "event", "by"].includes(k)).map(([k, x]) => `${k}=${typeof x === "object" ? JSON.stringify(x) : x}`).join(" ")]), ["when", "what", "by", ""]) : UI.empty("Nothing audited yet."));
+}
+
+// -- Updates & Deployment (admin) --------------------------------------------
+async function viewDeployment() {
+  const v = clear($("view"));
+  if (!S.me || !S.me.admin) {
+    v.append(el("p", { class: "muted" }, "Updates & Deployment is restricted to administrators."));
+    return;
+  }
+  let st, hist;
+  try {
+    [st, hist] = await Promise.all([get("/api/deployment/status"), get("/api/deployment/history", { limit: 15 })]);
+  } catch (e) {
+    v.append(el("p", { class: "error" }, e.message));
+    return;
+  }
+
+  const run = async (path, payload = {}) => {
+    try {
+      await api(path, payload);
+      toast("Deployment action completed.");
+      await viewDeployment();
+    } catch (e) {
+      toast(e.message, "error");
+    }
+  };
+
+  const refInput = el("input", { placeholder: "tag, branch or commit (optional)", "aria-label": "GitHub ref" });
+  const delayInput = el("input", { type: "number", value: "60", min: "0", style: "width:5em", "aria-label": "Delay seconds" });
+  const approveBox = el("input", { type: "checkbox", "aria-label": "Approve migration" });
+
+  v.append(
+    el("div", { class: "toolbar" },
+      refInput,
+      el("button", { onclick: () => run("/api/deployment/check", refInput.value ? { ref: refInput.value.trim() } : {}) }, "Check GitHub"),
+      el("button", { onclick: () => run("/api/deployment/fetch", refInput.value ? { ref: refInput.value.trim() } : {}) }, "Stage Update"),
+      el("button", { onclick: () => run("/api/deployment/validate") }, "Validate Staged"),
+      el("button", { class: "primary", onclick: () => confirm("Activate the staged release?") && run("/api/deployment/apply", { approve_migration: approveBox.checked }) }, "Apply"),
+      el("button", { onclick: () => confirm("Hotboot into the staged release via copyover?") && run("/api/deployment/hotboot", { approve_migration: approveBox.checked }) }, "Hotboot"),
+      delayInput,
+      el("button", { onclick: () => run("/api/deployment/schedule", { delay: Number(delayInput.value || 60), approve_migration: approveBox.checked }) }, "Schedule"),
+      el("button", { onclick: () => run("/api/deployment/cancel") }, "Cancel"),
+      el("button", { class: "danger", onclick: () => confirm("Roll back to the previous compatible release?") && run("/api/deployment/rollback") }, "Rollback"),
+      el("label", { class: "muted" }, approveBox, " Approve migration")),
+    el("h3", {}, "Engine & Repository"),
+    compTable([
+      ["Enabled", String(st.enabled)],
+      ["Current version", `${st.current_version} (schema ${st.current_schema})`],
+      ["Current release", st.current_release || "(unmanaged root)"],
+      ["Repository", `${st.repository || "(unset)"} · ${st.branch || "main"} (${st.channel || "stable"})`],
+      ["Connected players", String(st.connected_players)],
+      ["Copyover", st.copyover_available ? "Available" : "Unavailable (restart required)"],
+      ["Deployment lock", st.locked ? "Locked (in progress)" : "Idle"],
+      ["Last known good", st.last_known_good ? `${st.last_known_good.release_id} (v${st.last_known_good.version})` : "-"],
+      ["Recent backups", st.backups && st.backups.length ? st.backups.slice(0, 3).join(", ") : "None"]
+    ], ["Field", "Value"])
+  );
+
+  if (st.last_check) {
+    v.append(
+      el("h3", {}, "Available Update"),
+      compTable([
+        ["Available", `${st.last_check.name || "-"} (${st.last_check.update_available ? "update available" : "up to date"})`],
+        ["Latest commit", st.last_check.commit || "-"],
+        ["Release notes", (st.last_check.notes || "-").slice(0, 500)]
+      ], ["Field", "Value"])
+    );
+  }
+
+  if (st.staged) {
+    const cls = st.staged.classification || {};
+    v.append(
+      el("h3", {}, `Staged Release: ${st.staged.release_id}`),
+      compTable([
+        ["Version / Schema", `${st.staged.version || "-"} / schema ${st.staged.schema || "-"}`],
+        ["Classification", `${cls.category || "-"} (${(cls.reasons || []).join("; ")})`],
+        ["Affected systems", (cls.affected_systems || []).join(", ") || "-"],
+        ["Changed files", String(cls.file_count || 0)]
+      ], ["Field", "Value"])
+    );
+    try {
+      const d = await get("/api/deployment/diff");
+      const files = [...(d.added || []).map((f) => `+ ${f}`), ...(d.modified || []).map((f) => `~ ${f}`), ...(d.removed || []).map((f) => `- ${f}`)];
+      if (files.length) v.append(el("pre", { class: "code" }, files.slice(0, 50).join("\n")));
+    } catch (_) { /* ignore */ }
+  }
+
+  if (st.validation) {
+    v.append(
+      el("h3", {}, `Validation: ${st.validation.ok ? "PASSED" : "FAILED"}`),
+      compTable((st.validation.checks || []).map((c) => [c.ok ? "OK" : "FAIL", c.name, c.detail]), ["Status", "Check", "Detail"])
+    );
+  }
+
+  if (st.scheduled) {
+    v.append(el("h3", {}, "Pending Scheduled Deployment"),
+      el("p", {}, `Release ${st.scheduled.release_id} scheduled by ${st.scheduled.scheduled_by} in ${st.scheduled.remaining}s (${st.scheduled.execute_at}).`));
+  }
+
+  if (st.journal) {
+    v.append(el("h3", {}, `Active Deployment Progress (${st.journal.state})`),
+      compTable((st.journal.steps || []).map((s) => [s.at, s.state, s.detail || ""]), ["Time", "State", "Detail"]));
+  }
+
+  v.append(
+    el("h3", {}, `Previous Releases (${(st.releases || []).length})`),
+    st.releases && st.releases.length
+      ? el("ul", {}, ...st.releases.map((r) => el("li", {}, r, r === st.current_release ? " (active)" : "")))
+      : UI.empty("No staged/activated releases yet."),
+    el("h3", {}, "Deployment History"),
+    hist.history && hist.history.length
+      ? compTable(hist.history.map((h) => [h.id, h.target && h.target.release_id || "-", h.category || "-", h.state, h.by || "-", (h.started_at || "").slice(0, 19)]),
+        ["ID", "Release", "Category", "State", "By", "Started"])
+      : UI.empty("No deployment history recorded yet.")
+  );
 }

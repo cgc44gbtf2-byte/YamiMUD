@@ -5,7 +5,7 @@ module YamiMUD
     # Engine-side hooks for copyover (engine/copyover.rb does the work):
     # restoring inherited sessions and characters, and the exec hand-off.
     module CopyoverSupport
-      def perform_copyover(by:) = @copyover.perform!(by: by)
+      def perform_copyover(by:, command: nil, deployment: nil) = @copyover.perform!(by: by, command: command, deployment: deployment)
 
       # True while booting from a copyover, until its sessions are restored:
       # systems can keep what belongs to sessions that carry on.

@@ -1,0 +1,89 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# External pure-Ruby supervisor for YamiMUD release deployments.
+#
+# Launches `current/bin/yamimud` (or the local `bin/yamimud` when no release
+# symlink exists yet). If a newly activated release crashes before surviving
+# `deployment.health_check_timeout` seconds, the supervisor automatically
+# reverts the `current` symlink to `last_known_good` (never reverting player
+# data or downgrading across an incompatible schema) and restarts.
+#
+# Usage:
+#   bin/yamimud-supervisor [--config FILE] [--root DIR] [--once]
+
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "optparse"
+require "rbconfig"
+require "yamimud"
+
+once = false
+forward_argv = []
+config_path = nil
+root = nil
+
+i = 0
+while i < ARGV.size
+  arg = ARGV[i]
+  if arg == "--once"
+    once = true
+  elsif arg == "--config" || arg == "-c"
+    config_path = ARGV[i + 1]
+    forward_argv.push(arg, config_path)
+    i += 1
+  elsif arg == "--root" || arg == "-r"
+    root = ARGV[i + 1]
+    forward_argv.push(arg, root)
+    i += 1
+  else
+    forward_argv << arg
+  end
+  i += 1
+end
+
+default_config = File.expand_path("../config/yamimud.yml", __dir__)
+config_path ||= File.file?(default_config) ? default_config : nil
+root ||= config_path ? File.expand_path("..", File.dirname(File.expand_path(config_path))) : Dir.pwd
+config = YamiMUD::Config.load(config_path, root: root)
+layout = YamiMUD::Deployment::Layout.new(config)
+journal = YamiMUD::Deployment::Journal.new(layout)
+health_timeout = (config["deployment.health_check_timeout"] || 15).to_i.clamp(2, 300)
+max_restarts = (config["deployment.max_attempts"] || 3).to_i.clamp(1, 20)
+
+stop = false
+child_pid = nil
+%w[INT TERM].each do |sig|
+  Signal.trap(sig) do
+    stop = true
+    Process.kill(sig, child_pid) if child_pid rescue nil
+  end
+end
+
+failures = 0
+loop do
+  launcher = File.executable?(layout.executable_for) ? layout.executable_for : File.expand_path("yamimud", __dir__)
+  started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  child_pid = Process.spawn(RbConfig.ruby, launcher, *forward_argv)
+  _, status = Process.wait2(child_pid)
+  child_pid = nil
+  elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at
+
+  break if stop || status.success?
+
+  failures += 1
+  if elapsed < health_timeout && (journal.in_flight? || journal.last_known_good)
+    lkg = journal.last_known_good
+    if lkg && lkg["release_id"] && File.directory?(layout.release_path(lkg["release_id"])) &&
+       layout.current_release_id != lkg["release_id"]
+      warn "[yamimud-supervisor] release crashed after #{elapsed.round(1)}s; rolling back current -> #{lkg['release_id']}"
+      layout.activate!(lkg["release_id"])
+      journal.finalize!(outcome: "rolled_back", detail: "Supervisor rolled back after crash (exit #{status.exitstatus})") if journal.current
+    end
+  end
+
+  break if once || failures >= max_restarts
+
+  sleep 1
+end
+
+exit(failures.zero? ? 0 : 1)

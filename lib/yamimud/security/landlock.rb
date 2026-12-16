@@ -157,6 +157,14 @@ module YamiMUD
             FileUtils.mkdir_p(File.dirname(p))
             write.(File.dirname(p))
           end
+          if config["deployment.enabled"]
+            layout = Deployment::Layout.new(config)
+            layout.ensure_directories!
+            write.(layout.releases_dir)
+            write.(layout.deployment_dir)
+            write.(File.dirname(layout.current_link))
+            read.(layout.shared_dir)
+          end
           # Executable: only the interpreter (copyover) and its loader.
           rules[RbConfig.ruby] = :exec
           loaders.each { |l| rules[l] = :exec }

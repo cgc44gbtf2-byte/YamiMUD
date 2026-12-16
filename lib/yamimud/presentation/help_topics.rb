@@ -376,7 +376,9 @@ module YamiMUD
         "emote" => { examples: ["emote laughs", ":shrugs"], related: %w[say roleplay] },
         "more" => { related: %w[preferences accessibility] },
         "quit" => { related: %w[save] },
-        "color" => { examples: ["color off", "color 256"], related: %w[theme prefs accessibility] }
+        "color" => { examples: ["color off", "color 256"], related: %w[theme prefs accessibility] },
+        "update" => { examples: ["update check", "update status", "update fetch", "update validate", "update diff", "update hotboot", "update schedule 60", "update cancel", "update rollback", "update history", "update config"],
+                      related: %w[copyover backup saveall] }
       }.freeze
 
       def self.all = TOPICS

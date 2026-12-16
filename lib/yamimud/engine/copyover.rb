@@ -35,11 +35,12 @@ module YamiMUD
         true
       end
 
-      def perform!(by: "system")
-        raise Error, "copyover is only available when started with bin/yamimud" unless available?
+      def perform!(by: "system", command: nil, deployment: nil)
+        exec_cmd = command || @engine.restart_command
+        raise Error, "copyover is only available when started with bin/yamimud" unless exec_cmd && !exec_cmd.empty?
 
-        preflight!
-        Log.info("COPYOVER started by #{by}")
+        preflight! if command.nil?
+        Log.info("COPYOVER started by #{by} (target: #{exec_cmd[1] || exec_cmd[0]})")
         @engine.announce("{byellow}Hot reboot in progress. Please wait a moment...{x}")
         begin
           @engine.save_all!
@@ -50,17 +51,41 @@ module YamiMUD
           raise Error, "copyover aborted, the save failed: #{e.message}"
         end
         state = build_state
+        state["deployment"] = deployment if deployment
         AtomicFile.write(state_path, JSON.generate(state))
         fds = state["listeners"].values + state["sessions"].map { |s| s["fd"] }
         if (front = state["tls_front"])
           fds += [front["control_fd"], *front["listeners"].values]
         end
         @engine.prepare_for_exec
-        Log.info("COPYOVER exec with #{state['sessions'].size} session(s)")
-        Security::Guard.privileged { exec(*@engine.restart_command, "--copyover", state_path, fds.to_h { |fd| [fd, fd] }) }
+        Log.info("COPYOVER exec with #{state['sessions'].size} session(s) -> #{exec_cmd[1] || exec_cmd[0]}")
+        Security::Guard.privileged { exec(*exec_cmd, "--copyover", state_path, fds.to_h { |fd| [fd, fd] }) }
       rescue SystemCallError => e
         rollback(e)
         raise Error, "copyover failed: #{e.message}"
+      end
+
+      # Explicit audit of which runtime systems survive copyover and which do
+      # not (never silently discard state or overclaim zero-downtime).
+      def self.audit_capabilities(engine = nil)
+        tls_front = engine && engine.respond_to?(:tls_front?) ? engine.tls_front? : true
+        {
+          "preserved" => [
+            "Plain Telnet & WebSocket (ws://) socket descriptors and player sessions",
+            "TLS/WSS sessions when tls.front is enabled (currently #{tls_front ? 'active' : 'inactive'})",
+            "Negotiated protocol state (GMCP, MSDP, NAWS, MTTS, MXP, EOR; MCCP renegotiated)",
+            "Account login, character menu, and link-dead character state",
+            "Character locations, inventories, equipment, stats, resources, skills, and cooldowns",
+            "Persistent world, economy, companions, mounts/vehicles, parties, notes, extraction, territory, property, warfare, construction, and achievements",
+            "RPG stat modifier lineage"
+          ],
+          "not_preserved" => [
+            "In-process TLS connections when tls.front is disabled (players are notified to reconnect; characters stay link-dead safely)",
+            "Transient in-memory combat engagement loops (persistent injuries, states, and cooldowns are saved)",
+            "Ephemeral unpersisted scheduler timers and pending party invites",
+            "In-memory Studio HTTP login sessions (admins re-authenticate after restart)"
+          ]
+        }
       end
 
       # -- in the new process ------------------------------------------------

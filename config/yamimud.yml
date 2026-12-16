@@ -348,3 +348,40 @@ logging:
   file: "log/yamimud.log"
   audit_file: "log/audit.log"  # role changes, bans, kicks, bootstrap, copyover, reload, shutdown
   stdout: true
+
+# GitHub-integrated live update and deployment system (docs/DEPLOYMENT.md).
+# Disabled by default; never put tokens in this file (use token_env or a 0600 token_file).
+deployment:
+  enabled: false
+  repository: null             # e.g. "org/YamiMUD"
+  branch: "main"
+  channel: "stable"            # stable | development
+  auto_check: false
+  check_interval: 3600
+  automatic_deploy: false      # disabled by default; requires explicit opt-in
+  require_tests: true
+  require_backup: true
+  live_reload_content: true
+  countdown_seconds: 60
+  maintenance_window: null     # optional UTC window "HH:MM-HH:MM"
+  release_retention: 5
+  backup_retention: 24
+  health_check_timeout: 15
+  rollback_policy: "auto_on_crash"
+  max_attempts: 3
+  base_dir: "."
+  releases_dir: "releases"
+  shared_dir: "shared"
+  state_dir: "deployment"
+  current_link: "current"
+  token_env: "YAMIMUD_GITHUB_TOKEN"
+  token_file: null             # optional 0600 file under shared/secrets/
+  allowed_hosts: []
+  min_ruby_version: "3.1.0"
+  min_disk_mb: 50
+  http_timeout: 20
+  test_timeout: 120
+  test_files: []
+  notify_url: null
+  notify_secret_env: "YAMIMUD_DEPLOY_WEBHOOK_SECRET"
+  messages: {}

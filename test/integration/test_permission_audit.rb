@@ -33,7 +33,7 @@ class PermissionAuditTest < Minitest::Test
                   reset revision rlist rpgres rpgstat rset sedit shopstate simstat spawn stat tedit template unlink vehicleadmin
                   wevent xedit zcreate zedit zlist],
     "admin" => %w[achadmin acreate adminnet announce backup ban boardadmin buildadmin companionadmin copyover depositadmin grant integrity kick ledger metrics notemod repset
-                  propertyadmin saveall setrole shutdown storage territoryadmin tls transfer unban users waradmin zdelete],
+                  propertyadmin saveall setrole shutdown storage territoryadmin tls transfer unban update users waradmin zdelete],
     "owner" => %w[reload]
   }.freeze
 
@@ -407,6 +407,8 @@ class PermissionAuditTest < Minitest::Test
       ["GET /api/achievements/audit", :admin, {}],
       ["GET /api/notes/defs", :any, {}], ["GET /api/notes/boards", :admin, {}], ["GET /api/notes/moderation", :admin, {}],
       ["GET /api/presentation/defs", :any, {}], ["POST /api/presentation/preview", :any, { "kind" => "help", "query" => "combat" }],
+      ["GET /api/deployment/status", :admin, {}], ["GET /api/deployment/history", :admin, {}],
+      ["GET /api/deployment/logs", :admin, {}], ["GET /api/deployment/config", :admin, {}],
       ["POST /api/logout", :any, {}]
     ]
   end
@@ -435,6 +437,10 @@ class PermissionAuditTest < Minitest::Test
     "GET /api/achievements/board" => :any, "GET /api/achievements/subject" => :admin, "POST /api/achievements/admin" => :admin,
     "POST /api/notes/preview" => :any, "GET /api/notes/board" => :admin, "POST /api/notes/action" => :admin,
     "POST /api/notes/resolve" => :admin,
+    "GET /api/deployment/versions" => :admin, "GET /api/deployment/changes" => :admin, "GET /api/deployment/diff" => :admin,
+    "POST /api/deployment/check" => :admin, "POST /api/deployment/fetch" => :admin, "POST /api/deployment/validate" => :admin,
+    "POST /api/deployment/schedule" => :admin, "POST /api/deployment/cancel" => :admin, "POST /api/deployment/apply" => :admin,
+    "POST /api/deployment/hotboot" => :admin, "POST /api/deployment/rollback" => :admin,
     "POST /api/appearance/preview" => :any, "POST /api/appearance/effect_preview" => :any, "POST /api/appearance/scene_preview" => :any
   }.freeze
 
