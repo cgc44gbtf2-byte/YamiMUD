@@ -2,6 +2,13 @@
   "version": "1.0.0",
   "schema": 10,
   "pack_dsl": [
+    "achievement",
+    "achievement_category",
+    "achievement_condition",
+    "achievement_hooks",
+    "achievement_ops",
+    "achievement_policy",
+    "achievement_reward",
     "advancement_formula",
     "advancement_resource",
     "advancement_schema",
@@ -65,6 +72,8 @@
     "companion_template",
     "component_type",
     "condition_state",
+    "configure_achievement",
+    "configure_achievement_category",
     "configure_advancement_resource",
     "configure_advancement_schema",
     "configure_advancement_service",
@@ -136,6 +145,7 @@
     "configure_item_category",
     "configure_item_set",
     "configure_journal_folder",
+    "configure_leaderboard",
     "configure_lease_template",
     "configure_loot_table",
     "configure_marketplace",
@@ -158,8 +168,11 @@
     "configure_quality_level",
     "configure_range_band",
     "configure_rank_ladder",
+    "configure_ranking_season",
     "configure_rarity_level",
     "configure_recipe",
+    "configure_record_category",
+    "configure_record_stat",
     "configure_regen_policy",
     "configure_remodel_template",
     "configure_resonance_category",
@@ -177,6 +190,7 @@
     "configure_territory",
     "configure_territory_alliance",
     "configure_territory_type",
+    "configure_title",
     "configure_toll",
     "configure_trade_route",
     "configure_vehicle_blueprint",
@@ -268,6 +282,8 @@
     "item_set",
     "journal_folder",
     "kinds",
+    "leaderboard",
+    "leaderboard_source",
     "lease_template",
     "log",
     "loot_table",
@@ -329,12 +345,18 @@
     "quality_level",
     "range_band",
     "rank_ladder",
+    "ranking_season",
     "rarity_level",
     "recipe",
+    "record_category",
+    "record_source",
+    "record_stat",
     "regen_condition",
     "regen_policy",
     "regen_rule",
     "remodel_template",
+    "remove_achievement",
+    "remove_achievement_category",
     "remove_advancement_resource",
     "remove_advancement_schema",
     "remove_advancement_service",
@@ -406,6 +428,7 @@
     "remove_item_category",
     "remove_item_set",
     "remove_journal_folder",
+    "remove_leaderboard",
     "remove_lease_template",
     "remove_loot_table",
     "remove_marketplace",
@@ -428,8 +451,11 @@
     "remove_quality_level",
     "remove_range_band",
     "remove_rank_ladder",
+    "remove_ranking_season",
     "remove_rarity_level",
     "remove_recipe",
+    "remove_record_category",
+    "remove_record_stat",
     "remove_regen_policy",
     "remove_remodel_template",
     "remove_resonance_category",
@@ -447,6 +473,7 @@
     "remove_territory",
     "remove_territory_alliance",
     "remove_territory_type",
+    "remove_title",
     "remove_toll",
     "remove_trade_route",
     "remove_vehicle_blueprint",
@@ -498,6 +525,7 @@
     "territory_type",
     "territory_upkeep_rule",
     "timers",
+    "title",
     "toll",
     "trade_route",
     "vehicle_blueprint",
@@ -535,6 +563,7 @@
     "writing_material"
   ],
   "script_api": [
+    "achievements",
     "adjust_affinity",
     "adjust_standing",
     "affinity",
@@ -643,6 +672,11 @@
   },
   "events": [
     "account_login",
+    "achievement_earned",
+    "achievement_pending",
+    "achievement_progress",
+    "achievement_revoked",
+    "achievement_rewarded",
     "actor_entered",
     "actor_left",
     "advancement_failed",
@@ -836,6 +870,7 @@
     "economy_loan_released",
     "economy_loan_repaid",
     "economy_loan_taken",
+    "economy_money_moved",
     "economy_paid",
     "economy_produced",
     "economy_toll_evaded",
@@ -867,6 +902,7 @@
     "game_hour",
     "given",
     "gmcp",
+    "hall_of_fame_entry",
     "harvested",
     "identity_forgotten",
     "identity_introduced",
@@ -881,6 +917,7 @@
     "item_salvaged",
     "item_unequipped",
     "journal_written",
+    "leaderboard_leader_changed",
     "left",
     "locked",
     "machine_collected",
@@ -989,6 +1026,8 @@
     "quest_completed",
     "quest_progress",
     "rammed",
+    "ranking_season_ended",
+    "ranking_season_started",
     "rare_extraction",
     "recipe_learned",
     "refuelled",
@@ -1044,6 +1083,11 @@
     "territory_upkeep_failed",
     "territory_upkeep_paid",
     "time_phase",
+    "title_equipped",
+    "title_granted",
+    "title_revoked",
+    "title_transferred",
+    "title_unequipped",
     "told",
     "towing",
     "transferred",
@@ -1095,6 +1139,11 @@
     "world_event"
   ],
   "gmcp": [
+    "Achievements.Earned",
+    "Achievements.Progress",
+    "Achievements.Season",
+    "Achievements.Summary",
+    "Achievements.Titles",
     "Char.Appearance",
     "Char.Combat",
     "Char.Crafting",
@@ -1158,6 +1207,9 @@
     "Yami.Input"
   ],
   "config": [
+    "achievements.aliases",
+    "achievements.commands",
+    "achievements.enabled",
     "ai.catchup_budget_ms",
     "ai.danger_conditions",
     "ai.decisions_per_tick",
@@ -1401,6 +1453,15 @@
     ],
     "accept": [
 
+    ],
+    "achadmin": [
+
+    ],
+    "achievement": [
+
+    ],
+    "achievements": [
+      "achieve"
     ],
     "acreate": [
 
@@ -1768,6 +1829,9 @@
     "haggle": [
 
     ],
+    "halloffame": [
+      "hof"
+    ],
     "hatch": [
       "incubate"
     ],
@@ -1807,6 +1871,12 @@
     ],
     "land": [
 
+    ],
+    "leaderboard": [
+      "ranking"
+    ],
+    "leaderboards": [
+      "rankings"
     ],
     "ledger": [
 
@@ -2018,6 +2088,9 @@
     ],
     "recognize": [
       "recognise"
+    ],
+    "records": [
+
     ],
     "redit": [
 
@@ -2237,6 +2310,12 @@
 
     ],
     "time": [
+
+    ],
+    "title": [
+
+    ],
+    "titles": [
 
     ],
     "tls": [

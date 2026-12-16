@@ -42,6 +42,87 @@ Each fix has regression tests in `test/unit/test_release_hardening.rb` (and, for
 4. **Offline tools.** `--fsck`, `--fsck --repair`, `--create-owner` and `--set-role` hold the maintenance lock until they exit. They are refused while a restore or a server's start holds it, and they finish or undo an interrupted restore before reading anything. Before, they took only the data directory's own lock, which a restore replaces.
 5. **In-game record commands.** `reclist` and `recedit` (show, set, create, delete) apply the same help-record rule as the Studio, from one shared check (`Presentation::Help.record_readable?`). A builder can't list, read, change or delete a restricted help record in an area they build, nor create one for an admin command.
 
+### Achievements integrity
+
+Each fix has regression and restart tests in `test/integration/test_achievements_integrity.rb` (11 tests). Each fix was checked by removing it and seeing a test fail: 23 single removals, plus three pairs of layers that guard the same thing, removed together.
+
+1. **An account's rewards.** Settlement records lived only with the recipient. So when an account's achievement was revoked and another character of the account earned it again, every non-title part was issued a second time. The holder now keeps every operation it issued and who received it (`settled`); nothing is issued twice, and records stay with their first recipient. At start, the index is made from records on file, and achievements paid before settlement records existed are marked issued for each time they were paid (all parts but titles).
+2. **Money.**
+   - An issue capped by the economy's limits paid part of the reward and was marked settled. Money is now issued in tranches within the limits, each with its own operation id (the first keeps the old one). The record keeps the amount issued and stays owed until all of it is paid; waiting on the limits doesn't count toward giving up.
+   - A tranche the ledger already knows counts for what it recorded.
+   - A `default` currency is settled when the reward is owed: where the character was, or the world's default. Before, it was resolved at each delivery (and, through the room, always to the world's default).
+3. **Revocation and titles.**
+   - Revocation looked only at the character named and their account, so an alternate's or an away character's titles stayed. It now finds every recipient in the holder's index and takes nonpermanent titles from each of them, and from the account.
+   - Title rewards still owed are cancelled.
+   - Permanent titles and other rewards already given stay as before.
+4. **Seasons.**
+   - Approving a review from an earlier season overwrote the current season's repeat baseline and the time its cooldown ran from. Baselines (`sb`) and last times (`sl`) are now kept per season, and an earlier season's approval changes only its own count.
+   - Denials are kept with the holder: an account's achievement denied once is denied for all its characters (per season for a seasonal one).
+5. **Leaderboards.**
+   - An account's or faction's total for an `aggregate: :last` record took whichever character came last in the list. Values now carry the time they changed, and `last` is the most recent across characters, regions and periods, also when totals are rebuilt and after a restart.
+   - Account achievement boards no longer count the account's own achievements earned by staff or test characters.
+   - Wealth boards rank everyone in the world's default currency.
+
+**Compatibility:** saves load as before. New fields (`settled`, `issued`, `tranche`, `cur`, `sb`, `sl`, cell times) are added as things change, or at start; old values without times count as the oldest. New: `Ledger#op_transaction`, and the audit event `reward_waiting`.
+
+### Achievements hardening
+
+Each fix has regression tests in `test/integration/test_achievements_hardening.rb` (19 tests), plus one rule in `test/unit/test_achievements_rules.rb`. Each fix was checked by removing it and seeing a test fail: 66 single removals, plus two pairs of layers that guard the same thing, removed together.
+
+1. **Reward settlement.**
+   - A reward part that failed was audited and then marked paid for good. Each part is now a persistent settlement record with its own operation id (`ach:<achievement>:<holder>:<n>:<part>`): pending until given, done once given, and never given twice.
+   - A failed part stays owed, with its error and number of tries. It is retried at login and on the tick (the delay doubles from `retry_delay`). After `reward_retries` tries it waits for staff (`achadmin retry`, or Retry in the Studio). Every failure is audited, and validation lists who is owed.
+   - Items are counted one at a time, so a stack that fails half way delivers the rest later, never twice.
+   - Done records survive restarts, revocations and re-awards: re-earning gives back the titles a revocation took, and nothing else.
+   - An account's achievement used to pay whichever of its characters logged in first. Rewards now go to the character who earned it.
+   - Older saves become records at the earner's next login, and money keeps its old operation id.
+2. **Repeatable and seasonal achievements.**
+   - Repeat baselines were one lifetime value per record. They are now kept by record, region and period.
+   - A repeat needs a record criterion met again, so a condition or statistic that held all along no longer earns it after each cooldown. A repeatable achievement without a record criterion is a definition problem.
+   - Nothing a reward moves counts toward a record: an achievement's money is not money earned, and records made from a reward hook count nothing. An achievement can no longer pay for its own next time.
+   - Seasonal limits count per season (`ss`).
+   - A review remembers the season it was met in; approved later, it counts for that season. Each season may raise its own review, and a denial lasts its season.
+3. **Ranking eligibility.**
+   - Staff and test characters' records reached the public boards through their account's and factions' totals, and faction headcounts counted them. Accounts and factions now keep, apart from everything on record, a ranked total of what eligible characters did; factions also keep who contributed what.
+   - A change of role, an exclusion flag or a legacy rebuilds the totals and moves the boards at once.
+   - Existing saves are converted at start: an account's total is made from its characters, and a faction's earlier total becomes its own.
+4. **Leaderboard privacy.**
+   - Account boards showed account logins. An account is now shown as "Kael's household" (policy `account_label`), after an eligible, public character, or not at all.
+   - Private characters no longer appear in past periods' standings, season standings (hall, history, `ranking_season_ended`), or, while they hide, the hall entries that came from boards.
+   - Staff-only boards and boards with fewer than `min_participants` publish nothing.
+   - A secret achievement is never announced beyond its earner, and a private character's achievements are announced to the room at most.
+5. **Title expiry.**
+   - Temporary titles ran out only when their holder was online, so an exclusive reservation could outlive its title. An expiry index (rebuilt at start) now runs them out on the tick, online or not, and releases exclusive titles, closing their hall entries.
+   - Revoked and expired titles come off every character wearing them, including an account's offline characters; effects come off at once or at login.
+   - Passed-on and re-granted titles keep the right time.
+
+**Compatibility:** no API was removed. New: `achadmin retry`, the Studio's "retry" action, policy `reward_retries`, `retry_delay` and `account_label`, and the `op` field of `achievement_rewarded`. `pay_rewards!`/`pay_once` are replaced by the settlement methods (`schedule_rewards!`, `deliver_owed!`, `settle!`, `retry_owed!`). Saves load as before and are converted where noted.
+
+### Achievements, titles, records and leaderboards
+
+A new optional system, `engine.achievements` ([docs/ACHIEVEMENTS.md](docs/ACHIEVEMENTS.md)): pure Ruby, classless, genre-independent, dormant without definitions. Nothing existing changed its behaviour, save format or API.
+
+- **Records.** Numbers kept from the engine's own events for a character, their account and (where asked) their factions: for all time, this week, this month, this season, and by region.
+  - 32 built-in sources (victories, damage, distance, places found, quests, crafting, gathering, money, property, territory, construction, war, companions, conversation, world events).
+  - A pack tracks any event with `track:`, or with a `record_source` hook.
+  - Each source leaves out what would be farming: one's own characters and companions, the same victim or event again within a window, money passed between players, talk in an empty room. A record may add a cooldown and an hourly cap.
+- **Achievements.** Incremental, hidden, secret, repeatable, unique, world-first, account-wide, seasonal, staff-given and staff-reviewed.
+  - Criteria: records (by period and region), statistics (natural or effective), other achievements, points, the engine's conditions, titles, faction ranks, pack hooks.
+  - Rewards: titles, currency, items, reputation, statistics, recipes, companions, flags, unlocks, cosmetics, pack hooks. All optional, and paid exactly once: a paid count, one-time operation ids, and earning and paying as one unit that is undone as a whole.
+- **Titles.** Prefix, suffix and standalone ("Sir Kael", "Kael the Shadow King", "Kael, Conqueror of the North"), with a kind (office, honour, profession, reputation, strength, feat, event), rarity and visibility.
+  - Temporary, exclusive, transferable, permanent, automatic, lapsing, account-wide and staff-only titles.
+  - No title changes a statistic unless its definition lists effects; those apply only while it is worn.
+- **Leaderboards.** Records, natural statistics, effective statistics (separate boards), achievements, wealth, equipment, companions, holdings, factions, pack hooks; for characters, accounts and factions; lifetime, weekly, monthly, seasonal and regional.
+  - Ties (shared or earliest), minimums, minimum participation, privacy, and staff and test characters left out.
+  - A request reads a sorted cache a page at a time; nothing scans the characters.
+- **Seasons** with dates or started by staff; **the hall of fame** (world-firsts, unique feats, records held and once held, season standings, legacies, staff's entries).
+- **Commands** (names and aliases are configuration): `achievements`, `achievement`, `titles`, `title`, `records`, `leaderboards`, `leaderboard`, `halloffame`, and `achadmin` for staff.
+- **Studio:** an Achievements & Rankings workspace (definitions, standings, seasons, approval and revocation, players, the hall, validation, the audit).
+- **Integration:** pack DSL (8 kinds, 4 hooks), `api.achievements`, 15 events, 5 GMCP packages, a help topic, titles in `who`, in rooms and when a character is looked at (never for someone the viewer doesn't know by name), and the example pack `achievements` with the Hall of Laurels.
+- **One addition to the economy:** the event `economy_money_moved` (from, to, currency, amount, type, source) after every `pay` and `issue` that succeeds. A transaction's legs don't say who was paid when coins change hands.
+- **Measured** (`bin/bench-achievements`, 10,000 characters on record, 200 online): a damage event 0.07 ms, a victory with three boards 0.2 ms, a leaderboard page 0.01 ms, a tick 3.6 ms.
+- **Tests:** 50 in seven files (definitions, records, achievements, titles, rankings, security, the Studio, performance). Each rule was checked by removing it and seeing a test fail (134 removals; where two layers guard the same thing, both together).
+
 ### Construction final hardening
 
 Each fix has regression tests in `test/integration/test_construction_final_hardening.rb` (10 tests). Each fix was checked by removing it and seeing a test fail (19 removals).
@@ -680,7 +761,7 @@ How the game is shown, made consistent and adjustable, with no change to what ha
   - generated API and configuration references, and an A-Z index of every section;
   - tests keep them current.
 - **Public surface:** 3 DSL methods, 4 commands and 10 settings added (recorded in `test/fixtures/api.json`); nothing removed.
-- **Results:** 1,831 runs (756 more than before these sections: 18 for equipment ranks, 43 for parties, 43 for the boss-fight fixes, mounted combat, its modes, hardening and regressions, and blow naming, 42 for notes and boards, 20 for their hardening, 40 for resource extraction, 18 for its hardening, 76 for territorial claims, 40 for their hardening, 65 for property ownership, 27 for its hardening, 13 for its final hardening, 2 for custom item names, 24 for the presentation overhaul, 16 for its hardening, 13 for the Studio workspace, 14 for its hardening, 5 for the sign-in fixes, 48 for faction warfare, 15 for its hardening, 12 for its final hardening, 77 for player construction, 22 for its hardening and 10 for its final hardening), 0 failures and no deprecation warnings on both reactors (1,103,249 assertions on epoll, 1,102,195 on select). One select run failed in `test_vehicle_crash.rb`: a construction finishing after a hot reboot printed between the vehicle list and the prompt the test waited for. The test now allows such news there; it passed alone and in the next full run.
+- **Results:** 1,911 runs (836 more than before these sections: 18 for equipment ranks, 43 for parties, 43 for the boss-fight fixes, mounted combat, its modes, hardening and regressions, and blow naming, 42 for notes and boards, 20 for their hardening, 40 for resource extraction, 18 for its hardening, 76 for territorial claims, 40 for their hardening, 65 for property ownership, 27 for its hardening, 13 for its final hardening, 2 for custom item names, 24 for the presentation overhaul, 16 for its hardening, 13 for the Studio workspace, 14 for its hardening, 5 for the sign-in fixes, 48 for faction warfare, 15 for its hardening, 12 for its final hardening, 77 for player construction, 22 for its hardening and 10 for its final hardening, and 50 for achievements, titles, records and leaderboards, 19 for their hardening and 11 for their integrity), 0 failures and no deprecation warnings on both reactors (1,105,184 assertions on epoll, 1,110,005 on select). One select run failed in `test_vehicle_crash.rb`: a construction finishing after a hot reboot printed between the vehicle list and the prompt the test waited for. The test now allows such news there; it passed alone and in the next full run.
 
 ## 0.29.0 — Documentation, deployment and developer experience
 

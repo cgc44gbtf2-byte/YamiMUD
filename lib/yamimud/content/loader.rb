@@ -164,6 +164,7 @@ module YamiMUD
         @engine.properties.check_pack(name, ctx.property_ops, ctx.property_hooks).each { |p| problems << "property: #{p}" }
         @engine.warfare.check_pack(name, ctx.warfare_ops, ctx.warfare_hooks).each { |p| problems << "warfare: #{p}" }
         @engine.construction.check_pack(name, ctx.construction_ops, ctx.construction_hooks).each { |p| problems << "construction: #{p}" }
+        @engine.achievements.check_pack(name, ctx.achievement_ops, ctx.achievement_hooks).each { |p| problems << "achievements: #{p}" }
         return true if problems.empty?
 
         raise ContentError, "content pack #{name} failed validation:\n  #{problems.join("\n  ")}"
@@ -191,6 +192,7 @@ module YamiMUD
         @engine.properties.pack_unloaded(name)
         @engine.warfare.pack_unloaded(name)
         @engine.construction.pack_unloaded(name)
+        @engine.achievements.pack_unloaded(name)
         @loaded.delete(name)
         @engine.content_changed if @engine.respond_to?(:content_changed)
       end
@@ -264,6 +266,7 @@ module YamiMUD
         @engine.properties.pack_loaded(name, ctx.property_ops, ctx.property_hooks)
         @engine.warfare.pack_loaded(name, ctx.warfare_ops, ctx.warfare_hooks)
         @engine.construction.pack_loaded(name, ctx.construction_ops, ctx.construction_hooks)
+        @engine.achievements.pack_loaded(name, ctx.achievement_ops, ctx.achievement_hooks)
         @engine.content_changed if @engine.respond_to?(:content_changed)
       end
     end

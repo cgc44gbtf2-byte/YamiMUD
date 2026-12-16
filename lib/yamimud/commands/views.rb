@@ -93,6 +93,11 @@ module YamiMUD
           tag = clear && a.is_a?(Character) && a.linkdead? ? " {dim}(link-dead){x}" : ""
           color = clear && a.is_a?(Mobile) ? "{yellow}" : "{bwhite}"
           line = app ? (app.room_line(a, viewer) || "Someone is here.") : "#{a.name} is here."
+          # (1.0.0) the title they wear, for a viewer who sees them under their own name
+          if a.is_a?(Character) && (ach = engine_of(a)&.achievements)&.active?
+            titled = ach.title_line(line, a, viewer)
+            line = titled == line ? line : "#{titled}{bwhite}"
+          end
           [a, "#{color}#{line}{x}#{tag}", :here, line, tag, clear]
         end
         { items: items, vehicles: vehicles, actors: actors }
@@ -242,10 +247,15 @@ module YamiMUD
         app = viewer&.world&.appearance
         if app&.active? && viewer && (target.is_a?(Actor) || target.is_a?(Vehicle))
           text = app.describe(target, viewer, detail: detail) || "You can't make that out."
+          if target.is_a?(Character) && (ach = engine_of(target)&.achievements)&.active?
+            first, rest = text.split("\n", 2)
+            text = [ach.title_line(first, target, viewer), rest].compact.join("\n")
+          end
           app.send_look(viewer, target, text)
           return text
         end
-        lines = ["{bwhite}#{target.name}{x}"]
+        ach = target.is_a?(Character) ? engine_of(target)&.achievements : nil
+        lines = [ach&.active? ? "{bwhite}#{ach.title_line(target.name, target, viewer)}{x}" : "{bwhite}#{target.name}{x}"]
         lines << (target.description.empty? ? "You see nothing special." : target.description)
         lines.concat(app.item_lines(target, viewer)) if app&.active? && target.is_a?(Item)
         if target.is_a?(Item) && target.container?

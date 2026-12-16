@@ -1,0 +1,19 @@
+{
+  "format": 2,
+  "key": "laurels",
+  "name": "The Hall of Laurels",
+  "builders": [],
+  "reset_interval": 600,
+  "flags": [],
+  "props": {},
+  "rooms": [
+    {"kind": "room", "id": "laurels:steps", "name": "The Laurel Steps", "description": "Broad steps of pale stone climb to a pair of open doors. Names are cut into the risers, the oldest worn almost smooth.", "keywords": [], "flags": ["safe"], "props": {}, "exits": [{"direction": "north", "to": "laurels:hall", "flags": []}], "coords": [0, 0, 0]},
+    {"kind": "room", "id": "laurels:hall", "name": "The Hall of Laurels", "description": "A long hall under a painted ceiling. Tablets along both walls record who did what first, who holds what now, and who held it before them. 'halloffame' reads them; 'leaderboards' shows the standings.", "keywords": [], "flags": ["safe"], "props": {}, "exits": [{"direction": "south", "to": "laurels:steps", "flags": []}, {"direction": "up", "to": "laurels:gallery", "flags": []}], "coords": [0, 1, 0]},
+    {"kind": "room", "id": "laurels:gallery", "name": "The Gallery", "description": "A narrow gallery above the hall, hung with wreaths left by those the hall remembers.", "keywords": [], "flags": ["safe"], "props": {}, "exits": [{"direction": "down", "to": "laurels:hall", "flags": []}], "coords": [0, 1, 1]}
+  ],
+  "prototypes": [
+    {"id": "laurels:medal", "kind": "item", "data": {"name": "a bronze medal", "keywords": ["medal", "bronze"], "description": "A bronze disc on a ribbon, struck with a laurel wreath.", "value": 5}},
+    {"id": "laurels:wreath", "kind": "item", "data": {"name": "a laurel wreath", "keywords": ["wreath", "laurel"], "description": "A wreath of bay leaves, dried and lacquered so it will keep.", "value": 20}}
+  ],
+  "resets": []
+}

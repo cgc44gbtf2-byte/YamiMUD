@@ -82,6 +82,9 @@ LAYERS = {
   "construction" => %w[construction/schema construction/registry construction/dsl construction/store construction/sites
                         construction/access construction/rooms construction/projects construction/structures construction/functions
                         construction/integration construction/views construction/system],
+  "achievements" => %w[achievements/schema achievements/registry achievements/dsl achievements/store achievements/tracking
+                        achievements/progress achievements/settlement achievements/titles achievements/boards achievements/hall achievements/integration
+                        achievements/views achievements/system],
   "presentation" => %w[presentation/theme presentation/prefs presentation/format presentation/messages
                        presentation/help_topics presentation/help presentation/prompt presentation/hud presentation/html presentation/sample presentation/system],
   "content" => %w[content/definition content/registry content/pack_context content/pinning content/loader content/checker
@@ -92,10 +95,10 @@ LAYERS = {
                    commands/builtin/world_building commands/builtin/mapping commands/builtin/gameplay
                    commands/builtin/interaction commands/builtin/statistics
                    commands/builtin/resources commands/builtin/equipment commands/builtin/advancement commands/builtin/effects commands/builtin/combat commands/builtin/vehicles commands/builtin/economy commands/builtin/economy_services commands/builtin/economy_logistics
-                   commands/builtin/appearance commands/builtin/companions commands/builtin/party commands/builtin/notes commands/builtin/extraction commands/builtin/territory commands/builtin/property commands/builtin/warfare commands/builtin/construction],
+                   commands/builtin/appearance commands/builtin/companions commands/builtin/party commands/builtin/notes commands/builtin/extraction commands/builtin/territory commands/builtin/property commands/builtin/warfare commands/builtin/construction commands/builtin/achievements],
   "session" => %w[session/handlers session/handlers/form_editor session/handlers/conversation session/handlers/note_editor session/session],
   "studio" => %w[studio/sessions studio/history studio/preview studio/endpoints/world studio/endpoints/content
-                  studio/endpoints/live studio/endpoints/drafts studio/endpoints/stats studio/endpoints/resources studio/endpoints/gear studio/endpoints/combat studio/endpoints/vehicles studio/endpoints/economy studio/endpoints/appearance studio/endpoints/companions studio/endpoints/parties studio/endpoints/notes studio/endpoints/extraction studio/endpoints/territory studio/endpoints/property studio/endpoints/warfare studio/endpoints/construction studio/endpoints/presentation studio/api studio/http],
+                  studio/endpoints/live studio/endpoints/drafts studio/endpoints/stats studio/endpoints/resources studio/endpoints/gear studio/endpoints/combat studio/endpoints/vehicles studio/endpoints/economy studio/endpoints/appearance studio/endpoints/companions studio/endpoints/parties studio/endpoints/notes studio/endpoints/extraction studio/endpoints/territory studio/endpoints/property studio/endpoints/warfare studio/endpoints/construction studio/endpoints/achievements studio/endpoints/presentation studio/api studio/http],
   "engine" => %w[engine/lifecycle engine/game_loop engine/sessions engine/persistence engine/auth
                  engine/rate_limit_state engine/networking engine/tls_front_support engine/copyover
                  engine/copyover_support engine/protocol_support engine/instrumentation engine/world_systems engine],

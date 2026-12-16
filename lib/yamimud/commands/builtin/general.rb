@@ -36,11 +36,13 @@ module YamiMUD
               next ctx.reply("#{players.size} player#{'s' unless players.size == 1} online.")
             end
             lines = ["{bwhite}Players online:{x}"]
+            ach = ctx.engine.achievements
+            titled = ach.active? && ach.policy("who_titles") != false
             players.each do |c|
               role = c.session&.account&.role
               badge = role && role != "player" ? " {cyan}[#{role}]{x}" : ""
               ld = c.linkdead? ? " {dim}(link-dead){x}" : ""
-              lines << "  #{c.name}#{badge}#{ld}"
+              lines << "  #{titled ? ach.decorated_name(c) : c.name}#{badge}#{ld}"
             end
             lines << "#{players.size} player#{'s' unless players.size == 1} online."
             ctx.reply(lines.join("\n"))

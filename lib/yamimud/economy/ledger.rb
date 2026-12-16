@@ -327,6 +327,10 @@ module YamiMUD
 
       def op_seen?(op) = @ops.key?(op)
 
+      # The transaction an operation id was recorded with (nil: never, or
+      # no longer within the idempotency window).
+      def op_transaction(op) = (id = @ops[op]) && transaction(id)
+
       # The most recent transactions, newest first (at most `limit`, from
       # the open segment and the sealed ones before it).
       def recent(limit = 2000)

@@ -361,15 +361,15 @@ async function showZone(key) {
 const TABS = [["map", "Map"], ["objects", "Objects"], ["npcs", "NPCs"], ["dialogue", "Dialogue"], ["quests", "Quests"],
   ["mechanisms", "Mechanisms"], ["environment", "Environment"], ["statistics", "Statistics"],
   ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["vehicles", "Vehicles & Mounts"], ["economy", "Economy"],
-  ["appearance", "Appearance"], ["companions", "Companions"], ["parties", "Parties"], ["notes", "Notes & Boards"], ["extraction", "Extraction"], ["territory", "Territory"], ["property", "Property"], ["warfare", "Faction Warfare"], ["construction", "Construction"], ["presentation", "Presentation"], ["drafts", "Drafts"]];
+  ["appearance", "Appearance"], ["companions", "Companions"], ["parties", "Parties"], ["notes", "Notes & Boards"], ["extraction", "Extraction"], ["territory", "Territory"], ["property", "Property"], ["warfare", "Faction Warfare"], ["construction", "Construction"], ["achievements", "Achievements & Rankings"], ["presentation", "Presentation"], ["drafts", "Drafts"]];
 const VIEWS = { map: () => viewMap(), objects: () => viewObjects(), npcs: () => viewNpcs(), dialogue: () => viewDialogue(), quests: () => viewQuests(),
   mechanisms: () => viewMechanisms(), environment: () => viewEnvironment(), statistics: () => viewStatistics(), resources: () => viewResources(),
   equipment: () => viewEquipment(), combat: () => viewCombat(), vehicles: () => viewVehicles(), economy: () => viewEconomy(),
-  appearance: () => viewAppearance(), companions: () => viewCompanions(), parties: () => viewParties(), notes: () => viewNotes(), extraction: () => viewExtraction(), territory: () => viewTerritory(), property: () => viewProperty(), warfare: () => viewWarfare(), construction: () => viewConstruction(), presentation: () => viewPresentation(), drafts: () => viewDrafts() };
+  appearance: () => viewAppearance(), companions: () => viewCompanions(), parties: () => viewParties(), notes: () => viewNotes(), extraction: () => viewExtraction(), territory: () => viewTerritory(), property: () => viewProperty(), warfare: () => viewWarfare(), construction: () => viewConstruction(), achievements: () => viewAchievements(), presentation: () => viewPresentation(), drafts: () => viewDrafts() };
 const NAV = [
   ["World building", [["map", "◫", "Rooms, exits and placements on the map"], ["environment", "☁", "Terrains, climates, calendars"], ["mechanisms", "⚙", "Doors, levers, traps and machines"]]],
   ["Content creation", [["objects", "◇", "Object prototypes"], ["npcs", "☺", "NPC prototypes and live NPCs"], ["dialogue", "❝", "Conversation trees"], ["quests", "✦", "Quest definitions"], ["notes", "✎", "Notes, boards and moderation"]]],
-  ["Character systems", [["statistics", "Σ", "Statistics, ranks and modifiers"], ["appearance", "☻", "Appearance, effects and scenes"], ["companions", "♞", "Companions, bonds and growth"], ["parties", "⚇", "Parties and shared rewards"]]],
+  ["Character systems", [["statistics", "Σ", "Statistics, ranks and modifiers"], ["appearance", "☻", "Appearance, effects and scenes"], ["companions", "♞", "Companions, bonds and growth"], ["parties", "⚇", "Parties and shared rewards"], ["achievements", "★", "Achievements, titles, records, leaderboards and seasons"]]],
   ["Combat and gameplay", [["combat", "⚔", "Attacks, defences and simulation"], ["equipment", "⛨", "Equipment, sets, upgrades and loot"], ["vehicles", "⛵", "Vehicles and mounts"]]],
   ["Economy and resources", [["economy", "¤", "Currencies, shops and markets"], ["resources", "♦", "Resources and pools"], ["extraction", "⛏", "Deposits, gathering and yields"]]],
   ["Organizations and warfare", [["territory", "⚑", "Territories, claims and objectives"], ["property", "⌂", "Properties, estates and permissions"], ["warfare", "⚔", "Factions, diplomacy, wars, objectives and supplies"], ["construction", "⌂", "Blueprints, projects, structures and their owners"]]],
@@ -4237,5 +4237,210 @@ async function cnValidation(body) {
 async function cnAudit(body) {
   let r;
   try { r = await get("/api/construction/audit"); } catch (e) { body.append(el("p", { class: "muted" }, "The audit is for admins.")); return; }
+  body.append(r.log.length ? compTable(r.log.map((e) => [cnWhen(e.t), e.event, e.by, Object.entries(e).filter(([k]) => !["t", "event", "by"].includes(k)).map(([k, x]) => `${k}=${typeof x === "object" ? JSON.stringify(x) : x}`).join(" ")]), ["when", "what", "by", ""]) : UI.empty("Nothing audited yet."));
+}
+
+// ---------------------------------------------------------------- achievements and rankings
+const AC_VIEWS = [["overview", "Overview"], ["achievements", "Achievements"], ["titles", "Titles"], ["records", "Records"], ["leaderboards", "Leaderboards"],
+  ["players", "Players"], ["hall", "Hall of fame"], ["validation", "Validation"], ["audit", "Audit"]];
+async function viewAchievements() {
+  const v = clear($("view"));
+  S.acView = S.acView || "overview";
+  v.append(el("div", { class: "toolbar", role: "tablist", "aria-label": "Achievements views" }, ...AC_VIEWS.map(([id, label]) =>
+    el("button", { class: "tool" + (S.acView === id ? " active" : ""), role: "tab", "aria-selected": String(S.acView === id), onclick: () => { S.acView = id; showTab("achievements"); } }, label))));
+  const body = el("div"); v.append(body);
+  const d = await get("/api/achievements/defs");
+  if (!d.enabled) body.append(el("p", { class: "warn" }, "Achievements are not enabled (add the \"achievements\" pack, or records of your own: an achievement, a title, a record or a leaderboard)."));
+  const fn = { overview: acOverview, achievements: acAchievements, titles: acTitles, records: acRecords, leaderboards: acBoards, players: acPlayers, hall: acHall,
+    validation: acValidation, audit: acAudit }[S.acView];
+  await fn(body, d);
+}
+async function acAdmin(body, after) {
+  try { await api("/api/achievements/admin", body); toast(`${body.action.replace(/_/g, " ")} done`); if (after) after(); } catch (e) { toast(e.message, "error"); }
+}
+function acNote(d, type) {
+  return el("p", { class: "muted" }, `definitions version ${d.live.version}` +
+    (d.draft ? " · showing the geography draft (publish or discard it in Drafts → Geography draft)" : " · live (edits start a geography draft)") +
+    (d.can_edit ? "" : ` · read-only: ${type} are admins'`));
+}
+function acProblems(body, d) {
+  const defs = d.draft || d.live;
+  const problems = [...(defs.problems || []), ...((d.draft && d.draft.new_problems) || []).map((p) => `draft: ${p}`)];
+  if (problems.length) body.append(el("ul", {}, ...problems.map((p) => el("li", { class: "error" }, p))));
+}
+function acCriterion(c) {
+  const q = [c.min != null && `≥ ${c.min}`, c.period && c.period !== "lifetime" && c.period, c.kind, c.region && `in ${c.region}`].filter(Boolean).join(" ");
+  if (c.record) return `record ${c.record} ${q}`.trim();
+  if (c.stat) return `stat ${c.stat} ${q || "≥ 1"} (${c.kind || "natural"})`;
+  if (c.achievements) return `achievements ${c.achievements.join(", ")}`;
+  if (c.points != null) return `${c.points} points`;
+  if (c.requires) return `condition ${JSON.stringify(c.requires)}`;
+  if (c.hook) return `hook ${c.hook}`;
+  if (c.title) return `title ${c.title}`;
+  if (c.faction_rank != null) return `faction rank ${c.faction_rank}${c.faction ? ` in ${c.faction}` : ""}`;
+  return JSON.stringify(c);
+}
+function acRewards(r) {
+  if (!r) return "";
+  return Object.entries(r).map(([k, x]) => `${k}: ${Array.isArray(x) ? x.map((i) => (typeof i === "object" ? `${i.count > 1 ? `${i.count}× ` : ""}${i.item}` : i)).join(", ") : Object.entries(x).map(([a, n]) => `${n} ${a}`).join(", ")}`).join(" · ");
+}
+function acTypeTable(body, d, type, describe, open) {
+  const defs = d.draft || d.live;
+  const list = defs[type] || [];
+  const det = el("details", { open: !!open }, el("summary", {}, `${type.replace(/_/g, " ")} (${list.length})`));
+  if (d.can_edit) det.append(el("button", { onclick: () => formModal(`New ${type.replace(/_/g, " ")}`, [["id", ""]], (val) => statRecord(type, val.id.trim(), d.templates[type])) }, "+ new"));
+  det.append(list.length ? el("table", {}, ...list.map((x) => el("tr", { title: x.description || "" }, el("td", {}, x.id), el("td", {}, x.name || ""),
+    el("td", { class: "muted" }, describe(x)), el("td", {}, d.can_edit ? el("button", { onclick: () => statRecord(type, x.id) }, "Edit") : "")))) : UI.empty("None defined."));
+  body.append(det);
+}
+async function acOverview(body, d) {
+  const o = await get("/api/achievements/overview");
+  if (!o.enabled) return;
+  const st = o.stats;
+  body.append(el("p", { class: "muted" }, `${st.achievements} achievements · ${st.titles} titles · ${st.records} records · ${st.leaderboards} leaderboards · ${st.subjects} characters, accounts and factions on record` +
+    ` · ${st.events} engine events heard` + (st.last_tick_ms != null ? ` · last tick ${st.last_tick_ms} ms` : "")));
+  // seasons
+  body.append(el("h3", {}, "Season"));
+  const seasons = ((d.draft || d.live).ranking_season || []);
+  if (o.season) {
+    body.append(el("p", {}, `${o.season.name} (${o.season.key}) since ${cnWhen(o.season.started)}${o.season.ends ? `, until ${cnWhen(o.season.ends)}` : ""} `,
+      o.can_edit ? el("button", { class: "danger", onclick: () => confirm(`End ${o.season.name}? Its boards' best go to the hall of fame, and seasonal records start again.`) && acAdmin({ action: "season_end" }, () => showTab("achievements")) }, "End the season") : ""));
+  } else {
+    body.append(el("p", { class: "muted" }, "No season is running. Seasonal records, achievements and boards wait for one."));
+    if (o.can_edit) {
+      const sel = el("select", { "aria-label": "Season to start" }, ...seasons.map((x) => el("option", { value: x.id }, `${x.name || x.id}${x.starts ? ` (${x.starts} to ${x.ends || "…"})` : ""}`)), el("option", { value: "" }, "one of your own naming…"));
+      body.append(el("div", { class: "toolbar" }, sel, el("button", { onclick: () => {
+        if (sel.value) return acAdmin({ action: "season_start", season: sel.value }, () => showTab("achievements"));
+        formModal("Start a season", [["name", ""]], (val) => api("/api/achievements/admin", { action: "season_start", season: val.name }).then(() => showTab("achievements")), { submit: "Start" });
+      } }, "Start a season")));
+    }
+  }
+  if (o.seasons.length) {
+    body.append(el("details", {}, el("summary", {}, `Seasons so far (${o.seasons.length})`), compTable(o.seasons.map((x) => [x.name, x.key, cnWhen(x.started), x.ended ? cnWhen(x.ended) : "running",
+      Object.entries(x.standings || {}).map(([b, top]) => `${b}: ${top.map(([n, v]) => `${n} (${v})`).join(", ")}`).join(" · ")]), ["season", "key", "started", "ended", "standings"])));
+  }
+  acTypeTable(body, d, "ranking_season", (x) => [x.starts && `from ${x.starts}`, x.ends && `to ${x.ends}`, !x.starts && "started by staff"].filter(Boolean).join(" · "));
+  // review
+  body.append(el("h3", {}, "Awaiting review"));
+  if (!o.can_edit) body.append(el("p", { class: "muted" }, "Approvals are admins'."));
+  else if (!o.pending.length) body.append(UI.empty("Nothing awaits review."));
+  else {
+    body.append(el("table", {}, el("tr", {}, ...["id", "who", "achievement", "since", ""].map((h) => el("th", {}, h))), ...o.pending.map((x) => el("tr", {}, el("td", {}, x.id), el("td", {}, x.name),
+      el("td", {}, x.achievement_name || x.achievement), el("td", { class: "muted" }, cnWhen(x.t)),
+      el("td", {}, el("button", { onclick: () => formModal(`Approve ${x.achievement_name || x.achievement} for ${x.name}`, [["note", ""]], (val) => api("/api/achievements/admin", { action: "approve", id: x.id, note: val.note }).then(() => showTab("achievements")), { submit: "Approve" }) }, "Approve"), " ",
+        el("button", { class: "danger", onclick: () => formModal(`Deny ${x.achievement_name || x.achievement} for ${x.name}`, [["note", ""]], (val) => api("/api/achievements/admin", { action: "deny", id: x.id, note: val.note }).then(() => showTab("achievements")), { submit: "Deny" }) }, "Deny"))))));
+  }
+  // policy
+  const defs = d.draft || d.live;
+  acProblems(body, d);
+  if (d.can_edit) body.append(el("div", { class: "toolbar" }, el("button", { onclick: () => statRecord("achievement_policy", "default") }, "Policy…"),
+    el("button", { onclick: () => acAdmin({ action: "tick" }, () => showTab("achievements")) }, "Run a tick"),
+    el("button", { onclick: () => confirm("Rebuild every record's leaderboard from what is on file?") && acAdmin({ action: "rebuild" }, () => showTab("achievements")) }, "Rebuild the boards")));
+  body.append(el("details", {}, el("summary", {}, "Policy"), compTable(Object.entries(defs.policy || {}).map(([k, x]) => [k, typeof x === "object" && x ? JSON.stringify(x) : String(x)])),
+    el("p", { class: "muted" }, `Pack hooks: ${Object.entries(defs.hooks || {}).map(([k, x]) => `${k}: ${x.length ? x.join(", ") : "-"}`).join(" · ")}`)));
+}
+async function acAchievements(body, d) {
+  const o = d.enabled ? await get("/api/achievements/overview") : { earned: {}, firsts: {} };
+  body.append(acNote(d, "achievement definitions"));
+  acProblems(body, d);
+  acTypeTable(body, d, "achievement_category", (x) => x.description || "");
+  acTypeTable(body, d, "achievement", (x) => [x.category, x.points ? `${x.points} pts` : null, (x.criteria || []).map(acCriterion).join(x.any ? " OR " : " AND ") || (x.manual ? "given by staff" : ""),
+    acRewards(x.rewards) && `gives ${acRewards(x.rewards)}`, (x.requires || []).length && `after ${x.requires.join(", ")}`,
+    ["hidden", "secret", "unique", "first", "review", "manual", "hall"].filter((k) => x[k]).join(", "), x.scope === "account" && "account-wide", x.season && `seasonal (${x.season})`,
+    x.repeatable && `repeatable${x.repeatable.max ? ` ×${x.repeatable.max}` : ""}`, `${(o.earned || {})[x.id] || 0} hold it`, (o.firsts || {})[x.id] && `first: ${o.firsts[x.id].name}`].filter(Boolean).join(" · "), true);
+  body.append(el("p", { class: "muted" }, `Criteria: ${d.criteria.join(", ")} · rewards: ${d.reward_keys.join(", ")}. Rewards are paid once for each time an achievement is earned.`));
+}
+function acTitles(body, d) {
+  body.append(acNote(d, "title definitions"));
+  acProblems(body, d);
+  acTypeTable(body, d, "title", (x) => [`“${x.position === "prefix" ? `${x.text || x.name} Name` : x.position === "standalone" ? `Name, ${x.text || x.name}` : `Name ${x.text || x.name}`}”`, x.kind, x.rarity,
+    (x.requires || []).length && `asks ${x.requires.map(acCriterion).join(" AND ")}`, ["auto", "lapse", "exclusive", "transferable", "permanent", "staff"].filter((k) => x[k]).join(", "),
+    x.duration && `lasts ${Math.round(x.duration / 3600)} h`, x.scope === "account" && "account-wide", (x.effects || []).length ? `EFFECTS: ${x.effects.map((m) => `${m.stat} ${m.op || "add"} ${m.value}`).join(", ")}` : "no effects"].filter(Boolean).join(" · "), true);
+  body.append(el("p", { class: "muted" }, `Kinds: ${d.title_kinds.join(", ")} · positions: ${d.title_positions.join(", ")}. A title changes no statistic unless it lists effects.`));
+}
+function acRecords(body, d) {
+  body.append(acNote(d, "record definitions"));
+  acProblems(body, d);
+  acTypeTable(body, d, "record_category", (x) => x.description || "");
+  acTypeTable(body, d, "record_stat", (x) => [x.category, x.source ? `source ${x.source}` : (x.track || []).map((t) => `on ${t.event}`).join(", ") || "scripts and staff only", x.aggregate !== "sum" && x.aggregate, x.unit,
+    x.regional && "by region", x.faction && "for factions too", x.visibility !== "public" && x.visibility, x.cooldown && `once per ${x.cooldown}s`, x.max_per_hour && `≤${x.max_per_hour}/h`].filter(Boolean).join(" · "), true);
+  body.append(el("details", {}, el("summary", {}, `Built-in sources (${Object.keys(d.sources).length})`), compTable(Object.entries(d.sources).map(([id, x]) => [id, x.text, x.events.join(", ")]), ["source", "counts", "engine events"])));
+}
+async function acBoards(body, d) {
+  body.append(acNote(d, "leaderboard definitions"));
+  acProblems(body, d);
+  acTypeTable(body, d, "leaderboard", (x) => [x.category, Object.entries(x.source || {}).map(([k, v]) => `${k} ${v}`).join(" "), x.subject !== "character" && `ranks ${x.subject}s`, x.period !== "lifetime" && x.period,
+    x.region && `in ${x.region}`, x.sort === "asc" && "lowest first", x.minimum != null && `min ${x.minimum}`, x.min_participants && `needs ${x.min_participants}`, `ties ${x.ties}`,
+    x.hall && "followed by the hall", x.include_staff && "staff included", x.visibility === "staff" && "staff only"].filter(Boolean).join(" · "));
+  if (!d.enabled) return;
+  const o = await get("/api/achievements/overview");
+  body.append(el("h3", {}, "Standings"));
+  const out = el("div");
+  const sel = el("select", { "aria-label": "Leaderboard" }, ...o.boards.map((b) => el("option", { value: b.id }, `${b.name} (${b.total})`)));
+  let page = 1;
+  const draw = async () => {
+    if (!sel.value) { clear(out).append(UI.empty("No leaderboards are defined.")); return; }
+    const p = await get("/api/achievements/board", { id: sel.value, page });
+    clear(out).append(el("p", { class: "muted" }, `${p.period}${p.key && p.key !== "l" ? ` (${p.key})` : ""} · ${p.total} ranked · page ${p.page} of ${p.pages}` + (p.open ? "" : ` · not shown to players yet: needs ${p.min_participants}`)),
+      p.rows.length ? compTable(p.rows.map((r) => [r.rank, r.name, r.value, r.subject, cnWhen(r.t)]), ["rank", "name", "score", "subject", "reached"]) : UI.empty("Nobody is ranked."),
+      el("div", { class: "toolbar" }, el("button", { disabled: p.page <= 1, onclick: () => { page = p.page - 1; draw(); } }, "‹ Previous"), el("button", { disabled: p.page >= p.pages, onclick: () => { page = p.page + 1; draw(); } }, "Next ›")),
+      p.previous && p.previous.top.length ? el("p", { class: "muted" }, `Last period (${p.previous.key}): ${p.previous.top.map(([n, v2]) => `${n} (${v2})`).join(", ")}`) : "");
+  };
+  if (S.acBoard && o.boards.some((b) => b.id === S.acBoard)) sel.value = S.acBoard;
+  sel.onchange = () => { S.acBoard = sel.value; page = 1; draw(); };
+  body.append(el("div", { class: "toolbar" }, sel, el("button", { onclick: draw }, "Refresh")), out);
+  await draw();
+}
+async function acPlayers(body, d) {
+  if (!d.can_edit) { body.append(el("p", { class: "muted" }, "Players' achievements, titles and records are admins' to see and change.")); return; }
+  const name = el("input", { type: "search", placeholder: "Character name", "aria-label": "Character name", value: S.acPlayer || "" });
+  const out = el("div");
+  const defs = d.live;
+  const show = async () => {
+    S.acPlayer = name.value.trim();
+    if (!S.acPlayer) { clear(out).append(UI.empty("Look up a character to see what is on record, give or take an achievement or a title, or set a record.")); return; }
+    let s;
+    try { s = await get("/api/achievements/subject", { name: S.acPlayer }); } catch (e) { clear(out).append(el("p", { class: "error" }, e.message)); return; }
+    const act = (b) => acAdmin({ name: s.name, ...b }, show);
+    const pick = (title, list, go) => { const sel2 = el("select", { "aria-label": title }, ...list.map((x) => el("option", { value: x.id }, `${x.name || x.id} (${x.id})`))); const note = el("input", { placeholder: "note (audited)", "aria-label": "note" });
+      modal(el("h2", {}, title), el("div", { class: "fields" }, sel2, note), el("div", { class: "actions" }, el("button", { onclick: closeModal }, "Cancel"), el("button", { class: "primary", onclick: () => { closeModal(); go(sel2.value, note.value); } }, "Confirm"))); };
+    clear(out).append(el("h3", {}, `${s.name} `, el("span", { class: "muted" }, `${s.id} · account ${s.account || "-"} · ${s.points} points${s.online ? " · online" : ""}${s.excluded ? " · excluded from rankings (staff or test)" : ""}${s.private ? " · hides their standings" : ""}${s.gone ? " · remembered in the hall" : ""}`)),
+      el("div", { class: "toolbar" },
+        el("button", { onclick: () => pick("Give an achievement", defs.achievement, (id, note) => act({ action: "grant", achievement: id, note })) }, "Give an achievement…"),
+        el("button", { onclick: () => pick("Give a title", defs.title, (id, note) => act({ action: "title_grant", title: id, note })) }, "Give a title…"),
+        el("button", { onclick: () => formModal(`Set a record of ${s.name}`, [["record", ""], ["value", "0"]], (val) => api("/api/achievements/admin", { action: "record", name: s.name, record: val.record, value: val.value }).then(show), { submit: "Set" }) }, "Set a record…"),
+        el("button", { onclick: () => formModal(`Write ${s.name} into the hall of fame`, [["text", ""]], (val) => api("/api/achievements/admin", { action: "hall_add", name: s.name, text: val.text }).then(show), { submit: "Write" }) }, "Hall of fame…"),
+        el("button", { class: "danger", onclick: () => confirm(`Record ${s.name}'s legacy? They leave every leaderboard and nothing more is recorded for them.`) && act({ action: "legacy" }) }, "Legacy…")),
+      el("h4", {}, `Achievements (${s.achievements.length})`),
+      s.achievements.length ? el("table", {}, ...s.achievements.map((a) => el("tr", {}, el("td", {}, a.name), el("td", { class: "muted" }, `${a.scope}${a.n > 1 ? ` · ×${a.n}` : ""} · ${cnWhen(a.last || a.t)}${a.by ? ` · by ${a.by}` : ""}${a.note ? ` · ${a.note}` : ""}${(a.paid || 0) < a.n ? " · rewards waiting" : ""}`),
+        el("td", {}, el("button", { class: "danger", onclick: () => confirm(`Take ${a.name} from ${s.name}? What it paid is not taken back.`) && act({ action: "revoke", achievement: a.id }) }, "Revoke"))))) : UI.empty("None."),
+      el("h4", {}, `Titles (${s.titles.length})`),
+      s.titles.length ? el("table", {}, ...s.titles.map((t) => el("tr", {}, el("td", {}, `${t.name}${s.title === t.id ? " (worn)" : ""}`), el("td", { class: "muted" }, `from ${t.from}${t.until ? ` · until ${cnWhen(t.until)}` : ""}`),
+        el("td", {}, el("button", { class: "danger", onclick: () => act({ action: "title_revoke", title: t.id }) }, "Revoke"), " ", el("button", { class: "danger", title: "Also a permanent title", onclick: () => confirm("Take it back even if it is permanent?") && act({ action: "title_revoke", title: t.id, force: true }) }, "Force"))))) : UI.empty("None."),
+      el("h4", {}, `Rewards owed (${s.owed.length})`),
+      s.owed.length ? el("table", {}, ...s.owed.map((r) => el("tr", {}, el("td", {}, r.op), el("td", { class: r.state === "failed" ? "error" : "muted" }, `${r.kind} · ${r.state} · ${r.tries} tries${r.error ? ` · ${r.error}` : ""}${r.want ? ` · ${r.got || 0}/${r.want}` : ""}${r.next ? ` · next ${cnWhen(r.next)}` : ""}`),
+        el("td", {}, el("button", { onclick: () => act({ action: "retry", op: r.op }) }, "Retry"))))) : UI.empty("Nothing owed: every reward was given."),
+      el("h4", {}, "Records"), compTable(s.records.filter((r) => r.lifetime).map((r) => [r.name, r.lifetime, r.weekly, r.monthly, r.season]), ["record", "lifetime", "week", "month", "season"]),
+      el("h4", {}, "Audit"), s.audit.length ? compTable(s.audit.map((e) => [cnWhen(e.t), e.event, e.by, Object.entries(e).filter(([k]) => !["t", "event", "by", "subject"].includes(k)).map(([k, x]) => `${k}=${x}`).join(" ")]), ["when", "what", "by", ""]) : UI.empty("Nothing audited for them."));
+  };
+  name.addEventListener("keydown", (ev) => { if (ev.key === "Enter") show(); });
+  body.append(el("div", { class: "toolbar" }, name, el("button", { onclick: show }, "Look up")), out);
+  await show();
+}
+async function acHall(body, d) {
+  if (!d.enabled) return;
+  const o = await get("/api/achievements/overview");
+  if (!o.hall.length) { body.append(UI.empty("The hall stands empty. World-firsts, unique feats, board leaders, season standings, legacies and what staff write down appear here.")); return; }
+  body.append(el("table", {}, el("tr", {}, ...["when", "kind", "who", "what", ""].map((h) => el("th", {}, h))), ...o.hall.map((h) => el("tr", {}, el("td", { class: "muted" }, cnWhen(h.t)), el("td", {}, h.kind),
+    el("td", {}, `${h.name}${h.title ? ` (${h.title})` : ""}`), el("td", {}, `${h.text}${h.value != null ? ` (${h.value})` : ""}${h.until ? ` · until ${cnWhen(h.until)}` : ""}${h.note ? ` · ${h.note}` : ""}`),
+    el("td", {}, o.can_edit ? el("button", { class: "danger", onclick: () => confirm("Remove this entry from the hall?") && acAdmin({ action: "hall_remove", id: h.id }, () => showTab("achievements")) }, "Remove") : "")))));
+}
+async function acValidation(body) {
+  const r = await get("/api/achievements/validate");
+  body.append(r.problems.length ? el("ul", {}, ...r.problems.map((p) => el("li", { class: p.level === "error" ? "error" : p.level === "warning" ? "warn" : "muted" }, p.text))) : el("p", { class: "ok" }, "No problems."));
+}
+async function acAudit(body) {
+  let r;
+  try { r = await get("/api/achievements/audit"); } catch (e) { body.append(el("p", { class: "muted" }, "The audit is for admins.")); return; }
   body.append(r.log.length ? compTable(r.log.map((e) => [cnWhen(e.t), e.event, e.by, Object.entries(e).filter(([k]) => !["t", "event", "by"].includes(k)).map(([k, x]) => `${k}=${typeof x === "object" ? JSON.stringify(x) : x}`).join(" ")]), ["when", "what", "by", ""]) : UI.empty("Nothing audited yet."));
 }

@@ -245,6 +245,19 @@ module YamiMUD
           examples: ["build", "build blueprints", "build inspect shelter", "build plan shelter north", "build contribute", "build work", "structures"],
           related: %w[build structures property_basics territory_basics], keywords: %w[build construction blueprint structure house base upgrade repair]
         },
+        "achievement_basics" => {
+          title: "Achievements and titles", aliases: %w[achievement_help titles_help rankings records_help leaderboard_help hall_of_fame], category: "statistics",
+          summary: "Achievements, the titles they give, your records, the leaderboards and the hall of fame.",
+          text: <<~TEXT,
+            The world keeps count of what you do. 'records' shows it: for all time, this week, this month and, while a season runs, this season. 'achievements' shows what there is to earn and how far along you are ('achievements progress', 'achievements completed', or a category's name); 'achievement <name>' shows what one asks and what it gives. Some keep their details back until you earn them, and a few are not listed at all until then. Rewards are given once.
+
+            A title is worn with your name: 'titles' lists those you hold, 'title equip <name>' wears one and 'title unequip' takes it off. A title is a name, not a power, unless it says it has effects. Some are offices that last as long as the rank does, some run out, and some can be passed on ('title give <player> <name>').
+
+            'leaderboards' lists the standings and where you are on each; 'leaderboard <name> [page]' shows one. 'leaderboards privacy on' keeps you off them. 'halloffame' remembers who did what first, who holds a record and who held it before, each season's best, and those who are gone.
+          TEXT
+          examples: ["achievements", "achievements progress", "achievement first victory", "titles", "title equip proven", "records", "leaderboards", "halloffame"],
+          related: %w[achievements titles records leaderboards halloffame], keywords: %w[achievement title record leaderboard ranking season hall fame trophy]
+        },
         "property_basics" => {
           title: "Property", aliases: %w[properties housing homes real_estate estates], category: "economy",
           summary: "Owning, renting and keeping a house, a shop, a workshop or land.",

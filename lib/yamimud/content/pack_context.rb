@@ -23,6 +23,7 @@ module YamiMUD
       include Territory::PackDSL
       include Warfare::PackDSL
       include Construction::PackDSL
+      include Achievements::PackDSL
       include Property::PackDSL
 
       attr_reader :pack_name, :root, :definitions, :commands, :hooks, :channels, :kinds, :timers, :msdp_variables

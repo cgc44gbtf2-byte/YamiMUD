@@ -59,6 +59,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Access and security](CONSTRUCTION.md#access-and-security) · Player construction and base building
 - [Accessibility](guides/PLAYER_GUIDE.md#accessibility) · Player Guide
 - [Accounts](ECONOMY.md#accounts) · Economy
+- [Achievements](ACHIEVEMENTS.md#achievements) · Achievements, titles, records and leaderboards
+- [achievements](reference/CONFIGURATION.md#achievements) · Configuration Reference
 - [Acquisition](COMPANIONS.md#acquisition) · Companions, pets and summons
 - [Actions and timing](COMBAT.md#actions-and-timing) · Universal Combat and Projectile System (0.14.0)
 - [Adding a system](guides/ENGINE_DEVELOPMENT.md#adding-a-system) · Engine Development
@@ -108,6 +110,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Builders: Communication](COMMANDS.md#builders-communication) · Commands
 - [Building wars](WARFARE.md#building-wars) · Faction Warfare
 - [Building worlds](README.md#building-worlds) · Documentation
+- [Built-in sources](ACHIEVEMENTS.md#built-in-sources) · Achievements, titles, records and leaderboards
 - [Bundled packs](CONTENT_PACKS.md#bundled-packs) · Content packs and the DSL
 - [Businesses](ECONOMY.md#businesses) · Economy
 - [Busy players: one command every 3 s](CAPACITY.md#busy-players-one-command-every-3-s) · YamiMUD Capacity
@@ -130,6 +133,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Combat messages](PRESENTATION.md#combat-messages) · Presentation
 - [Combat messages](guides/PLAYER_GUIDE.md#combat-messages) · Player Guide
 - [Combined effects](EFFECTS.md#combined-effects) · Appearance effects
+- [Commands](ACHIEVEMENTS.md#commands) · Achievements, titles, records and leaderboards
 - [Commands](ADVANCEMENT.md#commands) · Equipment Advancement (0.23.0)
 - [Commands](APPEARANCE.md#commands) · Appearance and Identity
 - [Commands](COMPANIONS.md#commands) · Companions, pets and summons
@@ -152,6 +156,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Concepts](ADVANCEMENT.md#concepts) · Equipment Advancement (0.23.0)
 - [Concepts](WARFARE.md#concepts) · Faction Warfare
 - [Conditions](EFFECTS.md#conditions) · Appearance effects
+- [Configuration](ACHIEVEMENTS.md#configuration) · Achievements, titles, records and leaderboards
 - [Configuration](CONSTRUCTION.md#configuration) · Player construction and base building
 - [Configuration](EXTRACTION.md#configuration) · Resource extraction and regeneration
 - [Configuration](NOTES.md#configuration) · Notes and boards
@@ -172,6 +177,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Content-pack DSL](RESOURCES.md#content-pack-dsl) · Universal Resource System (0.12.0)
 - [Content-pack DSL](RPG.md#content-pack-dsl) · Universal RPG Library: statistics (0.11.0)
 - [Content-pack DSL](VEHICLES.md#content-pack-dsl) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [Contents](ACHIEVEMENTS.md#contents) · Achievements, titles, records and leaderboards
 - [Contents](COMBAT.md#contents) · Universal Combat and Projectile System (0.14.0)
 - [Contents](COMMANDS.md#contents) · Commands
 - [Contents](COMPANIONS.md#contents) · Companions, pets and summons
@@ -225,6 +231,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Drafts and the editor](NOTES.md#drafts-and-the-editor) · Notes and boards
 - [Drafts, publishing and rollback](guides/BUILDER_GUIDE.md#drafts-publishing-and-rollback) · Builder Guide
 - [Drafts, validation, publishing, revisions, rollback](WORLD_BUILDING.md#drafts-validation-publishing-revisions-rollback) · YamiMUD World Building (0.8.0)
+- [DSL reference](ACHIEVEMENTS.md#dsl-reference) · Achievements, titles, records and leaderboards
 - [DSL reference](CONSTRUCTION.md#dsl-reference) · Player construction and base building
 - [DSL reference](WARFARE.md#dsl-reference) · Faction Warfare
 - [Durability](CONSTRUCTION.md#durability) · Player construction and base building
@@ -236,6 +243,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Economy](EQUIPMENT.md#economy) · Equipment, Crafting and Item Sets (0.13.0)
 - [Economy, storage and towing](VEHICLES.md#economy-storage-and-towing) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Editors](WORLD_BUILDING.md#editors) · YamiMUD World Building (0.8.0)
+- [Enabling](ACHIEVEMENTS.md#enabling) · Achievements, titles, records and leaderboards
 - [Enabling](CONSTRUCTION.md#enabling) · Player construction and base building
 - [Enabling](EXTRACTION.md#enabling) · Resource extraction and regeneration
 - [Enabling](PROPERTY.md#enabling) · Property ownership and real estate
@@ -256,6 +264,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Equipment attribute scaling](ADVANCEMENT.md#equipment-attribute-scaling) · Equipment Advancement (0.23.0)
 - [Equipment ranks](ADVANCEMENT.md#equipment-ranks) · Equipment Advancement (0.23.0)
 - [Escrow and collections](ECONOMY.md#escrow-and-collections) · Economy
+- [Events](ACHIEVEMENTS.md#events) · Achievements, titles, records and leaderboards
 - [Events](APPEARANCE.md#events) · Appearance and Identity
 - [Events](CONSTRUCTION.md#events) · Player construction and base building
 - [Events](EXTRACTION.md#events) · Resource extraction and regeneration
@@ -280,6 +289,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Factions](WARFARE.md#factions) · Faction Warfare
 - [Fault isolation](ARCHITECTURE.md#fault-isolation) · Architecture
 - [Finding help](guides/PLAYER_GUIDE.md#finding-help) · Player Guide
+- [For players](ACHIEVEMENTS.md#for-players) · Achievements, titles, records and leaderboards
 - [For players](CONSTRUCTION.md#for-players) · Player construction and base building
 - [For players](WARFARE.md#for-players) · Faction Warfare
 - [Formatting](PRESENTATION.md#formatting) · Presentation
@@ -293,6 +303,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [game](reference/CONFIGURATION.md#game) · Configuration Reference
 - [Game systems](guides/BUILDER_GUIDE.md#game-systems) · Builder Guide
 - [gear](reference/CONFIGURATION.md#gear) · Configuration Reference
+- [GMCP](ACHIEVEMENTS.md#gmcp) · Achievements, titles, records and leaderboards
 - [GMCP](APPEARANCE.md#gmcp) · Appearance and Identity
 - [GMCP](COMPANIONS.md#gmcp) · Companions, pets and summons
 - [GMCP](CONSTRUCTION.md#gmcp) · Player construction and base building
@@ -315,6 +326,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Headless simulation and balance](COMBAT.md#headless-simulation-and-balance) · Universal Combat and Projectile System (0.14.0)
 - [Help files, themes and messages](guides/BUILDER_GUIDE.md#help-files-themes-and-messages) · Builder Guide
 - [Help, themes and messages](guides/CONTENT_PACK_DEVELOPMENT.md#help-themes-and-messages) · Content Pack Development
+- [Hooks](ACHIEVEMENTS.md#hooks) · Achievements, titles, records and leaderboards
 - [Hooks](CONSTRUCTION.md#hooks) · Player construction and base building
 - [Hooks](PARTIES.md#hooks) · Parties
 - [Hooks](WARFARE.md#hooks) · Faction Warfare
@@ -352,11 +364,13 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Later systems](TERRITORY.md#later-systems) · Territorial claims and sovereignty
 - [Launcher options](OPERATIONS.md#launcher-options) · Running a server
 - [Launcher options](reference/API_REFERENCE.md#launcher-options) · API Reference
+- [Leaderboards](ACHIEVEMENTS.md#leaderboards) · Achievements, titles, records and leaderboards
 - [Leadership and succession](PARTIES.md#leadership-and-succession) · Parties
 - [Leases](PROPERTY.md#leases) · Property ownership and real estate
 - [Legacy purses](ECONOMY.md#legacy-purses) · Economy
 - [Letters](NOTES.md#letters) · Notes and boards
 - [Lifecycle](ADVANCEMENT.md#lifecycle) · Equipment Advancement (0.23.0)
+- [Limitations](ACHIEVEMENTS.md#limitations) · Achievements, titles, records and leaderboards
 - [Limitations](ADVANCEMENT.md#limitations) · Equipment Advancement (0.23.0)
 - [Limitations](APPEARANCE.md#limitations) · Appearance and Identity
 - [Limitations](COMBAT.md#limitations) · Universal Combat and Projectile System (0.14.0)
@@ -450,6 +464,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Packs](PRESENTATION.md#packs) · Presentation
 - [parties](reference/CONFIGURATION.md#parties) · Configuration Reference
 - [Parties and members](PARTIES.md#parties-and-members) · Parties
+- [Performance](ACHIEVEMENTS.md#performance) · Achievements, titles, records and leaderboards
 - [Performance](ADVANCEMENT.md#performance) · Equipment Advancement (0.23.0)
 - [Performance](APPEARANCE.md#performance) · Appearance and Identity
 - [Performance](COMPANIONS.md#performance) · Companions, pets and summons
@@ -480,6 +495,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Persistence and integrity](EQUIPMENT.md#persistence-and-integrity) · Equipment, Crafting and Item Sets (0.13.0)
 - [Persistence and lifecycle](PARTIES.md#persistence-and-lifecycle) · Parties
 - [Persistence and migration](VEHICLES.md#persistence-and-migration) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [Persistence and security](ACHIEVEMENTS.md#persistence-and-security) · Achievements, titles, records and leaderboards
 - [Persistence model: consistent snapshots](HARDENING.md#persistence-model-consistent-snapshots) · YamiMUD Milestone 2: Engine Hardening Report
 - [Persistence, recovery and security](CONSTRUCTION.md#persistence-recovery-and-security) · Player construction and base building
 - [Persistence, recovery and security](WARFARE.md#persistence-recovery-and-security) · Faction Warfare
@@ -508,6 +524,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Players: Objects](COMMANDS.md#players-objects) · Commands
 - [Players: Property](COMMANDS.md#players-property) · Commands
 - [Players: Shops, factions and quests](COMMANDS.md#players-shops-factions-and-quests) · Commands
+- [Players: Statistics](COMMANDS.md#players-statistics) · Commands
 - [Players: Territory](COMMANDS.md#players-territory) · Commands
 - [Players: Warfare](COMMANDS.md#players-warfare) · Commands
 - [Players: Your character](COMMANDS.md#players-your-character) · Commands
@@ -546,6 +563,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Reading](NOTES.md#reading) · Notes and boards
 - [Reading the numbers](CAPACITY.md#reading-the-numbers) · YamiMUD Capacity
 - [Real estate](PROPERTY.md#real-estate) · Property ownership and real estate
+- [Records](ACHIEVEMENTS.md#records) · Achievements, titles, records and leaderboards
 - [Records, quests, dialogue and mechanisms](STUDIO.md#records-quests-dialogue-and-mechanisms) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Recovery and decay](RESOURCES.md#recovery-and-decay) · Universal Resource System (0.12.0)
 - [Reference scenarios (measured)](COMBAT.md#reference-scenarios-measured) · Universal Combat and Projectile System (0.14.0)
@@ -564,6 +582,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Resource rights](TERRITORY.md#resource-rights) · Territorial claims and sovereignty
 - [Resources and equipment](COMBAT.md#resources-and-equipment) · Universal Combat and Projectile System (0.14.0)
 - [Restoring](OPERATIONS.md#restoring) · Running a server
+- [Rewards](ACHIEVEMENTS.md#rewards) · Achievements, titles, records and leaderboards
 - [Rewards](PARTIES.md#rewards) · Parties
 - [Rewards and consequences](WARFARE.md#rewards-and-consequences) · Faction Warfare
 - [Roles](EFFECTS.md#roles) · Appearance effects
@@ -585,6 +604,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Scale](VEHICLES.md#scale) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Schema migrations](HARDENING.md#schema-migrations) · YamiMUD Milestone 2: Engine Hardening Report
 - [Screens](PRESENTATION.md#screens) · Presentation
+- [Script API](ACHIEVEMENTS.md#script-api) · Achievements, titles, records and leaderboards
 - [Script API](APPEARANCE.md#script-api) · Appearance and Identity
 - [Script API](CONSTRUCTION.md#script-api) · Player construction and base building
 - [Script API](EXTRACTION.md#script-api) · Resource extraction and regeneration
@@ -597,6 +617,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Script safeguards](HARDENING.md#script-safeguards) · YamiMUD Milestone 2: Engine Hardening Report
 - [scripts](reference/CONFIGURATION.md#scripts) · Configuration Reference
 - [Search](HELP.md#search) · The help system
+- [Seasons](ACHIEVEMENTS.md#seasons) · Achievements, titles, records and leaderboards
 - [Secure trading](ECONOMY.md#secure-trading) · Economy
 - [Security](HARDENING.md#security) · YamiMUD Milestone 2: Engine Hardening Report
 - [Security](NOTES.md#security) · Notes and boards
@@ -629,6 +650,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Staff command](RESOURCES.md#staff-command) · Universal Resource System (0.12.0)
 - [Staff command](RPG.md#staff-command) · Universal RPG Library: statistics (0.11.0)
 - [Staff in the game](guides/SERVER_ADMINISTRATION.md#staff-in-the-game) · Server Administration
+- [Staff: giving, reviewing, taking back](ACHIEVEMENTS.md#staff-giving-reviewing-taking-back) · Achievements, titles, records and leaderboards
 - [Start here](guides/CONTENT_PACK_DEVELOPMENT.md#start-here) · Content Pack Development
 - [Starting](OPERATIONS.md#starting) · Running a server
 - [States](EFFECTS.md#states) · Appearance effects
@@ -671,6 +693,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Territory capture](WARFARE.md#territory-capture) · Faction Warfare
 - [Test results](HARDENING.md#test-results) · YamiMUD Milestone 2: Engine Hardening Report
 - [Testing](STUDIO.md#testing) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
+- [Tests](ACHIEVEMENTS.md#tests) · Achievements, titles, records and leaderboards
 - [Tests](ADVANCEMENT.md#tests) · Equipment Advancement (0.23.0)
 - [Tests](APPEARANCE.md#tests) · Appearance and Identity
 - [Tests](COMBAT.md#tests) · Universal Combat and Projectile System (0.14.0)
@@ -693,9 +716,12 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [The display command](PRESENTATION.md#the-display-command) · Presentation
 - [The DSL](guides/CONTENT_PACK_DEVELOPMENT.md#the-dsl) · Content Pack Development
 - [The eight default statistics](RPG.md#the-eight-default-statistics) · Universal RPG Library: statistics (0.11.0)
+- [The example pack](ACHIEVEMENTS.md#the-example-pack) · Achievements, titles, records and leaderboards
 - [The example pack](CONSTRUCTION.md#the-example-pack) · Player construction and base building
 - [The example pack](WARFARE.md#the-example-pack) · Faction Warfare
 - [The GC pressure and snapshot cost found in 0.11.0](RESOURCES.md#the-gc-pressure-and-snapshot-cost-found-in-0110) · Universal Resource System (0.12.0)
+- [The hall of fame](ACHIEVEMENTS.md#the-hall-of-fame) · Achievements, titles, records and leaderboards
+- [The Studio](ACHIEVEMENTS.md#the-studio) · Achievements, titles, records and leaderboards
 - [The Studio](CONSTRUCTION.md#the-studio) · Player construction and base building
 - [The Studio](PRESENTATION.md#the-studio) · Presentation
 - [The Studio](WARFARE.md#the-studio) · Faction Warfare
@@ -705,6 +731,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Threads and processes](HARDENING.md#threads-and-processes) · YamiMUD Milestone 2: Engine Hardening Report
 - [Thresholds, exhaustion and costs](RESOURCES.md#thresholds-exhaustion-and-costs) · Universal Resource System (0.12.0)
 - [Tiers and schemas](ADVANCEMENT.md#tiers-and-schemas) · Equipment Advancement (0.23.0)
+- [Titles](ACHIEVEMENTS.md#titles) · Achievements, titles, records and leaderboards
 - [tls](reference/CONFIGURATION.md#tls) · Configuration Reference
 - [Tolls](ECONOMY.md#tolls) · Economy
 - [Tools](EXTRACTION.md#tools) · Resource extraction and regeneration

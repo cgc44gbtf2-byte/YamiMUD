@@ -508,8 +508,19 @@ module YamiMUD
             collect_taxes(taxes_for("transfer", cur: c.id, amount: amount, room: payer.room, actor: payer), from: from, cur: c.id, by: by,
                                                                                                           meta: { "transfer" => tx&.[]("id") })
           end
+          money_moved(from, to, c, amount - f, type)
           tx
         end
+      end
+
+      # Tells whoever keeps count (1.0.0: records, achievements) that money
+      # changed hands, with who paid and who was paid: a transaction's
+      # legs don't say for coins, which pass from hand to hand. Published
+      # once the unit it belongs to has succeeded.
+      def money_moved(from, to, c, amount, type, source = nil)
+        return unless amount.positive?
+
+        after_commit { events.publish(:economy_money_moved, from: from, to: to, currency: c.id, amount: amount, type: type.to_s, source: source&.to_s) }
       end
 
       # Taxes withheld from new money of a kind (wages, interest): what the
@@ -549,6 +560,7 @@ module YamiMUD
           @ledger.transact(legs: legs.reject { |_, _, d| d.zero? }, type: type, by: by_ref(by), op: op,
                            meta: { "source" => source.to_s }.merge(taxes.empty? ? {} : { "withheld" => taxes.map(&:to_h) }).merge(meta || {}))
           @ledger.note_issued(source, c.id, n)
+          money_moved(nil, to, c, net, type, source)
         end
         net
       end

@@ -126,6 +126,10 @@ warfare:                     # faction warfare: factions, diplomacy, wars, objec
   enabled: true              # false: keep factions, wars and their state but switch the system off (territory and combat behave as without it)
   commands: {}               # rename a command: {war: conflict, faction: guild, diplomacy: treaty, waradmin: conflictadmin}
   aliases: {}                # extra aliases: {war: [battle], faction: [clan]}
+achievements:                # achievements, titles, records and leaderboards (docs/ACHIEVEMENTS.md); dormant unless a pack declares them (the "achievements" pack)
+  enabled: true              # false: keep everything on record but switch the system off
+  commands: {}               # rename a command: {achievements: feats, leaderboards: rankings, halloffame: legends}
+  aliases: {}                # extra aliases: {leaderboards: [top]}
 construction:                # player construction and base building (docs/CONSTRUCTION.md); dormant unless a pack declares it (the "construction" pack)
   enabled: true              # false: keep structures, projects and their state but switch the system off
   commands: {}               # rename a command: {build: construct, structures: buildings, buildadmin: constructadmin}

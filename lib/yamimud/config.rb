@@ -142,6 +142,11 @@ module YamiMUD
         "commands" => {},                # renames: {"property" => "home", ...}
         "aliases" => {}                  # extra aliases: {"property" => ["estate"], ...}
       },
+      "achievements" => {                # achievements, titles, records, leaderboards (docs/ACHIEVEMENTS.md)
+        "enabled" => true,               # master switch (dormant unless a pack declares definitions)
+        "commands" => {},                # renames: {"achievements" => "feats", "leaderboards" => "rankings", ...}
+        "aliases" => {}                  # extra aliases: {"leaderboards" => ["top"], ...}
+      },
       "construction" => {                # player construction and base building (docs/CONSTRUCTION.md)
         "enabled" => true,               # master switch (dormant unless a pack declares definitions)
         "commands" => {},                # renames: {"build" => "construct", "structures" => "buildings", ...}

@@ -371,6 +371,7 @@ The economy does not implement factions, territory, housing, skills, quests or t
 - **Premises and organisations**: `businesses.register_premises_check { |actor, room| nil | "reason" }` for housing and property; a business's `org` field for organisations.
 - **Contracts**: `contracts.register_condition(:kind) { |contract, actor| nil | "reason" }` for quest or faction conditions.
 - **Events**: every transaction and every market, business, contract, production, shipment and caravan step is published on the event bus (`on_economy_event` in packs).
+- **Who was paid** *(1.0.0)*: `economy_money_moved` (from, to, currency, amount, type, source) follows every `pay` and `issue` that succeeds. A transaction's legs don't name the two sides when coins pass from hand to hand; this event does. The [achievements](ACHIEVEMENTS.md) system keeps "money earned" and "money spent" from it.
 
 ## Sources and sinks
 

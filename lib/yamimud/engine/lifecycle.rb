@@ -274,6 +274,7 @@ module YamiMUD
         Commands::Builtin::PropertyCommands.register(@commands, config["property"] || {})
         Commands::Builtin::WarfareCommands.register(@commands, config["warfare"] || {})
         Commands::Builtin::ConstructionCommands.register(@commands, config["construction"] || {})
+        Commands::Builtin::AchievementCommands.register(@commands, config["achievements"] || {})
         @channels.register("chat", description: "Global out-of-character chat.")
         @channels.register("buildnet", capability: "build", color: "green", description: "Builders' channel.")
         @channels.register("adminnet", capability: "admin", color: "red", description: "Administrators' channel.")
