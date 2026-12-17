@@ -77,8 +77,10 @@ module YamiMUD
 
       # The effective isolation for a policy: what will actually be applied,
       # and what is missing. "ok" is false only when the policy is required
-      # and filesystem isolation can't be established (the candidate must
-      # then not run at all).
+      # and the configured isolation can't be established: the filesystem
+      # jail, and (1.0.3) the network restriction when it is configured
+      # (deployment.validation.network: deny). The candidate must then not
+      # run at all; "required" never quietly means "less than configured".
       def isolation(policy = "automatic", deny_network: true)
         policy = policy.to_s
         policy = "automatic" unless POLICIES.include?(policy)
@@ -100,8 +102,13 @@ module YamiMUD
                 elsif lim.empty? then "isolated"
                 else "partial"
                 end
-        { "policy" => policy, "level" => level, "ok" => jail || policy != "required", "jail" => jail,
-          "network_denied" => net ? true : false, "capabilities" => cap, "limitations" => lim }
+        missing = []
+        missing << "filesystem jail" unless jail
+        missing << "network restriction" if jail && deny_network && !net
+        ok = policy != "required" || missing.empty?
+        lim << "required isolation can't be established (missing: #{missing.join(', ')}): candidate code is not run" unless ok
+        { "policy" => policy, "level" => level, "ok" => ok, "jail" => jail, "network_denied" => net ? true : false,
+          "required_missing" => ok ? [] : missing, "capabilities" => cap, "limitations" => lim }
       end
 
       def rlimits(limits)

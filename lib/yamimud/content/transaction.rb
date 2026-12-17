@@ -56,8 +56,9 @@ module YamiMUD
       # files]} of the new packs (a background preparation); computed here
       # when missing.
       def initialize(engine, new_root:, changes:, old_root: nil, approve_pins: false, deployment: nil, release_id: nil,
-                     digest: nil, pins: nil, prepared: nil)
+                     digest: nil, pins: nil, prepared: nil, previous_release: nil)
         @prepared = prepared
+        @previous_release = previous_release
         @engine = engine
         @config = engine.config
         @new_root = new_root
@@ -143,7 +144,8 @@ module YamiMUD
         begun = false
         Deployment::ContentState.begin!(layout, id: dep, mode: @mode, content_dir: content_dir,
                                                 lock_path: Pinning.lock_path(@config), packs: @changed,
-                                                release_id: @release_id, digest: @digest, pins: pin_entries)
+                                                release_id: @release_id, digest: @digest, pins: pin_entries,
+                                                previous_release: @previous_release)
         begun = true # (only a transaction this call opened is ever reverted here)
         write_pins! unless @changed.empty?
         Faults.crash_point!("content:pins")

@@ -23,6 +23,8 @@ What happens when a deployment, a content update or a migration is interrupted (
 | Content swap, part-way (copy mode) | pre-boot recovery (before any pack loads), or the supervisor | swapped packs and content.lock put back from their recorded copies |
 | Live content reload, then a crash | supervisor (before the restart) and pre-boot recovery | content and pins put back; the link rolled back (schema-compatible only) |
 | Copyover into a new release, which fails or hangs | the old process (exec error) or the watchdog | content and pins, then the link, put back; rollback by copyover or restart |
+| Manual rollback interrupted (1.0.4) | pre-boot recovery (before any pack loads) | by the link: at the target, completed (content and pins kept, `rolled_back`); at the source, undone (`failed`); elsewhere, the start is refused for an administrator |
+| Finalization interrupted after verification passed (1.0.3) | pre-boot recovery, the journal check at start, the supervisor | finished: last known good already names the deployment, so its content commit, journal (`healthy`) and supervisor state are completed; never rolled back |
 | Verification interrupted (crash, power loss) | pre-boot recovery (in-process), or the next supervisor | handled as a failed verification: content, pins and link put back before packs load. A migrated release is started and verified again instead (its data can't go back) |
 | Health verification failed | the server itself | live: packs reloaded from their previous files in the same process, then the link put back whatever the rollback policy (a live update never leaves the link on an unverified release). Otherwise: content and pins put back, then rollback (policy permitting). If the registries can't be trusted: a controlled restart (exit 75) |
 | Supervisor killed while the server runs | the next supervisor | the server is adopted, not duplicated |
@@ -109,4 +111,6 @@ The regression suite exercises every case above:
   - hangs are real.
 - **Unit level, with real subprocesses** (`test/unit/test_deployment_migration_recovery.rb`, `test_deployment_reliability.rb`): interruptions after every durable migration state, using the Faults points `migration_state`, `content_swap` and `content_pins`.
 
-The crash points act only when their environment variable is set.
+- **Slow steps** (1.0.2): `YAMIMUD_TEST_DELAY_AT="<point>=<seconds>"` pauses the process at a named point (`boot:recovered`: after pre-boot recovery, before packs load), to test slow boots against the watchdog.
+
+The crash and delay points act only when their environment variable is set.

@@ -140,6 +140,140 @@ class TestDeploymentRecoveryE2E < Minitest::Test
     assert_equal 1, JSON.parse(File.read(layout.attempts_path))["failed"]
   end
 
+  # (1.0.2) the manual rollback policy is for releases an administrator
+  # must judge; a live content update changes nothing but content, so it is
+  # put back completely (packs, files, pins and the link) under it too
+  def test_a_failed_live_update_is_put_back_completely_under_the_manual_policy
+    pins = content_setup
+    start_supervisor({ "game" => { "content_packs" => %w[example alpha] }, "deployment" => { "rollback_policy" => "manual" } })
+    baseline = until_true(30) { layout.current_release_id }
+    alice = login(first: true)
+    pid = until_true(10) { server_pid }
+    faulty = PACK.("alpha", "new", "every(0.5) { raise 'alpha task exploded (deliberately)' }\n")
+    deploy_content(alice, "c3", faulty)
+    alice.expect(/reloaded live/, timeout: 120)
+    alice.expect(/failed verification/, timeout: 60)
+    until_true(60, "rolled back") { history.first&.dig("state") == "rolled_back" }
+    alice.cmd("alphaver", "alpha old")
+    assert_equal baseline, layout.current_release_id, "the link is back on the verified release"
+    assert_equal pins, File.read(pins_path)
+    assert_equal PACK.("alpha", "old"), File.read(File.join(@root, "content", "alpha", "pack.rb"))
+    assert_equal pid, server_pid, "no restart was needed"
+    refute_equal "c3", lkg&.dig("release_id")
+    refute_match(/INTERVENTION REQUIRED/, sup_log, "nothing was left for an administrator")
+    refute File.exist?(File.join(@root, "deployment", "supervisor", "intervention.json"))
+  end
+
+  # (1.0.2) a supervised server beats from the start of its boot and keeps
+  # beating with deployments disabled: a slow boot is not a hang
+  def test_a_slow_boot_with_deployment_disabled_is_not_killed
+    start_supervisor({ "deployment" => { "enabled" => false, "heartbeat_timeout" => 3, "boot_timeout" => 60,
+                                         "watchdog" => { "first_heartbeat_timeout" => 3 } } },
+                     wait: false, env: { "YAMIMUD_TEST_DELAY_AT" => "boot:recovered=8" })
+    wait_for_port(60)
+    pid = until_true(10) { (hb = JSON.parse(File.read(layout.heartbeat_path)) rescue nil) && hb["state"] == "running" && hb["pid"] } # rubocop:disable Style/RescueModifier
+    first = JSON.parse(File.read(layout.heartbeat_path))["at"]
+    sleep 8 # (more than twice the heartbeat timeout)
+    hb = JSON.parse(File.read(layout.heartbeat_path))
+    assert_equal pid, hb["pid"], "the same server: never restarted"
+    refute_equal first, hb["at"], "it keeps beating with deployments disabled"
+    refute_match(/stopping server pid/, sup_log)
+    login(first: true)
+  end
+
+  # (1.0.3) the supervisor is killed right after it recorded the release
+  # as last known good (the commit point of the verification), before it
+  # recorded anything else: the next supervisor finishes the deployment,
+  # the server finishes its journal, and nothing is rolled back
+  # (1.0.5) killed later in its completion: after it saved the phase as
+  # healthy, before the completion mark. The next supervisor finds it by
+  # the records, not the phase, and the waiting server finishes.
+  def test_a_supervisor_killed_while_completing_finishes_the_deployment
+    content_setup
+    start_supervisor({ "game" => { "content_packs" => %w[example alpha] } }, env: { "YAMIMUD_TEST_CRASH_AT" => "supervisor:completing" })
+    alice = login(first: true)
+    pid = until_true(10) { server_pid }
+    @extra_pids = [pid]
+    deploy_content(alice, "c7", PACK.("alpha", "new"))
+    st = supervisor_exit(120)
+    assert_equal "KILL", Signal.signame(st.termsig.to_i), sup_log
+    dep = lkg["deployment"]
+    state = JSON.parse(File.read(File.join(@root, "deployment", "supervisor", "state.json")))
+    assert_equal [dep, "healthy"], [state.dig("deployment", "id"), state.dig("deployment", "phase")], "the phase was saved before the kill"
+    assert_nil lkg["completed_at"]
+    sleep 3
+    assert_equal "confirming", YamiMUD::Deployment::Journal.new(layout).current&.dig("state"), "the server waits for the mark"
+    start_supervisor({ "game" => { "content_packs" => %w[example alpha] } }, wait: false)
+    until_true(30, "completion") { sup_log.include?("had been confirmed as last known good; finishing its completion") }
+    until_true(30, "journal") { history.first&.dig("id") == dep && history.first["state"] == "healthy" }
+    assert lkg["completed_at"]
+    assert_equal pid, server_pid, "nothing restarted or rolled back"
+    login.cmd("alphaver", "alpha new")
+    refute_match(/rolled back|INTERVENTION/, sup_log)
+  end
+
+  def test_a_supervisor_killed_after_confirming_finishes_the_deployment
+    content_setup
+    start_supervisor({ "game" => { "content_packs" => %w[example alpha] } }, env: { "YAMIMUD_TEST_CRASH_AT" => "supervisor:confirmed" })
+    alice = login(first: true)
+    pid = until_true(10) { server_pid }
+    @extra_pids = [pid]
+    deploy_content(alice, "c5", PACK.("alpha", "new"))
+    st = supervisor_exit(120) # (killed at the crash point)
+    assert_equal "KILL", Signal.signame(st.termsig.to_i), sup_log
+    dep = lkg["deployment"]
+    assert dep, "last known good was recorded"
+    assert_equal "c5", lkg["release_id"]
+    # (1.0.4) the supervisor didn't finish: the running server must not
+    # finalize ahead of it
+    sleep 3
+    cur = YamiMUD::Deployment::Journal.new(layout).current
+    assert_equal [dep, "confirming"], [cur&.dig("id"), cur&.dig("state")], "the server waits for the supervisor to finish"
+    assert_equal "applied", YamiMUD::Deployment::ContentState.read(layout)&.dig("state")
+    assert_nil lkg["completed_at"]
+    start_supervisor({ "game" => { "content_packs" => %w[example alpha] } }, wait: false)
+    until_true(30, "adoption") { sup_log.include?("adopted the running server pid #{pid}") }
+    until_true(30, "completion") { sup_log.include?("had been confirmed as last known good; finishing its completion") }
+    until_true(30, "journal") { history.first&.dig("id") == dep && history.first["state"] == "healthy" }
+    assert_equal pid, server_pid, "the same server: nothing restarted or rolled back"
+    login.cmd("alphaver", "alpha new")
+    assert_equal "c5", layout.current_release_id
+    refute_match(/rolled back|INTERVENTION/, sup_log)
+    assert_nil YamiMUD::Deployment::ContentState.read(layout)
+    assert_equal "committed", JSON.parse(File.read(File.join(layout.content_tx_dir, dep, "record.json")))["state"]
+    assert_equal "healthy", JSON.parse(File.read(File.join(@root, "deployment", "supervisor", "state.json"))).dig("deployment", "phase")
+  end
+
+  # (1.0.4) the server dies right after the supervisor moved the link for
+  # a manual rollback, before it recorded anything: the restarted server
+  # completes the rollback (its content and pins stay with the release
+  # the link now names) instead of putting the newer content back
+  def test_a_server_killed_mid_rollback_completes_it_on_restart
+    pins = content_setup
+    start_supervisor({ "game" => { "content_packs" => %w[example alpha] } }, env: { "YAMIMUD_TEST_CRASH_AT" => "rollback:activated" })
+    baseline = until_true(30) { layout.current_release_id }
+    alice = login(first: true)
+    deploy_content(alice, "c6", PACK.("alpha", "new"))
+    until_true(60, "healthy") { history.first&.dig("state") == "healthy" && lkg&.dig("completed_at") }
+    alice.cmd("alphaver", "alpha new")
+    pid = server_pid
+    alice.send_line("update rollback")
+    until_true(60, "restart") { (p = server_pid) && p != pid }
+    wait_for_port
+    until_true(30, "rollback finished") { history.first&.dig("category") == "rollback" }
+    h = history.first
+    assert_equal "rolled_back", h["state"], h["steps"].map { |x| x["detail"] }.join("\n")
+    assert_match(/interrupted after the link moved, completed at start/, h["steps"].last["detail"])
+    assert_equal baseline, layout.current_release_id
+    assert_equal PACK.("alpha", "old"), File.read(File.join(@root, "content", "alpha", "pack.rb")), "the baseline's content, with the baseline"
+    lock = JSON.parse(File.read(pins_path))
+    assert_equal JSON.parse(pins).dig("packs", "alpha", "sha256"), lock.dig("packs", "alpha", "sha256"), "the baseline's pin"
+    login.cmd("alphaver", "alpha old")
+    assert_match(/faults\] crashing at rollback:activated/, sup_log)
+    refute_match(/INTERVENTION/, sup_log)
+    assert_nil YamiMUD::Deployment::ContentState.read(layout)
+  end
+
   def test_the_supervisor_killed_mid_migration_resumes_it
     start_supervisor({}, env: { "YAMIMUD_TEST_CRASH_AT" => "migration:migrating" })
     until_true(30, "baseline") { layout.current_release_id }

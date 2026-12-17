@@ -88,7 +88,7 @@ LAYERS = {
   "presentation" => %w[presentation/theme presentation/prefs presentation/format presentation/messages
                        presentation/help_topics presentation/help presentation/prompt presentation/hud presentation/html presentation/sample presentation/system],
   "deployment" => %w[deployment/config_helpers deployment/manifest deployment/layout deployment/classifier deployment/journal
-                     deployment/content_state deployment/snapshot deployment/migration
+                     deployment/content_state deployment/content_undo deployment/snapshot deployment/migration
                      deployment/notifications deployment/archive deployment/github_client deployment/sandbox
                      deployment/activator deployment/validator deployment/pipeline deployment/preparation deployment/health
                      deployment/operations deployment/worker_main deployment/supervisor deployment/system deployment/recovery],

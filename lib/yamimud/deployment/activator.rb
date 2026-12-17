@@ -93,6 +93,40 @@ module YamiMUD
 
       def last_known_good = read_json(@layout.last_known_good_path)
 
+      # (1.0.3) A deployment is complete once it is recorded as last known
+      # good: that write is the commit point of its verification. Every
+      # later step (journal, content commit, supervisor state, migration
+      # record) only finishes it, and recovery finishes it too; nothing
+      # rolls back a deployment this names.
+      def self.confirmed?(layout, dep_id)
+        return false if dep_id.to_s.empty?
+
+        doc = JSON.parse(File.read(layout.last_known_good_path))
+        doc.is_a?(Hash) && doc["deployment"] == dep_id
+      rescue Errno::ENOENT, JSON::ParserError
+        false
+      end
+
+      def confirmed?(dep_id) = self.class.confirmed?(@layout, dep_id)
+
+      # (1.0.4) Everything after the commit point is done too (the content
+      # commit, the migration record, the supervisor's state): written by
+      # the supervisor as its last step, so the server never finalizes a
+      # deployment the supervisor is still finishing.
+      def mark_completed!(dep_id)
+        doc = last_known_good
+        return false unless doc && doc["deployment"] == dep_id
+        return true if doc["completed_at"]
+
+        AtomicFile.write(@layout.last_known_good_path, JSON.pretty_generate(doc.merge("completed_at" => Time.now.utc.iso8601)), fsync: true)
+        true
+      end
+
+      def completed?(dep_id)
+        doc = last_known_good
+        doc && doc["deployment"] == dep_id && doc["completed_at"] ? true : false
+      end
+
       # Records what is actually running as last known good (never what a
       # request said it would be).
       def record_last_known_good!(release_id:, version:, commit:, schema:, deployment: nil)
@@ -261,12 +295,20 @@ module YamiMUD
       end
 
       # Moves `current` back to a release that runs on the data as it is
-      # now. Target defaults to last known good, then the pointer's
-      # previous release. Refused when the schema doesn't match or can't
-      # be read: restoring an older backup is an administrator's decision.
+      # now. Target defaults to the release the deployment replaced (the
+      # pointer's previous release, when the pointer is that deployment's:
+      # its content was just put back, so code and content match), then
+      # last known good. Refused when the schema doesn't match or can't be
+      # read: restoring an older backup is an administrator's decision.
       def rollback!(target = nil, deployment: nil, reason: nil)
         @layout.ensure_directories!
         cur = @layout.current_release_id
+        p = pointer
+        if target.nil? && deployment && p["deployment"] == deployment && %w[activating activated].include?(p["state"]) &&
+           p["previous"] && p["previous"] != cur &&
+           File.directory?(@layout.release_path(p["previous"]))
+          target = p["previous"]
+        end
         target ||= last_known_good&.dig("release_id")
         target = pointer["previous"] if target.nil? || target == cur
         raise ValidationError, "no release to roll back to" unless target

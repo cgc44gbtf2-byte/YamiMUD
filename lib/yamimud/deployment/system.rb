@@ -333,7 +333,7 @@ module YamiMUD
         refuse_while_in_flight!
         raise Error, "a #{@operations.busy_kind} operation is running (#{@operations.busy_id}); wait for it or cancel it" if @operations.busy?
 
-        meta, val = approved_release!(release_id, approval)
+        meta, val = approved_release!(release_id, approval, by: by)
         id = meta["release_id"]
         digest = val["digest"]
         if approve_content_pins && approval.to_s != digest
@@ -388,7 +388,7 @@ module YamiMUD
         raise ValidationError, "schedule delay must be a non-negative integer (seconds)" unless delay && delay >= 0
 
         cancel(by: by, silent: true) if @scheduled
-        meta, val = approved_release!(release_id, approval.to_s.empty? ? nil : approval)
+        meta, val = approved_release!(release_id, approval.to_s.empty? ? nil : approval, by: by)
         @scheduled = { "release_id" => meta["release_id"], "digest" => val["digest"], "scheduled_by" => by,
                        "scheduled_at" => Time.now.utc.iso8601, "execute_at" => (Time.now + delay).utc.iso8601,
                        "remaining" => delay, "hotboot" => hotboot, "approve_migration" => approve_migration }
@@ -468,8 +468,29 @@ module YamiMUD
           release_held_lock
           raise Error, "rollback refused: #{ct_detail}"
         end
+        # (1.0.3) past completed deployments: their content and pins go
+        # back with the code, or the rollback is refused (never old code
+        # with new content, or packs that don't match their pins)
+        undo = ContentUndo.plan(config: @config, layout: @layout, journal: @journal, from: cur, to: target)
+        unless undo["ok"]
+          detail = "the content that goes with #{target} can't be restored: #{undo['problems'].first(5).join('; ')}"
+          @journal.finalize!(outcome: "failed", detail: "rollback refused: #{detail}")
+          release_held_lock
+          raise ValidationError, "Rollback to #{target} refused: #{detail}. Deploy #{target} again instead (update fetch/validate/apply, " \
+                                 "approving its pins), or restore the packs and content.lock by hand."
+        end
+        u_ok, u_detail = ContentUndo.apply!(config: @config, layout: @layout, plan: undo, id: dep)
+        @journal.append_log(dep, "content: #{u_detail}")
+        unless u_ok
+          @journal.finalize!(outcome: "failed", detail: "rollback refused: #{u_detail}")
+          release_held_lock
+          raise Error, "rollback refused: #{u_detail}"
+        end
         request_activation("rollback", release_id: target, deployment: dep, reason: "rollback by #{by}") do |res|
           if res["ok"]
+            Faults.crash_point!("rollback:activated") # (the link has moved; nothing after it has run)
+            ContentUndo.finish!(@layout, id: dep, keep: undo_keep)
+            record_rollback_target!(target, dep)
             @notifications.announce("rollback", release: target)
             Log.audit("DEPLOYMENT ROLLBACK #{cur} -> #{target} by #{by}")
             @engine.events.publish(:deployment_rolled_back, from: cur, to: target, by: by)
@@ -482,12 +503,20 @@ module YamiMUD
             end
             tell(by, "Rolled back to #{target}.")
           else
-            @journal.finalize!(outcome: "failed", detail: "rollback refused: #{res['error']}")
+            _, back = ContentState.revert!(@layout, reason: "rollback refused: #{res['error']}") if ContentState.read(@layout)&.dig("id") == dep
+            @journal.finalize!(outcome: "failed", detail: "rollback refused: #{res['error']}#{back ? " (content: #{back})" : ''}")
             release_held_lock
             tell(by, "Rollback to #{target} refused: #{res['error']}")
           end
         end
         { "ok" => true, "from" => cur, "to" => target, "path" => @layout.release_path(target), "deployment" => dep }
+      end
+
+      # After a rollback: last known good follows it when the target was
+      # verified before (or is the baseline), so an automatic rollback later
+      # never goes "back" to the release that was rolled away from.
+      def record_rollback_target!(target, dep)
+        @journal.append_log(dep, ContentUndo.record_target!(@activator, @layout, target))
       end
 
       # -- after a copyover or a restart ----------------------------------------
@@ -498,6 +527,7 @@ module YamiMUD
       def verify_startup_health!
         j = @journal.current
         return nil unless j && IN_FLIGHT.include?(j["state"])
+        return finish_confirmed!(j) if @activator.confirmed?(j["id"])
 
         target = j["target"] || {}
         running = @layout.running_release_id
@@ -537,16 +567,7 @@ module YamiMUD
           # if the server dies meanwhile, the supervisor rolls it back.
           @journal.transition!("confirming", detail: "Healthy for #{@health.window_seconds}s; waiting for the supervisor to confirm",
                                              extra: { "health" => report })
-          task = nil
-          task = @engine.scheduler.every(0.5, name: "deployment confirmation") do
-            cur = @journal.current
-            if cur.nil? || cur["id"] != j["id"] || cur["state"] != "confirming"
-              task.cancel!
-            elsif @activator.last_known_good&.dig("deployment") == j["id"]
-              task.cancel!
-              healthy_done(cur, report, confirmed: true)
-            end
-          end
+          wait_for_supervisor!(j, report)
           return
         end
         if state == "healthy"
@@ -561,6 +582,27 @@ module YamiMUD
         end
       end
 
+      def wait_for_supervisor!(j, report)
+        task = nil
+        task = @engine.scheduler.every(0.5, name: "deployment confirmation") do
+          cur = @journal.current
+          if cur.nil? || cur["id"] != j["id"] || cur["state"] != "confirming"
+            task.cancel!
+          elsif supervisor_finished?(j["id"])
+            task.cancel!
+            healthy_done(cur, report, confirmed: true)
+          end
+        end
+      end
+
+      # (1.0.4) The supervisor has not only recorded the deployment as last
+      # known good (its commit point) but finished everything after it:
+      # its completion mark, and no open content transaction left for this
+      # deployment. Until then the journal stays "confirming".
+      def supervisor_finished?(dep_id)
+        @activator.completed?(dep_id) && !(ContentState.open?(@layout) && ContentState.read(@layout)&.dig("id") == dep_id)
+      end
+
       # The end of a healthy deployment. confirmed: the supervisor recorded
       # it as last known good and committed its content (supervisor mode);
       # otherwise (in-process) both are done here.
@@ -568,12 +610,17 @@ module YamiMUD
         committed = false
         unless confirmed
           ident = @health.running_identity
-          if ContentState.read(@layout)&.dig("id") == j["id"]
-            committed = ContentState.commit!(@layout, remove: ->(del) { Security::Guard.privileged { Thread.new { del.call } } })
-          end
           lkg_id = j["live"] ? j.dig("target", "release_id") : @layout.running_release_id
+          # (1.0.3) the commit point first: once last known good names this
+          # deployment it is complete, and an interruption anywhere after
+          # this line is finished at the next start, never rolled back
           @activator.record_last_known_good!(release_id: lkg_id, version: ident["version"], commit: j.dig("target", "commit"),
                                              schema: ident["schema"], deployment: j["id"])
+          Faults.crash_point!("deployment:confirmed")
+          if ContentState.read(@layout)&.dig("id") == j["id"]
+            committed = ContentState.commit!(@layout, remove: ->(del) { Security::Guard.privileged { Thread.new { del.call } } }, keep: undo_keep)
+          end
+          @activator.mark_completed!(j["id"]) # (in-process the server is its own supervisor)
         end
         @journal.finalize!(outcome: "healthy", detail: "Health verification passed for #{@health.window_seconds}s on YamiMUD #{YamiMUD::VERSION}" \
                                                        "#{confirmed ? '; confirmed by the supervisor (last known good, content committed)' : ''}" \
@@ -636,7 +683,11 @@ module YamiMUD
           restart_now!("the previous content could not be restored in-process") if restart
           return "failed"
         end
-        target = @activator.last_known_good&.dig("release_id") || j["previous_release"]
+        # (1.0.3) back to the release this deployment replaced (its content
+        # was just put back with it), else last known good
+        prev = j["previous_release"]
+        target = prev && prev != @layout.current_release_id && File.directory?(@layout.release_path(prev)) ? prev : nil
+        target ||= @activator.last_known_good&.dig("release_id") || prev
         ok, why = target ? @activator.compatible?(target) : [false, "no last known good release"]
         unless ok && target != @layout.current_release_id
           @journal.finalize!(outcome: "failed", detail: "#{detail}. Automatic rollback impossible (#{why}): administrator intervention required " \
@@ -679,6 +730,27 @@ module YamiMUD
 
       # An in-flight deployment found at boot that this process isn't the
       # new release of: the activation or the copyover was interrupted.
+      # (1.0.3) A deployment whose verification passed and was recorded
+      # as last known good, but whose finalization was interrupted (a crash
+      # between the commit point and the journal): finished, as healthy.
+      def finish_confirmed!(j)
+        if activation_mode == "supervisor" && !supervisor_finished?(j["id"])
+          # (1.0.4) the supervisor is still finishing it: wait, as a running
+          # server would, rather than finalize ahead of it
+          @journal.transition!("confirming", detail: "Confirmed as last known good; waiting for the supervisor to finish") unless j["state"] == "confirming"
+          wait_for_supervisor!(j, j["health"] || {})
+          return "confirming"
+        end
+        committed = ContentState.read(@layout)&.dig("id") == j["id"] && ContentState.commit!(@layout, keep: undo_keep)
+        @journal.finalize!(outcome: "healthy", detail: "Verification had passed and #{j.dig('target', 'release_id') || 'the update'} was recorded as " \
+                                                       "last known good; its finalization was interrupted and was completed at start" \
+                                                       "#{committed ? ' (content transaction committed)' : ''}")
+        reset_attempts!
+        Log.warn("DEPLOYMENT #{j['id']}: finalization completed at start (it had been confirmed as last known good)")
+        release_held_lock
+        "healthy"
+      end
+
       def recover_interrupted!
         j = @journal.current
         return nil unless j && IN_FLIGHT.include?(j["state"])
@@ -952,12 +1024,54 @@ module YamiMUD
         @held_lock = nil
       end
 
+      def automatic?(by) = by.to_s.start_with?("auto", "scheduled:auto")
+
+      # (1.0.3) CI is enforced wherever it is required: a missing, failed,
+      # unavailable or mismatched CI record is never a pass. Automatic
+      # deployments (including their scheduled apply) need it unless
+      # deployment.ci.require_for_automatic is false; manual ones when
+      # deployment.ci.require_for_manual is on.
+      def ci_gate!(meta, by)
+        need = automatic?(by) ? @config["deployment.ci.require_for_automatic"] != false : @config["deployment.ci.require_for_manual"] == true
+        return unless need
+
+        id = meta["release_id"]
+        ci = meta["ci"]
+        why = if ci.nil?
+                if meta["source"] == "local" || meta["commit"].to_s.empty? then "it has no commit to check (local source)"
+                elsif @config["deployment.ci.check"] == false then "CI checking is off (deployment.ci.check: false)"
+                else "no CI status was recorded"
+                end
+              elsif ci["commit"].to_s != meta["commit"].to_s then "the CI status recorded is for another commit"
+              elsif !ci["ok"] then ci["detail"].to_s
+              end
+        return unless why
+
+        setting = automatic?(by) ? "deployment.ci.require_for_automatic" : "deployment.ci.require_for_manual"
+        raise ValidationError, "CI has not passed for #{id}: #{why}. #{setting} is on; fetch it again once its checks pass"
+      end
+
+      # (1.0.3) A validation counts only if it ran under the isolation the
+      # policy requires now: a candidate validated unisolated (or before
+      # "required" was set) is validated again, never deployed.
+      def isolation_gate!(id, val)
+        return unless (@config["deployment.validation.isolation"] || "automatic").to_s == "required"
+
+        iso = val["isolation"] || {}
+        deny = @config["deployment.validation.network"].to_s != "allow"
+        ok = iso["policy"] == "required" && iso["ok"] && iso["jail"] && (!deny || iso["network_denied"])
+        return if ok
+
+        raise ValidationError, "#{id} was not validated under the required candidate isolation " \
+                               "(#{iso['level'] || 'unknown'}, policy #{iso['policy'] || 'unknown'}): validate it again"
+      end
+
       # The validated release an apply or a schedule is for: validation
       # passed, the approval (if given) names exactly its digest, the staged
       # record still names that digest, and production hasn't changed since
       # the validation (schema, configuration, pins, packs). The staged tree
       # itself is hashed again by the background preparation.
-      def approved_release!(release_id, approval)
+      def approved_release!(release_id, approval, by: nil)
         meta = pipeline.staged_meta!(release_id)
         id = meta["release_id"]
         val = pipeline.validation_for(id)
@@ -969,9 +1083,8 @@ module YamiMUD
           raise ValidationError, "the approval was given for #{approval.to_s[0, 12]}, but #{id} is #{digest.to_s[0, 12]}: review it again"
         end
         raise ValidationError, "staged release #{id} changed after it was validated; fetch and validate it again" unless meta["digest"] == digest
-        if @config["deployment.ci.require_for_manual"] && meta["ci"] && !meta.dig("ci", "ok")
-          raise ValidationError, "CI has not passed for #{id} (#{meta.dig('ci', 'detail')}); deployment.ci.require_for_manual is on"
-        end
+        ci_gate!(meta, by)
+        isolation_gate!(id, val)
 
         if (was = val["production"])
           now = fingerprint
@@ -985,12 +1098,21 @@ module YamiMUD
 
       def fingerprint = Validator.fingerprint(@config, @layout)
 
+      # The release a deployment replaced (its journal entry), recorded
+      # with its content transaction so a later rollback can trace it.
+      def deployment_previous_release(dep)
+        j = @journal.current
+        j && j["id"] == dep ? j["previous_release"] : nil
+      end
+
+      def undo_keep = (@config["deployment.release_retention"] || ContentState::UNDO_KEEP).to_i.clamp(2, 50)
+
       def content_transaction(meta, val, approve_pins:, deployment:, pins: nil, root: nil, old_root: nil, prepared: nil)
         Content::Transaction.new(@engine, new_root: root || @layout.staged_path(meta["release_id"]),
                                           changes: meta.dig("classification", "pack_changes"),
                                           old_root: old_root || @layout.current_release_path, approve_pins: approve_pins,
                                           deployment: deployment, release_id: meta["release_id"], digest: val["digest"], pins: pins,
-                                          prepared: prepared)
+                                          prepared: prepared, previous_release: deployment_previous_release(deployment))
       end
 
       # A consistent snapshot of the data, taken on the writer thread after

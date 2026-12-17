@@ -54,6 +54,7 @@ module YamiMUD
         # (1.0.1) unfinished migrations and content transactions, before
         # any migration or pack load (Deployment::Recovery)
         Deployment::Recovery.pre_boot!(self)
+        Faults.delay_point!("boot:recovered")
         Migrator.new(@store, backups: @backups).migrate!
         File.write(marker_path, "#{Process.pid} #{Time.now.utc.iso8601}\n")
 

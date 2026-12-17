@@ -16,6 +16,7 @@ module YamiMUD
     # (real-process tests) YAMIMUD_TEST_CRASH_AT=<point> makes the process
     # kill itself with SIGKILL at that point: a power loss, no cleanup.
     CRASH_ENV = "YAMIMUD_TEST_CRASH_AT"
+    DELAY_ENV = "YAMIMUD_TEST_DELAY_AT"
 
     @handlers = {}
     @mutex = Mutex.new
@@ -40,6 +41,20 @@ module YamiMUD
         kill = -> { Process.kill("KILL", Process.pid) }
         defined?(Security::Guard) ? Security::Guard.privileged(&kill) : kill.call
         sleep 10
+      end
+
+      # Test-only: YAMIMUD_TEST_DELAY_AT="<name>=<seconds>" makes the
+      # process pause there (a slow step, e.g. a slow boot). Never set in
+      # production; a no-op without the variable.
+      def delay_point!(name)
+        spec = ENV[DELAY_ENV]
+        return unless spec
+
+        want, secs = spec.split("=", 2)
+        return unless want == name.to_s && secs.to_f.positive?
+
+        $stderr.puts("[faults] pausing #{secs.to_f}s at #{name} (#{DELAY_ENV})")
+        sleep secs.to_f.clamp(0, 600)
       end
 
       def check!(point, **context)

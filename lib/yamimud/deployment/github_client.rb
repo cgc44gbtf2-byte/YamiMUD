@@ -198,26 +198,52 @@ module YamiMUD
         }
       end
 
-      # The CI state of a commit: every check run on it (GitHub Checks API)
-      # and the combined commit status. required: check names that must
-      # have concluded "success" (empty: every check that ran must have
-      # succeeded, and at least one must exist). Returns {"ok", "detail",
-      # "checks"}.
+      # The CI state of a commit: every check run on it (GitHub Checks API,
+      # every page) and (1.0.3) every commit status (the combined status
+      # API: CI systems that report statuses rather than check runs).
+      # required: names (check runs or status contexts) that must have
+      # succeeded (empty: everything reported must have passed, and at
+      # least one must exist). Anything that can't be read completely is
+      # not a pass. Returns {"ok", "detail", "checks"}.
+      CI_MAX_PAGES = 10
+
       def ci_status(sha, required: [])
         raise ValidationError, "invalid commit #{sha}" unless SHA_PATTERN.match?(sha.to_s)
 
-        runs = Array(get_json("/repos/#{repository}/commits/#{sha}/check-runs?per_page=100")&.dig("check_runs"))
-        checks = runs.select { |r| r.is_a?(Hash) }.map { |r| { "name" => r["name"].to_s, "status" => r["status"].to_s, "conclusion" => r["conclusion"].to_s } }
-        latest = checks.group_by { |c| c["name"] }.transform_values(&:last)
+        runs = []
+        total = nil
+        page = 1
+        loop do
+          doc = get_json("/repos/#{repository}/commits/#{sha}/check-runs?per_page=100&page=#{page}") || {}
+          batch = Array(doc["check_runs"]).select { |r| r.is_a?(Hash) }
+          runs.concat(batch)
+          total = doc["total_count"].to_i if doc["total_count"]
+          break if total.nil? || runs.size >= total || batch.empty?
+          break if (page += 1) > CI_MAX_PAGES
+        end
+        incomplete = total && runs.size < total
+        checks = runs.map { |r| { "name" => r["name"].to_s, "status" => r["status"].to_s, "conclusion" => r["conclusion"].to_s, "kind" => "check" } }
+        st = get_json("/repos/#{repository}/commits/#{sha}/status?per_page=100", allow_404: true) || {}
+        statuses = Array(st["statuses"]).select { |x| x.is_a?(Hash) }
+        incomplete ||= st["total_count"].to_i > statuses.size
+        statuses.each do |x|
+          state = x["state"].to_s # success | pending | failure | error
+          checks << { "name" => x["context"].to_s, "status" => state == "pending" ? "pending" : "completed",
+                      "conclusion" => state == "success" ? "success" : state, "kind" => "status" }
+        end
+        latest = checks.group_by { |c| [c["kind"], c["name"]] }.transform_values(&:last)
         bad = latest.values.reject { |c| c["status"] == "completed" && %w[success skipped neutral].include?(c["conclusion"]) }
-        missing = Array(required).map(&:to_s) - latest.keys
-        failed_required = Array(required).map(&:to_s).select { |n| latest[n] && latest[n]["conclusion"] != "success" }
-        ok = if Array(required).empty?
-               !latest.empty? && bad.empty?
-             else
-               missing.empty? && failed_required.empty?
+        names = latest.values.map { |c| c["name"] }.uniq
+        missing = Array(required).map(&:to_s) - names
+        failed_required = Array(required).map(&:to_s).select do |n|
+          latest.values.any? { |c| c["name"] == n && !(c["status"] == "completed" && c["conclusion"] == "success") }
+        end
+        ok = if incomplete then false
+             elsif Array(required).empty? then !latest.empty? && bad.empty?
+             else missing.empty? && failed_required.empty?
              end
-        detail = if ok then "#{latest.size} check(s) passed"
+        detail = if incomplete then "more CI results than can be read (#{total} check run(s)): not a pass"
+                 elsif ok then "#{latest.size} check(s) passed"
                  elsif latest.empty? then "no CI checks reported for #{sha[0, 12]}"
                  elsif !missing.empty? then "required check(s) missing: #{missing.join(', ')}"
                  else "check(s) not passed: #{(failed_required.empty? ? bad.map { |c| c['name'] } : failed_required).first(5).join(', ')}"

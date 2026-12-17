@@ -292,7 +292,9 @@ class TestDeploymentUnit < Minitest::Test
   end
 
   def test_maintenance_windows_and_automatic_deploys
-    boot("deployment" => { "maintenance_window" => "02:00-03:00" })
+    # (CI is required for automatic deployments by default, and this local
+    # release has none: that gate has its own tests; this one is the window)
+    boot("deployment" => { "maintenance_window" => "02:00-03:00", "ci" => { "require_for_automatic" => false } })
     refute @dep.in_maintenance_window?(Time.utc(2026, 1, 1, 12, 0))
     assert @dep.in_maintenance_window?(Time.utc(2026, 1, 1, 2, 30))
     @cfg.data["deployment"]["maintenance_window"] = "25:99-nonsense"

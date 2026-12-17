@@ -147,6 +147,15 @@ module YamiMUD
         end
         trap_signals
         adopt_orphan
+        if (dep = unfinished_completion)
+          # (1.0.3) verified (last known good names it) but the supervisor
+          # stopped before it finished: finish it (whether the server is
+          # still running or not), never roll it back. (1.0.5) Decided by
+          # the records (confirmed, not marked complete), not by the phase
+          # saved part-way through.
+          log("deployment #{dep['id']}: #{dep['release_id']} had been confirmed as last known good; finishing its completion")
+          complete!(dep)
+        end
         unless @child
           code = resume_migration
           return code if code.is_a?(Integer)
@@ -451,18 +460,47 @@ module YamiMUD
       def healthy!(dep, hb)
         id = hb["live"] ? dep["release_id"] : hb["release_id"] # (a live content update: the release whose content runs)
         reg = id && @activator.registry(id)
+        # the commit point: from this write on the deployment is complete,
+        # whatever is interrupted afterwards (complete! finishes the rest)
         @activator.record_last_known_good!(release_id: id, version: hb["version"], commit: reg&.dig("commit"),
                                            schema: hb["schema"], deployment: dep["id"])
-        @state["deployment"] = dep.merge("phase" => "healthy", "healthy_at" => Time.now.utc.iso8601)
-        @state["failures"] = 0
-        save_state!
-        # only now is the content's rollback material no longer needed
-        ContentState.commit!(@layout) if ContentState.read(@layout)&.dig("id") == dep["id"]
-        if (mig = sup_migration) && mig["id"] == dep["id"] && mig["state"] == "verifying"
-          Migration.transition!(@layout.supervisor_migration_path, mig, "completed", "verified for #{window}s; last known good")
-        end
+        Faults.crash_point!("supervisor:confirmed")
+        complete!(dep)
         log("deployment #{dep['id']}: #{id} healthy for #{window}s; recorded as last known good")
         prune
+      end
+
+      # The supervisor's deployment, if it was confirmed (last known good
+      # names it: the commit point) and complete! didn't finish: not marked
+      # complete (interrupted at any step, whatever phase it had saved), or
+      # still "activated" (its own state never caught up).
+      def unfinished_completion
+        dep = @state["deployment"]
+        return nil unless dep && %w[activated healthy].include?(dep["phase"]) && @activator.confirmed?(dep["id"])
+        return nil if dep["phase"] == "healthy" && @activator.completed?(dep["id"])
+
+        dep
+      end
+
+      # Everything after the commit point of a verified deployment:
+      # idempotent, so a supervisor that stopped part-way finishes it
+      # (unfinished_completion finds it by the completion mark, which is
+      # written last).
+      def complete!(dep)
+        # only now is the content's rollback material no longer needed
+        if ContentState.read(@layout)&.dig("id") == dep["id"]
+          ContentState.commit!(@layout, keep: (@config["deployment.release_retention"] || ContentState::UNDO_KEEP).to_i.clamp(2, 50))
+        end
+        if (mig = sup_migration) && mig["id"] == dep["id"] && %w[starting verifying].include?(mig["state"])
+          Migration.transition!(@layout.supervisor_migration_path, mig, "completed", "verified for #{window}s; last known good")
+        end
+        @state["deployment"] = dep.merge("phase" => "healthy", "healthy_at" => dep["healthy_at"] || Time.now.utc.iso8601)
+        @state["failures"] = 0
+        save_state!
+        Faults.crash_point!("supervisor:completing")
+        # last: the server finalizes its journal only after this
+        @activator.mark_completed!(dep["id"])
+        @deploy_started = nil
       end
 
       # Old releases go here, in the supervisor (never on the game loop),
@@ -538,6 +576,13 @@ module YamiMUD
         watchdog_note!("last_exit" => { "why" => why, "at" => Time.now.utc.iso8601 })
         save_state!
         dep = @state["deployment"]
+        if unfinished_completion
+          # verified already (last known good): a crash afterwards is an
+          # ordinary crash, never a reason to roll the deployment back
+          log("deployment #{dep['id']}: #{dep['release_id']} was already confirmed; finishing its completion")
+          complete!(dep)
+          dep = @state["deployment"]
+        end
         if dep && dep["phase"] == "activated"
           log("deployment #{dep['id']}: #{dep['release_id']} failed during verification (#{why})")
           @journal.note_failure!(dep["release_id"], "crashed during verification: #{why}")
@@ -558,6 +603,11 @@ module YamiMUD
       end
 
       def deployment_failed(dep, why)
+        if @activator.confirmed?(dep["id"])
+          log("deployment #{dep['id']}: confirmed as last known good before it was reported failed (#{why}); kept")
+          complete!(dep)
+          return nil
+        end
         backup = journal_backup(dep["id"])
         if (mig = sup_migration) && mig["id"] == dep["id"]
           # a migrated release that failed: its data can't go back
@@ -577,7 +627,7 @@ module YamiMUD
           return EXIT_INTERVENTION
         end
         res = begin
-          @activator.rollback!(nil, deployment: dep["id"], reason: why)
+          @activator.rollback!(nil, deployment: dep["id"], reason: why) # (the release it replaced; Activator#rollback!)
         rescue Error => e
           { "ok" => false, "error" => e.message }
         end
@@ -691,6 +741,14 @@ module YamiMUD
             end
             doc = mig!(doc, "starting", "data schema #{schema}, fsck clean; starting #{id}")
           when "starting", "verifying"
+            if @activator.confirmed?(doc["id"])
+              # verified and recorded as last known good; only the records
+              # after that were interrupted
+              dep = (@state["deployment"] || {}).merge("id" => doc["id"], "release_id" => id, "maintenance" => true)
+              complete!(dep)
+              log("migration #{doc['id']}: #{id} had been confirmed as last known good; completed")
+              return nil
+            end
             @state["deployment"] = { "id" => doc["id"], "release_id" => id, "phase" => "activated",
                                      "activated_at" => Time.now.utc.iso8601, "maintenance" => true }
             @deploy_started = nil

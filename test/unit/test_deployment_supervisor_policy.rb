@@ -2,6 +2,8 @@
 
 require_relative "../test_helper"
 require_relative "../deployment_support"
+require "open3"
+require "timeout"
 
 # The supervisor's decisions after the server exits (docs/DEPLOYMENT.md,
 # "The supervisor"), without starting servers: the rollback policy, schema
@@ -172,6 +174,103 @@ class TestDeploymentSupervisorPolicy < Minitest::Test
     sup2.run
     assert_equal "v1", sup2.layout.current_release_id, "rolled back instead of re-verified"
     assert_equal "rolled_back", sup2.state.dig("deployment", "phase")
+  end
+
+  # (1.0.2) a kill decided for one server never carries over to the next:
+  # neither its reason (the watchdog would refuse to stop the new one) nor
+  # its KILL deadline (the new one would be killed at once)
+  def test_a_previous_servers_kill_never_carries_over_to_the_next
+    sup = supervisor("deployment" => { "boot_timeout" => 60, "watchdog" => { "first_heartbeat_timeout" => 3 } })
+    rel = sup.layout.release_path("hang")
+    FileUtils.mkdir_p(File.join(rel, "bin"))
+    File.write(File.join(rel, "bin", "yamimud"), "trap('TERM', 'SYSTEM_DEFAULT')\nsleep 3600\n") # (a server that never beats)
+    sup.layout.activate!("hang")
+    assert_equal File.join(rel, "bin", "yamimud"), sup.launcher
+    sup.instance_variable_set(:@killed_for, "the previous server hung")
+    sup.instance_variable_set(:@kill_at, sup.mono - 1)
+    t0 = sup.mono
+    status = begin
+      Timeout.timeout(40) { sup.run_child }
+    ensure
+      if (pid = sup.instance_variable_get(:@child))
+        Process.kill("KILL", pid) rescue nil # rubocop:disable Style/RescueModifier
+        Process.wait(pid) rescue nil # rubocop:disable Style/RescueModifier
+      end
+    end
+    assert_operator sup.mono - t0, :>=, 3, "the new server was killed before the watchdog's deadline"
+    assert_equal "TERM", Signal.signame(status.termsig.to_i), "stopped gracefully, not by a leftover KILL deadline (#{status.inspect}, #{sup.mono - t0}s)"
+    assert_match(/no heartbeat within 3s of starting/, sup.state.dig("watchdog", "last_kill", "why"))
+  end
+
+  # (1.0.3) the supervisor recorded last known good, then stopped before
+  # it finished (state, content commit): the next supervisor finishes the
+  # deployment; a crash of the server after that point is an ordinary
+  # crash. Neither rolls the verified release back.
+  def test_a_confirmed_deployment_is_finished_never_rolled_back
+    sup = supervisor("deployment" => { "rollback_policy" => "auto_on_crash" })
+    deployed(sup)
+    YamiMUD::Deployment::ContentState.write!(sup.layout, { "id" => "dep-1", "state" => "applied", "mode" => "release", "packs" => [] })
+    sup.activator.record_last_known_good!(release_id: "v2", version: "2", commit: nil, schema: YamiMUD::Migrator::CURRENT, deployment: "dep-1")
+    sup.define_singleton_method(:run_child) { |**| :stopped }
+    sup.run
+    assert_equal "v2", sup.layout.current_release_id, "the verified release stays"
+    assert_equal "healthy", sup.state.dig("deployment", "phase")
+    assert_equal 0, sup.state["failures"].to_i, "never counted as a failure"
+    assert_nil YamiMUD::Deployment::Journal.new(sup.layout).attempts["last_failure"], "nor recorded as a failed attempt"
+    assert_nil YamiMUD::Deployment::ContentState.read(sup.layout)
+    assert_equal "committed", JSON.parse(File.read(File.join(sup.layout.content_tx_dir, "dep-1", "record.json")))["state"]
+    assert sup.activator.completed?("dep-1"), "marked complete last, so the server can finalize its journal"
+    # the same, found by after_exit: a crash after confirmation
+    sup2 = supervisor("deployment" => { "rollback_policy" => "auto_on_crash" })
+    sup2.state["deployment"] = { "id" => "dep-1", "release_id" => "v2", "phase" => "activated" }
+    assert_nil sup2.after_exit(crash), "restarted, not rolled back or stopped"
+    assert_equal "v2", sup2.layout.current_release_id
+    assert_equal "healthy", sup2.state.dig("deployment", "phase")
+    assert_nil YamiMUD::Deployment::Journal.new(sup2.layout).attempts["last_failure"], "an ordinary crash, not a failed deployment"
+    assert_nil sup2.deployment_failed({ "id" => "dep-1", "release_id" => "v2" }, "late report"), "a late failure report changes nothing"
+    assert_equal "v2", sup2.layout.current_release_id
+  end
+
+  # (1.0.5) complete! interrupted after it had already saved the phase as
+  # healthy (or at any later step): found by the records (confirmed, not
+  # marked complete), not the phase, at start and after a crash
+  def test_a_completion_interrupted_after_its_phase_was_saved_is_finished
+    sup = supervisor("deployment" => { "rollback_policy" => "auto_on_crash" })
+    deployed(sup)
+    YamiMUD::Deployment::ContentState.write!(sup.layout, { "id" => "dep-1", "state" => "applied", "mode" => "release", "packs" => [] })
+    sup.activator.record_last_known_good!(release_id: "v2", version: "2", commit: nil, schema: YamiMUD::Migrator::CURRENT, deployment: "dep-1")
+    sup.state["deployment"]["phase"] = "healthy"
+    sup.save_state!
+    refute sup.activator.completed?("dep-1")
+    sup.define_singleton_method(:run_child) { |**| :stopped }
+    sup.run
+    assert sup.activator.completed?("dep-1"), "the completion mark the server waits for"
+    assert_equal "committed", JSON.parse(File.read(File.join(sup.layout.content_tx_dir, "dep-1", "record.json")))["state"]
+    assert_equal "v2", sup.layout.current_release_id
+    # the same, found after a crash of the server
+    sup2 = supervisor("deployment" => { "rollback_policy" => "auto_on_crash" })
+    YamiMUD::AtomicFile.write(sup2.layout.last_known_good_path,
+                              JSON.generate(sup2.activator.last_known_good.except("completed_at")))
+    sup2.state["deployment"] = { "id" => "dep-1", "release_id" => "v2", "phase" => "healthy" }
+    assert_nil sup2.after_exit(crash)
+    assert sup2.activator.completed?("dep-1")
+    # a deployment whose completion was marked is left alone
+    sup3 = supervisor
+    sup3.state["deployment"] = { "id" => "dep-1", "release_id" => "v2", "phase" => "healthy" }
+    assert_nil sup3.unfinished_completion
+  end
+
+  # (1.0.3) an automatic rollback goes back to the release the deployment
+  # replaced (whose content was just put back), not to an older last
+  # known good
+  def test_an_automatic_rollback_returns_to_the_replaced_release
+    sup = supervisor("deployment" => { "rollback_policy" => "auto_on_crash" })
+    install(sup, "v0")
+    deployed(sup)
+    sup.activator.record_last_known_good!(release_id: "v0", version: "0", commit: nil, schema: YamiMUD::Migrator::CURRENT)
+    sup.activator.write_pointer!({ "state" => "activated", "candidate" => "v2", "previous" => "v1", "deployment" => "dep-1" })
+    sup.after_exit(crash)
+    assert_equal "v1", sup.layout.current_release_id
   end
 
   def test_start_undoes_an_interrupted_activation

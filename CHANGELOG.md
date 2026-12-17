@@ -2,6 +2,71 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.5 — Supervisor completion fix
+
+Maintenance: one defect in 1.0.4's fix. Nothing else changed. Report: [docs/reports/1.0.5-supervisor-completion.md](docs/reports/1.0.5-supervisor-completion.md).
+
+- **A supervisor interrupted while completing a deployment left the server waiting.** The supervisor saved its phase as `healthy` before it committed the content and wrote the completion mark. Its recovery (at start and after a server crash) looked only for the `activated` phase. A crash between the two therefore left the deployment confirmed but never completed, with its content transaction open, and the server stayed `confirming` indefinitely.
+  - Recovery now goes by the records: the deployment is confirmed (last known good names it) and not marked complete, whatever phase was saved.
+  - The phase is now saved after the content commit and migration record, just before the mark.
+  - In-process deployments mark completion too, so the records mean the same thing in both modes.
+
+**Tests:** one unit test (start, after a crash, and a completed deployment left alone) and one real-process test (the supervisor SIGKILLed at `supervisor:completing`, after the phase was saved). With the old condition restored, the real-process test reproduces the stuck `confirming`. 5 mutations, all caught. Results: 2,087 runs on each reactor, 0 failures.
+
+## 1.0.4 — Rollback and confirmation fixes
+
+Maintenance: two deployment defects in 1.0.3's fixes. Nothing else changed. Report: [docs/reports/1.0.4-rollback-and-confirmation.md](docs/reports/1.0.4-rollback-and-confirmation.md).
+
+- **Interrupted manual rollback.** Two gaps let a crash after the link moved, but before the rollback finished, restore the wrong content and pins:
+  - the rollback's journal entry (`staging`) was never resolved at start;
+  - pre-boot recovery reverted any open content transaction, the rollback's own included.
+
+  The server then started the older release with the newer content and pins put back. Recovery now resolves an interrupted rollback first, by where the link is:
+  - at the target: completed (content and pins kept, last known good, `rolled_back`);
+  - at the source: undone (`failed`);
+  - anywhere else: the start is refused for an administrator.
+
+  In-process, a link move the activator had recorded is completed first. The records a rollback undid stay undone even if it stopped before marking them.
+- **Supervisor finalization race.** The server finalized its journal (`healthy`) as soon as last known good named its deployment, while the supervisor could still be committing the content transaction and the migration record. If the supervisor died there, the journal said `healthy` with the content still open.
+  - The supervisor now marks the record complete as its last step.
+  - The server waits for that mark and for the content transaction to be closed, both while running and at a restart.
+
+**Tests:** 6 new tests in existing files, plus assertions added to two existing ones. One new test uses real processes and kills the server at a new crash point, `rollback:activated`; the extended supervisor test also uses real processes. Each fix was checked by removing it: 12 mutations, all caught by a test (one only by the unit test, not the real-process one; see the report). Results: 2,085 runs on each reactor, 0 failures.
+
+## 1.0.3 — Deployment fixes
+
+Maintenance: four deployment defects fixed, two high and two medium. Worlds, saves (schema 10), packs, commands, Studio routes and settings are unchanged, and no setting was added. Report: [docs/reports/1.0.3-deployment-fixes.md](docs/reports/1.0.3-deployment-fixes.md).
+
+- **Rollback after a completed deployment (high).** A rollback past a completed deployment moved only the code. In copy mode, the newer packs and pins stayed: old code ran with new content. In release mode, the pins stayed: the old packs no longer matched them, and pinning refused to load them at the next start. Last known good also stayed on the release rolled away from, so a later automatic rollback went back to it.
+  - Commits now keep the previous files and pins as undo records (the newest `deployment.release_retention`).
+  - A rollback puts back the content and pins of every completed deployment it goes past, as its own content transaction. If it can't do so exactly, it refuses with the reason: an edited pack, a pruned record, a pre-1.0.3 record, or a pin mismatch.
+  - Last known good follows a rollback to a release that was verified before.
+  - Automatic rollbacks go back to the release the failed deployment replaced.
+- **Interrupted health verification finalization (high).** A crash after the verification passed but before the deployment was finalized could undo it. In-process, the content was committed before last known good was written, so a crash between the two left the new content with the old release. Under a supervisor killed right after recording last known good, the next supervisor rolled the verified release back. A server crash during that gap reverted its content at the next start, and the journal recorded the deployment as failed.
+  - The last-known-good record is now the commit point and is written first.
+  - Every recovery path finishes a deployment it names instead of undoing it: the server's pre-boot recovery and journal check, and the supervisor at start, after a crash, on a late failure report and when resuming a migration.
+- **Required candidate isolation (medium).** `required` ran candidates with the network open when the configured restriction (`network: deny`) needed Landlock ABI 4 and the kernel had less. An apply also accepted a validation made before `required` was set, or without isolation.
+  - `required` now refuses unless all the configured isolation can be established.
+  - An apply accepts only a validation made under the isolation required now.
+- **Missing CI status enforcement (medium).** `require_for_manual` let releases with no CI record through: local sources, `ci.check: false`, nothing reported. Commit statuses were never read, so a CI that reports statuses could fail or be pending unnoticed. Only the first 100 check runs were read. A scheduled automatic apply didn't re-check CI.
+  - Where CI is required, it must now pass for the release's own commit: every check-run page and the commit statuses, failing closed.
+  - The automatic gate also applies at the scheduled apply.
+
+**Tests:** 11 new tests (two new files; one test with real processes), each fix checked by removing it (25 mutations, all caught). Results: 2,079 runs on each reactor, 0 failures.
+
+## 1.0.2 — Remaining deployment findings
+
+1.0.2 closes the four findings 1.0.1 left open: fixes that were in the code but had no test of their own. Each now has a dedicated regression test, and each test was checked by removing its fix (8 mutations, all caught). No behaviour changes; v1.0.0 and v1.0.1 worlds, saves and packs work unchanged. Report: [docs/reports/1.0.2-deployment-findings.md](docs/reports/1.0.2-deployment-findings.md).
+
+- **A failed live update under the manual rollback policy** is put back completely (packs, files, pins and the link) in the same process, with no intervention: `test_a_failed_live_update_is_put_back_completely_under_the_manual_policy` (real processes).
+- **A slow boot with deployments disabled** under the supervisor is not killed: the server beats from the start of its boot and keeps beating: `test_a_slow_boot_with_deployment_disabled_is_not_killed` (real processes; a new test-only delay point, `YAMIMUD_TEST_DELAY_AT`, makes the boot slow).
+- **Offline tools** (`--migrate`, `--fsck`) refuse to migrate managed data (exit 78, data untouched), and do migrate it with `deployment.allow_startup_migration`: `test_offline_tools_never_migrate_managed_data` (real launcher).
+- **A kill decided for one server** (its reason and its KILL deadline) never carries over to the next one: `test_a_previous_servers_kill_never_carries_over_to_the_next` (real child process).
+
+**Results:** 2,068 runs on each reactor, 0 failures (final runs; the first run on each failed on a stale version string in one test, since fixed).
+
+From 1.0.3 on, releases are maintenance: bug fixes and performance improvements as needed.
+
 ## 1.0.1 — Deployment Reliability
 
 1.0.1 is about deployments only: no gameplay changes. v1.0.0 worlds, saves (schema 10) and content packs work unchanged. Commands, Studio routes, settings and public APIs are kept; `update apply` now answers at once and reports how it ends (the expensive part runs in the background), and pin approval names the validated release (`--approve-content-pins` with `--approve <digest>`). It has two parts: the reliability update below, then the hardening pass it builds on. The release report, with root causes, measurements and test results, is [docs/reports/1.0.1-deployment-reliability.md](docs/reports/1.0.1-deployment-reliability.md); recovery is documented in [docs/RECOVERY.md](docs/RECOVERY.md).

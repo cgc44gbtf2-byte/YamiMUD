@@ -1,6 +1,6 @@
 # GitHub-Integrated Live Update & Deployment
 
-YamiMUD can discover, stage, validate, back up, activate, verify and roll back engine and content updates from GitHub (`lib/yamimud/deployment/`), without an in-place `git pull` over the running server. This document describes what 1.0.1 actually does, including what it can't do. Recovery from interruptions, and migrations in detail, are in [RECOVERY.md](RECOVERY.md); the 1.0.1 release report is [reports/1.0.1-deployment-reliability.md](reports/1.0.1-deployment-reliability.md).
+YamiMUD can discover, stage, validate, back up, activate, verify and roll back engine and content updates from GitHub (`lib/yamimud/deployment/`), without an in-place `git pull` over the running server. This document describes what 1.0.1 and 1.0.2 actually do, including what it can't do. Recovery from interruptions, and migrations in detail, are in [RECOVERY.md](RECOVERY.md); the 1.0.1 release report is [reports/1.0.1-deployment-reliability.md](reports/1.0.1-deployment-reliability.md).
 
 The rules it enforces:
 
@@ -114,6 +114,8 @@ bin/yamimud-supervisor --config ... --clear-intervention   # after an administra
 
    Under a supervisor, the server's own pass is not enough: the journal moves to `confirming` and the supervisor, which watches the same window independently, records last known good and commits the content. The deployment becomes `healthy` only once the server sees the supervisor's confirmation. In-process, the server does both itself.
 
+   **The commit point** (1.0.3) is the last-known-good record naming the deployment. Under a supervisor, the supervisor finishes its part (its state, the content commit, the migration record) and then marks the record complete (`completed_at`, 1.0.4). The server keeps its journal `confirming` until that mark exists *and* the deployment's content transaction is no longer open. A supervisor interrupted anywhere in that sequence is found at its next start, or after a server crash, by those records (confirmed but not marked complete), never by the phase it may already have saved, and finishes it (1.0.5). It never reports `healthy` while the supervisor is still finishing, and a server that restarts meanwhile waits the same way. It is written first; the content commit, the journal and the supervisor's own state come after it. From that write on, the deployment is complete: an interruption anywhere after it (a crash, a power loss, the supervisor killed) is finished at the next start, by the server's pre-boot recovery and journal check and by the supervisor (whether the server is still running or not). It is never rolled back, verified again, counted as a failure, or recorded as anything but `healthy`.
+
    A commit is crash-safe: it records `committing` first, and from then on a start never reverts it (it finishes the commit instead). A revert that finds rollback material missing is a failure (`revert_failed`, start blocked), never a partial success.
 
    A start that interrupts verification (a crash, a power loss) is a failure, never a second chance: content, pins and the link are put back before any pack loads, and the deployment is recorded `rolled_back` (or `failed`). The exception is a migrated release: its data can't go back, so it is started and verified again; a failure then needs an administrator.
@@ -186,7 +188,7 @@ Validation needs candidates that include the deployment hardening. The 1.0.0 lau
 
 | Policy | Effect |
 |---|---|
-| `required` | Candidate code runs only inside a Landlock jail. Without one, validation fails before any candidate code runs. |
+| `required` | Candidate code runs only under the whole configured isolation: a Landlock jail, and (1.0.3) the network restriction when `deployment.validation.network` is `deny` (Landlock ABI 4+). If any of it can't be established, validation fails before any candidate code runs. A validation counts for an apply only if it ran under the isolation required now: one made unisolated, or before `required` was set, must be done again. |
 | `automatic` (default) | Jailed when the kernel can. Otherwise it runs anyway, and the result and `update status` say **NOT filesystem-isolated** (a warning, never "isolated"). |
 | `disabled` | Never jailed, and reported as such. |
 
@@ -254,7 +256,9 @@ A content update is one durable transaction across every changed pack (`Content:
 
 **Pins.** The new digests of the changed packs are written to content.lock with the content, each marked `approved_for: "<release>@<digest>"`. Pinning is never switched off to get a deployment through. Changed packs need `--approve-content-pins` **with** `--approve <validated digest>`.
 
-**Kept until verified.** Rollback material (previous files and pins) is removed only when the deployment passes its whole health window (`committed`).
+**Kept until verified.** Rollback material (previous files and pins) stays in place until the deployment passes its whole health window (`committed`).
+
+**Kept after it, as undo records** (1.0.3). A commit moves the previous pack files into `<content_dir>/.yamimud-undo/<deployment>/` (a rename, same filesystem) and keeps the previous content.lock in `deployment/engine/content_tx/<deployment>/`. Each record names the release it went from and to. The newest `deployment.release_retention` (default 5) are kept. A rollback past completed deployments uses them (*Rollback*).
 
 **On failure, every changed pack is put back:**
 
@@ -381,6 +385,23 @@ A hung or unresponsive server is stopped (TERM, then KILL) and handled as a cras
 
 It puts back an open content transaction first. `--confirm-data-loss` no longer overrides anything.
 
+**Past completed deployments** (1.0.3). Code and content go back together. The rollback traces the completed deployments from the current release back to the target through their undo records, and puts their packs (copy mode) and pins (both modes; in release mode the files follow the link) back as they were before the oldest of them. This happens as the rollback's own content transaction, so a rollback refused by the supervisor puts it back too. It is refused, with the reason and nothing changed, when:
+
+- a pack was changed since its deployment (an edit by hand or from the Studio is never overwritten);
+- a needed undo record was pruned, or its files are missing;
+- a content transaction on the way was recorded before 1.0.3 (it doesn't name the release it replaced);
+- after the rollback, a pinned pack would not match its pin.
+
+**An interrupted rollback** (1.0.4) is resolved at the next start, before any pack loads, by where the link is, never by the content transaction alone:
+
+- **The link names the target:** the rollback took effect. Its content and pins stay; it is finished (content committed, records marked undone, last known good, journal `rolled_back`).
+- **The link names the release it started from:** it never took effect. Its content is reverted, and it is recorded `failed`; it can simply be run again.
+- **Anything else:** the server refuses to start (exit 78) for an administrator.
+
+In-process, a link move the activator had recorded (`rolling_back`) is completed first; a supervisor does that before it starts the server.
+
+The way forward is then to deploy the target again (`update fetch`/`validate`/`apply`, approving its pins), or to restore the packs and content.lock by hand. After a rollback, last known good is the target if it was verified before (or is the baseline). An automatic rollback goes back to the release the failed deployment replaced, whose content was just put back with it, and only otherwise to last known good.
+
 The supervisor's policy (`deployment.rollback_policy`):
 
 - `auto_on_crash` rolls back a crash, hang or failure during the window when the schema allows.
@@ -401,12 +422,12 @@ The supervisor's policy (`deployment.rollback_policy`):
 
 The `release` job publishes a tag only when every required check passed. Nothing beyond Ruby and its bundled gems is installed; Node, when present, adds the Studio front-end tests.
 
-The deployment system reads the commit's check runs when it fetches (`deployment.ci`):
+The deployment system reads the commit's CI when it fetches (`deployment.ci`): every page of its check runs and (1.0.3) its commit statuses, for CI systems that report statuses instead.
 
-- **Automatic deployments** only promote commits whose CI passed (`require_for_automatic`, default on).
+- **Automatic deployments** only promote commits whose CI passed (`require_for_automatic`, default on). This is checked when the release is fetched and again at its scheduled apply.
 - **Manual applies** can be required to pass too (`require_for_manual`).
-- **Required checks:** `required_checks` names the checks that must pass. Empty means every check that ran, and at least one.
-- **No CI status, or CI unavailable,** counts as not passed.
+- **Required checks:** `required_checks` names the check runs or status contexts that must succeed. Empty means everything reported must pass, and at least one must exist.
+- **Never a pass** where CI is required: no CI record (a local source, `ci.check: false`, nothing reported), CI unavailable, a pending or failed check or status, more results than can be read, or a record for another commit.
 
 ## Commands
 

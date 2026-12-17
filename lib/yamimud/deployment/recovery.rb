@@ -44,6 +44,9 @@ module YamiMUD
           notes << "migration #{doc['id']} was interrupted before the data changed; recorded as failed"
         end
         check_schema!(engine, config, doc)
+        if (n = interrupted_rollback!(engine, layout))
+          notes << n
+        end
         notes.concat(content!(engine, layout, running))
         if (n = interrupted_link!(engine, layout, running))
           notes << n
@@ -62,6 +65,65 @@ module YamiMUD
                                   "with a verified backup. (deployment.allow_startup_migration: true migrates at start, as 1.0.0 did.)"
       end
 
+      # (1.0.4) A manual rollback interrupted before it finished: its
+      # journal entry (category "rollback") and, past completed
+      # deployments, its own content transaction (kind "rollback"). The
+      # link decides, never the transaction alone:
+      #   - current is the target: the rollback took effect, so its content
+      #     and pins stay; it is finished (content committed, records marked
+      #     undone, last known good, journal rolled_back);
+      #   - current is where it started: it never took effect, so its
+      #     content is reverted and it is recorded failed;
+      #   - anything else: an administrator decides (the server doesn't
+      #     start with content that may not match its code).
+      # In-process, a link move the activator began (pointer rolling_back)
+      # is completed first; a supervisor does that before it starts the
+      # server. A hot-booted rollback continuing in its copyover is left
+      # to the deployment checks.
+      def interrupted_rollback!(engine, layout)
+        j = Journal.new(layout).current
+        rb = j if j && j["category"] == "rollback"
+        ct = ContentState.read(layout)
+        ct = nil unless ct && ct["kind"] == "rollback" && ContentState::OPEN.include?(ct["state"])
+        return nil unless rb || ct
+
+        id = (ct || rb)["id"]
+        rb = nil if rb && rb["id"] != id
+        copy_dep = engine.instance_variable_get(:@copyover_state)&.dig("deployment", "id")
+        return nil if rb && ct.nil? && copy_dep == id
+
+        target = ct ? ct["release_id"] : rb.dig("target", "release_id")
+        from = ct ? ct["previous_release"] : rb["previous_release"]
+        act = Activator.new(engine.config, layout)
+        p = act.pointer
+        unless ENV["YAMIMUD_SUPERVISOR_PID"].to_i.positive?
+          act.recover! if p["state"] == "rolling_back" && p["rollback_to"] == target
+        end
+        cur = layout.current_release_id
+        journal = Journal.new(layout)
+        if target && cur == target
+          ContentUndo.finish!(layout, id: id, keep: (engine.config["deployment.release_retention"] || ContentState::UNDO_KEEP).to_i.clamp(2, 50)) if ct
+          lkg = ContentUndo.record_target!(act, layout, target)
+          if rb
+            journal.append_log(id, lkg)
+            journal.finalize!(outcome: "rolled_back", detail: "Rolled back from #{from || 'unknown'} to #{target}; interrupted after the link " \
+                                                              "moved, completed at start#{ct ? ' (content and pins kept with it)' : ''}")
+          end
+          "rollback #{id} to #{target} was interrupted after the link moved: completed (#{lkg})"
+        elsif cur == from
+          detail = "no content transaction"
+          if ct
+            ok, detail = ContentState.revert!(layout, reason: "rollback #{id} interrupted before the link moved")
+            raise Migration::Blocked, "rollback #{id} was interrupted and its content could not be put back: #{detail}" unless ok
+          end
+          journal.finalize!(outcome: "failed", detail: "Rollback to #{target} interrupted before the link moved; nothing changed (content: #{detail})") if rb
+          "rollback #{id} to #{target} was interrupted before the link moved: undone (#{detail})"
+        else
+          raise Migration::Blocked, "rollback #{id} (#{from || '?'} -> #{target || '?'}) was interrupted with current at #{cur || '(none)'}: " \
+                                    "an administrator must check the release link, packs and content.lock"
+        end
+      end
+
       def content!(engine, layout, running)
         ct = ContentState.read(layout)
         return [] unless ct
@@ -71,6 +133,13 @@ module YamiMUD
                                     "restore the packs and content.lock by hand, then remove #{layout.content_tx_path}"
         end
         return [] unless ContentState::OPEN.include?(ct["state"])
+
+        if ct["state"] == "applied" && Activator.confirmed?(layout, ct["id"])
+          # (1.0.3) verified and recorded as last known good, then
+          # interrupted before the commit: finish the commit, never revert
+          ContentState.commit!(layout)
+          return ["content transaction #{ct['id']} was verified (last known good); its commit was finished"]
+        end
 
         keep, why = keep?(engine, layout, ct, running)
         return ["content transaction #{ct['id']} continues (#{why})"] if keep
@@ -121,6 +190,7 @@ module YamiMUD
 
         j = Journal.new(layout).current
         return nil unless j && Journal::IN_FLIGHT_STATES.include?(j["state"])
+        return nil if Activator.confirmed?(layout, j["id"]) # (1.0.3: verified; only its finalization was interrupted)
         return nil if continuing?(layout, j["id"], running, engine.instance_variable_get(:@copyover_state)&.dig("deployment", "id")).first
 
         act = Activator.new(engine.config, layout)

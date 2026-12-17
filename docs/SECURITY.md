@@ -32,9 +32,10 @@ A summary; the full hardening report is [HARDENING.md](HARDENING.md), and the St
     - no TCP connections (ABI 4+);
     - scoped signals (ABI 6+).
 
-    `required` refuses to run candidates the host can't contain. `automatic` runs them and reports **NOT isolated**. The effective isolation is in every validation and in `update status`.
+    `required` refuses to run candidates unless all the configured isolation can be established, the network restriction included when it is configured (1.0.3), and an apply accepts only a validation made under it. `automatic` runs them and reports **NOT isolated**. The effective isolation is in every validation and in `update status`.
   - **Credentials.** The GitHub token reaches only the fetch worker, on stdin. It is redacted from logs, operations, events, Studio responses and HTTP errors.
   - **Permissions.** Every `update` command and `/api/deployment/*` route needs `admin` (`test_permission_audit.rb`) and is audited.
+  - **CI** (1.0.3). Where CI is required (automatic deployments by default; manual ones with `deployment.ci.require_for_manual`), a missing, pending, failed, unreadable or mismatched CI record refuses the deployment. Check runs (every page) and commit statuses both count.
   - **Data.** Rollback never downgrades data, nothing restores a backup automatically, migrations need a verified backup, and an unfinished migration blocks every ordinary start.
 
 ## Production hosting recommendations
