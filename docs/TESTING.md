@@ -3,7 +3,7 @@
 The whole suite runs with the Ruby standard library (`minitest`, `rake`).
 
 ```sh
-rake test               # everything (~600 s): 1,075 runs, about 1,090,000 assertions, no warnings (also with RUBYOPT=-W2)
+rake test               # everything (1.0.10: ~2,500 s on 2 CPUs, 2,196 runs, about 1,120,000 assertions)
 YAMIMUD_TEST_SELECTOR=select rake test   # same suite on the IO.select fallback reactor
 rake test:unit          # subsystems in isolation
 rake test:integration   # real TCP clients against a live engine
@@ -85,3 +85,18 @@ See [reports/0.27.0-integration-security.md](reports/0.27.0-integration-security
 - **The public surface:** `test/unit/test_public_api.rb` compares it with `test/fixtures/api.json` ([STABILITY.md](STABILITY.md)). Anything removed or renamed fails it as a breaking change. Anything added fails it until recorded with `bin/gen-api-manifest`. Deprecated settings must still work and warn.
 - **Minitest 6:** `test/test_helper.rb` behaves as Minitest 6 does where 5 only warns. `assert_equal` with a `nil` expected value fails; use `assert_nil`.
 
+
+## Expansions, recovery and the Ashen Dominion (1.0.10)
+
+| File | What it proves |
+|---|---|
+| `unit/test_seed_expansion.rb` | expansions: dependencies, conflicts and their dependents, identical vs different, intra-expansion collisions, version order, unreachable rooms, all-or-nothing on interruption, invalid plans refused, repairs, a read-only preview (file contents compared before and after, with primary and fallback recovery pending), copyover refused while one is pending |
+| `integration/test_fallback_isolation.rb` | fallback identity: renamed, moved, cloned and restored data directories, changed fallback location, foreign, damaged and unowned journals, adoption (confirmation, duplicates, interruption, ledger) |
+| `integration/test_ashen_dominion_deployment.rb` | real supervisor: AD 1.0.8 and 1.0.9 universes upgraded through validation, approval, maintenance (verified backup, expansion, validation, verification); hot reboot, unapproved apply and rollback past the expansion refused. `YAMIMUD_RELEASE_TREE_1_0_8=<dir>` / `..._1_0_9` seed the universe with that release's own engine |
+| `unit/test_ashen_dominion_world_upgrade.rb` | the offline upgrade of 1.0.8 and 1.0.9 worlds (fixtures `test/fixtures/ad_seeds/`), builders' edits and players' things kept |
+| `integration/test_ashen_dominion_balance.rb` | every elite, regional and world boss at its own prototype's strength in the headless simulation, against prepared characters: elites for two, regional bosses for three, world bosses for six (and not fewer) |
+| `integration/test_ashen_dominion_multiplayer.rb` | 1, 2, 6 and 10 real Telnet clients at once: co-op with companions, a regional boss and a world boss at full strength with contribution and support rewards, retreat, defeat and recovery, concurrent extraction, buying and selling, payments, gifts, deposits and withdrawals; restarts, copyover, a content reload, SIGKILL and a restored backup |
+| `unit/test_ashen_dominion_warfare.rb` | a whole war through players' commands: companies, declaration, preparation, captures, a stronghold's garrison beaten at its strength, holdings changing hands, victory and rewards paid once, a fortification built, fortified and besieged, offline protection, capitals and the Concord protected |
+| `unit/test_ashen_dominion_campaign.rb` | 139 quests, 51 elites, 23 regional and 6 world bosses: placement, playability, branches, resets, hidden quests, abilities, phases, spawn conditions, support recognised at a boss's full strength |
+
+**Natural difficulty.** No test lowers a creature's health or statistics to make a fight pass. Players are *prepared* instead (`prepare!`: every statistic 22, 150 health, a longsword and plate, worn by their own commands), the encounter sizes the game promises are measured against.

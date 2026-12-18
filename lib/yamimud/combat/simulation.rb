@@ -19,7 +19,9 @@ module YamiMUD
     # A scenario (combat_scenario, or a Hash) has sides:
     #   {name:, count: 1, stats: {all: 20, strength: 40}, weapon: "area:proto", armor: [...],
     #    shield:, ammo: {proto:, count:}, health: 100, behavior: "balanced", actions: [...],
-    #    rooms: 0 (start this many rooms east of side A), natural: "natural:bite", moving: true}
+    #    rooms: 0 (start this many rooms east of side A), natural: "natural:bite", moving: true,
+    #    proto: "area:id" (1.0.10: fighters made from a game's own prototype, exactly as it
+    #                      spawns in play: its statistics, equipment, actions and behaviour)}
     # and options: rooms (a line of rooms to fight along), room {attrs}, limit (seconds), mode.
     module Simulation
       BASE_WALL = 1_900_000_000.0
@@ -256,7 +258,7 @@ module YamiMUD
           key = "s#{index}_#{JSON.generate(side).hash.abs.to_s(36)}"
           count = (side["count"] || 1).to_i.clamp(1, 50)
           list = (@pool[key] ||= [])
-          proto = (@protos[key] ||= make_proto(key, side))
+          proto = (@protos[key] ||= side["proto"] ? (@engine.world.prototype(side["proto"]) || raise(ValidationError, "no prototype #{side['proto']}")) : make_proto(key, side))
           room = rooms[(side["rooms"] || 0).to_i.clamp(0, rooms.size - 1)]
           list.select!(&:world)
           list << spawn(proto, side, room) while list.size < count

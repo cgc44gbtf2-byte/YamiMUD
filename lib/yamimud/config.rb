@@ -42,6 +42,9 @@ module YamiMUD
         "durable_ack" => true,            # hold output until the change it reports is on disk
         "failure_policy" => "hold",       # hold | release: what to do with held output if saving fails
         "fallback_dir" => "data-fallback", # second journal location (ideally another disk); null disables
+        # (1.0.9) where earlier versions of this universe may have journalled;
+        # pending transactions there with no recorded owner block the boot
+        "legacy_fallback_dirs" => [],
         "snapshot_delay" => 0.25,         # group-commit delay after transfers (durable_ack off)
         "pretty_json" => false
       },
@@ -443,6 +446,9 @@ module YamiMUD
       value && File.expand_path(value.to_s, @root)
     end
 
+    # (1.0.9) A list of paths, resolved like path_for.
+    def paths_for(dotted) = Array(self[dotted]).map { |v| File.expand_path(v.to_s, @root) }
+
     private
 
     # Settings kept for compatibility, and what replaces them
@@ -513,6 +519,7 @@ module YamiMUD
       raise ConfigError, "game.content_packs must be a list" unless self["game.content_packs"].is_a?(Array)
       raise ConfigError, "game.start_room must look like 'area:room'" unless ID.ref?(self["game.start_room"])
       raise ConfigError, "storage.data_dir is required" if self["storage.data_dir"].to_s.empty?
+      raise ConfigError, "storage.legacy_fallback_dirs must be a list of paths" unless self["storage.legacy_fallback_dirs"].nil? || self["storage.legacy_fallback_dirs"].is_a?(Array)
       unless %w[stable development].include?(self["deployment.channel"].to_s)
         raise ConfigError, "deployment.channel must be stable or development"
       end

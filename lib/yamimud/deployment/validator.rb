@@ -101,8 +101,9 @@ module YamiMUD
 
         tests = nil
         snap = nil
+        extra = {}
         if errors.empty?
-          snap = candidate_checks(staged_dir, add, cancel: cancel, progress: progress, snapshot: snapshot)
+          snap = candidate_checks(staged_dir, add, cancel: cancel, progress: progress, snapshot: snapshot, extra: extra)
           tests = tests_check(staged_dir, run_tests, test_runner, skip_reason, manifest["digest"], add, cancel: cancel)
         else
           tests = { "ok" => false, "skipped" => true, "summary" => "not run: earlier checks failed" }
@@ -123,6 +124,7 @@ module YamiMUD
           "skip_exception" => tests && tests["exception"],
           "isolation" => iso.except("capabilities").merge("capabilities" => iso["capabilities"]),
           "snapshot" => snap,
+          "expansion" => extra["expansion"],
           "production" => fingerprint,
           "validated_at" => Time.now.utc.iso8601
         }
@@ -145,7 +147,10 @@ module YamiMUD
           "pins_sha256" => sha.(Content::Pinning.lock_path(config)),
           "content_packs" => Array(config["game.content_packs"]).map(&:to_s),
           "content_files" => content_stat(config),
-          "content_pinning" => config["game.content_pinning"].to_s }
+          "content_pinning" => config["game.content_pinning"].to_s,
+          # (1.0.10) the world's expansion ledger: an expansion applied
+          # after validation invalidates it
+          "expansions_sha256" => sha.(config.path_for("storage.data_dir") && File.join(config.path_for("storage.data_dir"), World::SeedExpansion::APPLIED_FILE)) }
       end
 
       # The configured packs' files, cheaply (names, sizes, mtimes; no
@@ -328,7 +333,7 @@ module YamiMUD
 
       def scratch_root = File.join(@layout.staging_dir, ".validate-#{Process.pid}-#{SecureRandom.hex(3)}")
 
-      def candidate_checks(staged_dir, add, cancel:, progress:, snapshot: nil)
+      def candidate_checks(staged_dir, add, cancel:, progress:, snapshot: nil, extra: {})
         iso = isolation
         return nil unless iso["ok"]
 
@@ -366,12 +371,53 @@ module YamiMUD
         progress&.call("candidate fsck on a copy of the data")
         r = run.("--fsck")
         add.("world_data", r.ok?, r.ok? ? "the candidate reads (and if needed migrates) a copy of the production data: fsck clean" : "fsck on the data copy failed: #{tail(r)}")
+        progress&.call("world expansions")
+        extra["expansion"] = expansion_check(scratch, cfg, run, add)
+        return snap if extra["expansion"] && !extra["expansion"]["ok"]
+
         progress&.call("candidate boot")
         r = run.("--boot-check")
         add.("candidate_boot", r.ok?, r.ok? ? "the candidate booted on the data copy: #{r.stdout.lines.last.to_s.strip}" : "the candidate failed to boot: #{tail(r)}")
         snap
       ensure
         Manifest.remove_tree!(scratch) if scratch && File.directory?(scratch) && !@config["deployment.validation.keep_scratch"]
+      end
+
+      # (1.0.10) World expansions the candidate's packs bring that the
+      # production world hasn't applied: previewed (read-only, by this
+      # engine: the manifests and seeds are only read) against the isolated
+      # copy of the production data, then applied to that copy by the
+      # candidate's own code, so the candidate's boot below runs on the
+      # expanded world. Production applies them only in maintenance, with
+      # explicit approval (update apply --approve-expansion). Conflicts,
+      # an invalid result or a failed apply fail validation: they are
+      # resolved in production first (or applied offline by an
+      # administrator, --expand-seeds --apply --skip-conflicts).
+      def expansion_check(scratch, cfg, run, add)
+        conf = Config.load(cfg, root: scratch)
+        runner = World::ExpansionRunner.new(conf)
+        r = runner.preview
+        s = r.summary.merge("code" => r.code, "report" => r.text[0, 6000])
+        pending = Array(s["pending"])
+        return nil if pending.empty? && r.ok?
+
+        unless r.ok?
+          why = Array(s["conflicts"]).first(3) + Array(s["problems"]).first(3) + Array(s["requirements"]).first(2)
+          add.("world_expansion", false, "the pending world expansion#{pending.size == 1 ? '' : 's'} #{pending.join(', ')} can't be applied as it is: " \
+                                         "#{why.join('; ')}#{s['dependents'].to_i.positive? ? " (#{s['dependents']} dependent additions with them)" : ''}. " \
+                                         "Resolve the conflicts in production (or apply offline with --skip-conflicts), then validate again")
+          return s.merge("ok" => false)
+        end
+        a = run.("--expand-seeds", "--apply")
+        unless a.ok?
+          add.("world_expansion", false, "the candidate could not apply the world expansion to the data copy: #{tail(a)}")
+          return s.merge("ok" => false)
+        end
+        counts = Hash(s["added"]).sort.map { |k, v| "#{v} #{k}" }.join(", ")
+        add.("world_expansion", true, "pending #{pending.join(', ')}: adds #{counts}; #{s['depending_additions']} additions depend on others; " \
+                                      "applied to the data copy (the candidate boots on the expanded world). Production needs maintenance: " \
+                                      "update apply --approve-expansion")
+        s.merge("ok" => true)
       end
 
       def tail(r)

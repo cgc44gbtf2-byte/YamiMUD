@@ -1,0 +1,1142 @@
+{
+  "format": 2,
+  "key": "ad_caverns",
+  "name": "The Underground Caverns",
+  "builders": [
+
+  ],
+  "reset_interval": 600,
+  "flags": [
+
+  ],
+  "props": {
+  },
+  "env": {
+    "indoors": true,
+    "temperature": 17,
+    "lighting": 55
+  },
+  "rooms": [
+    {
+      "kind": "room",
+      "id": "ad_caverns:sinkhole_floor",
+      "name": "The Sinkhole Floor",
+      "description": "A cone of sand at the bottom of the sinkhole, lit by a disc of sky far above. Tunnels lead off into blue-green glow.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "up",
+          "to": "ad_wastes:sinkhole_rim",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_caverns:dripstone_gallery",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_caverns:glowworm_grotto",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:dripstone_gallery",
+      "name": "The Dripstone Gallery",
+      "description": "Columns of dripstone, milky and slick, rise from pools that ring like bells when a drop falls. The air is cool and wet.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_caverns:sinkhole_floor",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_caverns:still_reservoir",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_caverns:echo_chamber",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:still_reservoir",
+      "name": "The Still Reservoir",
+      "description": "A reservoir of clear water fills a cavern behind an ancient dam. The water is sweet: the waste's largest store, and a secret no civilization has claimed.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2,
+        "water_source": "reservoir"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_caverns:dripstone_gallery",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_caverns:cistern_engine",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:cistern_engine",
+      "name": "The Cistern Engine",
+      "description": "A pre-war pumping engine fills a cavern with brass and stone, its valves taller than a man. It still turns, slowly, feeding pipes that lead nowhere anyone knows.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_caverns:still_reservoir",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_caverns:flooded_tunnel",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:flooded_tunnel",
+      "name": "The Flooded Tunnel",
+      "description": "Waist-deep black water fills a tunnel of fitted stone. Things brush against your legs and are gone.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_caverns:cistern_engine",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_caverns:sunless_lake",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:sunless_lake",
+      "name": "The Sunless Lake",
+      "description": "An underground lake stretches into darkness, its shore lit by glowing fungus. Anglers' lures bob like lanterns far out on the water.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3,
+        "water_source": "lake"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_caverns:flooded_tunnel",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:glowworm_grotto",
+      "name": "The Glowworm Grotto",
+      "description": "The ceiling is a starfield of glowworms dangling silk threads. Some of the lights drift loose and swarm, and the glowwings that feed on them flutter in the dark.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_caverns:sinkhole_floor",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_caverns:fungal_forest",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_caverns:old_tramway",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:fungal_forest",
+      "name": "The Fungal Forest",
+      "description": "Mushrooms as tall as palms glow in a cavern as large as a city square, dusting the air with luminous spores. Salamanders of living light sleep on the warm caps.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_caverns:glowworm_grotto",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_caverns:blind_fish_pools",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:blind_fish_pools",
+      "name": "The Blind Fish Pools",
+      "description": "Shallow pools teem with pale, eyeless fish. Cavers have rigged drying racks on the rocks, and the air smells of smoke and salt.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2,
+        "water_source": "pool"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_caverns:fungal_forest",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:old_tramway",
+      "name": "The Old Tramway",
+      "description": "Rails of the old world run along a tunnel lined with tile, the signage still legible under the dust. A tram car sits rusted to its track.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_caverns:glowworm_grotto",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_caverns:tram_station",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:tram_station",
+      "name": "The Tram Station",
+      "description": "A vaulted underground station of tiles and brass, with benches, ticket windows and a map of lines that ran under the whole desert.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_caverns:old_tramway",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_caverns:collapsed_tram",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_caverns:shaft_landing",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:collapsed_tram",
+      "name": "The Collapsed Tram",
+      "description": "A tunnel has fallen in on a passenger tram. The cars are crushed, but their machinery is intact and worth prying loose.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_caverns:tram_station",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:shaft_landing",
+      "name": "The Shaft Landing",
+      "description": "Where the Deep Vein's mine shaft meets the old tramway, miners from the fields have left a winch, a lamp and a warning chalked on the wall: \"Crystal north. Something big below.\"",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "up",
+          "to": "ad_fields:deep_vein",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_caverns:tram_station",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_caverns:crystal_gardens",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:crystal_gardens",
+      "name": "The Crystal Gardens",
+      "description": "A cavern grown over with aetherite in blooms and fans, lit from within. The crystal here grows back; the miners who know of it keep quiet.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3,
+        "aether": 2
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_caverns:shaft_landing",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_caverns:geode_hall",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:geode_hall",
+      "name": "The Geode Hall",
+      "description": "A hollow geode big enough to hold a house, its walls lined with violet crystal and veins of black voidstone. A golem of the same stone guards it.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_caverns:crystal_gardens",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:echo_chamber",
+      "name": "The Echo Chamber",
+      "description": "A dome of smooth rock where every sound comes back tenfold. The blind hunters of the deep listen from the ledges.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_caverns:dripstone_gallery",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_caverns:bone_pit",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:bone_pit",
+      "name": "The Bone Pit",
+      "description": "A pit floored with bones: animal, human and things neither. The hunters drag their kills here, and they are hungry again.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_caverns:echo_chamber",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_caverns:lurker_crevasse",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:lurker_crevasse",
+      "name": "The Lurker Crevasse",
+      "description": "A crevasse too narrow to turn round in, the walls lined with hand-shaped pits. Lurkers wait in them for warmth to pass.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_caverns:bone_pit",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_caverns:chasm_bridge",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:chasm_bridge",
+      "name": "The Chasm Bridge",
+      "description": "A stone bridge without railings spans a chasm of blue dark. Halfway across, a stalker waits that has learned to wait for travellers.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_caverns:lurker_crevasse",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "down",
+          "to": "ad_caverns:lithovore_den",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_caverns:lithovore_den",
+      "name": "The Lithovore's Den",
+      "description": "At the chasm's floor the rock is chewed into tunnels as round as gun barrels. The Lithovore, a titan that eats stone, has made the deepest cavern its den.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 5
+      },
+      "exits": [
+        {
+          "direction": "up",
+          "to": "ad_caverns:chasm_bridge",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    }
+  ],
+  "prototypes": [
+    {
+      "id": "ad_caverns:deep_fisher",
+      "kind": "npc",
+      "data": {
+        "name": "the deep fisher",
+        "keywords": [
+          "fisher",
+          "deep"
+        ],
+        "description": "A pale, patient angler who has fished the blind pools for twenty years and speaks to no one above ground.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_caverns:tram_warden",
+      "kind": "npc",
+      "data": {
+        "name": "the tram warden",
+        "keywords": [
+          "warden",
+          "tram"
+        ],
+        "description": "A soot-faced woman who has made the old tram station her home and the old tramway her business.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_caverns:shaft_foreman",
+      "kind": "npc",
+      "data": {
+        "name": "the shaft foreman",
+        "keywords": [
+          "foreman",
+          "shaft"
+        ],
+        "description": "A broad miner in a cracked helmet who runs the shaft landing's lift and its crews.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    }
+  ],
+  "resets": [
+    {
+      "id": "tunnel_scuttler_dripstone_gallery",
+      "type": "npc",
+      "proto": "ad_catalog:tunnel_scuttler",
+      "room": "ad_caverns:dripstone_gallery",
+      "limit": 2
+    },
+    {
+      "id": "tunnel_scuttler_cistern_engine",
+      "type": "npc",
+      "proto": "ad_catalog:tunnel_scuttler",
+      "room": "ad_caverns:cistern_engine",
+      "limit": 2
+    },
+    {
+      "id": "cistern_automaton_cistern_engine",
+      "type": "npc",
+      "proto": "ad_catalog:cistern_automaton",
+      "room": "ad_caverns:cistern_engine",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "deep_angler_flooded_tunnel",
+      "type": "npc",
+      "proto": "ad_catalog:deep_angler",
+      "room": "ad_caverns:flooded_tunnel",
+      "limit": 2
+    },
+    {
+      "id": "deep_angler_sunless_lake",
+      "type": "npc",
+      "proto": "ad_catalog:deep_angler",
+      "room": "ad_caverns:sunless_lake",
+      "limit": 2
+    },
+    {
+      "id": "pale_angler_queen_sunless_lake",
+      "type": "npc",
+      "proto": "ad_catalog:pale_angler_queen",
+      "room": "ad_caverns:sunless_lake",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "glowworm_swarm_glowworm_grotto",
+      "type": "npc",
+      "proto": "ad_catalog:glowworm_swarm",
+      "room": "ad_caverns:glowworm_grotto",
+      "limit": 2
+    },
+    {
+      "id": "wild_glowwing_glowworm_grotto",
+      "type": "npc",
+      "proto": "ad_catalog:wild_glowwing",
+      "room": "ad_caverns:glowworm_grotto",
+      "limit": 2
+    },
+    {
+      "id": "glowworm_swarm_fungal_forest",
+      "type": "npc",
+      "proto": "ad_catalog:glowworm_swarm",
+      "room": "ad_caverns:fungal_forest",
+      "limit": 2
+    },
+    {
+      "id": "wild_salamander_fungal_forest",
+      "type": "npc",
+      "proto": "ad_catalog:wild_salamander",
+      "room": "ad_caverns:fungal_forest",
+      "limit": 2
+    },
+    {
+      "id": "fungal_titan_fungal_forest",
+      "type": "npc",
+      "proto": "ad_catalog:fungal_titan",
+      "room": "ad_caverns:fungal_forest",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "deep_fisher_blind_fish_pools",
+      "type": "npc",
+      "proto": "ad_caverns:deep_fisher",
+      "room": "ad_caverns:blind_fish_pools",
+      "limit": 1
+    },
+    {
+      "id": "tunnel_scuttler_old_tramway",
+      "type": "npc",
+      "proto": "ad_catalog:tunnel_scuttler",
+      "room": "ad_caverns:old_tramway",
+      "limit": 2
+    },
+    {
+      "id": "tram_ghost_old_tramway",
+      "type": "npc",
+      "proto": "ad_catalog:tram_ghost",
+      "room": "ad_caverns:old_tramway",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "tram_warden_tram_station",
+      "type": "npc",
+      "proto": "ad_caverns:tram_warden",
+      "room": "ad_caverns:tram_station",
+      "limit": 1
+    },
+    {
+      "id": "tunnel_scuttler_collapsed_tram",
+      "type": "npc",
+      "proto": "ad_catalog:tunnel_scuttler",
+      "room": "ad_caverns:collapsed_tram",
+      "limit": 2
+    },
+    {
+      "id": "shaft_foreman_shaft_landing",
+      "type": "npc",
+      "proto": "ad_caverns:shaft_foreman",
+      "room": "ad_caverns:shaft_landing",
+      "limit": 1
+    },
+    {
+      "id": "crystal_mite_crystal_gardens",
+      "type": "npc",
+      "proto": "ad_catalog:crystal_mite",
+      "room": "ad_caverns:crystal_gardens",
+      "limit": 2
+    },
+    {
+      "id": "crystal_basilisk_crystal_gardens",
+      "type": "npc",
+      "proto": "ad_catalog:crystal_basilisk",
+      "room": "ad_caverns:crystal_gardens",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "geode_golem_geode_hall",
+      "type": "npc",
+      "proto": "ad_catalog:geode_golem",
+      "room": "ad_caverns:geode_hall",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "crystal_tyrant_geode_hall",
+      "type": "npc",
+      "proto": "ad_catalog:crystal_tyrant",
+      "room": "ad_caverns:geode_hall",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "blind_hunter_echo_chamber",
+      "type": "npc",
+      "proto": "ad_catalog:blind_hunter",
+      "room": "ad_caverns:echo_chamber",
+      "limit": 2
+    },
+    {
+      "id": "echo_horror_echo_chamber",
+      "type": "npc",
+      "proto": "ad_catalog:echo_horror",
+      "room": "ad_caverns:echo_chamber",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "blind_hunter_bone_pit",
+      "type": "npc",
+      "proto": "ad_catalog:blind_hunter",
+      "room": "ad_caverns:bone_pit",
+      "limit": 2
+    },
+    {
+      "id": "cave_lurker_bone_pit",
+      "type": "npc",
+      "proto": "ad_catalog:cave_lurker",
+      "room": "ad_caverns:bone_pit",
+      "limit": 2
+    },
+    {
+      "id": "hollow_sovereign_bone_pit",
+      "type": "npc",
+      "proto": "ad_catalog:hollow_sovereign",
+      "room": "ad_caverns:bone_pit",
+      "limit": 1,
+      "respawn": 5400
+    },
+    {
+      "id": "cave_lurker_lurker_crevasse",
+      "type": "npc",
+      "proto": "ad_catalog:cave_lurker",
+      "room": "ad_caverns:lurker_crevasse",
+      "limit": 2
+    },
+    {
+      "id": "buried_leviathan_lurker_crevasse",
+      "type": "npc",
+      "proto": "ad_catalog:buried_leviathan",
+      "room": "ad_caverns:lurker_crevasse",
+      "limit": 1,
+      "respawn": 5400
+    },
+    {
+      "id": "chasm_stalker_chasm_bridge",
+      "type": "npc",
+      "proto": "ad_catalog:chasm_stalker",
+      "room": "ad_caverns:chasm_bridge",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "bridgekeeper_chasm_bridge",
+      "type": "npc",
+      "proto": "ad_catalog:bridgekeeper",
+      "room": "ad_caverns:chasm_bridge",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "lithovore_lithovore_den",
+      "type": "npc",
+      "proto": "ad_catalog:lithovore",
+      "room": "ad_caverns:lithovore_den",
+      "limit": 1,
+      "respawn": 1800
+    }
+  ],
+  "records": {
+    "quest": {
+      "caverns_clear_the_line": {
+        "name": "Clear the Line",
+        "giver": "ad_caverns:tram_warden",
+        "summary": "The Tram Ghost rattles along the old tramway and nobody gets past it. Lay it to rest.",
+        "objectives": [
+          "kill:ad_catalog:tram_ghost"
+        ],
+        "rewards": {
+          "drams": 240,
+          "items": [
+            "ad_catalog:glow_tonic"
+          ]
+        }
+      },
+      "caverns_cistern_keeper": {
+        "name": "The Cistern's Keeper",
+        "giver": "ad_caverns:tram_warden",
+        "summary": "The Cistern Automaton has frozen the pipes the station drinks from.",
+        "objectives": [
+          "kill:ad_catalog:cistern_automaton"
+        ],
+        "rewards": {
+          "drams": 240,
+          "items": [
+            "ad_catalog:water_cell",
+            "ad_catalog:water_cell"
+          ]
+        }
+      },
+      "caverns_blindfish_contract": {
+        "name": "Contract: Blindfish",
+        "giver": "ad_caverns:deep_fisher",
+        "summary": "Four strips of blindfish jerky for the fisher's winter store.",
+        "objectives": [
+          "deliver:ad_catalog:blindfish_jerky:4"
+        ],
+        "rewards": {
+          "drams": 80
+        },
+        "repeatable": true,
+        "reset": 1800
+      },
+      "caverns_pearls_of_the_lake": {
+        "name": "Pearls of the Lake",
+        "giver": "ad_caverns:deep_fisher",
+        "summary": "Three abyssal pearls; the fisher trades them up to the Covenant at a profit, and splits it.",
+        "objectives": [
+          "deliver:ad_catalog:abyssal_pearl:3"
+        ],
+        "rewards": {
+          "drams": 230
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "caverns_crystal_garden": {
+        "name": "The Crystal Garden",
+        "giver": "ad_caverns:shaft_foreman",
+        "summary": "The Crystal Basilisk shakes the garden into a storm of blades whenever the crews go in.",
+        "objectives": [
+          "kill:ad_catalog:crystal_basilisk"
+        ],
+        "rewards": {
+          "drams": 240
+        }
+      },
+      "caverns_crystal_tyrant": {
+        "name": "The Crystal Tyrant",
+        "giver": "ad_caverns:shaft_foreman",
+        "summary": "The Crystal Tyrant rules the geode hall. Bring it down and the crews can dig its geodes; some of them are eggs.",
+        "objectives": [
+          "kill:ad_catalog:crystal_tyrant"
+        ],
+        "rewards": {
+          "drams": 520
+        }
+      },
+      "caverns_bridgekeeper": {
+        "name": "The Bridgekeeper",
+        "giver": "ad_caverns:shaft_foreman",
+        "summary": "The chasm bridge's chained guardian stops every crew going deeper. Unchain it the hard way.",
+        "objectives": [
+          "kill:ad_catalog:bridgekeeper"
+        ],
+        "rewards": {
+          "drams": 520
+        }
+      },
+      "caverns_buried_leviathan": {
+        "name": "The Buried Leviathan",
+        "giver": "ad_caverns:tram_warden",
+        "summary": "When the caverns go quiet, the Buried Leviathan is near. Gather a crew and bring it down in the lurker crevasse.",
+        "objectives": [
+          "kill:ad_catalog:buried_leviathan"
+        ],
+        "rewards": {
+          "drams": 900,
+          "items": [
+            "ad_catalog:geode_shell_vest"
+          ]
+        }
+      },
+      "caverns_echoes": {
+        "name": "Echoes",
+        "giver": "ad_caverns:deep_fisher",
+        "summary": "The Echo Horror screams at every footstep. The fisher can't hear the fish.",
+        "objectives": [
+          "kill:ad_catalog:echo_horror"
+        ],
+        "rewards": {
+          "drams": 150
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "caverns_voidstone_contract": {
+        "name": "Contract: Voidstone",
+        "giver": "ad_caverns:shaft_foreman",
+        "summary": "Three chunks of voidstone from the geodes, for the lift's counterweights.",
+        "objectives": [
+          "deliver:ad_catalog:voidstone:3"
+        ],
+        "rewards": {
+          "drams": 170
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "caverns_spores": {
+        "name": "Spores",
+        "giver": "ad_caverns:deep_fisher",
+        "summary": "The Fungal Titan is spreading the forest toward the pools. Stop it before the fish go too.",
+        "objectives": [
+          "kill:ad_catalog:fungal_titan"
+        ],
+        "rewards": {
+          "drams": 240,
+          "items": [
+            "ad_catalog:spore_salve"
+          ]
+        }
+      }
+    }
+  }
+}

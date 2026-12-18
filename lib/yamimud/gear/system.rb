@@ -21,6 +21,12 @@ module YamiMUD
 
       attr_reader :defs, :stats, :engine
 
+      # (1.0.9) Where crafting, loot, workshop and advancement/ascension
+      # rolls take their seeds when no seed is given: nil (the default) is
+      # the clock, as in play. Tests and simulations set a callable for
+      # controlled, repeatable outcomes; chances themselves are unchanged.
+      attr_accessor :seed_source
+
       def initialize(engine)
         @engine = engine
         @pack_ops = {}

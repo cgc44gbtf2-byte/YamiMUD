@@ -1,0 +1,1745 @@
+{
+  "format": 2,
+  "key": "ad_frontier",
+  "name": "Concord Crossing",
+  "builders": [
+
+  ],
+  "reset_interval": 600,
+  "flags": [
+    "nopvp"
+  ],
+  "props": {
+  },
+  "env": {
+    "climate": "ashen_capital",
+    "temperature": 23
+  },
+  "rooms": [
+    {
+      "kind": "room",
+      "id": "ad_frontier:frontier_gate",
+      "name": "The Concord Gate",
+      "description": "A gate of mismatched plate under three banners, Kharn's black, the Covenant's violet and the Collective's blue, each the same size by treaty. Wardens of all three keep the peace together.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "northeast",
+          "to": "ad_wastes:crossroads",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "southwest",
+          "to": "ad_frontier:concord_square",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "road"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:concord_square",
+      "name": "Concord Square",
+      "description": "The heart of the neutral crossing: a square of packed sand around a dry fountain, busy with traders, drifters and soldiers of every banner. A crier calls the news; nobody draws a weapon here.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "northeast",
+          "to": "ad_frontier:frontier_gate",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_frontier:gathering_hall",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_frontier:market_stalls",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_frontier:notice_wall",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_frontier:water_tower",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "southwest",
+          "to": "ad_frontier:dry_well_tavern",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "plaza"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:gathering_hall",
+      "name": "The Gathering Hall",
+      "description": "A long hall of timber salvaged from a hundred wrecks, with tables for every civilization and none. Treaties are signed here, and companies form up before an expedition.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_frontier:concord_square",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_frontier:recruitment_hall",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_frontier:bounty_office",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_frontier:watch_house",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:recruitment_hall",
+      "name": "The Recruitment Hall",
+      "description": "A busy room around a board thick with notices: \"Two blades wanted for the caverns\", \"Medic needed, Ammar-Tal\". An instructor teaches the basics of every trade to anyone, whatever their banner.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_frontier:gathering_hall",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:bounty_office",
+      "name": "The Bounty Office",
+      "description": "Wanted posters cover every wall, beasts and machines as often as outlaws. The bounty officer pays in drams for proof of a kill.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_frontier:gathering_hall",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:watch_house",
+      "name": "The Watch House",
+      "description": "The joint watch's barracks, where wardens of all three banners share a kettle and a duty roster. Anyone who breaks the peace answers here.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_frontier:gathering_hall",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:market_stalls",
+      "name": "The Market Stalls",
+      "description": "A maze of stalls under patched awnings, selling everything from canteens to carbines. The Concord's traders buy what the waste yields at fair prices, whoever is online to sell to.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_frontier:concord_square",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_frontier:concord_bank",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_frontier:contract_office",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_frontier:motor_pool",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "plaza"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:concord_bank",
+      "name": "The Concord Bank",
+      "description": "A squat stone counting-house with a vault door salvaged from a pre-war bank. Its accounts are kept in all three civilizations' scripts.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_frontier:market_stalls",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:contract_office",
+      "name": "The Trade Contract Office",
+      "description": "A brokerage of slates and ledgers where bulk contracts are posted and paid: water, crystal, ore and scrap, by the crate.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_frontier:market_stalls",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:motor_pool",
+      "name": "The Motor Pool",
+      "description": "A fenced yard of vehicles in every state of repair, with a fuel pump and a charging bank. A dealer sells working machines to all comers.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe",
+        "garage",
+        "fuel_station",
+        "charging_station"
+      ],
+      "props": {
+        "danger": 0,
+        "fuel_price": 2
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_frontier:market_stalls",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "hangar",
+        "size": "huge"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:notice_wall",
+      "name": "The Notice Wall",
+      "description": "A long wall of salvaged plate covered in notices, contracts and requests for help. The Concord's steward posts work here for anyone willing to do it.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_frontier:concord_square",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_frontier:public_workshops",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "plaza"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:public_workshops",
+      "name": "The Public Workshops",
+      "description": "A shed of benches and a fabricator anyone may use. Tools hang on chained hooks, and a sign asks you to clean up after yourself.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_frontier:notice_wall",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_frontier:refinery_shed",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:refinery_shed",
+      "name": "The Refinery Shed",
+      "description": "A public refinery column under a tin roof, where prospectors smelt their ore before selling it.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_frontier:public_workshops",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:water_tower",
+      "name": "The Water Tower",
+      "description": "A riveted tower of tanks fed by condensers on its crown. Its taps run free for anyone at dawn and dusk, and the Concord's wardens keep the queue civil.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "water_source": "tower"
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_frontier:concord_square",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_frontier:common_warehouse",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_frontier:concord_clinic",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_frontier:settlers_row",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "plaza"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:common_warehouse",
+      "name": "The Common Warehouse",
+      "description": "A shed of numbered lockers for travellers of every banner, watched by a keeper who takes a small fee and asks no questions.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_frontier:water_tower",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:concord_clinic",
+      "name": "The Concord Clinic",
+      "description": "A clinic of clean canvas and steel, staffed in turns by surgeons of all three civilizations. Treatment is for anyone who can walk in.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_frontier:water_tower",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:settlers_row",
+      "name": "Settlers' Row",
+      "description": "A row of new-built homes along a dusty street. An estate clerk lets the lodging house and sells plots to settlers of any banner.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_frontier:water_tower",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_frontier:lodging_house",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_frontier:menagerie",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "street"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:lodging_house",
+      "name": "The Lodging House",
+      "description": "A two-storey lodging house of fused sand, its rooms let by the night or the week from the clerk on Settlers' Row.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_frontier:settlers_row",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:menagerie",
+      "name": "The Menagerie",
+      "description": "Pens, perches and charging cradles for companions of every kind. The keeper sells creatures found only on the frontier; a handler stables any companion for a fee.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe",
+        "stable"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_frontier:settlers_row",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_frontier:dry_well_tavern",
+      "name": "The Dry Well",
+      "description": "A tavern around a well that ran dry a century ago. Drinks are cold, rumours are cheap, and the keeper hears everything said under her roof.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "northeast",
+          "to": "ad_frontier:concord_square",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    }
+  ],
+  "prototypes": [
+    {
+      "id": "ad_frontier:gate_sentry",
+      "kind": "npc",
+      "data": {
+        "name": "a gate sentry",
+        "keywords": [
+          "sentry",
+          "guard"
+        ],
+        "description": "A sentry in dust-scoured armour, watching the road.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_frontier:crier",
+      "kind": "npc",
+      "data": {
+        "name": "a news crier",
+        "keywords": [
+          "crier",
+          "news"
+        ],
+        "description": "A crier who calls out news of the waste: storms, bounties and battles.",
+        "dialogue": "crier_news",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_frontier:concord_steward",
+      "kind": "npc",
+      "data": {
+        "name": "Steward Ilse Varr",
+        "keywords": [
+          "ilse",
+          "varr",
+          "steward"
+        ],
+        "description": "The Concord's elected steward, a former caravan guard who keeps the peace between three nations and the books of the bank.",
+        "dialogue": "concord_steward",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "bank": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_frontier:frontier_instructor",
+      "kind": "npc",
+      "data": {
+        "name": "a frontier instructor",
+        "keywords": [
+          "instructor"
+        ],
+        "description": "A veteran of no banner who teaches the basics of every trade to anyone, and helps them find a company.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_frontier:bounty_officer",
+      "kind": "npc",
+      "data": {
+        "name": "the bounty officer",
+        "keywords": [
+          "officer",
+          "bounty"
+        ],
+        "description": "A one-armed tracker with a ledger of wanted creatures and a purse to pay for them.",
+        "dialogue": "concord_bounties",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_frontier:frontier_trader",
+      "kind": "npc",
+      "data": {
+        "name": "a frontier trader",
+        "keywords": [
+          "trader"
+        ],
+        "description": "A trader with goods from all three capitals and the waste between them.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "concord_market"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_frontier:contract_broker",
+      "kind": "npc",
+      "data": {
+        "name": "a contract broker",
+        "keywords": [
+          "broker",
+          "contract"
+        ],
+        "description": "A broker with chalk on her fingers, who posts and pays bulk contracts.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "concord_contracts"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_frontier:logistics_officer",
+      "kind": "npc",
+      "data": {
+        "name": "a logistics officer",
+        "keywords": [
+          "officer",
+          "logistics",
+          "dealer"
+        ],
+        "description": "An officer with a clipboard and a sunburn, who sells work vehicles and pays for heavy hauls.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "vehicles": [
+              "scout_buggy",
+              "cargo_hauler",
+              "tunnel_crawler",
+              "salvage_walker"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_frontier:depot_keeper",
+      "kind": "npc",
+      "data": {
+        "name": "a depot keeper",
+        "keywords": [
+          "keeper",
+          "depot"
+        ],
+        "description": "A keeper with a ledger and a ring of keys, who stores goods for a small fee.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "storage": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_frontier:trauma_surgeon",
+      "kind": "npc",
+      "data": {
+        "name": "a trauma surgeon",
+        "keywords": [
+          "surgeon",
+          "trauma"
+        ],
+        "description": "A surgeon in a clean apron who mends anyone who walks in.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "mender": true,
+            "shop": "field_medicine"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_frontier:estate_clerk",
+      "kind": "npc",
+      "data": {
+        "name": "an estate clerk",
+        "keywords": [
+          "clerk",
+          "estate"
+        ],
+        "description": "A clerk with a satchel of deeds and keys, who sells and lets the houses here. ('property list', 'property buy')",
+        "flags": [
+          "protected",
+          "estate_agent"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_frontier:menagerie_keeper",
+      "kind": "npc",
+      "data": {
+        "name": "Keeper Amadi",
+        "keywords": [
+          "amadi",
+          "keeper",
+          "menagerie"
+        ],
+        "description": "A keeper with a glowwing on her shoulder, who sells the frontier's own companions to anyone.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_frontier:beast_handler",
+      "kind": "npc",
+      "data": {
+        "name": "a beast handler",
+        "keywords": [
+          "handler",
+          "beast"
+        ],
+        "description": "A handler with a feed bucket on each hip, who stables companions and sells their food.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "stable": true,
+            "shop": "beast_feed"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_frontier:tavern_keeper",
+      "kind": "npc",
+      "data": {
+        "name": "Old Mother Tesk",
+        "keywords": [
+          "tesk",
+          "mother",
+          "keeper",
+          "tavern"
+        ],
+        "description": "The Dry Well's keeper, sharp-eyed and kind, who hears everything.",
+        "dialogue": "dry_well_rumours",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "dry_well"
+          }
+        }
+      }
+    }
+  ],
+  "resets": [
+    {
+      "id": "gate_sentry_frontier_gate",
+      "type": "npc",
+      "proto": "ad_frontier:gate_sentry",
+      "room": "ad_frontier:frontier_gate",
+      "limit": 1
+    },
+    {
+      "id": "crier_concord_square",
+      "type": "npc",
+      "proto": "ad_frontier:crier",
+      "room": "ad_frontier:concord_square",
+      "limit": 1
+    },
+    {
+      "id": "concord_steward_gathering_hall",
+      "type": "npc",
+      "proto": "ad_frontier:concord_steward",
+      "room": "ad_frontier:gathering_hall",
+      "limit": 1
+    },
+    {
+      "id": "recruitment_board_recruitment_hall",
+      "type": "item",
+      "proto": "ad_catalog:recruitment_board",
+      "room": "ad_frontier:recruitment_hall",
+      "limit": 1
+    },
+    {
+      "id": "frontier_instructor_recruitment_hall",
+      "type": "npc",
+      "proto": "ad_frontier:frontier_instructor",
+      "room": "ad_frontier:recruitment_hall",
+      "limit": 1
+    },
+    {
+      "id": "bounty_officer_bounty_office",
+      "type": "npc",
+      "proto": "ad_frontier:bounty_officer",
+      "room": "ad_frontier:bounty_office",
+      "limit": 1
+    },
+    {
+      "id": "gate_sentry_watch_house",
+      "type": "npc",
+      "proto": "ad_frontier:gate_sentry",
+      "room": "ad_frontier:watch_house",
+      "limit": 1
+    },
+    {
+      "id": "frontier_trader_market_stalls",
+      "type": "npc",
+      "proto": "ad_frontier:frontier_trader",
+      "room": "ad_frontier:market_stalls",
+      "limit": 1
+    },
+    {
+      "id": "concord_steward_concord_bank",
+      "type": "npc",
+      "proto": "ad_frontier:concord_steward",
+      "room": "ad_frontier:concord_bank",
+      "limit": 1
+    },
+    {
+      "id": "contract_broker_contract_office",
+      "type": "npc",
+      "proto": "ad_frontier:contract_broker",
+      "room": "ad_frontier:contract_office",
+      "limit": 1
+    },
+    {
+      "id": "logistics_officer_motor_pool",
+      "type": "npc",
+      "proto": "ad_frontier:logistics_officer",
+      "room": "ad_frontier:motor_pool",
+      "limit": 1
+    },
+    {
+      "id": "concord_notice_wall_notice_wall",
+      "type": "item",
+      "proto": "ad_catalog:concord_notice_wall",
+      "room": "ad_frontier:notice_wall",
+      "limit": 1
+    },
+    {
+      "id": "concord_steward_notice_wall",
+      "type": "npc",
+      "proto": "ad_frontier:concord_steward",
+      "room": "ad_frontier:notice_wall",
+      "limit": 1
+    },
+    {
+      "id": "station_public_workshops",
+      "type": "item",
+      "proto": "ad_catalog:station_fabricator",
+      "room": "ad_frontier:public_workshops",
+      "limit": 1
+    },
+    {
+      "id": "station_refinery_shed",
+      "type": "item",
+      "proto": "ad_catalog:station_refinery",
+      "room": "ad_frontier:refinery_shed",
+      "limit": 1
+    },
+    {
+      "id": "depot_keeper_common_warehouse",
+      "type": "npc",
+      "proto": "ad_frontier:depot_keeper",
+      "room": "ad_frontier:common_warehouse",
+      "limit": 1
+    },
+    {
+      "id": "station_concord_clinic",
+      "type": "item",
+      "proto": "ad_catalog:station_med_station",
+      "room": "ad_frontier:concord_clinic",
+      "limit": 1
+    },
+    {
+      "id": "trauma_surgeon_concord_clinic",
+      "type": "npc",
+      "proto": "ad_frontier:trauma_surgeon",
+      "room": "ad_frontier:concord_clinic",
+      "limit": 1
+    },
+    {
+      "id": "estate_clerk_settlers_row",
+      "type": "npc",
+      "proto": "ad_frontier:estate_clerk",
+      "room": "ad_frontier:settlers_row",
+      "limit": 1
+    },
+    {
+      "id": "menagerie_keeper_menagerie",
+      "type": "npc",
+      "proto": "ad_frontier:menagerie_keeper",
+      "room": "ad_frontier:menagerie",
+      "limit": 1
+    },
+    {
+      "id": "beast_handler_menagerie",
+      "type": "npc",
+      "proto": "ad_frontier:beast_handler",
+      "room": "ad_frontier:menagerie",
+      "limit": 1
+    },
+    {
+      "id": "tavern_keeper_dry_well_tavern",
+      "type": "npc",
+      "proto": "ad_frontier:tavern_keeper",
+      "room": "ad_frontier:dry_well_tavern",
+      "limit": 1
+    }
+  ],
+  "records": {
+    "shop": {
+      "concord_market": {
+        "name": "The Market Stalls",
+        "keeper": "ad_frontier:frontier_trader",
+        "room": "ad_frontier:market_stalls",
+        "sells": [
+          "ad_catalog:canteen",
+          "ad_catalog:water_cell",
+          "ad_catalog:trail_ration",
+          "ad_catalog:shelter_kit",
+          "ad_catalog:sand_goggles",
+          "ad_catalog:rebreather",
+          "ad_catalog:frontier_duster",
+          "ad_catalog:caver_helmet",
+          "ad_catalog:tunnel_pick",
+          "ad_catalog:meridian_sidearm",
+          "ad_catalog:collective_carbine",
+          "ad_catalog:vibro_saber",
+          "ad_catalog:kite_barrier",
+          "ad_catalog:scavenger_leathers",
+          "ad_catalog:composite_vest",
+          "ad_catalog:pistol_rounds",
+          "ad_catalog:rifle_rounds",
+          "ad_catalog:pry_bar",
+          "ad_catalog:prospector_pick",
+          "ad_catalog:multitool",
+          "ad_catalog:power_cell",
+          "ad_catalog:fuel_cell",
+          "ad_catalog:water_pump",
+          "ad_catalog:mule_frame_kit",
+          "ad_catalog:shock_baton",
+          "ad_catalog:glow_lantern",
+          "ad_catalog:purifier_tablets",
+          "ad_catalog:slag_rebreather"
+        ],
+        "buys": [
+          "ad_catalog:alloy_scrap",
+          "ad_catalog:iron_ore",
+          "ad_catalog:copper_ore",
+          "ad_catalog:biomatter",
+          "ad_catalog:silicon_crystal",
+          "ad_catalog:carbon_composite",
+          "ad_catalog:electronic_component",
+          "ad_catalog:glow_spores",
+          "ad_catalog:aetherite_shard"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:canteen": 20,
+          "ad_catalog:water_cell": 20,
+          "ad_catalog:trail_ration": 20,
+          "ad_catalog:shelter_kit": 20,
+          "ad_catalog:sand_goggles": 20,
+          "ad_catalog:rebreather": 20,
+          "ad_catalog:frontier_duster": 20,
+          "ad_catalog:caver_helmet": 20,
+          "ad_catalog:tunnel_pick": 20,
+          "ad_catalog:meridian_sidearm": 20,
+          "ad_catalog:collective_carbine": 20,
+          "ad_catalog:vibro_saber": 20,
+          "ad_catalog:kite_barrier": 20,
+          "ad_catalog:scavenger_leathers": 20,
+          "ad_catalog:composite_vest": 20,
+          "ad_catalog:pistol_rounds": 20,
+          "ad_catalog:rifle_rounds": 20,
+          "ad_catalog:pry_bar": 20,
+          "ad_catalog:prospector_pick": 20,
+          "ad_catalog:multitool": 20,
+          "ad_catalog:power_cell": 20,
+          "ad_catalog:fuel_cell": 20,
+          "ad_catalog:water_pump": 20,
+          "ad_catalog:mule_frame_kit": 20,
+          "ad_catalog:shock_baton": 20,
+          "ad_catalog:glow_lantern": 20,
+          "ad_catalog:purifier_tablets": 20,
+          "ad_catalog:slag_rebreather": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "concord_contracts": {
+        "name": "Contract board",
+        "keeper": "ad_frontier:contract_broker",
+        "room": "ad_frontier:contract_office",
+        "sells": [
+          "ad_catalog:trade_ledger",
+          "ad_catalog:fuel_cell",
+          "ad_catalog:power_cell"
+        ],
+        "buys": [
+          "ad_catalog:condensed_water",
+          "ad_catalog:aetherite_shard",
+          "ad_catalog:iron_ore",
+          "ad_catalog:copper_ore",
+          "ad_catalog:silicon_crystal",
+          "ad_catalog:alloy_scrap",
+          "ad_catalog:carbon_composite",
+          "ad_catalog:biomatter",
+          "ad_catalog:voidstone",
+          "ad_catalog:glow_spores",
+          "ad_catalog:electronic_component",
+          "ad_catalog:ancient_fragment",
+          "ad_catalog:storm_glass",
+          "ad_catalog:rig_core",
+          "ad_catalog:ashsteel_ingot",
+          "ad_catalog:spirealloy_bar",
+          "ad_catalog:whisperglass_pane"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:trade_ledger": 20,
+          "ad_catalog:fuel_cell": 20,
+          "ad_catalog:power_cell": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ],
+        "pricing": "dynamic"
+      },
+      "logistics_officer_vehicles": {
+        "name": "Vehicles for sale",
+        "keeper": "ad_frontier:logistics_officer",
+        "room": "ad_frontier:motor_pool",
+        "sells": [
+          "ad_catalog:scout_buggy",
+          "ad_catalog:cargo_hauler",
+          "ad_catalog:tunnel_crawler",
+          "ad_catalog:salvage_walker"
+        ],
+        "buys": [
+
+        ],
+        "currency": "drams",
+        "wallet": 50000,
+        "stock": {
+          "ad_catalog:scout_buggy": 3,
+          "ad_catalog:cargo_hauler": 3,
+          "ad_catalog:tunnel_crawler": 3,
+          "ad_catalog:salvage_walker": 3
+        },
+        "max_stock": 5,
+        "restock_every": 3600,
+        "restock_amount": 1,
+        "markup": 1.0
+      },
+      "field_medicine": {
+        "name": "Medical stores",
+        "keeper": "ad_frontier:trauma_surgeon",
+        "room": "ad_frontier:concord_clinic",
+        "sells": [
+          "ad_catalog:mending_salve",
+          "ad_catalog:med_injector",
+          "ad_catalog:trauma_kit",
+          "ad_catalog:antitox_draught",
+          "ad_catalog:field_stim",
+          "ad_catalog:purge_capsule"
+        ],
+        "buys": [
+          "ad_catalog:mending_salve",
+          "ad_catalog:med_injector",
+          "ad_catalog:trauma_kit",
+          "ad_catalog:antitox_draught",
+          "ad_catalog:field_stim",
+          "ad_catalog:purge_capsule"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:mending_salve": 20,
+          "ad_catalog:med_injector": 20,
+          "ad_catalog:trauma_kit": 20,
+          "ad_catalog:antitox_draught": 20,
+          "ad_catalog:field_stim": 20,
+          "ad_catalog:purge_capsule": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "beast_feed": {
+        "name": "Beast feed",
+        "keeper": "ad_frontier:beast_handler",
+        "room": "ad_frontier:menagerie",
+        "sells": [
+          "ad_catalog:beast_treats",
+          "ad_catalog:power_cell",
+          "ad_catalog:aether_dust",
+          "ad_catalog:water_cell"
+        ],
+        "buys": [
+          "ad_catalog:beast_treats",
+          "ad_catalog:power_cell",
+          "ad_catalog:aether_dust",
+          "ad_catalog:water_cell"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:beast_treats": 20,
+          "ad_catalog:power_cell": 20,
+          "ad_catalog:aether_dust": 20,
+          "ad_catalog:water_cell": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "dry_well": {
+        "name": "The Dry Well's bar",
+        "keeper": "ad_frontier:tavern_keeper",
+        "room": "ad_frontier:dry_well_tavern",
+        "sells": [
+          "ad_catalog:dry_well_ale",
+          "ad_catalog:blindfish_jerky",
+          "ad_catalog:moss_cakes",
+          "ad_catalog:trail_ration",
+          "ad_catalog:water_cell",
+          "ad_catalog:cactus_pulp",
+          "ad_catalog:purifier_tablets"
+        ],
+        "buys": [
+          "ad_catalog:dry_well_ale",
+          "ad_catalog:blindfish_jerky",
+          "ad_catalog:moss_cakes",
+          "ad_catalog:trail_ration",
+          "ad_catalog:water_cell",
+          "ad_catalog:cactus_pulp",
+          "ad_catalog:purifier_tablets"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:dry_well_ale": 20,
+          "ad_catalog:blindfish_jerky": 20,
+          "ad_catalog:moss_cakes": 20,
+          "ad_catalog:trail_ration": 20,
+          "ad_catalog:water_cell": 20,
+          "ad_catalog:cactus_pulp": 20,
+          "ad_catalog:purifier_tablets": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      }
+    },
+    "quest": {
+      "concord_welcome": {
+        "name": "Welcome to Concord",
+        "giver": "ad_frontier:concord_steward",
+        "summary": "Learn your way around the Crossing: the notice wall, the recruitment hall, the bounty office and the menagerie.",
+        "objectives": [
+          "visit:ad_frontier:notice_wall",
+          "visit:ad_frontier:recruitment_hall",
+          "visit:ad_frontier:bounty_office",
+          "visit:ad_frontier:menagerie"
+        ],
+        "rewards": {
+          "drams": 50,
+          "reputation": {
+            "iron_dominion": 10,
+            "veiled_covenant": 10,
+            "meridian_collective": 10
+          }
+        }
+      },
+      "concord_three_banners": {
+        "name": "Three Banners",
+        "giver": "ad_frontier:concord_steward",
+        "summary": "The Concord exists because the three capitals agree it should. Carry the steward's greetings to War Marshal Dravek, the Voice of Whispers and Commissioner Saal.",
+        "objectives": [
+          "talk:ad_kharn:war_marshal",
+          "talk:ad_hollowmere:voice_of_whispers",
+          "talk:ad_meridian:trade_commissioner"
+        ],
+        "requires": [
+          "quest:concord_welcome"
+        ],
+        "rewards": {
+          "drams": 200,
+          "reputation": {
+            "iron_dominion": 40,
+            "veiled_covenant": 40,
+            "meridian_collective": 40
+          }
+        }
+      },
+      "concord_dreadnought": {
+        "name": "Starfall",
+        "giver": "ad_frontier:concord_steward",
+        "summary": "The fallen sky-ship has woken, and its guns reach the trade roads. All three banners ask for a company to silence the Starfall Dreadnought: four to six fighters.",
+        "objectives": [
+          "kill:ad_catalog:starfall_dreadnought"
+        ],
+        "requires": [
+          "quest:concord_three_banners"
+        ],
+        "rewards": {
+          "drams": 1200,
+          "reputation": {
+            "iron_dominion": 120,
+            "veiled_covenant": 120,
+            "meridian_collective": 120
+          }
+        }
+      },
+      "concord_bounty_vultures": {
+        "name": "Bounty: Scrap Vultures",
+        "giver": "ad_frontier:bounty_officer",
+        "summary": "Scrap vultures are stripping wrecks on the old highway before the scavengers can. Four of them.",
+        "objectives": [
+          "kill:ad_catalog:scrap_vulture:4"
+        ],
+        "rewards": {
+          "drams": 60
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "concord_bounty_lurkers": {
+        "name": "Bounty: Cave Lurkers",
+        "giver": "ad_frontier:bounty_officer",
+        "summary": "Lurkers have taken two cavers this month. Two of them, from the bone pit or the crevasse.",
+        "objectives": [
+          "kill:ad_catalog:cave_lurker:2"
+        ],
+        "rewards": {
+          "drams": 150
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "concord_bounty_captain": {
+        "name": "Bounty: The Bastion Captain",
+        "giver": "ad_frontier:bounty_officer",
+        "summary": "The Reaver captain in the Broken Bastion has a price on her head, payable every time she is put down.",
+        "objectives": [
+          "kill:ad_catalog:reaver_captain"
+        ],
+        "rewards": {
+          "drams": 260,
+          "reputation": {
+            "iron_dominion": 20,
+            "veiled_covenant": 20,
+            "meridian_collective": 20
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "concord_bounty_lithovore": {
+        "name": "Bounty: The Lithovore",
+        "giver": "ad_frontier:bounty_officer",
+        "summary": "The Lithovore has eaten the tramway's last miners. A company of two or three should end it.",
+        "objectives": [
+          "kill:ad_catalog:lithovore"
+        ],
+        "rewards": {
+          "drams": 700
+        }
+      },
+      "concord_bounty_storm": {
+        "name": "Bounty: The Storm Sovereign",
+        "giver": "ad_frontier:bounty_officer",
+        "summary": "Something rules the storm in the Storm Scar, and it is drifting toward the roads. Two or three should go.",
+        "objectives": [
+          "kill:ad_catalog:storm_sovereign"
+        ],
+        "rewards": {
+          "drams": 700
+        }
+      },
+      "concord_bounty_leviathan": {
+        "name": "Bounty: The Slag Leviathan",
+        "giver": "ad_frontier:bounty_officer",
+        "summary": "The thing under the slag lakes has started surfacing. Two or three, with masks.",
+        "objectives": [
+          "kill:ad_catalog:slag_leviathan"
+        ],
+        "rewards": {
+          "drams": 700
+        }
+      },
+      "concord_water_contract": {
+        "name": "Contract: Water",
+        "giver": "ad_frontier:contract_broker",
+        "summary": "The Concord always needs water. Six flasks of condensed water, paid on delivery.",
+        "objectives": [
+          "deliver:ad_catalog:condensed_water:6"
+        ],
+        "rewards": {
+          "drams": 45
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "concord_crystal_contract": {
+        "name": "Contract: Crystal",
+        "giver": "ad_frontier:contract_broker",
+        "summary": "A Collective buyer wants four aetherite shards and a piece of voidstone, through the Concord.",
+        "objectives": [
+          "deliver:ad_catalog:aetherite_shard:4",
+          "deliver:ad_catalog:voidstone:1"
+        ],
+        "rewards": {
+          "drams": 260
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "concord_spark": {
+        "name": "A Spark in the Ruins",
+        "giver": "ad_frontier:menagerie_keeper",
+        "summary": "The turbine titan in Ammar-Tal guards a sentinel core still warm with purpose. Bring it down and three ancient fragments, and the keeper will wake the core as your companion.",
+        "objectives": [
+          "kill:ad_catalog:turbine_titan",
+          "deliver:ad_catalog:ancient_fragment:3"
+        ],
+        "rewards": {
+          "drams": 100
+        }
+      },
+      "concord_under_the_sand": {
+        "name": "Under the Sand",
+        "giver": "ad_frontier:tavern_keeper",
+        "summary": "Mother Tesk has heard there is water, rails and worse under the waste. Go and look: the sinkhole floor, the sunless lake and the tram station.",
+        "objectives": [
+          "visit:ad_caverns:sinkhole_floor",
+          "visit:ad_caverns:sunless_lake",
+          "visit:ad_caverns:tram_station"
+        ],
+        "rewards": {
+          "drams": 150,
+          "items": [
+            "ad_catalog:caver_helmet"
+          ]
+        }
+      }
+    },
+    "dialogue": {
+      "concord_steward": {
+        "name": "Steward Ilse Varr",
+        "start": "hello",
+        "nodes": {
+          "hello": {
+            "text": "Welcome to Concord. Three banners, one rule: no blood inside the gate. Bank, trade, find a company, and keep the peace.",
+            "choices": [
+              {
+                "text": "What is there to do here?",
+                "to": "what"
+              },
+              {
+                "text": "Is there work?",
+                "to": "work"
+              },
+              {
+                "text": "Goodbye.",
+                "to": "end"
+              }
+            ]
+          },
+          "what": {
+            "text": "The bank is north of the market. The bounty office and the recruitment hall are past the gathering hall. Workshops are open to all, and the water tower runs free.",
+            "end": true
+          },
+          "work": {
+            "text": "The notice wall and the bounty office always have something. ('quest list' here shows mine.)",
+            "end": true
+          }
+        }
+      },
+      "concord_bounties": {
+        "name": "The bounty officer",
+        "start": "hello",
+        "nodes": {
+          "hello": {
+            "text": "Proof of a kill, and I pay. Some bounties stand forever; the big ones, once. Bring friends for the big ones. ('quest list')",
+            "end": true
+          }
+        }
+      },
+      "dry_well_rumours": {
+        "name": "Old Mother Tesk",
+        "start": "hello",
+        "nodes": {
+          "hello": {
+            "text": "Rumours cost a drink. Ask me about the caverns, the sky-ship or the ruins.",
+            "choices": [
+              {
+                "text": "The caverns?",
+                "to": "caverns"
+              },
+              {
+                "text": "The sky-ship?",
+                "to": "skyship"
+              },
+              {
+                "text": "The ruins?",
+                "to": "ruins"
+              },
+              {
+                "text": "Goodbye.",
+                "to": "end"
+              }
+            ]
+          },
+          "caverns": {
+            "text": "Down the sinkhole west of the dune sea, or down the deep vein past the crystal spires. Water, rails, and something that eats stone.",
+            "end": true
+          },
+          "skyship": {
+            "text": "South of the glassed crater. Its guns woke last season. Don't go with fewer than four.",
+            "end": true
+          },
+          "ruins": {
+            "text": "The archivist in Hollowmere knows how the Prism Lock opens. Behind it sits something that thinks it's still a king.",
+            "end": true
+          }
+        }
+      }
+    }
+  }
+}

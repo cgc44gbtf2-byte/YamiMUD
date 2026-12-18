@@ -1,0 +1,803 @@
+# (1.0.10) The quest campaign: storylines, contracts, bounties, crafting
+# and discovery quests across the 200 rooms (lib/campaigns.rb;
+# contrib/ashen_dominion/build_world.rb merges npcs, placements and quests
+# into the world like world_expansion.yml).
+#
+#   npcs        new quest givers (service NPCs), in world.yml's form
+#   placements  room => NPCs added to it (givers here; creatures from encounters.yml)
+#   quests      in world.yml's form, plus repeatable and reset (seconds
+#               before it may be taken again); requires may be negated
+#               ("!quest:x") for branches: taking one closes the other
+#   flags       character flags lib/campaigns.rb sets when things happen,
+#               for quests' flag objectives and hidden quests' requirements:
+#                 crafted      ad_crafted_<item>        (any catalog item made)
+#                 built        ad_built_<blueprint>     (a structure of yours completed)
+#                 companion    ad_companion_<id>        (acquired by any method)
+#                 evolved      ad_companion_evolved
+#                 vehicle      ad_vehicle_<id>, ad_vehicle_mech (bought)
+#                 heirloom     ad_heirloom_advanced     (your heirloom's tier rises)
+#                 captured     ad_captured_<objective>  (your side took it while you were there)
+#                 discovered   ad_found_<room>          (the rooms listed below)
+#
+# Quests are classless: every one can be done by any character, whatever
+# their proficiencies; combat, crafting, trading, exploring and taming each
+# have their own routes. Rewards are drams, standing, items and flags.
+# Repeatable quests (bounties and contracts) reset after 30 minutes to two
+# hours and pay modestly, so nothing is farmed into inflation; kill
+# objectives credit everyone who took part in the defeat, so no one competes
+# for a quest's enemy.
+
+flags:
+  discovered: [ad_ruins:cartographers_vault, ad_ruins:sealed_reliquary, ad_ruins:heart_vault, ad_caverns:lithovore_den]
+
+npcs:
+  rustpicker_elder: { name: the Rustpicker elder, keywords: [elder, rustpicker], protected: true,
+                      description: "A tiny woman in a coat of riveted plates, who has outlived three camps and means to outlive this one." }
+  shelter_warden: { name: the shelter warden, keywords: [warden, shelter], protected: true,
+                    description: "A road-scarred ex-Dominion medic who keeps the highway shelter's door, its first-aid locker and its bounty list." }
+  cistern_keeper: { name: the cistern keeper, keywords: [keeper, cistern], protected: true,
+                    description: "A gaunt man with a long brass key on a chain, who knows to the cup how much water the camp has left." }
+  survey_chief: { name: the survey chief, keywords: [chief, survey], protected: true,
+                  description: "A Collective surveyor with a theodolite on her back and every seam in the fields in her notebook." }
+  expedition_scholar: { name: the expedition scholar, keywords: [scholar, expedition], protected: true,
+                        description: "A Covenant scholar in a dusty field coat, sketching glyphs by lamplight with a rifle across her knees." }
+  ammari_echo: { name: an Ammari echo, keywords: [echo, ammari], protected: true,
+                 description: "A flicker of a long-dead Ammari cartographer, still at work on maps of a city that is gone." }
+  checkpoint_commander: { name: the checkpoint commander, keywords: [commander, checkpoint], protected: true,
+                          description: "A Dominion officer in a dented helmet who counts Reaver insignias the way other people count money." }
+  tollgate_officer: { name: the tollgate officer, keywords: [officer, tollgate], protected: true,
+                      description: "A Collective customs officer who has turned the tollgate into the reach's busiest market." }
+  watchpost_seer: { name: the watchpost seer, keywords: [seer, watchpost], protected: true,
+                    description: "A Covenant seer in a wind-torn veil who watches the reach through a lens of whisperglass." }
+  tram_warden: { name: the tram warden, keywords: [warden, tram], protected: true,
+                 description: "A soot-faced woman who has made the old tram station her home and the old tramway her business." }
+  deep_fisher: { name: the deep fisher, keywords: [fisher, deep], protected: true,
+                 description: "A pale, patient angler who has fished the blind pools for twenty years and speaks to no one above ground." }
+  shaft_foreman: { name: the shaft foreman, keywords: [foreman, shaft], protected: true,
+                   description: "A broad miner in a cracked helmet who runs the shaft landing's lift and its crews." }
+
+placements:
+  ad_wastes:rustpicker_camp: [rustpicker_elder]
+  ad_wastes:highway_shelter: [shelter_warden]
+  ad_wastes:camp_cistern: [cistern_keeper]
+  ad_fields:survey_station: [survey_chief]
+  ad_ruins:glyph_gallery: [expedition_scholar]
+  ad_ruins:cartographers_vault: [ammari_echo]
+  ad_contested:dominion_checkpoint: [checkpoint_commander]
+  ad_contested:meridian_tollgate: [tollgate_officer]
+  ad_contested:covenant_watchpost: [watchpost_seer]
+  ad_caverns:tram_station: [tram_warden]
+  ad_caverns:blind_fish_pools: [deep_fisher]
+  ad_caverns:shaft_landing: [shaft_foreman]
+
+quests:
+  # ================================ Bastion Kharn ================================
+  kharn_oath_muster:
+    name: "The Iron Oath: Muster"
+    giver: war_marshal
+    requires: [quest:kharn_first_patrol]
+    summary: The Dominion is pushing into the Contested Reach. Report to the checkpoint commander at the Dominion checkpoint.
+    objectives: [visit:ad_contested:dominion_checkpoint, talk:ad_contested:checkpoint_commander]
+    rewards: { drams: 120, reputation: { iron_dominion: 40 } }
+  kharn_oath_trenches:
+    name: "The Iron Oath: Trench Work"
+    giver: war_marshal
+    requires: [quest:kharn_oath_muster]
+    summary: Reaver sappers are mining the approach to the checkpoint. Kill three, and their siegemaster in the trench line.
+    objectives: [kill:ad_catalog:reaver_sapper:3, kill:ad_catalog:reaver_siegemaster]
+    rewards: { drams: 260, reputation: { iron_dominion: 80 }, items: [ad_catalog:trauma_kit] }
+  kharn_oath_hammer:
+    name: "The Iron Oath: The Hammer"
+    giver: war_marshal
+    requires: [quest:kharn_oath_trenches, "!quest:kharn_oath_shield"]
+    summary: The marshal's way. Break the Bastion Breaker in the broken bastion and the Reavers lose their siege engine. (Choosing the hammer closes the shield.)
+    objectives: [kill:ad_catalog:bastion_breaker]
+    rewards: { drams: 600, reputation: { iron_dominion: 150 }, flags: [ad_oath_sworn, ad_oath_hammer] }
+  kharn_oath_shield:
+    name: "The Iron Oath: The Shield"
+    giver: war_marshal
+    requires: [quest:kharn_oath_trenches, "!quest:kharn_oath_hammer"]
+    summary: The quartermaster's way. Take the signal mast for the Dominion and bring back five Reaver insignias as proof the reach is held. (Choosing the shield closes the hammer.)
+    objectives: [flag:ad_captured_signal_mast, deliver:ad_catalog:reaver_insignia:5]
+    rewards: { drams: 500, reputation: { iron_dominion: 150 }, items: [ad_catalog:trench_mantlet], flags: [ad_oath_sworn, ad_oath_shield] }
+  kharn_oath_crown:
+    name: "The Iron Oath: Crown of the Reach"
+    giver: war_marshal
+    requires: [flag:ad_oath_sworn]
+    summary: Whatever oath you swore, it ends on Signal Hill. Bring down the Signal Tyrant.
+    objectives: [kill:ad_catalog:signal_tyrant]
+    rewards: { drams: 700, reputation: { iron_dominion: 200 }, items: [ad_catalog:bastion_greaves] }
+  kharn_room_to_grow:
+    name: Room to Grow
+    giver: master_builder
+    summary: A homestead is a start. Add an annex to yours and the Bastion's builders will remember the name.
+    objectives: [flag:ad_built_ad_homestead_annex]
+    rewards: { drams: 200, reputation: { iron_dominion: 30 }, items: [ad_catalog:shelter_kit] }
+  kharn_eyes_on_the_waste:
+    name: Eyes on the Waste
+    giver: master_builder
+    summary: Raise a watch tower anywhere in the waste. Every tower the Dominion can see from is a tower the Reavers can't hide behind.
+    objectives: [flag:ad_built_ad_watch_tower]
+    rewards: { drams: 260, reputation: { iron_dominion: 40 } }
+  kharn_bounty_deserter:
+    name: "Bounty: Varn the Deserter"
+    giver: battery_sergeant
+    repeatable: true
+    reset: 3600
+    summary: Varn walked off the rampart with a battery gun and holed up in the wayhouse ruins. The bounty is renewed every hour he's back.
+    objectives: [kill:ad_catalog:ashsteel_deserter]
+    rewards: { drams: 150, reputation: { iron_dominion: 15 } }
+  kharn_bounty_marauder:
+    name: "Bounty: The Overpass Marauder"
+    giver: battery_sergeant
+    repeatable: true
+    reset: 3600
+    summary: The Highway Queen's enforcer is collecting tolls on the old highway again.
+    objectives: [kill:ad_catalog:overpass_marauder]
+    rewards: { drams: 150, reputation: { iron_dominion: 15 } }
+  kharn_champions_challenge:
+    name: The Champion's Challenge
+    giver: drillmaster
+    repeatable: true
+    reset: 7200
+    summary: Beat Drill Champion Korva in the drill hall. She fights anyone who asks; few walk away standing.
+    objectives: [kill:ad_catalog:drill_champion]
+    rewards: { drams: 120, reputation: { iron_dominion: 20 } }
+  kharn_iron_contract:
+    name: "Contract: Iron for the Forges"
+    giver: foundry_foreman
+    repeatable: true
+    reset: 1800
+    summary: The ashsteel foundry burns through ore. Ten chunks of iron ore, any time, the standing rate.
+    objectives: [deliver:ad_catalog:iron_ore:10]
+    rewards: { drams: 110, reputation: { iron_dominion: 10 } }
+  kharn_ingot_contract:
+    name: "Contract: Ashsteel Ingots"
+    giver: forgemaster
+    repeatable: true
+    reset: 3600
+    summary: Three ashsteel ingots for the armoury, smelted by your own hand or bought; the forgemaster doesn't ask.
+    objectives: [deliver:ad_catalog:ashsteel_ingot:3]
+    rewards: { drams: 160, reputation: { iron_dominion: 12 } }
+  kharn_hammer_for_the_wall:
+    name: A Hammer for the Wall
+    giver: forgemaster
+    summary: Forge an ashsteel warhammer yourself. The forgemaster wants to see whether your hands are worth teaching.
+    objectives: [flag:ad_crafted_ashsteel_warhammer]
+    rewards: { drams: 180, reputation: { iron_dominion: 40 }, items: [ad_catalog:ashsteel_ingot] }
+  kharn_view_from_signal_hill:
+    name: The View from Signal Hill
+    giver: signals_researcher
+    summary: The researcher needs readings from Signal Hill and Relay Ridge, where the Reavers jam the Dominion's signals.
+    objectives: [visit:ad_contested:signal_hill, visit:ad_contested:relay_ridge]
+    rewards: { drams: 200, reputation: { iron_dominion: 30 }, items: [ad_catalog:survey_scanner] }
+  kharn_raise_a_raptor:
+    name: Raise a Raptor
+    giver: kennelmaster
+    summary: Hatch a ridge raptor from an eyrie egg. The kennelmaster wants to see one raised outside the Bastion's pens.
+    objectives: [flag:ad_companion_ridge_raptor]
+    rewards: { drams: 150, reputation: { iron_dominion: 30 }, items: [ad_catalog:beast_treats] }
+  kharn_bred_for_war:
+    name: Bred for War
+    giver: kennelmaster
+    requires: [quest:kharn_raise_a_raptor]
+    summary: Raise any companion until it evolves. The kennels keep a book of every war beast that grew into its full strength.
+    objectives: [flag:ad_companion_evolved]
+    rewards: { drams: 300, reputation: { iron_dominion: 50 } }
+  kharn_worthy_of_the_line:
+    name: Worthy of the Line
+    giver: war_marshal
+    summary: Your heirloom carries your line's deeds. Make it grow a tier with your own, and the marshal will hear of it.
+    objectives: [flag:ad_heirloom_advanced]
+    rewards: { drams: 250, reputation: { iron_dominion: 60 } }
+  kharn_steel_giant:
+    name: Steel Giant
+    giver: mech_broker
+    summary: Buy a mech, any mech, and walk it out of the gantry. The broker pays a finder's fee to every new pilot.
+    objectives: [flag:ad_vehicle_mech]
+    rewards: { drams: 400, reputation: { iron_dominion: 30 }, items: [ad_catalog:fuel_cell, ad_catalog:fuel_cell] }
+  kharn_glass_import:
+    name: "Trade Run: Hollowmere Glass"
+    giver: caravan_master
+    repeatable: true
+    reset: 3600
+    summary: Bring two panes of Hollowmere whisperglass to the caravanserai. Carry them yourself; the road takes its cut of any caravan.
+    objectives: [deliver:ad_catalog:whisperglass_pane:2]
+    rewards: { drams: 170, reputation: { iron_dominion: 10, veiled_covenant: 5 } }
+
+  # ================================ Hollowmere ================================
+  hollow_veil_voice:
+    name: "The Veiled Path: A Voice Below"
+    giver: high_seer
+    requires: [quest:covenant_pilgrimage]
+    summary: The seers hear something under the caverns. Go down the sinkhole and listen in the echo chamber.
+    objectives: [visit:ad_caverns:sinkhole_floor, visit:ad_caverns:echo_chamber]
+    rewards: { drams: 140, reputation: { veiled_covenant: 40 } }
+  hollow_veil_heretic:
+    name: "The Veiled Path: The Heretic"
+    giver: high_seer
+    requires: [quest:hollow_veil_voice]
+    summary: The Veilbreaker Heretic heard the voice first and lost himself to it. He walks the canyon above our gate. End it.
+    objectives: [kill:ad_catalog:veilbreaker_heretic]
+    rewards: { drams: 280, reputation: { veiled_covenant: 80 } }
+  hollow_veil_mercy:
+    name: "The Veiled Path: Mercy"
+    giver: high_seer
+    requires: [quest:hollow_veil_heretic, "!quest:hollow_veil_silence"]
+    summary: The voice may be answered with gifts. Bring two abyssal pearls as an offering. (Choosing mercy closes silence.)
+    objectives: [deliver:ad_catalog:abyssal_pearl:2]
+    rewards: { drams: 300, reputation: { veiled_covenant: 120 }, items: [ad_catalog:glow_tonic], flags: [ad_veil_chosen, ad_veil_mercy] }
+  hollow_veil_silence:
+    name: "The Veiled Path: Silence"
+    giver: high_seer
+    requires: [quest:hollow_veil_heretic, "!quest:hollow_veil_mercy"]
+    summary: The voice may be silenced. Destroy the Echo Horror and the Tram Ghost that carry it through the tunnels. (Choosing silence closes mercy.)
+    objectives: [kill:ad_catalog:echo_horror, kill:ad_catalog:tram_ghost]
+    rewards: { drams: 360, reputation: { veiled_covenant: 120 }, flags: [ad_veil_chosen, ad_veil_silence] }
+  hollow_veil_first_seer:
+    name: "The Veiled Path: The First Seer"
+    giver: high_seer
+    requires: [flag:ad_veil_chosen]
+    summary: The voice was hers all along. The Hollow Sovereign holds court on the bone pit at night. Gather the faithful and end her reign.
+    objectives: [kill:ad_catalog:hollow_sovereign]
+    rewards: { drams: 900, reputation: { veiled_covenant: 250 }, items: [ad_catalog:silk_veil_robe] }
+  hollow_glowmoss_contract:
+    name: "Contract: Glowmoss Spores"
+    giver: moss_farmer
+    repeatable: true
+    reset: 1800
+    summary: Six measures of glow spores for the terraces, gathered in the caverns' fungal blooms.
+    objectives: [deliver:ad_catalog:glow_spores:6]
+    rewards: { drams: 100, reputation: { veiled_covenant: 10 } }
+  hollow_pearl_contract:
+    name: "Contract: Abyssal Pearls"
+    giver: treasury_keeper
+    repeatable: true
+    reset: 3600
+    summary: The treasury buys abyssal pearls from the caverns' depths. Two at a time.
+    objectives: [deliver:ad_catalog:abyssal_pearl:2]
+    rewards: { drams: 180, reputation: { veiled_covenant: 12 } }
+  hollow_lensgrinders_order:
+    name: The Lensgrinder's Order
+    giver: lens_grinder
+    summary: Make a voidstone focus with your own hands. The lensgrinder is choosing an apprentice.
+    objectives: [flag:ad_crafted_voidstone_focus]
+    rewards: { drams: 200, reputation: { veiled_covenant: 40 }, items: [ad_catalog:whisperglass_pane] }
+  hollow_veilsilk_order:
+    name: Veilsilk for the Choir
+    giver: silk_weaver
+    repeatable: true
+    reset: 3600
+    summary: The choir wears out its robes. Bring a silk veil robe, made or bought.
+    objectives: [deliver:ad_catalog:silk_veil_robe]
+    rewards: { drams: 160, reputation: { veiled_covenant: 12 } }
+  hollow_bounty_lantern_eater:
+    name: "Bounty: The Lantern-Eater"
+    giver: veil_warden
+    repeatable: true
+    reset: 3600
+    summary: Pilgrims' lights go dark at the mirage oasis. The Lantern-Eater feeds there, worst at night.
+    objectives: [kill:ad_catalog:lantern_eater]
+    rewards: { drams: 150, reputation: { veiled_covenant: 15 } }
+  hollow_bounty_angler_queen:
+    name: "Bounty: The Pale Angler Queen"
+    giver: veil_warden
+    repeatable: true
+    reset: 3600
+    summary: The queen of the sunless lake harpoons our fishers. Bring her down.
+    objectives: [kill:ad_catalog:pale_angler_queen]
+    rewards: { drams: 150, reputation: { veiled_covenant: 15 } }
+  hollow_ash_and_embers:
+    name: Ash and Embers
+    giver: keeper_of_embers
+    summary: Walk the archive spindle and the lexicon stacks of Ammar-Tal, and bring back a glyphstone for the archive of embers.
+    objectives: [visit:ad_ruins:archive_spindle, visit:ad_ruins:lexicon_stacks, deliver:ad_catalog:ammari_glyphstone]
+    rewards: { drams: 260, reputation: { veiled_covenant: 50 }, items: [ad_catalog:ancient_chart] }
+  hollow_cartographers_secret:
+    name: The Cartographer's Secret
+    giver: archivist
+    requires: [flag:ad_found_cartographers_vault]
+    summary: You found the hidden cartographers' vault. The archivist would give a great deal for two glyphstones from the maps there.
+    objectives: [deliver:ad_catalog:ammari_glyphstone:2]
+    rewards: { drams: 400, reputation: { veiled_covenant: 80 }, items: [ad_catalog:deep_survey_map] }
+  hollow_wings_in_the_dark:
+    name: Wings in the Dark
+    giver: beastwarden
+    summary: Tame a glowwing in the caverns' grotto. The beastwarden wants to know you can be trusted with a creature of light.
+    objectives: [flag:ad_companion_glowwing]
+    rewards: { drams: 150, reputation: { veiled_covenant: 30 }, items: [ad_catalog:aether_dust] }
+  hollow_the_progenitor:
+    name: The Mother of Vats
+    giver: graftmother
+    summary: The graftmother has heard of the Progenitor in Ammar-Tal's vats, the mother of every spawn. She wants it ended, and a graft from it.
+    objectives: [kill:ad_catalog:the_progenitor]
+    rewards: { drams: 500, reputation: { veiled_covenant: 100 }, items: [ad_catalog:graft_kit] }
+  hollow_a_skiff_for_the_pilgrims:
+    name: A Skiff for the Pilgrims
+    giver: pilgrim_host
+    summary: Buy a hover skiff. The pilgrims need riders who can cross the waste quickly when a caravan is in trouble.
+    objectives: [flag:ad_vehicle_hover_skiff]
+    rewards: { drams: 300, reputation: { veiled_covenant: 30 } }
+  hollow_pilgrim_road:
+    name: The Pilgrim Road
+    giver: pilgrim_host
+    repeatable: true
+    reset: 3600
+    summary: Walk the pilgrims' road from the mirage oasis up the windbreak canyon, and clear two dust wraiths on the way.
+    objectives: [visit:ad_wastes:mirage_oasis, visit:ad_wastes:windbreak_canyon, kill:ad_catalog:dust_wraith:2]
+    rewards: { drams: 140, reputation: { veiled_covenant: 12 } }
+  hollow_aether_sickness:
+    name: Aether Sickness
+    giver: sanctum_healer
+    repeatable: true
+    reset: 1800
+    summary: Pilgrims come back from the fields sick with aether. Two purge capsules, made or bought.
+    objectives: [deliver:ad_catalog:purge_capsule:2]
+    rewards: { drams: 90, reputation: { veiled_covenant: 10 } }
+  hollow_choir_goes_to_war:
+    name: The Choir Goes to War
+    giver: voice_of_whispers
+    summary: Take the relay huts in the reach for your side, and silence the Relay Hacker who jams the choir's sendings.
+    objectives: [flag:ad_captured_relay_huts, kill:ad_catalog:relay_hacker]
+    rewards: { drams: 450, reputation: { veiled_covenant: 120 } }
+
+  # ================================ Meridian Spire ================================
+  meridian_ledger_audit:
+    name: "The Founders' Ledger: Audit"
+    giver: trade_commissioner
+    requires: [quest:meridian_first_haul]
+    summary: The fields' claims don't add up. Visit the survey station and hear what the survey chief has found.
+    objectives: [visit:ad_fields:survey_station, talk:ad_fields:survey_chief]
+    rewards: { drams: 140, reputation: { meridian_collective: 40 } }
+  meridian_ledger_claim_jumping:
+    name: "The Founders' Ledger: Claim Jumping"
+    giver: trade_commissioner
+    requires: [quest:meridian_ledger_audit]
+    summary: The Claim Baron is selling the Collective's copper. Bring him down, and three of his claim jumpers.
+    objectives: [kill:ad_catalog:claim_baron, kill:ad_catalog:claim_jumper:3]
+    rewards: { drams: 300, reputation: { meridian_collective: 80 } }
+  meridian_ledger_buyout:
+    name: "The Founders' Ledger: Buyout"
+    giver: trade_commissioner
+    requires: [quest:meridian_ledger_claim_jumping, "!quest:meridian_ledger_seizure"]
+    summary: The commissioner's way. Buy out the fields' remaining claims with three aether heartstones. (Choosing the buyout closes seizure.)
+    objectives: [deliver:ad_catalog:aether_heartstone:3]
+    rewards: { drams: 450, reputation: { meridian_collective: 140 }, items: [ad_catalog:trade_ledger], flags: [ad_ledger_settled, ad_ledger_buyout] }
+  meridian_ledger_seizure:
+    name: "The Founders' Ledger: Seizure"
+    giver: trade_commissioner
+    requires: [quest:meridian_ledger_claim_jumping, "!quest:meridian_ledger_buyout"]
+    summary: The guild's way. Seize the derelict excavator by destroying the Drillmother that holds it. (Choosing seizure closes the buyout.)
+    objectives: [kill:ad_catalog:drillmother]
+    rewards: { drams: 550, reputation: { meridian_collective: 140 }, flags: [ad_ledger_settled, ad_ledger_seizure] }
+  meridian_ledger_devourer:
+    name: "The Founders' Ledger: The Devourer"
+    giver: trade_commissioner
+    requires: [flag:ad_ledger_settled]
+    summary: Something is eating the fields' aetherite faster than anyone can mine it. Put the Aetherite Devourer on the ledger's last line.
+    objectives: [kill:ad_catalog:aetherite_devourer]
+    rewards: { drams: 900, reputation: { meridian_collective: 250 }, items: [ad_catalog:lancer_beam] }
+  meridian_steel_import:
+    name: "Trade Run: Kharn Steel"
+    giver: warehouse_factor
+    repeatable: true
+    reset: 3600
+    summary: Three ashsteel ingots from the Bastion's forges, carried to the warehouse district.
+    objectives: [deliver:ad_catalog:ashsteel_ingot:3]
+    rewards: { drams: 180, reputation: { meridian_collective: 10, iron_dominion: 5 } }
+  meridian_silicon_contract:
+    name: "Contract: Silicon"
+    giver: guild_assessor
+    repeatable: true
+    reset: 1800
+    summary: Eight silicon crystals from the salt pans or the dunes.
+    objectives: [deliver:ad_catalog:silicon_crystal:8]
+    rewards: { drams: 110, reputation: { meridian_collective: 10 } }
+  meridian_copper_contract:
+    name: "Contract: Copper"
+    giver: guild_assessor
+    repeatable: true
+    reset: 1800
+    summary: Eight chunks of copper ore from the seep or the terraces.
+    objectives: [deliver:ad_catalog:copper_ore:8]
+    rewards: { drams: 110, reputation: { meridian_collective: 10 } }
+  meridian_carbines:
+    name: Carbines for the Collective
+    giver: chief_fabricator
+    summary: Fabricate a rail carbine yourself; the chief fabricator signs off every new gunsmith personally.
+    objectives: [flag:ad_crafted_rail_carbine]
+    rewards: { drams: 220, reputation: { meridian_collective: 40 }, items: [ad_catalog:spirealloy_bar] }
+  meridian_drone_parts:
+    name: Drone Parts
+    giver: foundry_clerk
+    repeatable: true
+    reset: 3600
+    summary: The drone foundry needs six electronic components a run.
+    objectives: [deliver:ad_catalog:electronic_component:6]
+    rewards: { drams: 150, reputation: { meridian_collective: 10 } }
+  meridian_bounty_courier:
+    name: "Bounty: The Rogue Courier"
+    giver: range_officer
+    repeatable: true
+    reset: 3600
+    summary: A courier mech lost its route-mind and guards the glassfields. Recover the Collective's property in pieces.
+    objectives: [kill:ad_catalog:rogue_courier_mech]
+    rewards: { drams: 150, reputation: { meridian_collective: 15 } }
+  meridian_range_trial:
+    name: The Range Trial
+    giver: range_officer
+    repeatable: true
+    reset: 7200
+    summary: Bring down the Range Warden on the firing range. It fires live rounds; the trial is real.
+    objectives: [kill:ad_catalog:range_warden]
+    rewards: { drams: 120, reputation: { meridian_collective: 20 } }
+  meridian_stars_over_ammar_tal:
+    name: Stars over Ammar-Tal
+    giver: research_director
+    summary: The research spire wants the Ammari observatory's star charts. Reach the dome and silence the Observatory Watcher that guards them.
+    objectives: [visit:ad_ruins:observatory_dome, kill:ad_catalog:observatory_watcher]
+    rewards: { drams: 320, reputation: { meridian_collective: 60 }, items: [ad_catalog:ancient_chart] }
+  meridian_build_a_mule:
+    name: Build a Mule
+    giver: lab_tech
+    summary: Build a salvage mule from a frame kit at a fabricator. The lab wants field data from a working one.
+    objectives: [flag:ad_companion_salvage_mule]
+    rewards: { drams: 200, reputation: { meridian_collective: 30 }, items: [ad_catalog:power_cell] }
+  meridian_patent_for_the_prism:
+    name: A Patent for the Prism
+    giver: patent_clerk
+    summary: The Prism Warden in Ammar-Tal is said to leave a core of pure light behind. Bring one; the patent office will pay to study it.
+    objectives: [deliver:ad_catalog:prism_core]
+    rewards: { drams: 900, reputation: { meridian_collective: 80 } }
+  meridian_wheels:
+    name: Wheels for the Frontier
+    giver: hangar_dealer
+    summary: Buy a scout buggy. The Collective pays a dividend to everyone who puts wheels on the frontier.
+    objectives: [flag:ad_vehicle_scout_buggy]
+    rewards: { drams: 250, reputation: { meridian_collective: 30 } }
+  meridian_neural_lattice:
+    name: The Founders' Inheritance
+    giver: clinic_surgeon
+    summary: Advance your heirloom a tier. The clinic studies how the founders' gifts grow with their bearers.
+    objectives: [flag:ad_heirloom_advanced]
+    rewards: { drams: 250, reputation: { meridian_collective: 60 } }
+  meridian_hold_the_tollgate:
+    name: Hold the Tollgate
+    giver: trade_commissioner
+    summary: Take the reach depot's stores for your side, then report to the tollgate officer at the Meridian tollgate.
+    objectives: [flag:ad_captured_reach_depot_stores, talk:ad_contested:tollgate_officer]
+    rewards: { drams: 450, reputation: { meridian_collective: 120 } }
+  meridian_scrap_contract:
+    name: "Contract: Scrap"
+    giver: scrap_buyer
+    repeatable: true
+    reset: 1800
+    summary: Ten pieces of alloy scrap for the salvage yards' smelter.
+    objectives: [deliver:ad_catalog:alloy_scrap:10]
+    rewards: { drams: 90, reputation: { meridian_collective: 8 } }
+  meridian_sealed_reliquary:
+    name: The Sealed Reliquary
+    giver: research_director
+    requires: [flag:ad_found_sealed_reliquary]
+    summary: You found the reliquary under the glyph gallery. The director wants everything written there, in glyphstones.
+    objectives: [deliver:ad_catalog:ammari_glyphstone:2]
+    rewards: { drams: 400, reputation: { meridian_collective: 80 }, items: [ad_catalog:optic_implant] }
+
+  # ================================ the Ashen Waste ================================
+  waste_rustpickers:
+    name: The Rustpickers
+    giver: rustpicker_elder
+    summary: Help the camp. Pick through the salvage heaps and bring the elder three pieces of alloy scrap.
+    objectives: [visit:ad_wastes:salvage_heaps, deliver:ad_catalog:alloy_scrap:3]
+    rewards: { drams: 80, items: [ad_catalog:trail_ration, ad_catalog:water_cell] }
+  waste_bounty_salvage_tyrant:
+    name: "Bounty: The Salvage Tyrant"
+    giver: rustpicker_elder
+    repeatable: true
+    reset: 3600
+    summary: The Salvage Tyrant claims every heap the camp picks. Teach him otherwise.
+    objectives: [kill:ad_catalog:salvage_tyrant]
+    rewards: { drams: 140 }
+  waste_bounty_packlord:
+    name: "Bounty: The Jackal Packlord"
+    giver: rustpicker_elder
+    repeatable: true
+    reset: 3600
+    summary: The warrens' packlord leads its jackals against the camp's foragers.
+    objectives: [kill:ad_catalog:jackal_packlord]
+    rewards: { drams: 140 }
+  waste_bounty_bonegnaw:
+    name: "Bounty: The Bonegnaw Alpha"
+    giver: shelter_warden
+    repeatable: true
+    reset: 3600
+    summary: Travellers on the bone flats keep losing pack animals to the Bonegnaw Alpha.
+    objectives: [kill:ad_catalog:bonegnaw_alpha]
+    rewards: { drams: 140 }
+  waste_wreck_warden:
+    name: The Wreck Warden
+    giver: shelter_warden
+    summary: The sand-liner's security frame won't let anyone near the wreck's medical stores. The shelter needs them.
+    objectives: [visit:ad_wastes:starliner_wreck, kill:ad_catalog:wreck_warden]
+    rewards: { drams: 220, items: [ad_catalog:trauma_kit, ad_catalog:trauma_kit] }
+  waste_glass_in_the_crater:
+    name: Glass in the Crater
+    giver: shelter_warden
+    summary: Something rings like a bell in the glassed crater, and travellers who go to look don't come back. It's the Glass Reaper.
+    objectives: [kill:ad_catalog:glass_reaper]
+    rewards: { drams: 240, items: [ad_catalog:storm_glass] }
+  waste_wyvern_above:
+    name: The Wyvern Above
+    giver: rustpicker_elder
+    summary: The raptors' true queen nests above the eyrie. The elder has wanted its scales for a coat for forty years.
+    objectives: [kill:ad_catalog:redrock_wyvern]
+    rewards: { drams: 500, items: [ad_catalog:sandglass_core] }
+  waste_when_the_sands_walk:
+    name: When the Sands Walk
+    giver: cistern_keeper
+    summary: When Ashmaw is gone and a storm comes at night, the sinking sands stand up. The keeper's father saw it. Bring it down.
+    objectives: [kill:ad_catalog:colossus_of_the_shifting_sands]
+    rewards: { drams: 900, items: [ad_catalog:stormheart_amulet] }
+  waste_water_for_the_camp:
+    name: Water for the Camp
+    giver: cistern_keeper
+    repeatable: true
+    reset: 1800
+    summary: The cistern runs low between storms. Six water cells keep the camp going another day.
+    objectives: [deliver:ad_catalog:water_cell:6]
+    rewards: { drams: 60, items: [ad_catalog:trail_ration] }
+  waste_storm_hunt:
+    name: Storm Hunt
+    giver: cistern_keeper
+    repeatable: true
+    reset: 3600
+    summary: A sandstorm stalker hunts between the shardwind basin and the storm scar. It is worst in a storm, and so is the pay.
+    objectives: [kill:ad_catalog:sandstorm_stalker]
+    rewards: { drams: 150 }
+
+  # ================================ the Aetherite Fields ================================
+  fields_survey:
+    name: Survey the Fields
+    giver: survey_chief
+    summary: Walk the fissures, the crystal spires, the copper terraces and the silicon dunes, and the chief will update her maps.
+    objectives: [visit:ad_fields:aetherite_fissures, visit:ad_fields:crystal_spires, visit:ad_fields:copper_terraces, visit:ad_fields:silicon_dunes]
+    rewards: { drams: 160, reputation: { meridian_collective: 20 }, items: [ad_catalog:prospector_pick] }
+  fields_leech_queen:
+    name: The Leech Queen
+    giver: survey_chief
+    summary: The Aether Leech Queen has drained three survey teams at the fissures. She is to be stopped.
+    objectives: [kill:ad_catalog:aether_leech_queen]
+    rewards: { drams: 240, items: [ad_catalog:aether_flask] }
+  fields_bounty_thicket:
+    name: "Bounty: The Thicket Horror"
+    giver: camp_boss
+    repeatable: true
+    reset: 3600
+    summary: Drillers won't go into the carbon thicket while the Horror lives.
+    objectives: [kill:ad_catalog:thicket_horror]
+    rewards: { drams: 150 }
+  fields_bounty_spitter:
+    name: "Bounty: The Blight Spitter"
+    giver: camp_boss
+    repeatable: true
+    reset: 3600
+    summary: The Blight Spitter poisons the seams. Kill it before it poisons the camp.
+    objectives: [kill:ad_catalog:blight_spitter]
+    rewards: { drams: 150 }
+  fields_quotas:
+    name: Quotas
+    giver: camp_boss
+    summary: The quarry overseer still enforces quotas nobody set. Break it, and bring the camp five chunks of iron ore from the quarry.
+    objectives: [kill:ad_catalog:quarry_overseer, deliver:ad_catalog:iron_ore:5]
+    rewards: { drams: 260 }
+  fields_heartstone_contract:
+    name: "Contract: Heartstones"
+    giver: survey_chief
+    repeatable: true
+    reset: 3600
+    summary: Two aether heartstones for the survey's resonance tests.
+    objectives: [deliver:ad_catalog:aether_heartstone:2]
+    rewards: { drams: 170, reputation: { meridian_collective: 8 } }
+  fields_shut_down_the_rigworks:
+    name: Shut Down the Rigworks
+    giver: survey_chief
+    summary: Break the Rig Overseer and two of its automatons, and the rigworks can be surveyed again.
+    objectives: [kill:ad_catalog:rig_overseer, kill:ad_catalog:rig_automaton:2]
+    rewards: { drams: 300, items: [ad_catalog:rig_core] }
+  fields_salt_and_acid:
+    name: Salt and Acid
+    giver: camp_boss
+    summary: The Salt Basilisk has moved into the salt pans. Nothing gets mined there while it lives.
+    objectives: [kill:ad_catalog:salt_basilisk]
+    rewards: { drams: 230, items: [ad_catalog:antitox_draught] }
+  fields_watch_the_chasm:
+    name: Watch the Chasm
+    giver: survey_chief
+    summary: The resonating chasm's hum is changing. Go down to the chasm and the deep vein and tell the chief what you hear.
+    objectives: [visit:ad_fields:resonating_chasm, visit:ad_fields:deep_vein]
+    rewards: { drams: 200, reputation: { meridian_collective: 20 } }
+
+  # ================================ the Ruins of Ammar-Tal ================================
+  ruins_the_expedition:
+    name: The Expedition
+    giver: expedition_scholar
+    summary: The scholar needs the sunken plaza and the obelisk court mapped before she can read the gallery's glyphs.
+    objectives: [visit:ad_ruins:sunken_plaza, visit:ad_ruins:obelisk_court]
+    rewards: { drams: 150, reputation: { veiled_covenant: 20 } }
+  ruins_clear_the_causeway:
+    name: Clear the Causeway
+    giver: expedition_scholar
+    summary: The Causeway Sentinel still stops every traveller at the ruins' edge. Clear the way for the expedition's porters.
+    objectives: [kill:ad_catalog:causeway_sentinel]
+    rewards: { drams: 240 }
+  ruins_shade_in_the_court:
+    name: The Shade in the Court
+    giver: expedition_scholar
+    summary: A shade walks the obelisk court at night and takes the warmth from the living. It is weaker by day.
+    objectives: [kill:ad_catalog:obelisk_shade]
+    rewards: { drams: 240 }
+  ruins_curators_leave:
+    name: The Curator's Leave
+    giver: expedition_scholar
+    summary: The archive's curator and the lexicon's guardian punish anyone who reads. Read anyway.
+    objectives: [kill:ad_catalog:archive_curator, kill:ad_catalog:lexicon_guardian]
+    rewards: { drams: 380, items: [ad_catalog:ancient_fragment, ad_catalog:ancient_fragment] }
+  ruins_glyphstone_contract:
+    name: "Contract: Glyphstones"
+    giver: expedition_scholar
+    repeatable: true
+    reset: 3600
+    summary: Two Ammari glyphstones for the expedition's catalogue.
+    objectives: [deliver:ad_catalog:ammari_glyphstone:2]
+    rewards: { drams: 190, reputation: { veiled_covenant: 8 } }
+  ruins_meltdown:
+    name: Meltdown
+    giver: expedition_scholar
+    summary: The reactor crypt has a heart and the heart has a shape. The Meltdown Avatar must be put out before it melts its way out.
+    objectives: [kill:ad_catalog:meltdown_avatar]
+    rewards: { drams: 500 }
+  ruins_the_gate_holds:
+    name: The Gate Holds
+    giver: expedition_scholar
+    summary: The Gatewarden Prime has held the wardens' gate for nine hundred years. Relieve it of its post.
+    objectives: [kill:ad_catalog:gatewarden_prime]
+    rewards: { drams: 500 }
+  ruins_echo_in_the_vault:
+    name: An Echo in the Vault
+    giver: ammari_echo
+    summary: The echo of a cartographer, still at work. It asks for three glyphstones to finish a map of the city as it was.
+    objectives: [deliver:ad_catalog:ammari_glyphstone:3]
+    rewards: { drams: 350, items: [ad_catalog:ancient_chart], flags: [ad_echo_heard] }
+  ruins_what_the_ammari_feared:
+    name: What the Ammari Feared
+    giver: ammari_echo
+    requires: [quest:ruins_echo_in_the_vault]
+    summary: The echo's finished map shows two sealed doors. Behind them, the Progenitor and Specimen Zero. The Ammari sealed them; finish what they started.
+    objectives: [kill:ad_catalog:the_progenitor, kill:ad_catalog:specimen_zero]
+    rewards: { drams: 900, items: [ad_catalog:archon_glaive] }
+  ruins_silence_the_turbines:
+    name: Silence the Turbines
+    giver: expedition_scholar
+    summary: The turbine hall and the coolant gallery feed each other. Bring down the Dynamo Tyrant and the Frostbound Engine.
+    objectives: [kill:ad_catalog:dynamo_tyrant, kill:ad_catalog:frostbound_engine]
+    rewards: { drams: 800, items: [ad_catalog:power_cell, ad_catalog:power_cell] }
+
+  # ================================ the Contested Reach ================================
+  reach_insignias_dominion:
+    name: Insignias for the Dominion
+    giver: checkpoint_commander
+    repeatable: true
+    reset: 3600
+    summary: Three Reaver insignias, taken from their officers. The Dominion pays by the badge.
+    objectives: [deliver:ad_catalog:reaver_insignia:3]
+    rewards: { drams: 140, reputation: { iron_dominion: 15 } }
+  reach_insignias_collective:
+    name: Insignias for the Collective
+    giver: tollgate_officer
+    repeatable: true
+    reset: 3600
+    summary: Three Reaver insignias for the Collective's war ledger.
+    objectives: [deliver:ad_catalog:reaver_insignia:3]
+    rewards: { drams: 140, reputation: { meridian_collective: 15 } }
+  reach_insignias_covenant:
+    name: Insignias for the Covenant
+    giver: watchpost_seer
+    repeatable: true
+    reset: 3600
+    summary: Three Reaver insignias. The Covenant reads their owners' fates in them.
+    objectives: [deliver:ad_catalog:reaver_insignia:3]
+    rewards: { drams: 140, reputation: { veiled_covenant: 15 } }
+  reach_hydra_in_the_aqueduct:
+    name: The Hydra in the Aqueduct
+    giver: watchpost_seer
+    summary: The Aqueduct Hydra fouls the water every side in the reach drinks. Every side would thank you.
+    objectives: [kill:ad_catalog:aqueduct_hydra]
+    rewards: { drams: 550, reputation: { veiled_covenant: 60, iron_dominion: 20, meridian_collective: 20 } }
+  reach_the_quartermaster:
+    name: The Quartermaster
+    giver: tollgate_officer
+    summary: Every Reaver raid is supplied from Quartermaster Vex's depot. Close it.
+    objectives: [kill:ad_catalog:quartermaster_vex]
+    rewards: { drams: 550, reputation: { meridian_collective: 60, iron_dominion: 20 } }
+  reach_take_the_reach:
+    name: Take the Reach
+    giver: checkpoint_commander
+    summary: Take the signal mast and the relay huts for your side in the Aetherite War, and the reach is yours to hold.
+    objectives: [flag:ad_captured_signal_mast, flag:ad_captured_relay_huts]
+    rewards: { drams: 700, reputation: { iron_dominion: 60, meridian_collective: 60, veiled_covenant: 60 } }
+
+  # ================================ the Underground Caverns ================================
+  caverns_clear_the_line:
+    name: Clear the Line
+    giver: tram_warden
+    summary: The Tram Ghost rattles along the old tramway and nobody gets past it. Lay it to rest.
+    objectives: [kill:ad_catalog:tram_ghost]
+    rewards: { drams: 240, items: [ad_catalog:glow_tonic] }
+  caverns_cistern_keeper:
+    name: The Cistern's Keeper
+    giver: tram_warden
+    summary: The Cistern Automaton has frozen the pipes the station drinks from.
+    objectives: [kill:ad_catalog:cistern_automaton]
+    rewards: { drams: 240, items: [ad_catalog:water_cell, ad_catalog:water_cell] }
+  caverns_blindfish_contract:
+    name: "Contract: Blindfish"
+    giver: deep_fisher
+    repeatable: true
+    reset: 1800
+    summary: Four strips of blindfish jerky for the fisher's winter store.
+    objectives: [deliver:ad_catalog:blindfish_jerky:4]
+    rewards: { drams: 80 }
+  caverns_pearls_of_the_lake:
+    name: Pearls of the Lake
+    giver: deep_fisher
+    repeatable: true
+    reset: 3600
+    summary: Three abyssal pearls; the fisher trades them up to the Covenant at a profit, and splits it.
+    objectives: [deliver:ad_catalog:abyssal_pearl:3]
+    rewards: { drams: 230 }
+  caverns_crystal_garden:
+    name: The Crystal Garden
+    giver: shaft_foreman
+    summary: The Crystal Basilisk shakes the garden into a storm of blades whenever the crews go in.
+    objectives: [kill:ad_catalog:crystal_basilisk]
+    rewards: { drams: 240 }
+  caverns_crystal_tyrant:
+    name: The Crystal Tyrant
+    giver: shaft_foreman
+    summary: The Crystal Tyrant rules the geode hall. Bring it down and the crews can dig its geodes; some of them are eggs.
+    objectives: [kill:ad_catalog:crystal_tyrant]
+    rewards: { drams: 520 }
+  caverns_bridgekeeper:
+    name: The Bridgekeeper
+    giver: shaft_foreman
+    summary: The chasm bridge's chained guardian stops every crew going deeper. Unchain it the hard way.
+    objectives: [kill:ad_catalog:bridgekeeper]
+    rewards: { drams: 520 }
+  caverns_buried_leviathan:
+    name: The Buried Leviathan
+    giver: tram_warden
+    summary: When the caverns go quiet, the Buried Leviathan is near. Gather a crew and bring it down in the lurker crevasse.
+    objectives: [kill:ad_catalog:buried_leviathan]
+    rewards: { drams: 900, items: [ad_catalog:geode_shell_vest] }
+  caverns_echoes:
+    name: Echoes
+    giver: deep_fisher
+    repeatable: true
+    reset: 3600
+    summary: The Echo Horror screams at every footstep. The fisher can't hear the fish.
+    objectives: [kill:ad_catalog:echo_horror]
+    rewards: { drams: 150 }
+  caverns_voidstone_contract:
+    name: "Contract: Voidstone"
+    giver: shaft_foreman
+    repeatable: true
+    reset: 3600
+    summary: Three chunks of voidstone from the geodes, for the lift's counterweights.
+    objectives: [deliver:ad_catalog:voidstone:3]
+    rewards: { drams: 170 }
+  caverns_spores:
+    name: Spores
+    giver: deep_fisher
+    summary: The Fungal Titan is spreading the forest toward the pools. Stop it before the fish go too.
+    objectives: [kill:ad_catalog:fungal_titan]
+    rewards: { drams: 240, items: [ad_catalog:spore_salve] }

@@ -113,6 +113,7 @@ task "content:check" do
   args = ["--check-content"]
   args[0] = "--check-content=#{ENV['PACKS']}" if ENV["PACKS"]
   args << "--strict" if ENV["STRICT"]
+  args += ["--config", ENV["CONFIG"]] if ENV["CONFIG"] # (1.0.9: e.g. CONFIG=config/ashen_dominion.yml, all 25 packs)
   ruby "bin/yamimud", *args
 end
 

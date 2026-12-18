@@ -2,7 +2,7 @@
 
 # Configuration Reference
 
-Every setting of YamiMUD 1.0.5, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
+Every setting of YamiMUD 1.0.10, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
 
 [server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [parties](#parties) · [extraction](#extraction) · [territory](#territory) · [warfare](#warfare) · [achievements](#achievements) · [construction](#construction) · [property](#property) · [notes](#notes) · [gear](#gear) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [tls](#tls) · [websocket](#websocket) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging) · [deployment](#deployment)
 
@@ -48,7 +48,8 @@ Every setting of YamiMUD 1.0.5, from the annotated [config/yamimud.yml](../../co
 | `storage.durable_ack` | `true` | players only see results that are already on disk |
 | `storage.failure_policy` | `"hold"` | if saving fails: hold = never acknowledge unsaved work (players are told); |
 | `storage.fallback_dir` | `"data-fallback"` | release = keep acknowledging (availability first). Admins: `storage release`. second write-ahead journal used when the data directory fails. |
-| `storage.snapshot_delay` | `0.25` | Put it on ANOTHER disk/filesystem (e.g. /var/lib/yamimud-fallback); null disables. group-commit delay when durable_ack is off |
+| `storage.legacy_fallback_dirs` | `[]` | Put it on ANOTHER disk/filesystem (e.g. /var/lib/yamimud-fallback); null disables. (1.0.9) Each universe gets a dedicated directory inside it, named after its data directory and universe id; nothing is replayed across universes. (1.0.9) other places earlier versions of this universe journalled |
+| `storage.snapshot_delay` | `0.25` | group-commit delay when durable_ack is off |
 | `storage.pretty_json` | `false` | true = indented data files (slower) |
 
 ## security

@@ -113,11 +113,13 @@ module YamiMUD
 
       # -- shape checks (shared with Studio record validation) ----------------------------------
 
-      def self.check_shape!(kind, d)
+      # (1.0.9) object: true for an item prototype's deposit (where the
+      # object is: no room or area of its own)
+      def self.check_shape!(kind, d, object: false)
         case kind
         when :resource then check_resource!(d)
         when :activity then check_activity!(d)
-        when :deposit_type, :deposit then check_deposit!(d, kind)
+        when :deposit_type, :deposit then check_deposit!(d, kind, object: object)
         when :machine then check_machine!(d)
         when :policy then nil
         end
@@ -203,7 +205,7 @@ module YamiMUD
         raise ValidationError, "a restoring activity needs restores: [min, max]" if d["mode"] == "restore" && !d["restores"]
       end
 
-      def self.check_deposit!(d, kind)
+      def self.check_deposit!(d, kind, object: false)
         weights!(d["resources"], "resources") if d.key?("resources")
         weights!(d["quality"], "quality") if d.key?("quality")
         Extraction.check_regen!(d["regen"], "regen") if d["regen"]
@@ -230,7 +232,9 @@ module YamiMUD
         return unless kind == :deposit
 
         raise ValidationError, "a deposit is in a room or an area, not both" if d["room"] && d["area"]
-        raise ValidationError, "a deposit needs a room or an area" unless d["room"] || d["area"]
+        # (1.0.9: an object deposit is where its object is; requiring a room
+        # here made every item deposit invalid, and it was dropped)
+        raise ValidationError, "a deposit needs a room or an area" unless object || d["room"] || d["area"]
         raise ValidationError, "a deposit needs a type or resources" unless d["type"] || d["resources"]
       end
 

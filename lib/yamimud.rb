@@ -36,7 +36,7 @@ LAYERS = {
   "world" => %w[world/directions world/container world/purse world/entity world/reward_ledger world/exit world/room world/item world/mobile world/vehicle
                 world/character world/prototype world/area world/targeting
                 world/attributes world/records world/geography
-                world/dirty_tracking world/persistence world/inheritance world/spatial world/movement world/publishing world/world],
+                world/dirty_tracking world/persistence world/inheritance world/spatial world/movement world/publishing world/world world/seed_expansion world/expansion_runner],
   "accounts" => %w[accounts/password accounts/account accounts/account_manager accounts/player_store],
   "net" => %w[net/telnet net/protocols/msdp net/protocols/mssp net/protocols/client net/tls net/websocket
               net/tls_front net/metrics_http net/selector net/activity net/connection_output net/connection net/server],

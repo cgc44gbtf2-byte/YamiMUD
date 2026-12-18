@@ -1,0 +1,1395 @@
+# (1.0.10) Elite encounters, regional bosses and world bosses
+# (lib/encounters.rb; contrib/ashen_dominion/build_world.rb).
+#
+#   abilities  the encounters' special attacks: combat actions defined by
+#              lib/encounters.rb (type: heavy, quick, area, ranged, special,
+#              guard; damage [type, low, high]; drain: share of the damage
+#              healed back; stagger, prep (a wind-up players can see), cooldown)
+#   creatures  new creatures, in creatures.yml's form, plus:
+#              place     rooms where they spawn (a reset each)
+#              behavior  the combat behaviour (default aggressive)
+#              abilities special attacks, used in turn with the basic attack
+#              env       damage dealt under conditions (night, day, storm,
+#                        dark, indoors, outdoors, water): multipliers
+#              resist    damage taken by type: below 1 resists, above 1 is a weakness
+#              phases    at health percentages: say, enrage (temporary
+#                        statistic bonus), summon (creatures, once), heal (% of health)
+#              respawn   seconds after a defeat before it returns
+#              route     wandering: rooms walked in turn (interval seconds)
+#              spawn     world bosses: when they may appear (min_online:
+#                        players in the world; during: any of these day
+#                        phases or weathers; absent: creatures that must not
+#                        be in the room)
+#              health    a multiplier on the tier's health (default 1)
+#              lore      what the world knows of it (examine, the handbook)
+#   enhance    the same encounter fields for creatures of earlier releases
+#              (their prototypes get them; a world whose builders changed
+#              one keeps its own)
+#   loot / items / companions / titles / achievements: their rewards.
+#
+# Encounter sizes (balance for 6-10 players online): elites (tier 4) one
+# prepared player or two; regional bosses (tier 5) an advanced player alone
+# or two to four; world bosses (tier 6) four to six prepared players.
+# Respawns: elites 10-15 minutes, regional bosses 30, world bosses 90 plus
+# their conditions. Capital-associated elites never attack first (training
+# grounds and the outskirts newcomers walk through).
+
+abilities:
+  ad_rend: { name: Rend, type: heavy, mult: 1.6, prep: 0.6, cooldown: 8, stagger: 0.3 }
+  ad_pounce: { name: Pounce, type: quick, mult: 1.3, cooldown: 6 }
+  ad_crush: { name: Crushing Blow, type: heavy, mult: 2.0, prep: 1.5, cooldown: 12, stagger: 0.5 }
+  ad_shield_bash: { name: Shield Bash, type: heavy, mult: 1.2, stagger: 0.7, cooldown: 10 }
+  ad_tail_lash: { name: Tail Lash, type: quick, mult: 1.2, stagger: 0.3, cooldown: 6 }
+  ad_bulwark: { name: Bulwark, type: guard, cooldown: 15 }
+  ad_sweep: { name: Sweeping Blow, type: area, damage: [blunt, 8, 14], prep: 1.2, cooldown: 12 }
+  ad_quake: { name: Quake, type: area, damage: [blunt, 10, 18], prep: 2.0, cooldown: 18, stagger: 0.4 }
+  ad_glass_storm: { name: Glass Storm, type: area, damage: [slashing, 6, 12], prep: 1.0, cooldown: 14 }
+  ad_shriek: { name: Shriek, type: area, damage: [psychic, 3, 6], prep: 0.8, cooldown: 15, stagger: 0.6 }
+  ad_arc_discharge: { name: Arc Discharge, type: area, damage: [lightning, 8, 14], prep: 1.0, cooldown: 12 }
+  ad_acid_spray: { name: Acid Spray, type: area, damage: [acid, 6, 10], prep: 0.8, cooldown: 10 }
+  ad_frost_breath: { name: Frost Breath, type: area, damage: [cold, 8, 14], prep: 1.2, cooldown: 12 }
+  ad_flame_burst: { name: Flame Burst, type: area, damage: [fire, 8, 14], prep: 1.0, cooldown: 12 }
+  ad_void_pulse: { name: Void Pulse, type: area, damage: [spiritual, 10, 16], prep: 1.5, cooldown: 16 }
+  ad_venom_spit: { name: Venom Spit, type: ranged, damage: [poison, 6, 12], range: 2, cooldown: 8 }
+  ad_sand_blast: { name: Sand Blast, type: ranged, damage: [slashing, 6, 10], range: 1, cooldown: 7 }
+  ad_volley: { name: Volley, type: ranged, damage: [piercing, 8, 14], range: 3, cooldown: 9 }
+  ad_harpoon: { name: Harpoon, type: ranged, damage: [piercing, 10, 16], range: 2, cooldown: 12, stagger: 0.4 }
+  ad_mind_lash: { name: Mind Lash, type: special, damage: [psychic, 8, 14], cooldown: 8 }
+  ad_overload: { name: Overload, type: special, damage: [energy, 14, 24], prep: 2.0, cooldown: 20 }
+  ad_drain: { name: Life Drain, type: special, damage: [spiritual, 8, 12], drain: 0.5, cooldown: 10 }
+
+creatures:
+  # -- elites tied to the capitals: training grounds and outskirts (never attack first) ----------
+  drill_champion:
+    name: Drill Champion Korva
+    keywords: [korva, champion, drill]
+    description: The Bastion's undefeated sparring champion in scarred plate. She fights anyone who asks, and stops when they fall.
+    kind: patrol
+    tier: 4
+    rank: elite
+    equip: [ashsteel_longsword, dominion_plate]
+    behavior: defensive
+    abilities: [ad_shield_bash, ad_bulwark]
+    respawn: 600
+    loot: capital_spoils
+    place: [ad_kharn:drill_hall]
+  ashsteel_deserter:
+    name: Varn the Deserter
+    keywords: [varn, deserter]
+    description: A Dominion gunner who walked off the rampart with a cannon. He wants to be left alone; the Bastion wants him back.
+    kind: patrol
+    tier: 4
+    rank: elite
+    aggressive: false
+    equip: [thresher_cannon, composite_vest]
+    ammo: { heavy_slugs: 40 }
+    behavior: tactical
+    abilities: [ad_volley]
+    respawn: 900
+    loot: capital_spoils
+    place: [ad_wastes:wayhouse_ruins]
+  range_warden:
+    name: the Range Warden
+    keywords: [warden, range, drone]
+    description: Meridian's training drone, a sphere of armour that answers every challenge with live fire.
+    kind: machine
+    machine: true
+    tier: 4
+    rank: elite
+    natural: claw
+    behavior: defensive
+    abilities: [ad_volley, ad_arc_discharge]
+    resist: { lightning: 1.3 }
+    respawn: 600
+    loot: capital_spoils
+    place: [ad_meridian:firing_range]
+  rogue_courier_mech:
+    name: a rogue courier mech
+    keywords: [mech, courier, rogue]
+    description: A Collective courier walker whose route-mind broke. It paces the glassfields guarding a cargo no one sent.
+    kind: machine
+    machine: true
+    tier: 4
+    rank: elite
+    natural: claw
+    behavior: territorial
+    abilities: [ad_shield_bash, ad_volley]
+    resist: { lightning: 1.3, piercing: 0.8 }
+    route: { rooms: [ad_wastes:glassfields, ad_wastes:sunscar_ridge], interval: 90 }
+    respawn: 900
+    loot: capital_spoils
+    place: [ad_wastes:glassfields]
+  veilbreaker_heretic:
+    name: the Veilbreaker Heretic
+    keywords: [heretic, veilbreaker]
+    description: A seer cast out of Hollowmere for tearing the veil, whispering the Covenant's secrets to the canyon wind.
+    kind: mutant
+    tier: 4
+    rank: elite
+    natural: claw
+    stats: { energy_control: 8, ability_output: 6, strength: -6 }
+    behavior: cautious
+    abilities: [ad_mind_lash, ad_shriek]
+    env: { night: 1.25 }
+    route: { rooms: [ad_wastes:windbreak_canyon, ad_wastes:redrock_gorge], interval: 120 }
+    respawn: 900
+    loot: capital_spoils
+    place: [ad_wastes:windbreak_canyon]
+  lantern_eater:
+    name: the Lantern-Eater
+    keywords: [eater, lantern]
+    description: A pale, long-armed thing that follows pilgrims' lights out of Hollowmere and drinks them dark.
+    kind: predator
+    tier: 4
+    rank: elite
+    aggressive: false
+    natural: claw
+    behavior: opportunistic
+    abilities: [ad_drain, ad_pounce]
+    env: { night: 1.3, day: 0.8 }
+    resist: { fire: 1.4 }
+    respawn: 900
+    loot: capital_spoils
+    place: [ad_wastes:mirage_oasis]
+  # -- the waste ----------------------------------------------------------------------------
+  sandstorm_stalker:
+    name: a sandstorm stalker
+    keywords: [stalker, sandstorm]
+    description: A wiry predator the colour of blown sand, all but invisible in a storm and never far from one.
+    kind: predator
+    tier: 4
+    rank: elite
+    natural: claw
+    stats: { speed: 6 }
+    behavior: opportunistic
+    abilities: [ad_sand_blast, ad_pounce]
+    env: { storm: 1.35 }
+    route: { rooms: [ad_wastes:shardwind_basin, ad_wastes:storm_scar], interval: 90 }
+    respawn: 900
+    loot: waste_spoils
+    place: [ad_wastes:shardwind_basin]
+  bonegnaw_alpha:
+    name: the Bonegnaw Alpha
+    keywords: [alpha, bonegnaw, hyena]
+    description: A hyena-thing twice the size of its pack, wearing a necklace of rib bones it collected itself.
+    kind: predator
+    tier: 4
+    rank: elite
+    natural: bite
+    behavior: territorial
+    abilities: [ad_rend, ad_pounce]
+    phases: [{ at: 50, say: "The Alpha howls and the pack answers.", summon: { proto: sand_jackal, count: 2 } }]
+    respawn: 900
+    loot: waste_spoils
+    place: [ad_wastes:bone_flats]
+  glass_reaper:
+    name: the Glass Reaper
+    keywords: [reaper, glass]
+    description: A mantis of fused black glass that scythes through the crater, ringing like a bell when it moves.
+    kind: mutant
+    tier: 4
+    rank: elite
+    natural: claw
+    behavior: aggressive
+    abilities: [ad_glass_storm, ad_rend]
+    resist: { slashing: 0.7, blunt: 1.3 }
+    respawn: 900
+    loot: waste_spoils
+    place: [ad_wastes:glassed_crater]
+  wreck_warden:
+    name: the Wreck Warden
+    keywords: [warden, wreck, machine]
+    description: The sand-liner's security frame, still guarding the wreck's salvage for owners long dead.
+    kind: machine
+    machine: true
+    tier: 4
+    rank: elite
+    aggressive: false
+    natural: claw
+    behavior: protective
+    abilities: [ad_shield_bash, ad_arc_discharge]
+    resist: { lightning: 1.3, piercing: 0.8 }
+    respawn: 900
+    loot: waste_spoils
+    place: [ad_wastes:starliner_wreck]
+  dust_devil_mother:
+    name: the Dust Devil Mother
+    keywords: [mother, dust, devil]
+    description: A spinning column of grit with a screaming face in it. The smaller devils follow her like children.
+    kind: mutant
+    tier: 4
+    rank: elite
+    natural: claw
+    behavior: territorial
+    abilities: [ad_sand_blast, ad_shriek]
+    env: { day: 1.2, night: 0.8 }
+    respawn: 900
+    loot: waste_spoils
+    place: [ad_wastes:sunscar_ridge]
+  jackal_packlord:
+    name: the Jackal Packlord
+    keywords: [packlord, jackal]
+    description: Grey-muzzled and scarred, the warrens' oldest jackal leads from the back and bites from the side.
+    kind: predator
+    tier: 4
+    rank: elite
+    natural: bite
+    behavior: territorial
+    abilities: [ad_pounce, ad_rend]
+    phases: [{ at: 50, say: "The Packlord yips and two jackals burst from the warrens.", summon: { proto: sand_jackal, count: 2 } }]
+    respawn: 900
+    loot: waste_spoils
+    place: [ad_wastes:jackal_warrens]
+  overpass_marauder:
+    name: the Overpass Marauder
+    keywords: [marauder, overpass]
+    description: The Highway Queen's enforcer, a slab of a man in welded armour who walks the highway collecting tolls.
+    kind: scavenger
+    tier: 4
+    rank: elite
+    equip: [ashsteel_warhammer, composite_vest]
+    behavior: territorial
+    abilities: [ad_crush, ad_shield_bash]
+    route: { rooms: [ad_wastes:old_highway, ad_wastes:collapsed_overpass], interval: 120 }
+    respawn: 900
+    loot: waste_spoils
+    place: [ad_wastes:collapsed_overpass]
+  salvage_tyrant:
+    name: the Salvage Tyrant
+    keywords: [tyrant, salvage]
+    description: A scavenger king in a rattling coat of license plates who claims every heap and harpoons whoever disagrees.
+    kind: scavenger
+    tier: 4
+    rank: elite
+    natural: claw
+    behavior: territorial
+    abilities: [ad_harpoon, ad_rend]
+    respawn: 900
+    loot: waste_spoils
+    place: [ad_wastes:salvage_heaps]
+  # -- the fields ----------------------------------------------------------------------------
+  claim_baron:
+    name: the Claim Baron
+    keywords: [baron, claim]
+    description: A claim-jumper who made himself a lord of the copper seep, with a rail carbine and a ledger of everyone who owes him.
+    kind: scavenger
+    tier: 4
+    rank: elite
+    aggressive: false
+    equip: [rail_carbine, composite_vest]
+    ammo: { rifle_rounds: 40 }
+    behavior: protective
+    abilities: [ad_volley]
+    respawn: 900
+    loot: fields_spoils
+    place: [ad_fields:copper_seep]
+  quarry_overseer:
+    name: the Quarry Overseer
+    keywords: [overseer, quarry, construct]
+    description: A rock-cutting construct of the old quarry that still enforces its quotas with a hydraulic fist.
+    kind: machine
+    machine: true
+    tier: 4
+    rank: elite
+    natural: claw
+    stats: { durability: 8 }
+    behavior: territorial
+    abilities: [ad_crush, ad_quake]
+    resist: { blunt: 0.8, lightning: 1.3 }
+    respawn: 900
+    loot: fields_spoils
+    place: [ad_fields:iron_teeth_quarry]
+  thicket_horror:
+    name: the Thicket Horror
+    keywords: [horror, thicket]
+    description: Something with too many joints lives in the carbon thicket. It spits from the dark and drags what falls.
+    kind: mutant
+    tier: 4
+    rank: elite
+    natural: claw
+    behavior: opportunistic
+    abilities: [ad_venom_spit, ad_rend]
+    env: { dark: 1.3 }
+    resist: { fire: 1.4 }
+    respawn: 900
+    loot: fields_spoils
+    place: [ad_fields:carbon_thicket]
+  salt_basilisk:
+    name: the Salt Basilisk
+    keywords: [basilisk, salt]
+    description: A crusted lizard as long as a crawler, its hide salted white and its breath an acid fog.
+    kind: predator
+    tier: 4
+    rank: elite
+    natural: bite
+    behavior: territorial
+    abilities: [ad_acid_spray, ad_tail_lash]
+    resist: { acid: 0.5 }
+    respawn: 900
+    loot: fields_spoils
+    place: [ad_fields:silicon_salt_pans]
+  aether_leech_queen:
+    name: the Aether Leech Queen
+    keywords: [queen, leech, aether]
+    description: A bloated, glowing leech that has fed on the fissures for decades and now feeds on whoever comes near.
+    kind: mutant
+    tier: 4
+    rank: elite
+    natural: bite
+    stats: { energy_control: 8 }
+    behavior: aggressive
+    abilities: [ad_drain, ad_arc_discharge]
+    resist: { energy: 0.5, lightning: 0.6, cold: 1.4 }
+    respawn: 900
+    loot: fields_spoils
+    place: [ad_fields:aetherite_fissures]
+  rig_overseer:
+    name: the Rig Overseer
+    keywords: [overseer, rig, automaton]
+    description: The rigworks' foreman-automaton, a flame-cutter on one arm and a rivet gun on the other.
+    kind: machine
+    machine: true
+    tier: 4
+    rank: elite
+    natural: claw
+    behavior: tactical
+    abilities: [ad_volley, ad_flame_burst]
+    resist: { fire: 0.6, lightning: 1.3 }
+    respawn: 900
+    loot: fields_spoils
+    place: [ad_fields:abandoned_rigworks]
+  blight_spitter:
+    name: the Blight Spitter
+    keywords: [spitter, blight]
+    description: A seam-crawler swollen with poisoned slag. Its spit eats through boots and its blood through gloves.
+    kind: mutant
+    tier: 4
+    rank: elite
+    natural: bite
+    behavior: aggressive
+    abilities: [ad_acid_spray, ad_venom_spit]
+    resist: { poison: 0.3, acid: 0.5, cold: 1.3 }
+    respawn: 900
+    loot: fields_spoils
+    place: [ad_fields:blighted_seams]
+  # -- the ruins ----------------------------------------------------------------------------
+  causeway_sentinel:
+    name: the Causeway Sentinel
+    keywords: [sentinel, causeway]
+    description: An Ammari guardian taller than the causeway's arches, still challenging travellers in a dead language.
+    kind: guardian
+    machine: true
+    tier: 4
+    rank: elite
+    natural: claw
+    stats: { durability: 8 }
+    behavior: territorial
+    abilities: [ad_shield_bash, ad_crush]
+    resist: { piercing: 0.7, lightning: 1.3 }
+    respawn: 900
+    loot: ruins_spoils
+    place: [ad_ruins:shattered_causeway]
+  archive_curator:
+    name: the Archive Curator
+    keywords: [curator, archive]
+    description: A drifting knot of light that guards the archive's spindles and punishes anyone who reads without leave.
+    kind: mutant
+    tier: 4
+    rank: elite
+    natural: claw
+    stats: { energy_control: 8, ability_output: 8, strength: -6 }
+    behavior: cautious
+    abilities: [ad_mind_lash, ad_arc_discharge]
+    resist: { psychic: 0.5, physical: 0.8 }
+    respawn: 900
+    loot: ruins_spoils
+    place: [ad_ruins:archive_spindle]
+  obelisk_shade:
+    name: the Obelisk Shade
+    keywords: [shade, obelisk]
+    description: A shadow cast by no obelisk, that walks the court at night and steals the warmth out of the living.
+    kind: mutant
+    tier: 4
+    rank: elite
+    natural: claw
+    behavior: aggressive
+    abilities: [ad_void_pulse, ad_mind_lash]
+    env: { night: 1.3, day: 0.8 }
+    resist: { piercing: 0.7, slashing: 0.7, fire: 1.4 }
+    respawn: 900
+    loot: ruins_spoils
+    place: [ad_ruins:obelisk_court]
+  observatory_watcher:
+    name: the Observatory Watcher
+    keywords: [watcher, observatory]
+    description: The dome's star-tracking engine, now tracking intruders, with a lens that focuses sunlight to a killing point.
+    kind: machine
+    machine: true
+    tier: 4
+    rank: elite
+    natural: claw
+    behavior: tactical
+    abilities: [ad_volley, ad_overload]
+    env: { day: 1.25, night: 0.85 }
+    resist: { lightning: 1.3 }
+    respawn: 900
+    loot: ruins_spoils
+    place: [ad_ruins:observatory_dome]
+  gene_horror:
+    name: the Gene Horror
+    keywords: [horror, gene]
+    description: The laboratory's last experiment, a hunched mass of grafted limbs that remembers how to open doors.
+    kind: mutant
+    tier: 4
+    rank: elite
+    natural: claw
+    stats: { strength: 6 }
+    behavior: berserk
+    abilities: [ad_rend, ad_acid_spray]
+    phases: [{ at: 40, say: "The Gene Horror splits open and something crawls out.", summon: { proto: vat_spawn, count: 1 } }]
+    respawn: 900
+    loot: ruins_spoils
+    place: [ad_ruins:gene_laboratory]
+  lexicon_guardian:
+    name: the Lexicon Guardian
+    keywords: [guardian, lexicon]
+    description: A librarian construct with a shield of stacked tablets and a voice that recites your crimes.
+    kind: guardian
+    machine: true
+    tier: 4
+    rank: elite
+    natural: claw
+    behavior: protective
+    abilities: [ad_shield_bash, ad_mind_lash]
+    resist: { slashing: 0.8, lightning: 1.3 }
+    respawn: 900
+    loot: ruins_spoils
+    place: [ad_ruins:lexicon_stacks]
+  engine_juggernaut:
+    name: the Engine Juggernaut
+    keywords: [juggernaut, engine]
+    description: One of the silent engines woke up. It is the size of a house and it is not silent any more.
+    kind: machine
+    machine: true
+    tier: 4
+    rank: elite
+    natural: claw
+    stats: { durability: 10, speed: -4 }
+    behavior: berserk
+    abilities: [ad_crush, ad_quake]
+    resist: { blunt: 0.7, lightning: 1.3 }
+    respawn: 900
+    loot: ruins_spoils
+    place: [ad_ruins:hall_of_silent_engines]
+  # -- the reach (the war) ------------------------------------------------------------------
+  reaver_siegemaster:
+    name: the Reaver Siegemaster
+    keywords: [siegemaster, reaver]
+    description: The Reavers' artillery chief, dug into the trench line with a cannon and a map of everyone's walls.
+    kind: patrol
+    tier: 4
+    rank: elite
+    equip: [thresher_cannon, composite_vest]
+    ammo: { heavy_slugs: 40 }
+    faction: dune_reavers
+    behavior: tactical
+    abilities: [ad_volley, ad_flame_burst]
+    respawn: 900
+    loot: reach_spoils
+    place: [ad_contested:trench_line]
+  sapper_chief:
+    name: the Sapper Chief
+    keywords: [chief, sapper]
+    description: The man who mined the flats, and the only one who remembers where. He likes it that way.
+    kind: patrol
+    tier: 4
+    rank: elite
+    equip: [breacher_scattergun, trench_mantlet]
+    ammo: { heavy_slugs: 40 }
+    faction: dune_reavers
+    behavior: cautious
+    abilities: [ad_flame_burst, ad_shield_bash]
+    respawn: 900
+    loot: reach_spoils
+    place: [ad_contested:minefield_flats]
+  relay_hacker:
+    name: the Relay Hacker
+    keywords: [hacker, relay]
+    description: A Reaver wired into the relay huts, jamming every signal on the ridge and frying anyone who unplugs her.
+    kind: patrol
+    tier: 4
+    rank: elite
+    equip: [arc_pistol, reaver_warmask]
+    faction: dune_reavers
+    behavior: cautious
+    abilities: [ad_arc_discharge, ad_mind_lash]
+    respawn: 900
+    loot: reach_spoils
+    place: [ad_contested:relay_ridge]
+  cinder_raider_lord:
+    name: the Cinder Raider Lord
+    keywords: [lord, raider, cinder]
+    description: He leads the raids through Cinder Pass in person, a cleaver in each hand and soot to the elbows.
+    kind: patrol
+    tier: 4
+    rank: elite
+    equip: [reaver_cleaver, composite_vest]
+    faction: dune_reavers
+    behavior: berserk
+    abilities: [ad_rend, ad_shield_bash]
+    route: { rooms: [ad_contested:cinder_pass, ad_contested:shardfall_plateau], interval: 120 }
+    respawn: 900
+    loot: reach_spoils
+    place: [ad_contested:cinder_pass]
+  pumping_station_brute:
+    name: the Pumping Station Brute
+    keywords: [brute, pumping]
+    description: A mutant grown fat on the station's tainted water, wearing a pump housing as a helmet.
+    kind: mutant
+    tier: 4
+    rank: elite
+    natural: claw
+    stats: { strength: 6, durability: 6 }
+    behavior: aggressive
+    abilities: [ad_crush, ad_tail_lash]
+    env: { water: 1.2 }
+    respawn: 900
+    loot: reach_spoils
+    place: [ad_contested:old_pumping_station]
+  # -- the caverns --------------------------------------------------------------------------
+  cistern_automaton:
+    name: the Cistern Automaton
+    keywords: [automaton, cistern]
+    description: The ancient cistern's keeper, venting freezing coolant from every joint as it lumbers through the pipes.
+    kind: machine
+    machine: true
+    tier: 4
+    rank: elite
+    natural: claw
+    behavior: territorial
+    abilities: [ad_frost_breath, ad_crush]
+    resist: { cold: 0.3, fire: 1.3 }
+    respawn: 900
+    loot: caverns_spoils
+    place: [ad_caverns:cistern_engine]
+  pale_angler_queen:
+    name: the Pale Angler Queen
+    keywords: [queen, angler, pale]
+    description: The sunless lake's queen dangles a lure of cold light and harpoons what swims to it.
+    kind: predator
+    tier: 4
+    rank: elite
+    natural: bite
+    behavior: opportunistic
+    abilities: [ad_harpoon, ad_drain]
+    env: { water: 1.25 }
+    resist: { cold: 0.6, lightning: 1.4 }
+    respawn: 900
+    loot: caverns_spoils
+    place: [ad_caverns:sunless_lake]
+  tram_ghost:
+    name: the Tram Ghost
+    keywords: [ghost, tram]
+    description: A flicker of the old tram's last driver, rattling along the rails and screaming the stations.
+    kind: mutant
+    tier: 4
+    rank: elite
+    natural: claw
+    behavior: aggressive
+    abilities: [ad_shriek, ad_void_pulse]
+    resist: { piercing: 0.6, slashing: 0.6, blunt: 0.6, spiritual: 1.4, fire: 1.3 }
+    route: { rooms: [ad_caverns:old_tramway, ad_caverns:tram_station, ad_caverns:collapsed_tram], interval: 75 }
+    respawn: 900
+    loot: caverns_spoils
+    place: [ad_caverns:old_tramway]
+  crystal_basilisk:
+    name: the Crystal Basilisk
+    keywords: [basilisk, crystal]
+    description: Its scales are living crystal; when it shakes, the garden rains blades.
+    kind: predator
+    tier: 4
+    rank: elite
+    natural: bite
+    behavior: territorial
+    abilities: [ad_glass_storm, ad_tail_lash]
+    resist: { slashing: 0.6, blunt: 1.3 }
+    respawn: 900
+    loot: caverns_spoils
+    place: [ad_caverns:crystal_gardens]
+  echo_horror:
+    name: the Echo Horror
+    keywords: [horror, echo]
+    description: Blind and huge, it hunts the echo chamber by sound and answers every footstep with a scream.
+    kind: predator
+    tier: 4
+    rank: elite
+    natural: claw
+    behavior: aggressive
+    abilities: [ad_shriek, ad_rend]
+    env: { dark: 1.3 }
+    respawn: 900
+    loot: caverns_spoils
+    place: [ad_caverns:echo_chamber]
+  fungal_titan:
+    name: the Fungal Titan
+    keywords: [titan, fungal]
+    description: A walking mound of the forest's fungus. Spore clouds rise wherever it steps, and it steps on things.
+    kind: mutant
+    tier: 4
+    rank: elite
+    natural: claw
+    stats: { durability: 8, speed: -4 }
+    behavior: territorial
+    abilities: [ad_acid_spray, ad_quake]
+    resist: { poison: 0.3, fire: 1.5 }
+    respawn: 900
+    loot: caverns_spoils
+    place: [ad_caverns:fungal_forest]
+
+  # -- regional bosses -------------------------------------------------------------------------
+  redrock_wyvern:
+    name: the Redrock Wyvern
+    keywords: [wyvern, redrock]
+    description: The raptors' true queen, a red-scaled wyvern that nests above the eyrie and hunts the whole gorge.
+    kind: predator
+    tier: 5
+    rank: boss
+    natural: bite
+    stats: { speed: 6 }
+    behavior: opportunistic
+    abilities: [ad_pounce, ad_rend, ad_sand_blast]
+    phases:
+      - { at: 60, say: "The Redrock Wyvern takes to the air, raking the ledges with grit.", enrage: { speed: 6, reflexes: 4 } }
+      - { at: 25, say: "Wounded, the wyvern shrieks for its raptors.", summon: { proto: rock_raptor, count: 2 } }
+    respawn: 1800
+    loot: wyvern_hoard
+    lore: The raptors of Redrock Gorge were only ever its hunting dogs.
+    place: [ad_wastes:raptor_eyrie]
+  bastion_breaker:
+    name: the Bastion Breaker
+    keywords: [breaker, bastion, mech]
+    description: A Reaver siege mech built from three Dominion tanks, crouched in the bastion it broke.
+    kind: machine
+    machine: true
+    tier: 5
+    rank: boss
+    natural: claw
+    stats: { durability: 8 }
+    faction: dune_reavers
+    behavior: tactical
+    abilities: [ad_volley, ad_quake, ad_flame_burst]
+    resist: { piercing: 0.7, slashing: 0.8, lightning: 1.4 }
+    phases:
+      - { at: 66, say: "Hatches open on the Breaker's flanks; Reaver scouts drop out.", summon: { proto: reaver_scout, count: 2 } }
+      - { at: 30, say: "The Breaker's reactor screams past its limit.", enrage: { ability_output: 8, strength: 6 } }
+    respawn: 1800
+    loot: breaker_hoard
+    lore: The Reavers took the bastion with it, and they mean to take Kharn with it next.
+    place: [ad_contested:broken_bastion]
+  signal_tyrant:
+    name: the Signal Tyrant
+    keywords: [tyrant, signal]
+    description: The Reaver warchief who holds Signal Hill, wired into the mast so that every Reaver in the reach hears his orders.
+    kind: patrol
+    tier: 5
+    rank: boss
+    equip: [rail_carbine, reaver_warmask]
+    ammo: { rifle_rounds: 60 }
+    faction: dune_reavers
+    behavior: tactical
+    abilities: [ad_volley, ad_arc_discharge]
+    phases: [{ at: 50, say: "\"To me!\" the Signal Tyrant roars into the mast.", summon: { proto: reaver_sapper, count: 2 } }]
+    respawn: 1800
+    loot: tyrant_hoard
+    lore: Break his signal and the Reavers in the reach fight alone.
+    place: [ad_contested:signal_hill]
+  quartermaster_vex:
+    name: Quartermaster Vex
+    keywords: [vex, quartermaster]
+    description: The Reavers' quartermaster, sitting on the depot's stores with a scattergun and a ledger of grudges.
+    kind: patrol
+    tier: 5
+    rank: boss
+    equip: [breacher_scattergun, trench_mantlet]
+    ammo: { heavy_slugs: 60 }
+    faction: dune_reavers
+    behavior: defensive
+    abilities: [ad_flame_burst, ad_shield_bash, ad_bulwark]
+    phases: [{ at: 40, say: "Vex kicks over a crate of firebombs.", enrage: { ability_output: 8 } }]
+    respawn: 1800
+    loot: vex_hoard
+    lore: Every Reaver raid is supplied from Vex's depot. Every one.
+    place: [ad_contested:supply_depot]
+  shardfall_golem:
+    name: the Shardfall Golem
+    keywords: [golem, shardfall]
+    description: A giant of fused aetherite that rose where the shards fell, humming at a pitch that cracks teeth.
+    kind: guardian
+    tier: 5
+    rank: boss
+    natural: claw
+    stats: { durability: 8, energy_control: 6 }
+    behavior: territorial
+    abilities: [ad_glass_storm, ad_quake, ad_arc_discharge]
+    resist: { energy: 0.5, lightning: 0.6, slashing: 0.8, blunt: 1.4 }
+    phases: [{ at: 50, say: "Shards tear free of the Golem and orbit it, howling.", enrage: { energy_control: 8 } }]
+    respawn: 1800
+    loot: shardfall_hoard
+    lore: The plateau is named for the night the sky rained aetherite. The golem is what the rain built.
+    place: [ad_contested:shardfall_plateau]
+  aqueduct_hydra:
+    name: the Aqueduct Hydra
+    keywords: [hydra, aqueduct]
+    description: A three-headed thing nesting in the broken aqueduct; cut one head and the others grow angrier.
+    kind: mutant
+    tier: 5
+    rank: boss
+    natural: bite
+    behavior: aggressive
+    abilities: [ad_venom_spit, ad_rend, ad_acid_spray]
+    env: { water: 1.2 }
+    resist: { poison: 0.3, fire: 1.3 }
+    phases:
+      - { at: 50, say: "A severed neck sprouts a new head.", heal: 10 }
+      - { at: 20, say: "All three heads strike at once.", enrage: { strength: 6, speed: 4 } }
+    respawn: 1800
+    loot: hydra_hoard
+    lore: The aqueduct once carried water to all three capitals. The hydra drinks it now.
+    place: [ad_contested:broken_aqueduct]
+  meltdown_avatar:
+    name: the Meltdown Avatar
+    keywords: [avatar, meltdown]
+    description: The reactor crypt's broken core given a shape, a burning figure that leaves glass footprints.
+    kind: mutant
+    tier: 5
+    rank: boss
+    natural: claw
+    stats: { energy_control: 8, ability_output: 8, strength: -4 }
+    behavior: aggressive
+    abilities: [ad_overload, ad_flame_burst, ad_void_pulse]
+    resist: { fire: 0.3, energy: 0.6, cold: 1.5 }
+    phases: [{ at: 33, say: "The Avatar's core goes critical.", enrage: { ability_output: 10 } }]
+    respawn: 1800
+    loot: meltdown_hoard
+    lore: The Ammari never shut the reactor down. They walled it in and left.
+    place: [ad_ruins:reactor_crypt]
+  gatewarden_prime:
+    name: the Gatewarden Prime
+    keywords: [gatewarden, prime]
+    description: The first and greatest of the warden constructs, its shield a slab of the gate itself.
+    kind: guardian
+    machine: true
+    tier: 5
+    rank: boss
+    natural: claw
+    stats: { durability: 10 }
+    behavior: defensive
+    abilities: [ad_shield_bash, ad_crush, ad_bulwark]
+    resist: { slashing: 0.75, piercing: 0.75, blunt: 0.75, lightning: 1.4 }
+    phases: [{ at: 50, say: "The Prime plants its shield and the floor glyphs blaze.", enrage: { durability: 8 } }]
+    respawn: 1800
+    loot: gatewarden_hoard
+    lore: It has held the gate for nine hundred years. It does not know the city is gone.
+    place: [ad_ruins:wardens_gate]
+  the_progenitor:
+    name: the Progenitor
+    keywords: [progenitor]
+    description: The template every vat-spawn was grown from, a pale queen floating in the largest vat and very much awake.
+    kind: mutant
+    tier: 5
+    rank: boss
+    natural: claw
+    behavior: cautious
+    abilities: [ad_acid_spray, ad_drain, ad_mind_lash]
+    resist: { acid: 0.5, poison: 0.5 }
+    phases:
+      - { at: 66, say: "Two vats crack open around the Progenitor.", summon: { proto: vat_spawn, count: 2 } }
+      - { at: 33, say: "The Progenitor drinks from her children.", heal: 10 }
+    respawn: 1800
+    loot: progenitor_hoard
+    lore: The gene laboratory made soldiers. She made the laboratory.
+    place: [ad_ruins:cloning_vats]
+  frostbound_engine:
+    name: the Frostbound Engine
+    keywords: [engine, frostbound]
+    description: The coolant gallery's great pump, frozen into a body of ice and pipe that breathes winter.
+    kind: machine
+    machine: true
+    tier: 5
+    rank: boss
+    natural: claw
+    stats: { durability: 8 }
+    behavior: territorial
+    abilities: [ad_frost_breath, ad_crush]
+    resist: { cold: 0.2, fire: 1.5 }
+    phases: [{ at: 50, say: "Frost spreads across the floor; the Engine's pistons slam faster.", enrage: { speed: 6 } }]
+    respawn: 1800
+    loot: frostbound_hoard
+    lore: Coolant for a reactor that was walled in. It kept working anyway.
+    place: [ad_ruins:coolant_gallery]
+  specimen_zero:
+    name: Specimen Zero
+    keywords: [specimen, zero]
+    description: The first escaped specimen, still wearing a collar with a zero on it, and the reason the cells were sealed.
+    kind: mutant
+    tier: 5
+    rank: boss
+    natural: claw
+    stats: { strength: 6, speed: 4 }
+    behavior: berserk
+    abilities: [ad_rend, ad_pounce, ad_shriek]
+    phases: [{ at: 50, say: "Specimen Zero's collar breaks.", enrage: { strength: 8, speed: 6 } }]
+    respawn: 1800
+    loot: specimen_hoard
+    lore: Every specimen after it was built to be weaker. On purpose.
+    place: [ad_ruins:specimen_cells]
+  dynamo_tyrant:
+    name: the Dynamo Tyrant
+    keywords: [tyrant, dynamo]
+    description: Lightning given a body by the turbine hall's generators, crackling between the blades.
+    kind: mutant
+    tier: 5
+    rank: boss
+    natural: claw
+    stats: { energy_control: 10, ability_output: 8, strength: -6 }
+    behavior: aggressive
+    abilities: [ad_arc_discharge, ad_overload]
+    resist: { lightning: 0.2, energy: 0.6, cold: 1.3 }
+    env: { storm: 1.3 }
+    phases: [{ at: 40, say: "The turbines spin up and the Tyrant blazes white.", enrage: { ability_output: 10 } }]
+    respawn: 1800
+    loot: dynamo_hoard
+    lore: The turbines still turn, and something drinks what they make.
+    place: [ad_ruins:turbine_hall]
+  drillmother:
+    name: the Drillmother
+    keywords: [drillmother, drill]
+    description: The excavator's drill head grew a mind and a brood of rig automatons, and it digs for nothing but more of itself.
+    kind: machine
+    machine: true
+    tier: 5
+    rank: boss
+    natural: claw
+    stats: { durability: 8 }
+    behavior: territorial
+    abilities: [ad_crush, ad_quake]
+    resist: { blunt: 0.7, lightning: 1.4 }
+    phases: [{ at: 50, say: "The Drillmother bores into the floor and two automatons climb out.", summon: { proto: rig_automaton, count: 2 } }]
+    respawn: 1800
+    loot: drillmother_hoard
+    lore: The excavator's mind was the worker. The Drillmother was its dream.
+    place: [ad_fields:derelict_excavator]
+  crystal_tyrant:
+    name: the Crystal Tyrant
+    keywords: [tyrant, crystal]
+    description: A crowned lizard of geode and voidstone, lord of the geode hall and everything that glitters in it.
+    kind: predator
+    tier: 5
+    rank: boss
+    natural: bite
+    stats: { durability: 6 }
+    behavior: territorial
+    abilities: [ad_glass_storm, ad_quake, ad_tail_lash]
+    resist: { slashing: 0.6, piercing: 0.8, blunt: 1.3 }
+    phases: [{ at: 50, say: "The Crystal Tyrant's crown flares; the walls shed blades.", enrage: { durability: 6 } }]
+    respawn: 1800
+    loot: crystal_tyrant_hoard
+    lore: Its eggs are found in the hall's deepest geodes, warm, every few seasons.
+    place: [ad_caverns:geode_hall]
+  bridgekeeper:
+    name: the Bridgekeeper
+    keywords: [bridgekeeper, keeper]
+    description: An Ammari construct chained to the chasm bridge, which it will not let anyone cross unchallenged.
+    kind: guardian
+    machine: true
+    tier: 5
+    rank: boss
+    natural: claw
+    stats: { durability: 8 }
+    behavior: defensive
+    abilities: [ad_shield_bash, ad_harpoon, ad_bulwark]
+    resist: { piercing: 0.7, lightning: 1.3 }
+    phases: [{ at: 40, say: "The Bridgekeeper's chains snap taut and it fights unbound.", enrage: { strength: 8, speed: 4 } }]
+    respawn: 1800
+    loot: bridgekeeper_hoard
+    lore: Chained by the Ammari so it could not leave. It was guarding the way down to the Lithovore.
+    place: [ad_caverns:chasm_bridge]
+  prism_warden:
+    name: the Prism Warden
+    keywords: [warden, prism]
+    description: A tall figure of refracted light that watches the Prism Lock and only fights those who strike it.
+    kind: guardian
+    tier: 5
+    rank: boss
+    natural: claw
+    stats: { energy_control: 8, ability_output: 8 }
+    behavior: defensive
+    abilities: [ad_arc_discharge, ad_mind_lash, ad_overload]
+    resist: { energy: 0.4, psychic: 0.5, spiritual: 1.3 }
+    phases: [{ at: 50, say: "The Warden splits into three colours and reforms.", heal: 8 }]
+    respawn: 1800
+    loot: prism_hoard
+    lore: It is not the lock's guardian. It is the lock's teacher.
+    place: [ad_ruins:prism_lock]
+
+  # -- world bosses ------------------------------------------------------------------------------
+  colossus_of_the_shifting_sands:
+    name: the Colossus of the Shifting Sands
+    keywords: [colossus, sands, shifting]
+    description: A titan of packed sand and buried city stone, striding out of the sinking sands with the storm at its back.
+    kind: guardian
+    tier: 6
+    rank: world_boss
+    natural: claw
+    stats: { durability: 10, strength: 6, speed: -6 }
+    behavior: territorial
+    abilities: [ad_quake, ad_sand_blast, ad_glass_storm, ad_crush]
+    env: { storm: 1.3 }
+    resist: { piercing: 0.6, slashing: 0.8, cold: 1.3 }
+    phases:
+      - { at: 75, say: "The Colossus tears dust wraiths out of the storm.", summon: { proto: dust_wraith, count: 2 } }
+      - { at: 50, say: "The sands rise into a wall of storm around the Colossus.", enrage: { strength: 8 } }
+      - { at: 25, say: "The Colossus cracks; buried stone and bones spill out, and it fights on.", enrage: { speed: 8 }, heal: 5 }
+    spawn: { min_online: 3, absent: [ashmaw], during: [night, sandstorm] }
+    respawn: 5400
+    loot: colossus_hoard
+    lore: >-
+      When Ashmaw is gone from the sinking sands, the sands do not stay still. On storm nights the old city under
+      them stands up and walks: the Colossus of the Shifting Sands, made of every street the waste swallowed.
+    place: [ad_wastes:sinking_sands]
+  aetherite_devourer:
+    name: the Aetherite Devourer
+    keywords: [devourer, aetherite]
+    description: A crystalline maw the size of the chasm, eating the fields' aetherite and anyone who carries it.
+    kind: mutant
+    tier: 6
+    rank: world_boss
+    natural: bite
+    stats: { energy_control: 8, ability_output: 8 }
+    behavior: aggressive
+    abilities: [ad_drain, ad_arc_discharge, ad_void_pulse, ad_overload]
+    resist: { energy: 0.4, lightning: 0.6, cold: 1.5 }
+    phases:
+      - { at: 70, say: "Crystal mites pour out of the Devourer's maw.", summon: { proto: crystal_mite, count: 3 } }
+      - { at: 40, say: "The Devourer feeds on the chasm itself and glows white.", heal: 6, enrage: { ability_output: 10 } }
+    spawn: { min_online: 3 }
+    respawn: 5400
+    loot: devourer_hoard
+    lore: >-
+      The resonating chasm hums because something under it is eating. Every few hours the Aetherite Devourer
+      surfaces to feed, and the fields' crystal dims for a mile around.
+    place: [ad_fields:resonating_chasm]
+  hollow_sovereign:
+    name: the Hollow Sovereign
+    keywords: [sovereign, hollow]
+    description: "A crowned, empty robe filled with whispers, enthroned on the bone pit: the first seer who went too deep."
+    kind: mutant
+    tier: 6
+    rank: world_boss
+    natural: claw
+    stats: { energy_control: 10, ability_output: 10, strength: -8 }
+    behavior: cautious
+    abilities: [ad_mind_lash, ad_void_pulse, ad_shriek, ad_drain]
+    env: { dark: 1.25 }
+    resist: { psychic: 0.3, spiritual: 0.5, fire: 1.4 }
+    phases:
+      - { at: 66, say: "The Sovereign calls the blind hunters to its throne.", summon: { proto: blind_hunter, count: 2 } }
+      - { at: 33, say: "The whispers become a choir.", enrage: { energy_control: 10 }, heal: 5 }
+    spawn: { min_online: 3, during: [night, dusk] }
+    respawn: 5400
+    loot: sovereign_hoard
+    lore: >-
+      The Veiled Covenant counts its seers from the second. The first went down into the hollows below Hollowmere to
+      hear the voice under the world, and the voice kept her. She holds court on the bone pit at night.
+    place: [ad_caverns:bone_pit]
+  buried_leviathan:
+    name: the Buried Leviathan
+    keywords: [leviathan, buried]
+    description: A plated serpent wider than the crevasse, half buried in the rock it swims through.
+    kind: predator
+    tier: 6
+    rank: world_boss
+    natural: bite
+    stats: { durability: 8, strength: 8, speed: -4 }
+    behavior: territorial
+    abilities: [ad_crush, ad_harpoon, ad_quake, ad_acid_spray]
+    resist: { blunt: 0.6, piercing: 0.8, lightning: 1.4 }
+    phases:
+      - { at: 60, say: "The Leviathan's thrashing shakes cave lurkers loose from the walls.", summon: { proto: cave_lurker, count: 2 } }
+      - { at: 30, say: "The Leviathan coils and strikes with its whole length.", enrage: { strength: 10 } }
+    spawn: { min_online: 3 }
+    respawn: 5400
+    loot: leviathan_hoard
+    lore: >-
+      The Lithovore eats stone; the Buried Leviathan eats Lithovores. It surfaces in the lurker crevasse when the
+      caverns go quiet, and the caverns go quiet because it is near.
+    place: [ad_caverns:lurker_crevasse]
+
+# Earlier releases' encounters, given abilities, behaviours and phases.
+enhance:
+  reactor_horror: { abilities: [ad_flame_burst, ad_rend], resist: { fire: 0.5, cold: 1.3 }, respawn: 900 }
+  warden_construct: { behavior: defensive, abilities: [ad_shield_bash, ad_bulwark], resist: { lightning: 1.3 }, respawn: 900 }
+  bandit_chief: { behavior: territorial, aggressive: false, abilities: [ad_volley], respawn: 900 }
+  raptor_matriarch:
+    abilities: [ad_pounce, ad_rend]
+    phases: [{ at: 50, say: "The Matriarch screeches and her brood answers.", summon: { proto: rock_raptor, count: 1 } }]
+    respawn: 900
+  crater_hulk: { behavior: berserk, abilities: [ad_crush, ad_quake], respawn: 900 }
+  resonance_wraith: { behavior: cautious, abilities: [ad_shriek, ad_mind_lash], resist: { psychic: 0.5 }, respawn: 900 }
+  excavator_mind: { abilities: [ad_crush, ad_arc_discharge], resist: { lightning: 1.3 }, respawn: 900 }
+  escaped_specimen: { behavior: berserk, abilities: [ad_rend, ad_pounce], respawn: 900 }
+  turbine_titan: { abilities: [ad_arc_discharge, ad_crush], resist: { lightning: 0.4 }, respawn: 900 }
+  reaver_captain: { behavior: tactical, abilities: [ad_rend, ad_shield_bash], respawn: 900 }
+  geode_golem: { abilities: [ad_quake, ad_glass_storm], resist: { slashing: 0.7, blunt: 1.3 }, respawn: 900 }
+  chasm_stalker: { behavior: opportunistic, abilities: [ad_pounce, ad_rend], env: { dark: 1.25 }, respawn: 900 }
+  brood_matriarch:
+    abilities: [ad_venom_spit, ad_acid_spray]
+    phases: [{ at: 50, say: "The Brood Matriarch shrieks and drones swarm out of the sinks.", summon: { proto: brood_drone, count: 2 } }]
+    respawn: 1800
+  hollow_colossus:
+    behavior: defensive
+    abilities: [ad_crush, ad_quake, ad_bulwark]
+    resist: { piercing: 0.7, lightning: 1.3 }
+    phases: [{ at: 40, say: "The Colossus's chest opens on a blazing core.", enrage: { strength: 8 } }]
+    respawn: 1800
+  reaver_warlord:
+    behavior: tactical
+    abilities: [ad_rend, ad_shield_bash]
+    phases: [{ at: 50, say: "\"Thornwall, to me!\" The Warlord's sentries come running.", summon: { proto: reaver_sentry, count: 2 } }]
+    respawn: 1800
+  storm_sovereign:
+    abilities: [ad_arc_discharge, ad_overload]
+    env: { storm: 1.4 }
+    resist: { lightning: 0.2, cold: 1.3 }
+    phases: [{ at: 50, say: "The Storm Sovereign calls down the storm.", enrage: { ability_output: 10 } }]
+    respawn: 1800
+  slag_leviathan:
+    abilities: [ad_acid_spray, ad_crush]
+    resist: { fire: 0.3, acid: 0.5, cold: 1.4 }
+    phases: [{ at: 40, say: "The Slag Leviathan dives and resurfaces, molten.", heal: 8 }]
+    respawn: 1800
+  archon_of_ammar:
+    behavior: cautious
+    abilities: [ad_void_pulse, ad_mind_lash, ad_overload]
+    resist: { spiritual: 0.5, psychic: 0.5 }
+    phases:
+      - { at: 66, say: "The Archon raises the throne room's glyph sentinels.", summon: { proto: glyph_sentinel, count: 2 } }
+      - { at: 33, say: "\"Kneel,\" says the Archon, and the light obeys.", enrage: { ability_output: 10 } }
+    respawn: 1800
+  lithovore:
+    abilities: [ad_crush, ad_quake]
+    resist: { blunt: 0.6, lightning: 1.3 }
+    phases: [{ at: 50, say: "The Lithovore swallows a pillar and spits the rubble.", enrage: { strength: 8 } }]
+    respawn: 1800
+  ashmaw:
+    abilities: [ad_crush, ad_sand_blast, ad_quake]
+    phases:
+      - { at: 66, say: "Ashmaw dives under the sand and erupts beneath you.", enrage: { strength: 8 } }
+      - { at: 25, say: "Ashmaw thrashes, swallowing the dunes.", heal: 5 }
+    spawn: { absent: [colossus_of_the_shifting_sands] }
+    respawn: 5400
+  starfall_dreadnought:
+    abilities: [ad_volley, ad_overload, ad_arc_discharge]
+    resist: { piercing: 0.7, energy: 0.6, lightning: 1.3 }
+    phases:
+      - { at: 70, say: "Launch bays open: derelict drones swarm out.", summon: { proto: derelict_drone, count: 3 } }
+      - { at: 35, say: "\"Emergency power to weapons,\" the Dreadnought announces.", enrage: { ability_output: 10, perception: 6 } }
+    spawn: { min_online: 3 }
+    respawn: 5400
+
+# -- loot ---------------------------------------------------------------------------------------
+loot:
+  capital_spoils: { rolls: [2, 3], guaranteed: [[champion_token, 1]], entries: [[med_injector, 3], [trauma_kit, 2], [ashsteel_ingot, 2], [spirealloy_bar, 2]] }
+  waste_spoils: { rolls: [2, 3], guaranteed: [[sandglass_core, 1]], entries: [[storm_glass, 2], [electronic_component, 3], [ancient_fragment, 2], [trauma_kit, 2]] }
+  fields_spoils: { rolls: [2, 3], guaranteed: [[aether_heartstone, 1]], entries: [[aetherite_shard, 4], [copper_ore, 2], [voidstone, 1], [rig_core, 1]] }
+  ruins_spoils: { rolls: [2, 3], guaranteed: [[ammari_glyphstone, 1]], entries: [[ancient_fragment, 3], [whisperglass_pane, 2], [electronic_component, 2]] }
+  reach_spoils: { rolls: [2, 3], guaranteed: [[reaver_insignia, 1]], entries: [[heavy_slugs, 3, 10], [rifle_rounds, 3, 10], [med_injector, 2], [ashsteel_ingot, 2]] }
+  caverns_spoils: { rolls: [2, 3], guaranteed: [[abyssal_pearl, 1]], entries: [[voidstone, 2], [glow_spores, 3], [blindfish_jerky, 2], [aetherite_shard, 2]] }
+  wyvern_hoard: { rolls: [3, 4], guaranteed: [[wyvern_scale_mantle, 1], [sandglass_core, 2]], entries: [[wyvern_egg, 1], [raptor_egg, 2], [storm_glass, 3], [ancient_fragment, 2]] }
+  breaker_hoard: { rolls: [3, 4], guaranteed: [[breaker_maul, 1], [reaver_insignia, 2]], entries: [[siege_walker_kit, 1], [rig_core, 2], [ashsteel_ingot, 3], [spirealloy_bar, 2]] }
+  tyrant_hoard: { rolls: [3, 4], guaranteed: [[tyrant_signal_rifle, 1], [reaver_insignia, 2]], entries: [[electronic_component, 3], [spirealloy_bar, 2], [rifle_rounds, 3, 20]] }
+  vex_hoard: { rolls: [3, 4], guaranteed: [[vex_bandolier, 1], [reaver_insignia, 2]], entries: [[trauma_kit, 3], [heavy_slugs, 3, 20], [fuel_cell, 2], [med_injector, 3]] }
+  shardfall_hoard: { rolls: [3, 4], guaranteed: [[shardfall_gauntlets, 1], [aether_heartstone, 2]], entries: [[aetherite_shard, 5], [voidstone, 2], [whisperglass_pane, 2]] }
+  hydra_hoard: { rolls: [3, 4], guaranteed: [[hydra_fang, 1], [reaver_insignia, 1]], entries: [[antitox_draught, 3], [biomatter, 4], [ancient_fragment, 2]] }
+  meltdown_hoard: { rolls: [3, 4], guaranteed: [[meltdown_core, 1], [ammari_glyphstone, 2]], entries: [[aetherite_shard, 4], [power_cell, 3], [whisperglass_pane, 2]] }
+  gatewarden_hoard: { rolls: [3, 4], guaranteed: [[gatewarden_bulwark, 1], [ammari_glyphstone, 2]], entries: [[ancient_fragment, 3], [spirealloy_bar, 2], [ashsteel_ingot, 2]] }
+  progenitor_hoard: { rolls: [3, 4], guaranteed: [[progenitor_graft, 1], [ammari_glyphstone, 1]], entries: [[biomatter, 5], [graft_kit, 1], [antitox_draught, 2]] }
+  frostbound_hoard: { rolls: [3, 4], guaranteed: [[frostbound_heart, 1], [ammari_glyphstone, 2]], entries: [[power_cell, 3], [electronic_component, 3], [ancient_fragment, 2]] }
+  specimen_hoard: { rolls: [3, 4], guaranteed: [[specimen_talons, 1], [ammari_glyphstone, 1]], entries: [[biomatter, 4], [graft_kit, 1], [field_stim, 3]] }
+  dynamo_hoard: { rolls: [3, 4], guaranteed: [[dynamo_coil, 1], [ammari_glyphstone, 2]], entries: [[storm_glass, 3], [power_cell, 3], [electronic_component, 3]] }
+  drillmother_hoard: { rolls: [3, 4], guaranteed: [[drillmother_auger, 1], [aether_heartstone, 2]], entries: [[rig_core, 2], [iron_ore, 6], [copper_ore, 4]] }
+  crystal_tyrant_hoard: { rolls: [3, 4], guaranteed: [[tyrant_crown, 1], [abyssal_pearl, 2]], entries: [[geode_egg, 1], [voidstone, 3], [aetherite_shard, 4]] }
+  bridgekeeper_hoard: { rolls: [3, 4], guaranteed: [[bridgekeeper_halberd, 1], [abyssal_pearl, 2]], entries: [[ancient_fragment, 3], [spirealloy_bar, 2], [voidstone, 2]] }
+  prism_hoard: { rolls: [3, 4], guaranteed: [[prism_lens, 1], [ammari_glyphstone, 2]], entries: [[prism_core, 1], [whisperglass_pane, 3], [aetherite_shard, 3]] }
+  colossus_hoard: { rolls: [4, 6], guaranteed: [[sandheart_plate, 1], [sandglass_core, 4], [ancient_fragment, 4]], entries: [[storm_glass, 4], [wyvern_egg, 1], [lancer_beam, 1], [spirealloy_bar, 3]] }
+  devourer_hoard: { rolls: [4, 6], guaranteed: [[devourer_fang_blade, 1], [aether_heartstone, 4], [aetherite_shard, 8]], entries: [[voidstone, 4], [prism_core, 1], [whisperglass_pane, 3]] }
+  sovereign_hoard: { rolls: [4, 6], guaranteed: [[hollow_crown, 1], [abyssal_pearl, 4], [ancient_fragment, 4]], entries: [[glow_spores, 4], [whisperglass_pane, 3], [geode_egg, 1]] }
+  leviathan_hoard: { rolls: [4, 6], guaranteed: [[leviathan_hide_coat, 1], [abyssal_pearl, 4], [voidstone, 4]], entries: [[rig_core, 2], [ashsteel_ingot, 3], [spirealloy_bar, 3]] }
+
+# -- items: regional materials, exclusive rewards, companion eggs and kits ------------------------------
+items:
+  encounter_materials:
+    champion_token: { name: a champion's token, keywords: [token, champion], value: 40, description: "A stamped iron token, given to anyone who beats a capital's champion.",
+                      gear: { category: material, weight: 0.05, stackable: true, tags: [token] } }
+    sandglass_core: { name: a sandglass core, keywords: [core, sandglass], value: 60, description: "A fist of sand fused by lightning, holding a slow inner light.",
+                      gear: { category: material, weight: 0.3, stackable: true, tags: [glass, waste] } }
+    aether_heartstone: { name: an aether heartstone, keywords: [heartstone, aether], value: 70, description: "A crystal that beats like a heart where the fields' creatures kept it.",
+                         gear: { category: material, weight: 0.3, stackable: true, tags: [aether, crystal] } }
+    ammari_glyphstone: { name: an Ammari glyphstone, keywords: [glyphstone, glyph, stone], value: 80, description: "A tile of Ammari script that still glows when read aloud.",
+                         gear: { category: material, weight: 0.4, stackable: true, tags: [ancient] } }
+    reaver_insignia: { name: a Reaver insignia, keywords: [insignia, reaver], value: 35, description: "A Reaver officer's iron badge. The capitals pay for these.",
+                       gear: { category: material, weight: 0.05, stackable: true, tags: [token, reaver] } }
+    abyssal_pearl: { name: an abyssal pearl, keywords: [pearl, abyssal], value: 75, description: "A black pearl from the caverns' depths, cold as the lake it came from.",
+                     gear: { category: material, weight: 0.1, stackable: true, tags: [cavern, gem] } }
+  companion_tokens:
+    wyvern_egg: { name: a redrock wyvern egg, keywords: [egg, wyvern], value: 900, description: "A heavy, red-speckled egg, warm from the eyrie. Something in it is impatient.",
+                  gear: { category: material, weight: 2 } }
+    geode_egg: { name: a geode egg, keywords: [egg, geode], value: 900, description: "A geode that is warm, and sometimes taps back.", gear: { category: material, weight: 3 } }
+    siege_walker_kit: { name: a siege walker kit, keywords: [kit, siege, walker], value: 900, description: "The Bastion Breaker's spare leg actuators and a control brain, crated. A fabricator could build a walker from it.",
+                        gear: { category: material, weight: 10 } }
+    prism_core: { name: a prism core, keywords: [core, prism], value: 900, description: "A shard of the Prism Warden's light, caught in glass. Built into a frame, it would wake.",
+                  gear: { category: material, weight: 0.5 } }
+  boss_gear:
+    wyvern_scale_mantle:
+      name: the wyvern-scale mantle
+      keywords: [mantle, wyvern, scale]
+      value: 1500
+      description: A mantle of red wyvern scales that shrugs off grit and claws alike.
+      gear: { category: armor, material: leather, rarity: epic, slots: [[back]], layer: 3, covers: [back, chest], weight: 3, durability: 240,
+              armor: { protection: { back: 4, chest: 2 }, resist: { slashing: 0.2 } }, mods: [{ stat: speed, op: add, value: 2 }] }
+    breaker_maul:
+      name: the breaker's maul
+      keywords: [maul, breaker, hammer]
+      value: 1700
+      description: A piston-driven hammer pulled from the Bastion Breaker's arm; every blow lands twice.
+      gear: { category: weapon, subcategory: hammer, material: ashsteel, rarity: epic, weight: 7, durability: 300, weapon: { class: hammer },
+              mods: [{ stat: strength, op: add, value: 3 }], requires: { stat: strength, min: 16 } }
+    tyrant_signal_rifle:
+      name: the tyrant's signal rifle
+      keywords: [rifle, signal, tyrant]
+      value: 1700
+      description: The Signal Tyrant's rail rifle, its scope still hearing the mast.
+      gear: { category: weapon, subcategory: rifle, material: spirealloy, rarity: epic, weight: 4, durability: 240, weapon: { class: rifle },
+              mods: [{ stat: perception, op: add, value: 3 }], requires: { stat: intelligence, min: 12 } }
+    vex_bandolier:
+      name: Vex's bandolier
+      keywords: [bandolier, vex]
+      value: 1400
+      description: A quartermaster's bandolier of pockets within pockets. Somehow there is always one more clip.
+      gear: { category: accessory, material: leather, rarity: epic, weight: 0.8, mods: [{ stat: reflexes, op: add, value: 2 }, { stat: intelligence, op: add, value: 2 }] }
+    shardfall_gauntlets:
+      name: the shardfall gauntlets
+      keywords: [gauntlets, shardfall]
+      value: 1600
+      description: Gauntlets of aetherite shards that hum louder the harder you strike.
+      gear: { category: armor, material: aetherite, rarity: epic, slots: [[wrists]], covers: [arms], weight: 2, durability: 220,
+              armor: { protection: { arms: 3 }, resist: { energy: 0.15 } }, mods: [{ stat: energy_control, op: add, value: 2 }, { stat: strength, op: add, value: 1 }] }
+    hydra_fang:
+      name: a hydra fang dagger
+      keywords: [dagger, fang, hydra]
+      value: 1300
+      description: One of the Aqueduct Hydra's fangs, hilted. It still weeps venom.
+      gear: { category: weapon, subcategory: dagger, material: bone, rarity: epic, weight: 1, durability: 200, weapon: { class: dagger },
+              mods: [{ stat: reflexes, op: add, value: 2 }, { stat: speed, op: add, value: 1 }] }
+    meltdown_core:
+      name: the meltdown core
+      keywords: [core, meltdown, amulet]
+      value: 1600
+      description: The Avatar's heart, cooled to a dull red ember in a cage of ashsteel. It is still warm.
+      gear: { category: accessory, material: ashsteel, rarity: epic, weight: 0.3, mods: [{ stat: ability_output, op: add, value: 3 }, { stat: energy_control, op: add, value: 1 }] }
+    gatewarden_bulwark:
+      name: the gatewarden bulwark
+      keywords: [bulwark, gatewarden, shield]
+      value: 1800
+      description: A slab of the Ammari gate, cut down to a shield. The glyphs still flare when struck.
+      gear: { category: shield, material: aetherite, rarity: epic, weight: 6, durability: 340, shield: { block: 9, coverage: 0.55, absorb: 4, resist: { energy: 0.15 } },
+              requires: { stat: strength, min: 14 } }
+    progenitor_graft:
+      name: the progenitor graft
+      keywords: [graft, progenitor]
+      value: 1500
+      description: A living graft from the Progenitor's vat. It knits wounds you have not taken yet.
+      gear: { category: accessory, material: biomass, rarity: epic, weight: 0.2, mods: [{ stat: durability, op: add, value: 3 }] }
+    frostbound_heart:
+      name: the frostbound heart
+      keywords: [heart, frostbound]
+      value: 1500
+      description: A pump valve rimed in eternal frost, on a chain. The air around it never warms.
+      gear: { category: accessory, material: steel, rarity: epic, weight: 0.4, mods: [{ stat: durability, op: add, value: 2 }, { stat: reflexes, op: add, value: 1 }] }
+    specimen_talons:
+      name: specimen zero's talons
+      keywords: [talons, specimen]
+      value: 1400
+      description: Grafted talons in a fist-wrap. They want to be used.
+      gear: { category: weapon, subcategory: fist, material: bone, rarity: epic, weight: 1, durability: 220, weapon: { class: fist },
+              mods: [{ stat: strength, op: add, value: 2 }, { stat: speed, op: add, value: 2 }] }
+    dynamo_coil:
+      name: the dynamo coil
+      keywords: [coil, dynamo]
+      value: 1600
+      description: A coil of the turbine hall's copper that never stops humming.
+      gear: { category: accessory, material: iron, rarity: epic, weight: 0.3, mods: [{ stat: energy_control, op: add, value: 2 }, { stat: ability_output, op: add, value: 2 }] }
+    drillmother_auger:
+      name: the drillmother auger
+      keywords: [auger, drillmother, drill]
+      value: 1500
+      description: The Drillmother's smallest bit, mounted on a grip. It bites rock and anything else.
+      gear: { category: weapon, subcategory: spear, material: steel, rarity: epic, weight: 5, durability: 280, weapon: { class: spear },
+              mods: [{ stat: strength, op: add, value: 2 }], requires: { stat: strength, min: 14 } }
+    tyrant_crown:
+      name: the crystal tyrant's crown
+      keywords: [crown, crystal, tyrant]
+      value: 1700
+      description: A circlet of geode crystal that rings when danger is near.
+      gear: { category: armor, material: crystal, rarity: epic, slots: [[head]], covers: [head], weight: 1, durability: 200,
+              armor: { protection: { head: 3 }, resist: { slashing: 0.1 } }, mods: [{ stat: perception, op: add, value: 3 }] }
+    bridgekeeper_halberd:
+      name: the bridgekeeper's halberd
+      keywords: [halberd, bridgekeeper, polearm]
+      value: 1700
+      description: An Ammari polearm long enough to hold a bridge, its chain still trailing from the haft.
+      gear: { category: weapon, subcategory: polearm, material: aetherite, rarity: epic, weight: 5, durability: 280, weapon: { class: polearm },
+              mods: [{ stat: reflexes, op: add, value: 2 }, { stat: strength, op: add, value: 1 }], requires: { stat: strength, min: 13 } }
+    prism_lens:
+      name: the prism lens
+      keywords: [lens, prism, focus]
+      value: 1600
+      description: A lens of the Prism Warden's light that splits thought into three clear colours.
+      gear: { category: accessory, material: whisperglass, rarity: epic, weight: 0.1, mods: [{ stat: intelligence, op: add, value: 2 }, { stat: energy_control, op: add, value: 2 }] }
+    sandheart_plate:
+      name: the sandheart plate
+      keywords: [plate, sandheart]
+      value: 3200
+      description: Armour cut from the Colossus's core, buried city stone over a heart of living sand.
+      gear: { category: armor, material: stone, rarity: legendary, slots: [[chest]], layer: 2, covers: [chest, back, arms], weight: 12, durability: 380,
+              armor: { protection: { chest: 9, back: 7, arms: 5 }, resist: { piercing: 0.25, slashing: 0.2 } }, mods: [{ stat: durability, op: add, value: 3 }],
+              requires: { stat: strength, min: 15 } }
+    devourer_fang_blade:
+      name: the devourer's fang
+      keywords: [fang, devourer, blade]
+      value: 3200
+      description: A tooth of the Aetherite Devourer worked into a blade that drinks the light around it.
+      gear: { category: weapon, subcategory: sword, material: aetherite, rarity: legendary, weight: 3, durability: 320, weapon: { class: sword },
+              mods: [{ stat: ability_output, op: add, value: 3 }, { stat: strength, op: add, value: 2 }], requires: { stat: strength, min: 14 } }
+    hollow_crown:
+      name: the hollow crown
+      keywords: [crown, hollow]
+      value: 3200
+      description: The Hollow Sovereign's crown. Wearing it, you hear the voice under the world, faintly.
+      gear: { category: accessory, material: whisperglass, rarity: legendary, weight: 0.3, mods: [{ stat: energy_control, op: add, value: 4 }, { stat: perception, op: add, value: 2 }] }
+    leviathan_hide_coat:
+      name: the leviathan-hide coat
+      keywords: [coat, leviathan, hide]
+      value: 3200
+      description: A coat of the Buried Leviathan's plates; rock slides off it and so do bullets.
+      gear: { category: armor, material: leather, rarity: legendary, slots: [[back]], layer: 3, covers: [back, chest, legs], weight: 6, durability: 340,
+              armor: { protection: { back: 6, chest: 4, legs: 3 }, resist: { blunt: 0.25, piercing: 0.15 } }, mods: [{ stat: durability, op: add, value: 2 }] }
+
+# -- rare companions (bosses' eggs and kits) ----------------------------------------------------
+companions:
+  redrock_wyvernling:
+    name: Redrock Wyvernling
+    kind: hatched wyvern
+    category: beast
+    role: aerial striker
+    description: A wyvern hatched from the Redrock Wyvern's egg, all teeth and temper and fiercely loyal to its first face.
+    stats: { strength: 16, speed: 22, durability: 12, reflexes: 18, perception: 16, energy_control: 4, ability_output: 6, intelligence: 6 }
+    growth: ad_predator
+    care: [hydration]
+    personalities: [bold, loyal, greedy]
+    modes: [passive, defensive, aggressive, protective]
+    abilities: [ad_wyvern_dive, ad_wind_rider]
+    evolves: { to: Redrock Wyvern, description: Its wings span the whole gorge., stats: { strength: 20, speed: 26 } }
+    price: 2400
+    acquire: { method: hatch, egg: wyvern_egg, incubation: 900 }
+  geode_hound:
+    name: Geode Hound
+    kind: crystal-scaled hound
+    category: beast
+    role: guardian
+    description: A heavy hound grown from a geode egg, its back ridged with crystal that turns blades.
+    stats: { strength: 18, speed: 12, durability: 24, reflexes: 10, perception: 14, energy_control: 8, ability_output: 6, intelligence: 8 }
+    growth: ad_brute
+    care: [hydration]
+    personalities: [steadfast, loyal, timid]
+    modes: [passive, defensive, guard, protective]
+    abilities: [ad_crystal_bite, ad_geode_hide]
+    evolves: { to: Geode Mastiff, description: Its crystals grow into a crown., stats: { durability: 28, strength: 20 } }
+    price: 2400
+    acquire: { method: hatch, egg: geode_egg, incubation: 900 }
+  siege_walker:
+    name: Siege Walker
+    kind: reclaimed siege frame
+    category: construct
+    role: guardian
+    description: A walker built from the Bastion Breaker's spare legs, slow and stubborn and very hard to knock over.
+    stats: { strength: 22, speed: 8, durability: 26, reflexes: 8, perception: 12, energy_control: 4, ability_output: 6, intelligence: 14 }
+    growth: ad_machine
+    care: [power]
+    modes: [passive, defensive, guard, protective]
+    abilities: [ad_walker_stomp, ad_siege_plating]
+    evolves: { to: Siege Tower, description: Its frame rises to carry a turret., stats: { durability: 30, strength: 24 } }
+    price: 2400
+    acquire: { method: manufacture, kit: siege_walker_kit }
+  prism_wisp:
+    name: Prism Wisp
+    kind: awakened light
+    category: familiar
+    role: ranged support
+    description: A mote of the Prism Warden's light in a cage of whisperglass, which splits its colours at your enemies.
+    stats: { strength: 4, speed: 18, durability: 10, reflexes: 16, perception: 18, energy_control: 16, ability_output: 14, intelligence: 4 }
+    growth: ad_mystic
+    care: [attunement]
+    personalities: [curious, loyal, timid]
+    modes: [passive, scout, defensive, aggressive]
+    abilities: [ad_prism_ray, ad_refraction]
+    evolves: { to: Prism Choir, description: It splits into three and sings., stats: { energy_control: 20, ability_output: 18 } }
+    price: 2400
+    acquire: { method: manufacture, kit: prism_core }
+
+# -- titles and achievements: one for every regional boss and world boss ----------------------------
+titles:
+  wyvernsbane: { name: Wyvernsbane, text: "Wyvernsbane", position: prefix, kind: feat, rarity: rare, description: "Helped bring down the Redrock Wyvern." }
+  bastion_breaker: { name: Breaker of Breakers, text: "Breaker of Breakers", position: standalone, kind: feat, rarity: rare, description: "Helped bring down the Bastion Breaker." }
+  signal_silencer: { name: Signal Silencer, text: "the Signal Silencer", position: suffix, kind: feat, rarity: rare, description: "Helped bring down the Signal Tyrant." }
+  depot_raider: { name: Depot Raider, text: "Depot Raider", position: prefix, kind: feat, rarity: rare, description: "Helped bring down Quartermaster Vex." }
+  shardbreaker: { name: Shardbreaker, text: "Shardbreaker", position: prefix, kind: feat, rarity: rare, description: "Helped bring down the Shardfall Golem." }
+  hydra_slayer: { name: Hydra Slayer, text: "the Hydra Slayer", position: suffix, kind: feat, rarity: rare, description: "Helped bring down the Aqueduct Hydra." }
+  meltdown_survivor: { name: Meltdown Survivor, text: "Meltdown Survivor", position: prefix, kind: feat, rarity: rare, description: "Helped bring down the Meltdown Avatar." }
+  gatebreaker: { name: Gatebreaker, text: "Gatebreaker", position: prefix, kind: feat, rarity: rare, description: "Helped bring down the Gatewarden Prime." }
+  vat_burner: { name: Vat Burner, text: "the Vat Burner", position: suffix, kind: feat, rarity: rare, description: "Helped bring down the Progenitor." }
+  frostbreaker: { name: Frostbreaker, text: "Frostbreaker", position: prefix, kind: feat, rarity: rare, description: "Helped bring down the Frostbound Engine." }
+  zero_hunter: { name: Zero Hunter, text: "Zero Hunter", position: prefix, kind: feat, rarity: rare, description: "Helped bring down Specimen Zero." }
+  stormwire: { name: Stormwire, text: "Stormwire", position: prefix, kind: feat, rarity: rare, description: "Helped bring down the Dynamo Tyrant." }
+  drillbreaker: { name: Drillbreaker, text: "the Drillbreaker", position: suffix, kind: feat, rarity: rare, description: "Helped bring down the Drillmother." }
+  crownbreaker: { name: Crownbreaker, text: "Crownbreaker", position: prefix, kind: feat, rarity: rare, description: "Helped bring down the Crystal Tyrant." }
+  bridgecrosser: { name: Bridgecrosser, text: "the Bridgecrosser", position: suffix, kind: feat, rarity: rare, description: "Helped bring down the Bridgekeeper." }
+  prism_student: { name: Student of the Prism, text: "Student of the Prism", position: standalone, kind: feat, rarity: rare, description: "Helped bring down the Prism Warden." }
+  sandwalker: { name: Sandwalker, text: "Sandwalker", position: prefix, kind: feat, rarity: legendary, description: "Was there when the Colossus of the Shifting Sands fell." }
+  devourer_bane: { name: Devourer's Bane, text: "Devourer's Bane", position: standalone, kind: feat, rarity: legendary, description: "Was there when the Aetherite Devourer fell." }
+  uncrowned: { name: The Uncrowner, text: "the Uncrowner", position: suffix, kind: feat, rarity: legendary, description: "Was there when the Hollow Sovereign fell." }
+  leviathan_hunter: { name: Leviathan Hunter, text: "Leviathan Hunter", position: prefix, kind: feat, rarity: legendary, description: "Was there when the Buried Leviathan fell." }
+  storm_crowned: { name: Storm-Crowned, text: "Storm-Crowned", position: prefix, kind: feat, rarity: legendary, description: "Has helped bring down all five world bosses." }
+
+# boss => title (an achievement each: "Help defeat <boss>")
+boss_titles:
+  redrock_wyvern: wyvernsbane
+  bastion_breaker: bastion_breaker
+  signal_tyrant: signal_silencer
+  quartermaster_vex: depot_raider
+  shardfall_golem: shardbreaker
+  aqueduct_hydra: hydra_slayer
+  meltdown_avatar: meltdown_survivor
+  gatewarden_prime: gatebreaker
+  the_progenitor: vat_burner
+  frostbound_engine: frostbreaker
+  specimen_zero: zero_hunter
+  dynamo_tyrant: stormwire
+  drillmother: drillbreaker
+  crystal_tyrant: crownbreaker
+  bridgekeeper: bridgecrosser
+  prism_warden: prism_student
+  colossus_of_the_shifting_sands: sandwalker
+  aetherite_devourer: devourer_bane
+  hollow_sovereign: uncrowned
+  buried_leviathan: leviathan_hunter

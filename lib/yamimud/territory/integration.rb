@@ -223,7 +223,7 @@ module YamiMUD
       def on_entered(e)
         actor = e[:actor]
         to = e[:room]
-        before = e[:from] ? at(e[:from]) : EMPTY
+        before = e[:from] ? at(e[:from]) : Store::EMPTY # (1.0.6: a login arrives from nowhere)
         after = at(to)
         left = before - after
         came = after - before

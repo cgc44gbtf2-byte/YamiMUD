@@ -1,0 +1,1053 @@
+# The world of Ashen Dominion: seven areas, 75 rooms. One persistent world,
+# no instances. contrib/ashen_dominion/build_world.rb turns this file (with
+# creatures.yml, items.yml, heirlooms.yml, companions.yml and
+# vehicles.yml) into the pack's seed areas, world/*.json.
+#
+# Exits are written once; the generator adds the way back (the opposite
+# direction) unless an exit says `oneway: true`. An exit to another area
+# names the room in full (area:room).
+#
+# Room fields:
+#   terrain     a terrain id (lib/survival.rb, or the bundled ones)
+#   indoors     sheltered from sky and weather (no sun, no sandstorm)
+#   flags       room flags: safe (no fighting at all), pvp, nopvp, ...
+#   danger      0 (a capital) to 5 (a world boss's lair), shown to players
+#   aether      how much raw aether the air holds (exposure per second)
+#   hazards     toxic_fumes, ...
+#   water       a water source here ('drink', 'fill')
+#   station     a crafting station item placed in the room
+#   npcs        who lives here (creatures.yml or this area's npcs:)
+#   items       catalog items placed in the room (1.0.9: the ruins' tablets)
+
+areas:
+  # ------------------------------------------------------------------------------------------
+  ad_kharn:
+    name: Bastion Kharn
+    civ: iron_dominion
+    flags: [nopvp]
+    env: { climate: ashen_capital, temperature: 22 }
+    rooms:
+      gate:
+        name: The Iron Gate
+        terrain: road
+        flags: [safe]
+        description: >-
+          Twin gates of riveted plate stand open in the cliff face, each leaf
+          as tall as a mech. Sentries in dust-scoured armour watch the caravan
+          road that runs south into the waste. Beyond the gates the Bastion
+          climbs the escarpment in terraces of stone and steel.
+        exits: { south: "ad_wastes:caravan_way", north: muster_yard }
+        npcs: [gate_sentry]
+      muster_yard:
+        name: The Muster Yard
+        terrain: plaza
+        flags: [safe]
+        description: >-
+          A broad parade ground of packed grit where companies form up before
+          a march. Banners of black and rust snap from iron poles. Ramps climb
+          to the ramparts above; the forge ward roars to the east and the
+          barracks stand west.
+        exits: { north: war_council, east: forge_ward, west: barracks, up: rampart_walk }
+        npcs: [crier]
+      forge_ward:
+        name: The Forge Ward
+        terrain: street
+        flags: [safe]
+        station: forge
+        description: >-
+          Heat hammers out of open forge doors on both sides of the lane.
+          Smiths in leather aprons work ashsteel at anvils glowing orange,
+          and the air tastes of hot metal and coal. The armory is north, the
+          engine works east, and the fortification yard south.
+        exits: { north: armory_hall, east: engine_works, south: fortification_yard }
+        npcs: [forgemaster]
+      armory_hall:
+        name: The Armory Hall
+        terrain: building
+        indoors: true
+        flags: [safe]
+        description: >-
+          Racks of blades, shields and long guns line a vaulted hall cut into
+          the rock. Every piece is oiled, tagged and counted. A quartermaster
+          sits behind a counter of scarred steel.
+        npcs: [quartermaster]
+      engine_works:
+        name: The Engine Works
+        terrain: hangar
+        indoors: true
+        flags: [safe, garage, fuel_station, charging_station]
+        fuel_price: 2
+        station: fabricator
+        size: huge
+        description: >-
+          A cavernous garage where sand bikes, transports and crawlers stand
+          in rows with their cowlings open. Chains rattle on overhead gantries.
+          A great door opens north onto the mech gantry.
+        exits: { north: mech_gantry }
+        npcs: [engine_marshal, motor_dealer]
+      mech_gantry:
+        name: The Mech Gantry
+        terrain: hangar
+        indoors: true
+        flags: [safe, hangar, charging_station]
+        fuel_price: 2
+        size: huge
+        description: >-
+          Scaffolds three storeys high cradle walking war machines in every
+          stage of repair. A recon frame stands half-skinned; beside it a heavy
+          mech's reactor glows behind its shielding.
+        npcs: [mech_broker]
+      war_council:
+        name: The War Council Chamber
+        terrain: building
+        indoors: true
+        flags: [safe]
+        description: >-
+          A round chamber around a table of beaten iron, on which a model of
+          the desert is laid out in sand and pins. Maps of the contested lands
+          cover the walls. Here the Dominion decides where its shields will go.
+        exits: { east: ironbank_vault, west: field_hospital, north: water_citadel }
+        npcs: [war_marshal]
+      ironbank_vault:
+        name: The Ironbank Vault
+        terrain: building
+        indoors: true
+        flags: [safe]
+        description: >-
+          Behind a door a forearm thick, clerks in grey keep the Dominion's
+          accounts in ledgers chained to their desks. Vault doors line the far
+          wall, each with three locks.
+        npcs: [iron_banker]
+      field_hospital:
+        name: The Field Hospital
+        terrain: building
+        indoors: true
+        flags: [safe]
+        station: med_station
+        description: >-
+          Rows of canvas cots, clean and tight, under lamps that never go out.
+          Surgeons in stained aprons move between them; the air smells of
+          carbolic and burnt aether.
+        npcs: [field_surgeon]
+      water_citadel:
+        name: The Water Citadel
+        terrain: building
+        indoors: true
+        flags: [safe]
+        water: cistern
+        description: >-
+          The Bastion's heart: a deep cistern under a dome of stone, fed by
+          condensers on the cliff above. Guards stand at every stair. A
+          commissary sells water, rations and field kit to anyone with drams.
+        npcs: [water_warden]
+      barracks:
+        name: The Barracks
+        terrain: building
+        indoors: true
+        flags: [safe]
+        home: true
+        description: >-
+          Long stone dormitories with footlockers at every bunk. This is where
+          Dominion soldiers sleep, and where you wake when the desert has
+          beaten you. A lockkeeper keeps stores for those who need them.
+        exits: { north: kennels, west: drill_hall }
+        npcs: [lockkeeper]
+      kennels:
+        name: The Kennels
+        terrain: building
+        indoors: true
+        flags: [safe]
+        description: >-
+          Pens of war hounds, burrowers and squat automatons line a long
+          gallery. A kennelmaster with a scarred face matches companions to
+          soldiers, and keeps the ones left behind.
+        npcs: [kennelmaster]
+      rampart_walk:
+        name: The Rampart Walk
+        terrain: road
+        flags: [safe]
+        description: >-
+          A wall-walk along the top of the escarpment, wide enough for a mech.
+          The whole waste lies below: the caravan road, the white glare of the
+          salt flats, and far to the south the glitter of the Aetherite fields.
+      fortification_yard:
+        name: The Fortification Yard
+        terrain: plaza
+        flags: [safe]
+        station: refinery
+        description: >-
+          Stacked stone, girders and coils of wire wait beside a refinery's
+          squat towers. Engineers sketch bastions in the dust and argue about
+          angles. Builders hire on here for work out in the waste.
+        npcs: [master_builder]
+      drill_hall:
+        name: The Drill Hall
+        terrain: building
+        indoors: true
+        description: >-
+          A long hall of sand floors and battered practice posts. The clang of
+          drills never stops. The drillmaster teaches the blade, the shield
+          and the heavy gun to anyone who will sweat for it.
+        npcs: [drillmaster, training_dummy]
+
+  # ------------------------------------------------------------------------------------------
+  ad_hollowmere:
+    name: Hollowmere
+    civ: veiled_covenant
+    flags: [nopvp]
+    env: { indoors: true, temperature: 19, lighting: 55 }
+    rooms:
+      veilgate_descent:
+        name: The Veilgate Descent
+        terrain: stairs
+        flags: [safe]
+        description: >-
+          A spiral stair cut into the canyon wall, its steps worn into bowls by
+          centuries of feet. Thin veils of silk hang across the shaft; each one
+          you pass through mutes the desert above a little more.
+        exits: { up: "ad_wastes:windbreak_canyon", down: echoing_stair }
+        npcs: [veil_warden]
+      echoing_stair:
+        name: The Echoing Stair
+        terrain: stairs
+        flags: [safe]
+        description: >-
+          The stair opens into a vast dark. Every footstep comes back changed,
+          as if the cavern were repeating it to itself. Lanterns of pale blue
+          crystal mark the way north into the city.
+        exits: { north: hall_of_whispers }
+      hall_of_whispers:
+        name: The Hall of Whispers
+        terrain: cave
+        flags: [safe]
+        size: large
+        description: >-
+          A great cavern where Hollowmere's paths meet. The walls are carved
+          with faces, and the faces murmur. Covenanters in layered veils pass
+          in silence; the city's crystal light pulses slowly, like breath.
+        exits: { north: resonance_choir, east: lantern_market, west: mirror_pools, down: aether_font }
+        npcs: [crier]
+      resonance_choir:
+        name: The Resonance Choir
+        terrain: cave
+        flags: [safe]
+        description: >-
+          A domed chamber whose stone sings back any note. Initiates sit in
+          rings, humming, while a voice from the centre shapes the sound into
+          thought. Here the Covenant teaches the mind.
+        exits: { north: archive_of_embers, east: seers_overlook, up: meditation_cells }
+        npcs: [voice_of_whispers]
+      archive_of_embers:
+        name: The Archive of Embers
+        terrain: cave
+        flags: [safe]
+        station: aether_infuser
+        description: >-
+          Shelves of glass slates glowing faintly with stored thought, and an
+          infuser where aether is pressed into glass. The keeper of embers
+          tends both, and remembers everything.
+        npcs: [keeper_of_embers]
+      seers_overlook:
+        name: The Seers' Overlook
+        terrain: cave
+        flags: [safe]
+        description: >-
+          A ledge above an abyss of blue light. Seers sit at its edge with their
+          eyes closed, watching the desert through the minds of birds and moths.
+          A message board of carved slates records what they see.
+        npcs: [high_seer]
+      meditation_cells:
+        name: The Meditation Cells
+        terrain: corridor
+        flags: [safe]
+        home: true
+        description: >-
+          A honeycomb of small round cells, each with a mat and a single
+          crystal. It is very quiet. Covenanters return here to recover, and
+          here you wake when the desert has beaten you.
+        npcs: [cell_keeper]
+      lantern_market:
+        name: The Lantern Market
+        terrain: cave
+        flags: [safe]
+        description: >-
+          Stalls hung with glowing lanterns crowd a long gallery. Silk, glass,
+          grafts, dried fungus and tins of glowmoss tea change hands for drams
+          and whispered favours.
+        exits: { east: covenant_treasury, north: pilgrims_rest }
+        npcs: [lantern_merchant]
+      covenant_treasury:
+        name: The Covenant Treasury
+        terrain: cave
+        flags: [safe]
+        description: >-
+          A vault behind a door of veined glass. The Covenant keeps its wealth
+          and its members' deposits here, counted by keepers who never speak.
+        npcs: [treasury_keeper]
+      pilgrims_rest:
+        name: The Pilgrims' Rest
+        terrain: cave
+        flags: [safe]
+        water: spring
+        description: >-
+          A warm grotto where a spring wells up into a stone basin. Pilgrims
+          from the surface rest here, drink, and sell what they carried down.
+        npcs: [pilgrim_host]
+      mirror_pools:
+        name: The Mirror Pools
+        terrain: cave
+        flags: [safe]
+        water: pool
+        description: >-
+          Still black pools reflect the crystal ceiling so perfectly that the
+          cavern seems to go on forever below. Wading beasts drink at the edges.
+        exits: { north: garden_of_grafts, west: beastwardens_grotto }
+      garden_of_grafts:
+        name: The Garden of Grafts
+        terrain: cave
+        flags: [safe]
+        station: med_station
+        description: >-
+          Pale gardens grown under crystal lamps: flesh-vines, healing moss, and
+          creatures half-grown in membranes of glass. The graftmother walks the
+          rows, pruning.
+        exits: { north: sanctum_infirmary }
+        npcs: [graftmother]
+      sanctum_infirmary:
+        name: The Sanctum Infirmary
+        terrain: cave
+        flags: [safe]
+        description: >-
+          A long hall of warm stone beds. Healers lay hands on the wounded, and
+          the wounded close.
+        npcs: [sanctum_healer]
+      beastwardens_grotto:
+        name: The Beastwarden's Grotto
+        terrain: cave
+        flags: [safe]
+        description: >-
+          A grotto of nests and pools where moths, foxes, striders and stranger
+          things live. The beastwarden pairs them with Covenanters, and keeps
+          those whose partners are gone.
+        npcs: [beastwarden]
+      aether_font:
+        name: The Aether Font
+        terrain: cave
+        flags: [safe]
+        aether: 1
+        description: >-
+          Far below the city, a well of living aether rises from the rock in a
+          column of slow blue light. The air hums against your teeth. The
+          Covenant built its city around this place; even here, it is not safe
+          to linger long.
+
+  # ------------------------------------------------------------------------------------------
+  ad_meridian:
+    name: Meridian Spire
+    civ: meridian_collective
+    flags: [nopvp]
+    env: { climate: ashen_capital, temperature: 21 }
+    rooms:
+      transit_gate:
+        name: The Transit Gate
+        terrain: road
+        flags: [safe]
+        description: >-
+          A gate of glass and steel at the foot of the Spire, where caravans are
+          weighed, scanned and taxed. Drones circle overhead; the glassfields
+          glitter away to the west.
+        exits: { west: "ad_wastes:glassfields", east: grand_concourse }
+        npcs: [gate_sentry]
+      grand_concourse:
+        name: The Grand Concourse
+        terrain: plaza
+        flags: [safe]
+        size: large
+        description: >-
+          A soaring atrium at the heart of the Spire, ringed by balconies and
+          glowing price boards. Lifts run up to the hangar deck. The exchange
+          is north, the fabrication halls east, and the hab ring south.
+        exits: { north: exchange_floor, east: fabrication_halls, south: hab_ring, up: hangar_deck }
+        npcs: [crier]
+      exchange_floor:
+        name: The Exchange Floor
+        terrain: building
+        indoors: true
+        flags: [safe]
+        description: >-
+          Traders shout over each other across a floor of polished stone. Boards
+          flicker with the prices of water, ore and Aetherite; brokers offer
+          anything for sale or auction, and the Collective Bank holds deposits.
+        exits: { east: trade_authority, west: warehouse_district, north: prospectors_guildhall }
+        npcs: [exchange_broker, collective_banker]
+      trade_authority:
+        name: The Trade Authority
+        terrain: building
+        indoors: true
+        flags: [safe]
+        description: >-
+          A hushed office of contracts and seals. Clerks register businesses,
+          caravans and claims; the trade commissioner posts work for those who
+          want it.
+        npcs: [trade_commissioner]
+      warehouse_district:
+        name: The Warehouse District
+        terrain: street
+        flags: [safe]
+        description: >-
+          Rows of numbered warehouse doors, cranes and cargo walkers. Space here
+          is rented by the crate or the hall, and goods move day and night.
+        npcs: [warehouse_factor]
+      prospectors_guildhall:
+        name: The Prospectors' Guildhall
+        terrain: building
+        indoors: true
+        flags: [safe]
+        description: >-
+          Maps of every known deposit cover the walls, marked and re-marked. The
+          guild assessor buys claims and teaches the reading of rock to those
+          who pay.
+        npcs: [guild_assessor]
+      fabrication_halls:
+        name: The Fabrication Halls
+        terrain: building
+        indoors: true
+        flags: [safe]
+        station: fabricator
+        description: >-
+          Long halls where fabricators print, press and weld day and night. The
+          chief fabricator walks the line with a slate, missing nothing.
+        exits: { north: drone_foundry, east: robotics_lab, south: salvage_yards }
+        npcs: [chief_fabricator]
+      drone_foundry:
+        name: The Drone Foundry
+        terrain: building
+        indoors: true
+        flags: [safe]
+        description: >-
+          Drones of every size hang from racks, blinking as they run diagnostics.
+          The foundry sells and services companions of metal and wire.
+        npcs: [foundry_clerk]
+      robotics_lab:
+        name: The Robotics Lab
+        terrain: building
+        indoors: true
+        flags: [safe]
+        station: cyber_bench
+        description: >-
+          Clean benches, cradles of half-built constructs, and a cybernetics
+          bench under a surgical lamp.
+        npcs: [lab_tech]
+      salvage_yards:
+        name: The Salvage Yards
+        terrain: street
+        flags: [safe]
+        station: refinery
+        description: >-
+          Mountains of scrap sorted by grade, and a refinery that turns it back
+          into alloy. Scavengers sell their hauls here by the kilo.
+        npcs: [scrap_buyer]
+      hab_ring:
+        name: The Hab Ring
+        terrain: corridor
+        flags: [safe]
+        home: true
+        description: >-
+          A ring of stacked apartments around a light-well. Doors open on
+          narrow homes, and some are for rent. Here you wake when the desert has
+          beaten you.
+        exits: { east: firing_range, west: cybernetics_clinic, south: condenser_tower }
+        npcs: [hab_steward]
+      firing_range:
+        name: The Firing Range
+        terrain: building
+        indoors: true
+        description: >-
+          Lanes of targets at ten, fifty and two hundred paces, behind armoured
+          glass. The range officer teaches pistol, rifle and the long shot.
+        npcs: [range_officer, training_dummy]
+      cybernetics_clinic:
+        name: The Cybernetics Clinic
+        terrain: building
+        indoors: true
+        flags: [safe]
+        station: med_station
+        description: >-
+          White rooms smelling of antiseptic and ozone, where implants are fitted
+          and bodies are mended.
+        npcs: [clinic_surgeon]
+      condenser_tower:
+        name: The Condenser Tower
+        terrain: building
+        indoors: true
+        flags: [safe]
+        water: condenser
+        description: >-
+          Vanes and chilled coils pull water out of the air by the barrel. A
+          ration office sells water, food and survival gear.
+        npcs: [ration_officer]
+      hangar_deck:
+        name: The Hangar Deck
+        terrain: hangar
+        flags: [safe, hangar, fuel_station, charging_station]
+        fuel_price: 2
+        size: huge
+        description: >-
+          A broad deck near the top of the Spire, open to the sky. Skiffs,
+          gliders and bikes wait in painted bays; a dealer sells and services
+          them.
+        npcs: [hangar_dealer]
+
+  # ------------------------------------------------------------------------------------------
+  ad_wastes:
+    name: The Ashen Waste
+    env: { climate: ashen_waste, temperature: 26 }
+    rooms:
+      crossroads:
+        name: The Crossroads of Bone
+        terrain: badlands
+        danger: 1
+        description: >-
+          Four caravan trails meet at a cairn of bleached bones and old engine
+          blocks. North lies the road to Bastion Kharn, east the glassfields and
+          Meridian Spire, west the windbreak canyon and Hollowmere; south the
+          dune sea rolls away into haze.
+        exits: { north: caravan_way, east: glassfields, west: windbreak_canyon, south: dune_sea, northeast: bone_flats }
+        npcs: [dune_scavenger]
+      caravan_way:
+        name: The Caravan Way
+        terrain: road
+        danger: 1
+        description: >-
+          A road of fused sand marked by iron posts, running north to the gates
+          of Bastion Kharn. Wrecked transports lie half-buried beside it.
+        exits: { north: "ad_kharn:gate" }
+        npcs: [sand_jackal]
+      glassfields:
+        name: The Glassfields
+        terrain: salt_flat
+        danger: 1
+        description: >-
+          A plain of sand fused to green glass by some ancient fire, cracked
+          into plates that ring underfoot. The Spire rises from the glare to the
+          east. Southward the ground climbs toward a sun-scarred ridge.
+        exits: { east: "ad_meridian:transit_gate", south: sunscar_ridge }
+        npcs: [sand_jackal]
+      windbreak_canyon:
+        name: Windbreak Canyon
+        terrain: canyon
+        danger: 1
+        description: >-
+          A deep cleft where the wind dies and shadows pool. Steps cut into the
+          wall lead down to the Veilgate; a path winds south toward a glint of
+          water.
+        exits: { down: "ad_hollowmere:veilgate_descent", south: mirage_oasis }
+        npcs: [dune_scavenger]
+      bone_flats:
+        name: The Bone Flats
+        terrain: badlands
+        danger: 2
+        description: >-
+          Ribs as tall as houses jut from the hardpan: the skeletons of
+          creatures no one has seen alive. Scorpions of glass hunt among them.
+        npcs: [glass_scorpion]
+      mirage_oasis:
+        name: The Mirage Oasis
+        terrain: dunes
+        danger: 1
+        water: spring
+        description: >-
+          A real oasis, against all odds: a ring of thorn palms around a clear
+          spring. Travellers rest here, and so do the things that hunt them.
+        npcs: [sand_jackal]
+      dune_sea:
+        name: The Dune Sea
+        terrain: dunes
+        danger: 2
+        description: >-
+          Ridges of red sand roll on without end, reshaped by every wind. The
+          trails are lost here; only cairns and the sun give direction.
+        exits: { south: sinking_sands, east: shardwind_basin }
+        npcs: [dust_wraith]
+      shardwind_basin:
+        name: The Shardwind Basin
+        terrain: badlands
+        danger: 3
+        description: >-
+          A basin where the wind carries slivers of crystal that sting like
+          sleet. Reaver raiders camp in its lee, watching the road south to the
+          contested lands.
+        exits: { south: "ad_contested:redline_outpost" }
+        npcs: [reaver_raider]
+      sunscar_ridge:
+        name: The Sunscar Ridge
+        terrain: badlands
+        danger: 2
+        description: >-
+          A long rib of black rock scorched pale on its southern face. From the
+          crest you can see the ruins to the east and the drill towers of the
+          extraction fields to the south.
+        exits: { east: "ad_ruins:shattered_causeway", south: "ad_fields:drillers_camp" }
+        npcs: [dust_wraith]
+      sinking_sands:
+        name: The Sinking Sands
+        terrain: dunes
+        danger: 5
+        hidden_discovery: true
+        description: >-
+          The sand here is soft as water and moves when nothing moves it. Every
+          so often the whole basin shudders, and something vast turns over far
+          below. This is Ashmaw's ground.
+        npcs: [ashmaw]
+
+  # ------------------------------------------------------------------------------------------
+  ad_fields:
+    name: The Aetherite Fields
+    flags: [pvp]
+    env: { climate: aether_fields, temperature: 24 }
+    rooms:
+      drillers_camp:
+        name: The Drillers' Camp
+        flags: [fuel_station, charging_station]
+        fuel_price: 4
+        terrain: badlands
+        danger: 2
+        water: condenser
+        description: >-
+          A ring of prefab huts, condensers and fuel tanks where extraction crews
+          sleep in shifts. Claims are marked on a board by the mess tent. Fields
+          spread out on every side: crystal east, iron south, copper west.
+        exits: { north: "ad_wastes:sunscar_ridge", east: aetherite_fissures, south: iron_teeth_quarry, west: copper_seep }
+        npcs: [camp_boss]
+      aetherite_fissures:
+        name: The Aetherite Fissures
+        terrain: aether_field
+        danger: 3
+        aether: 3
+        description: >-
+          Cracks in the ground glow blue from below, lined with Aetherite
+          crystals as long as your arm. The air prickles. Stay too long without
+          protection and the light gets into your blood.
+        exits: { south: biolume_sinks }
+        npcs: [fissure_mutant]
+      iron_teeth_quarry:
+        name: The Iron Teeth Quarry
+        terrain: badlands
+        danger: 2
+        description: >-
+          Terraces of rust-red rock, cut by generations of drills. Abandoned
+          machinery stands at the edges, and some of it still moves.
+        exits: { south: scrappers_graveyard }
+        npcs: [rust_crawler]
+      copper_seep:
+        name: The Copper Seep
+        terrain: badlands
+        danger: 2
+        hazards: [toxic_fumes]
+        description: >-
+          Green-crusted rock weeps a bitter liquid that steams in the heat. The
+          fumes sting the eyes and throat; prospectors wear masks here.
+        exits: { south: silicon_salt_pans }
+        npcs: [claim_jumper]
+      silicon_salt_pans:
+        name: The Silicon Salt Pans
+        terrain: salt_flat
+        danger: 2
+        description: >-
+          A blinding white flat crusted with grey crystals. Heat shimmers over
+          everything; without shade the sun is murderous here.
+        exits: { south: carbon_thicket }
+        npcs: [glass_scorpion]
+      scrappers_graveyard:
+        name: The Scrappers' Graveyard
+        terrain: ruins
+        danger: 3
+        description: >-
+          A field of wrecked machines from a war no one remembers: mech hulls,
+          crawler tracks, the ribs of an aircraft. Salvagers pick at it; rogue
+          machines guard it.
+        exits: { west: "ad_contested:cinder_pass" }
+        npcs: [rust_crawler, claim_jumper]
+      carbon_thicket:
+        name: The Carbon Thicket
+        terrain: badlands
+        danger: 3
+        description: >-
+          A forest of black, fibrous stalks taller than a man, rattling in the
+          wind. Their fibres make composites; their shadows hide brood drones.
+        npcs: [brood_drone]
+      biolume_sinks:
+        name: The Biolume Sinks
+        terrain: aether_field
+        danger: 4
+        aether: 2
+        description: >-
+          Sinkholes full of glowing growth and stagnant water, humming with
+          insects. At the bottom of the largest, the Brood Matriarch tends her
+          eggs.
+        npcs: [brood_drone, brood_matriarch]
+
+  # ------------------------------------------------------------------------------------------
+  ad_ruins:
+    name: The Ruins of Ammar-Tal
+    env: { climate: ashen_waste, temperature: 24 }
+    rooms:
+      shattered_causeway:
+        name: The Shattered Causeway
+        terrain: ruins
+        danger: 3
+        description: >-
+          A broken road of fitted stone, raised above the sand on pillars, leads
+          east into the ruins of a city older than any record. Glyphs flicker
+          faintly on the pillars as you pass.
+        exits: { west: "ad_wastes:sunscar_ridge", east: hall_of_silent_engines }
+        npcs: [sentinel_husk]
+      hall_of_silent_engines:
+        name: The Hall of Silent Engines
+        terrain: ruins
+        indoors: true
+        danger: 3
+        description: >-
+          A hall whose ceiling is lost in darkness, lined with machines the size
+          of buildings, cold and silent. Some are not entirely cold.
+        exits: { north: archive_spindle, east: reactor_crypt }
+        npcs: [sentinel_husk, archive_wisp]
+      archive_spindle:
+        name: The Archive Spindle
+        terrain: ruins
+        indoors: true
+        danger: 3
+        description: >-
+          A spiral tower of glass shelves, most shattered. Those that survive
+          hold fragments of the old world's knowledge, and are guarded by
+          lights that think.
+        npcs: [archive_wisp]
+      reactor_crypt:
+        name: The Reactor Crypt
+        terrain: ruins
+        indoors: true
+        danger: 4
+        aether: 2
+        hazards: [toxic_fumes]
+        description: >-
+          A sealed chamber around a dead reactor, its core cracked open and
+          weeping blue. The air is thick with fumes and aether. Things that were
+          once human shamble in the glow.
+        exits: { east: wardens_gate }
+        npcs: [reactor_horror]
+      wardens_gate:
+        name: The Warden's Gate
+        terrain: ruins
+        indoors: true
+        danger: 4
+        description: >-
+          A door of black metal three storeys high, sealed with a wheel of
+          glyphs. A construct of the same metal stands before it and has stood
+          there for a thousand years.
+        exits: { down: { to: heart_vault, hidden: true } }
+        npcs: [warden_construct]
+      heart_vault:
+        name: The Heart Vault
+        terrain: ruins
+        indoors: true
+        danger: 5
+        description: >-
+          A spherical chamber below the gate, its walls lined with sleeping
+          machines. At its centre, the Hollow Colossus stirs.
+        npcs: [hollow_colossus]
+
+  # ------------------------------------------------------------------------------------------
+  ad_contested:
+    name: The Contested Reach
+    flags: [pvp]
+    env: { climate: ashen_waste, temperature: 27 }
+    rooms:
+      redline_outpost:
+        name: The Redline Outpost
+        terrain: badlands
+        danger: 3
+        description: >-
+          A fortified waystation at the edge of the contested lands, held by
+          whichever civilization paid for it last. Banners of all three are
+          nailed to the gate, one over the other.
+        exits: { north: "ad_wastes:shardwind_basin", east: shardfall_plateau }
+        npcs: [outpost_quartermaster]
+      shardfall_plateau:
+        name: The Shardfall Plateau
+        terrain: aether_field
+        danger: 4
+        aether: 1
+        description: >-
+          A high plateau where a fallen sky-shard of Aetherite juts from the
+          rock. Whoever holds the beacon here holds the richest crystal in the
+          waste.
+        exits: { east: cinder_pass, south: broken_aqueduct }
+        npcs: [reaver_sentry]
+      cinder_pass:
+        name: The Cinder Pass
+        terrain: canyon
+        danger: 3
+        description: >-
+          A narrow pass of black cinder between two cliffs, the only road from
+          the plateau to the extraction fields. Ambushes are common.
+        exits: { east: "ad_fields:scrappers_graveyard" }
+        npcs: [reaver_raider]
+      broken_aqueduct:
+        name: The Broken Aqueduct
+        terrain: ruins
+        danger: 4
+        water: aqueduct
+        description: >-
+          Arches of an ancient aqueduct still carry a trickle of water across
+          the reach. It is the only free water for miles, and every faction
+          wants it.
+        exits: { west: old_pumping_station, south: thornwall_fort }
+        npcs: [reaver_sentry]
+      old_pumping_station:
+        name: The Old Pumping Station
+        terrain: ruins
+        indoors: true
+        danger: 3
+        description: >-
+          A pump house of the old world, its machinery patched and running
+          again. Whoever holds it can supply an army in the field.
+      thornwall_fort:
+        name: Thornwall Fort
+        terrain: badlands
+        danger: 5
+        description: >-
+          A fort of scrap and thorn-palm stakes, the stronghold of the Dune
+          Reavers. Their warlord rules from a throne welded out of mech parts.
+        npcs: [reaver_sentry, reaver_warlord]
+
+# NPCs who are not creatures: services, trainers, merchants. `role` says
+# what the generator gives them (a shop, a bank teller, ...).
+npcs:
+  gate_sentry: { name: a gate sentry, keywords: [sentry, guard], description: "A sentry in dust-scoured armour, watching the road.", protected: true }
+  crier: { name: a news crier, keywords: [crier, news], description: "A crier who calls out news of the waste: storms, bounties and battles.", protected: true,
+           dialogue: crier_news }
+  forgemaster: { name: the forgemaster, keywords: [forgemaster, smith], description: "A broad smith with burn-scarred forearms. She teaches engineering and the forge.",
+                 protected: true, trainer: true }
+  quartermaster: { name: the quartermaster, keywords: [quartermaster], description: "A one-eyed veteran behind a steel counter, counting everything twice.",
+                   protected: true, shop: kharn_armory }
+  engine_marshal: { name: the engine marshal, keywords: [marshal, engine], description: "A wiry woman in oil-black coveralls who teaches driving, mechs and powered armour.",
+                    protected: true, trainer: true }
+  motor_dealer: { name: a motor dealer, keywords: [dealer, motor], description: "A dealer with grease to the elbows and a ledger of prices.", protected: true, vehicles: [sand_bike, armored_transport, sand_crawler, mining_crawler] }
+  mech_broker: { name: the mech broker, keywords: [broker, mech], description: "A former pilot with a cybernetic arm, who sells war machines to those who can pay.",
+                 protected: true, vehicles: [recon_mech, heavy_mech] }
+  war_marshal: { name: War Marshal Dravek, keywords: [dravek, marshal, war], description: "A grey-bearded commander with a voice like gravel. He gives the Dominion's orders.",
+                 protected: true, dialogue: kharn_marshal, quests: [kharn_first_patrol, kharn_iron_teeth, kharn_reaver_warlord] }
+  iron_banker: { name: an Ironbank clerk, keywords: [clerk, banker], description: "A clerk in grey with ink-stained fingers.", protected: true, bank: true }
+  field_surgeon: { name: a field surgeon, keywords: [surgeon], description: "A surgeon in a stained apron.", protected: true, shop: kharn_infirmary, mender: true }
+  water_warden: { name: the water warden, keywords: [warden, water], description: "A stern woman with a ring of keys, who sells the Bastion's water.", protected: true, shop: kharn_commissary }
+  lockkeeper: { name: the lockkeeper, keywords: [lockkeeper], description: "An old soldier who keeps the barracks' stores.", protected: true, storage: true }
+  kennelmaster: { name: the kennelmaster, keywords: [kennelmaster], description: "A scarred man who smells of dog and oil.", protected: true, companions: iron_dominion, stable: true }
+  master_builder: { name: the master builder, keywords: [builder, master], description: "An engineer with a slate full of fortress plans.", protected: true, shop: kharn_builders }
+  drillmaster: { name: the drillmaster, keywords: [drillmaster], description: "A slab of a man with a voice that carries across the hall. He teaches blade, shield and heavy gun.",
+                 protected: true, trainer: true }
+  training_dummy: { name: a training post, keywords: [post, dummy, training], description: "A post wrapped in battered plate, for practice.", dummy: true }
+
+  veil_warden: { name: a veil warden, keywords: [warden, veil], description: "A silent guard in layered silk, eyes glowing faintly.", protected: true }
+  voice_of_whispers: { name: the Voice of Whispers, keywords: [voice, whispers], description: "A tall figure wrapped in veils, whose voice seems to come from inside your head. She teaches the mind.",
+                       protected: true, trainer: true, dialogue: covenant_voice, quests: [covenant_pilgrimage, covenant_brood, covenant_colossus] }
+  keeper_of_embers: { name: the keeper of embers, keywords: [keeper, embers], description: "An ancient scholar whose eyes are clouded blue. She teaches energy and the healing arts.",
+                      protected: true, trainer: true }
+  high_seer: { name: the high seer, keywords: [seer, high], description: "A seer who has not opened his eyes in years, and sees everything.", protected: true, dialogue: seer_visions }
+  cell_keeper: { name: the cell keeper, keywords: [keeper, cell], description: "A gentle novice who keeps the cells and their stores.", protected: true, storage: true }
+  lantern_merchant: { name: a lantern merchant, keywords: [merchant, lantern], description: "A merchant in a hood stitched with tiny lights.", protected: true, shop: covenant_market }
+  treasury_keeper: { name: a treasury keeper, keywords: [keeper, treasury], description: "A silent keeper in white veils.", protected: true, bank: true }
+  pilgrim_host: { name: the pilgrim host, keywords: [host, pilgrim], description: "A warm, round woman who keeps the rest and its stores of water and food.", protected: true, shop: covenant_rest }
+  graftmother: { name: the graftmother, keywords: [graftmother], description: "A stooped woman with grafted fingers, pruning living things. She teaches the shaping of flesh.",
+                 protected: true, trainer: true }
+  sanctum_healer: { name: a sanctum healer, keywords: [healer], description: "A healer whose hands glow when they touch a wound.", protected: true, shop: covenant_infirmary, mender: true }
+  beastwarden: { name: the beastwarden, keywords: [beastwarden], description: "A wild-haired woman with a moth on each shoulder.", protected: true, companions: veiled_covenant, stable: true }
+
+  exchange_broker: { name: an exchange broker, keywords: [broker, exchange], description: "A broker with three screens strapped to her forearms.", protected: true, shop: meridian_exchange }
+  collective_banker: { name: a Collective banker, keywords: [banker], description: "A banker in a pressed coat.", protected: true, bank: true }
+  trade_commissioner: { name: Commissioner Saal, keywords: [saal, commissioner], description: "A sharp-eyed official who runs the Trade Authority.", protected: true,
+                        dialogue: meridian_commissioner, quests: [meridian_first_haul, meridian_copper_rights, meridian_ashmaw] }
+  warehouse_factor: { name: a warehouse factor, keywords: [factor, warehouse], description: "A factor with a key for every door.", protected: true, storage: true }
+  guild_assessor: { name: the guild assessor, keywords: [assessor, guild], description: "A prospector who lost a leg to a rockfall and now teaches others to avoid one.",
+                    protected: true, trainer: true, shop: prospectors_supply }
+  chief_fabricator: { name: the chief fabricator, keywords: [fabricator, chief], description: "A small, exacting man who teaches robotics, cybernetics and manufacturing.",
+                      protected: true, trainer: true }
+  foundry_clerk: { name: a foundry clerk, keywords: [clerk, foundry], description: "A clerk with a drone perched on her shoulder.", protected: true, companions: meridian_collective, stable: true }
+  lab_tech: { name: a lab technician, keywords: [technician, tech], description: "A tech in a clean suit, half her face cybernetic.", protected: true, shop: meridian_lab }
+  scrap_buyer: { name: a scrap buyer, keywords: [buyer, scrap], description: "A heavy man on a crate, weighing scrap on a hanging scale.", protected: true, shop: meridian_scrap }
+  hab_steward: { name: the hab steward, keywords: [steward], description: "A cheerful steward who rents homes and keeps lockers.", protected: true, storage: true }
+  range_officer: { name: the range officer, keywords: [officer, range], description: "A lean marksman with a rifle on her back. She teaches pistol, rifle and the long shot.",
+                   protected: true, trainer: true }
+  clinic_surgeon: { name: a clinic surgeon, keywords: [surgeon, clinic], description: "A surgeon with eight-fingered cybernetic hands.", protected: true, shop: meridian_clinic, mender: true }
+  ration_officer: { name: the ration officer, keywords: [officer, ration], description: "A tired officer behind a counter of water cells.", protected: true, shop: meridian_rations }
+  hangar_dealer: { name: a hangar dealer, keywords: [dealer, hangar], description: "A dealer in a flight jacket.", protected: true, vehicles: [sand_bike, hover_skiff, dust_glider] }
+
+  camp_boss: { name: the camp boss, keywords: [boss, camp], description: "A hard-bitten driller who runs the camp and buys what's dug.", protected: true, shop: drillers_exchange,
+               quests: [fields_crystal_run] }
+  outpost_quartermaster: { name: the outpost quartermaster, keywords: [quartermaster, outpost], description: "A mercenary who sells to whoever holds the outpost.",
+                           protected: true, shop: outpost_supply }
+
+# Shops (the economy's records). Prices come from each item's value; the
+# region's prices and demand (lib/economy.rb) move them.
+shops:
+  kharn_armory: { name: "The Armory Hall", sells: [vibro_saber, ashsteel_longsword, kite_barrier, thresher_cannon, collective_carbine, knuckle_wraps,
+                  scavenger_leathers, composite_vest, dominion_plate, drill_harness, heavy_slugs, rifle_rounds, pistol_rounds, meridian_sidearm] }
+  kharn_infirmary: { name: "Field Hospital stores", sells: [mending_salve, med_injector, purge_capsule] }
+  kharn_commissary: { name: "The Commissary", sells: [canteen, water_cell, trail_ration, shelter_kit, kharn_dustcloak, sand_goggles, rebreather, fuel_cell, power_cell] }
+  kharn_builders: { name: "Builders' stores", sells: [ashsteel_ingot, carbon_composite, alloy_scrap, multitool, mining_drill],
+                    buys: [iron_ore, alloy_scrap, carbon_composite, ashsteel_ingot] }
+  covenant_market: { name: "The Lantern Market", sells: [glassfang_spear, focus_crystal, mindguard_band, covenant_veilwrap, glowmoss_tea, aether_dust, graft_kit,
+                     whisperglass_pane, aether_ward_suit, beast_treats], buys: [biomatter, aetherite_shard, silicon_crystal] }
+  covenant_rest: { name: "The Pilgrims' Rest", sells: [canteen, water_cell, trail_ration, cactus_pulp, shelter_kit, sand_goggles] }
+  covenant_infirmary: { name: "Infirmary stores", sells: [mending_salve, glowmoss_tea, purge_capsule] }
+  meridian_exchange: { name: "The Exchange Floor", sells: [aetherite_shard, iron_ore, copper_ore, silicon_crystal, carbon_composite, electronic_component, biomatter],
+                       buys: [aetherite_shard, iron_ore, alloy_scrap, copper_ore, silicon_crystal, carbon_composite, biomatter, electronic_component, ancient_fragment,
+                              ashsteel_ingot, spirealloy_bar, whisperglass_pane], pricing: dynamic }
+  prospectors_supply: { name: "Prospectors' supply", sells: [prospector_pick, pry_bar, survey_scanner, condenser_kit, mining_drill, rebreather, aether_ward_suit] }
+  meridian_lab: { name: "Robotics Lab counter", sells: [reflex_implant, optic_implant, dermal_weave, control_bracer, breach_deck, drone_plating, power_cell, pilot_harness] }
+  meridian_scrap: { name: "The Scrap Scale", sells: [alloy_scrap, spirealloy_bar, pry_bar], buys: [alloy_scrap, electronic_component, carbon_composite, ancient_fragment] }
+  meridian_clinic: { name: "Clinic dispensary", sells: [med_injector, mending_salve, purge_capsule] }
+  meridian_rations: { name: "The Ration Office", sells: [canteen, water_cell, trail_ration, meridian_coolsuit, sand_goggles, shelter_kit, fuel_cell, power_cell,
+                      pistol_rounds, rifle_rounds, meridian_sidearm, collective_carbine, longshot_rifle, arc_pistol, energy_bulwark, lancer_beam] }
+  drillers_exchange: { name: "The Camp Store", sells: [water_cell, trail_ration, power_cell, fuel_cell, purge_capsule], markup: 1.5,
+                       buys: [aetherite_shard, iron_ore, copper_ore, silicon_crystal, carbon_composite, biomatter], markdown: 0.5 }
+  outpost_supply: { name: "Outpost supply", sells: [water_cell, med_injector, rifle_rounds, heavy_slugs, pistol_rounds, breaching_charge], markup: 1.8 }
+
+# Quests: talk/visit/kill/collect/deliver objectives (the engine's quest
+# system). Rewards give drams, items, reputation; every completed quest
+# also gives Legacy (settings legacy.quest).
+quests:
+  kharn_first_patrol:
+    name: First Patrol
+    giver: war_marshal
+    summary: "Walk the caravan road to the Crossroads of Bone, deal with a scavenger, and report back."
+    objectives: ["visit:ad_wastes:crossroads", "kill:ad_catalog:dune_scavenger"]
+    rewards: { drams: 60, reputation: { iron_dominion: 40 }, items: ["ad_catalog:med_injector"] }
+  kharn_iron_teeth:
+    name: The Iron Teeth
+    giver: war_marshal
+    requires: ["quest:kharn_first_patrol"]
+    summary: "Rogue crawlers are tearing up the Dominion's quarry claims. Destroy three and bring back iron ore."
+    objectives: ["kill:ad_catalog:rust_crawler:3", "collect:ad_catalog:iron_ore:5"]
+    rewards: { drams: 150, reputation: { iron_dominion: 80 } }
+  kharn_reaver_warlord:
+    name: The Thornwall Warlord
+    giver: war_marshal
+    requires: ["quest:kharn_iron_teeth", "faction:iron_dominion>=150"]
+    summary: "The Dune Reavers' warlord raids every caravan from Thornwall Fort. End him."
+    objectives: ["kill:ad_catalog:reaver_warlord"]
+    rewards: { drams: 600, reputation: { iron_dominion: 150, meridian_collective: 50, veiled_covenant: 50 } }
+  covenant_pilgrimage:
+    name: The Pilgrim's Road
+    giver: voice_of_whispers
+    summary: "Walk to the Mirage Oasis, drink, and listen to what the desert says. Then come home."
+    objectives: ["visit:ad_wastes:mirage_oasis", "visit:ad_hollowmere:aether_font"]
+    rewards: { drams: 50, reputation: { veiled_covenant: 40 }, items: ["ad_catalog:glowmoss_tea"] }
+  covenant_brood:
+    name: The Brood Below
+    giver: voice_of_whispers
+    requires: ["quest:covenant_pilgrimage"]
+    summary: "The brood in the biolume sinks is spreading. Thin their drones and bring back biomatter for the gardens."
+    objectives: ["kill:ad_catalog:brood_drone:3", "collect:ad_catalog:biomatter:4"]
+    rewards: { drams: 160, reputation: { veiled_covenant: 80 } }
+  covenant_colossus:
+    name: What Sleeps in the Heart
+    giver: voice_of_whispers
+    requires: ["quest:covenant_brood", "faction:veiled_covenant>=150"]
+    summary: "The Hollow Colossus beneath Ammar-Tal is waking. The seers ask that it be laid to rest."
+    objectives: ["kill:ad_catalog:hollow_colossus"]
+    rewards: { drams: 700, reputation: { veiled_covenant: 150, iron_dominion: 50, meridian_collective: 50 } }
+  meridian_first_haul:
+    name: A First Haul
+    giver: trade_commissioner
+    summary: "Salvage is money. Bring three pieces of alloy scrap and one electronic component to the Trade Authority."
+    objectives: ["deliver:ad_catalog:alloy_scrap:3", "deliver:ad_catalog:electronic_component:1"]
+    rewards: { drams: 80, reputation: { meridian_collective: 40 }, items: ["ad_catalog:pry_bar"] }
+  meridian_copper_rights:
+    name: Copper Rights
+    giver: trade_commissioner
+    requires: ["quest:meridian_first_haul"]
+    summary: "Claim jumpers are bleeding the copper seep. Clear them out and deliver copper to prove the claim works."
+    objectives: ["kill:ad_catalog:claim_jumper:2", "deliver:ad_catalog:copper_ore:5"]
+    rewards: { drams: 180, reputation: { meridian_collective: 80 } }
+  meridian_ashmaw:
+    name: The Ashmaw Contract
+    giver: trade_commissioner
+    requires: ["quest:meridian_copper_rights", "faction:meridian_collective>=150"]
+    summary: "Ashmaw has swallowed three caravans this season. The Collective will pay a fortune for its end."
+    objectives: ["kill:ad_catalog:ashmaw"]
+    rewards: { drams: 1000, reputation: { meridian_collective: 150, iron_dominion: 50, veiled_covenant: 50 } }
+  fields_crystal_run:
+    name: The Crystal Run
+    giver: camp_boss
+    summary: "Mine Aetherite from the fissures and deliver it to the camp, without cooking yourself."
+    objectives: ["deliver:ad_catalog:aetherite_shard:3"]
+    rewards: { drams: 200, reputation: { meridian_collective: 20, iron_dominion: 20, veiled_covenant: 20 } }
+
+dialogues:
+  crier_news:
+    name: The crier
+    start: hello
+    nodes:
+      hello:
+        text: "News of the waste! Storms in the dune sea, Reavers on the Shardwind, and Ashmaw stirring in the sinking sands. Ask about anything."
+        choices:
+          - { text: "Where is it safe?", to: safe }
+          - { text: "Where is the danger?", to: danger }
+          - { text: "Goodbye.", to: end }
+      safe:
+        text: "The three capitals: nobody fights inside their walls. The roads close to them are quiet. Carry water everywhere else."
+        end: true
+      danger:
+        text: "The farther from the cities, the worse it gets. The fields and the contested reach are open war; the ruins and the sinking sands are death without friends."
+        end: true
+  kharn_marshal:
+    name: War Marshal Dravek
+    start: hello
+    nodes:
+      hello:
+        text: "Soldier. The waste does not care who you are. I do, a little. Want work?"
+        choices:
+          - { text: "Give me an order.", to: work }
+          - { text: "Tell me about the war.", to: war }
+          - { text: "Goodbye.", to: end }
+      work:
+        text: "Then go. Report back when it's done. ('quest list' shows what I have for you.)"
+        end: true
+      war:
+        text: "Three civilizations, one desert, and too little water. The Dominion holds what it can hold. The contested reach is where it is decided."
+        end: true
+  covenant_voice:
+    name: The Voice of Whispers
+    start: hello
+    nodes:
+      hello:
+        text: "You are loud inside. That will pass. Have you come to learn, or to serve?"
+        choices:
+          - { text: "To serve.", to: serve }
+          - { text: "To learn.", to: learn }
+          - { text: "Goodbye.", to: end }
+      serve:
+        text: "Then walk where we send you. ('quest list' shows what we ask.)"
+        end: true
+      learn:
+        text: "Then sit, and listen. ('train' here shows what I can teach.)"
+        end: true
+  seer_visions:
+    name: The high seer
+    start: hello
+    nodes:
+      hello:
+        text: "I see a storm over the dune sea, and a light under the ruins that should not be there. I see you, carrying something old."
+        end: true
+  meridian_commissioner:
+    name: Commissioner Saal
+    start: hello
+    nodes:
+      hello:
+        text: "Time is drams. You have business with the Collective, or you're browsing?"
+        choices:
+          - { text: "Business.", to: work }
+          - { text: "Just looking.", to: end }
+      work:
+        text: "Good. Here is what the Authority is paying for. ('quest list' shows it.)"
+        end: true

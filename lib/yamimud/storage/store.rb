@@ -21,13 +21,18 @@ module YamiMUD
 
     include FallbackJournal
 
-    def initialize(root, fsync: true, pretty: false, metrics: nil, fallback_dir: nil)
+    # read_only (1.0.10): inspection only (expansion previews). Nothing is
+    # created or written, nothing is replayed: no universe record, no
+    # journal directory, no recovery; every commit raises. What recovery
+    # would do is reported by recovery_needed.
+    def initialize(root, fsync: true, pretty: false, metrics: nil, fallback_dir: nil, legacy_fallback_dirs: [], read_only: false)
       @root = File.expand_path(root)
       @fsync = fsync
       @pretty = pretty
+      @read_only = read_only
       @metrics = metrics || Metrics.new
-      FileUtils.mkdir_p(@root, mode: 0o700)
-      @journal = Journal.new(File.join(@root, "journal", "wal.jsonl"), fsync: fsync)
+      FileUtils.mkdir_p(@root, mode: 0o700) unless read_only
+      @journal = Journal.new(File.join(@root, "journal", "wal.jsonl"), fsync: fsync, create: !read_only)
       @tx_seq = 0
       @needs_recovery = false
       @mutex = Mutex.new
@@ -36,10 +41,19 @@ module YamiMUD
       @pending_version = 0
       @last_error = nil
       @writer = nil
-      setup_fallback(fallback_dir)
+      setup_fallback(fallback_dir, legacy_fallback_dirs)
     end
 
     def fsync? = @fsync
+
+    def read_only? = @read_only
+
+    # (read-only stores) What a writable open would have to do before the
+    # data is current: {primary: n, fallback: n, blocked: message or nil}.
+    def recovery_needed
+      own = @fallback_survey.select { |e| e[:status] == :own && e[:current] }.sum { |e| e[:pending] }
+      { primary: @journal.pending.size, fallback: own, blocked: @fallback_blocked }
+    end
 
     def degraded? = !@last_error.nil? || @fallback_active
 
@@ -149,8 +163,12 @@ module YamiMUD
     # Replays committed-but-unapplied transactions (primary journal, then
     # the fallback journal into the primary). Returns how many.
     def recover!
+      raise StorageError, "storage opened read-only: recovery is not run here" if @read_only
+
       @mutex.synchronize do
         n = recover_locked
+        raise StorageError, @fallback_blocked if @fallback_blocked
+
         if @fallback
           pending = @fallback.pending
           unless pending.empty?
@@ -170,6 +188,7 @@ module YamiMUD
     # fallback journal when the primary fails; raises only if both fail.
     def commit(ops)
       return 0 if ops.empty?
+      raise StorageError, "storage opened read-only: nothing can be written" if @read_only
 
       @commit_lock.synchronize { commit_unlocked(ops) }
     end

@@ -1,0 +1,83 @@
+# Ashen Dominion 1.0.10: every elite and boss at natural difficulty
+# Combat::Simulation (side proto), 10 battles, seed 11, limit 900 s; party: statistics 22, 150 health, ashsteel longsword, Dominion plate
+# rank id {party size => wins of 10}
+elite reactor_horror {1=>6, 2=>10}
+elite warden_construct {1=>10, 2=>10}
+boss brood_matriarch {2=>10, 3=>10}
+boss hollow_colossus {2=>10, 3=>10}
+boss reaver_warlord {2=>0, 3=>9}
+world_boss ashmaw {4=>1, 5=>10, 6=>10}
+elite bandit_chief {1=>10, 2=>10}
+elite raptor_matriarch {1=>6, 2=>10}
+elite crater_hulk {1=>6, 2=>10}
+elite resonance_wraith {1=>4, 2=>10}
+elite excavator_mind {1=>7, 2=>10}
+elite escaped_specimen {1=>8, 2=>10}
+elite turbine_titan {1=>9, 2=>10}
+elite reaver_captain {1=>0, 2=>10}
+elite geode_golem {1=>1, 2=>10}
+elite chasm_stalker {1=>6, 2=>10}
+boss storm_sovereign {2=>4, 3=>10}
+boss slag_leviathan {2=>7, 3=>10}
+boss archon_of_ammar {2=>0, 3=>10}
+boss lithovore {2=>6, 3=>10}
+world_boss starfall_dreadnought {4=>0, 5=>10, 6=>10}
+elite drill_champion {1=>0, 2=>10}
+elite ashsteel_deserter {1=>10, 2=>10}
+elite range_warden {1=>8, 2=>10}
+elite rogue_courier_mech {1=>6, 2=>10}
+elite veilbreaker_heretic {1=>1, 2=>10}
+elite lantern_eater {1=>0, 2=>10}
+elite sandstorm_stalker {1=>10, 2=>10}
+elite bonegnaw_alpha {1=>6, 2=>10}
+elite glass_reaper {1=>2, 2=>10}
+elite wreck_warden {1=>8, 2=>10}
+elite dust_devil_mother {1=>10, 2=>10}
+elite jackal_packlord {1=>3, 2=>10}
+elite overpass_marauder {1=>2, 2=>10}
+elite salvage_tyrant {1=>6, 2=>10}
+elite claim_baron {1=>10, 2=>10}
+elite quarry_overseer {1=>5, 2=>10}
+elite thicket_horror {1=>8, 2=>10}
+elite salt_basilisk {1=>7, 2=>10}
+elite aether_leech_queen {1=>2, 2=>10}
+elite rig_overseer {1=>3, 2=>10}
+elite blight_spitter {1=>7, 2=>10}
+elite causeway_sentinel {1=>9, 2=>10}
+elite archive_curator {1=>0, 2=>10}
+elite obelisk_shade {1=>0, 2=>10}
+elite observatory_watcher {1=>1, 2=>10}
+elite gene_horror {1=>10, 2=>10}
+elite lexicon_guardian {1=>2, 2=>10}
+elite engine_juggernaut {1=>9, 2=>10}
+elite reaver_siegemaster {1=>6, 2=>10}
+elite sapper_chief {1=>10, 2=>10}
+elite relay_hacker {1=>8, 2=>10}
+elite cinder_raider_lord {1=>0, 2=>10}
+elite pumping_station_brute {1=>8, 2=>10}
+elite cistern_automaton {1=>8, 2=>10}
+elite pale_angler_queen {1=>3, 2=>10}
+elite tram_ghost {1=>0, 2=>10}
+elite crystal_basilisk {1=>0, 2=>10}
+elite echo_horror {1=>10, 2=>10}
+elite fungal_titan {1=>9, 2=>10}
+boss redrock_wyvern {2=>1, 3=>10}
+boss bastion_breaker {2=>0, 3=>10}
+boss signal_tyrant {2=>9, 3=>10}
+boss quartermaster_vex {2=>10, 3=>10}
+boss shardfall_golem {2=>0, 3=>10}
+boss aqueduct_hydra {2=>6, 3=>10}
+boss meltdown_avatar {2=>3, 3=>10}
+boss gatewarden_prime {2=>9, 3=>10}
+boss the_progenitor {2=>1, 3=>10}
+boss frostbound_engine {2=>9, 3=>10}
+boss specimen_zero {2=>10, 3=>10}
+boss dynamo_tyrant {2=>3, 3=>10}
+boss drillmother {2=>10, 3=>10}
+boss crystal_tyrant {2=>0, 3=>10}
+boss bridgekeeper {2=>9, 3=>10}
+boss prism_warden {2=>1, 3=>10}
+world_boss colossus_of_the_shifting_sands {4=>0, 5=>7, 6=>10}
+world_boss aetherite_devourer {4=>0, 5=>4, 6=>10}
+world_boss hollow_sovereign {4=>0, 5=>8, 6=>10}
+world_boss buried_leviathan {4=>3, 5=>10, 6=>10}

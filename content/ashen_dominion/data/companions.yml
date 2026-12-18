@@ -1,0 +1,265 @@
+# Starting companions: six per civilization. A new character chooses one of
+# their civilization's six; any of them can also be bought later from that
+# capital's companion vendor (purchase), and the others' too with standing.
+#
+# Each becomes a companion template of the companion framework
+# (docs/COMPANIONS.md) and an NPC prototype in ad_catalog
+# (contrib/ashen_dominion/build_world.rb):
+#   category   beast (desert and engineered creatures), construct (drones and
+#              machines) or familiar (supernatural creatures); each has its own
+#              active limit
+#   role       a summary of what it is for (no two of a civilization share one)
+#   stats      the eight statistics; every starting companion's add up to the
+#              same budget (100), so none is better overall, only different
+#   growth     ad_* growth profiles (lib/companions.rb)
+#   care       hydration (creatures), power (machines), attunement (familiars)
+#   abilities  the first is known from the start, the second learned at level 4
+#   evolves    one evolution at level 10 with enough bond
+#   price      what its civilization's companion vendor asks (drams)
+
+iron_dominion:
+  bulwark_hound:
+    name: Bulwark Hound
+    kind: genetically modified creature
+    category: beast
+    role: guardian
+    description: A heavy-shouldered war hound bred in Kharn's kennels, with a jaw like a vice and plated skin.
+    stats: { strength: 21, speed: 12, durability: 25, reflexes: 12, perception: 14, energy_control: 4, ability_output: 6, intelligence: 6 }
+    growth: ad_brute
+    care: [hydration]
+    personalities: [loyal, steadfast, bold]
+    modes: [passive, defensive, aggressive, protective, guard]
+    abilities: [ad_guard_bite, ad_iron_jaw]
+    evolves: { to: Bastion Hound, description: Its plates thicken into true armour., stats: { durability: 28, strength: 20 } }
+    price: 900
+  rampart_drone:
+    name: Rampart Drone
+    kind: combat drone
+    category: construct
+    role: ranged support
+    description: A squat hovering gun-drone with a single stubby autocannon and an armoured skirt.
+    stats: { strength: 8, speed: 12, durability: 14, reflexes: 16, perception: 20, energy_control: 6, ability_output: 12, intelligence: 12 }
+    growth: ad_machine
+    care: [power]
+    modes: [passive, defensive, aggressive, guard, patrol]
+    abilities: [ad_drone_autocannon, ad_suppression_burst]
+    evolves: { to: Bulwark Gun-Drone, description: Twin barrels and heavier plating., stats: { perception: 26, durability: 18 } }
+    price: 1000
+  pathfinder_kite:
+    name: Pathfinder Kite
+    kind: reconnaissance drone
+    category: construct
+    role: scout
+    description: A wide-winged glider drone that rides thermals and maps the ground below.
+    stats: { strength: 4, speed: 22, durability: 8, reflexes: 18, perception: 24, energy_control: 6, ability_output: 4, intelligence: 14 }
+    growth: ad_scout
+    care: [power]
+    modes: [passive, scout, patrol, guard]
+    abilities: [ad_mark_target, ad_flare_burst]
+    evolves: { to: Stormkite, description: Its frame flexes into storm-proof wings., stats: { speed: 28, durability: 12 } }
+    price: 800
+  sentinel_automaton:
+    name: Sentinel Automaton
+    kind: mechanical construct
+    category: construct
+    role: bodyguard
+    description: A seven-foot walking frame of riveted plate, slow and nearly unstoppable.
+    stats: { strength: 22, speed: 6, durability: 26, reflexes: 8, perception: 12, energy_control: 4, ability_output: 8, intelligence: 14 }
+    growth: ad_machine
+    care: [power]
+    modes: [passive, defensive, protective, guard]
+    abilities: [ad_piston_strike, ad_brace_frame]
+    evolves: { to: Siege Automaton, description: Reinforced pistons and a riot shield., stats: { strength: 28, durability: 32 } }
+    price: 1100
+  ironhide_burrower:
+    name: Ironhide Burrower
+    kind: desert wildlife
+    category: beast
+    role: ambusher
+    description: A low armoured lizard that swims through sand as easily as water and strikes from beneath.
+    stats: { strength: 16, speed: 16, durability: 18, reflexes: 14, perception: 14, energy_control: 4, ability_output: 6, intelligence: 12 }
+    growth: ad_predator
+    care: [hydration]
+    personalities: [bold, curious, timid]
+    modes: [passive, defensive, aggressive, autonomous]
+    abilities: [ad_burrow_strike, ad_sand_tunnel]
+    evolves: { to: Deepcrust Burrower, description: Mineral plates grow along its back., stats: { durability: 24, strength: 20 } }
+    price: 700
+  forge_servitor:
+    name: Forge Servitor
+    kind: utility companion
+    category: construct
+    role: support and repair
+    description: A spider-legged maintenance construct with welding arms, built to tend Kharn's forges.
+    stats: { strength: 12, speed: 10, durability: 16, reflexes: 10, perception: 16, energy_control: 10, ability_output: 8, intelligence: 18 }
+    growth: ad_machine
+    care: [power]
+    modes: [passive, support, defensive, guard]
+    abilities: [ad_weld_patch, ad_arc_welder]
+    evolves: { to: Master Servitor, description: Extra arms and a mobile fabricator., stats: { intelligence: 24, ability_output: 12 } }
+    price: 800
+
+veiled_covenant:
+  veilmoth:
+    name: Veilmoth
+    kind: supernaturally enhanced creature
+    category: familiar
+    role: psychic scout
+    description: A moth as wide as two hands whose wings carry the dim shimmer of the aether font.
+    stats: { strength: 2, speed: 20, durability: 6, reflexes: 16, perception: 20, energy_control: 16, ability_output: 12, intelligence: 8 }
+    growth: ad_mystic
+    care: [attunement]
+    modes: [passive, support, scout, autonomous]
+    abilities: [ad_dust_of_dreams, ad_mind_glimmer]
+    evolves: { to: Dreamwing, description: Its wings widen into sheets of shifting light., stats: { energy_control: 22, ability_output: 16 } }
+    price: 900
+  glasswing_raptor:
+    name: Glasswing Raptor
+    kind: desert wildlife
+    category: beast
+    role: aerial striker
+    description: A hunting bird with feathers like fused glass that dives out of the sun.
+    stats: { strength: 12, speed: 22, durability: 8, reflexes: 20, perception: 20, energy_control: 4, ability_output: 6, intelligence: 8 }
+    growth: ad_predator
+    care: [hydration]
+    personalities: [bold, loyal, curious]
+    modes: [passive, defensive, aggressive, scout, autonomous]
+    abilities: [ad_sun_dive, ad_glass_talons]
+    evolves: { to: Prism Raptor, description: Its feathers split light into blinding colours., stats: { speed: 28, reflexes: 24 } }
+    price: 800
+  grafted_stalker:
+    name: Grafted Stalker
+    kind: genetically modified creature
+    category: beast
+    role: ambusher
+    description: A lean six-legged hunter shaped by Covenant graftwork, its hide shifting to match the ground.
+    stats: { strength: 16, speed: 18, durability: 12, reflexes: 18, perception: 14, energy_control: 6, ability_output: 8, intelligence: 8 }
+    growth: ad_predator
+    care: [hydration]
+    personalities: [bold, timid, curious]
+    modes: [passive, defensive, aggressive, autonomous]
+    abilities: [ad_stalker_pounce, ad_shifting_hide]
+    evolves: { to: Phantom Stalker, description: Its camouflage becomes nearly perfect., stats: { reflexes: 24, speed: 22 } }
+    price: 900
+  echo_wisp:
+    name: Echo Wisp
+    kind: supernaturally enhanced creature
+    category: familiar
+    role: healer
+    description: A drifting knot of warm light with a voice like a remembered song.
+    stats: { strength: 2, speed: 14, durability: 8, reflexes: 12, perception: 14, energy_control: 20, ability_output: 18, intelligence: 12 }
+    growth: ad_mystic
+    care: [attunement]
+    modes: [passive, support, autonomous]
+    abilities: [ad_soothing_echo, ad_resonant_chime]
+    evolves: { to: Chorus Wisp, description: Several lights now orbit one another, singing., stats: { ability_output: 24, energy_control: 24 } }
+    price: 1000
+  mire_strider:
+    name: Mire Strider
+    kind: utility companion
+    category: beast
+    role: forager and pack animal
+    description: A long-legged wading beast from the Mirror Pools that can smell water through a hundred feet of sand.
+    stats: { strength: 18, speed: 14, durability: 18, reflexes: 10, perception: 20, energy_control: 4, ability_output: 4, intelligence: 12 }
+    growth: ad_brute
+    care: [hydration]
+    personalities: [loyal, steadfast, curious]
+    modes: [passive, defensive, support, guard]
+    abilities: [ad_water_sense, ad_trample_charge]
+    evolves: { to: Deepwell Strider, description: Its gills learn to draw water from desert air., stats: { durability: 24, perception: 24 } }
+    price: 700
+  seer_fox:
+    name: Seer Fox
+    kind: supernaturally enhanced creature
+    category: familiar
+    role: debuffer
+    description: A fennec fox with too-knowing eyes that glow faintly when it looks at you.
+    stats: { strength: 6, speed: 18, durability: 8, reflexes: 16, perception: 18, energy_control: 14, ability_output: 12, intelligence: 8 }
+    growth: ad_mystic
+    care: [attunement]
+    modes: [passive, support, scout, autonomous]
+    abilities: [ad_hex_gaze, ad_foxfire]
+    evolves: { to: Oracle Fox, description: A second pair of eyes opens on its brow., stats: { perception: 24, energy_control: 18 } }
+    price: 900
+
+meridian_collective:
+  hornet_drone:
+    name: Hornet Drone
+    kind: combat drone
+    category: construct
+    role: striker
+    description: A fast attack drone with a needle-laser under its nose and a distinctive whine.
+    stats: { strength: 6, speed: 22, durability: 8, reflexes: 20, perception: 18, energy_control: 8, ability_output: 12, intelligence: 6 }
+    growth: ad_scout
+    care: [power]
+    modes: [passive, defensive, aggressive, autonomous]
+    abilities: [ad_needle_laser, ad_strafing_run]
+    evolves: { to: Wasp Interceptor, description: Overclocked rotors and twin lasers., stats: { speed: 28, ability_output: 16 } }
+    price: 1000
+  lens_drone:
+    name: Lens Drone
+    kind: reconnaissance drone
+    category: construct
+    role: scout and spotter
+    description: A palm-sized sphere covered in camera eyes that floats at your shoulder.
+    stats: { strength: 2, speed: 18, durability: 8, reflexes: 18, perception: 26, energy_control: 8, ability_output: 4, intelligence: 16 }
+    growth: ad_scout
+    care: [power]
+    modes: [passive, scout, patrol, support]
+    abilities: [ad_spotter_beam, ad_dazzle_flash]
+    evolves: { to: Panopticon Drone, description: Its eyes multiply and see through walls of sand., stats: { perception: 32, intelligence: 20 } }
+    price: 800
+  porter_mech:
+    name: Porter Mech
+    kind: utility companion
+    category: construct
+    role: hauler and medic
+    description: A two-legged cargo walker with a field-medicine module bolted to its back.
+    stats: { strength: 20, speed: 10, durability: 20, reflexes: 8, perception: 12, energy_control: 8, ability_output: 8, intelligence: 14 }
+    growth: ad_machine
+    care: [power]
+    modes: [passive, support, defensive, guard]
+    abilities: [ad_med_spray, ad_cargo_slam]
+    evolves: { to: Caravan Walker, description: A sturdier frame and a better medical bay., stats: { strength: 24, durability: 26 } }
+    price: 900
+  aegis_frame:
+    name: Aegis Frame
+    kind: mechanical construct
+    category: construct
+    role: bodyguard
+    description: A slim humanoid frame carrying a projected-energy shield on one arm.
+    stats: { strength: 14, speed: 12, durability: 20, reflexes: 14, perception: 12, energy_control: 12, ability_output: 8, intelligence: 8 }
+    growth: ad_machine
+    care: [power]
+    modes: [passive, defensive, protective, guard]
+    abilities: [ad_shield_projection, ad_shock_baton]
+    evolves: { to: Aegis Prime, description: Its shield wraps all the way around you., stats: { durability: 26, energy_control: 16 } }
+    price: 1100
+  sand_ferret:
+    name: Sand Ferret
+    kind: desert wildlife
+    category: beast
+    role: scavenger
+    description: A sleek, quick-pawed desert ferret with a hoarder's instinct for anything shiny.
+    stats: { strength: 8, speed: 22, durability: 8, reflexes: 20, perception: 22, energy_control: 4, ability_output: 4, intelligence: 12 }
+    growth: ad_predator
+    care: [hydration]
+    personalities: [curious, greedy, timid]
+    modes: [passive, defensive, scout, autonomous]
+    abilities: [ad_nip_and_run, ad_scavengers_nose]
+    evolves: { to: Dune Marten, description: Bigger, bolder and much harder to catch., stats: { speed: 28, strength: 12 } }
+    price: 600
+  splice_hound:
+    name: Splice Hound
+    kind: genetically modified creature
+    category: beast
+    role: tracker
+    description: A Collective-bred hound with cybernetic eyes and a sense of smell boosted beyond reason.
+    stats: { strength: 14, speed: 16, durability: 14, reflexes: 14, perception: 22, energy_control: 4, ability_output: 6, intelligence: 10 }
+    growth: ad_predator
+    care: [hydration]
+    personalities: [loyal, bold, steadfast]
+    modes: [passive, defensive, aggressive, scout]
+    abilities: [ad_tracking_bite, ad_target_lock]
+    evolves: { to: Hunter-Killer Hound, description: Implants sharpen every instinct., stats: { perception: 28, strength: 18 } }
+    price: 900

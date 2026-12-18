@@ -30,10 +30,11 @@ module YamiMUD
 
     attr_reader :path
 
-    def initialize(path, fsync: true)
+    # create: false never creates the directory (read-only inspection).
+    def initialize(path, fsync: true, create: true)
       @path = path
       @fsync = fsync
-      FileUtils.mkdir_p(File.dirname(path), mode: 0o700)
+      FileUtils.mkdir_p(File.dirname(path), mode: 0o700) if create
     end
 
     def self.digest(data) = OpenSSL::Digest::SHA256.hexdigest(data.to_s)

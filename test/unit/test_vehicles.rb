@@ -631,6 +631,31 @@ class TestVehicles < Minitest::Test
     refute_equal a, @v.controller(d)
   end
 
+  # (1.0.6) A dealer as an area record (docs: "Dealers are shops whose
+  # sells lists vehicle prototypes") passes area validation and sells.
+  def test_a_dealer_record_selling_vehicle_prototypes_is_valid
+    area = { "format" => 2, "key" => "dealers", "name" => "Dealers", "builders" => [], "reset_interval" => 0, "flags" => [],
+             "props" => {}, "rooms" => [{ "kind" => "room", "id" => "dealers:lot", "name" => "A Lot", "description" => "A lot.",
+                                           "keywords" => [], "flags" => [], "props" => {}, "exits" => [] }],
+             "prototypes" => [{ "id" => "dealers:salesman", "kind" => "npc", "data" => { "name" => "a salesman", "keywords" => ["salesman"] } }],
+             "resets" => [{ "id" => "s1", "type" => "npc", "proto" => "dealers:salesman", "room" => "dealers:lot", "limit" => 1 }],
+             "records" => { "shop" => { "lot" => { "name" => "The Lot", "keeper" => "dealers:salesman", "room" => "dealers:lot",
+                                                    "sells" => %w[motorpool:motorcycle] } } } }
+    FileUtils.mkdir_p(File.join(@root, "content", "dealers", "world"))
+    File.write(File.join(@root, "content", "dealers", "pack.rb"), "# a dealer\n")
+    File.write(File.join(@root, "content", "dealers", "world", "dealers.json"), JSON.generate(area))
+    vboot(%w[dealers])
+    report = Building::Validator.new(@engine).validate(@world.areas["dealers"])
+    assert_empty report.errors
+    refute(report.warnings.any? { |w| w.include?("no value") }, "a vehicle's price is its value")
+    a = vchar("Aria")
+    @world.place_character(a, @world.room("dealers:lot"))
+    @engine.economy.issue(to: a, cur: @v.currency, amount: 5000, source: "test", force: true)
+    bike, cost, = @v.purchase(a, "motorcycle")
+    assert_equal 800, cost
+    assert @v.owner?(a, bike)
+  end
+
   def test_buying_renting_and_parking
     pack("dealer", <<~RUBY)
       on(:world_ready) { |_e| }

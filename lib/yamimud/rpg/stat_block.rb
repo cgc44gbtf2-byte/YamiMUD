@@ -215,6 +215,9 @@ module YamiMUD
       # The saved form: transient modifiers are left out. nil when empty.
       # Built once per change (snapshots and the fragment audit ask for it
       # far more often than it changes) and frozen, so it can be shared.
+      # (1.0.6) No base values of its own (a character never initialized).
+      def base_empty? = @base.empty?
+
       def to_h
         return @saved if @saved_gen == @gen
 

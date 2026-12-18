@@ -1,0 +1,1639 @@
+{
+  "format": 2,
+  "key": "ad_wastes",
+  "name": "The Ashen Waste",
+  "builders": [
+
+  ],
+  "reset_interval": 600,
+  "flags": [
+
+  ],
+  "props": {
+  },
+  "env": {
+    "climate": "ashen_waste",
+    "temperature": 26
+  },
+  "rooms": [
+    {
+      "kind": "room",
+      "id": "ad_wastes:crossroads",
+      "name": "The Crossroads of Bone",
+      "description": "Four caravan trails meet at a cairn of bleached bones and old engine blocks. North lies the road to Bastion Kharn, east the glassfields and Meridian Spire, west the windbreak canyon and Hollowmere; south the dune sea rolls away into haze.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 1
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_wastes:caravan_way",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_wastes:glassfields",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_wastes:windbreak_canyon",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_wastes:dune_sea",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "northeast",
+          "to": "ad_wastes:bone_flats",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "southeast",
+          "to": "ad_wastes:old_highway",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "southwest",
+          "to": "ad_frontier:frontier_gate",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:caravan_way",
+      "name": "The Caravan Way",
+      "description": "A road of fused sand marked by iron posts, running north to the gates of Bastion Kharn. Wrecked transports lie half-buried beside it.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 1
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_kharn:gate",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_wastes:crossroads",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_wastes:wayhouse_ruins",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "road"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:glassfields",
+      "name": "The Glassfields",
+      "description": "A plain of sand fused to green glass by some ancient fire, cracked into plates that ring underfoot. The Spire rises from the glare to the east. Southward the ground climbs toward a sun-scarred ridge.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 1
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_meridian:transit_gate",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_wastes:crossroads",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_wastes:sunscar_ridge",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "salt_flat"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:windbreak_canyon",
+      "name": "Windbreak Canyon",
+      "description": "A deep cleft where the wind dies and shadows pool. Steps cut into the wall lead down to the Veilgate; a path winds south toward a glint of water.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 1
+      },
+      "exits": [
+        {
+          "direction": "down",
+          "to": "ad_hollowmere:veilgate_descent",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_wastes:crossroads",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_wastes:mirage_oasis",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_wastes:redrock_gorge",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "canyon"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:bone_flats",
+      "name": "The Bone Flats",
+      "description": "Ribs as tall as houses jut from the hardpan: the skeletons of creatures no one has seen alive. Scorpions of glass hunt among them.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "southwest",
+          "to": "ad_wastes:crossroads",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_wastes:rustpicker_camp",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:mirage_oasis",
+      "name": "The Mirage Oasis",
+      "description": "A real oasis, against all odds: a ring of thorn palms around a clear spring. Travellers rest here, and so do the things that hunt them.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 1,
+        "water_source": "spring"
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_wastes:windbreak_canyon",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_wastes:palm_terraces",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "dunes"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:dune_sea",
+      "name": "The Dune Sea",
+      "description": "Ridges of red sand roll on without end, reshaped by every wind. The trails are lost here; only cairns and the sun give direction.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_wastes:crossroads",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_wastes:sinking_sands",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_wastes:shardwind_basin",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_wastes:jackal_warrens",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "dunes"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:shardwind_basin",
+      "name": "The Shardwind Basin",
+      "description": "A basin where the wind carries slivers of crystal that sting like sleet. Reaver raiders camp in its lee, watching the road south to the contested lands.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_wastes:dune_sea",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_contested:redline_outpost",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_wastes:storm_scar",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:sunscar_ridge",
+      "name": "The Sunscar Ridge",
+      "description": "A long rib of black rock scorched pale on its southern face. From the crest you can see the ruins to the east and the drill towers of the extraction fields to the south.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_wastes:glassfields",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_ruins:shattered_causeway",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_fields:drillers_camp",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:sinking_sands",
+      "name": "The Sinking Sands",
+      "description": "The sand here is soft as water and moves when nothing moves it. Every so often the whole basin shudders, and something vast turns over far below. This is Ashmaw's ground.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 5
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_wastes:dune_sea",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "dunes"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:old_highway",
+      "name": "The Old Highway",
+      "description": "A broken ribbon of pre-war road runs southeast from the crossroads, its lanes buried in drift and split by heat. Rusted signs point to cities that no longer exist.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 1
+      },
+      "exits": [
+        {
+          "direction": "northwest",
+          "to": "ad_wastes:crossroads",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_wastes:collapsed_overpass",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "road"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:collapsed_overpass",
+      "name": "The Collapsed Overpass",
+      "description": "A concrete overpass has fallen across the highway in a jumble of slabs and rebar. Bandits have made it a toll gate, and the shade beneath stinks of their fires.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_wastes:old_highway",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_wastes:starliner_wreck",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:starliner_wreck",
+      "name": "The Wreck of the Meridian Star",
+      "description": "The burned hull of a great sand-liner lies on its side, its passenger decks open to the sky. Scavengers have stripped the easy metal; the deep holds still hold more.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_wastes:collapsed_overpass",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_wastes:highway_shelter",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:highway_shelter",
+      "name": "The Highway Shelter",
+      "description": "An old road-station of thick concrete, its windows bricked up. Some traveller has left a rain tank and a sign: \"Rest. Drink. Leave it as you found it.\" No one fights here.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "water_source": "rain_tank"
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_wastes:starliner_wreck",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_wastes:thornscrub_trail",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:thornscrub_trail",
+      "name": "The Thornscrub Trail",
+      "description": "A trail winds through grey thornscrub that rattles in the wind. Vultures circle; small things rustle in the brush and are gone.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 1
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_wastes:highway_shelter",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:redrock_gorge",
+      "name": "Redrock Gorge",
+      "description": "North of the windbreak the canyon narrows into a gorge of banded red stone. Rockfalls block half the floor, and claw-marks score the walls higher than a man can reach.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_wastes:windbreak_canyon",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_wastes:echo_canyon",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "canyon"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:echo_canyon",
+      "name": "Echo Canyon",
+      "description": "Every footstep returns three times from the curving walls. A traveller learns to step softly here: the raptors hunt by sound.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_wastes:redrock_gorge",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_wastes:hanging_ledges",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "canyon"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:hanging_ledges",
+      "name": "The Hanging Ledges",
+      "description": "A string of narrow ledges along the cliff face, littered with bones and eggshell. A chimney in the rock climbs toward a nest you can smell from here.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_wastes:echo_canyon",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "up",
+          "to": "ad_wastes:raptor_eyrie",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "canyon"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:raptor_eyrie",
+      "name": "The Raptor Eyrie",
+      "description": "A wind-scoured shelf high above the gorge, woven with bones and scrap into a vast nest. The matriarch guards her clutch here.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4
+      },
+      "exits": [
+        {
+          "direction": "down",
+          "to": "ad_wastes:hanging_ledges",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "canyon"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:rustpicker_camp",
+      "name": "Rustpicker Camp",
+      "description": "A ring of patched tents and wrecked trucks where the free scavengers of the waste trade, sleep and argue. The camp has one law: no blood inside the ring.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_wastes:bone_flats",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_wastes:salvage_heaps",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_wastes:camp_cistern",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:salvage_heaps",
+      "name": "The Salvage Heaps",
+      "description": "Mountains of sorted scrap: plate here, wire there, engines in a great rusting pile. Anyone may dig, and many do.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 1
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_wastes:rustpicker_camp",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:camp_cistern",
+      "name": "The Camp Cistern",
+      "description": "A buried tank under a canvas awning, fed by condensers the camp keeps in good repair. The water is free to anyone who carries their own cup.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "water_source": "cistern"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_wastes:rustpicker_camp",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:jackal_warrens",
+      "name": "The Jackal Warrens",
+      "description": "The dunes west of the sea are pocked with burrows. Jackal packs lounge in the shade and watch you with ears up. Something larger has dug the big holes.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 1
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_wastes:dune_sea",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_wastes:scorpion_hollows",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_wastes:sinkhole_rim",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "dunes"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:scorpion_hollows",
+      "name": "The Scorpion Hollows",
+      "description": "Wind-carved hollows glitter with shed glass carapace. The scorpions here grow huge, and one of them has grown into something else.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_wastes:jackal_warrens",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:sinkhole_rim",
+      "name": "The Sinkhole Rim",
+      "description": "The sand drains into a great round pit as if through an hourglass. Ropes and pitons left by explorers lead down into cool blue dark.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_wastes:jackal_warrens",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "down",
+          "to": "ad_caverns:sinkhole_floor",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "dunes"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:storm_scar",
+      "name": "The Storm Scar",
+      "description": "A long gash of fused, glittering sand where an aether storm never quite ends. Static crawls over your skin, and shapes made of lightning drift in the haze.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4,
+        "aether": 2
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_wastes:shardwind_basin",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_wastes:glassed_crater",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "aether_field"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:glassed_crater",
+      "name": "The Glassed Crater",
+      "description": "A crater of green glass a mile across, still faintly warm. Fumes seep from cracks in the floor. Ghouls pick at what fell here.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3,
+        "hazards": [
+          "toxic_fumes"
+        ]
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_wastes:storm_scar",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_wastes:fallen_skyship",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "salt_flat"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:fallen_skyship",
+      "name": "The Fallen Skyship",
+      "description": "The colossal hull of a pre-war sky-ship lies broken across the dunes, its gun-decks still turning on their mounts. Something in its heart has woken, and the guns track everything that moves.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 5
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_wastes:glassed_crater",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:palm_terraces",
+      "name": "The Palm Terraces",
+      "description": "East of the oasis, terraces of thorn palms climb a gentle slope with room enough for homes and gardens. Survey stakes mark plots no one has claimed yet.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 1
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_wastes:mirage_oasis",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "dunes"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_wastes:wayhouse_ruins",
+      "name": "The Wayhouse Ruins",
+      "description": "The roofless shell of an old caravan wayhouse beside the road below Kharn. Its walls still stand; anyone with materials could make it a home again.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 1
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_wastes:caravan_way",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins"
+      }
+    }
+  ],
+  "prototypes": [
+    {
+      "id": "ad_wastes:shelter_warden",
+      "kind": "npc",
+      "data": {
+        "name": "the shelter warden",
+        "keywords": [
+          "warden",
+          "shelter"
+        ],
+        "description": "A road-scarred ex-Dominion medic who keeps the highway shelter's door, its first-aid locker and its bounty list.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_wastes:rustpicker_elder",
+      "kind": "npc",
+      "data": {
+        "name": "the Rustpicker elder",
+        "keywords": [
+          "elder",
+          "rustpicker"
+        ],
+        "description": "A tiny woman in a coat of riveted plates, who has outlived three camps and means to outlive this one.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_wastes:cistern_keeper",
+      "kind": "npc",
+      "data": {
+        "name": "the cistern keeper",
+        "keywords": [
+          "keeper",
+          "cistern"
+        ],
+        "description": "A gaunt man with a long brass key on a chain, who knows to the cup how much water the camp has left.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    }
+  ],
+  "resets": [
+    {
+      "id": "dune_scavenger_crossroads",
+      "type": "npc",
+      "proto": "ad_catalog:dune_scavenger",
+      "room": "ad_wastes:crossroads",
+      "limit": 2
+    },
+    {
+      "id": "sand_jackal_caravan_way",
+      "type": "npc",
+      "proto": "ad_catalog:sand_jackal",
+      "room": "ad_wastes:caravan_way",
+      "limit": 2
+    },
+    {
+      "id": "sand_jackal_glassfields",
+      "type": "npc",
+      "proto": "ad_catalog:sand_jackal",
+      "room": "ad_wastes:glassfields",
+      "limit": 2
+    },
+    {
+      "id": "rogue_courier_mech_glassfields",
+      "type": "npc",
+      "proto": "ad_catalog:rogue_courier_mech",
+      "room": "ad_wastes:glassfields",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "dune_scavenger_windbreak_canyon",
+      "type": "npc",
+      "proto": "ad_catalog:dune_scavenger",
+      "room": "ad_wastes:windbreak_canyon",
+      "limit": 2
+    },
+    {
+      "id": "veilbreaker_heretic_windbreak_canyon",
+      "type": "npc",
+      "proto": "ad_catalog:veilbreaker_heretic",
+      "room": "ad_wastes:windbreak_canyon",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "glass_scorpion_bone_flats",
+      "type": "npc",
+      "proto": "ad_catalog:glass_scorpion",
+      "room": "ad_wastes:bone_flats",
+      "limit": 2
+    },
+    {
+      "id": "bonegnaw_alpha_bone_flats",
+      "type": "npc",
+      "proto": "ad_catalog:bonegnaw_alpha",
+      "room": "ad_wastes:bone_flats",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "sand_jackal_mirage_oasis",
+      "type": "npc",
+      "proto": "ad_catalog:sand_jackal",
+      "room": "ad_wastes:mirage_oasis",
+      "limit": 2
+    },
+    {
+      "id": "lantern_eater_mirage_oasis",
+      "type": "npc",
+      "proto": "ad_catalog:lantern_eater",
+      "room": "ad_wastes:mirage_oasis",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "dust_wraith_dune_sea",
+      "type": "npc",
+      "proto": "ad_catalog:dust_wraith",
+      "room": "ad_wastes:dune_sea",
+      "limit": 2
+    },
+    {
+      "id": "reaver_raider_shardwind_basin",
+      "type": "npc",
+      "proto": "ad_catalog:reaver_raider",
+      "room": "ad_wastes:shardwind_basin",
+      "limit": 2
+    },
+    {
+      "id": "sandstorm_stalker_shardwind_basin",
+      "type": "npc",
+      "proto": "ad_catalog:sandstorm_stalker",
+      "room": "ad_wastes:shardwind_basin",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "dust_wraith_sunscar_ridge",
+      "type": "npc",
+      "proto": "ad_catalog:dust_wraith",
+      "room": "ad_wastes:sunscar_ridge",
+      "limit": 2
+    },
+    {
+      "id": "dust_devil_mother_sunscar_ridge",
+      "type": "npc",
+      "proto": "ad_catalog:dust_devil_mother",
+      "room": "ad_wastes:sunscar_ridge",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "ashmaw_sinking_sands",
+      "type": "npc",
+      "proto": "ad_catalog:ashmaw",
+      "room": "ad_wastes:sinking_sands",
+      "limit": 1,
+      "respawn": 5400
+    },
+    {
+      "id": "colossus_of_the_shifting_sands_sinking_sands",
+      "type": "npc",
+      "proto": "ad_catalog:colossus_of_the_shifting_sands",
+      "room": "ad_wastes:sinking_sands",
+      "limit": 1,
+      "respawn": 5400
+    },
+    {
+      "id": "scrap_vulture_old_highway",
+      "type": "npc",
+      "proto": "ad_catalog:scrap_vulture",
+      "room": "ad_wastes:old_highway",
+      "limit": 2
+    },
+    {
+      "id": "highway_bandit_collapsed_overpass",
+      "type": "npc",
+      "proto": "ad_catalog:highway_bandit",
+      "room": "ad_wastes:collapsed_overpass",
+      "limit": 2
+    },
+    {
+      "id": "bandit_chief_collapsed_overpass",
+      "type": "npc",
+      "proto": "ad_catalog:bandit_chief",
+      "room": "ad_wastes:collapsed_overpass",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "overpass_marauder_collapsed_overpass",
+      "type": "npc",
+      "proto": "ad_catalog:overpass_marauder",
+      "room": "ad_wastes:collapsed_overpass",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "derelict_drone_starliner_wreck",
+      "type": "npc",
+      "proto": "ad_catalog:derelict_drone",
+      "room": "ad_wastes:starliner_wreck",
+      "limit": 2
+    },
+    {
+      "id": "wreck_warden_starliner_wreck",
+      "type": "npc",
+      "proto": "ad_catalog:wreck_warden",
+      "room": "ad_wastes:starliner_wreck",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "shelter_warden_highway_shelter",
+      "type": "npc",
+      "proto": "ad_wastes:shelter_warden",
+      "room": "ad_wastes:highway_shelter",
+      "limit": 1
+    },
+    {
+      "id": "scrap_vulture_thornscrub_trail",
+      "type": "npc",
+      "proto": "ad_catalog:scrap_vulture",
+      "room": "ad_wastes:thornscrub_trail",
+      "limit": 2
+    },
+    {
+      "id": "dune_viper_thornscrub_trail",
+      "type": "npc",
+      "proto": "ad_catalog:dune_viper",
+      "room": "ad_wastes:thornscrub_trail",
+      "limit": 2
+    },
+    {
+      "id": "rock_raptor_redrock_gorge",
+      "type": "npc",
+      "proto": "ad_catalog:rock_raptor",
+      "room": "ad_wastes:redrock_gorge",
+      "limit": 2
+    },
+    {
+      "id": "rock_raptor_echo_canyon",
+      "type": "npc",
+      "proto": "ad_catalog:rock_raptor",
+      "room": "ad_wastes:echo_canyon",
+      "limit": 2
+    },
+    {
+      "id": "rock_raptor_hanging_ledges",
+      "type": "npc",
+      "proto": "ad_catalog:rock_raptor",
+      "room": "ad_wastes:hanging_ledges",
+      "limit": 2
+    },
+    {
+      "id": "raptor_matriarch_raptor_eyrie",
+      "type": "npc",
+      "proto": "ad_catalog:raptor_matriarch",
+      "room": "ad_wastes:raptor_eyrie",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "redrock_wyvern_raptor_eyrie",
+      "type": "npc",
+      "proto": "ad_catalog:redrock_wyvern",
+      "room": "ad_wastes:raptor_eyrie",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "rustpicker_elder_rustpicker_camp",
+      "type": "npc",
+      "proto": "ad_wastes:rustpicker_elder",
+      "room": "ad_wastes:rustpicker_camp",
+      "limit": 1
+    },
+    {
+      "id": "dune_scavenger_salvage_heaps",
+      "type": "npc",
+      "proto": "ad_catalog:dune_scavenger",
+      "room": "ad_wastes:salvage_heaps",
+      "limit": 2
+    },
+    {
+      "id": "salvage_tyrant_salvage_heaps",
+      "type": "npc",
+      "proto": "ad_catalog:salvage_tyrant",
+      "room": "ad_wastes:salvage_heaps",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "cistern_keeper_camp_cistern",
+      "type": "npc",
+      "proto": "ad_wastes:cistern_keeper",
+      "room": "ad_wastes:camp_cistern",
+      "limit": 1
+    },
+    {
+      "id": "sand_jackal_jackal_warrens",
+      "type": "npc",
+      "proto": "ad_catalog:sand_jackal",
+      "room": "ad_wastes:jackal_warrens",
+      "limit": 2
+    },
+    {
+      "id": "dune_viper_jackal_warrens",
+      "type": "npc",
+      "proto": "ad_catalog:dune_viper",
+      "room": "ad_wastes:jackal_warrens",
+      "limit": 2
+    },
+    {
+      "id": "jackal_packlord_jackal_warrens",
+      "type": "npc",
+      "proto": "ad_catalog:jackal_packlord",
+      "room": "ad_wastes:jackal_warrens",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "glass_scorpion_scorpion_hollows",
+      "type": "npc",
+      "proto": "ad_catalog:glass_scorpion",
+      "room": "ad_wastes:scorpion_hollows",
+      "limit": 2
+    },
+    {
+      "id": "crater_hulk_scorpion_hollows",
+      "type": "npc",
+      "proto": "ad_catalog:crater_hulk",
+      "room": "ad_wastes:scorpion_hollows",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "static_shade_storm_scar",
+      "type": "npc",
+      "proto": "ad_catalog:static_shade",
+      "room": "ad_wastes:storm_scar",
+      "limit": 2
+    },
+    {
+      "id": "storm_sovereign_storm_scar",
+      "type": "npc",
+      "proto": "ad_catalog:storm_sovereign",
+      "room": "ad_wastes:storm_scar",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "crater_ghoul_glassed_crater",
+      "type": "npc",
+      "proto": "ad_catalog:crater_ghoul",
+      "room": "ad_wastes:glassed_crater",
+      "limit": 2
+    },
+    {
+      "id": "glass_reaper_glassed_crater",
+      "type": "npc",
+      "proto": "ad_catalog:glass_reaper",
+      "room": "ad_wastes:glassed_crater",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "starfall_dreadnought_fallen_skyship",
+      "type": "npc",
+      "proto": "ad_catalog:starfall_dreadnought",
+      "room": "ad_wastes:fallen_skyship",
+      "limit": 1,
+      "respawn": 5400
+    },
+    {
+      "id": "ashsteel_deserter_wayhouse_ruins",
+      "type": "npc",
+      "proto": "ad_catalog:ashsteel_deserter",
+      "room": "ad_wastes:wayhouse_ruins",
+      "limit": 1,
+      "respawn": 900
+    }
+  ],
+  "records": {
+    "quest": {
+      "waste_rustpickers": {
+        "name": "The Rustpickers",
+        "giver": "ad_wastes:rustpicker_elder",
+        "summary": "Help the camp. Pick through the salvage heaps and bring the elder three pieces of alloy scrap.",
+        "objectives": [
+          "visit:ad_wastes:salvage_heaps",
+          "deliver:ad_catalog:alloy_scrap:3"
+        ],
+        "rewards": {
+          "drams": 80,
+          "items": [
+            "ad_catalog:trail_ration",
+            "ad_catalog:water_cell"
+          ]
+        }
+      },
+      "waste_bounty_salvage_tyrant": {
+        "name": "Bounty: The Salvage Tyrant",
+        "giver": "ad_wastes:rustpicker_elder",
+        "summary": "The Salvage Tyrant claims every heap the camp picks. Teach him otherwise.",
+        "objectives": [
+          "kill:ad_catalog:salvage_tyrant"
+        ],
+        "rewards": {
+          "drams": 140
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "waste_bounty_packlord": {
+        "name": "Bounty: The Jackal Packlord",
+        "giver": "ad_wastes:rustpicker_elder",
+        "summary": "The warrens' packlord leads its jackals against the camp's foragers.",
+        "objectives": [
+          "kill:ad_catalog:jackal_packlord"
+        ],
+        "rewards": {
+          "drams": 140
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "waste_bounty_bonegnaw": {
+        "name": "Bounty: The Bonegnaw Alpha",
+        "giver": "ad_wastes:shelter_warden",
+        "summary": "Travellers on the bone flats keep losing pack animals to the Bonegnaw Alpha.",
+        "objectives": [
+          "kill:ad_catalog:bonegnaw_alpha"
+        ],
+        "rewards": {
+          "drams": 140
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "waste_wreck_warden": {
+        "name": "The Wreck Warden",
+        "giver": "ad_wastes:shelter_warden",
+        "summary": "The sand-liner's security frame won't let anyone near the wreck's medical stores. The shelter needs them.",
+        "objectives": [
+          "visit:ad_wastes:starliner_wreck",
+          "kill:ad_catalog:wreck_warden"
+        ],
+        "rewards": {
+          "drams": 220,
+          "items": [
+            "ad_catalog:trauma_kit",
+            "ad_catalog:trauma_kit"
+          ]
+        }
+      },
+      "waste_glass_in_the_crater": {
+        "name": "Glass in the Crater",
+        "giver": "ad_wastes:shelter_warden",
+        "summary": "Something rings like a bell in the glassed crater, and travellers who go to look don't come back. It's the Glass Reaper.",
+        "objectives": [
+          "kill:ad_catalog:glass_reaper"
+        ],
+        "rewards": {
+          "drams": 240,
+          "items": [
+            "ad_catalog:storm_glass"
+          ]
+        }
+      },
+      "waste_wyvern_above": {
+        "name": "The Wyvern Above",
+        "giver": "ad_wastes:rustpicker_elder",
+        "summary": "The raptors' true queen nests above the eyrie. The elder has wanted its scales for a coat for forty years.",
+        "objectives": [
+          "kill:ad_catalog:redrock_wyvern"
+        ],
+        "rewards": {
+          "drams": 500,
+          "items": [
+            "ad_catalog:sandglass_core"
+          ]
+        }
+      },
+      "waste_when_the_sands_walk": {
+        "name": "When the Sands Walk",
+        "giver": "ad_wastes:cistern_keeper",
+        "summary": "When Ashmaw is gone and a storm comes at night, the sinking sands stand up. The keeper's father saw it. Bring it down.",
+        "objectives": [
+          "kill:ad_catalog:colossus_of_the_shifting_sands"
+        ],
+        "rewards": {
+          "drams": 900,
+          "items": [
+            "ad_catalog:stormheart_amulet"
+          ]
+        }
+      },
+      "waste_water_for_the_camp": {
+        "name": "Water for the Camp",
+        "giver": "ad_wastes:cistern_keeper",
+        "summary": "The cistern runs low between storms. Six water cells keep the camp going another day.",
+        "objectives": [
+          "deliver:ad_catalog:water_cell:6"
+        ],
+        "rewards": {
+          "drams": 60,
+          "items": [
+            "ad_catalog:trail_ration"
+          ]
+        },
+        "repeatable": true,
+        "reset": 1800
+      },
+      "waste_storm_hunt": {
+        "name": "Storm Hunt",
+        "giver": "ad_wastes:cistern_keeper",
+        "summary": "A sandstorm stalker hunts between the shardwind basin and the storm scar. It is worst in a storm, and so is the pay.",
+        "objectives": [
+          "kill:ad_catalog:sandstorm_stalker"
+        ],
+        "rewards": {
+          "drams": 150
+        },
+        "repeatable": true,
+        "reset": 3600
+      }
+    }
+  }
+}

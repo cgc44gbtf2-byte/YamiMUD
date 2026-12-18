@@ -16,7 +16,9 @@ module YamiMUD
     #   objectives  visit:<room>  talk:<npc proto>  collect:<proto>[:n]
     #               deliver:<proto>[:n]  flag:<name>
     #   requires    quest:<quest id>  flag:<name>  faction:<id><op><n>
-    #               (op one of >= <= > < =)
+    #               (op one of >= <= > < =); (1.0.10) any of them negated
+    #               with a leading "!" (!quest:<id>: not completed, so a
+    #               branch closes once the other one is taken; !flag:<name>)
     #   rewards     {"coins": 25, "items": ["town:lamp"], "reputation": {"guild": 50},
     #                "flags": ["guild_member"]}
     #   ranks       Name:threshold (faction ranks, e.g. "Friend:200")
@@ -34,7 +36,7 @@ module YamiMUD
         def counted? = kind == "kill"
       end
 
-      Requirement = Struct.new(:kind, :ref, :op, :value, :text, keyword_init: true)
+      Requirement = Struct.new(:kind, :ref, :op, :value, :text, :negated, keyword_init: true)
 
       module_function
 
@@ -69,6 +71,12 @@ module YamiMUD
 
       def requirement(text)
         text = text.to_s.strip.downcase
+        if text.start_with?("!")
+          req = requirement(text[1..])
+          req.negated = true
+          req.text = text
+          return req
+        end
         kind, rest = text.split(":", 2)
         raise ValidationError, "requirement '#{text}': kinds are #{REQUIREMENTS.join(', ')}" unless REQUIREMENTS.include?(kind)
         raise ValidationError, "requirement '#{text}' needs a target" if rest.to_s.empty?

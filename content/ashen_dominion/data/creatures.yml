@@ -1,0 +1,666 @@
+# Creatures of the waste. Each becomes an NPC prototype in ad_catalog;
+# world.yml places them in rooms. Danger rises with distance from the
+# capitals: tiers set their statistics and health (a tier's numbers, then
+# the creature's own changes).
+#
+#   kind      predator, scavenger, machine, mutant, patrol, guardian (for
+#             achievements and the Machine Whisperer passive: machines)
+#   rank      normal, elite (more Legacy), boss (a regional boss), world_boss
+#   natural   its natural attack (a weapon profile of the natural class) or
+#             equip: what it carries
+#   loot      a loot table below
+#   faction   killing it moves reputation (dune_reavers: they are everyone's
+#             enemy, so killing them pleases all three civilizations)
+
+tiers:
+  1: { stats: 9,  health: 55 }
+  2: { stats: 14, health: 110 }
+  3: { stats: 20, health: 200 }
+  4: { stats: 28, health: 380 }
+  5: { stats: 36, health: 900 }
+  6: { stats: 48, health: 3000 }
+
+creatures:
+  sand_jackal:
+    name: a sand jackal
+    keywords: [jackal, sand]
+    description: "A lean, rust-coloured jackal with oversized ears, hunting in the shimmer."
+    kind: predator
+    tier: 1
+    stats: { speed: 4, reflexes: 2, intelligence: -6 }
+    natural: bite
+    anatomy: quadruped
+    aggressive: true
+    loot: wild_scraps
+  dune_scavenger:
+    name: a dune scavenger
+    keywords: [scavenger, dune]
+    description: "A wrapped figure with a scrap blade and hungry eyes, picking through wrecks."
+    kind: scavenger
+    tier: 1
+    equip: [vibro_saber, scavenger_leathers]
+    aggressive: true
+    loot: scavenger_pockets
+  glass_scorpion:
+    name: a glass scorpion
+    keywords: [scorpion, glass]
+    description: "A scorpion the size of a dog, its translucent shell full of slow blue light."
+    kind: predator
+    tier: 2
+    stats: { durability: 5 }
+    natural: claw
+    anatomy: quadruped
+    aggressive: true
+    loot: crystal_husk
+  dust_wraith:
+    name: a dust wraith
+    keywords: [wraith, dust]
+    description: "A twisted, sand-scoured figure that was human once, before the aether took it."
+    kind: mutant
+    tier: 2
+    stats: { energy_control: 5, ability_output: 5 }
+    natural: claw
+    aggressive: true
+    loot: mutant_remains
+  reaver_raider:
+    name: a Reaver raider
+    keywords: [raider, reaver]
+    description: "A Dune Reaver in mismatched plate, carbine at the ready."
+    kind: patrol
+    tier: 3
+    equip: [collective_carbine, composite_vest]
+    ammo: { rifle_rounds: 40 }
+    aggressive: true
+    faction: dune_reavers
+    loot: reaver_spoils
+  rust_crawler:
+    name: a rust crawler
+    keywords: [crawler, rust, machine]
+    description: "A mining automaton gone feral, six legs and a drill where its head should be."
+    kind: machine
+    tier: 2
+    stats: { durability: 6, intelligence: -6 }
+    natural: claw
+    anatomy: quadruped
+    aggressive: true
+    loot: machine_parts
+  fissure_mutant:
+    name: a fissure mutant
+    keywords: [mutant, fissure]
+    description: "A hunched thing with Aetherite growing out of its back, glowing and furious."
+    kind: mutant
+    tier: 3
+    stats: { ability_output: 6 }
+    natural: claw
+    aggressive: true
+    loot: crystal_husk
+  claim_jumper:
+    name: a claim jumper
+    keywords: [jumper, claim, prospector]
+    description: "A rough prospector who mines other people's claims, and shoots their owners."
+    kind: scavenger
+    tier: 2
+    equip: [meridian_sidearm, scavenger_leathers]
+    ammo: { pistol_rounds: 40 }
+    aggressive: true
+    loot: scavenger_pockets
+  brood_drone:
+    name: a brood drone
+    keywords: [drone, brood, insect]
+    description: "An insect the size of a child, with glassy wings and a dripping sting."
+    kind: predator
+    tier: 3
+    stats: { speed: 6 }
+    natural: bite
+    anatomy: quadruped
+    aggressive: true
+    loot: brood_matter
+  sentinel_husk:
+    name: a sentinel husk
+    keywords: [sentinel, husk, machine]
+    description: "An ancient guard-machine of black metal, half-buried, still following orders no one remembers."
+    kind: machine
+    tier: 3
+    stats: { durability: 8, intelligence: -4 }
+    natural: claw
+    aggressive: true
+    loot: ancient_salvage
+  archive_wisp:
+    name: an archive wisp
+    keywords: [wisp, archive, light]
+    description: "A drifting light that thinks, defending the old archives with bolts of force."
+    kind: guardian
+    tier: 3
+    stats: { energy_control: 8, ability_output: 8, strength: -8 }
+    natural: claw
+    aggressive: true
+    loot: ancient_salvage
+  reactor_horror:
+    name: a reactor horror
+    keywords: [horror, reactor]
+    description: "A mass of fused bodies glowing blue at every seam, dragging itself through the fumes."
+    kind: mutant
+    tier: 4
+    rank: elite
+    natural: claw
+    aggressive: true
+    loot: elite_cache
+  warden_construct:
+    name: the warden construct
+    keywords: [warden, construct, machine]
+    description: "A construct of black metal three times your height, a glyph-wheel glowing on its chest."
+    kind: guardian
+    tier: 4
+    rank: elite
+    stats: { durability: 10 }
+    natural: claw
+    loot: elite_cache
+    machine: true
+  reaver_sentry:
+    name: a Reaver sentry
+    keywords: [sentry, reaver]
+    description: "A heavily armed Reaver with a thresher cannon."
+    kind: patrol
+    tier: 3
+    equip: [thresher_cannon, composite_vest]
+    ammo: { heavy_slugs: 30 }
+    aggressive: true
+    faction: dune_reavers
+    loot: reaver_spoils
+  brood_matriarch:
+    name: the Brood Matriarch
+    keywords: [matriarch, brood]
+    description: "A bloated queen the size of a transport, her abdomen pulsing with eggs and aether."
+    kind: predator
+    tier: 5
+    rank: boss
+    natural: bite
+    anatomy: quadruped
+    aggressive: true
+    loot: boss_hoard
+  hollow_colossus:
+    name: the Hollow Colossus
+    keywords: [colossus, hollow]
+    description: "A walking engine of the old world, forty feet of black metal with an empty, burning heart."
+    kind: guardian
+    tier: 5
+    rank: boss
+    stats: { durability: 10 }
+    natural: claw
+    aggressive: true
+    loot: boss_hoard
+    machine: true
+  reaver_warlord:
+    name: the Reaver Warlord
+    keywords: [warlord, reaver]
+    description: "A giant in welded mech plate on a throne of engine parts, a vibro-axe across his knees."
+    kind: patrol
+    tier: 5
+    rank: boss
+    equip: [ashsteel_longsword, dominion_plate]
+    aggressive: true
+    faction: dune_reavers
+    loot: boss_hoard
+  ashmaw:
+    name: Ashmaw
+    keywords: [ashmaw, worm, sandworm]
+    description: "A sandworm so vast its mouth could swallow a crawler whole, ringed with teeth of black glass."
+    kind: predator
+    tier: 6
+    rank: world_boss
+    natural: bite
+    anatomy: quadruped
+    aggressive: true
+    loot: world_hoard
+
+  # -- 1.0.9: the expanded world ----------------------------------------------------------------
+  # Twenty new kinds of enemy (normal rank: one player), ten elites (one or
+  # two players), four regional bosses (two or three) and a world boss (four
+  # to six), placed by world_expansion.yml; and two wild creatures that can
+  # be tamed as companions (not hostile).
+  scrap_vulture:
+    name: a scrap vulture
+    keywords: [vulture, scrap, bird]
+    description: "A bald, bronze-feathered carrion bird that strips wire from wrecks with a hooked beak."
+    kind: scavenger
+    tier: 1
+    stats: { speed: 4, perception: 3 }
+    natural: bite
+    anatomy: quadruped
+    aggressive: true
+    loot: vulture_pickings
+  dune_viper:
+    name: a dune viper
+    keywords: [viper, snake, dune]
+    description: "A sand-coloured viper that waits under the surface with only its eyes showing."
+    kind: predator
+    tier: 1
+    stats: { reflexes: 4, strength: -3 }
+    natural: bite
+    anatomy: quadruped
+    aggressive: true
+    loot: wild_scraps
+  highway_bandit:
+    name: a highway bandit
+    keywords: [bandit, highway]
+    description: "A road bandit in a duster and a scavenged helmet, hand on a holstered pistol."
+    kind: scavenger
+    tier: 2
+    equip: [meridian_sidearm, scavenger_leathers]
+    ammo: { pistol_rounds: 40 }
+    aggressive: true
+    loot: bandit_take
+  derelict_drone:
+    name: a derelict security drone
+    keywords: [drone, derelict, security, machine]
+    description: "A hovering security drone from the wrecked liner, still challenging passengers who aren't there."
+    kind: machine
+    tier: 2
+    stats: { perception: 5, strength: -4 }
+    natural: claw
+    aggressive: true
+    loot: machine_parts
+    machine: true
+  rock_raptor:
+    name: a rock raptor
+    keywords: [raptor, rock]
+    description: "A long-legged running lizard with a sickle claw, hunting the canyon in packs."
+    kind: predator
+    tier: 2
+    stats: { speed: 6, reflexes: 3 }
+    natural: claw
+    anatomy: quadruped
+    aggressive: true
+    loot: raptor_scraps
+  static_shade:
+    name: a static shade
+    keywords: [shade, static]
+    description: "A drifting human shape made of crawling lightning: what the storm makes of those it kills."
+    kind: mutant
+    tier: 3
+    stats: { energy_control: 6, ability_output: 6, strength: -6 }
+    natural: claw
+    aggressive: true
+    loot: static_residue
+  crater_ghoul:
+    name: a crater ghoul
+    keywords: [ghoul, crater]
+    description: "A hairless, green-tinged mutant that breathes the crater's fumes as if they were air."
+    kind: mutant
+    tier: 3
+    stats: { durability: 4 }
+    natural: claw
+    aggressive: true
+    loot: mutant_remains
+  crystal_mite:
+    name: a crystal mite
+    keywords: [mite, crystal]
+    description: "A dog-sized mite with a shell of grown aetherite, grinding crystal in its jaws."
+    kind: predator
+    tier: 2
+    stats: { durability: 5, intelligence: -6 }
+    natural: bite
+    anatomy: quadruped
+    aggressive: true
+    loot: mite_crystal
+  rig_automaton:
+    name: a rig automaton
+    keywords: [automaton, rig, machine]
+    description: "A pre-war mining automaton on caterpillar treads, its drill-arm still spinning."
+    kind: machine
+    tier: 3
+    stats: { durability: 6, intelligence: -4 }
+    natural: claw
+    aggressive: true
+    loot: rig_salvage
+    machine: true
+  slag_crawler:
+    name: a slag crawler
+    keywords: [crawler, slag]
+    description: "A centipede the length of a cart, plated in cooled slag, that swims through the fumes."
+    kind: mutant
+    tier: 3
+    stats: { durability: 5 }
+    natural: bite
+    anatomy: quadruped
+    aggressive: true
+    loot: slag_dross
+  glyph_sentinel:
+    name: a glyph sentinel
+    keywords: [sentinel, glyph, machine]
+    description: "A slender guardian of black metal whose glyph-carved plates light up as it moves."
+    kind: guardian
+    tier: 3
+    stats: { reflexes: 4, intelligence: 2 }
+    natural: claw
+    aggressive: true
+    loot: ancient_salvage
+    machine: true
+  lab_abomination:
+    name: a laboratory abomination
+    keywords: [abomination, laboratory]
+    description: "A thing of too many limbs, grown in a vat and never finished."
+    kind: mutant
+    tier: 3
+    natural: claw
+    aggressive: true
+    loot: lab_tissue
+  vat_spawn:
+    name: a vat spawn
+    keywords: [spawn, vat]
+    description: "A pale, half-formed body still trailing feeding tubes, moving with horrible speed."
+    kind: mutant
+    tier: 3
+    stats: { speed: 5, durability: -3 }
+    natural: claw
+    aggressive: true
+    loot: lab_tissue
+  reaver_scout:
+    name: a Reaver scout
+    keywords: [scout, reaver]
+    description: "A lightly armed Reaver with a long rifle and a signal mirror."
+    kind: patrol
+    tier: 3
+    equip: [longshot_rifle, scavenger_leathers]
+    ammo: { rifle_rounds: 40 }
+    aggressive: true
+    faction: dune_reavers
+    loot: reaver_spoils
+  reaver_sapper:
+    name: a Reaver sapper
+    keywords: [sapper, reaver]
+    description: "A Reaver in a blast apron, festooned with mines and det-cord."
+    kind: patrol
+    tier: 3
+    equip: [breacher_scattergun, composite_vest]
+    ammo: { heavy_slugs: 30 }
+    aggressive: true
+    faction: dune_reavers
+    loot: reaver_spoils
+  tunnel_scuttler:
+    name: a tunnel scuttler
+    keywords: [scuttler, tunnel]
+    description: "A pale crab-thing with a carapace of old tile, scuttling along the tram rails."
+    kind: predator
+    tier: 2
+    stats: { durability: 3 }
+    natural: claw
+    anatomy: quadruped
+    aggressive: true
+    loot: tunnel_salvage
+  deep_angler:
+    name: a deep angler
+    keywords: [angler, deep, fish]
+    description: "A wading fish-thing with a glowing lure over a mouth of needle teeth."
+    kind: predator
+    tier: 3
+    stats: { perception: 3 }
+    natural: bite
+    anatomy: quadruped
+    aggressive: true
+    loot: angler_catch
+  glowworm_swarm:
+    name: a glowworm swarm
+    keywords: [swarm, glowworm]
+    description: "A cloud of glowing larvae that settles on warm skin and bites."
+    kind: predator
+    tier: 2
+    stats: { speed: 4, strength: -4 }
+    natural: bite
+    aggressive: true
+    loot: glow_matter
+  blind_hunter:
+    name: a blind hunter
+    keywords: [hunter, blind]
+    description: "An eyeless, long-armed cave hunter that tracks prey by the sound of its heart."
+    kind: predator
+    tier: 3
+    stats: { perception: 6, speed: 3 }
+    natural: claw
+    anatomy: quadruped
+    aggressive: true
+    loot: hunter_bones
+  cave_lurker:
+    name: a cave lurker
+    keywords: [lurker, cave]
+    description: "A flat, rock-coloured ambusher that peels itself off the wall when something warm comes near."
+    kind: predator
+    tier: 3
+    stats: { strength: 4, reflexes: 4 }
+    natural: bite
+    anatomy: quadruped
+    aggressive: true
+    loot: hunter_bones
+  # elites
+  bandit_chief:
+    name: the Highway Queen
+    keywords: [queen, highway, chief, bandit]
+    description: "The bandits' chief, a tall woman in a mirrored helmet with a scattergun and a crown of keys."
+    kind: scavenger
+    tier: 4
+    rank: elite
+    equip: [breacher_scattergun, composite_vest]
+    ammo: { heavy_slugs: 40 }
+    aggressive: true
+    loot: elite_cache
+  raptor_matriarch:
+    name: the raptor matriarch
+    keywords: [matriarch, raptor]
+    description: "A raptor twice the size of the others, scarred and grey-muzzled, guarding a clutch of eggs."
+    kind: predator
+    tier: 4
+    rank: elite
+    stats: { speed: 5 }
+    natural: claw
+    anatomy: quadruped
+    aggressive: true
+    loot: raptor_clutch
+  crater_hulk:
+    name: the crater hulk
+    keywords: [hulk, crater, scorpion]
+    description: "A scorpion grown monstrous on the crater's poison, its glass shell cracked and green."
+    kind: predator
+    tier: 4
+    rank: elite
+    stats: { durability: 8 }
+    natural: claw
+    anatomy: quadruped
+    aggressive: true
+    loot: elite_cache
+  resonance_wraith:
+    name: the resonance wraith
+    keywords: [wraith, resonance]
+    description: "A wraith of blue light that sings the chasm's note, louder and louder until rock cracks."
+    kind: mutant
+    tier: 4
+    rank: elite
+    stats: { energy_control: 8, ability_output: 8, strength: -6 }
+    natural: claw
+    aggressive: true
+    loot: elite_cache
+  excavator_mind:
+    name: the excavator mind
+    keywords: [mind, excavator, machine]
+    description: "The excavator's brain, walking on a spider-frame of salvaged legs, defending its machine."
+    kind: machine
+    tier: 4
+    rank: elite
+    stats: { durability: 8, intelligence: 6 }
+    natural: claw
+    aggressive: true
+    loot: excavator_core
+    machine: true
+  escaped_specimen:
+    name: the escaped specimen
+    keywords: [specimen, escaped]
+    description: "Whatever the Ammari grew in the last cell: a hulking, many-jawed thing with an archon's brand."
+    kind: mutant
+    tier: 4
+    rank: elite
+    stats: { strength: 8 }
+    natural: claw
+    aggressive: true
+    loot: elite_cache
+  turbine_titan:
+    name: the turbine titan
+    keywords: [titan, turbine, machine]
+    description: "A maintenance titan of black metal still tending the turbines, a sentinel core glowing in its chest."
+    kind: guardian
+    tier: 4
+    rank: elite
+    stats: { durability: 10 }
+    natural: claw
+    aggressive: true
+    loot: titan_core
+    machine: true
+  reaver_captain:
+    name: the Reaver captain
+    keywords: [captain, reaver]
+    description: "A Reaver officer in a snarling warmask, cleaver in one hand and a pistol in the other."
+    kind: patrol
+    tier: 4
+    rank: elite
+    equip: [reaver_cleaver, composite_vest]
+    aggressive: true
+    faction: dune_reavers
+    loot: captain_spoils
+  geode_golem:
+    name: the geode golem
+    keywords: [golem, geode]
+    description: "A golem of violet crystal and black voidstone, grown from the geode it guards."
+    kind: guardian
+    tier: 4
+    rank: elite
+    stats: { durability: 12, speed: -4 }
+    natural: claw
+    aggressive: true
+    loot: geode_heart
+  chasm_stalker:
+    name: the chasm stalker
+    keywords: [stalker, chasm]
+    description: "A gaunt, many-limbed predator that clings under the bridge and strikes at the middle of the span."
+    kind: predator
+    tier: 4
+    rank: elite
+    stats: { reflexes: 6, speed: 4 }
+    natural: claw
+    anatomy: quadruped
+    aggressive: true
+    loot: elite_cache
+  # regional bosses (two or three players)
+  storm_sovereign:
+    name: the Storm Sovereign
+    keywords: [sovereign, storm]
+    description: "A towering figure of lightning crowned with a halo of storm glass: the storm's own will."
+    kind: mutant
+    tier: 5
+    rank: boss
+    stats: { energy_control: 10, ability_output: 10, strength: -8 }
+    natural: claw
+    aggressive: true
+    loot: storm_hoard
+  slag_leviathan:
+    name: the Slag Leviathan
+    keywords: [leviathan, slag]
+    description: "An eyeless worm-thing of molten rock and armoured plates, rising from the largest slag lake."
+    kind: mutant
+    tier: 5
+    rank: boss
+    stats: { durability: 10 }
+    natural: bite
+    anatomy: quadruped
+    aggressive: true
+    loot: slag_hoard
+  archon_of_ammar:
+    name: the Archon of Ammar-Tal
+    keywords: [archon, ammar]
+    description: "The last ruler of a dead city, a gaunt figure in armour of light, glaive in hand."
+    kind: guardian
+    tier: 5
+    rank: boss
+    stats: { energy_control: 8, ability_output: 8 }
+    natural: claw
+    aggressive: true
+    loot: archon_hoard
+  lithovore:
+    name: the Lithovore
+    keywords: [lithovore, titan]
+    description: "A cave titan with a mouth of grinding teeth, that eats stone and anything standing on it."
+    kind: predator
+    tier: 5
+    rank: boss
+    stats: { durability: 10, strength: 6, speed: -6 }
+    natural: bite
+    anatomy: quadruped
+    aggressive: true
+    loot: void_hoard
+  # world boss (four to six players)
+  starfall_dreadnought:
+    name: the Starfall Dreadnought
+    keywords: [dreadnought, starfall, skyship, machine]
+    description: "The fallen sky-ship's war-mind, risen on its gun-decks: turrets, shields and a voice that announces your death."
+    kind: machine
+    tier: 6
+    rank: world_boss
+    stats: { durability: 10, perception: 10 }
+    natural: claw
+    aggressive: true
+    loot: sky_hoard
+    machine: true
+  # wild creatures that can be tamed (companions_frontier.yml)
+  wild_glowwing:
+    name: a wild glowwing
+    keywords: [glowwing, wild, bat]
+    description: "A bat-winged cave creature whose membranes glow with eaten light. It is shy, and loves aether."
+    kind: predator
+    tier: 1
+    stats: { strength: -4 }
+    natural: bite
+    anatomy: quadruped
+    loot: wild_scraps
+  wild_salamander:
+    name: a lantern salamander
+    keywords: [salamander, lantern]
+    description: "A sleepy salamander of living light, curled on a warm mushroom cap. It likes spores."
+    kind: predator
+    tier: 1
+    stats: { strength: -2 }
+    natural: bite
+    anatomy: quadruped
+    loot: wild_scraps
+
+loot:
+  wild_scraps: { rolls: [0, 1], entries: [[biomatter, 3], [nothing, 4]] }
+  scavenger_pockets: { rolls: [1, 2], entries: [[alloy_scrap, 4], [water_cell, 3], [trail_ration, 2], [electronic_component, 1], [nothing, 3]] }
+  crystal_husk: { rolls: [1, 2], entries: [[silicon_crystal, 3], [aetherite_shard, 1], [nothing, 3]] }
+  mutant_remains: { rolls: [1, 1], entries: [[biomatter, 3], [aetherite_shard, 1], [nothing, 2]] }
+  reaver_spoils: { rolls: [1, 3], entries: [[rifle_rounds, 3, 5], [water_cell, 3], [med_injector, 1], [alloy_scrap, 2], [electronic_component, 2]] }
+  machine_parts: { rolls: [1, 2], entries: [[alloy_scrap, 4], [electronic_component, 3], [copper_ore, 2]] }
+  brood_matter: { rolls: [1, 2], entries: [[biomatter, 4], [carbon_composite, 1]] }
+  ancient_salvage: { rolls: [1, 2], entries: [[electronic_component, 3], [alloy_scrap, 3], [ancient_fragment, 1]] }
+  elite_cache: { rolls: [2, 3], guaranteed: [[ancient_fragment, 1]], entries: [[aetherite_shard, 3], [electronic_component, 3], [med_injector, 2]] }
+  boss_hoard: { rolls: [3, 4], guaranteed: [[ancient_fragment, 2], [aetherite_shard, 3]], entries: [[electronic_component, 3], [ashsteel_ingot, 2], [spirealloy_bar, 2], [whisperglass_pane, 2]] }
+  world_hoard: { rolls: [4, 6], guaranteed: [[ancient_fragment, 4], [aetherite_shard, 6]], entries: [[lancer_beam, 1], [vanguard_powersuit, 1], [whisperglass_pane, 3], [spirealloy_bar, 3]] }
+  # 1.0.9
+  vulture_pickings: { rolls: [0, 2], entries: [[alloy_scrap, 3], [electronic_component, 1], [nothing, 3]] }
+  bandit_take: { rolls: [1, 2], entries: [[pistol_rounds, 3, 10], [water_cell, 2], [trail_ration, 2], [purifier_tablets, 1], [nothing, 2]] }
+  raptor_scraps: { rolls: [1, 1], entries: [[biomatter, 3], [nothing, 2]] }
+  static_residue: { rolls: [1, 2], entries: [[storm_glass, 2], [aetherite_shard, 1], [nothing, 3]] }
+  mite_crystal: { rolls: [1, 2], entries: [[aetherite_shard, 2], [silicon_crystal, 3], [nothing, 2]] }
+  rig_salvage: { rolls: [1, 2], entries: [[alloy_scrap, 4], [electronic_component, 3], [rig_core, 1]] }
+  slag_dross: { rolls: [1, 2], entries: [[iron_ore, 3], [copper_ore, 2], [nothing, 2]] }
+  lab_tissue: { rolls: [1, 2], entries: [[biomatter, 4], [ancient_fragment, 1], [nothing, 2]] }
+  tunnel_salvage: { rolls: [1, 2], entries: [[alloy_scrap, 3], [electronic_component, 2], [nothing, 2]] }
+  angler_catch: { rolls: [1, 2], entries: [[blindfish_jerky, 3], [biomatter, 2], [glow_spores, 1]] }
+  glow_matter: { rolls: [1, 2], entries: [[glow_spores, 4], [biomatter, 1], [nothing, 2]] }
+  hunter_bones: { rolls: [1, 2], entries: [[biomatter, 3], [voidstone, 1], [nothing, 3]] }
+  raptor_clutch: { rolls: [2, 3], guaranteed: [[raptor_egg, 1]], entries: [[biomatter, 3], [aetherite_shard, 2], [med_injector, 1]] }
+  excavator_core: { rolls: [2, 3], guaranteed: [[rig_core, 1]], entries: [[electronic_component, 3], [spirealloy_bar, 2], [ancient_fragment, 1]] }
+  titan_core: { rolls: [2, 3], guaranteed: [[ancient_fragment, 1], [rig_core, 1]], entries: [[electronic_component, 3], [aetherite_shard, 2]] }
+  captain_spoils: { rolls: [2, 3], guaranteed: [[reaver_warmask, 1]], entries: [[reaver_cleaver, 2], [rifle_rounds, 3, 20], [med_injector, 2], [electronic_component, 2]] }
+  geode_heart: { rolls: [2, 3], guaranteed: [[voidstone, 2]], entries: [[aetherite_shard, 3], [silicon_crystal, 3]] }
+  storm_hoard: { rolls: [3, 4], guaranteed: [[storm_glass, 4], [stormheart_amulet, 1]], entries: [[aetherite_shard, 3], [whisperglass_pane, 2], [ancient_fragment, 2]] }
+  slag_hoard: { rolls: [3, 4], guaranteed: [[ashsteel_ingot, 4], [voidstone, 2]], entries: [[spirealloy_bar, 3], [electronic_component, 3], [ancient_fragment, 2]] }
+  archon_hoard: { rolls: [3, 4], guaranteed: [[archon_glaive, 1], [ancient_fragment, 3]], entries: [[whisperglass_pane, 3], [aetherite_shard, 3], [rig_core, 1]] }
+  void_hoard: { rolls: [3, 4], guaranteed: [[lithovore_maul, 1], [voidstone, 3]], entries: [[aetherite_shard, 3], [ancient_fragment, 2], [glow_spores, 4]] }
+  sky_hoard: { rolls: [4, 6], guaranteed: [[skyship_aegis, 1], [ancient_fragment, 4], [rig_core, 2]], entries: [[storm_glass, 3], [voidstone, 3], [lancer_beam, 1], [spirealloy_bar, 3]] }

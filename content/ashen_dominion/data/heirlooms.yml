@@ -1,0 +1,210 @@
+# Bound heirlooms: six per civilization. A new character chooses one.
+#
+# Every heirloom is an ordinary item of the equipment system, made from a
+# prototype in the ad_catalog area (contrib/ashen_dominion/build_world.rb
+# writes them from this file):
+#   bind character on acquire, no_trade, no_drop, no_destroy, salvage: false
+#   tags: heirloom (and its civilization)
+#   advancement: grows through Refinement and Ascension (bundled tracks),
+#     Lineage (this game's heirloom track, paid in Legacy), and, for vehicle
+#     components, Augmentation; the Lineage resonance counts it
+#
+# gear: the item's own equipment fields (category, slots, weapon, armor...).
+
+iron_dominion:
+  kharn_greatblade:
+    name: the Kharn Greatblade
+    keywords: [greatblade, blade, kharn, sword]
+    kind: weapon
+    description: >-
+      A broad blade of dark ashsteel, notched by three generations of the
+      ramparts. Your family's mark is etched where the blade meets the hilt.
+    gear: { category: weapon, subcategory: sword, material: ashsteel, weight: 4, durability: 160,
+            weapon: { class: sword }, mods: [{ stat: strength, op: add, value: 2 }] }
+    value: 400
+  bastion_aegis:
+    name: the Bastion Aegis
+    keywords: [aegis, shield, bastion]
+    kind: armor
+    description: >-
+      A tower shield of layered alloy, its face scored by sandstorms and
+      shells alike. It has stood in the breach at Kharn's north gate.
+    gear: { category: shield, material: ashsteel, weight: 7, durability: 220,
+            shield: { block: 7, coverage: 0.5, absorb: 4, resist: { piercing: 0.1 } }, mods: [{ stat: durability, op: add, value: 2 }] }
+    value: 400
+  warden_plate:
+    name: Warden's Plate
+    keywords: [plate, warden, armor, armour]
+    kind: armor
+    description: >-
+      Segmented chest plate in the old rampart-warden pattern, with heat
+      vents along the spine. It has been refitted for every wearer.
+    gear: { category: armor, material: ashsteel, slots: [[chest]], layer: 2, covers: [chest, arms], weight: 11, durability: 240,
+            armor: { protection: { chest: 6, arms: 4 }, resist: { slashing: 0.2, piercing: 0.15 } },
+            props: { survival: { heat: 15, sand: 15 } } }
+    value: 450
+  ancestral_war_engine:
+    name: an ancestral war-engine core
+    keywords: [core, engine, reactor, war-engine]
+    kind: vehicle
+    description: >-
+      A compact reactor core your forebears carried out of the first mech
+      foundry. Installed in a mech's core, it still runs hotter and steadier
+      than anything made today.
+    gear: { category: component, weight: 30, durability: 300, slots: [[mech_reactor]],
+            vehicle: { kind: reactor, size: large, mass: 400, power: 34, heat: 1, cooling: 2 },
+            mods: [{ stat: reactor_output, op: add, value: 4 }] }
+    value: 600
+  sunder_cannon:
+    name: the Sunder Cannon
+    keywords: [cannon, sunder, heavy]
+    kind: weapon
+    description: >-
+      A rotary cannon with a stock of scorched wood, too heavy for most and
+      cherished by your family for exactly that reason.
+    gear: { category: weapon, subcategory: heavy_gun, material: ashsteel, weight: 9, durability: 200, weapon: { class: heavy_gun },
+            slots: [[primary_hand, secondary_hand]], mods: [{ stat: strength, op: add, value: 1 }] }
+    value: 450
+  iron_oath_signet:
+    name: the Iron Oath signet
+    keywords: [signet, ring, oath]
+    kind: artifact
+    description: >-
+      A heavy ring of black iron. Every Dominion family keeps one; it is
+      pressed into wax when an oath is sworn, and into flesh when it is broken.
+    gear: { category: jewelry, material: ashsteel, weight: 0.1,
+            mods: [{ stat: durability, op: add, value: 2 }, { stat: strength, op: add, value: 1 }] }
+    value: 300
+
+veiled_covenant:
+  whisperglass_lance:
+    name: the Whisperglass Lance
+    keywords: [lance, spear, whisperglass, glass]
+    kind: weapon
+    description: >-
+      A spear of fused desert glass, faintly humming. Covenanters say it
+      remembers every hand that held it, and murmurs their names in storms.
+    gear: { category: weapon, subcategory: spear, material: whisperglass, weight: 3, durability: 140, weapon: { class: spear },
+            mods: [{ stat: reflexes, op: add, value: 1 }, { stat: ability_output, op: add, value: 1 }] }
+    value: 400
+  veilweave_mantle:
+    name: the Veilweave Mantle
+    keywords: [mantle, veilweave, cloak]
+    kind: armor
+    description: >-
+      A long mantle woven from moth-silk and threaded with aether. It
+      shimmers when you move, and keeps the sun off as well as any wall.
+    gear: { category: armor, material: veilsilk, slots: [[back]], layer: 3, covers: [back, shoulders], weight: 1.5, durability: 120,
+            armor: { protection: { back: 2 }, resist: { energy: 0.15, psychic: 0.15 } },
+            mods: [{ stat: energy_control, op: add, value: 2 }], props: { survival: { heat: 25, sand: 20, aether: 10 } } }
+    value: 400
+  ember_of_the_first_font:
+    name: an ember of the First Font
+    keywords: [ember, font, crystal]
+    kind: artifact
+    description: >-
+      A sliver of aetherite from the font beneath Hollowmere, set in a
+      cage of silver wire. It is warm, and it pulses in time with you.
+    gear: { category: accessory, material: aetherite, weight: 0.2, slots: [[accessory]],
+            mods: [{ stat: ability_output, op: add, value: 2 }, { resource: energy, target: max, op: add, value: 10 }],
+            props: { survival: { aether: 15 } } }
+    value: 450
+  mindstone_circlet:
+    name: the Mindstone Circlet
+    keywords: [circlet, mindstone, crown]
+    kind: artifact
+    description: >-
+      A thin band of pale stone that sits just above the brow. Thoughts come
+      clearer under it, and other people's come closer.
+    gear: { category: accessory, material: whisperglass, weight: 0.3, slots: [[head]],
+            mods: [{ stat: intelligence, op: add, value: 2 }, { stat: energy_control, op: add, value: 1 }] }
+    value: 400
+  living_graft:
+    name: a living graft
+    keywords: [graft, living, symbiote]
+    kind: biological
+    description: >-
+      A sliver of cultivated tissue that has lived in your family's blood for
+      four generations, passed from parent to child at their first breath.
+    gear: { category: implant, material: biomass, weight: 0.1, slots: [[implant]],
+            mods: [{ resource: health, target: regen, op: percent, value: 15 }, { stat: durability, op: add, value: 1 }],
+            props: { survival: { toxic: 20 } } }
+    value: 400
+  oracle_bones:
+    name: a set of oracle bones
+    keywords: [bones, oracle]
+    kind: artifact
+    description: >-
+      Seven finger-bones of some long-dead desert creature, carved with signs.
+      Cast in the sand, they show which way water lies; worn, they sharpen
+      every sense.
+    gear: { category: accessory, material: bone, weight: 0.2, slots: [[accessory]],
+            mods: [{ stat: perception, op: add, value: 3 }] }
+    value: 350
+
+meridian_collective:
+  meridian_duelist:
+    name: the Meridian Duelist
+    keywords: [duelist, pistol, gun]
+    kind: weapon
+    description: >-
+      A long-barrelled pistol with an engraved slide, built by your
+      grandmother for the spire's last formal duel, and never lost one since.
+    gear: { category: weapon, subcategory: pistol, material: spirealloy, weight: 1.2, durability: 140, weapon: { class: pistol },
+            mods: [{ stat: reflexes, op: add, value: 1 }, { stat: perception, op: add, value: 1 }] }
+    value: 400
+  longsight_rifle:
+    name: the Longsight rifle
+    keywords: [longsight, rifle, sniper]
+    kind: weapon
+    description: >-
+      A precision rifle with a hand-ground lens. Its stock is covered in tally
+      marks, none of them yours yet.
+    gear: { category: weapon, subcategory: sniper_rifle, material: spirealloy, weight: 5, durability: 150, weapon: { class: sniper_rifle },
+            slots: [[primary_hand, secondary_hand]], mods: [{ stat: perception, op: add, value: 2 }] }
+    value: 450
+  neural_lattice:
+    name: a neural lattice
+    keywords: [lattice, neural, implant]
+    kind: mechanical
+    description: >-
+      A web of fine filaments laid along the spine, a prototype from your
+      parent's lab that never went to market. It still outperforms anything
+      that did.
+    gear: { category: implant, material: spirealloy, weight: 0.1, slots: [[implant]],
+            mods: [{ stat: reflexes, op: add, value: 2 }, { stat: intelligence, op: add, value: 1 }] }
+    value: 450
+  prototype_drive_core:
+    name: a prototype drive core
+    keywords: [drive, core, engine]
+    kind: vehicle
+    description: >-
+      An experimental engine core in a scuffed casing, still carrying a
+      Collective patent seal. Fitted to a ground vehicle or a skimmer, it
+      gives more thrust for less fuel than anything sold on the Concourse.
+    gear: { category: component, weight: 20, durability: 220, slots: [[vehicle_engine], [ship_engine]],
+            vehicle: { kind: engine, size: medium, mass: 120, power: 18, thrust: 14, heat: 1 } }
+    value: 550
+  salvager_exoframe:
+    name: a salvager's exoframe
+    keywords: [exoframe, frame, salvager]
+    kind: mechanical
+    description: >-
+      A lightweight powered frame of struts and servos worn over clothing,
+      first built to haul scrap out of the old-world ruins.
+    gear: { category: armor, material: spirealloy, slots: [[chest]], layer: 3, covers: [chest, back], weight: 6, durability: 200,
+            armor: { protection: { chest: 3, back: 3 } }, mods: [{ stat: strength, op: add, value: 2 }],
+            props: { survival: { heat: 10, sand: 10, toxic: 10 } } }
+    value: 450
+  founders_ledger:
+    name: "the Founder's Ledger"
+    keywords: [ledger, founder, book]
+    kind: artifact
+    description: >-
+      A slim data-slate holding your family's share in the Collective's
+      founding charter, and a lifetime of contacts. Merchants recognise the
+      seal.
+    gear: { category: accessory, material: spirealloy, weight: 0.3, slots: [[accessory]],
+            mods: [{ stat: intelligence, op: add, value: 3 }] }
+    flags: [ad_bargainer]
+    value: 400

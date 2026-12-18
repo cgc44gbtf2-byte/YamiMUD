@@ -1,0 +1,113 @@
+# frozen_string_literal: true
+
+# Ashen Dominion: shared data and helpers. Everything the game's rules read
+# comes from data/*.yml (gameplay definitions are data, not code); this
+# file only loads it and offers lookups the other files share.
+#
+# Defined inside the pack's evaluation context, so a reload or copyover
+# builds a fresh module from the current files: nothing is cached across
+# reloads.
+
+require "yaml"
+
+module ADLib
+  DATA_DIR = File.join(File.expand_path("..", __dir__), "data")
+
+  def self.load(name) = YAML.safe_load_file(File.join(DATA_DIR, "#{name}.yml"), aliases: false) || {}
+
+  SETTINGS = load("settings").freeze
+  CIVS = load("civilizations").freeze
+  PROFICIENCIES = load("proficiencies").freeze
+  PASSIVES = load("passives").freeze
+  HEIRLOOMS = load("heirlooms").freeze
+  COMPANIONS = load("companions").freeze
+
+  # proficiency id => definition (with "category" and "id" filled in)
+  PROFS = PROFICIENCIES.reject { |k, _| k == "general" }.flat_map do |cat, profs|
+    profs.map { |id, p| [id, p.merge("id" => id, "category" => cat)] }
+  end.to_h.freeze
+
+  GENERAL_ABILITIES = Array(PROFICIENCIES["general"]).freeze
+
+  # The skill (statistic of scope skill) a proficiency is.
+  def self.skill_of(prof) = (PROFS.dig(prof.to_s, "reuse") || prof).to_s
+
+  def self.abilities(prof) = Array(PROFS.dig(prof.to_s, "abilities"))
+  def self.starters(prof) = abilities(prof).select { |a| a["starter"] }
+  def self.all_abilities = PROFS.values.flat_map { |p| Array(p["abilities"]) } + GENERAL_ABILITIES
+
+  def self.civ(id) = CIVS[id.to_s]
+  def self.civ_ids = CIVS.keys
+  def self.char_civ(entity) = entity["ad"].is_a?(Hash) ? entity["ad"]["civ"] : nil
+
+  def self.setting(*path) = SETTINGS.dig(*path.map(&:to_s))
+
+  def self.currency = setting(:currency)
+
+  # "ad_catalog:water_cell*3" -> ["ad_catalog:water_cell", 3]
+  def self.parse_item(spec)
+    proto, n = spec.to_s.split("*", 2)
+    [proto, (n || 1).to_i.clamp(1, 1000)]
+  end
+
+  # Spawns `spec` into `into` (a character, room or container), stacking a
+  # quantity onto the one item when the prototype stacks.
+  def self.give(api, spec, into)
+    proto, n = parse_item(spec)
+    item = api.spawn(proto, into: into)
+    return item if n == 1
+
+    if api.gear.view(item).stackable
+      api.gear.change_item(item) { |g| g["n"] = n }
+    else
+      (n - 1).times { api.spawn(proto, into: into) }
+    end
+    item
+  rescue StandardError => e
+    YamiMUD::Log.error("[ashen_dominion] could not give #{spec}: #{e.class}: #{e.message}")
+    nil
+  end
+
+  # The setup state of a character: which first-login steps are done.
+  def self.state(entity)
+    entity["ad"].is_a?(Hash) ? entity["ad"] : {}
+  end
+
+  def self.update_state(entity)
+    s = state(entity).dup
+    yield s
+    entity["ad"] = s
+  end
+
+  def self.step_done?(entity, step) = Array(state(entity)["done"]).include?(step.to_s)
+
+  def self.mark_step!(entity, step)
+    update_state(entity) { |s| s["done"] = (Array(s["done"]) | [step.to_s]) }
+  end
+
+  def self.player?(entity) = entity.is_a?(YamiMUD::Character)
+
+  def self.area_of(room) = room&.id.to_s.split(":").first
+end
+
+# The engine's ScriptAPI for global event hooks. Engine limitation (see
+# docs/games/ASHEN_DOMINION.md): a pack's `on(:event)` hooks receive only
+# the event, while timers, rules and actions receive the api. This finds
+# it from the entity's session, or from the last timer or rule that ran.
+module ADHooks
+  @api = nil
+
+  def self.remember(api)
+    @api = api if api
+    api
+  end
+
+  def self.api(entity = nil)
+    s = entity.respond_to?(:session) ? entity.session : nil
+    return remember(s.engine.api) if s.respond_to?(:engine) && s.engine
+
+    @api
+  end
+end
+
+every(1, name: "ashen dominion api") { |api| ADHooks.remember(api) }

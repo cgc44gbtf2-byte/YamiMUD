@@ -1,0 +1,110 @@
+# Achievements, titles and leaderboards (lib/achievements.rb). Titles are
+# cosmetic: they change how a name is shown, never a statistic. Records are
+# the achievement system's own (built-in sources hear the engine's events;
+# lib/achievements.rb lists them).
+
+titles:
+  wayfinder: { name: Wayfinder, text: "Wayfinder", position: prefix, kind: feat, rarity: common, description: "Has walked every capital." }
+  dune_walker: { name: Dune Walker, text: "the Dune Walker", position: suffix, kind: feat, rarity: uncommon, description: "Has found every corner of the open waste." }
+  ruin_reader: { name: Ruin Reader, text: "Ruin Reader", position: prefix, kind: feat, rarity: rare, description: "Has walked the ruins of Ammar-Tal to their heart." }
+  wastehunter: { name: Wastehunter, text: "the Wastehunter", position: suffix, kind: feat, rarity: common, description: "Has hunted the waste's creatures." }
+  bossbreaker: { name: Bossbreaker, text: "Bossbreaker", position: prefix, kind: feat, rarity: rare, description: "Has brought down a great beast or engine." }
+  ashmaw_slayer: { name: Ashmaw's Bane, text: "Ashmaw's Bane", position: standalone, kind: feat, rarity: legendary, description: "Was there when Ashmaw fell." }
+  first_of_the_waste: { name: First of the Waste, text: "First of the Waste", position: standalone, kind: feat, rarity: legendary, exclusive: true,
+                        description: "The first to bring down Ashmaw. Only one may hold it." }
+  crystal_baron: { name: Crystal Baron, text: "Crystal Baron", position: prefix, kind: profession, rarity: uncommon, description: "Has dug a fortune out of the ground." }
+  artificer: { name: Artificer, text: "Artificer", position: prefix, kind: profession, rarity: uncommon, description: "Has made a hundred things." }
+  merchant_lord: { name: Merchant Lord, text: "Merchant Lord", position: prefix, kind: reputation, rarity: rare, description: "Has earned fifty thousand drams in trade." }
+  beastfriend: { name: Beastfriend, text: "the Beastfriend", position: suffix, kind: feat, rarity: uncommon, description: "Has raised a companion to greatness." }
+  founder: { name: Founder, text: "Founder", position: prefix, kind: feat, rarity: rare, description: "Has founded a settlement in the waste." }
+  # 1.0.9
+  the_caver: { name: The Caver, text: "the Caver", position: suffix, kind: feat, rarity: uncommon, description: "Has walked every cavern under the waste." }
+  concord_friend: { name: Friend of Concord, text: "Friend of Concord", position: standalone, kind: reputation, rarity: uncommon,
+                    description: "Is known in every corner of Concord Crossing." }
+  bossbane: { name: Bossbane, text: "the Bossbane", position: suffix, kind: feat, rarity: epic, description: "Has helped bring down four great foes." }
+  skybreaker: { name: Skybreaker, text: "Skybreaker", position: prefix, kind: feat, rarity: legendary, description: "Was there when the Starfall Dreadnought fell." }
+  bounty_hunter: { name: Bounty Hunter, text: "Bounty Hunter", position: prefix, kind: profession, rarity: rare, description: "Has collected ten bounties." }
+  warden_of_the_reach: { name: Warden of the Reach, text: "Warden of the Reach", position: standalone, kind: feat, rarity: epic,
+                         description: "Has taken objectives in the Aetherite War." }
+
+achievements:
+  # exploration
+  three_capitals: { name: Three Capitals, category: exploration, points: 10, description: "Visit all three capitals.",
+                    all: true, criteria: [{ record: ad_rooms, min: 1, region: ad_kharn }, { record: ad_rooms, min: 1, region: ad_hollowmere },
+                                          { record: ad_rooms, min: 1, region: ad_meridian }], rewards: { titles: [wayfinder] } }
+  waste_wanderer: { name: Waste Wanderer, category: exploration, points: 10, description: "Find every place in the open waste.",
+                    criteria: [{ record: ad_rooms, min: 30, region: ad_wastes }], rewards: { titles: [dune_walker] } }
+  field_worker: { name: Field Hand, category: exploration, points: 5, description: "Find every Aetherite field.",
+                  criteria: [{ record: ad_rooms, min: 20, region: ad_fields }] }
+  heart_of_ammar_tal: { name: The Heart of Ammar-Tal, category: exploration, points: 25, hidden: true,
+                        description: "Find the hidden ways into the ruins' vaults and walk every hall of Ammar-Tal.",
+                        criteria: [{ record: ad_rooms, min: 20, region: ad_ruins }], rewards: { titles: [ruin_reader] } }
+  explorer: { name: Explorer of the Dominion, category: exploration, points: 30, description: "Find fifty places.",
+              criteria: [{ record: ad_rooms, min: 50 }] }
+  # combat
+  first_blood_in_the_sand: { name: First Blood in the Sand, category: combat, points: 5, description: "Defeat a creature of the waste.",
+                             criteria: [{ record: ad_kills, min: 1 }] }
+  wastehunter: { name: Wastehunter, category: combat, points: 15, description: "Defeat fifty creatures of the waste.",
+                 criteria: [{ record: ad_kills, min: 50 }], rewards: { titles: [wastehunter] } }
+  bossbreaker: { name: Bossbreaker, category: combat, points: 25, description: "Help defeat a regional boss.",
+                 criteria: [{ record: ad_bosses, min: 1 }], rewards: { titles: [bossbreaker] } }
+  ashmaws_bane: { name: Ashmaw's Bane, category: combat, points: 50, description: "Help bring down Ashmaw.",
+                  criteria: [{ record: ad_boss_ashmaw, min: 1 }], rewards: { titles: [ashmaw_slayer] } }
+  first_of_the_waste: { name: First of the Waste, category: combat, points: 50, unique: true, first: true, announce: world, hidden: true,
+                        description: "Be the first to bring down Ashmaw.", criteria: [{ record: ad_boss_ashmaw, min: 1 }],
+                        rewards: { titles: [first_of_the_waste] } }
+  # crafting and extraction
+  first_make: { name: First Make, category: crafting, points: 5, description: "Make something.", criteria: [{ record: ad_crafted, min: 1 }] }
+  artificer: { name: Artificer, category: crafting, points: 20, description: "Make a hundred items.",
+               criteria: [{ record: ad_crafted, min: 100 }], rewards: { titles: [artificer] } }
+  first_dig: { name: Breaking Ground, category: extraction, points: 5, description: "Extract a resource.", criteria: [{ record: ad_gathered, min: 1 }] }
+  crystal_baron: { name: Crystal Baron, category: extraction, points: 25, description: "Extract a thousand resources.",
+                   criteria: [{ record: ad_gathered, min: 1000 }], rewards: { titles: [crystal_baron] } }
+  # economy
+  first_sale: { name: First Drams, category: economy, points: 5, description: "Earn a hundred drams.", criteria: [{ record: ad_earned, min: 100 }] }
+  merchant_lord: { name: Merchant Lord, category: economy, points: 30, description: "Earn fifty thousand drams.",
+                   criteria: [{ record: ad_earned, min: 50000 }], rewards: { titles: [merchant_lord] } }
+  businessman: { name: Open for Business, category: economy, points: 15, description: "Found a business.", criteria: [{ record: ad_businesses, min: 1 }] }
+  # companions
+  companion_found: { name: Never Alone, category: companions, points: 5, description: "Gain a companion.", criteria: [{ record: ad_companions, min: 1 }] }
+  beastfriend: { name: Beastfriend, category: companions, points: 20, description: "Raise a companion to level 20.",
+                 criteria: [{ record: ad_companion_level, min: 20 }], rewards: { titles: [beastfriend] } }
+  # territory
+  builder_of_the_waste: { name: Builder of the Waste, category: territory, points: 10, description: "Raise a structure in the waste.",
+                          criteria: [{ record: ad_structures, min: 1 }] }
+  settlement_founder: { name: Founder, category: territory, points: 30, description: "Found a settlement.",
+                        criteria: [{ record: ad_settlements, min: 1 }], rewards: { titles: [founder] } }
+  reach_warden: { name: Warden of the Reach, category: territory, points: 25, description: "Take five objectives in the Aetherite War.",
+                  criteria: [{ record: ad_objectives, min: 5 }], rewards: { titles: [warden_of_the_reach] } }
+
+  # 1.0.9: the expanded world
+  under_the_sand: { name: Under the Sand, category: exploration, points: 20, description: "Walk every cavern under the waste.",
+                    criteria: [{ record: ad_rooms, min: 20, region: ad_caverns }], rewards: { titles: [the_caver] } }
+  friend_of_concord: { name: Friend of Concord, category: exploration, points: 10, description: "Know every corner of Concord Crossing.",
+                       criteria: [{ record: ad_rooms, min: 20, region: ad_frontier }], rewards: { titles: [concord_friend] } }
+  spoken_in_light: { name: Spoken in Light, category: exploration, points: 15, hidden: true, description: "Open the Prism Lock.",
+                     criteria: [{ record: ad_prism, min: 1 }] }
+  bossbane: { name: Bossbane, category: combat, points: 40, description: "Help defeat four regional bosses.",
+              criteria: [{ record: ad_bosses, min: 4 }], rewards: { titles: [bossbane] } }
+  starfall: { name: Starfall, category: combat, points: 50, description: "Help bring down the Starfall Dreadnought.",
+              criteria: [{ record: ad_starfall, min: 1 }], rewards: { titles: [skybreaker] } }
+  bounty_hunter: { name: Bounty Hunter, category: combat, points: 20, description: "Collect ten bounties at the Concord.",
+                   criteria: [{ record: ad_bounties, min: 10 }], rewards: { titles: [bounty_hunter] } }
+  contractor: { name: Contractor, category: economy, points: 15, description: "Fill ten trade or haulage contracts.",
+                criteria: [{ record: ad_contracts, min: 10 }] }
+  errands_of_three_nations: { name: Errands of Three Nations, category: exploration, points: 25, description: "Complete twenty-five different quests.",
+                              criteria: [{ record: ad_quests, min: 25 }] }
+  voidstone_miner: { name: Into the Black, category: extraction, points: 15, description: "Extract ten pieces of voidstone.",
+                     criteria: [{ record: ad_voidstone, min: 10 }] }
+  tamer_of_the_deep: { name: Many Companions, category: companions, points: 15, description: "Gain three companions.",
+                       criteria: [{ record: ad_companions, min: 3 }] }
+
+leaderboards:
+  ad_hunters: { name: Hunters of the Waste, category: combat, record: ad_kills }
+  ad_boss_slayers: { name: Boss Slayers, category: combat, record: ad_bosses }
+  ad_explorers: { name: Explorers, category: exploration, record: ad_rooms }
+  ad_artisans: { name: Artisans, category: crafting, record: ad_crafted }
+  ad_diggers: { name: Diggers, category: extraction, record: ad_gathered }
+  ad_merchants: { name: Merchants of the Month, category: economy, record: ad_earned, period: monthly }
+  ad_renown: { name: Renown, category: renown, points: true }
+  ad_bounty_board: { name: Bounty Hunters, category: combat, record: ad_bounties }

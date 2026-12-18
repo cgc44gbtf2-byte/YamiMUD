@@ -249,6 +249,8 @@ module YamiMUD
       end
 
       def job_seed
+        return seed_source.call.to_i & 0x7fffffff if seed_source
+
         @seq = (@seq || 0) + 1
         (policy("craft_seed").to_i ^ (Process.clock_gettime(Process::CLOCK_REALTIME, :nanosecond) + @seq)) & 0x7fffffff
       end

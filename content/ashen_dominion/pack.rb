@@ -1,0 +1,30 @@
+# frozen_string_literal: true
+
+# Ashen Dominion (docs/games/ASHEN_DOMINION.md): a science-fantasy survival
+# MMORPG on a desert world, built entirely as content on the YamiMUD
+# engine. Load it after all 24 bundled packs (config/ashen_dominion.yml).
+#
+#   data/*.yml   every gameplay definition and tunable number
+#   lib/*.rb     how those definitions become the engine's content
+#   world/*.json the seven areas (generated from data/world.yml by
+#                contrib/ashen_dominion/build_world.rb)
+
+include_file "lib/core.rb"
+include_file "lib/skills.rb"
+include_file "lib/passives.rb"
+include_file "lib/survival.rb"
+include_file "lib/equipment.rb"
+include_file "lib/pve.rb"
+include_file "lib/economy.rb"
+include_file "lib/vehicles.rb"
+include_file "lib/companions.rb"
+include_file "lib/extraction.rb"
+include_file "lib/factions.rb"
+include_file "lib/construction.rb"
+include_file "lib/achievements.rb"
+include_file "lib/settlements.rb"
+include_file "lib/frontier.rb"
+include_file "lib/encounters.rb"
+include_file "lib/campaigns.rb"
+include_file "lib/chargen.rb"
+include_file "lib/presentation.rb"

@@ -320,6 +320,26 @@ class TestExtraction < Minitest::Test
     assert_equal money - units, @engine.economy.carried(a, cur), "one a unit, for exactly what was taken"
   end
 
+  # (1.0.9) An object that is a deposit (the scrapyard's wrecked cart: an
+  # item prototype with "deposit" data). Before 1.0.9 the prototype check
+  # demanded a room or area of every deposit, so the cart's deposit was
+  # dropped with a warning and nothing could be salvaged from it.
+  def test_an_object_deposit_is_salvaged_where_it_stands
+    sure_boot
+    cart = @world.room("wilds:scrapyard").contents.find { |i| i.respond_to?(:proto_id) && i.proto_id == "wilds:wreck" }
+    assert cart, "the cart is placed"
+    a = player("Alice", "wilds:scrapyard")
+    give(a, "wilds:crowbar")
+    assert_match(/wrecked cart/, act(a, "deposits"))
+    assert_match(/begin to salvage a wrecked cart/, act(a, "salvage cart x2"))
+    work(60)
+    scrap = a.items.count { |i| i.proto_id == "wilds:scrap" }
+    assert_operator scrap, :>, 0, "scrap from the cart"
+    # an object deposit can't name a room of its own
+    err = assert_raises(YamiMUD::ValidationError) { YamiMUD::Extraction.check_object_deposit!({ "type" => "wreck", "room" => "wilds:depot" }) }
+    assert_match(/where the object is/, err.message)
+  end
+
   # -- discovery -----------------------------------------------------------------------------------
 
   def test_concealed_deposits_are_found_only_by_their_methods_tools_or_maps

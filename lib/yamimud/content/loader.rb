@@ -216,29 +216,66 @@ module YamiMUD
       def owner_for(name) = "pack:#{name}"
 
       # Copies seed area files from packs into the data directory once.
+      # (1.0.9) A pack's world expansions (World::SeedExpansion): in a world
+      # that has none of the pack's areas yet, everything is seeded and its
+      # expansions count as applied; in a world seeded by an older release,
+      # areas an unapplied expansion adds are left for the administrator's
+      # 'bin/yamimud --expand-seeds', and the boot says so.
       def seed_worlds!
         store = @engine.store
         seeded = store.read_json(SEEDED_FILE) || {}
+        applied = store.read_json(World::SeedExpansion::APPLIED_FILE) || {}
         changed = false
+        expansions_changed = false
         @loaded.each_key do |name|
           dir = File.join(pack_dir(name), "world")
           next unless File.directory?(dir)
 
-          Dir.glob(File.join(dir, "*.json")).sort.each do |file|
-            doc = JSON.parse(File.read(file, encoding: "UTF-8"), max_nesting: 64)
+          docs = Dir.glob(File.join(dir, "*.json")).sort.filter_map do |file|
+            JSON.parse(File.read(file, encoding: "UTF-8"), max_nesting: 64)
+          rescue JSON::ParserError => e
+            Log.error("content pack #{name}: invalid seed file #{File.basename(file)}: #{e.message}")
+            nil
+          end
+          manifests = begin
+            World::SeedExpansion.manifests(pack_dir(name))
+          rescue ContentError, JSON::ParserError => e
+            Log.error("content pack #{name}: #{e.message}")
+            []
+          end
+          fresh = docs.none? { |d| seeded.key?(d["key"].to_s) }
+          pending = manifests.reject { |m| World::SeedExpansion.applied?(applied["#{name}:#{m['name']}"]) }
+          deferred = fresh ? [] : pending.flat_map { |m| Array(m["new_areas"]) }
+          docs.each do |doc|
             key = doc["key"].to_s
             next if seeded.key?(key) || !ID.key?(key)
+            next if deferred.include?(key)
 
             target = "#{World::AREA_DIR}/#{key}.json"
             store.write_json(target, doc) unless store.exist?(target)
             seeded[key] = { "pack" => name, "at" => Time.now.utc.iso8601 }
             changed = true
             Log.info("seeded area #{key} from content pack #{name}")
-          rescue JSON::ParserError => e
-            Log.error("content pack #{name}: invalid seed file #{File.basename(file)}: #{e.message}")
+          end
+          if fresh
+            pending.each { |m| applied["#{name}:#{m['name']}"] = { "state" => "applied", "at" => Time.now.utc.iso8601, "seeded" => true } }
+            expansions_changed ||= !pending.empty?
+          elsif !pending.empty?
+            partial = pending.select { |m| applied["#{name}:#{m['name']}"].is_a?(Hash) }
+            unless partial.empty?
+              Log.warn("content pack #{name}: the world expansion #{partial.map { |m| m['name'] }.join(', ')} is partially applied " \
+                       "(some additions were skipped); 'bin/yamimud --expand-seeds #{name}' shows what is left")
+            end
+            pending -= partial
+          end
+          if !fresh && !pending.empty?
+            Log.error("content pack #{name}: this world was seeded by an earlier release and the world expansion " \
+                      "#{pending.map { |m| m['name'] }.join(', ')} is not applied yet. Stop the server and run " \
+                      "'bin/yamimud --config <config> --expand-seeds #{name}' to preview it, then add --apply.")
           end
         end
         store.write_json(SEEDED_FILE, seeded) if changed
+        store.write_json(World::SeedExpansion::APPLIED_FILE, applied) if expansions_changed
       end
 
       private

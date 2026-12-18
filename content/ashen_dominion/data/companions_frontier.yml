@@ -1,0 +1,100 @@
+# (1.0.9) Six companions of the frontier, obtainable by anyone, of any
+# civilization, in the expanded world. Same fields as companions.yml (each
+# statistic total is the same budget, 100), plus `acquire`: how it is
+# obtained, through the companion framework's own acquisition methods:
+#
+#   purchase  bought from the Concord's menagerie keeper
+#   tame      tamed from a wild creature in the caverns ('tame <creature>'),
+#             offering its favourite food
+#   hatch     hatched from an egg ('hatch egg') taken from the raptor eyrie
+#   manufacture  built at a fabricator from a crafted kit
+#   quest     granted by the menagerie keeper for "A Spark in the Ruins"
+
+dune_strider:
+  name: Dune Strider
+  kind: long-legged pack beast
+  category: beast
+  role: forager and pack animal
+  description: A tall, splay-footed strider that never sinks in soft sand and never forgets a waterhole.
+  stats: { strength: 20, speed: 18, durability: 18, reflexes: 10, perception: 16, energy_control: 4, ability_output: 4, intelligence: 10 }
+  growth: ad_brute
+  care: [hydration]
+  personalities: [steadfast, curious, loyal]
+  modes: [passive, defensive, guard]
+  abilities: [ad_strider_kick, ad_sure_footing]
+  evolves: { to: Caravan Strider, description: It grows broad enough to carry a house., stats: { strength: 24, durability: 22 } }
+  price: 1100
+  acquire: { method: purchase }
+glowwing:
+  name: Glowwing
+  kind: cave flyer
+  category: familiar
+  role: psychic scout
+  description: A bat-winged creature of the caverns whose membranes glow with the light it has eaten.
+  stats: { strength: 4, speed: 22, durability: 8, reflexes: 18, perception: 20, energy_control: 14, ability_output: 8, intelligence: 6 }
+  growth: ad_mystic
+  care: [attunement]
+  personalities: [timid, curious, loyal]
+  modes: [passive, scout, defensive]
+  abilities: [ad_light_flare, ad_echo_sight]
+  evolves: { to: Starwing, description: Its wings blaze like a sky full of stars., stats: { energy_control: 18, speed: 24 } }
+  price: 900
+  acquire: { method: tame, target: wild_glowwing, bait: [aether_dust, aetherite_shard], chance: 0.55, trust: 3 }
+lantern_salamander:
+  name: Lantern Salamander
+  kind: luminous amphibian
+  category: familiar
+  role: healer
+  description: A sleepy salamander of living light whose warmth closes wounds.
+  stats: { strength: 6, speed: 8, durability: 16, reflexes: 10, perception: 12, energy_control: 18, ability_output: 22, intelligence: 8 }
+  growth: ad_mystic
+  care: [attunement]
+  personalities: [loyal, timid, steadfast]
+  modes: [passive, defensive, protective]
+  abilities: [ad_soothing_glow, ad_warm_hide]
+  evolves: { to: Hearthfire Salamander, description: Its glow deepens to the colour of embers., stats: { ability_output: 26, durability: 18 } }
+  price: 900
+  acquire: { method: tame, target: wild_salamander, bait: [glow_spores], chance: 0.55, trust: 3 }
+ridge_raptor:
+  name: Ridge Raptor
+  kind: hatched rock raptor
+  category: beast
+  role: striker
+  description: A rock raptor raised from the egg, fierce to everyone but the one who hatched it.
+  stats: { strength: 18, speed: 22, durability: 12, reflexes: 20, perception: 14, energy_control: 2, ability_output: 6, intelligence: 6 }
+  growth: ad_predator
+  care: [hydration]
+  personalities: [bold, loyal, greedy]
+  modes: [passive, defensive, aggressive, protective]
+  abilities: [ad_sickle_strike, ad_pack_instinct]
+  evolves: { to: Sicklequeen Raptor, description: Its claw lengthens into a scythe., stats: { strength: 22, reflexes: 24 } }
+  price: 1200
+  acquire: { method: hatch, egg: raptor_egg, incubation: 600 }
+salvage_mule:
+  name: Salvage Mule
+  kind: cargo construct
+  category: construct
+  role: hauler and medic
+  description: A four-legged cargo walker with a magnet arm and a med-kit drawer, built from a frame kit.
+  stats: { strength: 22, speed: 10, durability: 22, reflexes: 8, perception: 12, energy_control: 4, ability_output: 6, intelligence: 16 }
+  growth: ad_machine
+  care: [power]
+  modes: [passive, defensive, guard]
+  abilities: [ad_mule_patch, ad_heavy_frame]
+  evolves: { to: Salvage Ox, description: Heavier legs and a second cargo cradle., stats: { strength: 26, durability: 26 } }
+  price: 1000
+  acquire: { method: manufacture, kit: mule_frame_kit }
+sentinel_core:
+  name: Sentinel Core
+  kind: awakened ancient guardian
+  category: construct
+  role: bodyguard
+  description: A shard of an Ammari guardian's mind in a frame of black metal, sworn to whoever woke it.
+  stats: { strength: 16, speed: 10, durability: 24, reflexes: 14, perception: 14, energy_control: 8, ability_output: 8, intelligence: 6 }
+  growth: ad_machine
+  care: [power]
+  modes: [passive, defensive, guard, protective]
+  abilities: [ad_glyph_bolt, ad_ancient_plating]
+  evolves: { to: Ammari Warden, description: Its glyphs wake fully and blaze along its plates., stats: { durability: 28, energy_control: 12 } }
+  price: 1500
+  acquire: { method: quest, quest: concord_spark }

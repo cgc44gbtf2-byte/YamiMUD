@@ -155,6 +155,9 @@ module YamiMUD
             nil
           end
           extra_read.each(&read)
+          # (1.0.9) where earlier versions journalled: read at boot to find
+          # unowned pending transactions (adoption is an offline tool)
+          config.paths_for("storage.legacy_fallback_dirs").each { |p| read.(p) if File.directory?(p) }
           # Writable: data, logs, backups, fallback journal.
           %w[storage.data_dir storage.backup_dir storage.fallback_dir].each do |key|
             p = config.path_for(key)

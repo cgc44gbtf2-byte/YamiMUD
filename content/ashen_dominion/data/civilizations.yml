@@ -1,0 +1,75 @@
+# The three starting civilizations. A civilization decides where a
+# character starts and respawns, who trains them first, the companions and
+# heirlooms they can choose, their starting reputation and their capital's
+# prices. It is not a class: every proficiency can be learned by anyone
+# who earns the standing to be taught it (docs/games/ASHEN_DOMINION.md).
+
+iron_dominion:
+  name: Iron Dominion
+  adjective: Dominion
+  member: Dominionite
+  capital: Bastion Kharn
+  area: ad_kharn
+  home: ad_kharn:barracks
+  start: ad_kharn:muster_yard
+  trainers: [drillmaster, forgemaster, engine_marshal, battery_sergeant, foundry_foreman]
+  faction: iron_dominion
+  color: "{#c0703a}"
+  summary: A militaristic people of forges, ramparts and walking war machines.
+  description: >-
+    The Iron Dominion holds the northern escarpment from Bastion Kharn, a city
+    cut into the cliff and armoured in salvaged plate. Its people measure worth
+    in what they can hold: walls, water, and the ground in front of a shield.
+    They are masters of heavy weapons, powered armour, engines and mechs.
+  specialties: [swordsmanship, shield_mastery, heavy_weapons, powered_armor_operation, engineering, vehicle_operation,
+                mech_piloting, construction]
+  companions: [bulwark_hound, rampart_drone, pathfinder_kite, sentinel_automaton, ironhide_burrower, forge_servitor]
+  heirlooms: [kharn_greatblade, bastion_aegis, warden_plate, ancestral_war_engine, sunder_cannon, iron_oath_signet]
+  suit: ad_catalog:kharn_dustcloak
+
+veiled_covenant:
+  name: Veiled Covenant
+  adjective: Covenant
+  member: Covenanter
+  capital: Hollowmere
+  area: ad_hollowmere
+  home: ad_hollowmere:meditation_cells
+  start: ad_hollowmere:hall_of_whispers
+  trainers: [voice_of_whispers, graftmother, keeper_of_embers, lens_grinder]
+  faction: veiled_covenant
+  color: "{#9a7fd1}"
+  summary: A spiritual people of the deep places, who shape mind, body and aether.
+  description: >-
+    The Veiled Covenant withdrew beneath the western dunes generations ago and
+    built Hollowmere around a font of living aether. They read thoughts and the
+    movement of sand, mend flesh with a touch and bend the crystal's power
+    through their own bodies. Outsiders call them secretive; they call it care.
+  specialties: [psychic_manipulation, telekinesis, energy_manipulation, biological_manipulation, healing,
+                sensory_enhancement, mental_resistance, body_enhancement]
+  companions: [veilmoth, glasswing_raptor, grafted_stalker, echo_wisp, mire_strider, seer_fox]
+  heirlooms: [whisperglass_lance, veilweave_mantle, ember_of_the_first_font, mindstone_circlet, living_graft, oracle_bones]
+  suit: ad_catalog:covenant_veilwrap
+
+meridian_collective:
+  name: Meridian Collective
+  adjective: Collective
+  member: Meridian
+  capital: Meridian Spire
+  area: ad_meridian
+  home: ad_meridian:hab_ring
+  start: ad_meridian:grand_concourse
+  trainers: [range_officer, guild_assessor, chief_fabricator, patent_clerk]
+  faction: meridian_collective
+  color: "{#4fb3c9}"
+  summary: A technological people of trade, drones, cybernetics and salvage.
+  description: >-
+    The Meridian Collective is a city of shareholders: a glass-and-alloy spire
+    on the eastern salt flats whose markets never close. Its people salvage the
+    old world, build drones by the thousand, graft circuitry into their own
+    nerves and sell anything to anyone. They fight with light, accurate arms
+    and let their machines do the rest.
+  specialties: [pistol_mastery, rifle_mastery, sniper_mastery, cybernetics, robotics, hacking, drone_operation,
+                salvaging, prospecting, mining, manufacturing, trading]
+  companions: [hornet_drone, lens_drone, porter_mech, aegis_frame, sand_ferret, splice_hound]
+  heirlooms: [meridian_duelist, longsight_rifle, neural_lattice, prototype_drive_core, salvager_exoframe, founders_ledger]
+  suit: ad_catalog:meridian_coolsuit

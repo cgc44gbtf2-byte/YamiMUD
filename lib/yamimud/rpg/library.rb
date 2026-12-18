@@ -255,7 +255,11 @@ module YamiMUD
       def ensure_stats(entity, values = nil)
         return nil unless enabled? && entity
         b = block(entity)
-        if b && !values
+        # (1.0.6) A character's block can be opened empty before its first
+        # ensure (when NPCs get resources by default, reading any entity
+        # opens one). A character with no base values of its own has never
+        # been given its starting values: give them now.
+        if b && !values && !(entity.is_a?(Character) && b.base_empty?)
           start_resources(entity, b) if resources?
           return b
         end
@@ -273,7 +277,9 @@ module YamiMUD
       def starting_values(entity)
         out = {}
         if entity.is_a?(Character)
-          @defs.stats.each_value { |s| out[s.id] = s.start }
+          # (1.0.6) a character's own statistics: a profile-only one (a
+          # vehicle's) is never a character's, and a skill starts when learned
+          @defs.stats.each_value { |s| out[s.id] = s.start unless s.profile_only? || s.skill? }
         end
         hooks(:starting).each do |hook|
           extra = guarded("starting_stats") { hook.call(entity, api) }

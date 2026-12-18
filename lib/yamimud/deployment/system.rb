@@ -327,7 +327,7 @@ module YamiMUD
       # in a background worker, then the activation happens on the loop.
       # The admin who asked is told how it ends.
       def apply(by: "system", release_id: nil, hotboot: false, approve_migration: false, skip_exec: false,
-                approve_content_pins: false, approval: nil)
+                approve_content_pins: false, approval: nil, approve_expansion: false)
         require_enabled!
         check_attempt_limit!
         refuse_while_in_flight!
@@ -343,12 +343,14 @@ module YamiMUD
         mode = activation_mode
         raise Error, "this server runs in the Landlock sandbox without a deployment supervisor: start it with bin/yamimud-supervisor" unless mode
 
+        expansions = expansion_gate!(meta, val, approve_expansion: approve_expansion, hotboot: hotboot)
         if cls["category"] == "migration"
           raise ValidationError, "Migration update (#{Array(cls['reasons']).join(', ')}) requires explicit approval (--approve-migration)." unless approve_migration
           raise ValidationError, "a migration release can't be hot-booted: it runs only through maintenance (update apply --approve-migration)" if hotboot
 
-          return start_maintenance!(meta, val, by: by, mode: mode, approve_pins: approve_content_pins)
+          return start_maintenance!(meta, val, by: by, mode: mode, approve_pins: approve_content_pins, expansions: expansions)
         end
+        return start_maintenance!(meta, val, by: by, mode: mode, approve_pins: approve_content_pins, expansions: expansions) unless expansions.empty?
         raise Error, "cannot deploy while a Studio draft publish is in progress; retry shortly" if studio_publish_busy?
 
         if by.to_s.start_with?("auto", "scheduled:auto") && !in_maintenance_window?
@@ -377,12 +379,12 @@ module YamiMUD
           "live" => live ? true : false }
       end
 
-      def hotboot(by: "system", release_id: nil, approve_migration: false, approval: nil, approve_content_pins: false)
+      def hotboot(by: "system", release_id: nil, approve_migration: false, approval: nil, approve_content_pins: false, approve_expansion: false)
         apply(by: by, release_id: release_id, hotboot: true, approve_migration: approve_migration, approval: approval,
-              approve_content_pins: approve_content_pins)
+              approve_content_pins: approve_content_pins, approve_expansion: approve_expansion)
       end
 
-      def schedule(delay_seconds:, by: "system", release_id: nil, hotboot: true, approve_migration: false, approval: nil)
+      def schedule(delay_seconds:, by: "system", release_id: nil, hotboot: true, approve_migration: false, approval: nil, approve_expansion: false)
         require_enabled!
         delay = Integer(delay_seconds, exception: false)
         raise ValidationError, "schedule delay must be a non-negative integer (seconds)" unless delay && delay >= 0
@@ -391,7 +393,8 @@ module YamiMUD
         meta, val = approved_release!(release_id, approval.to_s.empty? ? nil : approval, by: by)
         @scheduled = { "release_id" => meta["release_id"], "digest" => val["digest"], "scheduled_by" => by,
                        "scheduled_at" => Time.now.utc.iso8601, "execute_at" => (Time.now + delay).utc.iso8601,
-                       "remaining" => delay, "hotboot" => hotboot, "approve_migration" => approve_migration }
+                       "remaining" => delay, "hotboot" => hotboot, "approve_migration" => approve_migration,
+                       "approve_expansion" => approve_expansion }
         @notifications.announce("scheduled", remaining: @notifications.human_duration(delay))
         Log.audit("DEPLOYMENT SCHEDULE #{meta['release_id']} (#{val['digest'][0, 12]}) in #{delay}s by #{by}")
         remaining = delay
@@ -407,7 +410,7 @@ module YamiMUD
           task&.cancel!
           begin
             apply(by: "scheduled:#{spec['scheduled_by']}", release_id: spec["release_id"], hotboot: spec["hotboot"],
-                  approve_migration: spec["approve_migration"], approval: spec["digest"])
+                  approve_migration: spec["approve_migration"], approval: spec["digest"], approve_expansion: spec["approve_expansion"])
           rescue StandardError => e
             Log.exception(e, "scheduled deployment")
             @engine.alert_staff("{bred}Scheduled deployment failed: #{ANSI.escape(e.message)}{x}")
@@ -478,6 +481,18 @@ module YamiMUD
           release_held_lock
           raise ValidationError, "Rollback to #{target} refused: #{detail}. Deploy #{target} again instead (update fetch/validate/apply, " \
                                  "approving its pins), or restore the packs and content.lock by hand."
+        end
+        # (1.0.10) the packs put back must know every expansion the world
+        # has had (copy mode: the undo records' packs, not the release's)
+        back = undo["packs"].to_h { |n, p| [n, p["dir"]] }.compact
+        unknown = back.empty? ? [] : @activator.expansions_unknown_to(@layout.release_path(target), packs: back)
+        unless unknown.empty?
+          detail = "the world was expanded by #{unknown.join(', ')}, which the content packs that would be put back don't have " \
+                   "(the world can't go back to before an expansion except by restoring its pre-expansion backup)"
+          @journal.finalize!(outcome: "failed", detail: "rollback refused: #{detail}")
+          release_held_lock
+          raise ValidationError, "Rollback to #{target} refused: #{detail}. Stop the server and restore the pre-expansion backup " \
+                                 "offline (bin/yamimud --restore NAME) if the world really must go back."
         end
         u_ok, u_detail = ContentUndo.apply!(config: @config, layout: @layout, plan: undo, id: dep)
         @journal.append_log(dep, "content: #{u_detail}")
@@ -819,6 +834,7 @@ module YamiMUD
           "max_attempts" => @config["deployment.max_attempts"] || 3,
           "previous_release" => @activator.pointer["previous"],
           "migration" => Migration.current(@layout),
+          "expansions" => expansion_status(staged_id),
           "content_transaction" => ContentState.read(@layout)&.except("pins"),
           "content_digests" => @content_digests,
           "backup_verification" => @journal.current&.dig("backup_verification") || last_history_value("backup_verification"),
@@ -846,6 +862,19 @@ module YamiMUD
         doc.is_a?(Hash) ? doc : nil
       rescue StandardError
         nil
+      end
+
+      # (1.0.10) World expansions: what the running packs bring that the
+      # world hasn't applied, and what the staged release's validation found.
+      def expansion_status(staged_id)
+        packs = Array(@config["game.content_packs"]).map(&:to_s).filter_map do |n|
+          d = File.join(@config.path_for("game.content_dir").to_s, n)
+          [n, d] if File.directory?(d)
+        end.to_h
+        { "pending_in_world" => World::SeedExpansion.new(store: @engine.store, packs: packs).pending,
+          "staged" => staged_id && pipeline.validation_for(staged_id)&.dig("expansion")&.except("report") }
+      rescue StandardError => e
+        { "error" => e.message }
       end
 
       # What still needs finishing or deciding after an interruption.
@@ -1097,6 +1126,44 @@ module YamiMUD
       end
 
       def fingerprint = Validator.fingerprint(@config, @layout)
+
+      # (1.0.10) World expansions the release's packs bring that the
+      # production world hasn't applied (read from the manifests and the
+      # world's ledger now, not trusted from the validation).
+      def pending_expansions(meta)
+        root = @layout.staged_path(meta["release_id"])
+        ledger = @engine.store.read_json(World::SeedExpansion::APPLIED_FILE) || {}
+        prod = @config.path_for("game.content_dir").to_s
+        Array(@config["game.content_packs"]).map(&:to_s).flat_map do |n|
+          dir = [File.join(root, "content", n), File.join(prod, n)].find { |d| File.directory?(d) } or next []
+          World::SeedExpansion.manifests(dir).map { |m| "#{n}:#{m['name']}" }
+        end.reject { |k| World::SeedExpansion.applied?(ledger[k]) }
+      rescue ContentError, JSON::ParserError => e
+        raise ValidationError, "the release's world expansion manifests can't be read: #{e.message}"
+      end
+
+      # Pending expansions need: the validation to have previewed exactly
+      # them (on a copy of this world), the administrator's explicit
+      # approval, and maintenance (never a hot reboot). Returns them.
+      def expansion_gate!(meta, val, approve_expansion:, hotboot:)
+        exp = pending_expansions(meta)
+        return [] if exp.empty?
+
+        seen = Array(val.dig("expansion", "pending")).sort
+        unless seen == exp.sort && val.dig("expansion", "ok")
+          raise ValidationError, "the world expansion#{exp.size == 1 ? '' : 's'} #{exp.join(', ')} #{exp.size == 1 ? 'was' : 'were'} not " \
+                                 "previewed by #{meta['release_id']}'s validation against this world: validate it again"
+        end
+        added = Hash(val.dig("expansion", "added")).sort.map { |k, v| "#{v} #{k}" }.join(", ")
+        unless approve_expansion
+          raise ValidationError, "World expansion #{exp.join(', ')} (adds #{added}; #{val.dig('expansion', 'depending_additions')} " \
+                                 "additions depend on others; no conflicts) changes the world and requires explicit approval " \
+                                 "(--approve-expansion). It is applied in maintenance after a verified backup."
+        end
+        raise ValidationError, "a release with a world expansion can't be hot-booted: it runs only through maintenance (update apply --approve-expansion)" if hotboot
+
+        exp
+      end
 
       # The release a deployment replaced (its journal entry), recorded
       # with its content transaction so a later rollback can trace it.
@@ -1371,10 +1438,13 @@ module YamiMUD
       # quiescing (everything saved, the request handed to the supervisor,
       # the server stops). The supervisor then backs up the final data
       # (verified), activates, migrates, validates and starts the release.
-      def start_maintenance!(meta, val, by:, mode:, approve_pins: false)
+      def start_maintenance!(meta, val, by:, mode:, approve_pins: false, expansions: [])
+        what = (meta.dig("classification", "category") == "migration" ? ["a migration"] : []) + (expansions.empty? ? [] : ["a world expansion"])
+        what = ["a migration"] if what.empty?
         unless mode == "supervisor"
-          raise ValidationError, "a migration needs maintenance under the deployment supervisor (bin/yamimud-supervisor). Without it: " \
-                                 "stop the server, back up, activate the release and run its bin/yamimud --migrate before starting it."
+          raise ValidationError, "#{what.join(' and ')} needs maintenance under the deployment supervisor (bin/yamimud-supervisor). Without it: " \
+                                 "stop the server, back up, activate the release and run its bin/yamimud --migrate and --expand-seeds --apply " \
+                                 "before starting it."
         end
         raise Error, "a #{@operations.busy_kind} operation is running (#{@operations.busy_id}); wait for it or cancel it" if @operations.busy?
 
@@ -1383,14 +1453,15 @@ module YamiMUD
         raise ValidationError, "deployment refused: #{problems.join('; ')}" unless problems.empty?
 
         lock = @layout.acquire_lock(what: "maintenance #{meta['release_id']} by #{by}")
-        dep = begin_deployment!(meta, val, by: by, mode: mode, category: "migration", live: false)
+        dep = begin_deployment!(meta, val, by: by, mode: mode, category: meta.dig("classification", "category") == "migration" ? "migration" : "expansion", live: false)
         mig = Migration.start!(@layout, id: dep, release_id: meta["release_id"], digest: val["digest"], from_schema: @activator.data_schema,
-                                        to_schema: meta["schema"], by: by, previous_release: @layout.current_release_id)
+                                        to_schema: meta["schema"] || @activator.data_schema, by: by, previous_release: @layout.current_release_id,
+                                        expansions: expansions)
         countdown = (@config["deployment.maintenance_countdown"] || 10).to_i.clamp(0, 3600)
         mig = Migration.transition!(@layout.engine_migration_path, mig, "preparing", "maintenance announced; new logins refused; #{countdown}s countdown")
         @held_lock = lock
         @engine.maintenance!("deployment #{dep}")
-        @notifications.announce("maintenance", reason: "data migration to #{meta['version'] || meta['release_id']}; the server restarts in #{countdown}s")
+        @notifications.announce("maintenance", reason: "#{expansions.empty? ? 'data migration' : 'world update'} to #{meta['version'] || meta['release_id']}; the server restarts in #{countdown}s")
         Log.audit("DEPLOYMENT MAINTENANCE #{meta['release_id']} (#{val['digest'][0, 12]}) by #{by}")
         @engine.scheduler.after(countdown, name: "deployment maintenance #{dep}") do
           quiesce_for_migration!(meta, val, mig, dep, by, approve_pins)
@@ -1415,7 +1486,7 @@ module YamiMUD
         mig = Migration.transition!(@layout.engine_migration_path, mig, "quiescing", "saved; stopping for the offline migration")
         @journal.transition!("maintenance", detail: "Offline migration requested (the supervisor backs up, migrates, validates, starts)")
         Activator.write_request!(@layout, kind: "maintenance", deployment: dep, release_id: meta["release_id"], digest: val["digest"],
-                                          reason: "migration #{mig['from_schema']} -> #{mig['to_schema']}",
+                                          reason: "migration #{mig['from_schema']} -> #{mig['to_schema']}#{Array(mig['expansions']).empty? ? '' : "; world expansion #{mig['expansions'].join(', ')}"}",
                                           ttl: (@config["deployment.maintenance_timeout"] || 1800).to_i + 600)
         @engine.request_shutdown("deployment maintenance (#{dep})", delay: 0)
       rescue StandardError => e

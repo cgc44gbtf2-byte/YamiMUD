@@ -122,7 +122,8 @@ module YamiMUD
             release_id: p["release_id"],
             hotboot: hotboot,
             approve_migration: approve,
-            approval: p["approval"]
+            approval: p["approval"],
+            approve_expansion: p["approve_expansion"] == true || p["approve_expansion"].to_s == "true"
           )
         end
 
@@ -136,7 +137,8 @@ module YamiMUD
           approve = p["approve_migration"] == true || p["approve_migration"].to_s == "true"
           deployment_sys.apply(by: "Studio:#{ctx.account&.name}", release_id: p["release_id"], hotboot: false,
                                approve_migration: approve, approval: p["approval"],
-                               approve_content_pins: p["approve_content_pins"] == true || p["approve_content_pins"].to_s == "true")
+                               approve_content_pins: p["approve_content_pins"] == true || p["approve_content_pins"].to_s == "true",
+                               approve_expansion: p["approve_expansion"] == true || p["approve_expansion"].to_s == "true")
         end
 
         def deployment_hotboot(ctx, p)

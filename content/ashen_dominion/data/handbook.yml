@@ -1,0 +1,358 @@
+# The Frontier Survival Handbook (lib/settlements.rb). Every new character
+# carries a bound copy: 'read handbook <chapter>' or 'handbook <chapter>'.
+# Chapters 1-14 are below; chapter 15 is written for each reader from the
+# world as it is (their settlement, and the real way there).
+#
+# Commands are quoted 'like this'. The tests check that the first word of
+# every quoted command is a command the game has.
+
+title: The Frontier Survival Handbook
+chapters:
+  - title: Getting Started and Basic Commands
+    text: |2
+      Welcome to the waste. Keep this book: it is bound to you, and if you
+      lose it, 'handbook replace' gives you another.
+
+      Looking around
+        'look'                    the place you stand in, its exits and who is here
+        'look <thing>'            a closer look ('examine <thing>' for more)
+        'north', 'south', 'east', 'west', 'up', 'down' (and 'northeast'...)   walk
+        'map'                     the map around you
+        'time', 'weather'         the hour and the sky
+
+      Talking
+        'say <words>'             to everyone here
+        'tell <who> <words>'      to one person anywhere
+        'who'                     who is in the waste
+
+      Yourself
+        'origin'                  your civilization, proficiencies, passive and standing
+        'stats'                   your statistics
+        'inventory', 'equipment'  what you carry and wear
+        'survival'                water, heat, aether and protection
+        'help <topic>'            the game's help ('help ashen' to begin)
+
+      The wider world
+        Three roads from the three capitals meet at the Crossroads of Bone.
+        Southwest of it stands Concord Crossing, the neutral town where
+        every banner trades, banks and forms companies; nobody fights there.
+        'quest list' at the Concord's notice wall shows the steward's work.
+
+  - title: Character Statistics
+    text: |2
+      Eight statistics describe you, and there is no luck in them:
+
+        Strength       force: heavy weapons, mining, carrying
+        Speed          moving and acting quickly
+        Durability     taking punishment; armour and endurance
+        Reflexes       dodging, reacting, aiming quickly
+        Perception     noticing, aiming far, finding what is hidden
+        Energy Control mastery of aether: steadiness, defence against minds
+        Ability Output the force of supernatural powers
+        Intelligence   engineering, hacking, crafting, medicine
+
+      Each began at 10, plus the points you chose. 'stats' shows them, and
+      'stats <statistic>' explains one. Equipment, passives and conditions
+      change them for a while: thirst, aether and sandstorms all weaken you.
+
+      Health, Stamina and Energy are your resources ('resources'); Hydration
+      and Aether exposure are the desert's ('survival').
+
+  - title: Proficiencies and Abilities
+    text: |2
+      There are no classes. You grow by learning proficiencies, which are
+      skills from Novice to Master:
+
+        'skills'                  every proficiency you have, by category
+        'skill <name>'            one in detail; 'skill tree' and 'skill progress'
+        'abilities'               the abilities you have learned
+        'abilities all'           every ability, and what each still needs
+        'train'                   what the instructors here teach you
+        'train <skill>'           a lesson (drams)
+        'learn <ability>'         learn an ability that has opened to you
+
+      Proficiencies improve by use: fight with their weapons, craft, dig,
+      fly, heal. Ranks open abilities; some come at once, others must be
+      learned from an instructor.
+
+      Instructors teach their own civilization's people first. Earn 50
+      standing with another civilization ('reputation') and its instructors
+      will teach you too. Nothing is ever closed to you for good.
+
+  - title: Combat and Equipment
+    text: |2
+      Fighting
+        'consider <who>'          how dangerous someone is
+        'attack <who>'            start a fight
+        'perform <ability> <who>' use an ability ('combat actions' lists them by name)
+        'combat'                  the fight as it stands; 'combat actions' lists what you can do
+        'flee'                    run
+      Firearms draw rounds from your packs: carry the ammunition they use.
+
+      Danger rises the farther you go from the capitals. Nobody fights inside
+      a capital. In the Aetherite fields and the contested reach, other
+      players may attack you; new characters, and those just back from
+      defeat, are protected for a while. Defeat sends you home to recover.
+
+      Equipment
+        'wear <item>', 'remove <item>'   put on and take off (weapons too)
+        'equipment'               what you wear, slot by slot
+        'examine <item>'          what an item is and what it needs
+      Requirements are statistics and proficiencies, never a civilization.
+
+      Elites, bosses and world bosses
+      Named foes are harder than the creatures around them, and each fights
+      its own way: special attacks you can see coming (a wind-up:
+      step back or brace), strengths at night, in storms or in the dark,
+      weaknesses to some kinds of damage ('study <foe>' tells what is
+      known of it), and phases: at lower health a boss calls help, grows stronger
+      or heals. Elites are one prepared fighter's work, or two's. Regional
+      bosses want two to four. World bosses want four to six, and appear
+      only when enough people are about (some only at night or in a storm).
+      Named foes come back after a while: elites in ten to fifteen minutes,
+      regional bosses in half an hour, world bosses in an hour and a half.
+
+      Rewards are shared by what each did: damage dealt, damage taken
+      holding the foe, and healing and protection given to allies in the
+      fight. A healer who never strikes a blow shares as much as anyone,
+      and everyone who took part gets credit for their quests: nobody
+      steals a kill, and nobody waits for one.
+
+  - title: Survival, Hydration and Environmental Hazards
+    text: |2
+        'survival'                temperature, weather, water, aether, protection
+        'drink'                   from a canteen, a water cell, or a well here
+        'fill <canteen>'          at any water: wells, springs, condensers
+        'eat <food>'              rations, cactus pulp, tea
+        'shelter'                 pitch your shelter kit: shade until you move on
+        'condense'                with a field condenser, draw water from cold air
+
+      Water leaves you all the time outdoors: faster in heat and sandstorms,
+      half as fast indoors or sheltered, and not at all while you are away.
+      Parched (below a third) and dehydrated (below a tenth) weaken you.
+
+      Days burn and nights freeze; moving costs more stamina in both.
+      Sandstorms blind you without goggles or a veil. Near Aetherite, aether
+      builds up in your blood: tainted above half, saturated above 85%.
+      Glowmoss tea and purge capsules clear it. Fumes need a rebreather.
+
+      Wear protection: suits rate heat, sand, fumes and aether ('survival'
+      adds them up).
+
+      Water in the wider world
+        The water tower at Concord Crossing, the camp cistern north of the
+        Bone Flats, the highway shelter and the caverns' still reservoir all
+        let you 'drink' and 'fill' for free. Under the waste it is cool and
+        sheltered; the Glassed Crater and the Slag Lakes are poisoned: wear a
+        rebreather or a hazard suit, and carry an antitox draught.
+        Nights are dark: keep your glow lantern with you, or a caver's
+        helmet, to see what you are fighting.
+
+  - title: Companions and Mounts
+    text: |2
+        'companions'              who travels with you
+        'companion status <name>' one in detail
+        'companion behavior <name> <mode>'   passive, defensive, aggressive, protective, support, scout, guard, patrol
+        'companion feed <name> <item>'       water for creatures, power cells for machines, aether dust for familiars
+        'companion train <name> <statistic>' and 'companion evolve <name>'
+      Companions grow with you: levels, bond, a new ability at level 4 and an
+      evolution at level 10. A beaten companion recovers: creatures rest,
+      familiars return to the aether, machines are rebuilt at a keeper.
+
+      More can be bought from each capital's keeper (the Kennels, the
+      Beastwarden's Grotto, the Drone Foundry): 'companion offers' there.
+
+      Mounts and vehicles: 'mount <vehicle>' to ride or board,
+      'dismount' to get off (see chapter 10).
+
+      Frontier companions (anyone may have them)
+        Dune Strider     bought at the Concord menagerie
+        Glowwing         'tame glowwing' in the caverns' glowworm grotto, offering aether dust
+        Salamander       'tame salamander' in the fungal forest, offering glow spores
+        Ridge Raptor     'hatch egg' with an egg from the raptor eyrie above Echo Canyon
+        Salvage Mule     built at a fabricator from a mule frame kit
+        Sentinel Core    the menagerie keeper's reward for "A Spark in the Ruins"
+
+      Rare companions (from the regional bosses: luck, and a strong party)
+        Redrock Wyvernling  'hatch egg' with a wyvern egg the Redrock Wyvern may leave
+        Geode Hound         'hatch egg' with a geode egg from the Crystal Tyrant's hoard
+        Siege Walker        built at a fabricator from the Bastion Breaker's walker kit
+        Prism Wisp          built at a fabricator from the Prism Warden's core
+
+  - title: Heirlooms and Equipment Advancement
+    text: |2
+      Your heirloom is bound to you for life. It cannot be traded, dropped,
+      sold or destroyed.
+
+        'heirloom'                its growth, your Legacy, and its next tier
+        'enhance <item> lineage'  spend Legacy on its next level
+        'enhance inspect <item>'  every way an item can improve
+        'resonance'               what your advanced equipment adds up to
+
+      Legacy comes from deeds: bosses and elites, quests, achievements,
+      extraction, crafting, trade and raising companions. Each tier of
+      Lineage also asks a milestone of you (places found, bosses, points).
+
+      Any equipment can be refined and ascended ('enhance', 'ascend') and,
+      once ascended, specialized ('specialize').
+
+  - title: Resource Extraction and Crafting
+    text: |2
+        'deposits'                what can be worked here and how much is left
+        'mine', 'salvage', 'gather', 'prospect', 'survey', 'condense'
+                                  work a deposit (add 'x5' to keep going)
+        'extraction stop'         stop
+      Mining needs a pick, salvage a pry bar, prospecting a scanner. Deposits
+      are shared and finite: crystal and fibre grow back, iron seams do not,
+      and ancient caches must be found first.
+
+      Crafting happens at stations: forges, fabricators, refineries,
+      cybernetics benches, aether infusers and medical stations.
+        'recipes'                 what can be made here
+        'craft <recipe>'          make it ('crafting' shows your jobs)
+      Your proficiency improves what you make. Your own homestead has a
+      fabricator (chapter 15).
+
+      Machines and new ground
+        A mining drill, a water pump or a salvage harvester works a deposit
+        while it has fuel: 'machine install drill', 'machine refuel drill',
+        'machine start drill', and later 'machine collect drill'. The
+        abandoned rigworks and the pumpjack field are made for them.
+        Voidstone grows back slowly in the caverns' geode hall; glow spores
+        in the fungal forest. Survey maps ('resources study map') show
+        what is hidden.
+
+  - title: Economy, Banking and Trading
+    text: |2
+      Money is the dram.
+        'wallet'                  what you carry and hold
+        'list', 'buy <item>', 'sell <item>'   at any shop
+        'bank'                    at a bank: 'deposit <amount>', 'withdraw <amount>'
+        'market'                  the Waste Exchange: buy, sell, auction anything
+        'trade <player>'          a safe trade face to face
+        'warehouse'               store goods at a warehouse
+        'business'                found and run a business
+      Banks: the Ironbank (Kharn), the Covenant Treasury (Hollowmere), the
+      Collective Bank (Meridian Spire).
+
+      Each capital is cheap in what it makes and dear in what it lacks, and
+      the frontier is dear in everything but ore. Shops buy what you bring:
+      water, ore, scrap, composites and ancient fragments all sell where they
+      are scarce, not only Aetherite.
+
+      Concord Crossing has a bank, a market that buys what you dig whoever
+      is online, a common warehouse and a contract office: bulk deliveries
+      of water, ore and crystal pay every day ('quest list' there).
+
+  - title: Vehicles and Mechs
+    text: |2
+        'vehicle buy <kind>'      at a dealer (the Engine Works and Mech Gantry in Kharn, the Hangar Deck in Meridian Spire)
+        'mount <vehicle>'         climb aboard
+        'pilot <vehicle>'         take the controls
+        'steer <direction>'       drive or fly
+        'vehicle'                 its status; 'vehicle mode <mode>'
+        'refuel'                  at a fuel station, or with a fuel cell
+        'park', 'park out'        store it in a garage or hangar
+      Sand bikes and skiffs are fast, transports and crawlers carry crews
+      and cargo, gliders fly (never in storms), mechs fight. Driving or
+      piloting needs some Vehicle Operation or Mech Piloting.
+
+      The logistics officers in Meridian and at the Concord motor pool sell a
+      scout buggy, a cargo hauler, a tunnel crawler that can follow the old
+      tramways under the waste, and the salvage walker, a first mech.
+
+  - title: Property and Construction
+    text: |2
+      Nothing is built in the capitals. Build in the waste, the fields, the
+      reach, and your own homestead:
+        'build'                   what stands here and what is yours
+        'build blueprints'        what can be built here
+        'build plan <blueprint> <direction>'   plan it
+        'build contribute all', 'build work'   give materials and labour
+        'build status'            how far it has come
+        'structures'              what stands here
+      Building needs materials (scrap, composite, ingots, components) and a
+      multitool. Built rooms are indoors: shelter from sun and storm.
+      'property' deals in land and houses that are bought and leased.
+
+      Each capital and Concord Crossing has homes for sale or rent from its
+      estate clerk ('property list', 'property buy'). The palm terraces by
+      the oasis and the old wayhouse below Kharn are open ground for
+      building; the reach's trench lines are good ground to fortify.
+
+  - title: Factions and Territorial Warfare
+    text: |2
+        'reputation'              your standing with each civilization
+        'territory here'          whose land this is and what it allows
+        'territory found <kind> <name>'   found a territory where you stand
+        'faction list'            the factions; 'faction create <name>' founds one with your friends
+        'war'                     the wars; 'war objectives' what is being fought over
+      The capitals can never be claimed or besieged. The civilizations fight
+      over the contested reach: the Shardfall beacon, the aqueduct valves,
+      the pumping station and Thornwall Fort. Wars are won by holding
+      objectives, not by killing. The Dune Reavers are everyone's enemy.
+
+      The Aetherite War now has five holdings: Shardfall, the Aqueduct,
+      Thornwall, the Signal Heights and the Reach Depot. A war is won by
+      score, or by holding three of them. Each capital keeps a checkpoint on
+      the reach's edge.
+
+      The reach ground by the checkpoints is the place for a company's
+      fortifications: a watch tower or a wall built there is fought over
+      in the war. Water handed in at a depot your company holds pays for
+      'war fortify'. The outpost quartermaster sells breaching charges:
+      'war siege <objective> charge' breaks a fortification down, and a
+      breach can be taken once its defenders are gone. A company whose
+      members are all away can't lose what it holds.
+
+  - title: Parties and Cooperative Gameplay
+    text: |2
+        'party create'            form a party
+        'party invite <player>'   ask someone to join; they 'party accept'
+        'party leave'             leave
+        'party'                   who is in it
+      A party moves, fights and shares rewards together. Bosses (the Brood
+      Matriarch, the Hollow Colossus, the Reaver Warlord and Ashmaw) need one.
+      Everyone who fights a boss earns Legacy. Help your neighbours build
+      ('build allow <project> <player>' lets them contribute to a project).
+
+      Finding a company
+        The recruitment hall at Concord Crossing has a board: 'read board'
+        there, and 'note write ad_recruitment <subject>' to post. Bounties
+        for elites and the regional bosses are posted at the bounty office.
+        Regional bosses want two or three; the Starfall Dreadnought, four to
+        six. Everything else can be done alone.
+
+  - title: Achievements and Character Progression
+    text: |2
+        'achievements'            what you have earned and what is close
+        'titles', 'title equip <name>'   your titles (they change your name, nothing else)
+        'leaderboard <name>'      the standings
+        'quest list'              work near the leaders in each capital
+      There are no character levels. You progress through proficiencies and
+      abilities, Legacy and your heirloom, reputation, equipment, companions,
+      your homestead and what you build, and your name in the halls. Every
+      way of playing counts: exploring, building, trading and digging earn as
+      much as fighting.
+
+      The wider world has its own deeds: walking every cavern, opening the
+      Prism Lock in the ruins ('align' there, once you know the colours),
+      collecting bounties, filling contracts and bringing down the
+      Starfall Dreadnought.
+
+      Ways forward (every one of them pays)
+        fighting     bounties (every capital, the camps and the reach), elites,
+                     regional bosses, the five world bosses
+        exploring    surveys, the ruins' hidden vaults (finding one opens quests
+                     in the capitals), the caverns, the observatory
+        trading      trade runs between capitals, contracts for ore, glass,
+                     pearls, scrap and water
+        crafting     makers' quests in every capital (your first warhammer,
+                     carbine or focus), contracts for ingots, robes and capsules
+        surviving    the camps' water runs, the pilgrim road, the caverns
+      Each capital has a storyline (the Iron Oath, the Veiled Path, the
+      Founders' Ledger) with a choice in it: taking one road closes the
+      other, and both lead to the end. Bounties and contracts can be taken
+      again after half an hour to two hours. Regional and world bosses each
+      give a title and an achievement, and drop a piece no one else has.
+

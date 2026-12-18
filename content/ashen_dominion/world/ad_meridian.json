@@ -1,0 +1,2753 @@
+{
+  "format": 2,
+  "key": "ad_meridian",
+  "name": "Meridian Spire",
+  "builders": [
+
+  ],
+  "reset_interval": 600,
+  "flags": [
+    "nopvp"
+  ],
+  "props": {
+    "ad_civ": "meridian_collective"
+  },
+  "env": {
+    "climate": "ashen_capital",
+    "temperature": 21
+  },
+  "rooms": [
+    {
+      "kind": "room",
+      "id": "ad_meridian:transit_gate",
+      "name": "The Transit Gate",
+      "description": "A gate of glass and steel at the foot of the Spire, where caravans are weighed, scanned and taxed. Drones circle overhead; the glassfields glitter away to the west.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_wastes:glassfields",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_meridian:grand_concourse",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "road"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:grand_concourse",
+      "name": "The Grand Concourse",
+      "description": "A soaring atrium at the heart of the Spire, ringed by balconies and glowing price boards. Lifts run up to the hangar deck. The exchange is north, the fabrication halls east, and the hab ring south.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_meridian:transit_gate",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_meridian:exchange_floor",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_meridian:fabrication_halls",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_meridian:hab_ring",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "up",
+          "to": "ad_meridian:hangar_deck",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "plaza",
+        "size": "large"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:exchange_floor",
+      "name": "The Exchange Floor",
+      "description": "Traders shout over each other across a floor of polished stone. Boards flicker with the prices of water, ore and Aetherite; brokers offer anything for sale or auction, and the Collective Bank holds deposits.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_meridian:grand_concourse",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_meridian:trade_authority",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_meridian:warehouse_district",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_meridian:prospectors_guildhall",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:trade_authority",
+      "name": "The Trade Authority",
+      "description": "A hushed office of contracts and seals. Clerks register businesses, caravans and claims; the trade commissioner posts work for those who want it.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_meridian:exchange_floor",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_meridian:patent_office",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:warehouse_district",
+      "name": "The Warehouse District",
+      "description": "Rows of numbered warehouse doors, cranes and cargo walkers. Space here is rented by the crate or the hall, and goods move day and night.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_meridian:exchange_floor",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_meridian:bonded_warehouses",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_meridian:arcade_of_goods",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "street"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:prospectors_guildhall",
+      "name": "The Prospectors' Guildhall",
+      "description": "Maps of every known deposit cover the walls, marked and re-marked. The guild assessor buys claims and teaches the reading of rock to those who pay.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_meridian:exchange_floor",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:fabrication_halls",
+      "name": "The Fabrication Halls",
+      "description": "Long halls where fabricators print, press and weld day and night. The chief fabricator walks the line with a slate, missing nothing.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_meridian:grand_concourse",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_meridian:drone_foundry",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_meridian:robotics_lab",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_meridian:salvage_yards",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:drone_foundry",
+      "name": "The Drone Foundry",
+      "description": "Drones of every size hang from racks, blinking as they run diagnostics. The foundry sells and services companions of metal and wire.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_meridian:fabrication_halls",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:robotics_lab",
+      "name": "The Robotics Lab",
+      "description": "Clean benches, cradles of half-built constructs, and a cybernetics bench under a surgical lamp.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_meridian:fabrication_halls",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:salvage_yards",
+      "name": "The Salvage Yards",
+      "description": "Mountains of scrap sorted by grade, and a refinery that turns it back into alloy. Scavengers sell their hauls here by the kilo.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_meridian:fabrication_halls",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_meridian:logistics_yard",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "street"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:hab_ring",
+      "name": "The Hab Ring",
+      "description": "A ring of stacked apartments around a light-well. Doors open on narrow homes, and some are for rent. Here you wake when the desert has beaten you.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_home": true,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_meridian:grand_concourse",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_meridian:firing_range",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_meridian:cybernetics_clinic",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_meridian:condenser_tower",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "corridor"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:firing_range",
+      "name": "The Firing Range",
+      "description": "Lanes of targets at ten, fifty and two hundred paces, behind armoured glass. The range officer teaches pistol, rifle and the long shot.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_meridian:hab_ring",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:cybernetics_clinic",
+      "name": "The Cybernetics Clinic",
+      "description": "White rooms smelling of antiseptic and ozone, where implants are fitted and bodies are mended.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_meridian:hab_ring",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_meridian:recovery_suites",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:condenser_tower",
+      "name": "The Condenser Tower",
+      "description": "Vanes and chilled coils pull water out of the air by the barrel. A ration office sells water, food and survival gear.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "water_source": "condenser",
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_meridian:hab_ring",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_meridian:solar_gardens",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:hangar_deck",
+      "name": "The Hangar Deck",
+      "description": "A broad deck near the top of the Spire, open to the sky. Skiffs, gliders and bikes wait in painted bays; a dealer sells and services them.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe",
+        "hangar",
+        "fuel_station",
+        "charging_station"
+      ],
+      "props": {
+        "danger": 0,
+        "fuel_price": 2,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "down",
+          "to": "ad_meridian:grand_concourse",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "up",
+          "to": "ad_meridian:research_spire",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "hangar",
+        "size": "huge"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:research_spire",
+      "name": "The Research Spire",
+      "description": "Clean white laboratories stacked around a central lift. Analysts sift survey data on glass screens, and the Collective's research director buys every scrap of knowledge the waste gives up.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "down",
+          "to": "ad_meridian:hangar_deck",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "up",
+          "to": "ad_meridian:stellar_observatory",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:stellar_observatory",
+      "name": "The Stellar Observatory",
+      "description": "At the very top of the Spire a great telescope turns under an iris of glass. Star charts and storm tracks share the walls; on a clear night you can see the fallen sky-ship's scar from here.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "down",
+          "to": "ad_meridian:research_spire",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:bonded_warehouses",
+      "name": "The Bonded Warehouses",
+      "description": "Climate-controlled bays behind sealed shutters, where goods wait under the Collective's bond. A factor scans every crate in and out.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_meridian:warehouse_district",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:arcade_of_goods",
+      "name": "The Arcade of Goods",
+      "description": "A covered arcade of glass and girders lined with shopfronts: tinkers, tailors, food stalls and a dozen kinds of gadget. The Collective likes its citizens to spend.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_meridian:warehouse_district",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "street"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:solar_gardens",
+      "name": "The Solar Gardens",
+      "description": "Tiered hydroponic racks under mirrored light-wells, green and dripping. Technicians grow greens and beans for the Spire, and sell the surplus fresh.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "water_source": "irrigation",
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_meridian:condenser_tower",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_meridian:glasshouse_terraces",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:glasshouse_terraces",
+      "name": "The Glasshouse Terraces",
+      "description": "Residential terraces under a glass roof, each flat with its own balcony over the gardens. An estate clerk lets the empty ones.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_meridian:solar_gardens",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_meridian:spire_apartment",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "corridor"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:spire_apartment",
+      "name": "A Spire Apartment",
+      "description": "A compact apartment of white panels and fold-away furniture, with a window onto the hydroponic gardens. It is for rent from the clerk on the terraces.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_meridian:glasshouse_terraces",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:recovery_suites",
+      "name": "The Recovery Suites",
+      "description": "Quiet private rooms where patients recover from implant surgery under the watch of monitoring drones. A surgeon sees walk-in patients in the front room.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_meridian:cybernetics_clinic",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:logistics_yard",
+      "name": "The Logistics Yard",
+      "description": "A loading yard of gantry cranes and haulers, where the Collective's freight is sorted for the roads. A logistics officer sells working vehicles and pays for heavy hauls.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe",
+        "garage",
+        "fuel_station",
+        "charging_station"
+      ],
+      "props": {
+        "danger": 0,
+        "fuel_price": 2,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_meridian:salvage_yards",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "hangar",
+        "size": "huge"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_meridian:patent_office",
+      "name": "The Patent Office",
+      "description": "Rows of pigeonholes hold the Collective's registered designs. The patent clerk is an engineer of long standing who teaches the trades to anyone who registers.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "meridian_collective"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_meridian:trade_authority",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    }
+  ],
+  "prototypes": [
+    {
+      "id": "ad_meridian:gate_sentry",
+      "kind": "npc",
+      "data": {
+        "name": "a gate sentry",
+        "keywords": [
+          "sentry",
+          "guard"
+        ],
+        "description": "A sentry in dust-scoured armour, watching the road.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:crier",
+      "kind": "npc",
+      "data": {
+        "name": "a news crier",
+        "keywords": [
+          "crier",
+          "news"
+        ],
+        "description": "A crier who calls out news of the waste: storms, bounties and battles.",
+        "dialogue": "crier_news",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:exchange_broker",
+      "kind": "npc",
+      "data": {
+        "name": "an exchange broker",
+        "keywords": [
+          "broker",
+          "exchange"
+        ],
+        "description": "A broker with three screens strapped to her forearms.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "meridian_exchange"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:collective_banker",
+      "kind": "npc",
+      "data": {
+        "name": "a Collective banker",
+        "keywords": [
+          "banker"
+        ],
+        "description": "A banker in a pressed coat.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "bank": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:trade_commissioner",
+      "kind": "npc",
+      "data": {
+        "name": "Commissioner Saal",
+        "keywords": [
+          "saal",
+          "commissioner"
+        ],
+        "description": "A sharp-eyed official who runs the Trade Authority.",
+        "dialogue": "meridian_commissioner",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:warehouse_factor",
+      "kind": "npc",
+      "data": {
+        "name": "a warehouse factor",
+        "keywords": [
+          "factor",
+          "warehouse"
+        ],
+        "description": "A factor with a key for every door.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "storage": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:guild_assessor",
+      "kind": "npc",
+      "data": {
+        "name": "the guild assessor",
+        "keywords": [
+          "assessor",
+          "guild"
+        ],
+        "description": "A prospector who lost a leg to a rockfall and now teaches others to avoid one.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "trainer": true,
+            "shop": "prospectors_supply"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:chief_fabricator",
+      "kind": "npc",
+      "data": {
+        "name": "the chief fabricator",
+        "keywords": [
+          "fabricator",
+          "chief"
+        ],
+        "description": "A small, exacting man who teaches robotics, cybernetics and manufacturing.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "trainer": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:foundry_clerk",
+      "kind": "npc",
+      "data": {
+        "name": "a foundry clerk",
+        "keywords": [
+          "clerk",
+          "foundry"
+        ],
+        "description": "A clerk with a drone perched on her shoulder.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "stable": true,
+            "companions": "meridian_collective"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:lab_tech",
+      "kind": "npc",
+      "data": {
+        "name": "a lab technician",
+        "keywords": [
+          "technician",
+          "tech"
+        ],
+        "description": "A tech in a clean suit, half her face cybernetic.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "meridian_lab"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:scrap_buyer",
+      "kind": "npc",
+      "data": {
+        "name": "a scrap buyer",
+        "keywords": [
+          "buyer",
+          "scrap"
+        ],
+        "description": "A heavy man on a crate, weighing scrap on a hanging scale.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "meridian_scrap"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:hab_steward",
+      "kind": "npc",
+      "data": {
+        "name": "the hab steward",
+        "keywords": [
+          "steward"
+        ],
+        "description": "A cheerful steward who rents homes and keeps lockers.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "storage": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:range_officer",
+      "kind": "npc",
+      "data": {
+        "name": "the range officer",
+        "keywords": [
+          "officer",
+          "range"
+        ],
+        "description": "A lean marksman with a rifle on her back. She teaches pistol, rifle and the long shot.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "trainer": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:training_dummy",
+      "kind": "npc",
+      "data": {
+        "name": "a training post",
+        "keywords": [
+          "post",
+          "dummy",
+          "training"
+        ],
+        "description": "A post wrapped in battered plate, for practice.",
+        "props": {
+          "ad_service": {
+          },
+          "no_practice": false
+        },
+        "resources": {
+          "health": {
+            "max": 500
+          }
+        },
+        "combat": {
+          "behavior": "passive",
+          "aggressive": false
+        },
+        "stats": {
+          "durability": 30,
+          "reflexes": 1,
+          "speed": 1
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:clinic_surgeon",
+      "kind": "npc",
+      "data": {
+        "name": "a clinic surgeon",
+        "keywords": [
+          "surgeon",
+          "clinic"
+        ],
+        "description": "A surgeon with eight-fingered cybernetic hands.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "mender": true,
+            "shop": "meridian_clinic"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:ration_officer",
+      "kind": "npc",
+      "data": {
+        "name": "the ration officer",
+        "keywords": [
+          "officer",
+          "ration"
+        ],
+        "description": "A tired officer behind a counter of water cells.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "meridian_rations"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:hangar_dealer",
+      "kind": "npc",
+      "data": {
+        "name": "a hangar dealer",
+        "keywords": [
+          "dealer",
+          "hangar"
+        ],
+        "description": "A dealer in a flight jacket.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "vehicles": [
+              "sand_bike",
+              "hover_skiff",
+              "dust_glider"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:research_director",
+      "kind": "npc",
+      "data": {
+        "name": "Director Vance",
+        "keywords": [
+          "vance",
+          "director"
+        ],
+        "description": "The Collective's research director, crisp and curious, who pays for knowledge.",
+        "dialogue": "meridian_research",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "meridian_research"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:depot_keeper",
+      "kind": "npc",
+      "data": {
+        "name": "a depot keeper",
+        "keywords": [
+          "keeper",
+          "depot"
+        ],
+        "description": "A keeper with a ledger and a ring of keys, who stores goods for a small fee.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "storage": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:frontier_trader",
+      "kind": "npc",
+      "data": {
+        "name": "a frontier trader",
+        "keywords": [
+          "trader"
+        ],
+        "description": "A trader with goods from all three capitals and the waste between them.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "concord_market"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:hydroponics_tech",
+      "kind": "npc",
+      "data": {
+        "name": "a hydroponics tech",
+        "keywords": [
+          "tech",
+          "hydroponics"
+        ],
+        "description": "A technician in green overalls, misting seedlings from a bottle.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "meridian_gardens"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:estate_clerk",
+      "kind": "npc",
+      "data": {
+        "name": "an estate clerk",
+        "keywords": [
+          "clerk",
+          "estate"
+        ],
+        "description": "A clerk with a satchel of deeds and keys, who sells and lets the houses here. ('property list', 'property buy')",
+        "flags": [
+          "protected",
+          "estate_agent"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:trauma_surgeon",
+      "kind": "npc",
+      "data": {
+        "name": "a trauma surgeon",
+        "keywords": [
+          "surgeon",
+          "trauma"
+        ],
+        "description": "A surgeon in a clean apron who mends anyone who walks in.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "mender": true,
+            "shop": "field_medicine"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:logistics_officer",
+      "kind": "npc",
+      "data": {
+        "name": "a logistics officer",
+        "keywords": [
+          "officer",
+          "logistics",
+          "dealer"
+        ],
+        "description": "An officer with a clipboard and a sunburn, who sells work vehicles and pays for heavy hauls.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "vehicles": [
+              "scout_buggy",
+              "cargo_hauler",
+              "tunnel_crawler",
+              "salvage_walker"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_meridian:patent_clerk",
+      "kind": "npc",
+      "data": {
+        "name": "the patent clerk",
+        "keywords": [
+          "clerk",
+          "patent"
+        ],
+        "description": "An elderly engineer with a quick eye for a design, who teaches the trades to anyone who registers.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "trainer": true
+          }
+        }
+      }
+    }
+  ],
+  "resets": [
+    {
+      "id": "gate_sentry_transit_gate",
+      "type": "npc",
+      "proto": "ad_meridian:gate_sentry",
+      "room": "ad_meridian:transit_gate",
+      "limit": 1
+    },
+    {
+      "id": "crier_grand_concourse",
+      "type": "npc",
+      "proto": "ad_meridian:crier",
+      "room": "ad_meridian:grand_concourse",
+      "limit": 1
+    },
+    {
+      "id": "exchange_broker_exchange_floor",
+      "type": "npc",
+      "proto": "ad_meridian:exchange_broker",
+      "room": "ad_meridian:exchange_floor",
+      "limit": 1
+    },
+    {
+      "id": "collective_banker_exchange_floor",
+      "type": "npc",
+      "proto": "ad_meridian:collective_banker",
+      "room": "ad_meridian:exchange_floor",
+      "limit": 1
+    },
+    {
+      "id": "trade_commissioner_trade_authority",
+      "type": "npc",
+      "proto": "ad_meridian:trade_commissioner",
+      "room": "ad_meridian:trade_authority",
+      "limit": 1
+    },
+    {
+      "id": "warehouse_factor_warehouse_district",
+      "type": "npc",
+      "proto": "ad_meridian:warehouse_factor",
+      "room": "ad_meridian:warehouse_district",
+      "limit": 1
+    },
+    {
+      "id": "guild_assessor_prospectors_guildhall",
+      "type": "npc",
+      "proto": "ad_meridian:guild_assessor",
+      "room": "ad_meridian:prospectors_guildhall",
+      "limit": 1
+    },
+    {
+      "id": "station_fabrication_halls",
+      "type": "item",
+      "proto": "ad_catalog:station_fabricator",
+      "room": "ad_meridian:fabrication_halls",
+      "limit": 1
+    },
+    {
+      "id": "chief_fabricator_fabrication_halls",
+      "type": "npc",
+      "proto": "ad_meridian:chief_fabricator",
+      "room": "ad_meridian:fabrication_halls",
+      "limit": 1
+    },
+    {
+      "id": "foundry_clerk_drone_foundry",
+      "type": "npc",
+      "proto": "ad_meridian:foundry_clerk",
+      "room": "ad_meridian:drone_foundry",
+      "limit": 1
+    },
+    {
+      "id": "station_robotics_lab",
+      "type": "item",
+      "proto": "ad_catalog:station_cyber_bench",
+      "room": "ad_meridian:robotics_lab",
+      "limit": 1
+    },
+    {
+      "id": "lab_tech_robotics_lab",
+      "type": "npc",
+      "proto": "ad_meridian:lab_tech",
+      "room": "ad_meridian:robotics_lab",
+      "limit": 1
+    },
+    {
+      "id": "station_salvage_yards",
+      "type": "item",
+      "proto": "ad_catalog:station_refinery",
+      "room": "ad_meridian:salvage_yards",
+      "limit": 1
+    },
+    {
+      "id": "scrap_buyer_salvage_yards",
+      "type": "npc",
+      "proto": "ad_meridian:scrap_buyer",
+      "room": "ad_meridian:salvage_yards",
+      "limit": 1
+    },
+    {
+      "id": "hab_steward_hab_ring",
+      "type": "npc",
+      "proto": "ad_meridian:hab_steward",
+      "room": "ad_meridian:hab_ring",
+      "limit": 1
+    },
+    {
+      "id": "range_officer_firing_range",
+      "type": "npc",
+      "proto": "ad_meridian:range_officer",
+      "room": "ad_meridian:firing_range",
+      "limit": 1
+    },
+    {
+      "id": "training_dummy_firing_range",
+      "type": "npc",
+      "proto": "ad_meridian:training_dummy",
+      "room": "ad_meridian:firing_range",
+      "limit": 1
+    },
+    {
+      "id": "range_warden_firing_range",
+      "type": "npc",
+      "proto": "ad_catalog:range_warden",
+      "room": "ad_meridian:firing_range",
+      "limit": 1,
+      "respawn": 600
+    },
+    {
+      "id": "station_cybernetics_clinic",
+      "type": "item",
+      "proto": "ad_catalog:station_med_station",
+      "room": "ad_meridian:cybernetics_clinic",
+      "limit": 1
+    },
+    {
+      "id": "clinic_surgeon_cybernetics_clinic",
+      "type": "npc",
+      "proto": "ad_meridian:clinic_surgeon",
+      "room": "ad_meridian:cybernetics_clinic",
+      "limit": 1
+    },
+    {
+      "id": "ration_officer_condenser_tower",
+      "type": "npc",
+      "proto": "ad_meridian:ration_officer",
+      "room": "ad_meridian:condenser_tower",
+      "limit": 1
+    },
+    {
+      "id": "hangar_dealer_hangar_deck",
+      "type": "npc",
+      "proto": "ad_meridian:hangar_dealer",
+      "room": "ad_meridian:hangar_deck",
+      "limit": 1
+    },
+    {
+      "id": "research_director_research_spire",
+      "type": "npc",
+      "proto": "ad_meridian:research_director",
+      "room": "ad_meridian:research_spire",
+      "limit": 1
+    },
+    {
+      "id": "depot_keeper_bonded_warehouses",
+      "type": "npc",
+      "proto": "ad_meridian:depot_keeper",
+      "room": "ad_meridian:bonded_warehouses",
+      "limit": 1
+    },
+    {
+      "id": "frontier_trader_arcade_of_goods",
+      "type": "npc",
+      "proto": "ad_meridian:frontier_trader",
+      "room": "ad_meridian:arcade_of_goods",
+      "limit": 1
+    },
+    {
+      "id": "hydroponics_tech_solar_gardens",
+      "type": "npc",
+      "proto": "ad_meridian:hydroponics_tech",
+      "room": "ad_meridian:solar_gardens",
+      "limit": 1
+    },
+    {
+      "id": "estate_clerk_glasshouse_terraces",
+      "type": "npc",
+      "proto": "ad_meridian:estate_clerk",
+      "room": "ad_meridian:glasshouse_terraces",
+      "limit": 1
+    },
+    {
+      "id": "station_recovery_suites",
+      "type": "item",
+      "proto": "ad_catalog:station_med_station",
+      "room": "ad_meridian:recovery_suites",
+      "limit": 1
+    },
+    {
+      "id": "trauma_surgeon_recovery_suites",
+      "type": "npc",
+      "proto": "ad_meridian:trauma_surgeon",
+      "room": "ad_meridian:recovery_suites",
+      "limit": 1
+    },
+    {
+      "id": "logistics_officer_logistics_yard",
+      "type": "npc",
+      "proto": "ad_meridian:logistics_officer",
+      "room": "ad_meridian:logistics_yard",
+      "limit": 1
+    },
+    {
+      "id": "patent_clerk_patent_office",
+      "type": "npc",
+      "proto": "ad_meridian:patent_clerk",
+      "room": "ad_meridian:patent_office",
+      "limit": 1
+    }
+  ],
+  "records": {
+    "shop": {
+      "meridian_exchange": {
+        "name": "The Exchange Floor",
+        "keeper": "ad_meridian:exchange_broker",
+        "room": "ad_meridian:exchange_floor",
+        "sells": [
+          "ad_catalog:aetherite_shard",
+          "ad_catalog:iron_ore",
+          "ad_catalog:copper_ore",
+          "ad_catalog:silicon_crystal",
+          "ad_catalog:carbon_composite",
+          "ad_catalog:electronic_component",
+          "ad_catalog:biomatter"
+        ],
+        "buys": [
+          "ad_catalog:aetherite_shard",
+          "ad_catalog:iron_ore",
+          "ad_catalog:alloy_scrap",
+          "ad_catalog:copper_ore",
+          "ad_catalog:silicon_crystal",
+          "ad_catalog:carbon_composite",
+          "ad_catalog:biomatter",
+          "ad_catalog:electronic_component",
+          "ad_catalog:ancient_fragment",
+          "ad_catalog:ashsteel_ingot",
+          "ad_catalog:spirealloy_bar",
+          "ad_catalog:whisperglass_pane"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:aetherite_shard": 20,
+          "ad_catalog:iron_ore": 20,
+          "ad_catalog:copper_ore": 20,
+          "ad_catalog:silicon_crystal": 20,
+          "ad_catalog:carbon_composite": 20,
+          "ad_catalog:electronic_component": 20,
+          "ad_catalog:biomatter": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ],
+        "pricing": "dynamic"
+      },
+      "prospectors_supply": {
+        "name": "Prospectors' supply",
+        "keeper": "ad_meridian:guild_assessor",
+        "room": "ad_meridian:prospectors_guildhall",
+        "sells": [
+          "ad_catalog:prospector_pick",
+          "ad_catalog:pry_bar",
+          "ad_catalog:survey_scanner",
+          "ad_catalog:condenser_kit",
+          "ad_catalog:mining_drill",
+          "ad_catalog:rebreather",
+          "ad_catalog:aether_ward_suit"
+        ],
+        "buys": [
+          "ad_catalog:prospector_pick",
+          "ad_catalog:pry_bar",
+          "ad_catalog:survey_scanner",
+          "ad_catalog:condenser_kit",
+          "ad_catalog:mining_drill",
+          "ad_catalog:rebreather",
+          "ad_catalog:aether_ward_suit"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:prospector_pick": 20,
+          "ad_catalog:pry_bar": 20,
+          "ad_catalog:survey_scanner": 20,
+          "ad_catalog:condenser_kit": 20,
+          "ad_catalog:mining_drill": 20,
+          "ad_catalog:rebreather": 20,
+          "ad_catalog:aether_ward_suit": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "meridian_lab": {
+        "name": "Robotics Lab counter",
+        "keeper": "ad_meridian:lab_tech",
+        "room": "ad_meridian:robotics_lab",
+        "sells": [
+          "ad_catalog:reflex_implant",
+          "ad_catalog:optic_implant",
+          "ad_catalog:dermal_weave",
+          "ad_catalog:control_bracer",
+          "ad_catalog:breach_deck",
+          "ad_catalog:drone_plating",
+          "ad_catalog:power_cell",
+          "ad_catalog:pilot_harness"
+        ],
+        "buys": [
+          "ad_catalog:reflex_implant",
+          "ad_catalog:optic_implant",
+          "ad_catalog:dermal_weave",
+          "ad_catalog:control_bracer",
+          "ad_catalog:breach_deck",
+          "ad_catalog:drone_plating",
+          "ad_catalog:power_cell",
+          "ad_catalog:pilot_harness"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:reflex_implant": 20,
+          "ad_catalog:optic_implant": 20,
+          "ad_catalog:dermal_weave": 20,
+          "ad_catalog:control_bracer": 20,
+          "ad_catalog:breach_deck": 20,
+          "ad_catalog:drone_plating": 20,
+          "ad_catalog:power_cell": 20,
+          "ad_catalog:pilot_harness": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "meridian_scrap": {
+        "name": "The Scrap Scale",
+        "keeper": "ad_meridian:scrap_buyer",
+        "room": "ad_meridian:salvage_yards",
+        "sells": [
+          "ad_catalog:alloy_scrap",
+          "ad_catalog:spirealloy_bar",
+          "ad_catalog:pry_bar"
+        ],
+        "buys": [
+          "ad_catalog:alloy_scrap",
+          "ad_catalog:electronic_component",
+          "ad_catalog:carbon_composite",
+          "ad_catalog:ancient_fragment"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:alloy_scrap": 20,
+          "ad_catalog:spirealloy_bar": 20,
+          "ad_catalog:pry_bar": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "meridian_clinic": {
+        "name": "Clinic dispensary",
+        "keeper": "ad_meridian:clinic_surgeon",
+        "room": "ad_meridian:cybernetics_clinic",
+        "sells": [
+          "ad_catalog:med_injector",
+          "ad_catalog:mending_salve",
+          "ad_catalog:purge_capsule"
+        ],
+        "buys": [
+          "ad_catalog:med_injector",
+          "ad_catalog:mending_salve",
+          "ad_catalog:purge_capsule"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:med_injector": 20,
+          "ad_catalog:mending_salve": 20,
+          "ad_catalog:purge_capsule": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "meridian_rations": {
+        "name": "The Ration Office",
+        "keeper": "ad_meridian:ration_officer",
+        "room": "ad_meridian:condenser_tower",
+        "sells": [
+          "ad_catalog:canteen",
+          "ad_catalog:water_cell",
+          "ad_catalog:trail_ration",
+          "ad_catalog:meridian_coolsuit",
+          "ad_catalog:sand_goggles",
+          "ad_catalog:shelter_kit",
+          "ad_catalog:fuel_cell",
+          "ad_catalog:power_cell",
+          "ad_catalog:pistol_rounds",
+          "ad_catalog:rifle_rounds",
+          "ad_catalog:meridian_sidearm",
+          "ad_catalog:collective_carbine",
+          "ad_catalog:longshot_rifle",
+          "ad_catalog:arc_pistol",
+          "ad_catalog:energy_bulwark",
+          "ad_catalog:lancer_beam"
+        ],
+        "buys": [
+          "ad_catalog:canteen",
+          "ad_catalog:water_cell",
+          "ad_catalog:trail_ration",
+          "ad_catalog:meridian_coolsuit",
+          "ad_catalog:sand_goggles",
+          "ad_catalog:shelter_kit",
+          "ad_catalog:fuel_cell",
+          "ad_catalog:power_cell",
+          "ad_catalog:pistol_rounds",
+          "ad_catalog:rifle_rounds",
+          "ad_catalog:meridian_sidearm",
+          "ad_catalog:collective_carbine",
+          "ad_catalog:longshot_rifle",
+          "ad_catalog:arc_pistol",
+          "ad_catalog:energy_bulwark",
+          "ad_catalog:lancer_beam"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:canteen": 20,
+          "ad_catalog:water_cell": 20,
+          "ad_catalog:trail_ration": 20,
+          "ad_catalog:meridian_coolsuit": 20,
+          "ad_catalog:sand_goggles": 20,
+          "ad_catalog:shelter_kit": 20,
+          "ad_catalog:fuel_cell": 20,
+          "ad_catalog:power_cell": 20,
+          "ad_catalog:pistol_rounds": 20,
+          "ad_catalog:rifle_rounds": 20,
+          "ad_catalog:meridian_sidearm": 20,
+          "ad_catalog:collective_carbine": 20,
+          "ad_catalog:longshot_rifle": 20,
+          "ad_catalog:arc_pistol": 20,
+          "ad_catalog:energy_bulwark": 20,
+          "ad_catalog:lancer_beam": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "hangar_dealer_vehicles": {
+        "name": "Vehicles for sale",
+        "keeper": "ad_meridian:hangar_dealer",
+        "room": "ad_meridian:hangar_deck",
+        "sells": [
+          "ad_catalog:sand_bike",
+          "ad_catalog:hover_skiff",
+          "ad_catalog:dust_glider"
+        ],
+        "buys": [
+
+        ],
+        "currency": "drams",
+        "wallet": 50000,
+        "stock": {
+          "ad_catalog:sand_bike": 3,
+          "ad_catalog:hover_skiff": 3,
+          "ad_catalog:dust_glider": 3
+        },
+        "max_stock": 5,
+        "restock_every": 3600,
+        "restock_amount": 1,
+        "markup": 1.0
+      },
+      "meridian_research": {
+        "name": "Research data",
+        "keeper": "ad_meridian:research_director",
+        "room": "ad_meridian:research_spire",
+        "sells": [
+          "ad_catalog:deep_survey_map",
+          "ad_catalog:ancient_chart",
+          "ad_catalog:caver_helmet",
+          "ad_catalog:hazard_suit"
+        ],
+        "buys": [
+          "ad_catalog:voidstone",
+          "ad_catalog:storm_glass",
+          "ad_catalog:rig_core",
+          "ad_catalog:ancient_fragment"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:deep_survey_map": 20,
+          "ad_catalog:ancient_chart": 20,
+          "ad_catalog:caver_helmet": 20,
+          "ad_catalog:hazard_suit": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "concord_market": {
+        "name": "The Market Stalls",
+        "keeper": "ad_meridian:frontier_trader",
+        "room": "ad_meridian:arcade_of_goods",
+        "sells": [
+          "ad_catalog:canteen",
+          "ad_catalog:water_cell",
+          "ad_catalog:trail_ration",
+          "ad_catalog:shelter_kit",
+          "ad_catalog:sand_goggles",
+          "ad_catalog:rebreather",
+          "ad_catalog:frontier_duster",
+          "ad_catalog:caver_helmet",
+          "ad_catalog:tunnel_pick",
+          "ad_catalog:meridian_sidearm",
+          "ad_catalog:collective_carbine",
+          "ad_catalog:vibro_saber",
+          "ad_catalog:kite_barrier",
+          "ad_catalog:scavenger_leathers",
+          "ad_catalog:composite_vest",
+          "ad_catalog:pistol_rounds",
+          "ad_catalog:rifle_rounds",
+          "ad_catalog:pry_bar",
+          "ad_catalog:prospector_pick",
+          "ad_catalog:multitool",
+          "ad_catalog:power_cell",
+          "ad_catalog:fuel_cell",
+          "ad_catalog:water_pump",
+          "ad_catalog:mule_frame_kit",
+          "ad_catalog:shock_baton",
+          "ad_catalog:glow_lantern",
+          "ad_catalog:purifier_tablets",
+          "ad_catalog:slag_rebreather"
+        ],
+        "buys": [
+          "ad_catalog:alloy_scrap",
+          "ad_catalog:iron_ore",
+          "ad_catalog:copper_ore",
+          "ad_catalog:biomatter",
+          "ad_catalog:silicon_crystal",
+          "ad_catalog:carbon_composite",
+          "ad_catalog:electronic_component",
+          "ad_catalog:glow_spores",
+          "ad_catalog:aetherite_shard"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:canteen": 20,
+          "ad_catalog:water_cell": 20,
+          "ad_catalog:trail_ration": 20,
+          "ad_catalog:shelter_kit": 20,
+          "ad_catalog:sand_goggles": 20,
+          "ad_catalog:rebreather": 20,
+          "ad_catalog:frontier_duster": 20,
+          "ad_catalog:caver_helmet": 20,
+          "ad_catalog:tunnel_pick": 20,
+          "ad_catalog:meridian_sidearm": 20,
+          "ad_catalog:collective_carbine": 20,
+          "ad_catalog:vibro_saber": 20,
+          "ad_catalog:kite_barrier": 20,
+          "ad_catalog:scavenger_leathers": 20,
+          "ad_catalog:composite_vest": 20,
+          "ad_catalog:pistol_rounds": 20,
+          "ad_catalog:rifle_rounds": 20,
+          "ad_catalog:pry_bar": 20,
+          "ad_catalog:prospector_pick": 20,
+          "ad_catalog:multitool": 20,
+          "ad_catalog:power_cell": 20,
+          "ad_catalog:fuel_cell": 20,
+          "ad_catalog:water_pump": 20,
+          "ad_catalog:mule_frame_kit": 20,
+          "ad_catalog:shock_baton": 20,
+          "ad_catalog:glow_lantern": 20,
+          "ad_catalog:purifier_tablets": 20,
+          "ad_catalog:slag_rebreather": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "meridian_gardens": {
+        "name": "The Solar Gardens",
+        "keeper": "ad_meridian:hydroponics_tech",
+        "room": "ad_meridian:solar_gardens",
+        "sells": [
+          "ad_catalog:glow_lantern",
+          "ad_catalog:hydroponic_greens",
+          "ad_catalog:moss_cakes",
+          "ad_catalog:condensed_water",
+          "ad_catalog:field_stim"
+        ],
+        "buys": [
+          "ad_catalog:glow_lantern",
+          "ad_catalog:hydroponic_greens",
+          "ad_catalog:moss_cakes",
+          "ad_catalog:condensed_water",
+          "ad_catalog:field_stim"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:glow_lantern": 20,
+          "ad_catalog:hydroponic_greens": 20,
+          "ad_catalog:moss_cakes": 20,
+          "ad_catalog:condensed_water": 20,
+          "ad_catalog:field_stim": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "field_medicine": {
+        "name": "Medical stores",
+        "keeper": "ad_meridian:trauma_surgeon",
+        "room": "ad_meridian:recovery_suites",
+        "sells": [
+          "ad_catalog:mending_salve",
+          "ad_catalog:med_injector",
+          "ad_catalog:trauma_kit",
+          "ad_catalog:antitox_draught",
+          "ad_catalog:field_stim",
+          "ad_catalog:purge_capsule"
+        ],
+        "buys": [
+          "ad_catalog:mending_salve",
+          "ad_catalog:med_injector",
+          "ad_catalog:trauma_kit",
+          "ad_catalog:antitox_draught",
+          "ad_catalog:field_stim",
+          "ad_catalog:purge_capsule"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:mending_salve": 20,
+          "ad_catalog:med_injector": 20,
+          "ad_catalog:trauma_kit": 20,
+          "ad_catalog:antitox_draught": 20,
+          "ad_catalog:field_stim": 20,
+          "ad_catalog:purge_capsule": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "logistics_officer_vehicles": {
+        "name": "Vehicles for sale",
+        "keeper": "ad_meridian:logistics_officer",
+        "room": "ad_meridian:logistics_yard",
+        "sells": [
+          "ad_catalog:scout_buggy",
+          "ad_catalog:cargo_hauler",
+          "ad_catalog:tunnel_crawler",
+          "ad_catalog:salvage_walker"
+        ],
+        "buys": [
+
+        ],
+        "currency": "drams",
+        "wallet": 50000,
+        "stock": {
+          "ad_catalog:scout_buggy": 3,
+          "ad_catalog:cargo_hauler": 3,
+          "ad_catalog:tunnel_crawler": 3,
+          "ad_catalog:salvage_walker": 3
+        },
+        "max_stock": 5,
+        "restock_every": 3600,
+        "restock_amount": 1,
+        "markup": 1.0
+      }
+    },
+    "quest": {
+      "meridian_first_haul": {
+        "name": "A First Haul",
+        "giver": "ad_meridian:trade_commissioner",
+        "summary": "Salvage is money. Bring three pieces of alloy scrap and one electronic component to the Trade Authority.",
+        "objectives": [
+          "deliver:ad_catalog:alloy_scrap:3",
+          "deliver:ad_catalog:electronic_component:1"
+        ],
+        "rewards": {
+          "drams": 80,
+          "reputation": {
+            "meridian_collective": 40
+          },
+          "items": [
+            "ad_catalog:pry_bar"
+          ]
+        }
+      },
+      "meridian_copper_rights": {
+        "name": "Copper Rights",
+        "giver": "ad_meridian:trade_commissioner",
+        "summary": "Claim jumpers are bleeding the copper seep. Clear them out and deliver copper to prove the claim works.",
+        "objectives": [
+          "kill:ad_catalog:claim_jumper:2",
+          "deliver:ad_catalog:copper_ore:5"
+        ],
+        "requires": [
+          "quest:meridian_first_haul"
+        ],
+        "rewards": {
+          "drams": 180,
+          "reputation": {
+            "meridian_collective": 80
+          }
+        }
+      },
+      "meridian_ashmaw": {
+        "name": "The Ashmaw Contract",
+        "giver": "ad_meridian:trade_commissioner",
+        "summary": "Ashmaw has swallowed three caravans this season. The Collective will pay a fortune for its end.",
+        "objectives": [
+          "kill:ad_catalog:ashmaw"
+        ],
+        "requires": [
+          "quest:meridian_copper_rights",
+          "faction:meridian_collective>=150"
+        ],
+        "rewards": {
+          "drams": 1000,
+          "reputation": {
+            "meridian_collective": 150,
+            "iron_dominion": 50,
+            "veiled_covenant": 50
+          }
+        }
+      },
+      "meridian_deep_survey": {
+        "name": "The Deep Survey",
+        "giver": "ad_meridian:research_director",
+        "summary": "Survey drones report crystal and a black mineral under the waste. Walk the crystal gardens and the geode hall, and bring back two pieces of voidstone.",
+        "objectives": [
+          "visit:ad_caverns:crystal_gardens",
+          "visit:ad_caverns:geode_hall",
+          "deliver:ad_catalog:voidstone:2"
+        ],
+        "rewards": {
+          "drams": 350,
+          "reputation": {
+            "meridian_collective": 60
+          }
+        }
+      },
+      "meridian_rigworks": {
+        "name": "Rigworks Reclamation",
+        "giver": "ad_meridian:research_director",
+        "summary": "The Collective wants the abandoned rigworks back. Shut down three automatons and the excavator mind that commands them, and bring its core.",
+        "objectives": [
+          "kill:ad_catalog:rig_automaton:3",
+          "kill:ad_catalog:excavator_mind",
+          "deliver:ad_catalog:rig_core:1"
+        ],
+        "rewards": {
+          "drams": 450,
+          "reputation": {
+            "meridian_collective": 80
+          }
+        }
+      },
+      "meridian_heavy_haul": {
+        "name": "Contract: A Heavy Haul",
+        "giver": "ad_meridian:logistics_officer",
+        "summary": "The foundries are short of ore. Deliver ten iron ore and five copper; the Collective pays by the load, any day.",
+        "objectives": [
+          "deliver:ad_catalog:iron_ore:10",
+          "deliver:ad_catalog:copper_ore:5"
+        ],
+        "rewards": {
+          "drams": 160,
+          "reputation": {
+            "meridian_collective": 10
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "meridian_aquifers": {
+        "name": "Water Under the Sand",
+        "giver": "ad_meridian:hydroponics_tech",
+        "summary": "The gardens want to know if the water under the waste is clean. Visit the aquifer well and the still reservoir, and bring five flasks of condensed water.",
+        "objectives": [
+          "visit:ad_fields:aquifer_well",
+          "visit:ad_caverns:still_reservoir",
+          "deliver:ad_catalog:condensed_water:5"
+        ],
+        "rewards": {
+          "drams": 180,
+          "reputation": {
+            "meridian_collective": 40
+          },
+          "items": [
+            "ad_catalog:hydroponic_greens"
+          ]
+        }
+      },
+      "meridian_ledger_audit": {
+        "name": "The Founders' Ledger: Audit",
+        "giver": "ad_meridian:trade_commissioner",
+        "summary": "The fields' claims don't add up. Visit the survey station and hear what the survey chief has found.",
+        "objectives": [
+          "visit:ad_fields:survey_station",
+          "talk:ad_fields:survey_chief"
+        ],
+        "requires": [
+          "quest:meridian_first_haul"
+        ],
+        "rewards": {
+          "drams": 140,
+          "reputation": {
+            "meridian_collective": 40
+          }
+        }
+      },
+      "meridian_ledger_claim_jumping": {
+        "name": "The Founders' Ledger: Claim Jumping",
+        "giver": "ad_meridian:trade_commissioner",
+        "summary": "The Claim Baron is selling the Collective's copper. Bring him down, and three of his claim jumpers.",
+        "objectives": [
+          "kill:ad_catalog:claim_baron",
+          "kill:ad_catalog:claim_jumper:3"
+        ],
+        "requires": [
+          "quest:meridian_ledger_audit"
+        ],
+        "rewards": {
+          "drams": 300,
+          "reputation": {
+            "meridian_collective": 80
+          }
+        }
+      },
+      "meridian_ledger_buyout": {
+        "name": "The Founders' Ledger: Buyout",
+        "giver": "ad_meridian:trade_commissioner",
+        "summary": "The commissioner's way. Buy out the fields' remaining claims with three aether heartstones. (Choosing the buyout closes seizure.)",
+        "objectives": [
+          "deliver:ad_catalog:aether_heartstone:3"
+        ],
+        "requires": [
+          "quest:meridian_ledger_claim_jumping",
+          "!quest:meridian_ledger_seizure"
+        ],
+        "rewards": {
+          "drams": 450,
+          "reputation": {
+            "meridian_collective": 140
+          },
+          "items": [
+            "ad_catalog:trade_ledger"
+          ],
+          "flags": [
+            "ad_ledger_settled",
+            "ad_ledger_buyout"
+          ]
+        }
+      },
+      "meridian_ledger_seizure": {
+        "name": "The Founders' Ledger: Seizure",
+        "giver": "ad_meridian:trade_commissioner",
+        "summary": "The guild's way. Seize the derelict excavator by destroying the Drillmother that holds it. (Choosing seizure closes the buyout.)",
+        "objectives": [
+          "kill:ad_catalog:drillmother"
+        ],
+        "requires": [
+          "quest:meridian_ledger_claim_jumping",
+          "!quest:meridian_ledger_buyout"
+        ],
+        "rewards": {
+          "drams": 550,
+          "reputation": {
+            "meridian_collective": 140
+          },
+          "flags": [
+            "ad_ledger_settled",
+            "ad_ledger_seizure"
+          ]
+        }
+      },
+      "meridian_ledger_devourer": {
+        "name": "The Founders' Ledger: The Devourer",
+        "giver": "ad_meridian:trade_commissioner",
+        "summary": "Something is eating the fields' aetherite faster than anyone can mine it. Put the Aetherite Devourer on the ledger's last line.",
+        "objectives": [
+          "kill:ad_catalog:aetherite_devourer"
+        ],
+        "requires": [
+          "flag:ad_ledger_settled"
+        ],
+        "rewards": {
+          "drams": 900,
+          "reputation": {
+            "meridian_collective": 250
+          },
+          "items": [
+            "ad_catalog:lancer_beam"
+          ]
+        }
+      },
+      "meridian_steel_import": {
+        "name": "Trade Run: Kharn Steel",
+        "giver": "ad_meridian:warehouse_factor",
+        "summary": "Three ashsteel ingots from the Bastion's forges, carried to the warehouse district.",
+        "objectives": [
+          "deliver:ad_catalog:ashsteel_ingot:3"
+        ],
+        "rewards": {
+          "drams": 180,
+          "reputation": {
+            "meridian_collective": 10,
+            "iron_dominion": 5
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "meridian_silicon_contract": {
+        "name": "Contract: Silicon",
+        "giver": "ad_meridian:guild_assessor",
+        "summary": "Eight silicon crystals from the salt pans or the dunes.",
+        "objectives": [
+          "deliver:ad_catalog:silicon_crystal:8"
+        ],
+        "rewards": {
+          "drams": 110,
+          "reputation": {
+            "meridian_collective": 10
+          }
+        },
+        "repeatable": true,
+        "reset": 1800
+      },
+      "meridian_copper_contract": {
+        "name": "Contract: Copper",
+        "giver": "ad_meridian:guild_assessor",
+        "summary": "Eight chunks of copper ore from the seep or the terraces.",
+        "objectives": [
+          "deliver:ad_catalog:copper_ore:8"
+        ],
+        "rewards": {
+          "drams": 110,
+          "reputation": {
+            "meridian_collective": 10
+          }
+        },
+        "repeatable": true,
+        "reset": 1800
+      },
+      "meridian_carbines": {
+        "name": "Carbines for the Collective",
+        "giver": "ad_meridian:chief_fabricator",
+        "summary": "Fabricate a rail carbine yourself; the chief fabricator signs off every new gunsmith personally.",
+        "objectives": [
+          "flag:ad_crafted_rail_carbine"
+        ],
+        "rewards": {
+          "drams": 220,
+          "reputation": {
+            "meridian_collective": 40
+          },
+          "items": [
+            "ad_catalog:spirealloy_bar"
+          ]
+        }
+      },
+      "meridian_drone_parts": {
+        "name": "Drone Parts",
+        "giver": "ad_meridian:foundry_clerk",
+        "summary": "The drone foundry needs six electronic components a run.",
+        "objectives": [
+          "deliver:ad_catalog:electronic_component:6"
+        ],
+        "rewards": {
+          "drams": 150,
+          "reputation": {
+            "meridian_collective": 10
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "meridian_bounty_courier": {
+        "name": "Bounty: The Rogue Courier",
+        "giver": "ad_meridian:range_officer",
+        "summary": "A courier mech lost its route-mind and guards the glassfields. Recover the Collective's property in pieces.",
+        "objectives": [
+          "kill:ad_catalog:rogue_courier_mech"
+        ],
+        "rewards": {
+          "drams": 150,
+          "reputation": {
+            "meridian_collective": 15
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "meridian_range_trial": {
+        "name": "The Range Trial",
+        "giver": "ad_meridian:range_officer",
+        "summary": "Bring down the Range Warden on the firing range. It fires live rounds; the trial is real.",
+        "objectives": [
+          "kill:ad_catalog:range_warden"
+        ],
+        "rewards": {
+          "drams": 120,
+          "reputation": {
+            "meridian_collective": 20
+          }
+        },
+        "repeatable": true,
+        "reset": 7200
+      },
+      "meridian_stars_over_ammar_tal": {
+        "name": "Stars over Ammar-Tal",
+        "giver": "ad_meridian:research_director",
+        "summary": "The research spire wants the Ammari observatory's star charts. Reach the dome and silence the Observatory Watcher that guards them.",
+        "objectives": [
+          "visit:ad_ruins:observatory_dome",
+          "kill:ad_catalog:observatory_watcher"
+        ],
+        "rewards": {
+          "drams": 320,
+          "reputation": {
+            "meridian_collective": 60
+          },
+          "items": [
+            "ad_catalog:ancient_chart"
+          ]
+        }
+      },
+      "meridian_build_a_mule": {
+        "name": "Build a Mule",
+        "giver": "ad_meridian:lab_tech",
+        "summary": "Build a salvage mule from a frame kit at a fabricator. The lab wants field data from a working one.",
+        "objectives": [
+          "flag:ad_companion_salvage_mule"
+        ],
+        "rewards": {
+          "drams": 200,
+          "reputation": {
+            "meridian_collective": 30
+          },
+          "items": [
+            "ad_catalog:power_cell"
+          ]
+        }
+      },
+      "meridian_patent_for_the_prism": {
+        "name": "A Patent for the Prism",
+        "giver": "ad_meridian:patent_clerk",
+        "summary": "The Prism Warden in Ammar-Tal is said to leave a core of pure light behind. Bring one; the patent office will pay to study it.",
+        "objectives": [
+          "deliver:ad_catalog:prism_core"
+        ],
+        "rewards": {
+          "drams": 900,
+          "reputation": {
+            "meridian_collective": 80
+          }
+        }
+      },
+      "meridian_wheels": {
+        "name": "Wheels for the Frontier",
+        "giver": "ad_meridian:hangar_dealer",
+        "summary": "Buy a scout buggy. The Collective pays a dividend to everyone who puts wheels on the frontier.",
+        "objectives": [
+          "flag:ad_vehicle_scout_buggy"
+        ],
+        "rewards": {
+          "drams": 250,
+          "reputation": {
+            "meridian_collective": 30
+          }
+        }
+      },
+      "meridian_neural_lattice": {
+        "name": "The Founders' Inheritance",
+        "giver": "ad_meridian:clinic_surgeon",
+        "summary": "Advance your heirloom a tier. The clinic studies how the founders' gifts grow with their bearers.",
+        "objectives": [
+          "flag:ad_heirloom_advanced"
+        ],
+        "rewards": {
+          "drams": 250,
+          "reputation": {
+            "meridian_collective": 60
+          }
+        }
+      },
+      "meridian_hold_the_tollgate": {
+        "name": "Hold the Tollgate",
+        "giver": "ad_meridian:trade_commissioner",
+        "summary": "Take the reach depot's stores for your side, then report to the tollgate officer at the Meridian tollgate.",
+        "objectives": [
+          "flag:ad_captured_reach_depot_stores",
+          "talk:ad_contested:tollgate_officer"
+        ],
+        "rewards": {
+          "drams": 450,
+          "reputation": {
+            "meridian_collective": 120
+          }
+        }
+      },
+      "meridian_scrap_contract": {
+        "name": "Contract: Scrap",
+        "giver": "ad_meridian:scrap_buyer",
+        "summary": "Ten pieces of alloy scrap for the salvage yards' smelter.",
+        "objectives": [
+          "deliver:ad_catalog:alloy_scrap:10"
+        ],
+        "rewards": {
+          "drams": 90,
+          "reputation": {
+            "meridian_collective": 8
+          }
+        },
+        "repeatable": true,
+        "reset": 1800
+      },
+      "meridian_sealed_reliquary": {
+        "name": "The Sealed Reliquary",
+        "giver": "ad_meridian:research_director",
+        "summary": "You found the reliquary under the glyph gallery. The director wants everything written there, in glyphstones.",
+        "objectives": [
+          "deliver:ad_catalog:ammari_glyphstone:2"
+        ],
+        "requires": [
+          "flag:ad_found_sealed_reliquary"
+        ],
+        "rewards": {
+          "drams": 400,
+          "reputation": {
+            "meridian_collective": 80
+          },
+          "items": [
+            "ad_catalog:optic_implant"
+          ]
+        }
+      }
+    },
+    "dialogue": {
+      "meridian_commissioner": {
+        "name": "Commissioner Saal",
+        "start": "hello",
+        "nodes": {
+          "hello": {
+            "text": "Time is drams. You have business with the Collective, or you're browsing?",
+            "choices": [
+              {
+                "text": "Business.",
+                "to": "work"
+              },
+              {
+                "text": "Just looking.",
+                "to": "end"
+              }
+            ]
+          },
+          "work": {
+            "text": "Good. Here is what the Authority is paying for. ('quest list' shows it.)",
+            "end": true
+          }
+        }
+      },
+      "meridian_research": {
+        "name": "Director Vance",
+        "start": "hello",
+        "nodes": {
+          "hello": {
+            "text": "There is a second desert under this one: caverns, water, rails, and minerals we have no names for. I pay for every one of them. ('quest list')",
+            "end": true
+          }
+        }
+      }
+    }
+  }
+}

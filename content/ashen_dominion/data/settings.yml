@@ -1,0 +1,120 @@
+# Ashen Dominion: tunable numbers. Everything gameplay-wide that is not a
+# definition of its own lives here, so a server operator can retune the
+# game without touching code. Changes take effect on `reload ashen_dominion`
+# (or a restart); characters keep what they already have.
+
+currency: drams                 # the currency id every price, fee and reward uses
+
+character:
+  start_room: ad_meridian:hab_ring          # where a character with no civilization would start (never normally)
+  proficiencies: 2                          # how many starting proficiencies
+  abilities: 4                              # how many starting active abilities
+  proficiency_start: 120                    # the value a starting proficiency begins at (Novice is 0, Apprentice 200)
+  stat_points: 20                           # points to spread over the eight statistics at creation
+  stat_max_bonus: 10                        # at most this many on one statistic
+  own_standing: 150                         # starting standing with one's own civilization
+  other_standing: 0                         # ... and with the other two
+  purse: 150                                # starting drams
+  newcomer_hours: 6                         # PvP protection for new characters (hours played; 0: none)
+
+passives:
+  rarity_weights: { common: 70, rare: 25, legendary: 5 }   # percent; any whole numbers work (they are weights)
+
+training:
+  fee: "5 + level / 10"                     # drams per training session (a formula of the student's current value)
+  cross_training_standing: 50               # standing a civilization asks before its instructors teach an outsider
+                                            # (members start well above it)
+
+protection:
+  respawn_minutes: 10                       # after a defeat, no PvP against that character for this long
+  capitals_pvp: false                       # PvP inside the three capitals (never, by default)
+
+legacy:                                     # the Legacy progression resource (heirlooms grow with it)
+  boss: 60                                  # per regional or world boss defeated (each person who took part)
+  elite: 15
+  quest: 25
+  achievement_point: 2                      # per achievement point earned
+  extraction_milestone: 10                  # per 50 resources extracted
+  craft_milestone: 10                       # per 25 items made
+  sale_milestone: 10                        # per 2,500 drams earned
+  companion_level: 5                        # per companion level gained
+  tiers:                                    # Lineage, the heirloom track: levels, Legacy cost (base + per * level) and the
+                                            # milestone each tier needs first; scale multiplies a tier's per-level gains
+    - { key: dormant,   name: Dormant,   min: 1,  max: 3,  base: 20,  per: 10, scale: 1.0,
+        description: "It knows your hand." }
+    - { key: kindled,   name: Kindled,   min: 4,  max: 6,  base: 60,  per: 20, scale: 1.5, milestone: kindled,
+        description: "It wakes when you fight, and when you work." }
+    - { key: awakened,  name: Awakened,  min: 7,  max: 9,  base: 150, per: 40, scale: 2.0, milestone: awakened,
+        description: "Others can feel it from across a room." }
+    - { key: ascendant, name: Ascendant, min: 10, max: 12, base: 400, per: 80, scale: 3.0, milestone: ascendant,
+        description: "A legend of its own, carried by one." }
+  milestones:                               # minimums over the character's records (any of them; all must be met)
+    kindled:   { achievement_points: 10, rooms_discovered: 25 }
+    awakened:  { achievement_points: 40, boss_kills: 1 }
+    ascendant: { achievement_points: 100, world_bosses: 1 }
+
+survival:
+  hydration:
+    max: 100
+    base_decay: 0.004                       # per second outdoors in mild air (about 14 an hour)
+    sheltered_factor: 0.5                   # indoors or sheltered: decay times this
+    heat_threshold: 32                      # degrees; above it heat adds to decay
+    heat_decay_per_degree: 0.0005           # per degree above the threshold, per second
+    sandstorm_decay: 0.006                  # extra per second, outdoors in a sandstorm
+    drink: 25                               # one swallow from a canteen
+  exposure:
+    max: 100
+    natural_purge: 0.003                    # per second, always (about 11 an hour)
+    per_level: 0.012                        # per second for each point of a room's aether level
+    aetherstorm: 0.02                       # extra per second outdoors in an aether storm
+  exertion:
+    heat_cost_per_degree: 0.03              # stamina cost of moving: +3% per degree above the threshold
+    cold_threshold: 2                       # degrees; below it, moving costs more too
+    cold_cost_per_degree: 0.02
+    sandstorm_cost: 0.5                     # +50% in a sandstorm
+    max_factor: 2.5
+  phase_temperature:                        # degrees added outdoors by time of day: burning days, freezing nights
+    dawn: -4
+    day: 10
+    dusk: 0
+    night: -16
+  protection_cap: 90                        # no suit protects more than this percent
+  shelter_minutes: 30                       # a deployed shelter lasts this long (or until you move)
+  penalties:                                # statistic changes while a threshold holds (percent)
+    parched: { strength: -10, speed: -10 }
+    dehydrated: { strength: -25, speed: -25, reflexes: -15, perception: -10 }
+    tainted: { durability: -5, ability_output: 5 }
+    saturated: { durability: -15, energy_control: -15, ability_output: 10 }
+    sandblind: { perception: -30 }          # outdoors in a sandstorm without sand protection
+    fumes: { durability: -10, perception: -10 }
+
+economy:
+  sales_tax: { iron_dominion: 5, veiled_covenant: 4, meridian_collective: 3 }   # percent, into each civilization's treasury
+  frontier_tax: 8                         # percent in the fields and the contested reach
+  toll: 3                                 # drams each way on the Sunscar road (caravan pass holders are exempt)
+  business_cost: 800                      # founding a business
+  business_upkeep: 25
+  # Prices by region: a factor of an item's catalog value. Each capital makes
+  # some things cheaply and lacks others; Aetherite is dear everywhere but
+  # it is not the only thing worth carrying.
+  prices:
+    iron_reach:     { ashsteel_ingot: "3/4", iron_ore: "3/4", heavy_slugs: "3/4", silicon_crystal: "3/2", biomatter: "3/2", electronic_component: "5/4" }
+    hollow_reach:   { whisperglass_pane: "3/4", biomatter: "3/4", glowmoss_tea: "3/4", iron_ore: "3/2", alloy_scrap: "3/2", electronic_component: "3/2" }
+    meridian_reach: { electronic_component: "3/4", spirealloy_bar: "3/4", alloy_scrap: "3/4", power_cell: "3/4", water_cell: "5/4", biomatter: "5/4" }
+    frontier:       { water_cell: "2", trail_ration: "2", med_injector: "3/2", aetherite_shard: "3/4", iron_ore: "3/4", copper_ore: "3/4" }
+  demand:                                 # units a region wants: shortage raises what shops pay
+    iron_reach:     { silicon_crystal: 10, biomatter: 10, aetherite_shard: 6 }
+    hollow_reach:   { iron_ore: 10, electronic_component: 8, aetherite_shard: 6 }
+    meridian_reach: { aetherite_shard: 10, ancient_fragment: 4, biomatter: 6 }
+
+warfare:
+  settlement_cost: 400                    # founding a settlement in the waste (drams)
+  settlement_expand: 100                  # each room it grows by
+  settlement_upkeep: 10                   # a day
+  preparation_hours: 0.5                  # between declaring a war and the first capture
+  max_hours: 72
+  victory_score: 1200
+  victory_drams: 150
+  service_drams: 25
+  upkeep_water: 1                         # (1.0.10) water cells a held objective costs each upkeep
+  fortify_water: 2                        # (1.0.10) water cells to fortify an objective

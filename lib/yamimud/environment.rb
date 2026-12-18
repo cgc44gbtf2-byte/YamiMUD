@@ -168,7 +168,13 @@ module YamiMUD
 
     # -- time ------------------------------------------------------------------
 
-    def calendar(id) = @calendars[id.to_s] || @calendars["default"]
+    # (1.0.6) Systems that start before the environment (companions put
+    # away at boot, and the appearance effects that watch them) may ask the
+    # time already: the calendars are read then, ahead of start.
+    def calendar(id)
+      load_calendars if @calendars.empty?
+      @calendars[id.to_s] || @calendars["default"]
+    end
     def calendar_for(room) = calendar(@world.env(room)["calendar"] || "default")
 
     def game_seconds(cal) = ((@now.call - EPOCH) * cal.time_scale) + @offsets[cal.id]

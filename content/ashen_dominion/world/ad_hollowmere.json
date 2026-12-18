@@ -1,0 +1,2375 @@
+{
+  "format": 2,
+  "key": "ad_hollowmere",
+  "name": "Hollowmere",
+  "builders": [
+
+  ],
+  "reset_interval": 600,
+  "flags": [
+    "nopvp"
+  ],
+  "props": {
+    "ad_civ": "veiled_covenant"
+  },
+  "env": {
+    "indoors": true,
+    "temperature": 19,
+    "lighting": 55
+  },
+  "rooms": [
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:veilgate_descent",
+      "name": "The Veilgate Descent",
+      "description": "A spiral stair cut into the canyon wall, its steps worn into bowls by centuries of feet. Thin veils of silk hang across the shaft; each one you pass through mutes the desert above a little more.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "up",
+          "to": "ad_wastes:windbreak_canyon",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "down",
+          "to": "ad_hollowmere:echoing_stair",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "stairs"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:echoing_stair",
+      "name": "The Echoing Stair",
+      "description": "The stair opens into a vast dark. Every footstep comes back changed, as if the cavern were repeating it to itself. Lanterns of pale blue crystal mark the way north into the city.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "up",
+          "to": "ad_hollowmere:veilgate_descent",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_hollowmere:hall_of_whispers",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "stairs"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:hall_of_whispers",
+      "name": "The Hall of Whispers",
+      "description": "A great cavern where Hollowmere's paths meet. The walls are carved with faces, and the faces murmur. Covenanters in layered veils pass in silence; the city's crystal light pulses slowly, like breath.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_hollowmere:echoing_stair",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_hollowmere:resonance_choir",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_hollowmere:lantern_market",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_hollowmere:mirror_pools",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "down",
+          "to": "ad_hollowmere:aether_font",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave",
+        "size": "large"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:resonance_choir",
+      "name": "The Resonance Choir",
+      "description": "A domed chamber whose stone sings back any note. Initiates sit in rings, humming, while a voice from the centre shapes the sound into thought. Here the Covenant teaches the mind.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_hollowmere:hall_of_whispers",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_hollowmere:archive_of_embers",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_hollowmere:seers_overlook",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "up",
+          "to": "ad_hollowmere:meditation_cells",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:archive_of_embers",
+      "name": "The Archive of Embers",
+      "description": "Shelves of glass slates glowing faintly with stored thought, and an infuser where aether is pressed into glass. The keeper of embers tends both, and remembers everything.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_hollowmere:resonance_choir",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_hollowmere:scriptorium",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:seers_overlook",
+      "name": "The Seers' Overlook",
+      "description": "A ledge above an abyss of blue light. Seers sit at its edge with their eyes closed, watching the desert through the minds of birds and moths. A message board of carved slates records what they see.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_hollowmere:resonance_choir",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_hollowmere:lensgrinders_workshop",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:meditation_cells",
+      "name": "The Meditation Cells",
+      "description": "A honeycomb of small round cells, each with a mat and a single crystal. It is very quiet. Covenanters return here to recover, and here you wake when the desert has beaten you.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_home": true,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "down",
+          "to": "ad_hollowmere:resonance_choir",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "corridor"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:lantern_market",
+      "name": "The Lantern Market",
+      "description": "Stalls hung with glowing lanterns crowd a long gallery. Silk, glass, grafts, dried fungus and tins of glowmoss tea change hands for drams and whispered favours.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_hollowmere:hall_of_whispers",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_hollowmere:covenant_treasury",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_hollowmere:pilgrims_rest",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_hollowmere:silk_halls",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:covenant_treasury",
+      "name": "The Covenant Treasury",
+      "description": "A vault behind a door of veined glass. The Covenant keeps its wealth and its members' deposits here, counted by keepers who never speak.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_hollowmere:lantern_market",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "down",
+          "to": "ad_hollowmere:undervault",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:pilgrims_rest",
+      "name": "The Pilgrims' Rest",
+      "description": "A warm grotto where a spring wells up into a stone basin. Pilgrims from the surface rest here, drink, and sell what they carried down.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "water_source": "spring",
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_hollowmere:lantern_market",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_hollowmere:lamplit_burrows",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:mirror_pools",
+      "name": "The Mirror Pools",
+      "description": "Still black pools reflect the crystal ceiling so perfectly that the cavern seems to go on forever below. Wading beasts drink at the edges.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "water_source": "pool",
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_hollowmere:hall_of_whispers",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_hollowmere:garden_of_grafts",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_hollowmere:beastwardens_grotto",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:garden_of_grafts",
+      "name": "The Garden of Grafts",
+      "description": "Pale gardens grown under crystal lamps: flesh-vines, healing moss, and creatures half-grown in membranes of glass. The graftmother walks the rows, pruning.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_hollowmere:mirror_pools",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_hollowmere:sanctum_infirmary",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:sanctum_infirmary",
+      "name": "The Sanctum Infirmary",
+      "description": "A long hall of warm stone beds. Healers lay hands on the wounded, and the wounded close.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_hollowmere:garden_of_grafts",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_hollowmere:ward_of_mending",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:beastwardens_grotto",
+      "name": "The Beastwarden's Grotto",
+      "description": "A grotto of nests and pools where moths, foxes, striders and stranger things live. The beastwarden pairs them with Covenanters, and keeps those whose partners are gone.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_hollowmere:mirror_pools",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_hollowmere:moth_rookery",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:aether_font",
+      "name": "The Aether Font",
+      "description": "Far below the city, a well of living aether rises from the rock in a column of slow blue light. The air hums against your teeth. The Covenant built its city around this place; even here, it is not safe to linger long.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "aether": 1,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "up",
+          "to": "ad_hollowmere:hall_of_whispers",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "down",
+          "to": "ad_hollowmere:deep_reservoir",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_hollowmere:glowmoss_terraces",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:deep_reservoir",
+      "name": "The Deep Reservoir",
+      "description": "Below the font the cavern opens on a black lake as still as glass, the Covenant's reserve against the long droughts. Pilgrims fill their canteens at a stone lip worn smooth by centuries of hands.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "water_source": "reservoir",
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "up",
+          "to": "ad_hollowmere:aether_font",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:glowmoss_terraces",
+      "name": "The Glowmoss Terraces",
+      "description": "Stepped beds of luminous moss climb the cavern wall, tended by barefoot farmers with silver rakes. The light is soft and green, and the air smells of wet earth and something sweet.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_hollowmere:aether_font",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:scriptorium",
+      "name": "The Scriptorium of Embers",
+      "description": "Copyists bend over slates beneath hanging lamps, transcribing what expeditions bring back from Ammar-Tal. An archivist keeps the old words and pays for new ones.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_hollowmere:archive_of_embers",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:lensgrinders_workshop",
+      "name": "The Lensgrinders' Workshop",
+      "description": "Wheels of whetstone and felt spin under the hands of lens-grinders, shaping aetherite into foci for the Covenant's mystics. Finished lenses glow faintly on velvet trays.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_hollowmere:seers_overlook",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:silk_halls",
+      "name": "The Silk Halls",
+      "description": "Long galleries strung with moth-silk drying on frames. Weavers work the glowing thread into veils and robes that turn heat and aether alike.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_hollowmere:lantern_market",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:undervault",
+      "name": "The Undervault",
+      "description": "Below the treasury, sealed niches cut into living rock hold the belongings of the faithful. A keeper with a lamp records every deposit by touch.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "up",
+          "to": "ad_hollowmere:covenant_treasury",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:lamplit_burrows",
+      "name": "The Lamplit Burrows",
+      "description": "A warren of family homes dug into the soft rock above the rest, each door marked with a tiny lamp. An estate clerk sits by a niche full of keys.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_hollowmere:pilgrims_rest",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_hollowmere:quiet_house",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "corridor"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:quiet_house",
+      "name": "A Quiet House",
+      "description": "A rounded dwelling hollowed from the rock, with a sleeping alcove, a shelf for lamps and a spring-fed basin. It stands empty, for sale or rent from the clerk in the burrows.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_hollowmere:lamplit_burrows",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:ward_of_mending",
+      "name": "The Ward of Mending",
+      "description": "A hushed ward where grafted flesh is coaxed to heal. Healers move between pallets of moss, and the patients sleep under faintly singing crystals.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_hollowmere:sanctum_infirmary",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_hollowmere:moth_rookery",
+      "name": "The Moth Rookery",
+      "description": "A vaulted grotto alive with the soft wingbeats of veilmoths. Covenant handlers keep companions here while their owners travel.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe",
+        "stable"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "veiled_covenant"
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_hollowmere:beastwardens_grotto",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave"
+      }
+    }
+  ],
+  "prototypes": [
+    {
+      "id": "ad_hollowmere:veil_warden",
+      "kind": "npc",
+      "data": {
+        "name": "a veil warden",
+        "keywords": [
+          "warden",
+          "veil"
+        ],
+        "description": "A silent guard in layered silk, eyes glowing faintly.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:crier",
+      "kind": "npc",
+      "data": {
+        "name": "a news crier",
+        "keywords": [
+          "crier",
+          "news"
+        ],
+        "description": "A crier who calls out news of the waste: storms, bounties and battles.",
+        "dialogue": "crier_news",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:voice_of_whispers",
+      "kind": "npc",
+      "data": {
+        "name": "the Voice of Whispers",
+        "keywords": [
+          "voice",
+          "whispers"
+        ],
+        "description": "A tall figure wrapped in veils, whose voice seems to come from inside your head. She teaches the mind.",
+        "dialogue": "covenant_voice",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "trainer": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:keeper_of_embers",
+      "kind": "npc",
+      "data": {
+        "name": "the keeper of embers",
+        "keywords": [
+          "keeper",
+          "embers"
+        ],
+        "description": "An ancient scholar whose eyes are clouded blue. She teaches energy and the healing arts.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "trainer": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:high_seer",
+      "kind": "npc",
+      "data": {
+        "name": "the high seer",
+        "keywords": [
+          "seer",
+          "high"
+        ],
+        "description": "A seer who has not opened his eyes in years, and sees everything.",
+        "dialogue": "seer_visions",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:cell_keeper",
+      "kind": "npc",
+      "data": {
+        "name": "the cell keeper",
+        "keywords": [
+          "keeper",
+          "cell"
+        ],
+        "description": "A gentle novice who keeps the cells and their stores.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "storage": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:lantern_merchant",
+      "kind": "npc",
+      "data": {
+        "name": "a lantern merchant",
+        "keywords": [
+          "merchant",
+          "lantern"
+        ],
+        "description": "A merchant in a hood stitched with tiny lights.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "covenant_market"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:treasury_keeper",
+      "kind": "npc",
+      "data": {
+        "name": "a treasury keeper",
+        "keywords": [
+          "keeper",
+          "treasury"
+        ],
+        "description": "A silent keeper in white veils.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "bank": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:pilgrim_host",
+      "kind": "npc",
+      "data": {
+        "name": "the pilgrim host",
+        "keywords": [
+          "host",
+          "pilgrim"
+        ],
+        "description": "A warm, round woman who keeps the rest and its stores of water and food.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "covenant_rest"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:graftmother",
+      "kind": "npc",
+      "data": {
+        "name": "the graftmother",
+        "keywords": [
+          "graftmother"
+        ],
+        "description": "A stooped woman with grafted fingers, pruning living things. She teaches the shaping of flesh.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "trainer": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:sanctum_healer",
+      "kind": "npc",
+      "data": {
+        "name": "a sanctum healer",
+        "keywords": [
+          "healer"
+        ],
+        "description": "A healer whose hands glow when they touch a wound.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "mender": true,
+            "shop": "covenant_infirmary"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:beastwarden",
+      "kind": "npc",
+      "data": {
+        "name": "the beastwarden",
+        "keywords": [
+          "beastwarden"
+        ],
+        "description": "A wild-haired woman with a moth on each shoulder.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "stable": true,
+            "companions": "veiled_covenant"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:moss_farmer",
+      "kind": "npc",
+      "data": {
+        "name": "a moss farmer",
+        "keywords": [
+          "farmer",
+          "moss"
+        ],
+        "description": "A barefoot farmer with a silver rake and green-stained hands.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "hollow_moss"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:archivist",
+      "kind": "npc",
+      "data": {
+        "name": "Archivist Selene",
+        "keywords": [
+          "selene",
+          "archivist"
+        ],
+        "description": "An archivist with ink on her veil, who trades in the words of the dead city.",
+        "dialogue": "hollow_archivist",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "hollow_archive"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:lens_grinder",
+      "kind": "npc",
+      "data": {
+        "name": "a lens grinder",
+        "keywords": [
+          "grinder",
+          "lens"
+        ],
+        "description": "A grinder with magnifying loupes over both eyes. He sells foci and teaches the subtler arts.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "trainer": true,
+            "shop": "hollow_lenses"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:silk_weaver",
+      "kind": "npc",
+      "data": {
+        "name": "a silk weaver",
+        "keywords": [
+          "weaver",
+          "silk"
+        ],
+        "description": "A weaver whose fingers glow from the moth-silk she works.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "hollow_silks"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:depot_keeper",
+      "kind": "npc",
+      "data": {
+        "name": "a depot keeper",
+        "keywords": [
+          "keeper",
+          "depot"
+        ],
+        "description": "A keeper with a ledger and a ring of keys, who stores goods for a small fee.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "storage": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:estate_clerk",
+      "kind": "npc",
+      "data": {
+        "name": "an estate clerk",
+        "keywords": [
+          "clerk",
+          "estate"
+        ],
+        "description": "A clerk with a satchel of deeds and keys, who sells and lets the houses here. ('property list', 'property buy')",
+        "flags": [
+          "protected",
+          "estate_agent"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:trauma_surgeon",
+      "kind": "npc",
+      "data": {
+        "name": "a trauma surgeon",
+        "keywords": [
+          "surgeon",
+          "trauma"
+        ],
+        "description": "A surgeon in a clean apron who mends anyone who walks in.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "mender": true,
+            "shop": "field_medicine"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_hollowmere:beast_handler",
+      "kind": "npc",
+      "data": {
+        "name": "a beast handler",
+        "keywords": [
+          "handler",
+          "beast"
+        ],
+        "description": "A handler with a feed bucket on each hip, who stables companions and sells their food.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "stable": true,
+            "shop": "beast_feed"
+          }
+        }
+      }
+    }
+  ],
+  "resets": [
+    {
+      "id": "veil_warden_veilgate_descent",
+      "type": "npc",
+      "proto": "ad_hollowmere:veil_warden",
+      "room": "ad_hollowmere:veilgate_descent",
+      "limit": 1
+    },
+    {
+      "id": "crier_hall_of_whispers",
+      "type": "npc",
+      "proto": "ad_hollowmere:crier",
+      "room": "ad_hollowmere:hall_of_whispers",
+      "limit": 1
+    },
+    {
+      "id": "voice_of_whispers_resonance_choir",
+      "type": "npc",
+      "proto": "ad_hollowmere:voice_of_whispers",
+      "room": "ad_hollowmere:resonance_choir",
+      "limit": 1
+    },
+    {
+      "id": "station_archive_of_embers",
+      "type": "item",
+      "proto": "ad_catalog:station_aether_infuser",
+      "room": "ad_hollowmere:archive_of_embers",
+      "limit": 1
+    },
+    {
+      "id": "keeper_of_embers_archive_of_embers",
+      "type": "npc",
+      "proto": "ad_hollowmere:keeper_of_embers",
+      "room": "ad_hollowmere:archive_of_embers",
+      "limit": 1
+    },
+    {
+      "id": "high_seer_seers_overlook",
+      "type": "npc",
+      "proto": "ad_hollowmere:high_seer",
+      "room": "ad_hollowmere:seers_overlook",
+      "limit": 1
+    },
+    {
+      "id": "cell_keeper_meditation_cells",
+      "type": "npc",
+      "proto": "ad_hollowmere:cell_keeper",
+      "room": "ad_hollowmere:meditation_cells",
+      "limit": 1
+    },
+    {
+      "id": "lantern_merchant_lantern_market",
+      "type": "npc",
+      "proto": "ad_hollowmere:lantern_merchant",
+      "room": "ad_hollowmere:lantern_market",
+      "limit": 1
+    },
+    {
+      "id": "treasury_keeper_covenant_treasury",
+      "type": "npc",
+      "proto": "ad_hollowmere:treasury_keeper",
+      "room": "ad_hollowmere:covenant_treasury",
+      "limit": 1
+    },
+    {
+      "id": "pilgrim_host_pilgrims_rest",
+      "type": "npc",
+      "proto": "ad_hollowmere:pilgrim_host",
+      "room": "ad_hollowmere:pilgrims_rest",
+      "limit": 1
+    },
+    {
+      "id": "station_garden_of_grafts",
+      "type": "item",
+      "proto": "ad_catalog:station_med_station",
+      "room": "ad_hollowmere:garden_of_grafts",
+      "limit": 1
+    },
+    {
+      "id": "graftmother_garden_of_grafts",
+      "type": "npc",
+      "proto": "ad_hollowmere:graftmother",
+      "room": "ad_hollowmere:garden_of_grafts",
+      "limit": 1
+    },
+    {
+      "id": "sanctum_healer_sanctum_infirmary",
+      "type": "npc",
+      "proto": "ad_hollowmere:sanctum_healer",
+      "room": "ad_hollowmere:sanctum_infirmary",
+      "limit": 1
+    },
+    {
+      "id": "beastwarden_beastwardens_grotto",
+      "type": "npc",
+      "proto": "ad_hollowmere:beastwarden",
+      "room": "ad_hollowmere:beastwardens_grotto",
+      "limit": 1
+    },
+    {
+      "id": "moss_farmer_glowmoss_terraces",
+      "type": "npc",
+      "proto": "ad_hollowmere:moss_farmer",
+      "room": "ad_hollowmere:glowmoss_terraces",
+      "limit": 1
+    },
+    {
+      "id": "archivist_scriptorium",
+      "type": "npc",
+      "proto": "ad_hollowmere:archivist",
+      "room": "ad_hollowmere:scriptorium",
+      "limit": 1
+    },
+    {
+      "id": "station_lensgrinders_workshop",
+      "type": "item",
+      "proto": "ad_catalog:station_aether_infuser",
+      "room": "ad_hollowmere:lensgrinders_workshop",
+      "limit": 1
+    },
+    {
+      "id": "lens_grinder_lensgrinders_workshop",
+      "type": "npc",
+      "proto": "ad_hollowmere:lens_grinder",
+      "room": "ad_hollowmere:lensgrinders_workshop",
+      "limit": 1
+    },
+    {
+      "id": "silk_weaver_silk_halls",
+      "type": "npc",
+      "proto": "ad_hollowmere:silk_weaver",
+      "room": "ad_hollowmere:silk_halls",
+      "limit": 1
+    },
+    {
+      "id": "depot_keeper_undervault",
+      "type": "npc",
+      "proto": "ad_hollowmere:depot_keeper",
+      "room": "ad_hollowmere:undervault",
+      "limit": 1
+    },
+    {
+      "id": "estate_clerk_lamplit_burrows",
+      "type": "npc",
+      "proto": "ad_hollowmere:estate_clerk",
+      "room": "ad_hollowmere:lamplit_burrows",
+      "limit": 1
+    },
+    {
+      "id": "trauma_surgeon_ward_of_mending",
+      "type": "npc",
+      "proto": "ad_hollowmere:trauma_surgeon",
+      "room": "ad_hollowmere:ward_of_mending",
+      "limit": 1
+    },
+    {
+      "id": "beast_handler_moth_rookery",
+      "type": "npc",
+      "proto": "ad_hollowmere:beast_handler",
+      "room": "ad_hollowmere:moth_rookery",
+      "limit": 1
+    }
+  ],
+  "records": {
+    "shop": {
+      "covenant_market": {
+        "name": "The Lantern Market",
+        "keeper": "ad_hollowmere:lantern_merchant",
+        "room": "ad_hollowmere:lantern_market",
+        "sells": [
+          "ad_catalog:glassfang_spear",
+          "ad_catalog:focus_crystal",
+          "ad_catalog:mindguard_band",
+          "ad_catalog:covenant_veilwrap",
+          "ad_catalog:glowmoss_tea",
+          "ad_catalog:aether_dust",
+          "ad_catalog:graft_kit",
+          "ad_catalog:whisperglass_pane",
+          "ad_catalog:aether_ward_suit",
+          "ad_catalog:beast_treats"
+        ],
+        "buys": [
+          "ad_catalog:biomatter",
+          "ad_catalog:aetherite_shard",
+          "ad_catalog:silicon_crystal"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:glassfang_spear": 20,
+          "ad_catalog:focus_crystal": 20,
+          "ad_catalog:mindguard_band": 20,
+          "ad_catalog:covenant_veilwrap": 20,
+          "ad_catalog:glowmoss_tea": 20,
+          "ad_catalog:aether_dust": 20,
+          "ad_catalog:graft_kit": 20,
+          "ad_catalog:whisperglass_pane": 20,
+          "ad_catalog:aether_ward_suit": 20,
+          "ad_catalog:beast_treats": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "covenant_rest": {
+        "name": "The Pilgrims' Rest",
+        "keeper": "ad_hollowmere:pilgrim_host",
+        "room": "ad_hollowmere:pilgrims_rest",
+        "sells": [
+          "ad_catalog:canteen",
+          "ad_catalog:water_cell",
+          "ad_catalog:trail_ration",
+          "ad_catalog:cactus_pulp",
+          "ad_catalog:shelter_kit",
+          "ad_catalog:sand_goggles"
+        ],
+        "buys": [
+          "ad_catalog:canteen",
+          "ad_catalog:water_cell",
+          "ad_catalog:trail_ration",
+          "ad_catalog:cactus_pulp",
+          "ad_catalog:shelter_kit",
+          "ad_catalog:sand_goggles"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:canteen": 20,
+          "ad_catalog:water_cell": 20,
+          "ad_catalog:trail_ration": 20,
+          "ad_catalog:cactus_pulp": 20,
+          "ad_catalog:shelter_kit": 20,
+          "ad_catalog:sand_goggles": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "covenant_infirmary": {
+        "name": "Infirmary stores",
+        "keeper": "ad_hollowmere:sanctum_healer",
+        "room": "ad_hollowmere:sanctum_infirmary",
+        "sells": [
+          "ad_catalog:mending_salve",
+          "ad_catalog:glowmoss_tea",
+          "ad_catalog:purge_capsule"
+        ],
+        "buys": [
+          "ad_catalog:mending_salve",
+          "ad_catalog:glowmoss_tea",
+          "ad_catalog:purge_capsule"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:mending_salve": 20,
+          "ad_catalog:glowmoss_tea": 20,
+          "ad_catalog:purge_capsule": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "hollow_moss": {
+        "name": "The Moss Terraces",
+        "keeper": "ad_hollowmere:moss_farmer",
+        "room": "ad_hollowmere:glowmoss_terraces",
+        "sells": [
+          "ad_catalog:glow_lantern",
+          "ad_catalog:moss_cakes",
+          "ad_catalog:glowmoss_tea",
+          "ad_catalog:cactus_pulp",
+          "ad_catalog:water_cell"
+        ],
+        "buys": [
+          "ad_catalog:glow_spores",
+          "ad_catalog:biomatter"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:glow_lantern": 20,
+          "ad_catalog:moss_cakes": 20,
+          "ad_catalog:glowmoss_tea": 20,
+          "ad_catalog:cactus_pulp": 20,
+          "ad_catalog:water_cell": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "hollow_archive": {
+        "name": "Archive copies",
+        "keeper": "ad_hollowmere:archivist",
+        "room": "ad_hollowmere:scriptorium",
+        "sells": [
+          "ad_catalog:ancient_chart",
+          "ad_catalog:deep_survey_map"
+        ],
+        "buys": [
+          "ad_catalog:ancient_fragment",
+          "ad_catalog:storm_glass",
+          "ad_catalog:rig_core"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:ancient_chart": 20,
+          "ad_catalog:deep_survey_map": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "hollow_lenses": {
+        "name": "The Lens trays",
+        "keeper": "ad_hollowmere:lens_grinder",
+        "room": "ad_hollowmere:lensgrinders_workshop",
+        "sells": [
+          "ad_catalog:focus_crystal",
+          "ad_catalog:voidstone_focus",
+          "ad_catalog:glass_kris",
+          "ad_catalog:storm_lance",
+          "ad_catalog:aether_flask"
+        ],
+        "buys": [
+          "ad_catalog:aetherite_shard",
+          "ad_catalog:voidstone",
+          "ad_catalog:silicon_crystal"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:focus_crystal": 20,
+          "ad_catalog:voidstone_focus": 20,
+          "ad_catalog:glass_kris": 20,
+          "ad_catalog:storm_lance": 20,
+          "ad_catalog:aether_flask": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "hollow_silks": {
+        "name": "The Silk Halls",
+        "keeper": "ad_hollowmere:silk_weaver",
+        "room": "ad_hollowmere:silk_halls",
+        "sells": [
+          "ad_catalog:silk_veil_robe",
+          "ad_catalog:covenant_veilwrap",
+          "ad_catalog:storm_cloak",
+          "ad_catalog:spore_salve"
+        ],
+        "buys": [
+          "ad_catalog:silk_veil_robe",
+          "ad_catalog:covenant_veilwrap",
+          "ad_catalog:storm_cloak",
+          "ad_catalog:spore_salve"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:silk_veil_robe": 20,
+          "ad_catalog:covenant_veilwrap": 20,
+          "ad_catalog:storm_cloak": 20,
+          "ad_catalog:spore_salve": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "field_medicine": {
+        "name": "Medical stores",
+        "keeper": "ad_hollowmere:trauma_surgeon",
+        "room": "ad_hollowmere:ward_of_mending",
+        "sells": [
+          "ad_catalog:mending_salve",
+          "ad_catalog:med_injector",
+          "ad_catalog:trauma_kit",
+          "ad_catalog:antitox_draught",
+          "ad_catalog:field_stim",
+          "ad_catalog:purge_capsule"
+        ],
+        "buys": [
+          "ad_catalog:mending_salve",
+          "ad_catalog:med_injector",
+          "ad_catalog:trauma_kit",
+          "ad_catalog:antitox_draught",
+          "ad_catalog:field_stim",
+          "ad_catalog:purge_capsule"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:mending_salve": 20,
+          "ad_catalog:med_injector": 20,
+          "ad_catalog:trauma_kit": 20,
+          "ad_catalog:antitox_draught": 20,
+          "ad_catalog:field_stim": 20,
+          "ad_catalog:purge_capsule": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "beast_feed": {
+        "name": "Beast feed",
+        "keeper": "ad_hollowmere:beast_handler",
+        "room": "ad_hollowmere:moth_rookery",
+        "sells": [
+          "ad_catalog:beast_treats",
+          "ad_catalog:power_cell",
+          "ad_catalog:aether_dust",
+          "ad_catalog:water_cell"
+        ],
+        "buys": [
+          "ad_catalog:beast_treats",
+          "ad_catalog:power_cell",
+          "ad_catalog:aether_dust",
+          "ad_catalog:water_cell"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:beast_treats": 20,
+          "ad_catalog:power_cell": 20,
+          "ad_catalog:aether_dust": 20,
+          "ad_catalog:water_cell": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      }
+    },
+    "quest": {
+      "covenant_pilgrimage": {
+        "name": "The Pilgrim's Road",
+        "giver": "ad_hollowmere:voice_of_whispers",
+        "summary": "Walk to the Mirage Oasis, drink, and listen to what the desert says. Then come home.",
+        "objectives": [
+          "visit:ad_wastes:mirage_oasis",
+          "visit:ad_hollowmere:aether_font"
+        ],
+        "rewards": {
+          "drams": 50,
+          "reputation": {
+            "veiled_covenant": 40
+          },
+          "items": [
+            "ad_catalog:glowmoss_tea"
+          ]
+        }
+      },
+      "covenant_brood": {
+        "name": "The Brood Below",
+        "giver": "ad_hollowmere:voice_of_whispers",
+        "summary": "The brood in the biolume sinks is spreading. Thin their drones and bring back biomatter for the gardens.",
+        "objectives": [
+          "kill:ad_catalog:brood_drone:3",
+          "collect:ad_catalog:biomatter:4"
+        ],
+        "requires": [
+          "quest:covenant_pilgrimage"
+        ],
+        "rewards": {
+          "drams": 160,
+          "reputation": {
+            "veiled_covenant": 80
+          }
+        }
+      },
+      "covenant_colossus": {
+        "name": "What Sleeps in the Heart",
+        "giver": "ad_hollowmere:voice_of_whispers",
+        "summary": "The Hollow Colossus beneath Ammar-Tal is waking. The seers ask that it be laid to rest.",
+        "objectives": [
+          "kill:ad_catalog:hollow_colossus"
+        ],
+        "requires": [
+          "quest:covenant_brood",
+          "faction:veiled_covenant>=150"
+        ],
+        "rewards": {
+          "drams": 700,
+          "reputation": {
+            "veiled_covenant": 150,
+            "iron_dominion": 50,
+            "meridian_collective": 50
+          }
+        }
+      },
+      "hollow_lexicon": {
+        "name": "The Dead City's Dictionary",
+        "giver": "ad_hollowmere:archivist",
+        "summary": "The Lexicon Stacks beneath the Archive Spindle hold the Ammari's own words. Find them, read the obelisks, and bring two fragments for the scriptorium.",
+        "objectives": [
+          "visit:ad_ruins:lexicon_stacks",
+          "visit:ad_ruins:obelisk_court",
+          "deliver:ad_catalog:ancient_fragment:2"
+        ],
+        "rewards": {
+          "drams": 200,
+          "reputation": {
+            "veiled_covenant": 50
+          }
+        }
+      },
+      "hollow_prism": {
+        "name": "The Prism Lock",
+        "giver": "ad_hollowmere:archivist",
+        "summary": "The Prism Lock past the Warden's Gate opens to those who speak the glyphs in light. Solve it, and stand before the Throne of Ammar.",
+        "objectives": [
+          "flag:ad_prism_attuned",
+          "visit:ad_ruins:throne_of_ammar"
+        ],
+        "requires": [
+          "quest:hollow_lexicon"
+        ],
+        "rewards": {
+          "drams": 300,
+          "reputation": {
+            "veiled_covenant": 70
+          }
+        }
+      },
+      "hollow_archon": {
+        "name": "The Last Archon",
+        "giver": "ad_hollowmere:archivist",
+        "summary": "The Archon of Ammar-Tal will not let the dead city rest. End its reign. Take friends: two or three at the least.",
+        "objectives": [
+          "kill:ad_catalog:archon_of_ammar"
+        ],
+        "requires": [
+          "quest:hollow_prism"
+        ],
+        "rewards": {
+          "drams": 800,
+          "reputation": {
+            "veiled_covenant": 150,
+            "iron_dominion": 40,
+            "meridian_collective": 40
+          }
+        }
+      },
+      "hollow_spores": {
+        "name": "Light for the Terraces",
+        "giver": "ad_hollowmere:moss_farmer",
+        "summary": "The moss needs fresh spores from the fungal forest under the waste. Gather four and bring them home.",
+        "objectives": [
+          "deliver:ad_catalog:glow_spores:4"
+        ],
+        "rewards": {
+          "drams": 120,
+          "reputation": {
+            "veiled_covenant": 30
+          },
+          "items": [
+            "ad_catalog:moss_cakes"
+          ]
+        }
+      },
+      "hollow_veil_voice": {
+        "name": "The Veiled Path: A Voice Below",
+        "giver": "ad_hollowmere:high_seer",
+        "summary": "The seers hear something under the caverns. Go down the sinkhole and listen in the echo chamber.",
+        "objectives": [
+          "visit:ad_caverns:sinkhole_floor",
+          "visit:ad_caverns:echo_chamber"
+        ],
+        "requires": [
+          "quest:covenant_pilgrimage"
+        ],
+        "rewards": {
+          "drams": 140,
+          "reputation": {
+            "veiled_covenant": 40
+          }
+        }
+      },
+      "hollow_veil_heretic": {
+        "name": "The Veiled Path: The Heretic",
+        "giver": "ad_hollowmere:high_seer",
+        "summary": "The Veilbreaker Heretic heard the voice first and lost himself to it. He walks the canyon above our gate. End it.",
+        "objectives": [
+          "kill:ad_catalog:veilbreaker_heretic"
+        ],
+        "requires": [
+          "quest:hollow_veil_voice"
+        ],
+        "rewards": {
+          "drams": 280,
+          "reputation": {
+            "veiled_covenant": 80
+          }
+        }
+      },
+      "hollow_veil_mercy": {
+        "name": "The Veiled Path: Mercy",
+        "giver": "ad_hollowmere:high_seer",
+        "summary": "The voice may be answered with gifts. Bring two abyssal pearls as an offering. (Choosing mercy closes silence.)",
+        "objectives": [
+          "deliver:ad_catalog:abyssal_pearl:2"
+        ],
+        "requires": [
+          "quest:hollow_veil_heretic",
+          "!quest:hollow_veil_silence"
+        ],
+        "rewards": {
+          "drams": 300,
+          "reputation": {
+            "veiled_covenant": 120
+          },
+          "items": [
+            "ad_catalog:glow_tonic"
+          ],
+          "flags": [
+            "ad_veil_chosen",
+            "ad_veil_mercy"
+          ]
+        }
+      },
+      "hollow_veil_silence": {
+        "name": "The Veiled Path: Silence",
+        "giver": "ad_hollowmere:high_seer",
+        "summary": "The voice may be silenced. Destroy the Echo Horror and the Tram Ghost that carry it through the tunnels. (Choosing silence closes mercy.)",
+        "objectives": [
+          "kill:ad_catalog:echo_horror",
+          "kill:ad_catalog:tram_ghost"
+        ],
+        "requires": [
+          "quest:hollow_veil_heretic",
+          "!quest:hollow_veil_mercy"
+        ],
+        "rewards": {
+          "drams": 360,
+          "reputation": {
+            "veiled_covenant": 120
+          },
+          "flags": [
+            "ad_veil_chosen",
+            "ad_veil_silence"
+          ]
+        }
+      },
+      "hollow_veil_first_seer": {
+        "name": "The Veiled Path: The First Seer",
+        "giver": "ad_hollowmere:high_seer",
+        "summary": "The voice was hers all along. The Hollow Sovereign holds court on the bone pit at night. Gather the faithful and end her reign.",
+        "objectives": [
+          "kill:ad_catalog:hollow_sovereign"
+        ],
+        "requires": [
+          "flag:ad_veil_chosen"
+        ],
+        "rewards": {
+          "drams": 900,
+          "reputation": {
+            "veiled_covenant": 250
+          },
+          "items": [
+            "ad_catalog:silk_veil_robe"
+          ]
+        }
+      },
+      "hollow_glowmoss_contract": {
+        "name": "Contract: Glowmoss Spores",
+        "giver": "ad_hollowmere:moss_farmer",
+        "summary": "Six measures of glow spores for the terraces, gathered in the caverns' fungal blooms.",
+        "objectives": [
+          "deliver:ad_catalog:glow_spores:6"
+        ],
+        "rewards": {
+          "drams": 100,
+          "reputation": {
+            "veiled_covenant": 10
+          }
+        },
+        "repeatable": true,
+        "reset": 1800
+      },
+      "hollow_pearl_contract": {
+        "name": "Contract: Abyssal Pearls",
+        "giver": "ad_hollowmere:treasury_keeper",
+        "summary": "The treasury buys abyssal pearls from the caverns' depths. Two at a time.",
+        "objectives": [
+          "deliver:ad_catalog:abyssal_pearl:2"
+        ],
+        "rewards": {
+          "drams": 180,
+          "reputation": {
+            "veiled_covenant": 12
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "hollow_lensgrinders_order": {
+        "name": "The Lensgrinder's Order",
+        "giver": "ad_hollowmere:lens_grinder",
+        "summary": "Make a voidstone focus with your own hands. The lensgrinder is choosing an apprentice.",
+        "objectives": [
+          "flag:ad_crafted_voidstone_focus"
+        ],
+        "rewards": {
+          "drams": 200,
+          "reputation": {
+            "veiled_covenant": 40
+          },
+          "items": [
+            "ad_catalog:whisperglass_pane"
+          ]
+        }
+      },
+      "hollow_veilsilk_order": {
+        "name": "Veilsilk for the Choir",
+        "giver": "ad_hollowmere:silk_weaver",
+        "summary": "The choir wears out its robes. Bring a silk veil robe, made or bought.",
+        "objectives": [
+          "deliver:ad_catalog:silk_veil_robe"
+        ],
+        "rewards": {
+          "drams": 160,
+          "reputation": {
+            "veiled_covenant": 12
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "hollow_bounty_lantern_eater": {
+        "name": "Bounty: The Lantern-Eater",
+        "giver": "ad_hollowmere:veil_warden",
+        "summary": "Pilgrims' lights go dark at the mirage oasis. The Lantern-Eater feeds there, worst at night.",
+        "objectives": [
+          "kill:ad_catalog:lantern_eater"
+        ],
+        "rewards": {
+          "drams": 150,
+          "reputation": {
+            "veiled_covenant": 15
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "hollow_bounty_angler_queen": {
+        "name": "Bounty: The Pale Angler Queen",
+        "giver": "ad_hollowmere:veil_warden",
+        "summary": "The queen of the sunless lake harpoons our fishers. Bring her down.",
+        "objectives": [
+          "kill:ad_catalog:pale_angler_queen"
+        ],
+        "rewards": {
+          "drams": 150,
+          "reputation": {
+            "veiled_covenant": 15
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "hollow_ash_and_embers": {
+        "name": "Ash and Embers",
+        "giver": "ad_hollowmere:keeper_of_embers",
+        "summary": "Walk the archive spindle and the lexicon stacks of Ammar-Tal, and bring back a glyphstone for the archive of embers.",
+        "objectives": [
+          "visit:ad_ruins:archive_spindle",
+          "visit:ad_ruins:lexicon_stacks",
+          "deliver:ad_catalog:ammari_glyphstone"
+        ],
+        "rewards": {
+          "drams": 260,
+          "reputation": {
+            "veiled_covenant": 50
+          },
+          "items": [
+            "ad_catalog:ancient_chart"
+          ]
+        }
+      },
+      "hollow_cartographers_secret": {
+        "name": "The Cartographer's Secret",
+        "giver": "ad_hollowmere:archivist",
+        "summary": "You found the hidden cartographers' vault. The archivist would give a great deal for two glyphstones from the maps there.",
+        "objectives": [
+          "deliver:ad_catalog:ammari_glyphstone:2"
+        ],
+        "requires": [
+          "flag:ad_found_cartographers_vault"
+        ],
+        "rewards": {
+          "drams": 400,
+          "reputation": {
+            "veiled_covenant": 80
+          },
+          "items": [
+            "ad_catalog:deep_survey_map"
+          ]
+        }
+      },
+      "hollow_wings_in_the_dark": {
+        "name": "Wings in the Dark",
+        "giver": "ad_hollowmere:beastwarden",
+        "summary": "Tame a glowwing in the caverns' grotto. The beastwarden wants to know you can be trusted with a creature of light.",
+        "objectives": [
+          "flag:ad_companion_glowwing"
+        ],
+        "rewards": {
+          "drams": 150,
+          "reputation": {
+            "veiled_covenant": 30
+          },
+          "items": [
+            "ad_catalog:aether_dust"
+          ]
+        }
+      },
+      "hollow_the_progenitor": {
+        "name": "The Mother of Vats",
+        "giver": "ad_hollowmere:graftmother",
+        "summary": "The graftmother has heard of the Progenitor in Ammar-Tal's vats, the mother of every spawn. She wants it ended, and a graft from it.",
+        "objectives": [
+          "kill:ad_catalog:the_progenitor"
+        ],
+        "rewards": {
+          "drams": 500,
+          "reputation": {
+            "veiled_covenant": 100
+          },
+          "items": [
+            "ad_catalog:graft_kit"
+          ]
+        }
+      },
+      "hollow_a_skiff_for_the_pilgrims": {
+        "name": "A Skiff for the Pilgrims",
+        "giver": "ad_hollowmere:pilgrim_host",
+        "summary": "Buy a hover skiff. The pilgrims need riders who can cross the waste quickly when a caravan is in trouble.",
+        "objectives": [
+          "flag:ad_vehicle_hover_skiff"
+        ],
+        "rewards": {
+          "drams": 300,
+          "reputation": {
+            "veiled_covenant": 30
+          }
+        }
+      },
+      "hollow_pilgrim_road": {
+        "name": "The Pilgrim Road",
+        "giver": "ad_hollowmere:pilgrim_host",
+        "summary": "Walk the pilgrims' road from the mirage oasis up the windbreak canyon, and clear two dust wraiths on the way.",
+        "objectives": [
+          "visit:ad_wastes:mirage_oasis",
+          "visit:ad_wastes:windbreak_canyon",
+          "kill:ad_catalog:dust_wraith:2"
+        ],
+        "rewards": {
+          "drams": 140,
+          "reputation": {
+            "veiled_covenant": 12
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "hollow_aether_sickness": {
+        "name": "Aether Sickness",
+        "giver": "ad_hollowmere:sanctum_healer",
+        "summary": "Pilgrims come back from the fields sick with aether. Two purge capsules, made or bought.",
+        "objectives": [
+          "deliver:ad_catalog:purge_capsule:2"
+        ],
+        "rewards": {
+          "drams": 90,
+          "reputation": {
+            "veiled_covenant": 10
+          }
+        },
+        "repeatable": true,
+        "reset": 1800
+      },
+      "hollow_choir_goes_to_war": {
+        "name": "The Choir Goes to War",
+        "giver": "ad_hollowmere:voice_of_whispers",
+        "summary": "Take the relay huts in the reach for your side, and silence the Relay Hacker who jams the choir's sendings.",
+        "objectives": [
+          "flag:ad_captured_relay_huts",
+          "kill:ad_catalog:relay_hacker"
+        ],
+        "rewards": {
+          "drams": 450,
+          "reputation": {
+            "veiled_covenant": 120
+          }
+        }
+      }
+    },
+    "dialogue": {
+      "covenant_voice": {
+        "name": "The Voice of Whispers",
+        "start": "hello",
+        "nodes": {
+          "hello": {
+            "text": "You are loud inside. That will pass. Have you come to learn, or to serve?",
+            "choices": [
+              {
+                "text": "To serve.",
+                "to": "serve"
+              },
+              {
+                "text": "To learn.",
+                "to": "learn"
+              },
+              {
+                "text": "Goodbye.",
+                "to": "end"
+              }
+            ]
+          },
+          "serve": {
+            "text": "Then walk where we send you. ('quest list' shows what we ask.)",
+            "end": true
+          },
+          "learn": {
+            "text": "Then sit, and listen. ('train' here shows what I can teach.)",
+            "end": true
+          }
+        }
+      },
+      "seer_visions": {
+        "name": "The high seer",
+        "start": "hello",
+        "nodes": {
+          "hello": {
+            "text": "I see a storm over the dune sea, and a light under the ruins that should not be there. I see you, carrying something old.",
+            "end": true
+          }
+        }
+      },
+      "hollow_archivist": {
+        "name": "Archivist Selene",
+        "start": "hello",
+        "nodes": {
+          "hello": {
+            "text": "The Ammari wrote in light. The obelisks name the glyphs in order; the Lexicon says what colour each glyph is. Speak them to the Prism Lock and it will let you pass.",
+            "choices": [
+              {
+                "text": "What work do you have?",
+                "to": "work"
+              },
+              {
+                "text": "Goodbye.",
+                "to": "end"
+              }
+            ]
+          },
+          "work": {
+            "text": "Words, fragments, and one old tyrant to lay to rest. ('quest list')",
+            "end": true
+          }
+        }
+      }
+    }
+  }
+}

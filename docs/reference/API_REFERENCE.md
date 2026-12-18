@@ -2,14 +2,14 @@
 
 # API Reference
 
-The public surface of YamiMUD 1.0.5 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
+The public surface of YamiMUD 1.0.10 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
 
 - [Pack DSL](#pack-dsl) (578)
 - [Script API](#script-api) (66)
 - [Systems through the script API](#systems-through-the-script-api)
-- [Events](#events) (488)
+- [Events](#events) (490)
 - [GMCP packages](#gmcp-packages) (67)
-- [Launcher options](#launcher-options) (14)
+- [Launcher options](#launcher-options) (25)
 - [Commands](#commands) (336)
 
 ## Pack DSL
@@ -677,13 +677,14 @@ Methods of `api.<system>` that the documentation and bundled packs use (the rest
 | System | Methods |
 |---|---|
 | `api.appearance` | `transform` |
+| `api.combat` | `in_combat?`, `respond_to?`, `set_state` |
 | `api.extraction` | `restore`, `reveal` |
-| `api.gear` | `ascend`, `ascendable?`, `ascension_capacity`, `ascension_level`, `ascension_summary`, `ascension_tiers`, `generate_loot`, `item_ascension`, `operations`, `revert`, `revert_preview`, `specialization_compatible?`, `specialization_quote`, `specialization_removal_quote`, `specializations_for`, `specialize`, `unspecialize` |
+| `api.gear` | `ascend`, `ascendable?`, `ascension_capacity`, `ascension_level`, `ascension_summary`, `ascension_tiers`, `award_resource`, `change_item`, `enhancement_level`, `equip`, `generate_loot`, `item_ascension`, `operations`, `rebind`, `resource_balance`, `revert`, `revert_preview`, `specialization_compatible?`, `specialization_quote`, `specialization_removal_quote`, `specializations_for`, `specialize`, `unspecialize`, `view`, `worn_items` |
 | `api.notes` | `post_system` |
 | `api.parties` | `credit`, `grant`, `member_row`, `party_of`, `same_party?` |
-| `api.rpg` | `apply_modifier`, `award_skill_xp`, `exert`, `explain`, `grant_skill_access`, `has_skill?`, `learn_skill`, `learn_technique`, `learned_skill?`, `practice`, `refresh_skill_sources`, `resettle`, `resolve_skill_unlocks`, `resource_flag?`, `resource_value`, `restore`, `revoke_skill_source`, `skill_effects`, `skill_level`, `skill_mastered?`, `skill_requirements`, `skill_sources`, `skill_value`, `teach`, `technique_known?`, `technique_status`, `train`, `use_skill_item`, `value` |
-| `api.territories` | `adjust_stat!`, `claim!`, `transitions` |
-| `api.vehicles` | `current_mode` |
+| `api.rpg` | `apply_modifier`, `award_skill_xp`, `block`, `consume`, `defs`, `exert`, `explain`, `grant_skill_access`, `has_skill?`, `learn_skill`, `learn_technique`, `learned_skill?`, `practice`, `refresh_skill_sources`, `remove_modifiers`, `resettle`, `resolve_skill_unlocks`, `resource_flag?`, `resource_max`, `resource_value`, `restore`, `revoke_skill_source`, `skill_effects`, `skill_level`, `skill_mastered?`, `skill_requirements`, `skill_sources`, `skill_value`, `teach`, `technique_known?`, `technique_status`, `train`, `transaction`, `use_skill_item`, `value` |
+| `api.territories` | `adjust_stat!`, `change_state!`, `claim!`, `territory`, `transitions` |
+| `api.vehicles` | `current_mode`, `spec` |
 
 ## Events
 
@@ -699,120 +700,121 @@ Subscribe with `on :name do |e| ... end` in a pack (payloads: [examples/dsl_refe
 | `ascension_set_threshold_reached` | `before_buy` | `before_craft` | `before_door` |
 | `before_equip` | `before_extract` | `before_harvest` | `before_move` |
 | `before_operate` | `before_property_furnish` | `before_property_purchase` | `before_property_remodel` |
-| `before_quest_complete` | `before_quit` | `before_sell` | `before_territory_claim` |
-| `before_unequip` | `boarded` | `boarded_hostile` | `body_feature_changed` |
-| `boot` | `bought` | `cargo_loaded` | `cargo_unloaded` |
-| `channel_message` | `character_created` | `character_leaving` | `character_linkdead` |
-| `character_login` | `character_logout` | `character_reconnect` | `character_restored` |
-| `combat_action_completed` | `combat_action_declared` | `combat_action_performed` | `combat_action_started` |
-| `combat_action_validated` | `combat_ammo_recovered` | `combat_area_resolved` | `combat_attack_detected` |
-| `combat_attack_intercepted` | `combat_before_strike` | `combat_bleed` | `combat_character_defeated` |
-| `combat_character_died` | `combat_character_incapacitated` | `combat_character_recovered` | `combat_combatant_switched` |
-| `combat_control_changed` | `combat_corpse_created` | `combat_corpse_decayed` | `combat_cover_taken` |
-| `combat_damage_applied` | `combat_damage_calculated` | `combat_damage_mitigated` | `combat_defense_attempted` |
-| `combat_defense_failed` | `combat_defense_readied` | `combat_defense_succeeded` | `combat_ended` |
-| `combat_equipment_damaged` | `combat_fled` | `combat_grapple_ended` | `combat_grapple_escaped` |
-| `combat_grapple_started` | `combat_hostility` | `combat_injury_applied` | `combat_injury_treated` |
-| `combat_merged` | `combat_participant_joined` | `combat_participant_left` | `combat_projectile_collided` |
-| `combat_projectile_deflected` | `combat_projectile_entered` | `combat_projectile_expired` | `combat_projectile_intercepted` |
-| `combat_projectile_launched` | `combat_projectile_retargeted` | `combat_projectile_returned` | `combat_projectile_stopped` |
-| `combat_reloaded` | `combat_resource_consumed` | `combat_reward_distributed` | `combat_started` |
-| `combat_state_changed` | `combat_surrendered` | `combat_target_selected` | `combined_appearance_effect_changed` |
-| `combined_equipment_effect_changed` | `command` | `companion_ability_learned` | `companion_acquired` |
-| `companion_bond_changed` | `companion_bond_threshold_reached` | `companion_bred` | `companion_defeated` |
-| `companion_dismissed` | `companion_evolved` | `companion_fed` | `companion_fused` |
-| `companion_hatched` | `companion_leveled` | `companion_recovered` | `companion_released` |
-| `companion_summoned` | `companion_synchronization_ended` | `companion_synchronized` | `companion_tamed` |
-| `companion_trained` | `companion_transferred` | `component_installed` | `component_removed` |
-| `condition_changed` | `condition_ended` | `constructed` | `construction_abandoned` |
-| `construction_access_changed` | `construction_access_denied` | `construction_blocked` | `construction_cancelled` |
-| `construction_charge_missed` | `construction_charge_paid` | `construction_collected` | `construction_completed` |
-| `construction_contributed` | `construction_damaged` | `construction_dismantled` | `construction_owner_changed` |
-| `construction_planned` | `construction_produced` | `construction_rebuilt` | `construction_reinforced` |
-| `construction_renovated` | `construction_reoccupied` | `construction_repaired` | `construction_room_changed` |
-| `construction_ruined` | `construction_stage` | `construction_stage_completed` | `construction_started` |
-| `construction_taken_over` | `construction_text_submitted` | `construction_upgraded` | `construction_utility_changed` |
-| `construction_worked` | `construction_worker_hired` | `control_changed` | `craft_cancelled` |
-| `deployment_activated` | `deployment_checked` | `deployment_rolled_back` | `deployment_verified` |
-| `deposit_depleted` | `deposit_discovered` | `deposit_environment_changed` | `deposit_exhausted` |
-| `deposit_low` | `deposit_regenerated` | `deposit_restored` | `deposit_shared` |
-| `deposits_studied` | `destroyed` | `dialogue_node` | `dialogue_started` |
-| `disguise_applied` | `disguise_detected` | `disguise_removed` | `docked` |
-| `document_copied` | `document_read` | `document_sealed` | `document_signed` |
-| `document_unsealed` | `document_written` | `economy_account_opened` | `economy_business_closed` |
-| `economy_business_created` | `economy_business_offered` | `economy_business_transferred` | `economy_caravan_arrived` |
-| `economy_caravan_departed` | `economy_caravan_lost` | `economy_loan_margin_call` | `economy_loan_pledged` |
-| `economy_loan_released` | `economy_loan_repaid` | `economy_loan_taken` | `economy_money_moved` |
-| `economy_paid` | `economy_produced` | `economy_toll_evaded` | `economy_toll_paid` |
-| `economy_trade` | `economy_transaction` | `ejected` | `emoted` |
-| `entered` | `entity_destroyed` | `entity_destroying` | `entity_dismissed` |
-| `entity_spawned` | `entity_summoned` | `equipment_advanced` | `equipment_rank_changed` |
-| `equipment_reverted` | `equipment_visibility_changed` | `exit_destroyed` | `exit_expired` |
-| `exited` | `extraction_admin` | `extraction_failed` | `extraction_hazard` |
-| `extraction_started` | `extraction_stopped` | `fed` | `furniture_left` |
-| `furniture_used` | `game_hour` | `given` | `gmcp` |
-| `hall_of_fame_entry` | `harvested` | `identity_forgotten` | `identity_introduced` |
-| `identity_recognized` | `item_attached` | `item_broken` | `item_crafted` |
-| `item_detached` | `item_enhanced` | `item_equipped` | `item_repaired` |
-| `item_salvaged` | `item_unequipped` | `journal_written` | `leaderboard_leader_changed` |
-| `left` | `locked` | `machine_collected` | `machine_installed` |
-| `machine_refueled` | `machine_repaired` | `machine_started` | `machine_stopped` |
-| `machine_uninstalled` | `mechanism_broken` | `mechanism_changed` | `mechanism_event` |
-| `mechanism_repaired` | `mode_changed` | `mode_set` | `moved` |
-| `note_archived` | `note_deleted` | `note_edited` | `note_expired` |
-| `note_letter_sent` | `note_locked` | `note_moderated` | `note_pinned` |
-| `note_posted` | `note_read` | `note_replied` | `note_reported` |
-| `note_subscription` | `operated` | `ordered` | `owner_changed` |
-| `panicked` | `party_assistant_changed` | `party_boarded` | `party_created` |
-| `party_disbanded` | `party_encounter_participation` | `party_follow_changed` | `party_instance_checkpoint` |
-| `party_instance_claimed` | `party_instance_completed` | `party_instance_encounter` | `party_instance_objective` |
-| `party_instance_released` | `party_instance_roster_changed` | `party_invite_declined` | `party_invite_expired` |
-| `party_invited` | `party_join_requested` | `party_leader_changed` | `party_loot_assigned` |
-| `party_loot_distributed` | `party_loot_roll_answered` | `party_loot_roll_started` | `party_loot_rolled` |
-| `party_marked` | `party_member_joined` | `party_member_left` | `party_message` |
-| `party_moved` | `party_policy_changed` | `party_ready_check_answered` | `party_ready_check_completed` |
-| `party_ready_check_started` | `party_retreated` | `party_rewards_distributed` | `party_rewards_granted` |
-| `party_role_changed` | `position_changed` | `power_allocated` | `powered` |
-| `property_access_denied` | `property_auction_ended` | `property_auction_started` | `property_belongings_reclaimed` |
-| `property_bid` | `property_charge_due` | `property_deleted` | `property_entered` |
-| `property_evicted` | `property_expanded` | `property_furnished` | `property_guest_invited` |
-| `property_guest_revoked` | `property_lease_expired` | `property_lease_offered` | `property_lease_renewed` |
-| `property_leased` | `property_listed` | `property_offered` | `property_permissions_changed` |
-| `property_purchased` | `property_rekeyed` | `property_remodel_failed` | `property_remodeled` |
-| `property_rent_due` | `property_rent_late` | `property_rent_paid` | `property_sold` |
-| `property_transferred` | `property_unfurnished` | `property_upgraded` | `quest_abandoned` |
-| `quest_accepted` | `quest_completed` | `quest_progress` | `rammed` |
-| `ranking_season_ended` | `ranking_season_started` | `rare_extraction` | `recipe_learned` |
-| `refuelled` | `remote` | `repaired` | `reputation_changed` |
-| `resonance_changed` | `resonance_threshold_reached` | `resource_changed` | `resource_depleted` |
-| `resource_extracted` | `resource_regenerated` | `resource_threshold` | `route_done` |
-| `route_failed` | `route_set` | `said` | `salvaged` |
-| `saving_all` | `search` | `season_changed` | `set_bonus_changed` |
-| `shop_restocked` | `shutdown` | `skill_access_granted` | `skill_access_removed` |
-| `skill_experience_gained` | `skill_learned` | `skill_mastery_achieved` | `skill_rank_advanced` |
-| `sold` | `specialization_applied` | `specialization_learned` | `specialization_removed` |
-| `stat_changed` | `stat_rank_changed` | `state_changed` | `talked` |
-| `tamed` | `technique_learned` | `technique_unlocked` | `technique_used` |
-| `territory_abandoned` | `territory_agreement_changed` | `territory_claim_failed` | `territory_contracted` |
-| `territory_entered` | `territory_exited` | `territory_expanded` | `territory_founded` |
-| `territory_influence_changed` | `territory_permission_denied` | `territory_permission_granted` | `territory_permission_revoked` |
-| `territory_policy_changed` | `territory_relation_changed` | `territory_relinquished` | `territory_restored` |
-| `territory_stat_changed` | `territory_state_changed` | `territory_suspended` | `territory_transfer_offered` |
-| `territory_treasury_changed` | `territory_upkeep_due` | `territory_upkeep_failed` | `territory_upkeep_paid` |
-| `time_phase` | `title_equipped` | `title_granted` | `title_revoked` |
-| `title_transferred` | `title_unequipped` | `told` | `towing` |
-| `training_completed` | `transferred` | `transformation_applied` | `transformation_removed` |
-| `undocked` | `vehicle_boarding` | `vehicle_departing` | `war_achievement` |
-| `war_announcement` | `war_application` | `war_consequence` | `war_contribution` |
-| `war_declared` | `war_diplomacy_cancelled` | `war_diplomacy_changed` | `war_diplomacy_expired` |
-| `war_diplomacy_proposed` | `war_diplomacy_rejected` | `war_ended` | `war_faction_created` |
-| `war_faction_dissolved` | `war_invitation` | `war_joined` | `war_leader_changed` |
-| `war_member_joined` | `war_member_left` | `war_npc_retreated` | `war_npc_spawned` |
-| `war_npc_withdrawn` | `war_objective_captured` | `war_objective_damaged` | `war_objective_fortified` |
-| `war_objective_repaired` | `war_objective_state_changed` | `war_phase_changed` | `war_rank_changed` |
-| `war_reparations_missed` | `war_reward_distributed` | `war_settlement_failed` | `war_shortage` |
-| `war_started` | `war_structure_registered` | `war_supply_changed` | `war_surrendered` |
-| `war_territory_captured` | `war_treasury_changed` | `weather_changed` | `world_event` |
+| `before_quest_complete` | `before_quit` | `before_reset_spawn` | `before_sell` |
+| `before_territory_claim` | `before_unequip` | `boarded` | `boarded_hostile` |
+| `body_feature_changed` | `boot` | `bought` | `cargo_loaded` |
+| `cargo_unloaded` | `channel_message` | `character_created` | `character_leaving` |
+| `character_linkdead` | `character_login` | `character_logout` | `character_reconnect` |
+| `character_restored` | `combat_action_completed` | `combat_action_declared` | `combat_action_performed` |
+| `combat_action_started` | `combat_action_validated` | `combat_ammo_recovered` | `combat_area_resolved` |
+| `combat_attack_detected` | `combat_attack_intercepted` | `combat_before_strike` | `combat_bleed` |
+| `combat_character_defeated` | `combat_character_died` | `combat_character_incapacitated` | `combat_character_recovered` |
+| `combat_combatant_switched` | `combat_control_changed` | `combat_corpse_created` | `combat_corpse_decayed` |
+| `combat_cover_taken` | `combat_damage_applied` | `combat_damage_calculated` | `combat_damage_mitigated` |
+| `combat_defense_attempted` | `combat_defense_failed` | `combat_defense_readied` | `combat_defense_succeeded` |
+| `combat_ended` | `combat_equipment_damaged` | `combat_fled` | `combat_grapple_ended` |
+| `combat_grapple_escaped` | `combat_grapple_started` | `combat_hostility` | `combat_injury_applied` |
+| `combat_injury_treated` | `combat_merged` | `combat_participant_joined` | `combat_participant_left` |
+| `combat_projectile_collided` | `combat_projectile_deflected` | `combat_projectile_entered` | `combat_projectile_expired` |
+| `combat_projectile_intercepted` | `combat_projectile_launched` | `combat_projectile_retargeted` | `combat_projectile_returned` |
+| `combat_projectile_stopped` | `combat_reloaded` | `combat_resource_consumed` | `combat_reward_distributed` |
+| `combat_started` | `combat_state_changed` | `combat_surrendered` | `combat_target_selected` |
+| `combined_appearance_effect_changed` | `combined_equipment_effect_changed` | `command` | `companion_ability_learned` |
+| `companion_acquired` | `companion_bond_changed` | `companion_bond_threshold_reached` | `companion_bred` |
+| `companion_defeated` | `companion_dismissed` | `companion_evolved` | `companion_fed` |
+| `companion_fused` | `companion_hatched` | `companion_leveled` | `companion_recovered` |
+| `companion_released` | `companion_summoned` | `companion_synchronization_ended` | `companion_synchronized` |
+| `companion_tamed` | `companion_trained` | `companion_transferred` | `component_installed` |
+| `component_removed` | `condition_changed` | `condition_ended` | `constructed` |
+| `construction_abandoned` | `construction_access_changed` | `construction_access_denied` | `construction_blocked` |
+| `construction_cancelled` | `construction_charge_missed` | `construction_charge_paid` | `construction_collected` |
+| `construction_completed` | `construction_contributed` | `construction_damaged` | `construction_dismantled` |
+| `construction_owner_changed` | `construction_planned` | `construction_produced` | `construction_protection_changed` |
+| `construction_rebuilt` | `construction_reinforced` | `construction_renovated` | `construction_reoccupied` |
+| `construction_repaired` | `construction_room_changed` | `construction_ruined` | `construction_stage` |
+| `construction_stage_completed` | `construction_started` | `construction_taken_over` | `construction_text_submitted` |
+| `construction_upgraded` | `construction_utility_changed` | `construction_worked` | `construction_worker_hired` |
+| `control_changed` | `craft_cancelled` | `deployment_activated` | `deployment_checked` |
+| `deployment_rolled_back` | `deployment_verified` | `deposit_depleted` | `deposit_discovered` |
+| `deposit_environment_changed` | `deposit_exhausted` | `deposit_low` | `deposit_regenerated` |
+| `deposit_restored` | `deposit_shared` | `deposits_studied` | `destroyed` |
+| `dialogue_node` | `dialogue_started` | `disguise_applied` | `disguise_detected` |
+| `disguise_removed` | `docked` | `document_copied` | `document_read` |
+| `document_sealed` | `document_signed` | `document_unsealed` | `document_written` |
+| `economy_account_opened` | `economy_business_closed` | `economy_business_created` | `economy_business_offered` |
+| `economy_business_transferred` | `economy_caravan_arrived` | `economy_caravan_departed` | `economy_caravan_lost` |
+| `economy_loan_margin_call` | `economy_loan_pledged` | `economy_loan_released` | `economy_loan_repaid` |
+| `economy_loan_taken` | `economy_money_moved` | `economy_paid` | `economy_produced` |
+| `economy_toll_evaded` | `economy_toll_paid` | `economy_trade` | `economy_transaction` |
+| `ejected` | `emoted` | `entered` | `entity_destroyed` |
+| `entity_destroying` | `entity_dismissed` | `entity_spawned` | `entity_summoned` |
+| `equipment_advanced` | `equipment_rank_changed` | `equipment_reverted` | `equipment_visibility_changed` |
+| `exit_destroyed` | `exit_expired` | `exited` | `extraction_admin` |
+| `extraction_failed` | `extraction_hazard` | `extraction_started` | `extraction_stopped` |
+| `fed` | `furniture_left` | `furniture_used` | `game_hour` |
+| `given` | `gmcp` | `hall_of_fame_entry` | `harvested` |
+| `identity_forgotten` | `identity_introduced` | `identity_recognized` | `item_attached` |
+| `item_broken` | `item_crafted` | `item_detached` | `item_enhanced` |
+| `item_equipped` | `item_repaired` | `item_salvaged` | `item_unequipped` |
+| `journal_written` | `leaderboard_leader_changed` | `left` | `locked` |
+| `machine_collected` | `machine_installed` | `machine_refueled` | `machine_repaired` |
+| `machine_started` | `machine_stopped` | `machine_uninstalled` | `mechanism_broken` |
+| `mechanism_changed` | `mechanism_event` | `mechanism_repaired` | `mode_changed` |
+| `mode_set` | `moved` | `note_archived` | `note_deleted` |
+| `note_edited` | `note_expired` | `note_letter_sent` | `note_locked` |
+| `note_moderated` | `note_pinned` | `note_posted` | `note_read` |
+| `note_replied` | `note_reported` | `note_subscription` | `operated` |
+| `ordered` | `owner_changed` | `panicked` | `party_assistant_changed` |
+| `party_boarded` | `party_created` | `party_disbanded` | `party_encounter_participation` |
+| `party_follow_changed` | `party_instance_checkpoint` | `party_instance_claimed` | `party_instance_completed` |
+| `party_instance_encounter` | `party_instance_objective` | `party_instance_released` | `party_instance_roster_changed` |
+| `party_invite_declined` | `party_invite_expired` | `party_invited` | `party_join_requested` |
+| `party_leader_changed` | `party_loot_assigned` | `party_loot_distributed` | `party_loot_roll_answered` |
+| `party_loot_roll_started` | `party_loot_rolled` | `party_marked` | `party_member_joined` |
+| `party_member_left` | `party_message` | `party_moved` | `party_policy_changed` |
+| `party_ready_check_answered` | `party_ready_check_completed` | `party_ready_check_started` | `party_retreated` |
+| `party_rewards_distributed` | `party_rewards_granted` | `party_role_changed` | `position_changed` |
+| `power_allocated` | `powered` | `property_access_denied` | `property_auction_ended` |
+| `property_auction_started` | `property_belongings_reclaimed` | `property_bid` | `property_charge_due` |
+| `property_deleted` | `property_entered` | `property_evicted` | `property_expanded` |
+| `property_furnished` | `property_guest_invited` | `property_guest_revoked` | `property_lease_expired` |
+| `property_lease_offered` | `property_lease_renewed` | `property_leased` | `property_listed` |
+| `property_offered` | `property_permissions_changed` | `property_purchased` | `property_rekeyed` |
+| `property_remodel_failed` | `property_remodeled` | `property_rent_due` | `property_rent_late` |
+| `property_rent_paid` | `property_sold` | `property_transferred` | `property_unfurnished` |
+| `property_upgraded` | `quest_abandoned` | `quest_accepted` | `quest_completed` |
+| `quest_progress` | `rammed` | `ranking_season_ended` | `ranking_season_started` |
+| `rare_extraction` | `recipe_learned` | `refuelled` | `remote` |
+| `repaired` | `reputation_changed` | `resonance_changed` | `resonance_threshold_reached` |
+| `resource_changed` | `resource_depleted` | `resource_extracted` | `resource_regenerated` |
+| `resource_threshold` | `route_done` | `route_failed` | `route_set` |
+| `said` | `salvaged` | `saving_all` | `search` |
+| `season_changed` | `set_bonus_changed` | `shop_restocked` | `shutdown` |
+| `skill_access_granted` | `skill_access_removed` | `skill_experience_gained` | `skill_learned` |
+| `skill_mastery_achieved` | `skill_rank_advanced` | `sold` | `specialization_applied` |
+| `specialization_learned` | `specialization_removed` | `stat_changed` | `stat_rank_changed` |
+| `state_changed` | `talked` | `tamed` | `technique_learned` |
+| `technique_unlocked` | `technique_used` | `territory_abandoned` | `territory_agreement_changed` |
+| `territory_claim_failed` | `territory_contracted` | `territory_entered` | `territory_exited` |
+| `territory_expanded` | `territory_founded` | `territory_influence_changed` | `territory_permission_denied` |
+| `territory_permission_granted` | `territory_permission_revoked` | `territory_policy_changed` | `territory_relation_changed` |
+| `territory_relinquished` | `territory_restored` | `territory_stat_changed` | `territory_state_changed` |
+| `territory_suspended` | `territory_transfer_offered` | `territory_treasury_changed` | `territory_upkeep_due` |
+| `territory_upkeep_failed` | `territory_upkeep_paid` | `time_phase` | `title_equipped` |
+| `title_granted` | `title_revoked` | `title_transferred` | `title_unequipped` |
+| `told` | `towing` | `training_completed` | `transferred` |
+| `transformation_applied` | `transformation_removed` | `undocked` | `vehicle_boarding` |
+| `vehicle_departing` | `war_achievement` | `war_announcement` | `war_application` |
+| `war_consequence` | `war_contribution` | `war_declared` | `war_diplomacy_cancelled` |
+| `war_diplomacy_changed` | `war_diplomacy_expired` | `war_diplomacy_proposed` | `war_diplomacy_rejected` |
+| `war_ended` | `war_faction_created` | `war_faction_dissolved` | `war_invitation` |
+| `war_joined` | `war_leader_changed` | `war_member_joined` | `war_member_left` |
+| `war_npc_retreated` | `war_npc_spawned` | `war_npc_withdrawn` | `war_objective_captured` |
+| `war_objective_damaged` | `war_objective_fortified` | `war_objective_repaired` | `war_objective_state_changed` |
+| `war_phase_changed` | `war_rank_changed` | `war_reparations_missed` | `war_reward_distributed` |
+| `war_settlement_failed` | `war_shortage` | `war_started` | `war_structure_registered` |
+| `war_supply_changed` | `war_surrendered` | `war_territory_captured` | `war_treasury_changed` |
+| `weather_changed` | `world_event` |
 
 ## GMCP packages
 
@@ -842,20 +844,31 @@ Subscribe with `on :name do |e| ... end` in a pack (payloads: [examples/dsl_refe
 
 [OPERATIONS.md](../OPERATIONS.md) explains each.
 
+- `--adopt-fallback`
+- `--apply`
 - `--boot-check`
 - `--check-backup`
 - `--check-config`
 - `--check-content`
+- `--confirm`
+- `--confirm-relocation`
 - `--copyover`
 - `--create-owner`
+- `--expand-seeds`
+- `--fallback-status`
 - `--fsck`
+- `--json`
 - `--list-backups`
 - `--migrate`
+- `--partial`
 - `--pin-content`
 - `--repair`
 - `--restore`
+- `--set-aside-fallback`
 - `--set-role`
+- `--skip-conflicts`
 - `--strict`
+- `--verify`
 
 ## Commands
 

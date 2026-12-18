@@ -241,6 +241,19 @@ module YamiMUD
         Log.debug("combat stats for #{actor.id}: #{e.message}")
       end
 
+      # (1.0.10) Support given in a fight (healing, protection, help an
+      # ally's effect gave): credited to `actor` on the ally's side of the
+      # ally's engagement, for reward policies that count support. Helping
+      # oneself, or someone not fighting, isn't support.
+      def note_support(actor, ally, amount)
+        return false if actor.nil? || ally.nil? || actor.equal?(ally) || !amount.to_f.positive?
+
+        eng = engagement_of(ally) or return false
+        side = eng.members[ally]&.[]("side") or return false
+        eng.note_support(actor, side, amount)
+        true
+      end
+
       def side_of(actor)
         Combatant.player?(actor) ? "c:#{actor.name.downcase}" : "n:#{actor.id}"
       end

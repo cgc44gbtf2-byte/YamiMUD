@@ -1,0 +1,2659 @@
+{
+  "format": 2,
+  "key": "ad_kharn",
+  "name": "Bastion Kharn",
+  "builders": [
+
+  ],
+  "reset_interval": 600,
+  "flags": [
+    "nopvp"
+  ],
+  "props": {
+    "ad_civ": "iron_dominion"
+  },
+  "env": {
+    "climate": "ashen_capital",
+    "temperature": 22
+  },
+  "rooms": [
+    {
+      "kind": "room",
+      "id": "ad_kharn:gate",
+      "name": "The Iron Gate",
+      "description": "Twin gates of riveted plate stand open in the cliff face, each leaf as tall as a mech. Sentries in dust-scoured armour watch the caravan road that runs south into the waste. Beyond the gates the Bastion climbs the escarpment in terraces of stone and steel.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_wastes:caravan_way",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_kharn:muster_yard",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_kharn:caravanserai",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "road"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:muster_yard",
+      "name": "The Muster Yard",
+      "description": "A broad parade ground of packed grit where companies form up before a march. Banners of black and rust snap from iron poles. Ramps climb to the ramparts above; the forge ward roars to the east and the barracks stand west.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_kharn:gate",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_kharn:war_council",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_kharn:forge_ward",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_kharn:barracks",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "up",
+          "to": "ad_kharn:rampart_walk",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "plaza"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:forge_ward",
+      "name": "The Forge Ward",
+      "description": "Heat hammers out of open forge doors on both sides of the lane. Smiths in leather aprons work ashsteel at anvils glowing orange, and the air tastes of hot metal and coal. The armory is north, the engine works east, and the fortification yard south.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_kharn:muster_yard",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_kharn:armory_hall",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_kharn:engine_works",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_kharn:fortification_yard",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "street"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:armory_hall",
+      "name": "The Armory Hall",
+      "description": "Racks of blades, shields and long guns line a vaulted hall cut into the rock. Every piece is oiled, tagged and counted. A quartermaster sits behind a counter of scarred steel.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_kharn:forge_ward",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:engine_works",
+      "name": "The Engine Works",
+      "description": "A cavernous garage where sand bikes, transports and crawlers stand in rows with their cowlings open. Chains rattle on overhead gantries. A great door opens north onto the mech gantry.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe",
+        "garage",
+        "fuel_station",
+        "charging_station"
+      ],
+      "props": {
+        "danger": 0,
+        "fuel_price": 2,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_kharn:forge_ward",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_kharn:mech_gantry",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "hangar",
+        "indoors": true,
+        "size": "huge"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:mech_gantry",
+      "name": "The Mech Gantry",
+      "description": "Scaffolds three storeys high cradle walking war machines in every stage of repair. A recon frame stands half-skinned; beside it a heavy mech's reactor glows behind its shielding.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe",
+        "hangar",
+        "charging_station"
+      ],
+      "props": {
+        "danger": 0,
+        "fuel_price": 2,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_kharn:engine_works",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_kharn:proving_grounds",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "hangar",
+        "indoors": true,
+        "size": "huge"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:war_council",
+      "name": "The War Council Chamber",
+      "description": "A round chamber around a table of beaten iron, on which a model of the desert is laid out in sand and pins. Maps of the contested lands cover the walls. Here the Dominion decides where its shields will go.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_kharn:muster_yard",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_kharn:ironbank_vault",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_kharn:field_hospital",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_kharn:water_citadel",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:ironbank_vault",
+      "name": "The Ironbank Vault",
+      "description": "Behind a door a forearm thick, clerks in grey keep the Dominion's accounts in ledgers chained to their desks. Vault doors line the far wall, each with three locks.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_kharn:war_council",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:field_hospital",
+      "name": "The Field Hospital",
+      "description": "Rows of canvas cots, clean and tight, under lamps that never go out. Surgeons in stained aprons move between them; the air smells of carbolic and burnt aether.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_kharn:war_council",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_kharn:bonesetters_ward",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:water_citadel",
+      "name": "The Water Citadel",
+      "description": "The Bastion's heart: a deep cistern under a dome of stone, fed by condensers on the cliff above. Guards stand at every stair. A commissary sells water, rations and field kit to anyone with drams.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "water_source": "cistern",
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_kharn:war_council",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:barracks",
+      "name": "The Barracks",
+      "description": "Long stone dormitories with footlockers at every bunk. This is where Dominion soldiers sleep, and where you wake when the desert has beaten you. A lockkeeper keeps stores for those who need them.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_home": true,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_kharn:muster_yard",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_kharn:kennels",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_kharn:drill_hall",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_kharn:veterans_row",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:kennels",
+      "name": "The Kennels",
+      "description": "Pens of war hounds, burrowers and squat automatons line a long gallery. A kennelmaster with a scarred face matches companions to soldiers, and keeps the ones left behind.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_kharn:barracks",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_kharn:war_beast_pens",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:rampart_walk",
+      "name": "The Rampart Walk",
+      "description": "A wall-walk along the top of the escarpment, wide enough for a mech. The whole waste lies below: the caravan road, the white glare of the salt flats, and far to the south the glitter of the Aetherite fields.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "down",
+          "to": "ad_kharn:muster_yard",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_kharn:gun_battery",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_kharn:signal_tower",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "road"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:fortification_yard",
+      "name": "The Fortification Yard",
+      "description": "Stacked stone, girders and coils of wire wait beside a refinery's squat towers. Engineers sketch bastions in the dust and argue about angles. Builders hire on here for work out in the waste.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_kharn:forge_ward",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_kharn:ashsteel_foundry",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_kharn:iron_depot",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "plaza"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:drill_hall",
+      "name": "The Drill Hall",
+      "description": "A long hall of sand floors and battered practice posts. The clang of drills never stops. The drillmaster teaches the blade, the shield and the heavy gun to anyone who will sweat for it.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_kharn:barracks",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:gun_battery",
+      "name": "The North Battery",
+      "description": "A gun platform cut into the cliff top, where three long cannons on rails watch the caravan road below. Range cards are chalked on the parapet. A sergeant posts the Bastion's bounties on a board of riveted plate.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_kharn:rampart_walk",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "road"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:signal_tower",
+      "name": "The Signal Tower",
+      "description": "A narrow tower of girders hung with antennae that sing in the wind. Below the listening deck, researchers in headsets map the waste by its echoes: storms, buried wrecks and things that move under sand.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_kharn:rampart_walk",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:ashsteel_foundry",
+      "name": "The Ashsteel Foundry",
+      "description": "Crucibles the size of carts pour molten ashsteel into moulds under a roof black with soot. The heat is a wall. The foreman sells what the foundry makes and buys the ore that feeds it.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_kharn:fortification_yard",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true,
+        "size": "huge"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:iron_depot",
+      "name": "The Iron Depot",
+      "description": "A long stone warehouse of numbered bays, each behind a grille and a padlock. Dominion quartermasters store a citizen's goods here for a small fee, and the ledgers are never wrong.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_kharn:fortification_yard",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:veterans_row",
+      "name": "Veterans' Row",
+      "description": "A quiet lane of stone houses granted to soldiers who served their years. Laundry hangs between iron balconies. An estate clerk keeps a desk under an awning, selling and letting the houses that come free.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_kharn:barracks",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_kharn:officers_terrace",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "street"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:officers_terrace",
+      "name": "An Officer's Terrace House",
+      "description": "A narrow terrace house of dressed stone, two rooms deep, with a rack for armour by the door and a cistern under the floor. It is for sale or rent from the clerk on Veterans' Row.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_kharn:veterans_row",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:bonesetters_ward",
+      "name": "The Bonesetters' Ward",
+      "description": "A ward of steel cots and traction frames where Dominion surgeons rebuild broken soldiers. Prosthetic limbs hang from hooks like tools in a workshop.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_kharn:field_hospital",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:caravanserai",
+      "name": "The Caravanserai",
+      "description": "A walled yard just inside the gate where caravans unload under canvas. Camel-trucks, carts and crawlers crowd the stalls. The caravan master hires guards and sells what the roads bring in.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_kharn:gate",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "plaza"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:proving_grounds",
+      "name": "The Proving Grounds",
+      "description": "A cratered test range behind blast walls where new mechs are put through their paces. Wrecked target hulks litter the sand, and the observation bunker smells of coffee and scorched wiring.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe",
+        "hangar",
+        "charging_station"
+      ],
+      "props": {
+        "danger": 0,
+        "fuel_price": 2,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_kharn:mech_gantry",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "hangar",
+        "size": "huge"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_kharn:war_beast_pens",
+      "name": "The War-Beast Pens",
+      "description": "Iron-barred pens beyond the kennels, where Kharn's handlers keep and train the companions of soldiers on campaign. A handler stables any companion for a fee and sees that it is fed.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe",
+        "stable"
+      ],
+      "props": {
+        "danger": 0,
+        "ad_capital": "iron_dominion"
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_kharn:kennels",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    }
+  ],
+  "prototypes": [
+    {
+      "id": "ad_kharn:gate_sentry",
+      "kind": "npc",
+      "data": {
+        "name": "a gate sentry",
+        "keywords": [
+          "sentry",
+          "guard"
+        ],
+        "description": "A sentry in dust-scoured armour, watching the road.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:crier",
+      "kind": "npc",
+      "data": {
+        "name": "a news crier",
+        "keywords": [
+          "crier",
+          "news"
+        ],
+        "description": "A crier who calls out news of the waste: storms, bounties and battles.",
+        "dialogue": "crier_news",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:forgemaster",
+      "kind": "npc",
+      "data": {
+        "name": "the forgemaster",
+        "keywords": [
+          "forgemaster",
+          "smith"
+        ],
+        "description": "A broad smith with burn-scarred forearms. She teaches engineering and the forge.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "trainer": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:quartermaster",
+      "kind": "npc",
+      "data": {
+        "name": "the quartermaster",
+        "keywords": [
+          "quartermaster"
+        ],
+        "description": "A one-eyed veteran behind a steel counter, counting everything twice.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "kharn_armory"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:engine_marshal",
+      "kind": "npc",
+      "data": {
+        "name": "the engine marshal",
+        "keywords": [
+          "marshal",
+          "engine"
+        ],
+        "description": "A wiry woman in oil-black coveralls who teaches driving, mechs and powered armour.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "trainer": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:motor_dealer",
+      "kind": "npc",
+      "data": {
+        "name": "a motor dealer",
+        "keywords": [
+          "dealer",
+          "motor"
+        ],
+        "description": "A dealer with grease to the elbows and a ledger of prices.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "vehicles": [
+              "sand_bike",
+              "armored_transport",
+              "sand_crawler",
+              "mining_crawler"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:mech_broker",
+      "kind": "npc",
+      "data": {
+        "name": "the mech broker",
+        "keywords": [
+          "broker",
+          "mech"
+        ],
+        "description": "A former pilot with a cybernetic arm, who sells war machines to those who can pay.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "vehicles": [
+              "recon_mech",
+              "heavy_mech"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:war_marshal",
+      "kind": "npc",
+      "data": {
+        "name": "War Marshal Dravek",
+        "keywords": [
+          "dravek",
+          "marshal",
+          "war"
+        ],
+        "description": "A grey-bearded commander with a voice like gravel. He gives the Dominion's orders.",
+        "dialogue": "kharn_marshal",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:iron_banker",
+      "kind": "npc",
+      "data": {
+        "name": "an Ironbank clerk",
+        "keywords": [
+          "clerk",
+          "banker"
+        ],
+        "description": "A clerk in grey with ink-stained fingers.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "bank": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:field_surgeon",
+      "kind": "npc",
+      "data": {
+        "name": "a field surgeon",
+        "keywords": [
+          "surgeon"
+        ],
+        "description": "A surgeon in a stained apron.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "mender": true,
+            "shop": "kharn_infirmary"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:water_warden",
+      "kind": "npc",
+      "data": {
+        "name": "the water warden",
+        "keywords": [
+          "warden",
+          "water"
+        ],
+        "description": "A stern woman with a ring of keys, who sells the Bastion's water.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "kharn_commissary"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:lockkeeper",
+      "kind": "npc",
+      "data": {
+        "name": "the lockkeeper",
+        "keywords": [
+          "lockkeeper"
+        ],
+        "description": "An old soldier who keeps the barracks' stores.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "storage": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:kennelmaster",
+      "kind": "npc",
+      "data": {
+        "name": "the kennelmaster",
+        "keywords": [
+          "kennelmaster"
+        ],
+        "description": "A scarred man who smells of dog and oil.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "stable": true,
+            "companions": "iron_dominion"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:master_builder",
+      "kind": "npc",
+      "data": {
+        "name": "the master builder",
+        "keywords": [
+          "builder",
+          "master"
+        ],
+        "description": "An engineer with a slate full of fortress plans.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "kharn_builders"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:drillmaster",
+      "kind": "npc",
+      "data": {
+        "name": "the drillmaster",
+        "keywords": [
+          "drillmaster"
+        ],
+        "description": "A slab of a man with a voice that carries across the hall. He teaches blade, shield and heavy gun.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "trainer": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:training_dummy",
+      "kind": "npc",
+      "data": {
+        "name": "a training post",
+        "keywords": [
+          "post",
+          "dummy",
+          "training"
+        ],
+        "description": "A post wrapped in battered plate, for practice.",
+        "props": {
+          "ad_service": {
+          },
+          "no_practice": false
+        },
+        "resources": {
+          "health": {
+            "max": 500
+          }
+        },
+        "combat": {
+          "behavior": "passive",
+          "aggressive": false
+        },
+        "stats": {
+          "durability": 30,
+          "reflexes": 1,
+          "speed": 1
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:battery_sergeant",
+      "kind": "npc",
+      "data": {
+        "name": "Sergeant Holm",
+        "keywords": [
+          "holm",
+          "sergeant"
+        ],
+        "description": "A battery sergeant with a scarred jaw and a ledger of bounties. He also drills recruits in the heavy weapons.",
+        "dialogue": "kharn_battery",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "trainer": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:signals_researcher",
+      "kind": "npc",
+      "data": {
+        "name": "a signals researcher",
+        "keywords": [
+          "researcher",
+          "signals"
+        ],
+        "description": "A thin man in a headset who maps the waste by its echoes and pays for what you find out there.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "kharn_signals"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:foundry_foreman",
+      "kind": "npc",
+      "data": {
+        "name": "the foundry foreman",
+        "keywords": [
+          "foreman",
+          "foundry"
+        ],
+        "description": "A woman with arms like pistons and a voice to carry over the crucibles. She sells ashsteel goods and teaches the forge.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "trainer": true,
+            "shop": "kharn_foundry"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:depot_keeper",
+      "kind": "npc",
+      "data": {
+        "name": "a depot keeper",
+        "keywords": [
+          "keeper",
+          "depot"
+        ],
+        "description": "A keeper with a ledger and a ring of keys, who stores goods for a small fee.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "storage": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:estate_clerk",
+      "kind": "npc",
+      "data": {
+        "name": "an estate clerk",
+        "keywords": [
+          "clerk",
+          "estate"
+        ],
+        "description": "A clerk with a satchel of deeds and keys, who sells and lets the houses here. ('property list', 'property buy')",
+        "flags": [
+          "protected",
+          "estate_agent"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:trauma_surgeon",
+      "kind": "npc",
+      "data": {
+        "name": "a trauma surgeon",
+        "keywords": [
+          "surgeon",
+          "trauma"
+        ],
+        "description": "A surgeon in a clean apron who mends anyone who walks in.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "mender": true,
+            "shop": "field_medicine"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:caravan_master",
+      "kind": "npc",
+      "data": {
+        "name": "Caravan Master Oyelaran",
+        "keywords": [
+          "oyelaran",
+          "master",
+          "caravan"
+        ],
+        "description": "A weathered caravan master in a sun-bleached coat, who knows every road and its price.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "kharn_caravans"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_kharn:beast_handler",
+      "kind": "npc",
+      "data": {
+        "name": "a beast handler",
+        "keywords": [
+          "handler",
+          "beast"
+        ],
+        "description": "A handler with a feed bucket on each hip, who stables companions and sells their food.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "stable": true,
+            "shop": "beast_feed"
+          }
+        }
+      }
+    }
+  ],
+  "resets": [
+    {
+      "id": "gate_sentry_gate",
+      "type": "npc",
+      "proto": "ad_kharn:gate_sentry",
+      "room": "ad_kharn:gate",
+      "limit": 1
+    },
+    {
+      "id": "crier_muster_yard",
+      "type": "npc",
+      "proto": "ad_kharn:crier",
+      "room": "ad_kharn:muster_yard",
+      "limit": 1
+    },
+    {
+      "id": "station_forge_ward",
+      "type": "item",
+      "proto": "ad_catalog:station_forge",
+      "room": "ad_kharn:forge_ward",
+      "limit": 1
+    },
+    {
+      "id": "forgemaster_forge_ward",
+      "type": "npc",
+      "proto": "ad_kharn:forgemaster",
+      "room": "ad_kharn:forge_ward",
+      "limit": 1
+    },
+    {
+      "id": "quartermaster_armory_hall",
+      "type": "npc",
+      "proto": "ad_kharn:quartermaster",
+      "room": "ad_kharn:armory_hall",
+      "limit": 1
+    },
+    {
+      "id": "station_engine_works",
+      "type": "item",
+      "proto": "ad_catalog:station_fabricator",
+      "room": "ad_kharn:engine_works",
+      "limit": 1
+    },
+    {
+      "id": "engine_marshal_engine_works",
+      "type": "npc",
+      "proto": "ad_kharn:engine_marshal",
+      "room": "ad_kharn:engine_works",
+      "limit": 1
+    },
+    {
+      "id": "motor_dealer_engine_works",
+      "type": "npc",
+      "proto": "ad_kharn:motor_dealer",
+      "room": "ad_kharn:engine_works",
+      "limit": 1
+    },
+    {
+      "id": "mech_broker_mech_gantry",
+      "type": "npc",
+      "proto": "ad_kharn:mech_broker",
+      "room": "ad_kharn:mech_gantry",
+      "limit": 1
+    },
+    {
+      "id": "war_marshal_war_council",
+      "type": "npc",
+      "proto": "ad_kharn:war_marshal",
+      "room": "ad_kharn:war_council",
+      "limit": 1
+    },
+    {
+      "id": "iron_banker_ironbank_vault",
+      "type": "npc",
+      "proto": "ad_kharn:iron_banker",
+      "room": "ad_kharn:ironbank_vault",
+      "limit": 1
+    },
+    {
+      "id": "station_field_hospital",
+      "type": "item",
+      "proto": "ad_catalog:station_med_station",
+      "room": "ad_kharn:field_hospital",
+      "limit": 1
+    },
+    {
+      "id": "field_surgeon_field_hospital",
+      "type": "npc",
+      "proto": "ad_kharn:field_surgeon",
+      "room": "ad_kharn:field_hospital",
+      "limit": 1
+    },
+    {
+      "id": "water_warden_water_citadel",
+      "type": "npc",
+      "proto": "ad_kharn:water_warden",
+      "room": "ad_kharn:water_citadel",
+      "limit": 1
+    },
+    {
+      "id": "lockkeeper_barracks",
+      "type": "npc",
+      "proto": "ad_kharn:lockkeeper",
+      "room": "ad_kharn:barracks",
+      "limit": 1
+    },
+    {
+      "id": "kennelmaster_kennels",
+      "type": "npc",
+      "proto": "ad_kharn:kennelmaster",
+      "room": "ad_kharn:kennels",
+      "limit": 1
+    },
+    {
+      "id": "station_fortification_yard",
+      "type": "item",
+      "proto": "ad_catalog:station_refinery",
+      "room": "ad_kharn:fortification_yard",
+      "limit": 1
+    },
+    {
+      "id": "master_builder_fortification_yard",
+      "type": "npc",
+      "proto": "ad_kharn:master_builder",
+      "room": "ad_kharn:fortification_yard",
+      "limit": 1
+    },
+    {
+      "id": "drillmaster_drill_hall",
+      "type": "npc",
+      "proto": "ad_kharn:drillmaster",
+      "room": "ad_kharn:drill_hall",
+      "limit": 1
+    },
+    {
+      "id": "training_dummy_drill_hall",
+      "type": "npc",
+      "proto": "ad_kharn:training_dummy",
+      "room": "ad_kharn:drill_hall",
+      "limit": 1
+    },
+    {
+      "id": "drill_champion_drill_hall",
+      "type": "npc",
+      "proto": "ad_catalog:drill_champion",
+      "room": "ad_kharn:drill_hall",
+      "limit": 1,
+      "respawn": 600
+    },
+    {
+      "id": "battery_sergeant_gun_battery",
+      "type": "npc",
+      "proto": "ad_kharn:battery_sergeant",
+      "room": "ad_kharn:gun_battery",
+      "limit": 1
+    },
+    {
+      "id": "signals_researcher_signal_tower",
+      "type": "npc",
+      "proto": "ad_kharn:signals_researcher",
+      "room": "ad_kharn:signal_tower",
+      "limit": 1
+    },
+    {
+      "id": "station_ashsteel_foundry",
+      "type": "item",
+      "proto": "ad_catalog:station_forge",
+      "room": "ad_kharn:ashsteel_foundry",
+      "limit": 1
+    },
+    {
+      "id": "foundry_foreman_ashsteel_foundry",
+      "type": "npc",
+      "proto": "ad_kharn:foundry_foreman",
+      "room": "ad_kharn:ashsteel_foundry",
+      "limit": 1
+    },
+    {
+      "id": "depot_keeper_iron_depot",
+      "type": "npc",
+      "proto": "ad_kharn:depot_keeper",
+      "room": "ad_kharn:iron_depot",
+      "limit": 1
+    },
+    {
+      "id": "estate_clerk_veterans_row",
+      "type": "npc",
+      "proto": "ad_kharn:estate_clerk",
+      "room": "ad_kharn:veterans_row",
+      "limit": 1
+    },
+    {
+      "id": "station_bonesetters_ward",
+      "type": "item",
+      "proto": "ad_catalog:station_med_station",
+      "room": "ad_kharn:bonesetters_ward",
+      "limit": 1
+    },
+    {
+      "id": "trauma_surgeon_bonesetters_ward",
+      "type": "npc",
+      "proto": "ad_kharn:trauma_surgeon",
+      "room": "ad_kharn:bonesetters_ward",
+      "limit": 1
+    },
+    {
+      "id": "caravan_master_caravanserai",
+      "type": "npc",
+      "proto": "ad_kharn:caravan_master",
+      "room": "ad_kharn:caravanserai",
+      "limit": 1
+    },
+    {
+      "id": "beast_handler_war_beast_pens",
+      "type": "npc",
+      "proto": "ad_kharn:beast_handler",
+      "room": "ad_kharn:war_beast_pens",
+      "limit": 1
+    }
+  ],
+  "records": {
+    "shop": {
+      "kharn_armory": {
+        "name": "The Armory Hall",
+        "keeper": "ad_kharn:quartermaster",
+        "room": "ad_kharn:armory_hall",
+        "sells": [
+          "ad_catalog:vibro_saber",
+          "ad_catalog:ashsteel_longsword",
+          "ad_catalog:kite_barrier",
+          "ad_catalog:thresher_cannon",
+          "ad_catalog:collective_carbine",
+          "ad_catalog:knuckle_wraps",
+          "ad_catalog:scavenger_leathers",
+          "ad_catalog:composite_vest",
+          "ad_catalog:dominion_plate",
+          "ad_catalog:drill_harness",
+          "ad_catalog:heavy_slugs",
+          "ad_catalog:rifle_rounds",
+          "ad_catalog:pistol_rounds",
+          "ad_catalog:meridian_sidearm"
+        ],
+        "buys": [
+          "ad_catalog:vibro_saber",
+          "ad_catalog:ashsteel_longsword",
+          "ad_catalog:kite_barrier",
+          "ad_catalog:thresher_cannon",
+          "ad_catalog:collective_carbine",
+          "ad_catalog:knuckle_wraps",
+          "ad_catalog:scavenger_leathers",
+          "ad_catalog:composite_vest",
+          "ad_catalog:dominion_plate",
+          "ad_catalog:drill_harness",
+          "ad_catalog:heavy_slugs",
+          "ad_catalog:rifle_rounds",
+          "ad_catalog:pistol_rounds",
+          "ad_catalog:meridian_sidearm"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:vibro_saber": 20,
+          "ad_catalog:ashsteel_longsword": 20,
+          "ad_catalog:kite_barrier": 20,
+          "ad_catalog:thresher_cannon": 20,
+          "ad_catalog:collective_carbine": 20,
+          "ad_catalog:knuckle_wraps": 20,
+          "ad_catalog:scavenger_leathers": 20,
+          "ad_catalog:composite_vest": 20,
+          "ad_catalog:dominion_plate": 20,
+          "ad_catalog:drill_harness": 20,
+          "ad_catalog:heavy_slugs": 20,
+          "ad_catalog:rifle_rounds": 20,
+          "ad_catalog:pistol_rounds": 20,
+          "ad_catalog:meridian_sidearm": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "motor_dealer_vehicles": {
+        "name": "Vehicles for sale",
+        "keeper": "ad_kharn:motor_dealer",
+        "room": "ad_kharn:engine_works",
+        "sells": [
+          "ad_catalog:sand_bike",
+          "ad_catalog:armored_transport",
+          "ad_catalog:sand_crawler",
+          "ad_catalog:mining_crawler"
+        ],
+        "buys": [
+
+        ],
+        "currency": "drams",
+        "wallet": 50000,
+        "stock": {
+          "ad_catalog:sand_bike": 3,
+          "ad_catalog:armored_transport": 3,
+          "ad_catalog:sand_crawler": 3,
+          "ad_catalog:mining_crawler": 3
+        },
+        "max_stock": 5,
+        "restock_every": 3600,
+        "restock_amount": 1,
+        "markup": 1.0
+      },
+      "mech_broker_vehicles": {
+        "name": "Vehicles for sale",
+        "keeper": "ad_kharn:mech_broker",
+        "room": "ad_kharn:mech_gantry",
+        "sells": [
+          "ad_catalog:recon_mech",
+          "ad_catalog:heavy_mech"
+        ],
+        "buys": [
+
+        ],
+        "currency": "drams",
+        "wallet": 50000,
+        "stock": {
+          "ad_catalog:recon_mech": 3,
+          "ad_catalog:heavy_mech": 3
+        },
+        "max_stock": 5,
+        "restock_every": 3600,
+        "restock_amount": 1,
+        "markup": 1.0
+      },
+      "kharn_infirmary": {
+        "name": "Field Hospital stores",
+        "keeper": "ad_kharn:field_surgeon",
+        "room": "ad_kharn:field_hospital",
+        "sells": [
+          "ad_catalog:mending_salve",
+          "ad_catalog:med_injector",
+          "ad_catalog:purge_capsule"
+        ],
+        "buys": [
+          "ad_catalog:mending_salve",
+          "ad_catalog:med_injector",
+          "ad_catalog:purge_capsule"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:mending_salve": 20,
+          "ad_catalog:med_injector": 20,
+          "ad_catalog:purge_capsule": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "kharn_commissary": {
+        "name": "The Commissary",
+        "keeper": "ad_kharn:water_warden",
+        "room": "ad_kharn:water_citadel",
+        "sells": [
+          "ad_catalog:canteen",
+          "ad_catalog:water_cell",
+          "ad_catalog:trail_ration",
+          "ad_catalog:shelter_kit",
+          "ad_catalog:kharn_dustcloak",
+          "ad_catalog:sand_goggles",
+          "ad_catalog:rebreather",
+          "ad_catalog:fuel_cell",
+          "ad_catalog:power_cell"
+        ],
+        "buys": [
+          "ad_catalog:canteen",
+          "ad_catalog:water_cell",
+          "ad_catalog:trail_ration",
+          "ad_catalog:shelter_kit",
+          "ad_catalog:kharn_dustcloak",
+          "ad_catalog:sand_goggles",
+          "ad_catalog:rebreather",
+          "ad_catalog:fuel_cell",
+          "ad_catalog:power_cell"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:canteen": 20,
+          "ad_catalog:water_cell": 20,
+          "ad_catalog:trail_ration": 20,
+          "ad_catalog:shelter_kit": 20,
+          "ad_catalog:kharn_dustcloak": 20,
+          "ad_catalog:sand_goggles": 20,
+          "ad_catalog:rebreather": 20,
+          "ad_catalog:fuel_cell": 20,
+          "ad_catalog:power_cell": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "kharn_builders": {
+        "name": "Builders' stores",
+        "keeper": "ad_kharn:master_builder",
+        "room": "ad_kharn:fortification_yard",
+        "sells": [
+          "ad_catalog:ashsteel_ingot",
+          "ad_catalog:carbon_composite",
+          "ad_catalog:alloy_scrap",
+          "ad_catalog:multitool",
+          "ad_catalog:mining_drill"
+        ],
+        "buys": [
+          "ad_catalog:iron_ore",
+          "ad_catalog:alloy_scrap",
+          "ad_catalog:carbon_composite",
+          "ad_catalog:ashsteel_ingot"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:ashsteel_ingot": 20,
+          "ad_catalog:carbon_composite": 20,
+          "ad_catalog:alloy_scrap": 20,
+          "ad_catalog:multitool": 20,
+          "ad_catalog:mining_drill": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "kharn_signals": {
+        "name": "Signals supply",
+        "keeper": "ad_kharn:signals_researcher",
+        "room": "ad_kharn:signal_tower",
+        "sells": [
+          "ad_catalog:survey_scanner",
+          "ad_catalog:deep_survey_map",
+          "ad_catalog:ancient_chart",
+          "ad_catalog:condenser_kit"
+        ],
+        "buys": [
+          "ad_catalog:storm_glass",
+          "ad_catalog:ancient_fragment",
+          "ad_catalog:rig_core"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:survey_scanner": 20,
+          "ad_catalog:deep_survey_map": 20,
+          "ad_catalog:ancient_chart": 20,
+          "ad_catalog:condenser_kit": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "kharn_foundry": {
+        "name": "The Foundry counter",
+        "keeper": "ad_kharn:foundry_foreman",
+        "room": "ad_kharn:ashsteel_foundry",
+        "sells": [
+          "ad_catalog:ashsteel_ingot",
+          "ad_catalog:ashsteel_warhammer",
+          "ad_catalog:bastion_greaves",
+          "ad_catalog:trench_mantlet",
+          "ad_catalog:breacher_scattergun",
+          "ad_catalog:heavy_slugs"
+        ],
+        "buys": [
+          "ad_catalog:iron_ore",
+          "ad_catalog:copper_ore",
+          "ad_catalog:alloy_scrap",
+          "ad_catalog:voidstone"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:ashsteel_ingot": 20,
+          "ad_catalog:ashsteel_warhammer": 20,
+          "ad_catalog:bastion_greaves": 20,
+          "ad_catalog:trench_mantlet": 20,
+          "ad_catalog:breacher_scattergun": 20,
+          "ad_catalog:heavy_slugs": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "field_medicine": {
+        "name": "Medical stores",
+        "keeper": "ad_kharn:trauma_surgeon",
+        "room": "ad_kharn:bonesetters_ward",
+        "sells": [
+          "ad_catalog:mending_salve",
+          "ad_catalog:med_injector",
+          "ad_catalog:trauma_kit",
+          "ad_catalog:antitox_draught",
+          "ad_catalog:field_stim",
+          "ad_catalog:purge_capsule"
+        ],
+        "buys": [
+          "ad_catalog:mending_salve",
+          "ad_catalog:med_injector",
+          "ad_catalog:trauma_kit",
+          "ad_catalog:antitox_draught",
+          "ad_catalog:field_stim",
+          "ad_catalog:purge_capsule"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:mending_salve": 20,
+          "ad_catalog:med_injector": 20,
+          "ad_catalog:trauma_kit": 20,
+          "ad_catalog:antitox_draught": 20,
+          "ad_catalog:field_stim": 20,
+          "ad_catalog:purge_capsule": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "kharn_caravans": {
+        "name": "The Caravan stalls",
+        "keeper": "ad_kharn:caravan_master",
+        "room": "ad_kharn:caravanserai",
+        "sells": [
+          "ad_catalog:canteen",
+          "ad_catalog:water_cell",
+          "ad_catalog:glow_lantern",
+          "ad_catalog:trail_ration",
+          "ad_catalog:blindfish_jerky",
+          "ad_catalog:frontier_duster",
+          "ad_catalog:storm_cloak",
+          "ad_catalog:fuel_cell",
+          "ad_catalog:shelter_kit",
+          "ad_catalog:rail_carbine",
+          "ad_catalog:rifle_rounds"
+        ],
+        "buys": [
+          "ad_catalog:biomatter",
+          "ad_catalog:alloy_scrap",
+          "ad_catalog:glow_spores",
+          "ad_catalog:blindfish_jerky"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:canteen": 20,
+          "ad_catalog:water_cell": 20,
+          "ad_catalog:glow_lantern": 20,
+          "ad_catalog:trail_ration": 20,
+          "ad_catalog:blindfish_jerky": 20,
+          "ad_catalog:frontier_duster": 20,
+          "ad_catalog:storm_cloak": 20,
+          "ad_catalog:fuel_cell": 20,
+          "ad_catalog:shelter_kit": 20,
+          "ad_catalog:rail_carbine": 20,
+          "ad_catalog:rifle_rounds": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "beast_feed": {
+        "name": "Beast feed",
+        "keeper": "ad_kharn:beast_handler",
+        "room": "ad_kharn:war_beast_pens",
+        "sells": [
+          "ad_catalog:beast_treats",
+          "ad_catalog:power_cell",
+          "ad_catalog:aether_dust",
+          "ad_catalog:water_cell"
+        ],
+        "buys": [
+          "ad_catalog:beast_treats",
+          "ad_catalog:power_cell",
+          "ad_catalog:aether_dust",
+          "ad_catalog:water_cell"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:beast_treats": 20,
+          "ad_catalog:power_cell": 20,
+          "ad_catalog:aether_dust": 20,
+          "ad_catalog:water_cell": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      }
+    },
+    "quest": {
+      "kharn_first_patrol": {
+        "name": "First Patrol",
+        "giver": "ad_kharn:war_marshal",
+        "summary": "Walk the caravan road to the Crossroads of Bone, deal with a scavenger, and report back.",
+        "objectives": [
+          "visit:ad_wastes:crossroads",
+          "kill:ad_catalog:dune_scavenger"
+        ],
+        "rewards": {
+          "drams": 60,
+          "reputation": {
+            "iron_dominion": 40
+          },
+          "items": [
+            "ad_catalog:med_injector"
+          ]
+        }
+      },
+      "kharn_iron_teeth": {
+        "name": "The Iron Teeth",
+        "giver": "ad_kharn:war_marshal",
+        "summary": "Rogue crawlers are tearing up the Dominion's quarry claims. Destroy three and bring back iron ore.",
+        "objectives": [
+          "kill:ad_catalog:rust_crawler:3",
+          "collect:ad_catalog:iron_ore:5"
+        ],
+        "requires": [
+          "quest:kharn_first_patrol"
+        ],
+        "rewards": {
+          "drams": 150,
+          "reputation": {
+            "iron_dominion": 80
+          }
+        }
+      },
+      "kharn_reaver_warlord": {
+        "name": "The Thornwall Warlord",
+        "giver": "ad_kharn:war_marshal",
+        "summary": "The Dune Reavers' warlord raids every caravan from Thornwall Fort. End him.",
+        "objectives": [
+          "kill:ad_catalog:reaver_warlord"
+        ],
+        "requires": [
+          "quest:kharn_iron_teeth",
+          "faction:iron_dominion>=150"
+        ],
+        "rewards": {
+          "drams": 600,
+          "reputation": {
+            "iron_dominion": 150,
+            "meridian_collective": 50,
+            "veiled_covenant": 50
+          }
+        }
+      },
+      "kharn_ridge_raptors": {
+        "name": "Bounty: Ridge Raptors",
+        "giver": "ad_kharn:battery_sergeant",
+        "summary": "Rock raptors are taking the Bastion's scouts in Redrock Gorge. Kill three. The bounty stands as long as they breed.",
+        "objectives": [
+          "kill:ad_catalog:rock_raptor:3"
+        ],
+        "rewards": {
+          "drams": 90,
+          "reputation": {
+            "iron_dominion": 15
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "kharn_highway_toll": {
+        "name": "The Highway Toll",
+        "giver": "ad_kharn:battery_sergeant",
+        "summary": "Bandits at the collapsed overpass charge caravans to pass. Break their gang and bring down the one they call the Highway Queen.",
+        "objectives": [
+          "kill:ad_catalog:highway_bandit:3",
+          "kill:ad_catalog:bandit_chief"
+        ],
+        "rewards": {
+          "drams": 260,
+          "reputation": {
+            "iron_dominion": 60,
+            "meridian_collective": 20
+          }
+        }
+      },
+      "kharn_concord_run": {
+        "name": "The Concord Run",
+        "giver": "ad_kharn:caravan_master",
+        "summary": "A caravan needs someone to walk the road to Concord Crossing ahead of it and settle terms with the contract office.",
+        "objectives": [
+          "visit:ad_frontier:market_stalls",
+          "talk:ad_frontier:contract_broker"
+        ],
+        "rewards": {
+          "drams": 70,
+          "reputation": {
+            "iron_dominion": 20
+          },
+          "items": [
+            "ad_catalog:frontier_duster"
+          ]
+        }
+      },
+      "kharn_storm_glass": {
+        "name": "Glass From the Storm",
+        "giver": "ad_kharn:signals_researcher",
+        "summary": "The storm over the Storm Scar never ends, and its shades leave glass that remembers lightning. Walk the scar and the crater, and bring two pieces.",
+        "objectives": [
+          "visit:ad_wastes:storm_scar",
+          "visit:ad_wastes:glassed_crater",
+          "deliver:ad_catalog:storm_glass:2"
+        ],
+        "rewards": {
+          "drams": 220,
+          "reputation": {
+            "iron_dominion": 40
+          }
+        }
+      },
+      "kharn_oath_muster": {
+        "name": "The Iron Oath: Muster",
+        "giver": "ad_kharn:war_marshal",
+        "summary": "The Dominion is pushing into the Contested Reach. Report to the checkpoint commander at the Dominion checkpoint.",
+        "objectives": [
+          "visit:ad_contested:dominion_checkpoint",
+          "talk:ad_contested:checkpoint_commander"
+        ],
+        "requires": [
+          "quest:kharn_first_patrol"
+        ],
+        "rewards": {
+          "drams": 120,
+          "reputation": {
+            "iron_dominion": 40
+          }
+        }
+      },
+      "kharn_oath_trenches": {
+        "name": "The Iron Oath: Trench Work",
+        "giver": "ad_kharn:war_marshal",
+        "summary": "Reaver sappers are mining the approach to the checkpoint. Kill three, and their siegemaster in the trench line.",
+        "objectives": [
+          "kill:ad_catalog:reaver_sapper:3",
+          "kill:ad_catalog:reaver_siegemaster"
+        ],
+        "requires": [
+          "quest:kharn_oath_muster"
+        ],
+        "rewards": {
+          "drams": 260,
+          "reputation": {
+            "iron_dominion": 80
+          },
+          "items": [
+            "ad_catalog:trauma_kit"
+          ]
+        }
+      },
+      "kharn_oath_hammer": {
+        "name": "The Iron Oath: The Hammer",
+        "giver": "ad_kharn:war_marshal",
+        "summary": "The marshal's way. Break the Bastion Breaker in the broken bastion and the Reavers lose their siege engine. (Choosing the hammer closes the shield.)",
+        "objectives": [
+          "kill:ad_catalog:bastion_breaker"
+        ],
+        "requires": [
+          "quest:kharn_oath_trenches",
+          "!quest:kharn_oath_shield"
+        ],
+        "rewards": {
+          "drams": 600,
+          "reputation": {
+            "iron_dominion": 150
+          },
+          "flags": [
+            "ad_oath_sworn",
+            "ad_oath_hammer"
+          ]
+        }
+      },
+      "kharn_oath_shield": {
+        "name": "The Iron Oath: The Shield",
+        "giver": "ad_kharn:war_marshal",
+        "summary": "The quartermaster's way. Take the signal mast for the Dominion and bring back five Reaver insignias as proof the reach is held. (Choosing the shield closes the hammer.)",
+        "objectives": [
+          "flag:ad_captured_signal_mast",
+          "deliver:ad_catalog:reaver_insignia:5"
+        ],
+        "requires": [
+          "quest:kharn_oath_trenches",
+          "!quest:kharn_oath_hammer"
+        ],
+        "rewards": {
+          "drams": 500,
+          "reputation": {
+            "iron_dominion": 150
+          },
+          "items": [
+            "ad_catalog:trench_mantlet"
+          ],
+          "flags": [
+            "ad_oath_sworn",
+            "ad_oath_shield"
+          ]
+        }
+      },
+      "kharn_oath_crown": {
+        "name": "The Iron Oath: Crown of the Reach",
+        "giver": "ad_kharn:war_marshal",
+        "summary": "Whatever oath you swore, it ends on Signal Hill. Bring down the Signal Tyrant.",
+        "objectives": [
+          "kill:ad_catalog:signal_tyrant"
+        ],
+        "requires": [
+          "flag:ad_oath_sworn"
+        ],
+        "rewards": {
+          "drams": 700,
+          "reputation": {
+            "iron_dominion": 200
+          },
+          "items": [
+            "ad_catalog:bastion_greaves"
+          ]
+        }
+      },
+      "kharn_room_to_grow": {
+        "name": "Room to Grow",
+        "giver": "ad_kharn:master_builder",
+        "summary": "A homestead is a start. Add an annex to yours and the Bastion's builders will remember the name.",
+        "objectives": [
+          "flag:ad_built_ad_homestead_annex"
+        ],
+        "rewards": {
+          "drams": 200,
+          "reputation": {
+            "iron_dominion": 30
+          },
+          "items": [
+            "ad_catalog:shelter_kit"
+          ]
+        }
+      },
+      "kharn_eyes_on_the_waste": {
+        "name": "Eyes on the Waste",
+        "giver": "ad_kharn:master_builder",
+        "summary": "Raise a watch tower anywhere in the waste. Every tower the Dominion can see from is a tower the Reavers can't hide behind.",
+        "objectives": [
+          "flag:ad_built_ad_watch_tower"
+        ],
+        "rewards": {
+          "drams": 260,
+          "reputation": {
+            "iron_dominion": 40
+          }
+        }
+      },
+      "kharn_bounty_deserter": {
+        "name": "Bounty: Varn the Deserter",
+        "giver": "ad_kharn:battery_sergeant",
+        "summary": "Varn walked off the rampart with a battery gun and holed up in the wayhouse ruins. The bounty is renewed every hour he's back.",
+        "objectives": [
+          "kill:ad_catalog:ashsteel_deserter"
+        ],
+        "rewards": {
+          "drams": 150,
+          "reputation": {
+            "iron_dominion": 15
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "kharn_bounty_marauder": {
+        "name": "Bounty: The Overpass Marauder",
+        "giver": "ad_kharn:battery_sergeant",
+        "summary": "The Highway Queen's enforcer is collecting tolls on the old highway again.",
+        "objectives": [
+          "kill:ad_catalog:overpass_marauder"
+        ],
+        "rewards": {
+          "drams": 150,
+          "reputation": {
+            "iron_dominion": 15
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "kharn_champions_challenge": {
+        "name": "The Champion's Challenge",
+        "giver": "ad_kharn:drillmaster",
+        "summary": "Beat Drill Champion Korva in the drill hall. She fights anyone who asks; few walk away standing.",
+        "objectives": [
+          "kill:ad_catalog:drill_champion"
+        ],
+        "rewards": {
+          "drams": 120,
+          "reputation": {
+            "iron_dominion": 20
+          }
+        },
+        "repeatable": true,
+        "reset": 7200
+      },
+      "kharn_iron_contract": {
+        "name": "Contract: Iron for the Forges",
+        "giver": "ad_kharn:foundry_foreman",
+        "summary": "The ashsteel foundry burns through ore. Ten chunks of iron ore, any time, the standing rate.",
+        "objectives": [
+          "deliver:ad_catalog:iron_ore:10"
+        ],
+        "rewards": {
+          "drams": 110,
+          "reputation": {
+            "iron_dominion": 10
+          }
+        },
+        "repeatable": true,
+        "reset": 1800
+      },
+      "kharn_ingot_contract": {
+        "name": "Contract: Ashsteel Ingots",
+        "giver": "ad_kharn:forgemaster",
+        "summary": "Three ashsteel ingots for the armoury, smelted by your own hand or bought; the forgemaster doesn't ask.",
+        "objectives": [
+          "deliver:ad_catalog:ashsteel_ingot:3"
+        ],
+        "rewards": {
+          "drams": 160,
+          "reputation": {
+            "iron_dominion": 12
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "kharn_hammer_for_the_wall": {
+        "name": "A Hammer for the Wall",
+        "giver": "ad_kharn:forgemaster",
+        "summary": "Forge an ashsteel warhammer yourself. The forgemaster wants to see whether your hands are worth teaching.",
+        "objectives": [
+          "flag:ad_crafted_ashsteel_warhammer"
+        ],
+        "rewards": {
+          "drams": 180,
+          "reputation": {
+            "iron_dominion": 40
+          },
+          "items": [
+            "ad_catalog:ashsteel_ingot"
+          ]
+        }
+      },
+      "kharn_view_from_signal_hill": {
+        "name": "The View from Signal Hill",
+        "giver": "ad_kharn:signals_researcher",
+        "summary": "The researcher needs readings from Signal Hill and Relay Ridge, where the Reavers jam the Dominion's signals.",
+        "objectives": [
+          "visit:ad_contested:signal_hill",
+          "visit:ad_contested:relay_ridge"
+        ],
+        "rewards": {
+          "drams": 200,
+          "reputation": {
+            "iron_dominion": 30
+          },
+          "items": [
+            "ad_catalog:survey_scanner"
+          ]
+        }
+      },
+      "kharn_raise_a_raptor": {
+        "name": "Raise a Raptor",
+        "giver": "ad_kharn:kennelmaster",
+        "summary": "Hatch a ridge raptor from an eyrie egg. The kennelmaster wants to see one raised outside the Bastion's pens.",
+        "objectives": [
+          "flag:ad_companion_ridge_raptor"
+        ],
+        "rewards": {
+          "drams": 150,
+          "reputation": {
+            "iron_dominion": 30
+          },
+          "items": [
+            "ad_catalog:beast_treats"
+          ]
+        }
+      },
+      "kharn_bred_for_war": {
+        "name": "Bred for War",
+        "giver": "ad_kharn:kennelmaster",
+        "summary": "Raise any companion until it evolves. The kennels keep a book of every war beast that grew into its full strength.",
+        "objectives": [
+          "flag:ad_companion_evolved"
+        ],
+        "requires": [
+          "quest:kharn_raise_a_raptor"
+        ],
+        "rewards": {
+          "drams": 300,
+          "reputation": {
+            "iron_dominion": 50
+          }
+        }
+      },
+      "kharn_worthy_of_the_line": {
+        "name": "Worthy of the Line",
+        "giver": "ad_kharn:war_marshal",
+        "summary": "Your heirloom carries your line's deeds. Make it grow a tier with your own, and the marshal will hear of it.",
+        "objectives": [
+          "flag:ad_heirloom_advanced"
+        ],
+        "rewards": {
+          "drams": 250,
+          "reputation": {
+            "iron_dominion": 60
+          }
+        }
+      },
+      "kharn_steel_giant": {
+        "name": "Steel Giant",
+        "giver": "ad_kharn:mech_broker",
+        "summary": "Buy a mech, any mech, and walk it out of the gantry. The broker pays a finder's fee to every new pilot.",
+        "objectives": [
+          "flag:ad_vehicle_mech"
+        ],
+        "rewards": {
+          "drams": 400,
+          "reputation": {
+            "iron_dominion": 30
+          },
+          "items": [
+            "ad_catalog:fuel_cell",
+            "ad_catalog:fuel_cell"
+          ]
+        }
+      },
+      "kharn_glass_import": {
+        "name": "Trade Run: Hollowmere Glass",
+        "giver": "ad_kharn:caravan_master",
+        "summary": "Bring two panes of Hollowmere whisperglass to the caravanserai. Carry them yourself; the road takes its cut of any caravan.",
+        "objectives": [
+          "deliver:ad_catalog:whisperglass_pane:2"
+        ],
+        "rewards": {
+          "drams": 170,
+          "reputation": {
+            "iron_dominion": 10,
+            "veiled_covenant": 5
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      }
+    },
+    "dialogue": {
+      "crier_news": {
+        "name": "The crier",
+        "start": "hello",
+        "nodes": {
+          "hello": {
+            "text": "News of the waste! Storms in the dune sea, Reavers on the Shardwind, and Ashmaw stirring in the sinking sands. Ask about anything.",
+            "choices": [
+              {
+                "text": "Where is it safe?",
+                "to": "safe"
+              },
+              {
+                "text": "Where is the danger?",
+                "to": "danger"
+              },
+              {
+                "text": "Goodbye.",
+                "to": "end"
+              }
+            ]
+          },
+          "safe": {
+            "text": "The three capitals: nobody fights inside their walls. The roads close to them are quiet. Carry water everywhere else.",
+            "end": true
+          },
+          "danger": {
+            "text": "The farther from the cities, the worse it gets. The fields and the contested reach are open war; the ruins and the sinking sands are death without friends.",
+            "end": true
+          }
+        }
+      },
+      "kharn_marshal": {
+        "name": "War Marshal Dravek",
+        "start": "hello",
+        "nodes": {
+          "hello": {
+            "text": "Soldier. The waste does not care who you are. I do, a little. Want work?",
+            "choices": [
+              {
+                "text": "Give me an order.",
+                "to": "work"
+              },
+              {
+                "text": "Tell me about the war.",
+                "to": "war"
+              },
+              {
+                "text": "Goodbye.",
+                "to": "end"
+              }
+            ]
+          },
+          "work": {
+            "text": "Then go. Report back when it's done. ('quest list' shows what I have for you.)",
+            "end": true
+          },
+          "war": {
+            "text": "Three civilizations, one desert, and too little water. The Dominion holds what it can hold. The contested reach is where it is decided.",
+            "end": true
+          }
+        }
+      },
+      "kharn_battery": {
+        "name": "Sergeant Holm",
+        "start": "hello",
+        "nodes": {
+          "hello": {
+            "text": "Bounties are on the board. Raptors in the gorge pay every time; the bandits on the highway pay once, and well. ('quest list')",
+            "end": true
+          }
+        }
+      }
+    }
+  }
+}

@@ -168,8 +168,9 @@ module YamiMUD
     def release_spawn(entity)
       return unless entity.respond_to?(:spawned_by) && entity.spawned_by
 
-      set = @spawn_index[entity.spawned_by]
+      set = @spawn_index[entity.spawned_by] or return
       set.delete(entity)
+      note_vacancy(entity.spawned_by)
       @spawn_index.delete(entity.spawned_by) if set.empty?
       entity.spawned_by = nil if entity.is_a?(Item) && entity.carrier.is_a?(Character)
     end
@@ -367,17 +368,26 @@ module YamiMUD
 
     # ---- resets ----------------------------------------------------------
 
-    def add_reset(area, type:, proto:, room:, limit: 1)
+    def add_reset(area, type:, proto:, room:, limit: 1, respawn: nil)
       raise ValidationError, "reset type must be npc or item" unless %w[npc item].include?(type)
 
       reset = { "id" => SecureRandom.hex(4), "type" => type, "proto" => proto, "room" => room,
                 "limit" => limit.to_i.clamp(1, 100) }
+      reset["respawn"] = respawn.to_i.clamp(1, 604_800) if respawn
       area.resets << reset
       area.meta_changed!
       reset
     end
 
+    # A reset may have (1.0.10):
+    #   "respawn"  seconds: a slot emptied (a defeat, an item taken) is
+    #              filled only that long after it emptied (the time is kept
+    #              across restarts in world/respawns.json);
+    # and every spawn may be refused by a content pack (the cancellable
+    # before_reset_spawn event: area, reset, room, prototype), e.g. to spawn
+    # a boss only at night or when enough players are about.
     def reset_area(area)
+      now = Time.now
       area.resets.each do |r|
         r["id"] ||= SecureRandom.hex(4)
         tag = "#{area.key}##{r['id']}"
@@ -388,11 +398,56 @@ module YamiMUD
           next
         end
         missing = r["limit"].to_i - spawned_count(tag)
+        next unless missing.positive?
+
+        # (a slot never filled, or with no recorded vacancy, is filled at once)
+        if (period = r["respawn"].to_f).positive? && (since = reset_vacancies[tag]) && now - since < period
+          next
+        end
+        ev = @events.publish(:before_reset_spawn, area: area, reset: r, room: room, prototype: proto)
+        next if ev.respond_to?(:cancelled?) && ev.cancelled?
+
         missing.times { spawn(proto.id, into: room, spawned_by: tag) if spawn_allowed?(proto.id) }
+        clear_vacancy(tag) if spawned_count(tag) >= r["limit"].to_i
       rescue StandardError => e
         Log.exception(e, "reset #{r.inspect} in area #{area.key}")
       end
       @events.publish(:area_reset, area: area)
+    end
+
+    RESPAWNS_FILE = "world/respawns.json"
+
+    # reset tag => when its slot emptied (only resets with "respawn" matter).
+    def reset_vacancies
+      @reset_vacancies ||= begin
+        doc = @store.read_json(RESPAWNS_FILE)
+        (doc.is_a?(Hash) ? doc : {}).filter_map { |k, v| [k, Time.parse(v.to_s)] rescue nil }.to_h # rubocop:disable Style/RescueModifier
+      end
+    end
+
+    def note_vacancy(tag, at = Time.now)
+      return reset_vacancies[tag] if reset_vacancies.key?(tag)
+      return at unless respawn_reset?(tag) # (only resets with a respawn period are timed)
+
+      reset_vacancies[tag] = at
+      persist_vacancies!
+      at
+    end
+
+    def respawn_reset?(tag)
+      key, id = tag.to_s.split("#", 2)
+      area = @areas[key] or return false
+      area.resets.any? { |r| r["id"] == id && r["respawn"].to_f.positive? }
+    end
+
+    def clear_vacancy(tag)
+      return unless reset_vacancies.delete(tag)
+
+      persist_vacancies!
+    end
+
+    def persist_vacancies!
+      queue_write(RESPAWNS_FILE, JSON.generate(reset_vacancies.transform_values { |t| t.utc.iso8601 }))
     end
 
     def reset_all! = @areas.each_value { |a| reset_area(a) }

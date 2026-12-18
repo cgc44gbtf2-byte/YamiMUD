@@ -94,7 +94,11 @@ module YamiMUD
         "distribution" => { type: :choice, in: %w[contribution equal killer] },
         "min_share" => { type: :num, min: 0, max: 100 }, "purse" => { type: :bool }, "mint" => { type: :hash },
         "loot" => { type: :bool }, "lock" => { type: :num, min: 0, max: 86_400 }, "faction" => { type: :hash },
-        "quest" => { type: :bool }, "players_only" => { type: :bool }
+        "quest" => { type: :bool }, "players_only" => { type: :bool },
+        # (1.0.10) what counts as contribution: {"damage": 1, "taken": 0, "support": 0}
+        # damage done to the victim, damage taken from it (defence), support given
+        # to allies in the fight (healing, protection); defaults keep damage only
+        "contribution" => { type: :hash }
       } },
       scenario: { record: "combat_scenario", dsl: :combat_scenario, fields: {
         "name" => { type: :string }, "description" => { type: :text }, "sides" => { type: :list },

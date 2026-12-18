@@ -50,7 +50,7 @@ module YamiMUD
     # between them, threat, damage done (rewards), a seed for reproducible
     # results and a bounded log. Fighters may be in different rooms.
     class Engagement
-      attr_reader :id, :started, :seed, :members, :hostile, :distance, :threat, :damage, :log, :kind
+      attr_reader :id, :started, :seed, :members, :hostile, :distance, :threat, :damage, :log, :kind, :support
       attr_accessor :mode, :turn, :ended, :last_activity, :rolls
 
       def initialize(id, started:, seed:, mode:, kind: "normal")
@@ -64,6 +64,7 @@ module YamiMUD
         @distance = {}                     # "id|id" => band index (same room)
         @threat = {}.compare_by_identity   # actor => {actor => value}
         @damage = {}.compare_by_identity   # victim => {attacker => damage}
+        @support = {}.compare_by_identity  # (1.0.10) supporter => {side => points} (healing, protection given to that side)
         @log = []
         @rolls = 0
         @last_activity = started
@@ -100,6 +101,11 @@ module YamiMUD
       def add_threat(of, toward, amount)
         t = (@threat[of] ||= {}.compare_by_identity)
         t[toward] = (t[toward] || 0.0) + amount.to_f
+      end
+
+      def note_support(actor, side, amount)
+        h = (@support[actor] ||= Hash.new(0.0))
+        h[side] += amount.to_f
       end
 
       def note_damage(victim, attacker, amount)

@@ -22,9 +22,16 @@ module YamiMUD
     #     activating     the release becomes `current` (idempotent)
     #     migrating      the candidate's own bin/yamimud --migrate; each schema
     #                    step is one journalled transaction, so running it
-    #                    again continues where it stopped
-    #     validating     the migrated data is checked (fsck, schema) before
-    #                    anyone can connect
+    #                    again continues where it stopped (skipped when the
+    #                    schema doesn't change)
+    #     expanding      (1.0.10) the candidate's own bin/yamimud --expand-seeds
+    #                    --apply for the approved world expansions: validated
+    #                    (a copy booted), backed up and verified, applied in
+    #                    one transaction; running it again is a no-op
+    #     validating     the migrated data is checked (fsck, schema; with
+    #                    expansions, --expand-seeds --verify: nothing pending
+    #                    and a copy of the world boots cleanly) before anyone
+    #                    can connect
     #     starting       the migrated release is started
     #     verifying      its health verification window
     #     completed      verified: last known good
@@ -39,11 +46,11 @@ module YamiMUD
     # players still play would leave out what they did before the stop.)
     module Migration
       ENGINE_STATES = %w[pending preparing quiescing].freeze
-      SUPERVISOR_STATES = %w[backing_up activating migrating validating starting verifying].freeze
+      SUPERVISOR_STATES = %w[backing_up activating migrating expanding validating starting verifying].freeze
       FINAL = %w[completed failed intervention_required].freeze
       STATES = (ENGINE_STATES + SUPERVISOR_STATES + FINAL).freeze
       # The data may differ from what the previous release expects.
-      DATA_TOUCHED = %w[migrating validating starting verifying].freeze
+      DATA_TOUCHED = %w[migrating expanding validating starting verifying].freeze
 
       class Blocked < Error; end
 
@@ -87,13 +94,13 @@ module YamiMUD
         doc
       end
 
-      def start!(layout, id:, release_id:, digest:, from_schema:, to_schema:, by:, previous_release:)
+      def start!(layout, id:, release_id:, digest:, from_schema:, to_schema:, by:, previous_release:, expansions: [])
         cur = current(layout)
         raise Error, "migration #{cur['id']} is still #{cur['state']}" if incomplete?(cur)
 
         transition!(layout.engine_migration_path,
                     { "id" => id, "release_id" => release_id, "digest" => digest, "from_schema" => from_schema,
-                      "to_schema" => to_schema, "by" => by, "previous_release" => previous_release,
+                      "to_schema" => to_schema, "by" => by, "previous_release" => previous_release, "expansions" => Array(expansions),
                       "started_at" => Time.now.utc.iso8601 }, "pending", "approved by #{by}")
       end
 
@@ -112,7 +119,7 @@ module YamiMUD
                          "Nothing may start until it is resolved (bin/yamimud-supervisor --status; then --clear-intervention)."
         end
         if role == :migrate
-          return doc if %w[activating migrating validating].include?(st) && env["YAMIMUD_MIGRATION_ID"] == id
+          return doc if %w[activating migrating expanding validating].include?(st) && env["YAMIMUD_MIGRATION_ID"] == id
 
           raise Blocked, "migration #{id} is #{st}; only the supervisor's migration step may run now"
         end

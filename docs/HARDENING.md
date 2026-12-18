@@ -241,6 +241,30 @@ After 0.4.0 the suite was green, but six architectural concerns were open. Each 
 
 *Inherent:* if the primary **and** the fallback are both unwritable and the operator chooses `release`, changes acknowledged in that window can be lost in a crash. That is the trade-off the policy names.
 
+**Universe isolation (1.0.9).** Several configurations (the default world and Ashen Dominion, say) may share a fallback location:
+- **Dedicated directories.** Each universe journals in its own directory inside the fallback location, `<data dir name>-<universe id>`. The universe id lives in `<data dir>/universe.json`, created at the first 1.0.9 boot, and the directory's `owner.json` records the id and the data directory.
+- **Tagged operations.** Every journalled operation carries the universe id. Nothing tagged with another universe is ever replayed, even from the universe's own directory.
+- **Unknown ownership blocks the boot.** These cases refuse to start, with a message naming the file:
+  - a journal from before 1.0.9 with transactions still pending, either at the fallback location or under `storage.legacy_fallback_dirs`;
+  - a journal claimed by another data directory;
+  - a journal with pending transactions whose data directory has moved.
+  Nothing is replayed or deleted. `bin/yamimud --fallback-status` lists what the universe would read, read-only. `bin/yamimud --adopt-fallback FILE`, with the server stopped, is the administrator's decision that those transactions belong to this universe: they are copied into its journal and replayed at its next boot, and the source is kept, renamed. An empty journal follows a moved data directory without fuss.
+- **Offline tools.** `--fsck`, `--create-owner`, `--set-role` and `--migrate` now read the fallback journal as the server does, with the same blocking.
+
+`config/ashen_dominion.yml` also gives Ashen Dominion its own fallback location, logs, metrics file, deployment directories and ports, and lists the shared `data-fallback` as a legacy location.
+
+**Identity and recovery (1.0.10).** The 1.0.9 scheme named directories after the data directory's name and the first 8 characters of the id, so a renamed data directory lost its journal, and a copy could not be told from a move.
+
+- **Complete ids.** Each universe journals in `u-<complete uuid>`. `universe.json` and `owner.json` are sealed with a checksum; a record that is unreadable, tampered with or holds an incomplete id stops the boot (nothing is guessed). Every journalled operation carries the universe id and its **restore epoch**.
+- **Restores.** `--restore` raises the epoch of the restored data. Operations journalled before the restore belong to the old epoch and are never replayed over it.
+- **Moved or cloned.** A data directory found somewhere other than where its record says is a **clone** if the original is still there with the same id: the clone becomes a new universe and never reads the original's journal. Otherwise it is a **move**: the record follows the data directory; pending transactions wait for `--confirm-relocation`. A location that can't be checked (permissions, Landlock) is treated as unknown, never as a move.
+- **Changed fallback location.** The universe record remembers the location last used; a journal left there with transactions is found and blocks the boot until decided.
+- **Never silently replayed:** another universe's operations, an earlier epoch's, a damaged journal (kept as it is, never truncated), an owner record that doesn't verify.
+- **Administrator decisions** (server stopped): `--fallback-status` (read-only: each journal's digest, owner, pending count, what blocks); `--adopt-fallback FILE` shows a preview and exits 2; `--adopt-fallback FILE --confirm DIGEST` adopts exactly what was previewed (`--partial` also adopts the readable part of a damaged journal). Adoption refuses foreign transactions, a journal already adopted, and transactions already present (duplicates); it is recorded in `adoptions.jsonl` (started, done) so an interrupted adoption finishes at the next run without duplicating anything; the source is kept, renamed `.adopted-<time>-by-<uuid>`. `--set-aside-fallback FILE` renames a journal out of the way (`.set-aside-<time>`) without replaying it. Nothing is ever deleted.
+- **From 1.0.9.** A 1.0.9 `<name>-<id8>` directory that verifiably belongs to this universe is renamed to `u-<uuid>` at the first 1.0.10 boot.
+
+Tests: `test/integration/test_fallback_isolation.rb` (12): two universes sharing a location; an unowned legacy journal (preview, confirm, duplicates, set aside, the ledger); a legacy location; foreign operations; a renamed, a cloned and a moved data directory; a changed fallback location; a restored backup's epoch; a missing owner record and a damaged journal; an interrupted adoption; a 1.0.9 directory taken over.
+
 **Tests:** `test_fallback_journal_keeps_acknowledgements_durable_and_drains` (primary fails, player acknowledged at once, data readable through the overlay, drained after recovery), `test_fallback_journal_replays_at_boot`, `test_failing_storage_holds_acknowledgement_until_saved` (no acknowledgement while failing, notice shown, unrelated player unaffected, held output after recovery), `test_admin_can_release_held_output_during_outage`, `test_release_policy_acknowledges_during_outage`, `test_urgent_write_inside_mccp_stream`. The 0.4.0 test that asserted output was released on failure was replaced by the `hold` test, because that behaviour was the defect.
 
 ### 2. Sandboxing native Ruby content (Medium): mitigated

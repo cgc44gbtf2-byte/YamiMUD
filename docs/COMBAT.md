@@ -358,6 +358,16 @@ contribution (`min_share`), loot tables into the corpse, a loot lock for
 contributors, faction changes, quest `kill` objectives; rewards go to the
 controllers, once.
 
+**Contribution (1.0.10).** A reward policy's `contribution` weighs more
+than damage: `{ damage: 1, taken: 0.5, support: 1 }` counts damage dealt,
+damage taken from the victim (holding it), and support given to allies
+in the fight (healing restored, buffs and protective states, 10 points
+each; healing oneself doesn't count). Techniques note support
+automatically; packs call `combat.note_support(actor, ally, amount)`.
+`combat_reward_distributed` carries `contribution` ({id => {damage,
+taken, support}}). Without `contribution` a policy shares by damage, as
+before.
+
 ## NPC combat AI and threat
 
 Behaviours (`combat_behavior`): aggression, caution, flee/surrender
@@ -417,7 +427,10 @@ Studio export them as JSON lines.
 directory with no network, AI and autonomy off, saving off, and the same
 combat code on a virtual clock. Scenarios (`combat_scenario`) give sides
 (statistics, weapon, armour, shield, ammunition, health, behaviour, count,
-starting room, moving), rooms and room attributes. A batch of N battles
+starting room, moving), rooms and room attributes. A side may instead
+name a game prototype (`"proto": "area:id"`, 1.0.10): it fights exactly
+as the game spawns it (statistics, health, equipment, actions, the
+pack's hooks), so balance is measured at the content's real difficulty. A batch of N battles
 uses seeds `seed .. seed+N-1`; a battle can be replayed exactly. Reports:
 win rates with 95% Wilson intervals, draws, durations (mean, p95), damage
 per battle and distribution, hit, defense and critical rates, projectile

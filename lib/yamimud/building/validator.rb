@@ -143,8 +143,9 @@ module YamiMUD
           Array(rec["sells"]).each do |ref|
             p = @area.prototypes[ref] || @world.prototype(ref)
             if p.nil? then @warnings << "#{label}: sells #{ref}, which is not a known prototype"
-            elsif p.kind != "item" then @errors << "#{label}: sells #{ref}, which is not an item"
-            elsif p["value"].to_i.zero? then @warnings << "#{label}: #{ref} has no value (it would be free)"
+            # (1.0.6) dealers sell vehicle prototypes (docs/VEHICLES.md, "vehicle buy")
+            elsif p.kind != "item" && p.kind != "vehicle" then @errors << "#{label}: sells #{ref}, which is not an item or a vehicle"
+            elsif (p.kind == "vehicle" ? p["vehicle"]&.[]("price") : p["value"]).to_i.zero? then @warnings << "#{label}: #{ref} has no value (it would be free)"
             end
           end
           @warnings << "#{label}: room #{rec['room']} does not exist" if rec["room"] && !room?(rec["room"])

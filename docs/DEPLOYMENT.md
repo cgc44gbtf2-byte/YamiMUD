@@ -376,6 +376,22 @@ A hung or unresponsive server is stopped (TERM, then KILL) and handled as a cras
   - an unfinished migration's releases.
 - **Consistency.** `update status` reports when the running code and `current` differ outside a deployment (`consistency`).
 
+## World expansions
+
+(1.0.10) A release whose content packs bring a world expansion the production world hasn't applied (`<pack>/world/expansions/<name>.json`, see [WORLD_BUILDING.md](WORLD_BUILDING.md#world-expansions)) changes the world, not only the code. It is deployed like a migration:
+
+1. **Detected.** Validation lists the pending expansions (`expansion.pending`) by comparing the candidate's manifests with the production ledger (`world/expansions.json`).
+2. **Previewed on a copy.** Validation runs the preview against an isolated copy of the production data (read-only, recovery and migration done on the copy if needed) and records the additions by kind, the conflicts, and how many additions depend on others. The candidate itself then applies the expansion to its own scratch copy inside the sandbox (`--expand-seeds --apply`, check `world_expansion`), so a release whose expansion can't apply fails validation. `update status` shows what the staged release brings.
+3. **Approved.** `update apply <id> --approve-expansion`. Without it the apply is refused with what the expansion adds; with it, approval never overrides a failed preview or a conflict.
+4. **Maintenance only.** `update hotboot` and `update schedule ... --hotboot` refuse it, and so does `copyover` while the packs on disk bring an unapplied expansion.
+5. **Backed up and verified.** The supervisor takes the backup after the server stopped (`backing_up`), checks it, records it as verified.
+6. **Applied.** State `expanding`: the release's own `bin/yamimud --expand-seeds --apply` (after migrating, when the schema changes too). The expansion boots a copy of the expanded world first, then applies it in one journalled transaction, recorded in the ledger with each addition's state.
+7. **Validated before anyone connects.** `validating` runs `--fsck` and `--expand-seeds --verify`. Then the release starts and is verified as usual.
+
+Interrupted at any point, the next supervisor resumes from the recorded state (the apply is idempotent, all-or-nothing); a failure after the data changed stops for an administrator with the backup named ([RECOVERY.md](RECOVERY.md#migrations)). **Rollback** to a release (or, in copy mode, to packs) that doesn't know an applied expansion is refused: the world can't go back except by restoring the pre-expansion backup offline. Content pinning, builder protection and every other safeguard apply unchanged.
+
+Tested end to end with real processes in `test/integration/test_ashen_dominion_deployment.rb`: Ashen Dominion universes made by 1.0.8 and 1.0.9 (their packs as shipped; optionally seeded by those releases' own engines, `YAMIMUD_RELEASE_TREE_1_0_8=<dir>`), upgraded to this release's world.
+
 ## Rollback
 
 `update rollback [id] [--hotboot]` (or automatically) targets last known good, or a release you name. It is refused when:
@@ -508,6 +524,7 @@ Every key, with its default and limits, is in `config/yamimud.yml` and [referenc
 - **Crash rollbacks** are cold restarts (connections drop; saved progress is kept).
 - **In-process mode** has no automatic restart. A controlled restart (exit 75) there needs someone to start the server again.
 - **Adopted servers** (after a supervisor restart) report no exit status. A clean stop and a crash are told apart by the data directory's crash marker.
+- **Releases before 1.0.10** have no expansion step: a 1.0.8 or 1.0.9 server's own `update apply` can't deploy a release with an expansion (its validation's boot check reports the pending expansion and fails). Upgrade such a server once offline (stop it, install 1.0.10, `bin/yamimud --expand-seeds <pack>` then `--apply`, start), or upgrade the engine first with the old content and then deploy the content.
 - **Migration recovery** never downgrades data. After a part-way failure an administrator decides, typically restoring the recorded backup offline.
 - **Unknown Studio draft state** counts as a conflict.
 - **CI gating** depends on GitHub's check runs being readable with the configured token.

@@ -13,9 +13,9 @@ module YamiMUD
       #   update validate [release_id] [--skip-tests] [--exception REASON...]   (background)
       #   update ops [id] | update cancel-op <id>
       #   update diff [release_id]
-      #   update apply [release_id] [--approve-migration] [--approve-content-pins] [--approve DIGEST]
+      #   update apply [release_id] [--approve-migration] [--approve-expansion] [--approve-content-pins] [--approve DIGEST]
       #   update hotboot [release_id] [--approve DIGEST]
-      #   update schedule <seconds> [release_id] [--approve-migration]
+      #   update schedule <seconds> [release_id] [--approve-migration] [--approve-expansion]
       #   update cancel
       #   update rollback [release_id] [--hotboot]
       #   update history [limit]
@@ -148,8 +148,18 @@ module YamiMUD
             lines << "  running     #{o['id']} #{o['kind']}: #{Array(o['progress']).last&.dig('message')}"
           end
           lines << "  previous    #{st['previous_release'] || '-'}"
+          if (x = st["expansions"]) && x["error"]
+            lines << "  expansions  can't be read: #{ANSI.escape(x['error'])}"
+          elsif x
+            pend = Array(x["pending_in_world"])
+            lines << "  expansions  #{pend.empty? ? 'none pending in this world' : "pending in this world: #{ANSI.escape(pend.join(', '))} (needs maintenance)"}"
+            if (sx = x["staged"]) && !Array(sx["pending"]).empty?
+              lines << "              staged release brings #{ANSI.escape(sx['pending'].join(', '))}: adds #{ANSI.escape(Hash(sx['added']).sort.map { |k, v| "#{v} #{k}" }.join(', '))}" \
+                       "#{Array(sx['conflicts']).empty? ? '' : "; #{sx['conflicts'].size} conflict(s)"} (update apply --approve-expansion)"
+            end
+          end
           if (m = st["migration"])
-            lines << "  migration   #{m['id']} #{m['state']} -> #{m['release_id']} (schema #{m['from_schema']} -> #{m['to_schema']})"
+            lines << "  migration   #{m['id']} #{m['state']} -> #{m['release_id']} (schema #{m['from_schema']} -> #{m['to_schema']}#{Array(m['expansions']).empty? ? '' : "; expansions #{ANSI.escape(m['expansions'].join(', '))}"})"
           end
           if (ct = st["content_transaction"])
             lines << "  content tx  #{ct['id']} #{ct['state']} (#{ct['mode']}: #{Array(ct['packs']).join(', ')})#{ct['held'] ? ' HELD' : ''}"
@@ -224,14 +234,16 @@ module YamiMUD
 
         def cmd_apply(ctx, dep, by, rest, hotboot:)
           approve = rest.include?("--approve-migration")
+          expand = rest.include?("--approve-expansion")
           pins = rest.include?("--approve-content-pins")
           digest = (i = rest.index("--approve")) ? rest[i + 1] : nil
           rel = rest.reject.with_index { |a, i| a.start_with?("--") || (i.positive? && rest[i - 1] == "--approve") }.first
           res = dep.apply(by: by, release_id: rel, hotboot: hotboot, approve_migration: approve, approve_content_pins: pins,
-                          approval: digest)
+                          approval: digest, approve_expansion: expand)
           if res["mode"] == "maintenance"
-            return ctx.reply("Deployment #{res['deployment']}: migration to #{ANSI.escape(res['release_id'].to_s)} accepted; maintenance announced. " \
-                             "The server stops, the supervisor backs up, migrates, validates and starts it (migration: #{res['migration']}).")
+            return ctx.reply("Deployment #{res['deployment']}: maintenance deployment of #{ANSI.escape(res['release_id'].to_s)} accepted; maintenance announced. " \
+                             "The server stops, the supervisor backs up (verified), migrates and applies world expansions as needed, " \
+                             "validates and starts it (state: #{res['migration']}).")
           end
           ctx.reply("Deployment #{res['deployment']}: release #{ANSI.escape(res['release_id'].to_s)} is being prepared in the background " \
                     "(#{res['operation'] ? "operation #{res['operation']}: " : ''}tree re-checked, verified backup, content). " \
@@ -244,10 +256,12 @@ module YamiMUD
           delay = Integer(rest[0], exception: false)
           ctx.usage! unless delay && delay >= 0
           approve = rest.include?("--approve-migration")
+          expand = rest.include?("--approve-expansion")
           i = rest.index("--approve")
           approval = i && rest[i + 1]
           rel = rest.drop(1).reject { |a| a == approval }.find { |a| !a.start_with?("--") }
-          sch = dep.schedule(delay_seconds: delay, by: by, release_id: rel, approve_migration: approve, approval: approval)
+          sch = dep.schedule(delay_seconds: delay, by: by, release_id: rel, approve_migration: approve, approval: approval,
+                             approve_expansion: expand)
           ctx.reply("Scheduled deployment of #{ANSI.escape(sch['release_id'])} in #{delay}s (at #{sch['execute_at']}).")
         end
 

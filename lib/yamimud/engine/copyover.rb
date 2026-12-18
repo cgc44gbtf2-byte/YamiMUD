@@ -32,7 +32,26 @@ module YamiMUD
       def preflight!
         Config.load(@engine.config.path, root: @engine.config.root) if @engine.config.path
         @engine.loader.loaded.each_key { |name| @engine.loader.check(name) }
+        pending = pending_expansions
+        unless pending.empty?
+          raise Error, "the world expansion#{pending.size == 1 ? '' : 's'} #{pending.join(', ')} is not applied: it needs maintenance " \
+                       "(stop the server and run bin/yamimud --expand-seeds --apply, or deploy with update apply --approve-expansion); " \
+                       "a hot reboot can't apply it"
+        end
         true
+      end
+
+      # (1.0.10) Expansions the packs on disk bring that this world hasn't applied.
+      def pending_expansions
+        packs = Array(@engine.config["game.content_packs"]).filter_map do |n|
+          dir = @engine.loader.pack_dir(n.to_s)
+          [n.to_s, dir] if File.directory?(dir)
+        rescue ContentError, SystemCallError
+          nil
+        end.to_h
+        World::SeedExpansion.new(store: @engine.store, packs: packs).pending
+      rescue ContentError, JSON::ParserError => e
+        raise Error, "the content packs' world expansion manifests can't be read: #{e.message}"
       end
 
       # extra_fds: other descriptors the new process inherits (a deployment's

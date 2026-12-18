@@ -1,0 +1,119 @@
+# Passives: one is rolled for every new character (settings.yml has the
+# rarity weights: common 70%, rare 25%, legendary 5%). The pool is the
+# passives whose `proficiencies` include one of the character's two starting
+# proficiencies, plus those marked `any`. If the rolled rarity has nothing
+# eligible, the roll falls to the next rarity down.
+#
+# What a passive can do (all optional, combined freely):
+#   mods       statistic or resource modifiers, kept for good (category "passive")
+#   survival   protection percentages (heat, sand, toxic, aether) and
+#              hydration_decay (percent change to water loss)
+#   xp         percent more experience in named skills
+#   flags      character flags other content tests (shop discounts, ...)
+#   unique     a named mechanic in lib/passives.rb; legendary passives have one,
+#              because they change how something works, not how big a number is
+
+common:
+  - { id: thick_hide, name: Thick Hide, any: true, description: "Sun and sand have toughened you.",
+      mods: [{ stat: durability, op: add, value: 2 }] }
+  - { id: light_sleeper, name: Light Sleeper, any: true, description: "You wake at the first footstep.",
+      mods: [{ stat: reflexes, op: add, value: 2 }] }
+  - { id: camel_blood, name: Camel Blood, any: true, description: "You need less water than most.",
+      survival: { hydration_decay: -12 } }
+  - { id: sun_squinter, name: "Sun-Squinter", any: true, description: "Glare and haze trouble you less.",
+      survival: { heat: 10, sand: 10 } }
+  - { id: deep_lungs, name: Deep Lungs, any: true, description: "Your stamina runs a little deeper.",
+      mods: [{ resource: stamina, target: max, op: add, value: 10 }] }
+  - { id: steady_pulse, name: Steady Pulse, any: true, description: "Wounds close a little faster on you.",
+      mods: [{ resource: health, target: regen, op: percent, value: 15 }] }
+  - { id: quick_study, name: Quick Study, any: true, description: "You pick things up quickly.",
+      mods: [{ stat: intelligence, op: add, value: 2 }] }
+  - { id: keen_eyed, name: "Keen-Eyed", any: true, description: "You see movement on the horizon before others.",
+      mods: [{ stat: perception, op: add, value: 2 }] }
+  - { id: callused_hands, name: Callused Hands, proficiencies: [swordsmanship, spear_mastery, unarmed_combat, mining, construction],
+      description: "Years of grip and swing.", mods: [{ stat: strength, op: add, value: 2 }] }
+  - { id: steady_aim, name: Steady Aim, proficiencies: [pistol_mastery, rifle_mastery, sniper_mastery, heavy_weapons],
+      description: "Your hands barely tremble.", mods: [{ stat: perception, op: add, value: 1 }, { stat: reflexes, op: add, value: 1 }],
+      xp: { pistol_mastery: 10, rifle_mastery: 10, sniper_mastery: 10, heavy_weapons: 10 } }
+  - { id: shield_wall_drills, name: Shield-Wall Drills, proficiencies: [shield_mastery, powered_armor_operation],
+      description: "Drilled until bracing is instinct.", mods: [{ stat: durability, op: add, value: 2 }],
+      xp: { shield_mastery: 10, powered_armor_operation: 10 } }
+  - { id: calm_mind, name: Calm Mind, proficiencies: [psychic_manipulation, telekinesis, mental_resistance, energy_manipulation],
+      description: "Your focus does not waver.", mods: [{ resource: energy, target: regen, op: percent, value: 15 }] }
+  - { id: aether_tolerant, name: Aether Tolerant, proficiencies: [energy_manipulation, body_enhancement, prospecting, mining],
+      description: "Crystal dust bothers you less than most.", survival: { aether: 15 } }
+  - { id: steady_hands_med, name: Steady Hands, proficiencies: [healing, medicine, biological_manipulation, cybernetics],
+      description: "Nothing shakes when you work.", xp: { medicine: 15, restoration: 15, biological_manipulation: 15, cybernetics: 15 } }
+  - { id: gearhead, name: Gearhead, proficiencies: [engineering, robotics, cybernetics, manufacturing, vehicle_operation, mech_piloting],
+      description: "Machines make sense to you.", mods: [{ stat: intelligence, op: add, value: 1 }],
+      xp: { engineering: 10, robotics: 10, manufacturing: 10, driving: 10, mech_piloting: 10 } }
+  - { id: packet_sniffer, name: Packet Sniffer, proficiencies: [hacking, drone_operation, robotics],
+      description: "You hear machines talking.", xp: { hacking: 15, drone_operation: 15 } }
+  - { id: scrap_eye, name: Scrap Eye, proficiencies: [salvaging, prospecting, trading],
+      description: "You know what is worth carrying home.", xp: { salvaging: 15, prospecting: 15 } }
+  - { id: bargainer, name: Bargainer, proficiencies: [trading], description: "Merchants find you hard to say no to.",
+      flags: [ad_bargainer], xp: { commerce: 10 } }
+  - { id: beast_friend, name: Beast Friend, proficiencies: [animal_handling], description: "Animals settle when you are near.",
+      xp: { animal_handling: 20 } }
+  - { id: dune_strider, name: Dune Strider, proficiencies: [desert_survival], description: "Sand slows you less.",
+      survival: { sand: 20 }, xp: { survival: 10 } }
+  - { id: muscle_memory, name: Muscle Memory, proficiencies: [unarmed_combat, body_enhancement, swordsmanship, spear_mastery],
+      description: "Your body learns faster than your head.", xp: { unarmed_combat: 10, swordsmanship: 10, spearmanship: 10, energy_reinforcement: 10 } }
+  - { id: windreader, name: Windreader, proficiencies: [sensory_enhancement, desert_survival, sniper_mastery],
+      description: "You read weather in the air.", mods: [{ stat: perception, op: add, value: 2 }] }
+  - { id: iron_constitution, name: Iron Constitution, proficiencies: [powered_armor_operation, heavy_weapons, mental_resistance],
+      description: "Fumes and fatigue barely touch you.", survival: { toxic: 20 } }
+  - { id: graft_tolerance, name: Graft Tolerance, proficiencies: [cybernetics, biological_manipulation],
+      description: "Your body takes to alteration.", mods: [{ stat: durability, op: add, value: 1 }, { stat: energy_control, op: add, value: 1 }] }
+  - { id: builders_back, name: "Builder's Back", proficiencies: [construction, manufacturing, mining],
+      description: "You carry loads others put down.", mods: [{ resource: stamina, target: max, op: add, value: 15 }] }
+
+rare:
+  - { id: sandborn, name: Sandborn, any: true, description: "The desert is home: heat and thirst trouble you far less.",
+      survival: { heat: 25, hydration_decay: -20 } }
+  - { id: second_heart, name: Second Heart, any: true, description: "Your body has more to give than it should.",
+      mods: [{ resource: health, target: max, op: add, value: 20 }] }
+  - { id: wellspring, name: Wellspring, any: true, description: "Your energy returns quickly.",
+      mods: [{ resource: energy, target: max, op: add, value: 20 }, { resource: energy, target: regen, op: percent, value: 25 }] }
+  - { id: battle_rhythm, name: Battle Rhythm, proficiencies: [swordsmanship, spear_mastery, unarmed_combat, shield_mastery],
+      description: "You find a rhythm in a fight.", mods: [{ stat: speed, op: add, value: 3 }, { stat: reflexes, op: add, value: 2 }] }
+  - { id: deadeye, name: Deadeye, proficiencies: [pistol_mastery, rifle_mastery, sniper_mastery],
+      description: "You rarely miss.", mods: [{ stat: perception, op: add, value: 4 }] }
+  - { id: walking_fortress, name: Walking Fortress, proficiencies: [heavy_weapons, powered_armor_operation, shield_mastery],
+      description: "You were built to stand in the way.", mods: [{ stat: durability, op: add, value: 4 }, { stat: strength, op: add, value: 2 }] }
+  - { id: resonant_mind, name: Resonant Mind, proficiencies: [psychic_manipulation, telekinesis, energy_manipulation, sensory_enhancement],
+      description: "The aether answers you clearly.", mods: [{ stat: ability_output, op: add, value: 3 }, { stat: energy_control, op: add, value: 2 }] }
+  - { id: living_pharmacy, name: Living Pharmacy, proficiencies: [healing, medicine, biological_manipulation],
+      description: "Your touch carries more life than most.", mods: [{ stat: ability_output, op: add, value: 2 }],
+      xp: { restoration: 20, medicine: 20, biological_manipulation: 20 } }
+  - { id: overclocked, name: Overclocked, proficiencies: [cybernetics, robotics, hacking, drone_operation],
+      description: "Your implants were tuned by someone who did not care about warranties.",
+      mods: [{ stat: reflexes, op: add, value: 3 }, { stat: intelligence, op: add, value: 2 }] }
+  - { id: road_warrior, name: Road Warrior, proficiencies: [vehicle_operation, mech_piloting],
+      description: "You were born behind the controls.", mods: [{ stat: reflexes, op: add, value: 3 }], xp: { driving: 25, mech_piloting: 25 } }
+  - { id: deep_vein_sense, name: Deep-Vein Sense, proficiencies: [mining, prospecting, salvaging],
+      description: "You feel where the good stuff is.", mods: [{ stat: perception, op: add, value: 3 }], survival: { aether: 20 },
+      xp: { mining: 15, prospecting: 15 } }
+  - { id: merchant_prince, name: Merchant Prince, proficiencies: [trading], description: "Every merchant gives you their best price.",
+      flags: [ad_bargainer, ad_merchant_prince], mods: [{ stat: intelligence, op: add, value: 2 }] }
+  - { id: master_builder, name: Master Builder, proficiencies: [construction, engineering, manufacturing],
+      description: "Your work goes up faster and stands longer.", flags: [ad_master_builder], xp: { construction: 25 } }
+
+legendary:
+  - { id: aetherborn, name: Aetherborn, any: true, unique: aetherborn,
+      description: "Aether does not poison you: it feeds you. Above half exposure you gain power instead of losing health, and saturation never cripples you." }
+  - { id: second_dawn, name: Second Dawn, any: true, unique: second_dawn,
+      description: "Once an hour, a blow that would leave you near death instead finds you renewed: forty percent of your health returns at once." }
+  - { id: sandwalker, name: Sandwalker, proficiencies: [desert_survival, sensory_enhancement, sniper_mastery, spear_mastery], unique: sandwalker,
+      description: "Sandstorms are your weather: in one you see clearly, lose no extra water or breath to it, and fight faster and harder." }
+  - { id: machine_whisperer, name: Machine Whisperer, proficiencies: [hacking, robotics, drone_operation, engineering, cybernetics, mech_piloting],
+      unique: machine_whisperer,
+      description: "Rogue machines do not see you as a threat: they never attack you first." }
+  - { id: echo_of_the_ancients, name: Echo of the Ancients, proficiencies: [prospecting, salvaging, mining, psychic_manipulation],
+      unique: echo_of_the_ancients,
+      description: "The old world speaks to you: every ancient fragment you recover brings a second with it, and Legacy flows to your heirloom." }
+  - { id: waterbound, name: Waterbound, proficiencies: [desert_survival, biological_manipulation, healing, medicine], unique: waterbound,
+      description: "Your body hoards water: you lose it half as fast as anyone else, and once an hour you can draw enough out of the dry air to fill a canteen anywhere." }
+  - { id: mirage_step, name: Mirage Step, proficiencies: [unarmed_combat, swordsmanship, pistol_mastery, telekinesis, body_enhancement],
+      unique: mirage_step,
+      description: "When you are struck you sometimes leave only an afterimage: one hit in ten hides you for a moment." }

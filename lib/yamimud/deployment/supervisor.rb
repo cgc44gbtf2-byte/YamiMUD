@@ -717,7 +717,11 @@ module YamiMUD
             rescue Error, SystemCallError => e
               return migration_failed(doc, "activation refused: #{e.message}")
             end
-            doc = mig!(doc, "migrating", "#{id} is current; migrating with its bin/yamimud --migrate")
+            doc = if doc["from_schema"] == doc["to_schema"] && !Array(doc["expansions"]).empty?
+                    mig!(doc, "expanding", "#{id} is current; applying the world expansion #{doc['expansions'].join(', ')} with its bin/yamimud --expand-seeds --apply")
+                  else
+                    mig!(doc, "migrating", "#{id} is current; migrating with its bin/yamimud --migrate")
+                  end
           when "migrating"
             r = run_release(id, "--migrate", doc)
             unless r.ok?
@@ -730,7 +734,24 @@ module YamiMUD
                             backup: doc.dig("backup", "name"))
               return EXIT_INTERVENTION
             end
-            doc = mig!(doc, "validating", "migrated to schema #{@activator.data_schema}; checking the data")
+            doc = if Array(doc["expansions"]).empty?
+                    mig!(doc, "validating", "migrated to schema #{@activator.data_schema}; checking the data")
+                  else
+                    mig!(doc, "expanding", "migrated to schema #{@activator.data_schema}; applying the world expansion #{doc['expansions'].join(', ')}")
+                  end
+          when "expanding"
+            r = run_release(id, ["--expand-seeds", "--apply"], doc)
+            unless r.ok?
+              detail = r.output.lines.reject { |l| l.strip.empty? }.last(4).join(" ").strip[0, 500]
+              if expansion_touched?(doc) || doc["from_schema"] != doc["to_schema"]
+                doc = mig!(doc, "intervention_required", "the world expansion failed after the data changed: #{detail}")
+                intervention!("the world expansion for #{id} failed with the data changed; it can't be undone automatically " \
+                              "(the verified backup #{doc.dig('backup', 'name')} holds the data from before)", backup: doc.dig("backup", "name"))
+                return EXIT_INTERVENTION
+              end
+              return migration_failed(doc, "the world expansion was refused before anything changed: #{detail}")
+            end
+            doc = mig!(doc, "validating", "world expansion #{doc['expansions'].join(', ')} applied; checking the data")
           when "validating"
             r = run_release(id, "--fsck", doc)
             schema = @activator.data_schema
@@ -739,7 +760,15 @@ module YamiMUD
               intervention!("the data migrated for #{id} failed validation; nothing was started", backup: doc.dig("backup", "name"))
               return EXIT_INTERVENTION
             end
-            doc = mig!(doc, "starting", "data schema #{schema}, fsck clean; starting #{id}")
+            unless Array(doc["expansions"]).empty?
+              v = run_release(id, ["--expand-seeds", "--verify"], doc)
+              unless v.ok?
+                doc = mig!(doc, "intervention_required", "the expanded world failed its check: #{v.output.lines.last(3).join(' ').strip[0, 300]}")
+                intervention!("the world expanded for #{id} failed validation; nothing was started", backup: doc.dig("backup", "name"))
+                return EXIT_INTERVENTION
+              end
+            end
+            doc = mig!(doc, "starting", "data schema #{schema}, fsck clean#{Array(doc['expansions']).empty? ? '' : ', expanded world verified'}; starting #{id}")
           when "starting", "verifying"
             if @activator.confirmed?(doc["id"])
               # verified and recorded as last known good; only the records
@@ -762,6 +791,23 @@ module YamiMUD
             return nil
           end
         end
+      end
+
+      # Whether the world expansion step changed the data (its ledger
+      # records the expansions since the step began, or the storage journal
+      # holds a committed transaction a restart would complete).
+      def expansion_touched?(doc)
+        dir = @config.path_for("storage.data_dir")
+        led = begin
+          JSON.parse(File.read(File.join(dir, World::SeedExpansion::APPLIED_FILE)))
+        rescue Errno::ENOENT, JSON::ParserError
+          {}
+        end
+        since = Array(doc["history"]).reverse.find { |h| h["state"] == "expanding" }&.dig("at").to_s
+        recorded = Array(doc["expansions"]).any? { |k| led[k].is_a?(Hash) && led[k]["at"].to_s >= since && !since.empty? }
+        recorded || YamiMUD::Journal.new(File.join(dir, "journal", "wal.jsonl"), fsync: false, create: false).pending.any?
+      rescue StandardError
+        true # unknown: assume it did
       end
 
       def activated?(doc)
@@ -787,11 +833,12 @@ module YamiMUD
       # running beside the next attempt (stop_orphan_step).
       def run_release(id, flag, doc)
         exe = @layout.executable_for(id)
+        flags = Array(flag)
         Sandbox.on_spawn = lambda do |pid|
-          @state["migration_step"] = { "pgid" => pid, "flag" => flag, "starttime" => proc_starttime(pid) }
+          @state["migration_step"] = { "pgid" => pid, "flag" => flags.join(" "), "starttime" => proc_starttime(pid) }
           save_state!
         end
-        Sandbox.run([RbConfig.ruby, exe, *@argv, flag], chdir: File.dirname(File.dirname(exe)),
+        Sandbox.run([RbConfig.ruby, exe, *@argv, *flags], chdir: File.dirname(File.dirname(exe)),
                                                         timeout: (@config["deployment.maintenance_timeout"] || 1800).to_i,
                                                         env: { "HOME" => ENV.fetch("HOME", "/"), "YAMIMUD_MIGRATION_ID" => doc["id"] })
       ensure

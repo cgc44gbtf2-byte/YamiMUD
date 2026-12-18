@@ -66,7 +66,44 @@ module YamiMUD
         return [false, "the production data schema can't be read (#{Migrator::META} missing or invalid)"] unless data
         return [false, "release #{id} uses data schema #{schema}; the production data is schema #{data}"] unless schema == data
 
+        unknown = expansions_unknown_to(dir)
+        unless unknown.empty?
+          return [false, "the world was expanded by #{unknown.join(', ')}, which release #{id}'s content packs don't have " \
+                         "(the world can't go back to before an expansion except by restoring its pre-expansion backup)"]
+        end
+
         [true, "schema #{data}"]
+      end
+
+      # (1.0.10) Expansions applied to the world that a release's packs
+      # don't know (packs the release doesn't ship are left out: rollback
+      # doesn't change them). `packs` ({name => pack dir}) replaces the
+      # release's own pack directories: in copy mode a rollback puts back
+      # the packs kept in the undo records, and those are what will run.
+      # Manifests that can't be read count as unknown (never compatible).
+      def expansions_unknown_to(release_dir, packs: {})
+        data_dir = @config.path_for("storage.data_dir") or return []
+        ledger = begin
+          JSON.parse(File.read(File.join(data_dir, World::SeedExpansion::APPLIED_FILE)))
+        rescue Errno::ENOENT
+          {}
+        rescue JSON::ParserError
+          return ["(the expansion ledger can't be read)"]
+        end
+        return [] unless ledger.is_a?(Hash)
+
+        Array(@config["game.content_packs"]).map(&:to_s).flat_map do |n|
+          pack = packs[n] || File.join(release_dir, "content", n)
+          next [] unless File.directory?(pack)
+
+          applied = ledger.keys.select { |k| k.start_with?("#{n}:") && ledger[k].is_a?(Hash) && ledger[k]["state"].to_s != "pending" }
+          known = begin
+            World::SeedExpansion.manifests(pack).map { |m| "#{n}:#{m['name']}" }
+          rescue ContentError, JSON::ParserError
+            []
+          end
+          applied - known
+        end
       end
 
       # -- records ------------------------------------------------------------

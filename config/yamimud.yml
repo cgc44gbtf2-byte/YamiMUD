@@ -42,6 +42,9 @@ storage:
                              # release = keep acknowledging (availability first). Admins: `storage release`.
   fallback_dir: "data-fallback" # second write-ahead journal used when the data directory fails.
                              # Put it on ANOTHER disk/filesystem (e.g. /var/lib/yamimud-fallback); null disables.
+                             # (1.0.9) Each universe gets a dedicated directory inside it, named after its
+                             # data directory and universe id; nothing is replayed across universes.
+  legacy_fallback_dirs: []   # (1.0.9) other places earlier versions of this universe journalled
   snapshot_delay: 0.25       # group-commit delay when durable_ack is off
   pretty_json: false         # true = indented data files (slower)
 

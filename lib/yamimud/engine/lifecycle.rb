@@ -45,7 +45,8 @@ module YamiMUD
           acquire_lock!
         end
         @store = Store.new(@data_dir, fsync: config["storage.fsync"], pretty: config["storage.pretty_json"],
-                                      metrics: @metrics, fallback_dir: config.path_for("storage.fallback_dir"))
+                                      metrics: @metrics, fallback_dir: config.path_for("storage.fallback_dir"),
+                                      legacy_fallback_dirs: config.paths_for("storage.legacy_fallback_dirs"))
         @backups = BackupManager.new(data_dir: @data_dir, backup_dir: config.path_for("storage.backup_dir"),
                                      retention: config["storage.backup_retention"])
         crash_recovery if File.exist?(marker_path) && !@copyover_state

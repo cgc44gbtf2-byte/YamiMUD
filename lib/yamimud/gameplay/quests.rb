@@ -10,7 +10,11 @@ module YamiMUD
     # giver again. visit and talk objectives are recorded as they happen
     # while the quest is active; collect, deliver and flag are checked when
     # completing, and deliver items are handed over then. Rewards are paid
-    # in one step. Non-repeatable quests can be completed once.
+    # in one step. Non-repeatable quests can be completed once. (1.0.10) A
+    # repeatable quest may have a "reset" (seconds): it can be taken again
+    # only that long after it was last completed (recorded per character,
+    # across restarts). Requirements may be negated ("!quest:x") for
+    # branching questlines: taking one branch closes the other.
     #
     # Events: quest_accepted, quest_progress, quest_completed,
     # quest_abandoned (actor, quest id, record). before_quest_complete may
@@ -47,6 +51,9 @@ module YamiMUD
       def refusal(actor, quest)
         return "You are already on #{quest.name}." if active?(actor, quest)
         return "You have already completed #{quest.name}." if completions(actor, quest).positive? && !quest["repeatable"]
+        if (wait = reset_remaining(actor, quest)).positive?
+          return "#{quest.name} can be taken again in #{wait >= 3600 ? "#{(wait / 3600.0).ceil} hour(s)" : "#{(wait / 60.0).ceil} minute(s)"}."
+        end
         return "You already have #{MAX_ACTIVE} quests." if actor.quest_log["active"].size >= MAX_ACTIVE
 
         unmet = requirements(quest).reject { |r| met?(actor, r) }
@@ -55,7 +62,20 @@ module YamiMUD
         "You are not ready for #{quest.name} (#{unmet.map { |r| describe_requirement(r) }.join('; ')})."
       end
 
+      # Seconds until a repeatable quest with a reset period can be taken again.
+      def reset_remaining(actor, quest)
+        period = quest["reset"].to_f
+        return 0 unless quest["repeatable"] && period.positive?
+
+        last = actor.quest_log.dig("last", quest.key) or return 0
+        (Time.parse(last.to_s) + period - Time.now).ceil.clamp(0, period.ceil)
+      rescue ArgumentError
+        0
+      end
+
       def met?(actor, req)
+        return !met?(actor, req.dup.tap { |r| r.negated = false }) if req.negated
+
         case req.kind
         when "quest"
           q = get(req.ref)
@@ -74,6 +94,14 @@ module YamiMUD
       end
 
       def describe_requirement(req)
+        if req.negated
+          inner = req.dup.tap { |r| r.negated = false }
+          return case req.kind
+                 when "quest" then "not after taking #{get(req.ref)&.name || req.ref}"
+                 when "flag" then "not with #{req.ref.tr('_', ' ')}"
+                 else "not #{describe_requirement(inner)}"
+                 end
+        end
         case req.kind
         when "quest" then "complete #{get(req.ref)&.name || req.ref} first"
         when "flag" then "needs #{req.ref.tr('_', ' ')}"
@@ -201,6 +229,7 @@ module YamiMUD
         got = pay(actor, rewards, quest)
         actor.quest_log["active"].delete(quest.key)
         actor.quest_log["completed"][quest.key] = completions(actor, quest) + 1
+        (actor.quest_log["last"] ||= {})[quest.key] = Time.now.utc.iso8601 if quest["repeatable"]
         actor.quests_changed!
         @engine.events.publish(:quest_completed, actor: actor, quest: quest.key, record: quest.data, rewards: rewards)
         got
@@ -216,11 +245,29 @@ module YamiMUD
         nil
       end
 
-      def count_items(actor, proto) = actor.items.count { |i| i.proto_id == proto }
+      # (1.0.10) Stacks count by their quantity (ten ore in one stack are ten
+      # ore; before, a stack counted as one and a quest asking for ten could
+      # never be finished with stacked materials), and a delivery takes
+      # exactly what is asked, splitting a stack if it holds more.
+      def units(item) = stacks? ? Gear::ItemData.qty(item) : 1
+      def stacks? = @engine.respond_to?(:gear) && @engine.gear&.enabled?
+
+      def count_items(actor, proto) = actor.items.select { |i| i.proto_id == proto }.sum { |i| units(i) }
 
       def take_items(actor, proto, count, giver)
-        actor.items.select { |i| i.proto_id == proto }.first(count).each do |item|
-          giver ? @world.transfer(item, giver, actor: actor, reason: :quest) : @world.destroy(item)
+        left = count
+        actor.items.select { |i| i.proto_id == proto }.each do |item|
+          break if left <= 0
+
+          n = units(item)
+          if n > left
+            part = @engine.gear.split_stack(item, left)
+            giver ? @world.transfer(part, giver, actor: actor, reason: :quest) : @world.destroy(part)
+            left = 0
+          else
+            giver ? @world.transfer(item, giver, actor: actor, reason: :quest) : @world.destroy(item)
+            left -= n
+          end
         end
       end
 

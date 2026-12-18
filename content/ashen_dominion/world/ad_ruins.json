@@ -1,0 +1,1182 @@
+{
+  "format": 2,
+  "key": "ad_ruins",
+  "name": "The Ruins of Ammar-Tal",
+  "builders": [
+
+  ],
+  "reset_interval": 600,
+  "flags": [
+
+  ],
+  "props": {
+  },
+  "env": {
+    "climate": "ashen_waste",
+    "temperature": 24
+  },
+  "rooms": [
+    {
+      "kind": "room",
+      "id": "ad_ruins:shattered_causeway",
+      "name": "The Shattered Causeway",
+      "description": "A broken road of fitted stone, raised above the sand on pillars, leads east into the ruins of a city older than any record. Glyphs flicker faintly on the pillars as you pass.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_wastes:sunscar_ridge",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_ruins:hall_of_silent_engines",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_ruins:sunken_plaza",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:hall_of_silent_engines",
+      "name": "The Hall of Silent Engines",
+      "description": "A hall whose ceiling is lost in darkness, lined with machines the size of buildings, cold and silent. Some are not entirely cold.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_ruins:shattered_causeway",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_ruins:archive_spindle",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_ruins:reactor_crypt",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_ruins:gene_laboratory",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:archive_spindle",
+      "name": "The Archive Spindle",
+      "description": "A spiral tower of glass shelves, most shattered. Those that survive hold fragments of the old world's knowledge, and are guarded by lights that think.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_ruins:hall_of_silent_engines",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_ruins:lexicon_stacks",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "up",
+          "to": "ad_ruins:observatory_dome",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:reactor_crypt",
+      "name": "The Reactor Crypt",
+      "description": "A sealed chamber around a dead reactor, its core cracked open and weeping blue. The air is thick with fumes and aether. Things that were once human shamble in the glow.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4,
+        "aether": 2,
+        "hazards": [
+          "toxic_fumes"
+        ]
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_ruins:hall_of_silent_engines",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_ruins:wardens_gate",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_ruins:coolant_gallery",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:wardens_gate",
+      "name": "The Warden's Gate",
+      "description": "A door of black metal three storeys high, sealed with a wheel of glyphs. A construct of the same metal stands before it and has stood there for a thousand years.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_ruins:reactor_crypt",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "down",
+          "to": "ad_ruins:heart_vault",
+          "flags": [
+            "hidden"
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_ruins:prism_lock",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:heart_vault",
+      "name": "The Heart Vault",
+      "description": "A spherical chamber below the gate, its walls lined with sleeping machines. At its centre, the Hollow Colossus stirs.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 5
+      },
+      "exits": [
+        {
+          "direction": "up",
+          "to": "ad_ruins:wardens_gate",
+          "flags": [
+            "hidden"
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:sunken_plaza",
+      "name": "The Sunken Plaza",
+      "description": "A plaza of black stone has sunk a storey into the sand, its edges ringed with toppled statues. Guardians of glyph-carved metal stand where the statues once did.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_ruins:shattered_causeway",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_ruins:obelisk_court",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:obelisk_court",
+      "name": "The Obelisk Court",
+      "description": "Three obelisks stand in a triangle, each crowned by a carved glyph: a sun, an eye and a coiled serpent, in that order from the gate. A tablet at their feet is covered in the same writing.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_ruins:sunken_plaza",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_ruins:glyph_gallery",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:glyph_gallery",
+      "name": "The Glyph Gallery",
+      "description": "A long gallery whose walls are dense with glyphs. One section of the floor rings hollow underfoot.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_ruins:obelisk_court",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "down",
+          "to": "ad_ruins:sealed_reliquary",
+          "flags": [
+            "hidden"
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:sealed_reliquary",
+      "name": "The Sealed Reliquary",
+      "description": "A sealed chamber of reliquaries, undisturbed until now. Fragments of the old world's work rest in niches, waiting for a scanner.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "up",
+          "to": "ad_ruins:glyph_gallery",
+          "flags": [
+            "hidden"
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:lexicon_stacks",
+      "name": "The Lexicon Stacks",
+      "description": "Stacks of crystal tablets rise into the dark, the Ammari's own dictionary. One tablet, polished by many hands, pairs glyphs with colours of light. Behind the last stack, the wall seems wrong.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_ruins:archive_spindle",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_ruins:cartographers_vault",
+          "flags": [
+            "hidden"
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:cartographers_vault",
+      "name": "The Cartographers' Vault",
+      "description": "A hidden vault of map-cases. The Ammari charted every seam and spring of the old world; some of those charts are still right.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_ruins:lexicon_stacks",
+          "flags": [
+            "hidden"
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:observatory_dome",
+      "name": "The Observatory Dome",
+      "description": "A cracked dome over the spindle, its lenses long shattered. Brass rings that once tracked the stars still turn, slowly, by themselves.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "down",
+          "to": "ad_ruins:archive_spindle",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:gene_laboratory",
+      "name": "The Gene Laboratory",
+      "description": "Shattered vats and operating frames fill a laboratory where the Ammari reshaped living things. Some of their work still lives here.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_ruins:hall_of_silent_engines",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_ruins:cloning_vats",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:cloning_vats",
+      "name": "The Cloning Vats",
+      "description": "Rows of cracked vats ooze green fluid. Half-formed shapes twitch in the ones still sealed; the ones already open are empty.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4,
+        "aether": 1
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_ruins:gene_laboratory",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_ruins:specimen_cells",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:specimen_cells",
+      "name": "The Specimen Cells",
+      "description": "A corridor of cells with doors torn outward. Whatever was kept in the last one is still here, and it is very large.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_ruins:cloning_vats",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:coolant_gallery",
+      "name": "The Coolant Gallery",
+      "description": "Pipes as wide as a road carry coolant past the reactor crypt. Many have burst; the fumes sting the eyes, and the floor is slick.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4,
+        "hazards": [
+          "toxic_fumes"
+        ]
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_ruins:reactor_crypt",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_ruins:turbine_hall",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:turbine_hall",
+      "name": "The Turbine Hall",
+      "description": "Turbines taller than towers stand in a row, one of them still spinning. The titan that tends them has never stopped working.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_ruins:coolant_gallery",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:prism_lock",
+      "name": "The Prism Lock",
+      "description": "Three great prisms hang in a frame across the passage east, each able to turn to any colour of light. Beyond them the way is barred by a curtain of white fire. ('align <colour> <colour> <colour>')",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_ruins:wardens_gate",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_ruins:throne_of_ammar",
+          "flags": [
+
+          ],
+          "requires": [
+            "condition:ad_prism_attuned"
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_ruins:throne_of_ammar",
+      "name": "The Throne of Ammar",
+      "description": "A throne room whose ceiling is lost in light. On the throne sits the Archon of Ammar-Tal, last ruler of a dead city, who has decided that you are trespassers.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 5,
+        "aether": 2
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_ruins:prism_lock",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    }
+  ],
+  "prototypes": [
+    {
+      "id": "ad_ruins:expedition_scholar",
+      "kind": "npc",
+      "data": {
+        "name": "the expedition scholar",
+        "keywords": [
+          "scholar",
+          "expedition"
+        ],
+        "description": "A Covenant scholar in a dusty field coat, sketching glyphs by lamplight with a rifle across her knees.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_ruins:ammari_echo",
+      "kind": "npc",
+      "data": {
+        "name": "an Ammari echo",
+        "keywords": [
+          "echo",
+          "ammari"
+        ],
+        "description": "A flicker of a long-dead Ammari cartographer, still at work on maps of a city that is gone.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    }
+  ],
+  "resets": [
+    {
+      "id": "sentinel_husk_shattered_causeway",
+      "type": "npc",
+      "proto": "ad_catalog:sentinel_husk",
+      "room": "ad_ruins:shattered_causeway",
+      "limit": 2
+    },
+    {
+      "id": "causeway_sentinel_shattered_causeway",
+      "type": "npc",
+      "proto": "ad_catalog:causeway_sentinel",
+      "room": "ad_ruins:shattered_causeway",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "sentinel_husk_hall_of_silent_engines",
+      "type": "npc",
+      "proto": "ad_catalog:sentinel_husk",
+      "room": "ad_ruins:hall_of_silent_engines",
+      "limit": 2
+    },
+    {
+      "id": "archive_wisp_hall_of_silent_engines",
+      "type": "npc",
+      "proto": "ad_catalog:archive_wisp",
+      "room": "ad_ruins:hall_of_silent_engines",
+      "limit": 2
+    },
+    {
+      "id": "engine_juggernaut_hall_of_silent_engines",
+      "type": "npc",
+      "proto": "ad_catalog:engine_juggernaut",
+      "room": "ad_ruins:hall_of_silent_engines",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "archive_wisp_archive_spindle",
+      "type": "npc",
+      "proto": "ad_catalog:archive_wisp",
+      "room": "ad_ruins:archive_spindle",
+      "limit": 2
+    },
+    {
+      "id": "archive_curator_archive_spindle",
+      "type": "npc",
+      "proto": "ad_catalog:archive_curator",
+      "room": "ad_ruins:archive_spindle",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "reactor_horror_reactor_crypt",
+      "type": "npc",
+      "proto": "ad_catalog:reactor_horror",
+      "room": "ad_ruins:reactor_crypt",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "meltdown_avatar_reactor_crypt",
+      "type": "npc",
+      "proto": "ad_catalog:meltdown_avatar",
+      "room": "ad_ruins:reactor_crypt",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "warden_construct_wardens_gate",
+      "type": "npc",
+      "proto": "ad_catalog:warden_construct",
+      "room": "ad_ruins:wardens_gate",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "gatewarden_prime_wardens_gate",
+      "type": "npc",
+      "proto": "ad_catalog:gatewarden_prime",
+      "room": "ad_ruins:wardens_gate",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "hollow_colossus_heart_vault",
+      "type": "npc",
+      "proto": "ad_catalog:hollow_colossus",
+      "room": "ad_ruins:heart_vault",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "glyph_sentinel_sunken_plaza",
+      "type": "npc",
+      "proto": "ad_catalog:glyph_sentinel",
+      "room": "ad_ruins:sunken_plaza",
+      "limit": 2
+    },
+    {
+      "id": "obelisk_tablet_obelisk_court",
+      "type": "item",
+      "proto": "ad_catalog:obelisk_tablet",
+      "room": "ad_ruins:obelisk_court",
+      "limit": 1
+    },
+    {
+      "id": "glyph_sentinel_obelisk_court",
+      "type": "npc",
+      "proto": "ad_catalog:glyph_sentinel",
+      "room": "ad_ruins:obelisk_court",
+      "limit": 2
+    },
+    {
+      "id": "obelisk_shade_obelisk_court",
+      "type": "npc",
+      "proto": "ad_catalog:obelisk_shade",
+      "room": "ad_ruins:obelisk_court",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "expedition_scholar_glyph_gallery",
+      "type": "npc",
+      "proto": "ad_ruins:expedition_scholar",
+      "room": "ad_ruins:glyph_gallery",
+      "limit": 1
+    },
+    {
+      "id": "lexicon_tablet_lexicon_stacks",
+      "type": "item",
+      "proto": "ad_catalog:lexicon_tablet",
+      "room": "ad_ruins:lexicon_stacks",
+      "limit": 1
+    },
+    {
+      "id": "archive_wisp_lexicon_stacks",
+      "type": "npc",
+      "proto": "ad_catalog:archive_wisp",
+      "room": "ad_ruins:lexicon_stacks",
+      "limit": 2
+    },
+    {
+      "id": "lexicon_guardian_lexicon_stacks",
+      "type": "npc",
+      "proto": "ad_catalog:lexicon_guardian",
+      "room": "ad_ruins:lexicon_stacks",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "ammari_echo_cartographers_vault",
+      "type": "npc",
+      "proto": "ad_ruins:ammari_echo",
+      "room": "ad_ruins:cartographers_vault",
+      "limit": 1
+    },
+    {
+      "id": "archive_wisp_observatory_dome",
+      "type": "npc",
+      "proto": "ad_catalog:archive_wisp",
+      "room": "ad_ruins:observatory_dome",
+      "limit": 2
+    },
+    {
+      "id": "observatory_watcher_observatory_dome",
+      "type": "npc",
+      "proto": "ad_catalog:observatory_watcher",
+      "room": "ad_ruins:observatory_dome",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "lab_abomination_gene_laboratory",
+      "type": "npc",
+      "proto": "ad_catalog:lab_abomination",
+      "room": "ad_ruins:gene_laboratory",
+      "limit": 2
+    },
+    {
+      "id": "gene_horror_gene_laboratory",
+      "type": "npc",
+      "proto": "ad_catalog:gene_horror",
+      "room": "ad_ruins:gene_laboratory",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "vat_spawn_cloning_vats",
+      "type": "npc",
+      "proto": "ad_catalog:vat_spawn",
+      "room": "ad_ruins:cloning_vats",
+      "limit": 2
+    },
+    {
+      "id": "the_progenitor_cloning_vats",
+      "type": "npc",
+      "proto": "ad_catalog:the_progenitor",
+      "room": "ad_ruins:cloning_vats",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "escaped_specimen_specimen_cells",
+      "type": "npc",
+      "proto": "ad_catalog:escaped_specimen",
+      "room": "ad_ruins:specimen_cells",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "specimen_zero_specimen_cells",
+      "type": "npc",
+      "proto": "ad_catalog:specimen_zero",
+      "room": "ad_ruins:specimen_cells",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "vat_spawn_coolant_gallery",
+      "type": "npc",
+      "proto": "ad_catalog:vat_spawn",
+      "room": "ad_ruins:coolant_gallery",
+      "limit": 2
+    },
+    {
+      "id": "frostbound_engine_coolant_gallery",
+      "type": "npc",
+      "proto": "ad_catalog:frostbound_engine",
+      "room": "ad_ruins:coolant_gallery",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "turbine_titan_turbine_hall",
+      "type": "npc",
+      "proto": "ad_catalog:turbine_titan",
+      "room": "ad_ruins:turbine_hall",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "dynamo_tyrant_turbine_hall",
+      "type": "npc",
+      "proto": "ad_catalog:dynamo_tyrant",
+      "room": "ad_ruins:turbine_hall",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "glyph_sentinel_prism_lock",
+      "type": "npc",
+      "proto": "ad_catalog:glyph_sentinel",
+      "room": "ad_ruins:prism_lock",
+      "limit": 2
+    },
+    {
+      "id": "prism_warden_prism_lock",
+      "type": "npc",
+      "proto": "ad_catalog:prism_warden",
+      "room": "ad_ruins:prism_lock",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "archon_of_ammar_throne_of_ammar",
+      "type": "npc",
+      "proto": "ad_catalog:archon_of_ammar",
+      "room": "ad_ruins:throne_of_ammar",
+      "limit": 1,
+      "respawn": 1800
+    }
+  ],
+  "records": {
+    "quest": {
+      "ruins_the_expedition": {
+        "name": "The Expedition",
+        "giver": "ad_ruins:expedition_scholar",
+        "summary": "The scholar needs the sunken plaza and the obelisk court mapped before she can read the gallery's glyphs.",
+        "objectives": [
+          "visit:ad_ruins:sunken_plaza",
+          "visit:ad_ruins:obelisk_court"
+        ],
+        "rewards": {
+          "drams": 150,
+          "reputation": {
+            "veiled_covenant": 20
+          }
+        }
+      },
+      "ruins_clear_the_causeway": {
+        "name": "Clear the Causeway",
+        "giver": "ad_ruins:expedition_scholar",
+        "summary": "The Causeway Sentinel still stops every traveller at the ruins' edge. Clear the way for the expedition's porters.",
+        "objectives": [
+          "kill:ad_catalog:causeway_sentinel"
+        ],
+        "rewards": {
+          "drams": 240
+        }
+      },
+      "ruins_shade_in_the_court": {
+        "name": "The Shade in the Court",
+        "giver": "ad_ruins:expedition_scholar",
+        "summary": "A shade walks the obelisk court at night and takes the warmth from the living. It is weaker by day.",
+        "objectives": [
+          "kill:ad_catalog:obelisk_shade"
+        ],
+        "rewards": {
+          "drams": 240
+        }
+      },
+      "ruins_curators_leave": {
+        "name": "The Curator's Leave",
+        "giver": "ad_ruins:expedition_scholar",
+        "summary": "The archive's curator and the lexicon's guardian punish anyone who reads. Read anyway.",
+        "objectives": [
+          "kill:ad_catalog:archive_curator",
+          "kill:ad_catalog:lexicon_guardian"
+        ],
+        "rewards": {
+          "drams": 380,
+          "items": [
+            "ad_catalog:ancient_fragment",
+            "ad_catalog:ancient_fragment"
+          ]
+        }
+      },
+      "ruins_glyphstone_contract": {
+        "name": "Contract: Glyphstones",
+        "giver": "ad_ruins:expedition_scholar",
+        "summary": "Two Ammari glyphstones for the expedition's catalogue.",
+        "objectives": [
+          "deliver:ad_catalog:ammari_glyphstone:2"
+        ],
+        "rewards": {
+          "drams": 190,
+          "reputation": {
+            "veiled_covenant": 8
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "ruins_meltdown": {
+        "name": "Meltdown",
+        "giver": "ad_ruins:expedition_scholar",
+        "summary": "The reactor crypt has a heart and the heart has a shape. The Meltdown Avatar must be put out before it melts its way out.",
+        "objectives": [
+          "kill:ad_catalog:meltdown_avatar"
+        ],
+        "rewards": {
+          "drams": 500
+        }
+      },
+      "ruins_the_gate_holds": {
+        "name": "The Gate Holds",
+        "giver": "ad_ruins:expedition_scholar",
+        "summary": "The Gatewarden Prime has held the wardens' gate for nine hundred years. Relieve it of its post.",
+        "objectives": [
+          "kill:ad_catalog:gatewarden_prime"
+        ],
+        "rewards": {
+          "drams": 500
+        }
+      },
+      "ruins_echo_in_the_vault": {
+        "name": "An Echo in the Vault",
+        "giver": "ad_ruins:ammari_echo",
+        "summary": "The echo of a cartographer, still at work. It asks for three glyphstones to finish a map of the city as it was.",
+        "objectives": [
+          "deliver:ad_catalog:ammari_glyphstone:3"
+        ],
+        "rewards": {
+          "drams": 350,
+          "items": [
+            "ad_catalog:ancient_chart"
+          ],
+          "flags": [
+            "ad_echo_heard"
+          ]
+        }
+      },
+      "ruins_what_the_ammari_feared": {
+        "name": "What the Ammari Feared",
+        "giver": "ad_ruins:ammari_echo",
+        "summary": "The echo's finished map shows two sealed doors. Behind them, the Progenitor and Specimen Zero. The Ammari sealed them; finish what they started.",
+        "objectives": [
+          "kill:ad_catalog:the_progenitor",
+          "kill:ad_catalog:specimen_zero"
+        ],
+        "requires": [
+          "quest:ruins_echo_in_the_vault"
+        ],
+        "rewards": {
+          "drams": 900,
+          "items": [
+            "ad_catalog:archon_glaive"
+          ]
+        }
+      },
+      "ruins_silence_the_turbines": {
+        "name": "Silence the Turbines",
+        "giver": "ad_ruins:expedition_scholar",
+        "summary": "The turbine hall and the coolant gallery feed each other. Bring down the Dynamo Tyrant and the Frostbound Engine.",
+        "objectives": [
+          "kill:ad_catalog:dynamo_tyrant",
+          "kill:ad_catalog:frostbound_engine"
+        ],
+        "rewards": {
+          "drams": 800,
+          "items": [
+            "ad_catalog:power_cell",
+            "ad_catalog:power_cell"
+          ]
+        }
+      }
+    }
+  }
+}

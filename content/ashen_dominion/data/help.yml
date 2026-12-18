@@ -1,0 +1,257 @@
+# In-game help (lib/presentation.rb). Each becomes help topic ashen_<id>
+# ("ashen" for the overview), in the Ashen Dominion category.
+
+ashen:
+  title: The Ashen Dominion
+  summary: "Where you are, and how to begin."
+  keywords: [ashen, dominion, start, begin, newbie, guide]
+  related: [creation, survival, progression]
+  text: |
+    A desert world of burning days and freezing nights, of sandstorms, ruins
+    and crystal. Beneath the sand lies Aetherite, the blue crystal that powers
+    everything and poisons everyone. Three civilizations hold the capitals:
+    the Iron Dominion in Bastion Kharn (north), the Veiled Covenant in
+    Hollowmere (west, underground) and the Meridian Collective in Meridian
+    Spire (east). Between them lies the Ashen Waste; south of it, the
+    Aetherite fields, the ruins of Ammar-Tal and the contested reach.
+
+    The capitals are safe: nobody fights there. The farther you go from them,
+    the more dangerous it becomes. Carry water.
+
+    First steps: 'origin' shows who you are, 'survival' how the desert treats
+    you, 'heirloom' your legacy, 'skills' and 'abilities' what you can do,
+    'companions' who travels with you. 'quest list' near the leaders in each
+    capital gives work. Help topics: help ashen_creation, ashen_survival,
+    ashen_progression, ashen_combat, ashen_equipment, ashen_companions,
+    ashen_vehicles, ashen_commerce, ashen_construction, ashen_warfare,
+    ashen_homestead, ashen_handbook.
+
+creation:
+  title: Character creation
+  summary: "Civilization, proficiencies, statistics, a companion and an heirloom."
+  keywords: [creation, chargen, civilization, proficiency, passive, heirloom]
+  related: [ashen, progression]
+  text: |
+    Everyone is human. You choose:
+      - a civilization: where you begin and wake after defeat, who teaches you
+        first, the companions and heirlooms on offer, your standing and your
+        capital's prices. It is not a class: anything can be learned later.
+      - two proficiencies (of thirty-three): they start at 120 (Novice) and
+        decide your first abilities.
+      - how to spread 20 points over the eight statistics (at most 10 on
+        one), or 'auto'.
+      - one of your civilization's six companions and six heirlooms.
+    Then a passive gift is rolled from those your proficiencies allow:
+    common (70%), rare (25%) or legendary (5%). Legendary gifts change how
+    something works, not just a number. You start with four abilities: those
+    of your proficiencies your statistics allow, then general ones.
+    'origin' shows all of it again.
+
+survival:
+  title: Survival
+  summary: "Water, heat, sandstorms, aether, fumes, shelter."
+  keywords: [survival, water, hydration, thirst, heat, sandstorm, aether, exposure, shelter, drink, fill, eat]
+  syntax: ["survival", "drink [<container>]", "fill [<container>]", "eat <food>", "shelter"]
+  related: [ashen, equipment]
+  text: |
+    'survival' shows the air you feel, the weather, your water and aether,
+    and your protection.
+    Water: you lose it all the time outdoors, faster in heat and
+    sandstorms, half as fast indoors or sheltered, and not at all while you
+    are away. 'drink' from a canteen or water cell; 'fill' a canteen where
+    there is water (capitals, the oasis, camps, the aqueduct); 'condense'
+    with a field condenser draws it from cold air. Below a third you are
+    parched; below a tenth, dehydrated: weaker and slower until you drink.
+    Heat and cold: the days burn and the nights freeze. Moving costs more
+    stamina in both, and in storms.
+    Sandstorms: without goggles or a veil you can barely see.
+    Aether: near Aetherite, raw aether builds up in your blood. Above half
+    you are tainted, above 85% saturated. It leaves you slowly; glowmoss
+    tea and purge capsules clear it faster.
+    Fumes: some places sting the lungs: wear a rebreather.
+    Gear protects (a suit's heat, sand, fumes and aether ratings, up to
+    90%). 'shelter' pitches a shelter kit: shade until you move on.
+
+progression:
+  title: Progression
+  summary: "Skills, abilities, Legacy, reputation: there are no character levels."
+  keywords: [progression, skills, training, train, legacy, lineage, xp, experience, level]
+  syntax: ["skills", "abilities [all]", "train", "learn <technique>", "heirloom"]
+  related: [creation, equipment]
+  text: |
+    There are no classes and no character levels. You grow by:
+      - proficiencies: each improves with use (fighting with its weapons,
+        crafting, digging, piloting), and from trainers ('train' near one).
+        Ranks: Novice, Apprentice (200), Adept (400), Expert (650), Master
+        (900). Ranks open techniques: 'abilities all' lists them.
+      - trainers in each capital teach their civilization's proficiencies;
+        outsiders need standing 50 with that civilization first.
+      - Legacy: earned by deeds of every kind (bosses, quests, achievements,
+        extraction, crafting, trade, companions) and spent on your heirloom.
+      - reputation with the civilizations (quests, killing Reavers).
+      - companions, equipment, vehicles, property and achievements.
+
+combat:
+  title: Combat
+  summary: "Fighting, abilities, danger and defeat."
+  keywords: [combat, fight, attack, kill, abilities, danger, boss, defeat, pvp, protection]
+  related: [progression, warfare]
+  text: |
+    Combat is the engine's: 'attack <target>', then your abilities by name.
+    'abilities' lists yours. Firearms draw ammunition from your packs.
+    Danger rises with distance from the capitals: the roads near them are
+    tame; the dune sea, the fields and the ruins are not; bosses lair in the
+    biolume sinks, the ruins' heart vault and Thornwall Fort, and Ashmaw, the
+    world's great worm, in the sinking sands. Bosses and elites give Legacy
+    to everyone who fought.
+    Defeat sends you back to your civilization's home with half your health.
+    Players: no fighting in the capitals at all. In the fields and the
+    contested reach, players may fight; elsewhere only factions at war may.
+    New characters, and those just back from defeat, cannot be attacked by
+    other players (attacking one yourself ends that protection).
+
+equipment:
+  title: Equipment
+  summary: "Weapons, armour, suits, implants, crafting, heirlooms."
+  keywords: [equipment, weapons, armour, armor, firearm, energy, shield, suit, implant, craft, crafting, heirloom, legacy]
+  syntax: ["equipment", "wear <item>", "recipes", "craft <recipe>", "enhance <item> lineage", "heirloom"]
+  related: [progression, survival]
+  text: |
+    Melee weapons, firearms (pistol, rifle, sniper rifle, heavy guns: each
+    uses its own ammunition), energy weapons (no ammunition), shields,
+    environment suits, light, medium, heavy and powered armour, two implant
+    slots, tools and extraction gear. Requirements are statistics and
+    skills: nothing is reserved to a civilization.
+    Crafting: forges, fabricators, refineries, cybernetics benches, aether
+    infusers and medical stations in the capitals (and in workshops players
+    build). Your proficiency improves what you make. 'recipes' at a station.
+    Items wear and are repaired; refinement, resonance and ascension improve
+    them.
+    Your heirloom is bound to you: it can never be traded, dropped, sold or
+    destroyed. It grows through Lineage, paid in Legacy; each tier also asks
+    a milestone of you ('heirloom' shows which).
+
+companions:
+  title: Companions
+  summary: "Beasts, drones, constructs and familiars."
+  keywords: [companions, companion, pet, drone, beast, familiar, construct, feed, evolve, bond]
+  syntax: ["companions", "companion status <name>", "companion buy <kind>", "feed <companion> <item>"]
+  related: [creation]
+  text: |
+    You begin with one companion; each capital's keeper sells its own six
+    (and the others' to those it trusts). They grow with you: levels, bond,
+    new abilities at level 4, an evolution at level 10 with enough bond.
+    Care: creatures need water, machines power cells, familiars aether dust.
+    Behaviour modes: passive, defensive, aggressive, protective, support,
+    scout, guard, patrol. A defeated companion recovers (creatures rest,
+    familiars return to the aether, machines are rebuilt at a keeper).
+    Constructs take drone plating. 'help companions' has every command.
+
+vehicles:
+  title: Vehicles
+  summary: "Sand bikes, transports, crawlers, skiffs, gliders and mechs."
+  keywords: [vehicles, vehicle, bike, transport, crawler, skiff, glider, aircraft, mech, drive, pilot, fuel, garage]
+  syntax: ["vehicle buy <kind>", "board <vehicle>", "drive <direction>", "refuel", "park"]
+  related: [commerce]
+  text: |
+    Dealers: the Engine Works and Mech Gantry in Bastion Kharn, the Hangar
+    Deck in Meridian Spire. Sand bikes and skiffs are fast; transports and
+    crawlers carry crews and cargo; gliders fly (never in a storm); recon
+    and heavy mechs fight. Each has its own statistics, fuel or reactor,
+    armour, components and damage: a damaged leg slows a mech, a failing
+    engine sputters. Driving or piloting needs a little proficiency
+    (Vehicle Operation, Mech Piloting); a skilled pilot reacts faster and
+    spends less fuel, but never lends the machine their own strength.
+    Garages and hangars store vehicles; fuel stations refuel them.
+
+commerce:
+  title: Commerce
+  summary: "Drams, banks, prices, the exchange, warehouses, caravans, businesses."
+  keywords: [commerce, money, drams, bank, shop, buy, sell, trade, market, exchange, warehouse, caravan, business, price]
+  syntax: ["wallet", "list", "buy <item>", "sell <item>", "bank", "market", "warehouse"]
+  related: [vehicles, construction]
+  text: |
+    The currency is the dram. Banks: the Ironbank (Kharn), the Covenant
+    Treasury (Hollowmere), the Collective Bank (Meridian Spire).
+    Prices differ by region: each capital makes some things cheaply and
+    lacks others, the frontier is dear in everything but what is dug there.
+    Shops buy what players bring and restock from production and caravans,
+    so what you dig and make feeds the economy. Sales taxes go to each
+    civilization's treasury. The Waste Exchange (any 'market') lists
+    anything for sale or auction. Warehouses store goods; caravans pay the
+    Sunscar toll. Found a business at the Trade Authority. Aetherite is
+    valuable, but water, ore, scrap, composites and ancient fragments all
+    sell where they are scarce.
+
+construction:
+  title: Construction
+  summary: "Building shelters, homes, workshops, garages, refineries, towers and outposts in the waste."
+  keywords: [construction, build, building, blueprint, shelter, house, warehouse, workshop, garage, refinery, tower, outpost, settlement]
+  syntax: ["blueprints", "build <blueprint>", "construction", "structures"]
+  related: [warfare, commerce]
+  text: |
+    Nothing is built in the capitals. In the waste, zones take buildings:
+    the crossroads and bone flats (homes, trading posts, workshops), the
+    oasis (homes, gardens), the Sunscar line (towers, outposts, walls), the
+    extraction camp's yards (refineries, garages, depots) and the reach
+    (fortifications). Blueprints: dune shelter, sandstone house, warehouse,
+    trading post, field workshop, garage, refinery, condenser station,
+    watch tower, outpost, scrap wall. They need materials (scrap, composite,
+    ingots, components) and a multitool. Built rooms are indoors: shelter
+    from sun and storm. Structures decay in storms unless maintained.
+    Found a settlement in the waste and its holder decides who builds there
+    and collects its taxes.
+
+warfare:
+  title: Warfare
+  summary: "Civilizations at war over the contested reach."
+  keywords: [warfare, war, faction, territory, capture, siege, objective, enlist, reavers, organization]
+  syntax: ["factions", "faction enlist <civilization>", "war", "objectives", "territories"]
+  related: [combat, construction]
+  text: |
+    The capitals are never at risk: they cannot be claimed or besieged.
+    War is fought over the contested reach: the Shardfall beacon (a capture
+    point), the aqueduct valves (a control point), the pumping station (a
+    supply depot) and Thornwall Fort (the Dune Reavers' stronghold). Enlist
+    with a civilization, or found a company with friends, and take
+    objectives: holding them wins wars, not killing people. Water and
+    Aetherite supply the troops. Killing Reavers pleases every civilization.
+    Settlements in the waste can be claimed, taxed and defended with walls,
+    towers and outposts.
+
+homestead:
+  title: Your homestead
+  summary: "The settlement every settler is given outside their capital."
+  keywords: [homestead, settlement, home, starter, respawn, handbook, strongbox, condenser]
+  syntax: ["handbook [<chapter> | replace]", "respawn [settlement | capital]", "build rename <structure> <name>", "build upgrade <structure>"]
+  related: [construction, warfare, ashen]
+  text: |
+    Every settler is given a homestead on a homestead row outside their
+    capital: a staked yard with a claim marker, a water condenser and a
+    fabricator, a dug-out shelter with a bed and a strongbox, and open
+    ground to build on. It is yours: name it, describe its rooms, build on
+    it, upgrade it into a Homestead Hold, add annexes, lock it and invite
+    friends. The first time you stand in it, its claim is registered as a
+    territory in your name.
+
+    For its first weeks it is protected: nobody can damage it, take it
+    apart or claim its ground. After that it must be defended like any
+    other holding ('build repair', 'build reinforce').
+
+    'handbook 15' (or 'read handbook 15') gives the way there from your
+    capital, worked out from the roads as they are today, and the registry
+    mark that the 'build' commands use for it. 'respawn settlement' makes
+    you wake in its shelter after a defeat; 'respawn capital' undoes it.
+    Each character gets one starter homestead, and each account a few.
+
+handbook:
+  title: The Frontier Survival Handbook
+  summary: "The bound book every settler carries."
+  keywords: [handbook, book, manual, guide, frontier]
+  syntax: ["handbook", "handbook <chapter>", "read handbook <chapter>", "handbook replace"]
+  related: [homestead, ashen]
+  text: |
+    Fifteen chapters on everything from basic commands to territorial war,
+    and a last chapter about your own homestead and the way to it. It is
+    bound to you: it can't be dropped, traded or destroyed. If it is ever
+    lost, 'handbook replace' (or simply logging in) gives you a new copy.

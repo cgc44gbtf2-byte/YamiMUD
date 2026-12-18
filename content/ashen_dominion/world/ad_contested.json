@@ -1,0 +1,956 @@
+{
+  "format": 2,
+  "key": "ad_contested",
+  "name": "The Contested Reach",
+  "builders": [
+
+  ],
+  "reset_interval": 600,
+  "flags": [
+    "pvp"
+  ],
+  "props": {
+  },
+  "env": {
+    "climate": "ashen_waste",
+    "temperature": 27
+  },
+  "rooms": [
+    {
+      "kind": "room",
+      "id": "ad_contested:redline_outpost",
+      "name": "The Redline Outpost",
+      "description": "A fortified waystation at the edge of the contested lands, held by whichever civilization paid for it last. Banners of all three are nailed to the gate, one over the other.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_wastes:shardwind_basin",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_contested:shardfall_plateau",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_contested:dominion_checkpoint",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_contested:trench_line",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_contested:shardfall_plateau",
+      "name": "The Shardfall Plateau",
+      "description": "A high plateau where a fallen sky-shard of Aetherite juts from the rock. Whoever holds the beacon here holds the richest crystal in the waste.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4,
+        "aether": 1
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_contested:redline_outpost",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_contested:cinder_pass",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_contested:broken_aqueduct",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_contested:signal_hill",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "aether_field"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_contested:cinder_pass",
+      "name": "The Cinder Pass",
+      "description": "A narrow pass of black cinder between two cliffs, the only road from the plateau to the extraction fields. Ambushes are common.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_fields:scrappers_graveyard",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_contested:shardfall_plateau",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_contested:meridian_tollgate",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "canyon"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_contested:broken_aqueduct",
+      "name": "The Broken Aqueduct",
+      "description": "Arches of an ancient aqueduct still carry a trickle of water across the reach. It is the only free water for miles, and every faction wants it.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4,
+        "water_source": "aqueduct"
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_contested:shardfall_plateau",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_contested:old_pumping_station",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_contested:thornwall_fort",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_contested:supply_depot",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_contested:old_pumping_station",
+      "name": "The Old Pumping Station",
+      "description": "A pump house of the old world, its machinery patched and running again. Whoever holds it can supply an army in the field.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_contested:broken_aqueduct",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_contested:covenant_watchpost",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_contested:thornwall_fort",
+      "name": "Thornwall Fort",
+      "description": "A fort of scrap and thorn-palm stakes, the stronghold of the Dune Reavers. Their warlord rules from a throne welded out of mech parts.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 5
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_contested:broken_aqueduct",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_contested:broken_bastion",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_contested:dominion_checkpoint",
+      "name": "The Dominion Checkpoint",
+      "description": "A sandbagged checkpoint flying Kharn's black and rust, its barrier arm across the road west of the outpost. Dominion soldiers check papers and watch the Reavers' ground through field glasses.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_contested:redline_outpost",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_contested:trench_line",
+      "name": "The Trench Line",
+      "description": "A zigzag of trenches and firing steps, dug and re-dug by every army that has held the reach. It is the best defensive ground south of the outpost, and nobody holds it now.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_contested:redline_outpost",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_contested:minefield_flats",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_contested:minefield_flats",
+      "name": "The Minefield Flats",
+      "description": "Flat white ground studded with warning flags, half of them fallen. Reaver sappers re-lay the mines every week. Tread where the bones are not.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_contested:trench_line",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "salt_flat"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_contested:signal_hill",
+      "name": "Signal Hill",
+      "description": "A bald hill north of the shard, crowned with the rusted mast of a relay. Whoever holds it sees every move in the reach.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_contested:shardfall_plateau",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_contested:relay_ridge",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_contested:relay_ridge",
+      "name": "Relay Ridge",
+      "description": "A ridge of fortified relay huts strung along the high ground. The cables to Signal Hill have been cut and spliced a hundred times.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_contested:signal_hill",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_contested:meridian_tollgate",
+      "name": "The Meridian Tollgate",
+      "description": "A Collective tollgate of prefabricated plate blocks the northern mouth of the pass. Its turrets are dormant, its accountants are not.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_contested:cinder_pass",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "canyon"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_contested:covenant_watchpost",
+      "name": "The Covenant Watchpost",
+      "description": "A shell of the old pumping works where veiled watchers keep vigil over the aqueduct. Lamps behind silk screens send signals east.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_contested:old_pumping_station",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_contested:broken_bastion",
+      "name": "The Broken Bastion",
+      "description": "A star-shaped fort east of Thornwall, its walls breached in three places. A Reaver captain holds what is left with a squad of the warlord's best.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 5
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_contested:thornwall_fort",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_contested:supply_depot",
+      "name": "The Supply Depot",
+      "description": "Stacked containers and fuel bladders behind a wire fence: the depot that feeds whoever holds the aqueduct. Taking it starves the other side.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_contested:broken_aqueduct",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    }
+  ],
+  "prototypes": [
+    {
+      "id": "ad_contested:outpost_quartermaster",
+      "kind": "npc",
+      "data": {
+        "name": "the outpost quartermaster",
+        "keywords": [
+          "quartermaster",
+          "outpost"
+        ],
+        "description": "A mercenary who sells to whoever holds the outpost.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "outpost_supply"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_contested:checkpoint_commander",
+      "kind": "npc",
+      "data": {
+        "name": "the checkpoint commander",
+        "keywords": [
+          "commander",
+          "checkpoint"
+        ],
+        "description": "A Dominion officer in a dented helmet who counts Reaver insignias the way other people count money.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_contested:tollgate_officer",
+      "kind": "npc",
+      "data": {
+        "name": "the tollgate officer",
+        "keywords": [
+          "officer",
+          "tollgate"
+        ],
+        "description": "A Collective customs officer who has turned the tollgate into the reach's busiest market.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_contested:watchpost_seer",
+      "kind": "npc",
+      "data": {
+        "name": "the watchpost seer",
+        "keywords": [
+          "seer",
+          "watchpost"
+        ],
+        "description": "A Covenant seer in a wind-torn veil who watches the reach through a lens of whisperglass.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    }
+  ],
+  "resets": [
+    {
+      "id": "outpost_quartermaster_redline_outpost",
+      "type": "npc",
+      "proto": "ad_contested:outpost_quartermaster",
+      "room": "ad_contested:redline_outpost",
+      "limit": 1
+    },
+    {
+      "id": "reaver_sentry_shardfall_plateau",
+      "type": "npc",
+      "proto": "ad_catalog:reaver_sentry",
+      "room": "ad_contested:shardfall_plateau",
+      "limit": 2
+    },
+    {
+      "id": "shardfall_golem_shardfall_plateau",
+      "type": "npc",
+      "proto": "ad_catalog:shardfall_golem",
+      "room": "ad_contested:shardfall_plateau",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "reaver_raider_cinder_pass",
+      "type": "npc",
+      "proto": "ad_catalog:reaver_raider",
+      "room": "ad_contested:cinder_pass",
+      "limit": 2
+    },
+    {
+      "id": "cinder_raider_lord_cinder_pass",
+      "type": "npc",
+      "proto": "ad_catalog:cinder_raider_lord",
+      "room": "ad_contested:cinder_pass",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "reaver_sentry_broken_aqueduct",
+      "type": "npc",
+      "proto": "ad_catalog:reaver_sentry",
+      "room": "ad_contested:broken_aqueduct",
+      "limit": 2
+    },
+    {
+      "id": "aqueduct_hydra_broken_aqueduct",
+      "type": "npc",
+      "proto": "ad_catalog:aqueduct_hydra",
+      "room": "ad_contested:broken_aqueduct",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "pumping_station_brute_old_pumping_station",
+      "type": "npc",
+      "proto": "ad_catalog:pumping_station_brute",
+      "room": "ad_contested:old_pumping_station",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "reaver_sentry_thornwall_fort",
+      "type": "npc",
+      "proto": "ad_catalog:reaver_sentry",
+      "room": "ad_contested:thornwall_fort",
+      "limit": 2
+    },
+    {
+      "id": "reaver_warlord_thornwall_fort",
+      "type": "npc",
+      "proto": "ad_catalog:reaver_warlord",
+      "room": "ad_contested:thornwall_fort",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "checkpoint_commander_dominion_checkpoint",
+      "type": "npc",
+      "proto": "ad_contested:checkpoint_commander",
+      "room": "ad_contested:dominion_checkpoint",
+      "limit": 1
+    },
+    {
+      "id": "reaver_sapper_trench_line",
+      "type": "npc",
+      "proto": "ad_catalog:reaver_sapper",
+      "room": "ad_contested:trench_line",
+      "limit": 2
+    },
+    {
+      "id": "reaver_siegemaster_trench_line",
+      "type": "npc",
+      "proto": "ad_catalog:reaver_siegemaster",
+      "room": "ad_contested:trench_line",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "reaver_sapper_minefield_flats",
+      "type": "npc",
+      "proto": "ad_catalog:reaver_sapper",
+      "room": "ad_contested:minefield_flats",
+      "limit": 2
+    },
+    {
+      "id": "sapper_chief_minefield_flats",
+      "type": "npc",
+      "proto": "ad_catalog:sapper_chief",
+      "room": "ad_contested:minefield_flats",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "reaver_scout_signal_hill",
+      "type": "npc",
+      "proto": "ad_catalog:reaver_scout",
+      "room": "ad_contested:signal_hill",
+      "limit": 2
+    },
+    {
+      "id": "signal_tyrant_signal_hill",
+      "type": "npc",
+      "proto": "ad_catalog:signal_tyrant",
+      "room": "ad_contested:signal_hill",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "reaver_scout_relay_ridge",
+      "type": "npc",
+      "proto": "ad_catalog:reaver_scout",
+      "room": "ad_contested:relay_ridge",
+      "limit": 2
+    },
+    {
+      "id": "relay_hacker_relay_ridge",
+      "type": "npc",
+      "proto": "ad_catalog:relay_hacker",
+      "room": "ad_contested:relay_ridge",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "tollgate_officer_meridian_tollgate",
+      "type": "npc",
+      "proto": "ad_contested:tollgate_officer",
+      "room": "ad_contested:meridian_tollgate",
+      "limit": 1
+    },
+    {
+      "id": "watchpost_seer_covenant_watchpost",
+      "type": "npc",
+      "proto": "ad_contested:watchpost_seer",
+      "room": "ad_contested:covenant_watchpost",
+      "limit": 1
+    },
+    {
+      "id": "reaver_captain_broken_bastion",
+      "type": "npc",
+      "proto": "ad_catalog:reaver_captain",
+      "room": "ad_contested:broken_bastion",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "reaver_sentry_broken_bastion",
+      "type": "npc",
+      "proto": "ad_catalog:reaver_sentry",
+      "room": "ad_contested:broken_bastion",
+      "limit": 2
+    },
+    {
+      "id": "bastion_breaker_broken_bastion",
+      "type": "npc",
+      "proto": "ad_catalog:bastion_breaker",
+      "room": "ad_contested:broken_bastion",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "reaver_scout_supply_depot",
+      "type": "npc",
+      "proto": "ad_catalog:reaver_scout",
+      "room": "ad_contested:supply_depot",
+      "limit": 2
+    },
+    {
+      "id": "quartermaster_vex_supply_depot",
+      "type": "npc",
+      "proto": "ad_catalog:quartermaster_vex",
+      "room": "ad_contested:supply_depot",
+      "limit": 1,
+      "respawn": 1800
+    }
+  ],
+  "records": {
+    "shop": {
+      "outpost_supply": {
+        "name": "Outpost supply",
+        "keeper": "ad_contested:outpost_quartermaster",
+        "room": "ad_contested:redline_outpost",
+        "sells": [
+          "ad_catalog:water_cell",
+          "ad_catalog:med_injector",
+          "ad_catalog:rifle_rounds",
+          "ad_catalog:heavy_slugs",
+          "ad_catalog:pistol_rounds",
+          "ad_catalog:breaching_charge"
+        ],
+        "buys": [
+          "ad_catalog:water_cell",
+          "ad_catalog:med_injector",
+          "ad_catalog:rifle_rounds",
+          "ad_catalog:heavy_slugs",
+          "ad_catalog:pistol_rounds",
+          "ad_catalog:breaching_charge"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:water_cell": 20,
+          "ad_catalog:med_injector": 20,
+          "ad_catalog:rifle_rounds": 20,
+          "ad_catalog:heavy_slugs": 20,
+          "ad_catalog:pistol_rounds": 20,
+          "ad_catalog:breaching_charge": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.8,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      }
+    },
+    "quest": {
+      "reach_insignias_dominion": {
+        "name": "Insignias for the Dominion",
+        "giver": "ad_contested:checkpoint_commander",
+        "summary": "Three Reaver insignias, taken from their officers. The Dominion pays by the badge.",
+        "objectives": [
+          "deliver:ad_catalog:reaver_insignia:3"
+        ],
+        "rewards": {
+          "drams": 140,
+          "reputation": {
+            "iron_dominion": 15
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "reach_insignias_collective": {
+        "name": "Insignias for the Collective",
+        "giver": "ad_contested:tollgate_officer",
+        "summary": "Three Reaver insignias for the Collective's war ledger.",
+        "objectives": [
+          "deliver:ad_catalog:reaver_insignia:3"
+        ],
+        "rewards": {
+          "drams": 140,
+          "reputation": {
+            "meridian_collective": 15
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "reach_insignias_covenant": {
+        "name": "Insignias for the Covenant",
+        "giver": "ad_contested:watchpost_seer",
+        "summary": "Three Reaver insignias. The Covenant reads their owners' fates in them.",
+        "objectives": [
+          "deliver:ad_catalog:reaver_insignia:3"
+        ],
+        "rewards": {
+          "drams": 140,
+          "reputation": {
+            "veiled_covenant": 15
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "reach_hydra_in_the_aqueduct": {
+        "name": "The Hydra in the Aqueduct",
+        "giver": "ad_contested:watchpost_seer",
+        "summary": "The Aqueduct Hydra fouls the water every side in the reach drinks. Every side would thank you.",
+        "objectives": [
+          "kill:ad_catalog:aqueduct_hydra"
+        ],
+        "rewards": {
+          "drams": 550,
+          "reputation": {
+            "veiled_covenant": 60,
+            "iron_dominion": 20,
+            "meridian_collective": 20
+          }
+        }
+      },
+      "reach_the_quartermaster": {
+        "name": "The Quartermaster",
+        "giver": "ad_contested:tollgate_officer",
+        "summary": "Every Reaver raid is supplied from Quartermaster Vex's depot. Close it.",
+        "objectives": [
+          "kill:ad_catalog:quartermaster_vex"
+        ],
+        "rewards": {
+          "drams": 550,
+          "reputation": {
+            "meridian_collective": 60,
+            "iron_dominion": 20
+          }
+        }
+      },
+      "reach_take_the_reach": {
+        "name": "Take the Reach",
+        "giver": "ad_contested:checkpoint_commander",
+        "summary": "Take the signal mast and the relay huts for your side in the Aetherite War, and the reach is yours to hold.",
+        "objectives": [
+          "flag:ad_captured_signal_mast",
+          "flag:ad_captured_relay_huts"
+        ],
+        "rewards": {
+          "drams": 700,
+          "reputation": {
+            "iron_dominion": 60,
+            "meridian_collective": 60,
+            "veiled_covenant": 60
+          }
+        }
+      }
+    }
+  }
+}

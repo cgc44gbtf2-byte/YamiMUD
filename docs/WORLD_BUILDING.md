@@ -387,6 +387,11 @@ Item prototypes get a `value` (`oedit <proto> set value 10`). Players use `list`
 | requires | `quest:<id>` (completed before), `flag:<name>`, `faction:<id>>=<n>` (also `<=`, `>`, `<`, `=`) |
 | rewards | JSON: `{"coins": 50, "items": ["town:lamp"], "reputation": {"guild": 100}, "flags": ["guild_member"]}`; any other key is a currency |
 | repeatable | Can be done again after completion |
+| reset | (1.0.10) With `repeatable`: seconds before it can be taken again ("can be taken again in 12 min") |
+
+(1.0.10) `requires` also takes negations, `!quest:<id>` and `!flag:<name>`: a branch closes once the other branch is taken. `collect` and `deliver` count stacks by their quantity, and a delivery splits a stack, taking exactly what the objective asks (before 1.0.10 a stack of five counted as one).
+
+**Resets** (1.0.10): `respawn: <seconds>` on a reset refills a slot only that long after its occupant left (killed, taken, despawned); a slot never filled fills at once. The vacancies are saved (`world/respawns.json`), so a restart doesn't skip them. A cancellable `before_reset_spawn` event (area, reset, room, prototype) lets a pack hold a spawn back (Ashen Dominion's world bosses wait for their conditions).
 
 Players `talk <npc>` (greeting from the prototype's `greeting` field, quests ready to hand in, quests on offer), then `quest accept`, `quest list`, `quest info`, `quest complete` and `quest abandon`. `visit` and `talk` objectives are recorded as they happen while the quest is active; the others are checked when completing. Completion happens at the giver, checks everything first and then takes deliveries and pays rewards in one step, all within one command, so its acknowledgement waits for durability like any other change. Every form is validated when typed (`qedit welcome set objectives fly:moon` → "kinds are visit, talk, ..."), and `draft validate` also checks that referenced rooms and prototypes exist.
 
@@ -507,6 +512,16 @@ end
 - `world.path(a, b)`, `world.room_at(space, [x, y, z])`;
 - `world.damage_exit`, `world.repair_exit`, `world.link_temporary`;
 - `engine.environment` with `.clock_for(room)`, `.weather(room)`, `.light(room)`, `.temperature(room)`, `.set_condition`, `.conditions(room)`.
+
+## World expansions
+
+A content pack's seed areas are copied into a world once. Later releases reach existing worlds through expansion manifests, `<pack>/world/expansions/<name>.json` (format in `lib/yamimud/world/seed_expansion.rb`), applied with `bin/yamimud --expand-seeds` or a deployment ([DEPLOYMENT.md](DEPLOYMENT.md#world-expansions)).
+
+- **Additions only**, each with its dependencies (rooms and prototypes it names, an exit's two rooms, a reset's room and prototype, a record's references). Planned in version order; collisions (ids, directions, coordinates) are checked against the world and against the expansion's own earlier additions.
+- **Identical** definitions are left as they are; **different** ones are conflicts. A conflict takes everything depending on it with it, and a room nothing would lead to is left out, so `--skip-conflicts` never leaves dangling or unreachable content.
+- **Repairs** (1.0.10) replace a definition a pack seeded earlier only where the world still has it exactly as seeded (by digest); builders' changes stand.
+- **Validated before writing**, written in one transaction, recorded per item (completed, skipped, failed, pending). An expansion is "applied" only when complete; a partial one is resumed after the conflicts are resolved. Idempotent.
+- **Preview is read-only**, and works on an isolated copy when recovery or a migration would be needed first.
 
 ## 12. Persistence, durability and migration
 

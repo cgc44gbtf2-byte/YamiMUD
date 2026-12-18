@@ -42,8 +42,10 @@ class TestAscensionHardening < Minitest::Test
     pack("hard", PACK)
   end
 
+  # (1.0.9) controlled outcomes: unseeded rolls use seed 1 (rand 0.417),
+  # so the master's 95% ascension never fails by chance here
   def hboot(extra = [], config = {})
-    adv_boot(%w[appearance effects ascension hard] + extra, config)
+    adv_boot(%w[appearance effects ascension hard] + extra, config).tap { @g.seed_source = -> { 1 } }
   end
 
   def player(name = "Ann")
@@ -356,6 +358,7 @@ class TestAscensionHardening < Minitest::Test
 
   def test_a_confirmation_is_bound_to_who_would_do_it
     adv_boot(%w[appearance effects ascension])
+    @g.seed_source = -> { 1 } # (1.0.9: the 95% roll no longer decides this test)
     a = player
     s = give(a, "armory:steel_sword")
     @g.deposit_resource(a, "essence", 1000, source: "admin")

@@ -2,6 +2,151 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.10 — Expansion-safe deployments and the Ashen Dominion campaign
+
+Report: [docs/reports/1.0.10-expansion-safety-and-campaign.md](docs/reports/1.0.10-expansion-safety-and-campaign.md). Game design: [docs/games/ASHEN_DOMINION.md](docs/games/ASHEN_DOMINION.md#the-campaign-and-encounters-1010).
+
+**Engine**
+
+- **World expansions in deployments** ([DEPLOYMENT.md](docs/DEPLOYMENT.md#world-expansions)). Validation detects pending expansions and previews them on an isolated copy of production data; the candidate applies them to its scratch copy in the sandbox. `update apply --approve-expansion` is required; hot reboots and `copyover` are refused while an expansion is pending. The supervisor backs up (verified), applies (`expanding`), validates (`--fsck`, `--expand-seeds --verify`) and starts. Interrupted steps resume; a failure after the data changed stops for an administrator. Rollback past an applied expansion is refused, including, in copy mode, to packs the rollback would put back.
+- **Dependency-aware expansions** (`World::SeedExpansion`). Every addition carries its references; a conflict takes its dependents with it; unreachable rooms are left out; collisions inside one expansion are found; identical definitions are told from different ones; repairs update earlier seeded definitions only where unchanged by builders. The world is validated before writing; one transaction; a per-item ledger (completed, skipped, failed, pending); an incomplete expansion is "partial", never "applied", and is resumed. `--verify` and `--json`.
+- **A read-only preview.** `--expand-seeds` without `--apply` opens the data read-only (`Store.new(read_only: true)`) and works on an isolated copy when recovery or migration would be needed. Regression tests compare every file before and after, with primary and fallback recovery pending.
+- **Fallback identity** ([HARDENING.md](docs/HARDENING.md)). Complete universe ids (`u-<uuid>`), sealed `universe.json` and `owner.json`, restore epochs, moves told from clones, a remembered fallback location, damaged journals kept. `--adopt-fallback FILE --confirm DIGEST [--partial]` (preview, duplicates refused, a crash-safe ledger, sources kept), `--set-aside-fallback`, `--confirm-relocation`.
+- **Contribution rewards** ([COMBAT.md](docs/COMBAT.md)): a reward policy's `contribution` weighs damage dealt, damage taken and support given (healing, buffs, protective states). `combat.note_support`; the reward event carries `contribution`.
+- **Quests and resets:** repeatable quests with a `reset`; `!quest:`/`!flag:` requirements; reset `respawn` vacancies (saved); a cancellable `before_reset_spawn` event; the simulation's `proto` side.
+- **Fix: stacked quest items** counted as one, and a delivery took the whole stack.
+- **Fix: a repeatable quest generator** dropped `repeatable` from the Ashen Dominion's 1.0.9 quests.
+- **Fix: version order** of expansions (1.0.10 sorted before 1.0.9).
+- **Fix: renamed data directories lost their fallback journal** (1.0.9 named it after the directory).
+- **Fix: a corrupted fallback journal was truncated** at boot; it is now kept and blocks for a decision.
+- **Status:** `update status` shows expansions (and an unreadable manifest as such).
+
+**Ashen Dominion** (same 200 rooms)
+
+- 139 quests (43 repeatable), 51 elites, 23 regional bosses and 6 world bosses (the Colossus of the Shifting Sands, the Aetherite Devourer, the Starfall Dreadnought, the Hollow Sovereign, the Buried Leviathan, and Ashmaw), with abilities, phases, adds, resistances, environmental strengths and weaknesses, configurable world-boss spawn conditions, loot, rare companions, titles, records and achievements; `study <foe>`.
+- Warfare: logistics in water instead of the sample pack's unobtainable rations; the reach ground is a holding (fortifications there are fought over); breaching charges (siege equipment) at the outpost.
+- The handbook's combat, achievements, companions and warfare chapters cover the new progression.
+- The `1.0.10` expansion brings it to existing 1.0.8 and 1.0.9 worlds.
+
+**Tests:** natural difficulty everywhere (no creature is weakened; players are prepared instead); a whole war through commands; real-supervisor upgrades of 1.0.8 and 1.0.9 universes; reload, SIGKILL and restore with real processes; 1, 2, 6 and 10 concurrent clients ([TESTING.md](docs/TESTING.md)).
+
+## 1.0.9 — Stability and the Ashen Dominion expansion
+
+Report: [docs/reports/1.0.9-stability-and-expansion.md](docs/reports/1.0.9-stability-and-expansion.md). Game design: [docs/games/ASHEN_DOMINION.md](docs/games/ASHEN_DOMINION.md#the-expanded-world).
+
+**Engine**
+
+- **Fallback journal isolation.** Universes that shared a fallback location could replay each other's recovery transactions.
+  - Each universe now journals in its own directory, named after its data directory and its universe id (`<data dir>/universe.json`), with an `owner.json`.
+  - Every journalled operation is tagged with its universe, and nothing of another universe is ever replayed.
+  - Pending transactions whose owner can't be determined block the boot with an actionable message. These are a pre-1.0.9 journal (also under the new `storage.legacy_fallback_dirs`), a journal claimed by another data directory, or one from a moved data directory.
+  - Administrators decide with `bin/yamimud --fallback-status` (read-only) and `--adopt-fallback FILE`. Nothing is discarded.
+  - Offline tools read the fallback journal as the server does.
+  - `config/ashen_dominion.yml` now has its own fallback location, logs, metrics, deployment directories and ports.
+- **World expansions.** `bin/yamimud --expand-seeds [PACKS] [--apply] [--skip-conflicts]` (`World::SeedExpansion`) brings a pack's new seed content into an existing world.
+  - It previews first, then makes a verified backup and applies everything in one transaction.
+  - It only adds, is idempotent and is recorded in `world/expansions.json`.
+  - Conflicts are detected before anything is written: ids, exits, coordinates, dangling exits.
+  - A server finding a pending expansion doesn't seed the new areas on its own, and says what to do. New worlds count expansions as applied.
+- **Fix: object deposits were always invalid.** An item prototype's `deposit` data had to name a room or an area, which an object deposit can't. Every one was dropped with a warning: the bundled `wilds:wreck` could never be salvaged, and `--check-content --strict` failed. All 25 packs now check with 0 errors and 0 warnings, and CI runs the strict check on the Ashen Dominion configuration too.
+- **`construction_protection_changed`** is published when staff (or a script) change a structure's protection.
+- **`Gear::System#seed_source`:** controlled seeds for crafting, loot and advancement/ascension rolls. Play is unchanged (the clock); tests use it.
+
+**Tests**
+
+- **Deterministic ascension tests.** The two intermittent failures (`TestAscension#test_commands_cards_comparison_sets_and_gmcp` and the hardening confirmation test) rolled the master's 95% chance from the clock. They now use controlled seeds.
+  - New tests cover a success and a failure through the command, the unchanged probability (400 seeded attempts within three standard deviations of 95%), and fresh seeds in play.
+  - 25 repeated runs of each on epoll and on select: all passed.
+
+**Ashen Dominion**
+
+- **Settlement protection hardening.**
+  - A homestead's territory is resolved only from persistent ids, and verified: the `ad_homestead` type, the structure's owner, and the yard actually in it. Another holding of the same owner is never taken for it.
+  - Introductory protection is recorded (`ad_intro`) and told apart from staff's. Staff protection is never lifted.
+  - Territories left by 1.0.7 and 1.0.8 are reconciled by who protected them (the territory's own history).
+- **200 authored rooms in nine areas** (75 before, unchanged):
+  - +10 per capital, +20 waste, +12 fields, +14 ruins, +9 reach;
+  - the Underground Caverns (20);
+  - Concord Crossing (20), the protected neutral hub: market, bank, gathering hall, quest and bounty boards, recruitment, public workshops, menagerie, garage, clinic, warehouse, contract office, water tower, homes, tavern.
+- **New content:**
+  - 23 service NPCs;
+  - 20 enemy kinds, 10 elites, 4 regional bosses and a world boss;
+  - 25 quests (7 repeatable);
+  - 41 equipment and consumable items (25 craftable) and 5 materials;
+  - 16 deposits and 3 extraction machines;
+  - 6 frontier companions (bought, tamed, hatched, built, earned);
+  - 4 vehicles;
+  - 10 achievements and 5 titles;
+  - two new war holdings with three objectives;
+  - four residential properties, two IC boards, a neutral trainer;
+  - the Prism Lock puzzle (`align`).
+- **Balance:**
+  - encounter sizes by tier;
+  - NPC-supported markets and supply runs, so nothing depends on others being online;
+  - three steps from every capital to the Concord.
+- **Handbook and creation:** the handbook covers the wider world. Every new character also carries a glow lantern: at night outdoors you can't make out what you fight without light.
+- **Expanding an existing world:** `bin/yamimud --config config/ashen_dominion.yml --expand-seeds --apply`. Everything players have is kept.
+- **New tests:** `test_ashen_dominion_expansion.rb` (6), `test_ashen_dominion_world_upgrade.rb` (4), `test_ashen_dominion_multiplayer.rb` (1, 2, 6 and 10 players over Telnet, and a copyover; 5), `test_fallback_isolation.rb` (6), plus regression tests in `test_extraction.rb`, `test_ascension.rb` and `test_ashen_dominion_settlements.rb`. Each engine fix's test fails with that fix reverted.
+
+## 1.0.8 — Ashen Dominion: settlement protection and handbook fixes
+
+Report: [docs/reports/1.0.8-ashen-settlement-fixes.md](docs/reports/1.0.8-ashen-settlement-fixes.md).
+
+- **Fix (high): protection didn't end for offline owners' territories.** When a homestead's protection expired with its owner offline, the structure was released, but the territory stayed protected for good: the timer looked for the owner among loaded characters.
+  - The structure now records its territory's id. The timer resolves the territory from that record, or from the territory register by type and holder, never from who is online.
+  - Territories already stuck this way are released by the same timer.
+  - The owner is told once, at their next login.
+- **Fix (medium): `handbook replace` could duplicate the handbook.** It only looked in the character's immediate inventory, so a copy in a bag or strongbox was ignored and a second one issued.
+  - It now searches everything they carry and the loaded world, and returns a mislaid copy to them.
+  - Each copy carries a serial recorded on the character, so a copy that was out of reach when a new one was issued is superseded. It is withdrawn when it moves or at its owner's login.
+- **Tests:** 4 new tests in `test_ashen_dominion_settlements.rb` (15 in all). Each fix was reverted to check that its tests then fail.
+
+## 1.0.7 — Ashen Dominion: starter settlements and the handbook
+
+Design: [docs/games/ASHEN_DOMINION.md#starter-settlements](docs/games/ASHEN_DOMINION.md#starter-settlements). Report: [docs/reports/1.0.7-ashen-settlements.md](docs/reports/1.0.7-ashen-settlements.md).
+
+- **Starter homesteads.** Every new character keeps their capital start and also gets a homestead outside it, on a homestead row off one of their civilization's two frontier trailheads. A homestead has a yard (claim marker, water condenser, fabricator, room to build) and a shelter (bed, strongbox).
+  - Homesteads and rows are construction structures, apart from the authored rooms. They are granted through `plan!`, so every site check applies, then completed, owned and protected through the construction system's own operations.
+  - One per character and at most 3 per account; deleting characters frees nothing. Characters made before 1.0.7 get theirs at their next login.
+  - On first arrival the homestead becomes the owner's territory. The structure and territory are protected for 14 days.
+  - Owners rename, describe, build on, upgrade, annex, lock and defend it with the existing commands. `respawn settlement|capital` sets where they wake.
+- **The Frontier Survival Handbook.** A bound, read-only 15-chapter book, given at creation and restored at login or with `handbook replace`. Chapter 15 is written for its reader from the world's real exits each time it is read, and follows a moved settlement or a changed road. New commands: `handbook`, `respawn`. New help: `ashen_homestead`, `ashen_handbook`.
+- **Fix: a protected territory couldn't grow.** `Territory#expand!` refused any territory not in a *held* state, including a protected one with a holder. It now accepts a protected territory that has a holder; every other check is unchanged.
+
+**Tests:**
+
+- `test/unit/test_ashen_dominion_settlements.rb`: 11 tests.
+- The Telnet test also walks to the homestead and sets the respawn point.
+- `test_territory.rb` has a regression test for the territory fix, which fails with the fix reverted.
+- Fixed a flaw in the 1.0.6 Telnet test: a rolled passive can raise a statistic's value, so it now checks the base value.
+
+## 1.0.6 — Ashen Dominion
+
+A complete game, built as a content pack on the engine: [docs/games/ASHEN_DOMINION.md](docs/games/ASHEN_DOMINION.md). Report: [docs/reports/1.0.6-ashen-dominion.md](docs/reports/1.0.6-ashen-dominion.md).
+
+- **New pack `ashen_dominion`.** It loads after the 24 bundled packs (`config/ashen_dominion.yml`, with its own data and backup directories). It has:
+  - 75 rooms in seven areas, three civilizations, six-step character creation;
+  - 33 proficiencies with 104 abilities, 45 passives;
+  - 18 bound heirlooms that grow with Legacy, 18 companions;
+  - survival (water, heat, sandstorms, aether, fumes, shelter);
+  - 73 items, 8 vehicles and mechs, an economy with 10 resources and 15 deposits;
+  - territory and an objective-based war, 11 blueprints, 18 creatures with four bosses, 10 quests, achievements and help.
+
+  Every definition is data (`content/ashen_dominion/data/`). The world is generated from it by `contrib/ashen_dominion/build_world.rb`.
+- **Fix: starting statistics were ignored.** With any resource given to NPCs by default (the combat pack), a new character's statistics block was opened empty before `ensure_stats`, which then skipped the starting values and every `starting_stats` hook. A character with no base values of its own now gets them.
+- **Fix: vehicle dealers failed area validation.** Shops that sell vehicle prototypes, as docs/VEHICLES.md describes, were rejected as "not an item". They are accepted now, and a vehicle's price is what the "free" warning checks.
+- **Fix: logins raised in the territory system.** Arriving from nowhere looked up a constant in the wrong module. The error was caught, but the arrival's territory events were lost.
+- **Fix: the time of day was asked before the calendars were read.** Companions put away at boot triggered appearance effects that asked the time before the environment had started. Calendars are now read when first asked.
+- A character's starting values no longer include profile-only statistics or skills.
+
+**Tests:**
+
+- `test/unit/test_ashen_dominion.rb`: 26 tests.
+- `test/integration/test_ashen_dominion.rb`: creation over Telnet, play, a restart.
+- One regression test each in `test_rpg.rb` and `test_vehicles.rb`.
+
+Each engine fix's test fails with that fix reverted.
+
 ## 1.0.5 — Supervisor completion fix
 
 Maintenance: one defect in 1.0.4's fix. Nothing else changed. Report: [docs/reports/1.0.5-supervisor-completion.md](docs/reports/1.0.5-supervisor-completion.md).

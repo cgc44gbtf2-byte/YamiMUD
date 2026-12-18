@@ -60,6 +60,16 @@ class TestAscension < Minitest::Test
     HOOKS.clear
   end
 
+  # (1.0.9) Controlled outcomes: every roll that isn't given a seed uses
+  # seed 1 (rand 0.417), so the master's 95% ascension always succeeds here
+  # and no test depends on the clock. Tests of failure set another source.
+  SUCCEED = 1 # rand 0.417
+  FAIL = 4    # rand 0.967: above 0.95
+
+  def adv_boot(*)
+    super.tap { @g.seed_source = -> { SUCCEED } }
+  end
+
   def oboot(extra = [])
     pack("asc_test", OVERCLOCK)
     adv_boot(XPACKS + %w[asc_test] + extra)
@@ -725,6 +735,64 @@ class TestAscension < Minitest::Test
     act.hook(:run).call(@engine.api, smith, a) until tier(s, "ascension").positive?
     assert_equal ["master_smithing", smith.id], [seen[:ascension_completed].last[:service], seen[:ascension_completed].last[:provider]]
     assert_operator essence(a), :<, 1000.0, "the player paid, as for 'ascend'"
+  end
+
+  # -- outcomes (1.0.9: deterministic) ---------------------------------------------------------------------------
+
+  def refined_sword(a)
+    s = give(a, "armory:steel_sword")
+    @g.change_item(s) { |g| g["enh"] = { "refinement" => 5 } }
+    s
+  end
+
+  # Through the players' command: a success, and a failure with
+  # on_failure none (nothing spent, the tier unchanged).
+  def test_ascend_command_succeeds_and_fails_as_rolled
+    adv_boot(XPACKS)
+    a = smith_hero
+    @g.deposit_resource(a, "essence", 1000, source: "admin")
+    s = refined_sword(a)
+    @g.seed_source = -> { FAIL }
+    act(a, "ascend sword")
+    a.heard.clear
+    out = ANSI.strip(act(a, "ascend sword confirm") + a.heard.join("\n"))
+    assert_match(/fail/i, out)
+    assert_equal 0, tier(s, "ascension")
+    assert_equal 1000.0, essence(a)
+    @g.seed_source = -> { SUCCEED }
+    act(a, "ascend sword")
+    act(a, "ascend sword confirm")
+    assert_equal "Ascension I", @g.ascension_label(s)
+    assert_equal 900.0, essence(a)
+  end
+
+  # The gameplay chance is unchanged: 95% at the master's. A fixed sequence
+  # of seeds (a seeded generator, as the clock would give varied seeds)
+  # over 400 attempts lands within three standard deviations of 95%, and
+  # the same sequence always gives the same count.
+  def test_success_probability_is_preserved
+    adv_boot(XPACKS)
+    a = smith_hero
+    counts = Array.new(2) do
+      gen = Random.new(2026)
+      @g.seed_source = -> { gen.rand(0x7fffffff) }
+      Array.new(400) do
+        @g.deposit_resource(a, "essence", 1000 - essence(a), source: "admin") if essence(a) < 500
+        @g.ascend(a, refined_sword(a))["outcome"]
+      end.count("success")
+    end
+    assert_equal counts.first, counts.last, "repeatable"
+    sd = Math.sqrt(400 * 0.95 * 0.05)
+    assert_in_delta 380, counts.first, 3 * sd
+    assert_match(/95%/, ANSI.strip(act(a, "ascension preview #{refined_sword(a) && 'sword'}")))
+  end
+
+  # In play (no seed source) seeds still come from the clock: they vary.
+  def test_play_still_rolls_fresh_seeds
+    adv_boot(XPACKS)
+    @g.seed_source = nil
+    seeds = Array.new(20) { @g.send(:job_seed) }
+    assert_operator seeds.uniq.size, :>, 15
   end
 
   # -- players' commands, GMCP and presentation -----------------------------------------------------------------

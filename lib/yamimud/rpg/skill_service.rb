@@ -472,7 +472,9 @@ module YamiMUD
             if x["restore"]
               next 0 unless block(e)&.has_resource?(resource_id(x["restore"]))
 
-              restore(e, x["restore"], amount, reason: :technique).to_f.positive? ? 1 : 0
+              got = restore(e, x["restore"], amount, reason: :technique).to_f
+              note_support(actor, e, got) if got.positive?
+              got.positive? ? 1 : 0
             elsif x["modifier"]
               m = x["modifier"]
               spec = { "id" => "tech:#{t.id}:#{Array(t.effects).index(x)}", "op" => m["op"] || "add",
@@ -484,6 +486,7 @@ module YamiMUD
                 tx.remove(spec["id"]) if block(e).modifiers.any? { |mm| mm.id == spec["id"] } # (refreshed, never stacked)
                 tx.apply(spec)
               end
+              note_support(actor, e, SUPPORT_EFFECT_POINTS)
               1
             elsif x["state"]
               c = @engine.combat
@@ -492,6 +495,15 @@ module YamiMUD
             end
           end.to_i.tap { |n| tell(e, x["message"]) if n.positive? && x["message"] && e.equal?(actor) }
         end
+      end
+
+      # (1.0.10) Support points for an effect that isn't healing (a buff,
+      # a protective state) given to an ally in a fight.
+      SUPPORT_EFFECT_POINTS = 10
+
+      def note_support(actor, ally, amount)
+        c = @engine.combat
+        c.note_support(actor, ally, amount) if c.respond_to?(:note_support)
       end
 
       # The user and those here on their side.

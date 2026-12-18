@@ -10,7 +10,7 @@ module YamiMUD
   #   ...
   #   YamiMUD::Faults.clear!
   module Faults
-    POINTS = %i[atomic_write atomic_rename journal_append apply_op writer_job loader_apply hash_worker
+    POINTS = %i[atomic_write atomic_rename journal_append adoption_rename expansion_apply apply_op writer_job loader_apply hash_worker
                 content_transaction deployment_activation deployment_copyover content_swap content_pins
                 migration_state].freeze
     # (real-process tests) YAMIMUD_TEST_CRASH_AT=<point> makes the process

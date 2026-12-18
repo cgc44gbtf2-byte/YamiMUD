@@ -364,6 +364,26 @@ class TestRPG < Minitest::Test
     assert_match(/cannot progress/, e.message)
   end
 
+  # (1.0.6) A resource NPCs get by default makes any read of a new
+  # character open an empty block; the starting values (and every
+  # starting_stats hook) must still be applied once, and never again.
+  def test_starting_values_apply_when_npcs_have_resources_by_default
+    pack("start", <<~RUBY)
+      rpg_resource :rage, abbrev: "RG", max: 100, start: 0, npcs: true
+      starting_stats { |entity, api| entity.is_a?(YamiMUD::Character) ? { strength: entity["picked"].to_i } : {} }
+    RUBY
+    boot(%w[example rpg start])
+    c = Character.new(id: "c-pick", name: "Pick", account_name: "pick")
+    c["picked"] = 17
+    refute_nil @rpg.block(c), "read before it was ever set up: an empty block"
+    @engine.events.publish(:character_created, character: c)
+    assert_equal 17, @rpg.value(c, :strength), "the hook's value, not the default"
+    assert_equal 17.0, c.to_h.dig("stats", "base", "strength")
+    @rpg.set_base(c, :strength, 12)
+    @rpg.ensure_stats(c)
+    assert_equal 12, @rpg.value(c, :strength), "a character set up once is never reset"
+  end
+
   def test_transactions_are_all_or_nothing
     boot
     n = npc

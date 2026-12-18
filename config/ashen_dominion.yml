@@ -1,0 +1,459 @@
+# Ashen Dominion: YamiMUD configured for the Ashen Dominion game
+# (docs/games/ASHEN_DOMINION.md). Start with
+#   bin/yamimud --config config/ashen_dominion.yml
+# It keeps its own data, backups, fallback journal, logs, metrics,
+# deployment directories and ports, so it never touches the default world
+# and both can run side by side (docs/games/ASHEN_DOMINION.md#running-it).
+#
+# To run a different universe, copy this file, point every path marked
+# "(per universe)" and the ports at that universe, and start with --config.
+
+server:
+  name: "Ashen Dominion"
+  pulse: 0.1                 # max seconds the loop sleeps between wake-ups
+  banner_file: null          # optional text shown before login
+  motd_file: null            # optional text shown after entering the game
+
+network:
+  host: "0.0.0.0"
+  port: 5000                 # (per universe: the default world uses 4000)
+  selector: "auto"           # auto (epoll on Linux, else IO.select) | epoll | select
+  max_connections: 256
+  max_per_host: 16
+  max_input_line: 1024       # bytes; longer lines are truncated
+  max_output_buffer: 524288  # bytes; stalled clients beyond this are dropped
+  max_queued_lines: 64       # unprocessed lines per connection before flood drop
+  commands_per_second: 8     # sustained per-player command rate
+  command_burst: 16
+  login_timeout: 120         # seconds to finish logging in
+  idle_timeout: 3600         # seconds before idle players are saved and logged out (admins exempt)
+  linkdead_timeout: 300      # seconds a disconnected character stays in the world
+
+storage:
+  data_dir: "data_ashen_dominion"         # (per universe)
+  backup_dir: "backups_ashen_dominion"    # (per universe)
+  fsync: true
+  autosave_interval: 300
+  # Cached JSON of items and NPCs re-checked per second against a fresh
+  # serialisation; a stale entry is fixed and its room saved again. Keeps
+  # autosaves incremental without one save re-serialising everything.
+  fragment_audit_per_second: 250
+  backup_interval: 3600
+  backup_retention: 24
+  backup_on_shutdown: true
+  durable_ack: true          # players only see results that are already on disk
+  failure_policy: "hold"     # if saving fails: hold = never acknowledge unsaved work (players are told);
+                             # release = keep acknowledging (availability first). Admins: `storage release`.
+  fallback_dir: "data-fallback_ashen_dominion" # (per universe) second write-ahead journal used when the data
+                             # directory fails. Put it on ANOTHER disk/filesystem; null disables. Inside it the
+                             # universe also has a dedicated directory named after its data directory and id.
+  legacy_fallback_dirs: ["data-fallback"] # (1.0.9) where 1.0.6-1.0.8 journalled (shared with the default world):
+                             # pending transactions there with no recorded owner block the boot until an
+                             # administrator adopts them (--fallback-status, --adopt-fallback FILE)
+  snapshot_delay: 0.25       # group-commit delay when durable_ack is off
+  pretty_json: false         # true = indented data files (slower)
+
+security:
+  password_algorithm: "scrypt"   # scrypt (memory-hard) or pbkdf2; old hashes upgrade on login
+  scrypt_n: 32768
+  scrypt_r: 8                    # scrypt block size and parallelism (with scrypt_n: memory and time per hash)
+  scrypt_p: 1
+  pbkdf2_iterations: 600000
+  hash_workers: 2                # parallel hashers so logins never stall the game loop
+  hash_backend: "auto"           # auto (fork, else ractor) | fork | ractor | inline
+  min_password_length: 8
+  max_login_attempts: 3          # per connection
+  account_failure_limit: 5       # then a temporary, exponentially growing lock
+  ip_failure_limit: 10           # per IP per 10 minutes, then a 15-minute block
+  connections_per_minute: 30     # new connections per IP
+  allow_new_accounts: true
+  allow_plaintext_login: true    # false: require TLS/wss for logins
+  restrict_permissions: true     # umask 077, owner-only data files
+  landlock: "auto"               # kernel filesystem sandbox (Linux 5.13+): auto | on (refuse to boot without) | off
+  max_characters_per_account: 5
+  # The first owner is created with the one-time bootstrap token printed at
+  # startup ("bootstrap <token>" in game) or with: bin/yamimud --create-owner NAME
+  dev_first_account_owner: false # development only; refused unless all listeners are loopback
+  first_account_owner: false     # deprecated name of dev_first_account_owner (still read)
+
+scripts:
+  watchdog_seconds: 10           # interrupt content code that runs longer than this
+  stall_warning: 1.0             # log game-loop stalls longer than this (seconds)
+  max_allocations: 50000000      # objects one script section may allocate
+  max_memory_mb: 512             # memory growth allowed during one script section
+  restrict_os: true              # block shell/process control (system, fork, exec...) from content
+
+metrics:
+  interval: 60
+  file: "log/ashen_dominion/metrics.json"   # (per universe)
+  http:
+    enabled: false             # GET /metrics (Prometheus), /metrics.json, /health
+    host: "127.0.0.1"
+    port: 5090                 # (per universe: the default world uses 4090)
+    allowed: ["127.0.0.1", "::1"]
+    token: null                # optional bearer token
+
+game:
+  start_room: "ad_meridian:hab_ring"   # never used in play: every character starts in their civilization's capital
+  content_dir: "content"
+  content_packs:             # all 24 bundled packs, in their documented order, then the game
+    - example
+    - worldkit
+    - rpg
+    - resources
+    - equipment
+    - combat
+    - vehicles
+    - economy
+    - advancement
+    - appearance
+    - effects
+    - ranks
+    - skills
+    - skill_combat
+    - ascension
+    - companions
+    - parties
+    - notes
+    - extraction
+    - territory
+    - property
+    - warfare
+    - construction
+    - achievements
+    - ashen_dominion         # Ashen Dominion (content/ashen_dominion), always last
+  strict_content: false      # true = refuse to boot if any pack fails to load
+  content_pinning: "auto"    # auto: if data/content.lock exists, refuse changed packs (bin/yamimud --pin-content)
+                             # required: refuse any unpinned pack; off: never check
+
+appearance:                  # appearance, descriptions and identity (docs/APPEARANCE.md); dormant unless a pack declares them
+  enabled: true              # false: keep the definitions but show everyone by name, as before 0.22
+  occupants_interval: 0.5    # Room.Occupants: at most two lists per player per this many seconds; longer past 20 occupants
+vehicles:                    # mounts, vehicles and mechanical entities (docs/VEHICLES.md); dormant unless a pack declares them
+  enabled: true              # false: keep the definitions but switch the system off
+  gmcp: true                 # Char.Vehicle to those aboard
+parties:                     # parties (docs/PARTIES.md); dormant unless a pack declares them (the "parties" pack)
+  enabled: true              # false: keep the definitions but switch the system off
+  command: party             # the players' party command, and its aliases
+  aliases: [group]
+  chat_command: pchat        # party chat, and its aliases
+  chat_aliases: [gt, ptell]
+extraction:                  # resource extraction and regeneration (docs/EXTRACTION.md); dormant unless a pack declares it (the "extraction" pack)
+  enabled: true              # false: keep definitions and deposit states but switch the system off
+  commands: {}               # rename a command: {resources: nodes, extract: work, machine: rig, ...} (resources extract extraction stop machine deposit)
+  aliases: {}                # extra aliases: {resources: [res], extraction: [ex]}
+territory:                   # territorial claims and sovereignty (docs/TERRITORY.md); dormant unless a pack declares it (the "territory" pack)
+  enabled: true              # false: keep definitions and territory states but switch the system off
+  commands: {}               # rename a command: {territory: land, territoryadmin: landadmin}
+  aliases: {}                # extra aliases: {territory: [realm, claims]}
+warfare:                     # faction warfare: factions, diplomacy, wars, objectives (docs/WARFARE.md); dormant unless a pack declares it (the "warfare" pack)
+  enabled: true              # false: keep factions, wars and their state but switch the system off (territory and combat behave as without it)
+  commands: {}               # rename a command: {war: conflict, faction: guild, diplomacy: treaty, waradmin: conflictadmin}
+  aliases: {}                # extra aliases: {war: [battle], faction: [clan]}
+achievements:                # achievements, titles, records and leaderboards (docs/ACHIEVEMENTS.md); dormant unless a pack declares them (the "achievements" pack)
+  enabled: true              # false: keep everything on record but switch the system off
+  commands: {}               # rename a command: {achievements: feats, leaderboards: rankings, halloffame: legends}
+  aliases: {}                # extra aliases: {leaderboards: [top]}
+construction:                # player construction and base building (docs/CONSTRUCTION.md); dormant unless a pack declares it (the "construction" pack)
+  enabled: true              # false: keep structures, projects and their state but switch the system off
+  commands: {}               # rename a command: {build: construct, structures: buildings, buildadmin: constructadmin}
+  aliases: {}                # extra aliases: {build: [construct]}
+property:                    # property ownership and real estate (docs/PROPERTY.md); dormant unless a pack declares it (the "property" pack)
+  enabled: true              # false: keep definitions and property states but switch the system off
+  commands: {}               # rename a command: {property: home, propertyadmin: estateadmin}
+  aliases: {}                # extra aliases: {property: [estate, home]}
+notes:                       # notes and boards (docs/NOTES.md); dormant unless a pack declares boards (the "notes" pack)
+  enabled: true              # false: keep the definitions and notes but switch the system off
+  commands: {}               # rename a command: {note: post, board: bboard, ...} (boards board note journal read write sign seal unseal copy notemod boardadmin)
+  aliases: {}                # extra aliases: {note: [nt], journal: [diary]}
+gear:                        # equipment, crafting and item sets (docs/EQUIPMENT.md); dormant unless a pack declares them
+  enabled: true
+  protocol_interval: 0.5     # seconds between change-only GMCP updates (Char.Equipment, Char.Inventory, Char.Crafting)
+  gmcp: true
+  msdp: true
+  advancement_commands:      # players' commands for equipment advancement (docs/ADVANCEMENT.md): names and aliases
+    resonance: resonance
+    resonance_aliases: [attunement]
+    advancement: advancement
+    advancement_aliases: [upgrades]
+    ranks: ranks             # equipment ranks (docs/ADVANCEMENT.md#equipment-ranks)
+    ranks_aliases: [equipranks]
+  ascension_commands:        # players' commands for equipment ascension (docs/ASCENSION.md): names and aliases
+    ascension: ascension
+    ascension_aliases: []
+    ascend: ascend
+    ascend_aliases: []
+    specializations: specializations
+    specializations_aliases: [specs]
+    specialize: specialize
+    specialize_aliases: []
+    revert: revert
+    revert_aliases: [unascend]
+
+presentation:                # how the game is shown (docs/PRESENTATION.md): defaults of players' 'prefs'
+  theme: default             # classic (also called default), modern_dark, minimal, high_contrast, monochrome, muted, plain, or a pack's or the Studio's
+  width: auto                # auto (the client's window, else 80) or 40-250 columns
+  detail: standard           # compact | standard | detailed
+  prompt: classic            # off | classic (rpg.prompt) | minimal | standard | detailed | custom
+  combat: standard           # combat messages: minimal (compact) | standard | detailed | technical
+  charset: auto              # auto | unicode | ascii (lines, bars and symbols)
+  page: "0"                  # lines per page of long output; 0: no paging
+  screenreader: auto         # auto (the client says, MTTS) | on | off
+  autolook: "on"             # the room when arriving
+  brief: "off"               # arriving shows rooms without their description
+  hud: "off"                 # (1.0.0) a status line above the prompt: off | compact | full
+  map: "off"                 # (1.0.0) a small map with the room: off | on
+  bars: theme                # (1.0.0) progress bars: theme | blocks | shades | dots | ascii | brackets
+  slots: filled              # (1.0.0) equipment shows filled | all slots
+  notices: theme             # (1.0.0) success/warning/error marks: theme | symbols | words | brackets
+  room: classic              # (1.0.0) rooms: classic lines | sections (grouped by kind)
+  gap: "on"                  # (1.0.0) a blank line between output and the prompt: on | off
+  fallback_width: 80         # (1.0.0) columns when the client doesn't report its size
+
+rpg:                         # Universal RPG Library (docs/RPG.md); dormant unless a pack declares statistics
+  enabled: true              # master switch
+  command: stats             # the players' command
+  aliases: [statistics]
+  format: table              # table | compact (players can choose with "stats compact")
+  show_sources: true         # players see where their modifiers come from
+  show_progression: true
+  gmcp: true                 # Char.Stats to the player's own client, only when something visible changed
+  msdp: true                 # MSDP variable STATS
+  expiry_tick: 0.25          # seconds between expiry checks (only modifiers due are looked at)
+  expiry_budget_ms: 5        # most loop time per check
+  protocol_interval: 0.5
+  max_modifiers: 256         # per entity
+  # Resources (docs/RESOURCES.md)
+  resource_command: resources  # players' command for their resources
+  resource_aliases: [vitals, res]
+  vitals: [health, stamina, energy]   # Char.Vitals ids (others too while vitals_all)
+  vitals_all: true
+  vitals_interval: 1.0       # seconds between refreshes of players whose values are moving (change-only)
+  prompt: numbers            # off | numbers | bars (before the prompt)
+  prompt_resources: [health, stamina, energy]
+  bar_width: 10
+  unrestricted_commands: [look, quit, help, resources, stats, score, who, save, stand, rest, sleep, sit]
+  # (1.0.0) skills' players' commands (docs/SKILLS.md): their names and aliases
+  skill_commands:
+    skills: skills
+    skills_aliases: []
+    skill: skill
+    skill_aliases: []
+    abilities: abilities
+    abilities_aliases: []
+    techniques: techniques
+    techniques_aliases: [techs]
+    spells: spells
+    spells_aliases: []
+    train: train
+    train_aliases: []
+    learn: learn
+    learn_aliases: []
+    practice: practice
+    practice_aliases: [practise]
+    masteries: masteries
+    masteries_aliases: []
+    teach: teach
+    teach_aliases: []
+
+studio:
+  enabled: false             # browser world-building studio: http://127.0.0.1:4100/ (docs/STUDIO.md)
+  host: "127.0.0.1"
+  port: 5100                 # (per universe: the default world uses 4100)
+  allow_remote: false        # true only behind a TLS reverse proxy, with secure_cookie: true
+  secure_cookie: false
+  allowed_origins: []
+  session_idle: 1800
+  session_max: 43200
+  max_body_kb: 512
+
+ai:
+  enabled: true              # NPCs whose prototype has a "mind" decide for themselves (docs/AUTONOMY.md)
+  tick: 0.25                 # seconds between decision batches
+  decisions_per_tick: 200    # bounded work: at most this many decisions per batch...
+  tick_budget_ms: 8          # ...and this much loop time (at most ~3% of the loop)
+  catchup_budget_ms: 20      # per batch while decisions are over 2 s late (after a restart, bursts)
+  detail: auto               # auto: NPCs in areas without players decide less often and travel without walking
+  low_detail_factor: 4
+  danger_conditions: {}      # e.g. {fire: 3, flooded: 1}: NPCs flee and avoid these
+  min_busy_seconds: 5        # real-time bounds of one activity
+  max_busy_seconds: 900
+
+env:
+  dynamics_tick: 2           # environmental simulation (spreading, decay) batch interval
+  max_updates_per_tick: 500
+  max_active: 5000
+
+world:
+  hierarchy: [universe, world, continent, region]  # zone levels above areas, outermost first
+  defaults:                  # environment attributes before any zone sets them (e.g. temperature: 15)
+    lighting: null           # null: rooms are lit unless a zone, area or room says otherwise
+  time_scale: 12             # default calendar: game seconds per real second (12 = a game day every 2 hours)
+  weather: true              # simulate weather where a climate is set
+  routines: true             # NPC schedules, routes and reactions
+  max_draft_rooms: 5000      # largest draft or generated area
+  revisions_kept: 50         # revision history kept per area
+  require_review: false      # true: builders draft; admins or zone owners publish
+  background_rooms: 1000     # copying/publishing areas this large runs in slices; the game never pauses
+  slice_ms: 4                # loop time per iteration given to background jobs
+  npc_step_seconds: 3        # default NPC walking pace; prototype "speed" overrides
+  currency: drams            # name of the money unit for shops and quest rewards
+  gameplay: true             # engine runs shops, factions and quests from records (false: data only)
+
+tls:
+  enabled: true              # second listener for encrypted connections (Mudlet "Secure" checkbox)
+  host: null                 # null: network.host
+  port: 5443                 # (per universe: the default world uses 4443)
+  cert_file: null            # PEM certificate (+ chain), e.g. from Let's Encrypt
+  key_file: null             # PEM private key
+  self_signed: true          # without cert/key files, generate a self-signed pair in data/tls
+  hostname: "localhost"      # CN/SAN for the self-signed certificate
+  min_version: "TLS1_2"
+  front: true                # TLS in a helper process, so encrypted players survive copyover
+
+websocket:
+  enabled: true              # browser and web clients (mudstandards.org subprotocols)
+  host: null                 # null: network.host
+  port: 5080                 # (per universe: the default world uses 4080)
+  path: "/"
+  tls: false                 # true = wss:// with the tls certificate
+  allowed_origins: []        # e.g. ["https://play.example.org"]; empty allows any origin
+  max_frame: 65536           # largest WebSocket frame accepted (bytes)
+  max_message: 262144        # largest reassembled message (bytes)
+  serve_client: true         # a plain GET on the port serves the built-in web client
+  client_file: null          # another web client to serve instead of public/webclient.html
+  trusted_proxies: []        # honour X-Forwarded-For from these addresses
+  public_url: null           # advertised to MUD listings via MSSP, e.g. wss://mud.example.org:4080/
+
+# Client protocols offered during Telnet negotiation. Disable any you don't want.
+protocols:
+  gmcp: true                 # JSON out-of-band data (Mudlet, MUSHclient, TinTin++, Blightmud)
+  msdp: true                 # MUD Server Data Protocol
+  mssp: true                 # server status for crawlers and listings (MudVault, TMC, Grapevine)
+  mccp: true                 # MCCP2 compression
+  mxp: true                  # clickable links (exits)
+  charset: true              # UTF-8 negotiation
+  eor: true                  # prompt markers (IAC EOR, else IAC GA)
+  mtts: true                 # TTYPE/MTTS client capability detection
+  naws: true                 # window size
+  new_environ: true          # NEW-ENVIRON / MNES
+  gmcp_strict_supports: false
+
+# Extra MSSP variables reported to directories. Required NAME/PLAYERS/UPTIME
+# and port, protocol and world statistics are filled in automatically.
+mssp:
+  GENRE: "None"
+  STATUS: "Alpha"
+  # HOSTNAME: "mud.example.org"
+  # PORT: 4000               # public port if behind NAT/proxy
+  # WEBSITE: "https://example.org"
+  # DISCORD: "https://discord.gg/xxxx"
+  # CONTACT: "admin@example.org"
+  # CREATED: 2026
+  # LANGUAGE: "English"
+  # LOCATION: "United States"
+  # GAMEPLAY: ["Adventure", "Roleplaying"]
+  # ICON: "https://example.org/icon.png"
+
+# Mudlet-specific GMCP extras.
+mudlet:
+  gmcp_login: true           # Char.Login: log in with Mudlet's stored credentials
+  gui_url: null              # Client.GUI: auto-install a Mudlet package (.mpackage URL)
+  gui_version: "1"           # bump to make Mudlet update the package
+  map_url: null              # Client.Map: map file Mudlet downloads
+  media_url: null            # Client.Media.Default: base URL for sounds/music
+  discord_invite: null       # External.Discord.Info
+  discord_application_id: null
+  discord_status: false      # External.Discord.Status on login
+
+logging:
+  enabled: true
+  level: "info"
+  file: "log/ashen_dominion/yamimud.log"        # (per universe)
+  audit_file: "log/ashen_dominion/audit.log"   # (per universe) role changes, bans, kicks, bootstrap, copyover, reload, shutdown
+  stdout: true
+
+# GitHub-integrated live update and deployment system (docs/DEPLOYMENT.md).
+# Disabled by default; never put tokens in this file (use token_env or a 0600 token_file).
+deployment:
+  enabled: false
+  repository: null             # e.g. "org/YamiMUD"
+  branch: "main"
+  channel: "stable"            # stable | development
+  auto_check: false
+  check_interval: 3600
+  automatic_deploy: false      # disabled by default; requires explicit opt-in
+  require_tests: true
+  require_backup: true
+  live_reload_content: true
+  countdown_seconds: 60
+  maintenance_window: null     # optional UTC window "HH:MM-HH:MM"
+  release_retention: 5
+  backup_retention: 24
+  health_check_timeout: 15      # verification window (s), timed from each activation
+  health_max_loop_lag: 2.0      # worst game-loop delay (s) tolerated while verifying
+  heartbeat_timeout: 30         # supervisor: no heartbeat this long = hung (killed, handled as a crash)
+  boot_timeout: 120             # supervisor: a new release must report this soon after activation
+  register_baseline: true       # copy the running tree into releases/ as the first rollback target
+  operation_timeout: 600        # background check/fetch operations (killed with their processes)
+  maintenance_countdown: 10     # warning (s) before a migration's maintenance stop
+  maintenance_timeout: 1800     # supervisor: time limit of an offline migration
+  archive:                      # bounded streaming download and extraction (limits enforced while reading)
+    max_download_bytes: 268435456
+    max_bytes: 536870912        # total uncompressed
+    max_file_bytes: 67108864
+    max_files: 20000
+    max_entries: 40000          # every entry: files, directories, metadata headers
+    max_depth: 24
+    max_path: 512
+    timeout: 300                # extraction
+    download_timeout: 600       # the whole download
+  http:                         # every GitHub API exchange
+    max_json_bytes: 8388608     # a JSON response, counted while it streams in
+    max_redirects: 5
+    request_timeout: 60         # one request, redirects included
+  validation:                   # the candidate run against a verified copy of a consistent data snapshot
+    timeout: 180
+    keep_scratch: false         # keep the scratch copy for inspection (it holds copied player data)
+    isolation: "automatic"      # required (refuse unisolated candidates) | automatic | disabled
+    network: "deny"             # deny | allow: TCP for candidates (Landlock ABI 4+)
+    snapshot: true              # the candidate's data comes from a consistent snapshot (writer-coordinated)
+    limits:                     # resource limits of every candidate process
+      memory_mb: 4096
+      cpu_seconds: 900
+      file_mb: 2048
+      open_files: 1024
+  watchdog:                     # supervisor, every launch (docs/DEPLOYMENT.md#the-supervisor-watchdog)
+    first_heartbeat_timeout: 60 # no first heartbeat this long after starting = hung
+    max_loop_lag: 10            # reported loop delay (s) beyond this ...
+    lag_grace: 30               # ... for this long = unresponsive
+    verification_stall: 30      # a deployment's health report not moving this long = stalled
+    stable_after: 300           # a run this long resets the failure count
+    restart_window: 600         # more than max_restarts restarts in this window = restart loop
+    max_restarts: 10
+  shutdown_timeout: 60          # supervisor: TERM, then KILL after this many seconds
+  request_timeout: 30           # how long the server waits for the supervisor (the request expires then)
+  allow_startup_migration: false # true: an ordinary start may migrate the data (1.0.0 behaviour)
+  ci:                           # GitHub checks gate (docs/DEPLOYMENT.md#continuous-integration)
+    check: true                 # record the commit's CI state when fetching
+    required_checks: []         # names that must have succeeded (empty: every check that ran)
+    require_for_automatic: true # automatic deployments only for commits whose CI passed
+    require_for_manual: false   # also refuse manual applies of commits whose CI didn't pass
+  rollback_policy: "auto_on_crash"  # auto_on_crash | manual (never an automatic data downgrade or restore)
+  max_attempts: 3               # failed deployments (persisted) before automatic deploys stop
+  base_dir: "."
+  releases_dir: "releases_ashen_dominion"   # (per universe: release pruning and the
+  shared_dir: "shared_ashen_dominion"       #  current link must never touch another universe's)
+  state_dir: "deployment_ashen_dominion"
+  current_link: "current_ashen_dominion"
+  token_env: "YAMIMUD_GITHUB_TOKEN"
+  token_file: null             # optional 0600 file under shared/secrets/
+  allowed_hosts: []
+  min_ruby_version: "3.1.0"
+  min_disk_mb: 50
+  http_timeout: 20
+  test_timeout: 120
+  test_files: []
+  notify_url: null
+  notify_secret_env: "YAMIMUD_DEPLOY_WEBHOOK_SECRET"
+  messages: {}

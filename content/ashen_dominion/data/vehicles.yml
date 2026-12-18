@@ -1,0 +1,223 @@
+# Vehicles and mechs: vehicle prototypes in ad_catalog, sold by the
+# dealers in world.yml. Every vehicle has statistics, resources, armour,
+# components and damage states of its own (docs/VEHICLES.md). A pilot never
+# lends a machine their strength or durability: skill matters only through
+# the control policies in lib/vehicles.rb (a little of the pilot's reflexes
+# and proficiency in handling, fuel use and reactions).
+#
+#   profile    a statistic profile (bundled: ground_vehicle, armored_vehicle,
+#              mech, drone)
+#   category   the bundled categories, or hovercraft / aircraft (lib/vehicles.rb)
+#   movement   a movement profile (lib/vehicles.rb)
+#   requires   who may drive it: classless skill or statistic minimums
+#   stats      its own statistics where they differ from its profile's
+#   equip      components installed when it is made
+
+sand_bike:
+  name: a sand bike
+  keywords: [bike, sand]
+  description: "A lean two-wheeler on fat balloon tyres, built to skim the dunes."
+  profile: ground_vehicle
+  layout: ground_vehicle
+  category: motorcycle
+  movement: ad_sandbike
+  control: ad_vehicle
+  damage: vehicle
+  power: engine
+  mass: 220
+  cargo: 20
+  price: 900
+  positions: { driver: { role: driver, exposed: true }, pillion: { role: passenger, name: pillion, exposed: true } }
+  stats: { mobility: 50, max_speed: 90 }
+armored_transport:
+  name: an armoured transport
+  keywords: [transport, armoured, armored]
+  description: "A slab-sided six-wheeler with louvred windows, a roof gun and room for a crew."
+  profile: armored_vehicle
+  layout: ground_vehicle
+  category: car
+  movement: ad_transport
+  control: ad_vehicle
+  damage: vehicle
+  power: engine
+  mass: 9000
+  cargo: 400
+  price: 4200
+  requires: { control: ["skill:driving>=100"] }
+  positions:
+    driver: { role: driver, protection: 0.85, restraint: true }
+    gunner: { role: gunner, weapons: [vehicle_mount], protection: 0.6 }
+    passenger: { role: passenger, seats: 4, protection: 0.85 }
+  equip: [autocannon_mount]
+sand_crawler:
+  name: a sand crawler
+  keywords: [crawler, sand]
+  description: "A tracked land-ship as long as a house, slow and unstoppable, with cabins on its back."
+  profile: armored_vehicle
+  layout: tank_hull
+  category: tank
+  movement: ad_crawler
+  control: ad_vehicle
+  damage: vehicle
+  power: engine
+  mass: 30000
+  cargo: 1500
+  price: 9000
+  requires: { control: ["skill:driving>=200"] }
+  positions:
+    driver: { role: driver, protection: 0.95, restraint: true }
+    commander: { role: commander, protection: 0.9 }
+    passenger: { role: passenger, seats: 6, protection: 0.9 }
+mining_crawler:
+  name: a mining crawler
+  keywords: [crawler, mining, miner]
+  description: "A tracked rig with a drill boom and an ore hopper. Slow, ugly and very profitable."
+  profile: armored_vehicle
+  layout: tank_hull
+  category: tank
+  movement: ad_crawler
+  control: ad_vehicle
+  damage: vehicle
+  power: engine
+  mass: 25000
+  cargo: 2500
+  price: 7500
+  requires: { control: ["skill:driving>=100"] }
+  positions: { driver: { role: driver, protection: 0.9, restraint: true }, engineer: { role: engineer, protection: 0.9 } }
+hover_skiff:
+  name: a hover skiff
+  keywords: [skiff, hover, hovercraft]
+  description: "A flat-bottomed skiff riding a cushion of air, fast over salt and sand alike."
+  profile: ground_vehicle
+  layout: ground_vehicle
+  category: hovercraft
+  movement: ad_hover
+  control: ad_vehicle
+  damage: vehicle
+  power: engine
+  mass: 1200
+  cargo: 150
+  price: 3500
+  requires: { control: ["skill:driving>=150"] }
+  positions: { driver: { role: driver, protection: 0.4 }, passenger: { role: passenger, seats: 3, protection: 0.3 } }
+  stats: { mobility: 45, maneuverability: 50 }
+dust_glider:
+  name: a dust glider
+  keywords: [glider, dust, aircraft]
+  description: "A light aircraft of canvas and spirealloy, with a buzzing prop engine. It will not fly in a storm."
+  profile: ground_vehicle
+  layout: ground_vehicle
+  category: aircraft
+  movement: ad_glider
+  control: ad_vehicle
+  damage: vehicle
+  power: engine
+  mass: 600
+  cargo: 60
+  price: 6000
+  requires: { control: ["skill:driving>=250"] }
+  positions: { pilot: { role: pilot, protection: 0.5, restraint: true }, passenger: { role: passenger, protection: 0.4 } }
+  stats: { mobility: 70, max_speed: 120 }
+recon_mech:
+  name: a recon mech
+  keywords: [mech, recon]
+  description: "A long-legged two-legged walker with a sensor head and a light autocannon. Fast, and thinly armoured."
+  profile: mech
+  layout: mech_frame
+  category: mech
+  movement: ad_mech
+  control: ad_mech
+  damage: mech
+  power: reactor
+  sensors: combat_suite
+  mass: 18000
+  price: 12000
+  requires: { control: ["skill:mech_piloting>=100"] }
+  positions: { pilot: { role: pilot, protection: 0.8, restraint: true, eject: true } }
+  stats: { mobility: 45, actuator_strength: 60, structural_durability: 60, sensor_performance: 60 }
+  equip: [autocannon_mount]
+heavy_mech:
+  name: a heavy mech
+  keywords: [mech, heavy]
+  description: "A walking fortress of ashsteel plate, with a cannon on one arm and a crushing claw on the other."
+  profile: mech
+  layout: mech_frame
+  category: mech
+  movement: ad_mech
+  control: ad_mech
+  damage: mech
+  power: reactor
+  sensors: combat_suite
+  mass: 50000
+  price: 26000
+  requires: { control: ["skill:mech_piloting>=300"] }
+  positions: { pilot: { role: pilot, protection: 0.9, restraint: true, eject: true } }
+  stats: { actuator_strength: 110, structural_durability: 140, mobility: 15 }
+  equip: [autocannon_mount, armor_plating]
+# -- 1.0.9: four more, sold by the logistics officers (Meridian's logistics
+# yard and the Concord motor pool) ----------------------------------------------------------------
+scout_buggy:
+  name: a scout buggy
+  keywords: [buggy, scout]
+  description: "An open-framed two-seat buggy with a roll cage and a whip aerial. Cheap, quick and easy to drive."
+  profile: ground_vehicle
+  layout: ground_vehicle
+  category: car
+  movement: ad_sandbike
+  control: ad_vehicle
+  damage: vehicle
+  power: engine
+  mass: 700
+  cargo: 60
+  price: 1600
+  positions: { driver: { role: driver, protection: 0.3 }, passenger: { role: passenger, seats: 1, protection: 0.3 } }
+  stats: { mobility: 55, max_speed: 85 }
+cargo_hauler:
+  name: a cargo hauler
+  keywords: [hauler, cargo, truck]
+  description: "A long flatbed truck with a cab on stilts and six balloon wheels: the Concord's workhorse for bulk contracts."
+  profile: armored_vehicle
+  layout: ground_vehicle
+  category: car
+  movement: ad_transport
+  control: ad_vehicle
+  damage: vehicle
+  power: engine
+  mass: 8000
+  cargo: 1200
+  price: 3800
+  requires: { control: ["skill:driving>=50"] }
+  positions: { driver: { role: driver, protection: 0.7, restraint: true }, passenger: { role: passenger, seats: 2, protection: 0.6 } }
+tunnel_crawler:
+  name: a tunnel crawler
+  keywords: [crawler, tunnel]
+  description: "A low tracked crawler with lamps and a rock-shield, made to follow the old tramways under the waste."
+  profile: armored_vehicle
+  layout: tank_hull
+  category: tank
+  movement: ad_tunneler
+  control: ad_vehicle
+  damage: vehicle
+  power: engine
+  mass: 6000
+  cargo: 600
+  price: 5200
+  requires: { control: ["skill:driving>=100"] }
+  positions: { driver: { role: driver, protection: 0.85, restraint: true }, passenger: { role: passenger, seats: 3, protection: 0.85 } }
+salvage_walker:
+  name: a salvage walker
+  keywords: [walker, salvage, mech]
+  description: "A light four-legged utility mech with a cargo cradle and a cutting arm: the first mech many pilots own."
+  profile: mech
+  layout: mech_frame
+  category: mech
+  movement: ad_mech
+  control: ad_mech
+  damage: mech
+  power: reactor
+  sensors: combat_suite
+  mass: 9000
+  price: 7000
+  requires: { control: ["skill:mech_piloting>=50"] }
+  positions: { pilot: { role: pilot, protection: 0.75, restraint: true, eject: true } }
+  stats: { mobility: 30, actuator_strength: 50, structural_durability: 50 }

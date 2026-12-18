@@ -248,6 +248,19 @@ class TestTerritory < Minitest::Test
     assert_match(/don't govern/, act(b, "territory expand brookend"))
   end
 
+  # 1.0.7: protection keeps others out, not the holder: a protected
+  # territory with a holder still grows (and an unheld one still doesn't).
+  def test_a_protected_territory_still_grows_for_its_holder
+    tboot
+    a, h = found
+    @ts.change_state!(h, "protected", by: "test", why: "test", force: true)
+    move(a, "marches:meadow")
+    assert_match(/now part of Brookend/, act(a, "territory expand"))
+    assert_equal "protected", h.state
+    b = player("Bob", "marches:orchard")
+    assert_match(/don't govern/, act(b, "territory expand brookend"))
+  end
+
   def test_a_settlement_has_a_size_limit
     pack("tsmall", "configure_territory_type :settlement, max_rooms: 2\n")
     tboot(PACKS + %w[tsmall])

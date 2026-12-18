@@ -60,6 +60,8 @@ Interrupted at each state, the next supervisor (or the next start) does this:
 | `migrating` | possibly part-migrated | `--migrate` again: each schema step is one journalled transaction (schema bump included), so it continues where it stopped. It fails before any step: `failed` (data unchanged; previous release back). It fails after one: `intervention_required`. |
 | `validating` | migrated | Checked again (fsck, schema). A failure: `intervention_required`. |
 | `starting`, `verifying` | migrated | The migrated release starts and is verified again (a new window). A failure: `intervention_required` (the data can't go back). |
+| `expanding` (1.0.10) | possibly expanded | `--expand-seeds --apply` again. An expansion is one journalled transaction: either all of it is in the data or none of it, and an applied one is never applied twice. If it fails before the data changed (the ledger and the journal show nothing new): `failed`, previous release back. If it fails after: `intervention_required`; the verified pre-deployment backup holds the world from before. |
+| `validating` with expansions (1.0.10) | expanded | `--fsck`, then `--expand-seeds --verify` (every pending expansion applied, the world valid). A failure: `intervention_required`; nothing starts. |
 
 While a migration is unfinished, nothing else starts:
 
@@ -89,6 +91,8 @@ Typical cases:
   3. Start the supervisor again.
 - **A content transaction couldn't be reverted** (`revert_failed`; the server exits 78). The record lists the packs and the problem. Put the packs back from `<pack>.deploy-prev`, and content.lock from `deployment/engine/content_tx/<id>/content.lock.prev`. Then remove `deployment/engine/content_tx.json`.
 - **The server keeps failing to start** (max attempts, or too many restarts). Read the supervisor log (`deployment/engine/logs/supervisor.log`) and the server log, fix the cause, then `--clear-intervention`.
+- **A world expansion failed after changing the data** (1.0.10, `intervention_required`). `bin/yamimud --expand-seeds <pack>` shows the ledger: what was completed, skipped or failed. Finish forward (fix the cause and run `--expand-seeds <pack> --apply` again, or `--skip-conflicts` and link the rest in the Studio), or go back by restoring the recorded backup offline. Then `--clear-intervention`.
+- **Rollback past an expansion** (1.0.10) is refused: the release (or, in copy mode, the packs the rollback would put back) doesn't know an expansion the world has had. Going back means restoring the pre-expansion backup, deliberately, offline.
 - **Manual rollback policy.** A failed deployment stops for you. Its content is held (not reverted) until you decide: `update rollback` puts it back with the release, or deploy a fix.
 
 Recovery never needs editing the supervisor's records by hand. Clearing an intervention is the only reset.

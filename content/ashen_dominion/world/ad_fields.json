@@ -1,0 +1,1191 @@
+{
+  "format": 2,
+  "key": "ad_fields",
+  "name": "The Aetherite Fields",
+  "builders": [
+
+  ],
+  "reset_interval": 600,
+  "flags": [
+    "pvp"
+  ],
+  "props": {
+  },
+  "env": {
+    "climate": "aether_fields",
+    "temperature": 24
+  },
+  "rooms": [
+    {
+      "kind": "room",
+      "id": "ad_fields:drillers_camp",
+      "name": "The Drillers' Camp",
+      "description": "A ring of prefab huts, condensers and fuel tanks where extraction crews sleep in shifts. Claims are marked on a board by the mess tent. Fields spread out on every side: crystal east, iron south, copper west.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "fuel_station",
+        "charging_station"
+      ],
+      "props": {
+        "danger": 2,
+        "water_source": "condenser",
+        "fuel_price": 4
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_wastes:sunscar_ridge",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_fields:aetherite_fissures",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_fields:iron_teeth_quarry",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_fields:copper_seep",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "northeast",
+          "to": "ad_fields:survey_station",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:aetherite_fissures",
+      "name": "The Aetherite Fissures",
+      "description": "Cracks in the ground glow blue from below, lined with Aetherite crystals as long as your arm. The air prickles. Stay too long without protection and the light gets into your blood.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3,
+        "aether": 3
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_fields:drillers_camp",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_fields:biolume_sinks",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_fields:crystal_spires",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "aether_field"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:iron_teeth_quarry",
+      "name": "The Iron Teeth Quarry",
+      "description": "Terraces of rust-red rock, cut by generations of drills. Abandoned machinery stands at the edges, and some of it still moves.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_fields:drillers_camp",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_fields:scrappers_graveyard",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_fields:abandoned_rigworks",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:copper_seep",
+      "name": "The Copper Seep",
+      "description": "Green-crusted rock weeps a bitter liquid that steams in the heat. The fumes sting the eyes and throat; prospectors wear masks here.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2,
+        "hazards": [
+          "toxic_fumes"
+        ]
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_fields:drillers_camp",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_fields:silicon_salt_pans",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_fields:copper_terraces",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:silicon_salt_pans",
+      "name": "The Silicon Salt Pans",
+      "description": "A blinding white flat crusted with grey crystals. Heat shimmers over everything; without shade the sun is murderous here.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_fields:copper_seep",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_fields:carbon_thicket",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_fields:silicon_dunes",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "salt_flat"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:scrappers_graveyard",
+      "name": "The Scrappers' Graveyard",
+      "description": "A field of wrecked machines from a war no one remembers: mech hulls, crawler tracks, the ribs of an aircraft. Salvagers pick at it; rogue machines guard it.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_fields:iron_teeth_quarry",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "west",
+          "to": "ad_contested:cinder_pass",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_fields:derelict_excavator",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:carbon_thicket",
+      "name": "The Carbon Thicket",
+      "description": "A forest of black, fibrous stalks taller than a man, rattling in the wind. Their fibres make composites; their shadows hide brood drones.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_fields:silicon_salt_pans",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_fields:blighted_seams",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:biolume_sinks",
+      "name": "The Biolume Sinks",
+      "description": "Sinkholes full of glowing growth and stagnant water, humming with insects. At the bottom of the largest, the Brood Matriarch tends her eggs.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4,
+        "aether": 2
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_fields:aetherite_fissures",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_fields:aquifer_well",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "aether_field"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:crystal_spires",
+      "name": "The Crystal Spires",
+      "description": "Towers of blue aetherite rise from the ground like frozen fire, singing when the wind passes. Mites swarm over the lower spires, grinding crystal in their jaws.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3,
+        "aether": 3
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_fields:aetherite_fissures",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_fields:resonating_chasm",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "aether_field"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:resonating_chasm",
+      "name": "The Resonating Chasm",
+      "description": "A chasm whose walls hum at a pitch you feel in your teeth. A wraith of light drifts over the drop, and a mining stair spirals down into the dark.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4,
+        "aether": 3
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_fields:crystal_spires",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "down",
+          "to": "ad_fields:deep_vein",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "aether_field"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:deep_vein",
+      "name": "The Deep Vein",
+      "description": "An old mine shaft follows a seam of crystal down through the rock. Rail tracks vanish into the dark below, toward the caverns under the waste.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3,
+        "aether": 1
+      },
+      "exits": [
+        {
+          "direction": "up",
+          "to": "ad_fields:resonating_chasm",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "down",
+          "to": "ad_caverns:shaft_landing",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "cave",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:abandoned_rigworks",
+      "name": "The Abandoned Rigworks",
+      "description": "A forest of derrick towers and conveyor frames, abandoned when the seam ran thin. Automatons still patrol the yard, and the heavy ground here is perfect for a drill that works itself.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_fields:iron_teeth_quarry",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "south",
+          "to": "ad_fields:pumpjack_field",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:pumpjack_field",
+      "name": "The Pumpjack Field",
+      "description": "Rows of nodding pumpjacks, most of them seized, stand over a groundwater reserve deep beneath the sand. A working pump set here would draw clean water for as long as it ran.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_fields:abandoned_rigworks",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:derelict_excavator",
+      "name": "The Derelict Excavator",
+      "description": "A bucket-wheel excavator the size of a hill stands rusting in its own trench. Lights still blink in its control cabin: its mind is awake, and it does not like visitors.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 4
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_fields:scrappers_graveyard",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "ruins"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:blighted_seams",
+      "name": "The Blighted Seams",
+      "description": "Rich seams of iron and copper show in the walls of a poisoned cut, where something leaked long ago. The ore is the best in the fields; the air will hurt you without a mask.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3,
+        "hazards": [
+          "toxic_fumes"
+        ]
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_fields:carbon_thicket",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_fields:slag_lakes",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:slag_lakes",
+      "name": "The Slag Lakes",
+      "description": "Pools of cooling slag steam under a yellow sky. Something vast moves beneath the crust of the largest lake, and the crawlers flee from it.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 5,
+        "hazards": [
+          "toxic_fumes"
+        ]
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_fields:blighted_seams",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:aquifer_well",
+      "name": "The Aquifer Well",
+      "description": "A wellhead of fitted stone over a shaft that reaches a groundwater reserve far below. The brood avoids it; the water is cold and tastes faintly of iron.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2,
+        "water_source": "aquifer"
+      },
+      "exits": [
+        {
+          "direction": "north",
+          "to": "ad_fields:biolume_sinks",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "aether_field"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:silicon_dunes",
+      "name": "The Silicon Dunes",
+      "description": "Dunes of grey glassy grit west of the pans, crusted with silicon crystals the wind uncovers every night.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_fields:silicon_salt_pans",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "dunes"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:copper_terraces",
+      "name": "The Copper Terraces",
+      "description": "Old mining terraces stepped into a green-stained hillside. The copper crust grows back on the cut faces after every rain.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "east",
+          "to": "ad_fields:copper_seep",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "badlands"
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_fields:survey_station",
+      "name": "The Survey Station",
+      "description": "A prefabricated hut on stilts, crammed with core samples and maps. Drillers come here to hear where the next seam might be.",
+      "keywords": [
+
+      ],
+      "flags": [
+        "safe"
+      ],
+      "props": {
+        "danger": 0
+      },
+      "exits": [
+        {
+          "direction": "southwest",
+          "to": "ad_fields:drillers_camp",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    }
+  ],
+  "prototypes": [
+    {
+      "id": "ad_fields:camp_boss",
+      "kind": "npc",
+      "data": {
+        "name": "the camp boss",
+        "keywords": [
+          "boss",
+          "camp"
+        ],
+        "description": "A hard-bitten driller who runs the camp and buys what's dug.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "drillers_exchange"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_fields:survey_chief",
+      "kind": "npc",
+      "data": {
+        "name": "the survey chief",
+        "keywords": [
+          "chief",
+          "survey"
+        ],
+        "description": "A Collective surveyor with a theodolite on her back and every seam in the fields in her notebook.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    }
+  ],
+  "resets": [
+    {
+      "id": "camp_boss_drillers_camp",
+      "type": "npc",
+      "proto": "ad_fields:camp_boss",
+      "room": "ad_fields:drillers_camp",
+      "limit": 1
+    },
+    {
+      "id": "fissure_mutant_aetherite_fissures",
+      "type": "npc",
+      "proto": "ad_catalog:fissure_mutant",
+      "room": "ad_fields:aetherite_fissures",
+      "limit": 2
+    },
+    {
+      "id": "aether_leech_queen_aetherite_fissures",
+      "type": "npc",
+      "proto": "ad_catalog:aether_leech_queen",
+      "room": "ad_fields:aetherite_fissures",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "rust_crawler_iron_teeth_quarry",
+      "type": "npc",
+      "proto": "ad_catalog:rust_crawler",
+      "room": "ad_fields:iron_teeth_quarry",
+      "limit": 2
+    },
+    {
+      "id": "quarry_overseer_iron_teeth_quarry",
+      "type": "npc",
+      "proto": "ad_catalog:quarry_overseer",
+      "room": "ad_fields:iron_teeth_quarry",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "claim_jumper_copper_seep",
+      "type": "npc",
+      "proto": "ad_catalog:claim_jumper",
+      "room": "ad_fields:copper_seep",
+      "limit": 2
+    },
+    {
+      "id": "claim_baron_copper_seep",
+      "type": "npc",
+      "proto": "ad_catalog:claim_baron",
+      "room": "ad_fields:copper_seep",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "glass_scorpion_silicon_salt_pans",
+      "type": "npc",
+      "proto": "ad_catalog:glass_scorpion",
+      "room": "ad_fields:silicon_salt_pans",
+      "limit": 2
+    },
+    {
+      "id": "salt_basilisk_silicon_salt_pans",
+      "type": "npc",
+      "proto": "ad_catalog:salt_basilisk",
+      "room": "ad_fields:silicon_salt_pans",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "rust_crawler_scrappers_graveyard",
+      "type": "npc",
+      "proto": "ad_catalog:rust_crawler",
+      "room": "ad_fields:scrappers_graveyard",
+      "limit": 2
+    },
+    {
+      "id": "claim_jumper_scrappers_graveyard",
+      "type": "npc",
+      "proto": "ad_catalog:claim_jumper",
+      "room": "ad_fields:scrappers_graveyard",
+      "limit": 2
+    },
+    {
+      "id": "brood_drone_carbon_thicket",
+      "type": "npc",
+      "proto": "ad_catalog:brood_drone",
+      "room": "ad_fields:carbon_thicket",
+      "limit": 2
+    },
+    {
+      "id": "thicket_horror_carbon_thicket",
+      "type": "npc",
+      "proto": "ad_catalog:thicket_horror",
+      "room": "ad_fields:carbon_thicket",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "brood_drone_biolume_sinks",
+      "type": "npc",
+      "proto": "ad_catalog:brood_drone",
+      "room": "ad_fields:biolume_sinks",
+      "limit": 2
+    },
+    {
+      "id": "brood_matriarch_biolume_sinks",
+      "type": "npc",
+      "proto": "ad_catalog:brood_matriarch",
+      "room": "ad_fields:biolume_sinks",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "crystal_mite_crystal_spires",
+      "type": "npc",
+      "proto": "ad_catalog:crystal_mite",
+      "room": "ad_fields:crystal_spires",
+      "limit": 2
+    },
+    {
+      "id": "resonance_wraith_resonating_chasm",
+      "type": "npc",
+      "proto": "ad_catalog:resonance_wraith",
+      "room": "ad_fields:resonating_chasm",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "aetherite_devourer_resonating_chasm",
+      "type": "npc",
+      "proto": "ad_catalog:aetherite_devourer",
+      "room": "ad_fields:resonating_chasm",
+      "limit": 1,
+      "respawn": 5400
+    },
+    {
+      "id": "rig_automaton_abandoned_rigworks",
+      "type": "npc",
+      "proto": "ad_catalog:rig_automaton",
+      "room": "ad_fields:abandoned_rigworks",
+      "limit": 2
+    },
+    {
+      "id": "rig_overseer_abandoned_rigworks",
+      "type": "npc",
+      "proto": "ad_catalog:rig_overseer",
+      "room": "ad_fields:abandoned_rigworks",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "rig_automaton_pumpjack_field",
+      "type": "npc",
+      "proto": "ad_catalog:rig_automaton",
+      "room": "ad_fields:pumpjack_field",
+      "limit": 2
+    },
+    {
+      "id": "excavator_mind_derelict_excavator",
+      "type": "npc",
+      "proto": "ad_catalog:excavator_mind",
+      "room": "ad_fields:derelict_excavator",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "drillmother_derelict_excavator",
+      "type": "npc",
+      "proto": "ad_catalog:drillmother",
+      "room": "ad_fields:derelict_excavator",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "slag_crawler_blighted_seams",
+      "type": "npc",
+      "proto": "ad_catalog:slag_crawler",
+      "room": "ad_fields:blighted_seams",
+      "limit": 2
+    },
+    {
+      "id": "blight_spitter_blighted_seams",
+      "type": "npc",
+      "proto": "ad_catalog:blight_spitter",
+      "room": "ad_fields:blighted_seams",
+      "limit": 1,
+      "respawn": 900
+    },
+    {
+      "id": "slag_crawler_slag_lakes",
+      "type": "npc",
+      "proto": "ad_catalog:slag_crawler",
+      "room": "ad_fields:slag_lakes",
+      "limit": 2
+    },
+    {
+      "id": "slag_leviathan_slag_lakes",
+      "type": "npc",
+      "proto": "ad_catalog:slag_leviathan",
+      "room": "ad_fields:slag_lakes",
+      "limit": 1,
+      "respawn": 1800
+    },
+    {
+      "id": "glass_scorpion_silicon_dunes",
+      "type": "npc",
+      "proto": "ad_catalog:glass_scorpion",
+      "room": "ad_fields:silicon_dunes",
+      "limit": 2
+    },
+    {
+      "id": "claim_jumper_copper_terraces",
+      "type": "npc",
+      "proto": "ad_catalog:claim_jumper",
+      "room": "ad_fields:copper_terraces",
+      "limit": 2
+    },
+    {
+      "id": "survey_chief_survey_station",
+      "type": "npc",
+      "proto": "ad_fields:survey_chief",
+      "room": "ad_fields:survey_station",
+      "limit": 1
+    }
+  ],
+  "records": {
+    "shop": {
+      "drillers_exchange": {
+        "name": "The Camp Store",
+        "keeper": "ad_fields:camp_boss",
+        "room": "ad_fields:drillers_camp",
+        "sells": [
+          "ad_catalog:water_cell",
+          "ad_catalog:trail_ration",
+          "ad_catalog:power_cell",
+          "ad_catalog:fuel_cell",
+          "ad_catalog:purge_capsule"
+        ],
+        "buys": [
+          "ad_catalog:aetherite_shard",
+          "ad_catalog:iron_ore",
+          "ad_catalog:copper_ore",
+          "ad_catalog:silicon_crystal",
+          "ad_catalog:carbon_composite",
+          "ad_catalog:biomatter"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:water_cell": 20,
+          "ad_catalog:trail_ration": 20,
+          "ad_catalog:power_cell": 20,
+          "ad_catalog:fuel_cell": 20,
+          "ad_catalog:purge_capsule": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.5,
+        "markdown": 0.5,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      }
+    },
+    "quest": {
+      "fields_crystal_run": {
+        "name": "The Crystal Run",
+        "giver": "ad_fields:camp_boss",
+        "summary": "Mine Aetherite from the fissures and deliver it to the camp, without cooking yourself.",
+        "objectives": [
+          "deliver:ad_catalog:aetherite_shard:3"
+        ],
+        "rewards": {
+          "drams": 200,
+          "reputation": {
+            "meridian_collective": 20,
+            "iron_dominion": 20,
+            "veiled_covenant": 20
+          }
+        }
+      },
+      "fields_survey": {
+        "name": "Survey the Fields",
+        "giver": "ad_fields:survey_chief",
+        "summary": "Walk the fissures, the crystal spires, the copper terraces and the silicon dunes, and the chief will update her maps.",
+        "objectives": [
+          "visit:ad_fields:aetherite_fissures",
+          "visit:ad_fields:crystal_spires",
+          "visit:ad_fields:copper_terraces",
+          "visit:ad_fields:silicon_dunes"
+        ],
+        "rewards": {
+          "drams": 160,
+          "reputation": {
+            "meridian_collective": 20
+          },
+          "items": [
+            "ad_catalog:prospector_pick"
+          ]
+        }
+      },
+      "fields_leech_queen": {
+        "name": "The Leech Queen",
+        "giver": "ad_fields:survey_chief",
+        "summary": "The Aether Leech Queen has drained three survey teams at the fissures. She is to be stopped.",
+        "objectives": [
+          "kill:ad_catalog:aether_leech_queen"
+        ],
+        "rewards": {
+          "drams": 240,
+          "items": [
+            "ad_catalog:aether_flask"
+          ]
+        }
+      },
+      "fields_bounty_thicket": {
+        "name": "Bounty: The Thicket Horror",
+        "giver": "ad_fields:camp_boss",
+        "summary": "Drillers won't go into the carbon thicket while the Horror lives.",
+        "objectives": [
+          "kill:ad_catalog:thicket_horror"
+        ],
+        "rewards": {
+          "drams": 150
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "fields_bounty_spitter": {
+        "name": "Bounty: The Blight Spitter",
+        "giver": "ad_fields:camp_boss",
+        "summary": "The Blight Spitter poisons the seams. Kill it before it poisons the camp.",
+        "objectives": [
+          "kill:ad_catalog:blight_spitter"
+        ],
+        "rewards": {
+          "drams": 150
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "fields_quotas": {
+        "name": "Quotas",
+        "giver": "ad_fields:camp_boss",
+        "summary": "The quarry overseer still enforces quotas nobody set. Break it, and bring the camp five chunks of iron ore from the quarry.",
+        "objectives": [
+          "kill:ad_catalog:quarry_overseer",
+          "deliver:ad_catalog:iron_ore:5"
+        ],
+        "rewards": {
+          "drams": 260
+        }
+      },
+      "fields_heartstone_contract": {
+        "name": "Contract: Heartstones",
+        "giver": "ad_fields:survey_chief",
+        "summary": "Two aether heartstones for the survey's resonance tests.",
+        "objectives": [
+          "deliver:ad_catalog:aether_heartstone:2"
+        ],
+        "rewards": {
+          "drams": 170,
+          "reputation": {
+            "meridian_collective": 8
+          }
+        },
+        "repeatable": true,
+        "reset": 3600
+      },
+      "fields_shut_down_the_rigworks": {
+        "name": "Shut Down the Rigworks",
+        "giver": "ad_fields:survey_chief",
+        "summary": "Break the Rig Overseer and two of its automatons, and the rigworks can be surveyed again.",
+        "objectives": [
+          "kill:ad_catalog:rig_overseer",
+          "kill:ad_catalog:rig_automaton:2"
+        ],
+        "rewards": {
+          "drams": 300,
+          "items": [
+            "ad_catalog:rig_core"
+          ]
+        }
+      },
+      "fields_salt_and_acid": {
+        "name": "Salt and Acid",
+        "giver": "ad_fields:camp_boss",
+        "summary": "The Salt Basilisk has moved into the salt pans. Nothing gets mined there while it lives.",
+        "objectives": [
+          "kill:ad_catalog:salt_basilisk"
+        ],
+        "rewards": {
+          "drams": 230,
+          "items": [
+            "ad_catalog:antitox_draught"
+          ]
+        }
+      },
+      "fields_watch_the_chasm": {
+        "name": "Watch the Chasm",
+        "giver": "ad_fields:survey_chief",
+        "summary": "The resonating chasm's hum is changing. Go down to the chasm and the deep vein and tell the chief what you hear.",
+        "objectives": [
+          "visit:ad_fields:resonating_chasm",
+          "visit:ad_fields:deep_vein"
+        ],
+        "rewards": {
+          "drams": 200,
+          "reputation": {
+            "meridian_collective": 20
+          }
+        }
+      }
+    }
+  }
+}

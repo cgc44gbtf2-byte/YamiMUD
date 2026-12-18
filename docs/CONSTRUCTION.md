@@ -534,6 +534,7 @@ Events about a change are published once it has committed.
 | `construction_repaired`, `construction_reinforced`, `construction_renovated` | structure, by (and amount, durability or max) |
 | `construction_dismantled` | structure, blueprint, owner, site, by, recovered, why |
 | `construction_owner_changed` | structure, from, to, how, by |
+| `construction_protection_changed` (1.0.9) | structure, protected, by (staff's `buildadmin protect` or a script's `admin_protect!`) |
 | `construction_abandoned`, `construction_reoccupied` | structure, owner or by |
 | `construction_access_changed`, `construction_access_denied` | structure, and who or what |
 | `construction_room_changed`, `construction_text_submitted` | structure, room, what, by |

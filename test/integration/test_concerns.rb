@@ -42,13 +42,13 @@ class TestConcernsIntegration < Minitest::Test
     assert @engine.store.fallback_active?
     refute_match(/cannot save/, a.log)
     assert_empty Array(player_file("aria")["contents"]), "primary not written yet"
-    assert_operator File.size(File.join(@root, "fallback", "wal-fallback.jsonl")), :>, 0
+    assert_operator File.size(Dir[File.join(@root, "fallback", "u-*", "wal-fallback.jsonl")].first), :>, 0
     # Reads see the fallback overlay (read-your-writes).
     assert_equal ["a brass lantern"], @engine.store.read_json("players/aria.json")["contents"].map { |i| i["name"] }
     YamiMUD::Faults.clear!
     wait_until(10) { !@engine.store.fallback_active? }
     assert_equal ["a brass lantern"], player_file("aria")["contents"].map { |i| i["name"] }
-    assert_equal 0, File.size(File.join(@root, "fallback", "wal-fallback.jsonl"))
+    assert_equal 0, File.size(Dir[File.join(@root, "fallback", "u-*", "wal-fallback.jsonl")].first)
   end
 
   # The server goes down while only the fallback holds the change: it is

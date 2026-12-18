@@ -1,0 +1,155 @@
+# What players may build, and where (lib/construction.rb). Materials are
+# catalog items (items.yml); every structure needs a multitool (a hammer).
+# Built rooms are indoors: shelter from sun, sand and storms.
+
+zones:
+  crossroads_lots:
+    name: The Crossroads lots
+    rooms: ["ad_wastes:crossroads", "ad_wastes:bone_flats"]
+    categories: [residential, commercial, industrial, infrastructure]
+    max: 10
+    links: true
+    description: "Hard ground where the trails meet: the natural place for a trading post."
+  oasis_lots:
+    name: The oasis lots
+    rooms: ["ad_wastes:mirage_oasis"]
+    categories: [residential, agricultural, infrastructure]
+    max: 6
+    description: "Ground around the spring, shaded by thorn palms."
+  ridge_line:
+    name: The Sunscar line
+    rooms: ["ad_wastes:sunscar_ridge", "ad_wastes:glassfields", "ad_wastes:caravan_way"]
+    categories: [residential, defensive, infrastructure]
+    max: 8
+    barriers: true
+    description: "High ground over the roads: towers and outposts."
+  camp_yards:
+    name: The camp yards
+    rooms: ["ad_fields:drillers_camp", "ad_fields:iron_teeth_quarry", "ad_fields:copper_seep", "ad_fields:silicon_salt_pans"]
+    categories: [industrial, commercial, residential, defensive]
+    max: 12
+    description: "Ground staked out by extraction crews for refineries, garages and depots."
+  reach_ground:
+    name: The reach ground
+    rooms: ["ad_contested:redline_outpost", "ad_contested:cinder_pass"]
+    categories: [defensive, industrial]
+    max: 6
+    barriers: true
+    description: "Disputed ground where only fortifications last."
+
+blueprints:
+  dune_shelter:
+    name: Dune Shelter
+    category: residential
+    description: "A half-buried dome of scrap and composite sheeting: shade, and a door against the sand."
+    materials: { alloy_scrap: 4, carbon_composite: 2 }
+    work: 3
+    durability: 80
+    material: scrap
+    decay: 2
+    upgrades: [ad_sandstone_house]
+    rooms: [{ key: room, name: "A Dune Shelter", description: "A low dome of scrap and composite, cool and dim, with sand drifted against the door." }]
+  sandstone_house:
+    name: Sandstone House
+    category: residential
+    description: "Thick fused-sand walls, a cistern and a sleeping loft."
+    materials: { alloy_scrap: 6, carbon_composite: 4, ashsteel_ingot: 2 }
+    work: 8
+    durability: 240
+    material: fused sand
+    door: { name: "steel door", locked: true }
+    rooms:
+      - { key: hall, name: "A Sandstone Hall", description: "Thick walls of fused sand keep out the heat. A cistern sits in the floor.", exits: { up: loft } }
+      - { key: loft, name: "A Sleeping Loft", description: "A loft under a vaulted roof, with a slit window over the waste.", flags: [bed], restricted: tenant }
+  warehouse:
+    name: Warehouse
+    category: industrial
+    description: "A long shed of plate and girders with lockable bays."
+    materials: { alloy_scrap: 8, spirealloy_bar: 2 }
+    work: 6
+    durability: 200
+    material: steel plate
+    functions: { storage: { capacity: 60 } }
+    rooms: [{ key: room, name: "A Warehouse", description: "Bays of stacked crates behind sliding doors." }]
+  trading_post:
+    name: Trading Post
+    category: commercial
+    description: "A counter under an awning, a strongroom behind it: room for a business."
+    materials: { alloy_scrap: 6, carbon_composite: 3, spirealloy_bar: 1 }
+    work: 6
+    durability: 180
+    material: scrap and canvas
+    functions: { flags: [premises], storage: { capacity: 30 } }
+    access: { roles: { public: [enter, use] } }
+    rooms: [{ key: room, name: "A Trading Post", description: "A counter under a striped awning, a strongbox, and goods on hooks." }]
+  workshop:
+    name: Field Workshop
+    category: industrial
+    description: "A walled yard around a fabricator."
+    materials: { alloy_scrap: 6, spirealloy_bar: 2, electronic_component: 2 }
+    work: 8
+    durability: 200
+    material: steel plate
+    functions: { flags: [workshop] }
+    rooms: [{ key: shop, name: "A Field Workshop", description: "A fabricator hums in the corner of a walled yard.", fixtures: [station_fabricator] }]
+  garage:
+    name: Garage
+    category: industrial
+    description: "A hangar of girders and canvas, with a fuel tank."
+    materials: { alloy_scrap: 10, ashsteel_ingot: 2, carbon_composite: 4 }
+    work: 10
+    durability: 240
+    material: girders
+    rooms: [{ key: bay, name: "A Garage Bay", description: "A high canvas roof over an oil-stained floor, chains hanging from a gantry.", flags: [garage, fuel_station] }]
+  refinery:
+    name: Refinery
+    category: industrial
+    description: "A squat refinery column for turning ore and scrap into ingots."
+    materials: { ashsteel_ingot: 3, spirealloy_bar: 3, electronic_component: 2 }
+    work: 12
+    durability: 260
+    material: ashsteel
+    rooms: [{ key: plant, name: "A Refinery", description: "A refinery column ticks and glows beside a heap of slag.", fixtures: [station_refinery] }]
+  condenser_station:
+    name: Condenser Station
+    category: infrastructure
+    description: "Vanes and chilled coils that pull water from the air: an extraction facility for water."
+    materials: { copper_ore: 6, carbon_composite: 4, electronic_component: 2 }
+    work: 6
+    durability: 160
+    material: copper and composite
+    functions: { facility: { water: 1 } }
+    rooms: [{ key: station, name: "A Condenser Station", description: "Vanes tick and drip into a covered tank. The water is cold and clean." }]
+  watch_tower:
+    name: Watch Tower
+    category: defensive
+    kind: fixture
+    description: "A tower of girders with a searchlight: defenders see raiders coming."
+    materials: { ashsteel_ingot: 4, alloy_scrap: 6 }
+    work: 8
+    durability: 300
+    material: ashsteel
+    functions: { facility: { lookout: 1 } }
+    warfare: { kind: fortification, points: 1, value: 30 }
+  outpost:
+    name: Outpost
+    category: defensive
+    description: "A walled post with a command room: the seed of a settlement, and something to hold in a war."
+    materials: { ashsteel_ingot: 6, alloy_scrap: 10, electronic_component: 3 }
+    work: 14
+    durability: 400
+    material: ashsteel and plate
+    functions: { headquarters: true }
+    warfare: { kind: command_post, points: 3, value: 100, requires: [occupation] }
+    rooms: [{ key: post, name: "An Outpost", description: "A walled post of plate and girders, maps pinned to the walls, a radio crackling." }]
+  scrap_wall:
+    name: Scrap Wall
+    category: defensive
+    kind: barrier
+    description: "A wall of welded wrecks across an approach."
+    materials: { alloy_scrap: 12 }
+    work: 5
+    durability: 300
+    material: welded scrap
+    warfare: { kind: wall, points: 1, value: 20 }
+    repair: { alloy_scrap: 2 }

@@ -217,6 +217,8 @@ module YamiMUD
         on ? st["protected"] = true : st.delete("protected")
         structure_dirty!(st)
         audit!(:structure_protected, by: by, structure: st["id"], protected: on ? true : false)
+        # (1.0.9) so content can tell its own protection from staff's
+        publish(:construction_protection_changed, structure: st["id"], protected: on ? true : false, by: by)
         on
       end
 

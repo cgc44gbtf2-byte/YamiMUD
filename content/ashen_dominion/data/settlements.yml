@@ -1,0 +1,32 @@
+# Starter settlements (lib/settlements.rb): every new character is given a
+# small homestead in the frontier outside their capital.
+#
+# Homesteads are construction structures, never authored rooms. Each
+# civilization's homesteads line "homestead rows" that run from two
+# trailheads in the waste. A row is a chain of structure rooms owned by
+# the civilization's frontier government (gov:<civilization>). Each row
+# room has a homestead on either side and the next row room beyond it.
+# New rows are added as they fill, so there is always room. Directions to
+# a homestead are worked out from the real exits every time they are shown
+# (lib/settlements.rb, ADSettlement.route).
+
+trailheads:                        # per civilization, used in turn (the one with fewer homesteads first)
+  iron_dominion:
+    - { room: "ad_wastes:caravan_way", direction: west, region: "the Caravan Way, below Bastion Kharn",
+        landmarks: "the iron road posts to Bastion Kharn, the wrecked transports (salvage), the Crossroads of Bone to the south" }
+    - { room: "ad_wastes:bone_flats", direction: east, region: "the Bone Flats, east of the Crossroads",
+        landmarks: "the great ribs of the Bone Flats, glass scorpions, the Crossroads of Bone to the southwest" }
+  veiled_covenant:
+    - { room: "ad_wastes:windbreak_canyon", direction: west, region: "Windbreak Canyon, above Hollowmere",
+        landmarks: "the Veilgate stair down to Hollowmere, the canyon's cold shadow (condensing), the Mirage Oasis to the south" }
+    - { room: "ad_wastes:mirage_oasis", direction: south, region: "the Mirage Oasis",
+        landmarks: "the spring and the thorn palms (water, biomatter), Windbreak Canyon to the north" }
+  meridian_collective:
+    - { room: "ad_wastes:glassfields", direction: north, region: "the Glassfields, west of Meridian Spire",
+        landmarks: "the Transit Gate of Meridian Spire, the cold air over the glass (condensing), the Sunscar Ridge to the south" }
+    - { room: "ad_wastes:sunscar_ridge", direction: west, region: "the Sunscar Ridge",
+        landmarks: "the road south to the Drillers' Camp and the Aetherite fields, the ruins of Ammar-Tal to the east" }
+
+max_per_account: 3                 # starter homesteads one account's characters may hold (character creation exploits)
+protection_days: 14                # no damage, no dismantling, no conquest for this long (then the usual rules)
+name: "%{name}'s Homestead"        # the starting name; owners rename it ('build rename')

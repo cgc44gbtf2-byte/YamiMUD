@@ -289,7 +289,7 @@ module YamiMUD
 
         out[k.to_s] = field("#{what}.#{k}", f, v)
       end
-      Registry.check_shape!(:deposit, out)
+      Registry.check_shape!(:deposit, out, object: true)
       out
     end
 

@@ -26,7 +26,18 @@ bin/yamimud --check-content [pack,...] [--strict]    # check packs offline (CONT
 bin/yamimud --check-config                           # load and check the configuration only
 bin/yamimud --boot-check                             # boot the world without listening, print a JSON report, exit
 bin/yamimud --migrate                                # offline: migrate the data to this release's schema, then fsck
+bin/yamimud --expand-seeds [pack,...]                # preview a pack's world expansion for an existing world (1.0.9)
+bin/yamimud --expand-seeds [pack,...] --apply        # back up, verify, then apply it [--skip-conflicts]
+bin/yamimud --expand-seeds [pack,...] --verify       # (1.0.10) check that every expansion is applied and the world is valid
+bin/yamimud --expand-seeds [pack,...] --json         # (1.0.10) the preview as JSON (exit 3: it can't be previewed safely)
+bin/yamimud --fallback-status                        # this universe's fallback journals, digests and who owns them (read-only)
+bin/yamimud --adopt-fallback FILE                    # preview an adoption and its digest (exit 2: confirmation needed)
+bin/yamimud --adopt-fallback FILE --confirm DIGEST   # (1.0.10) adopt exactly what was previewed [--partial for a damaged journal]
+bin/yamimud --set-aside-fallback FILE                # (1.0.10) rename a journal out of the way without replaying it
+bin/yamimud --confirm-relocation                     # (1.0.10) this data directory was moved: replay its pending journal
 ```
+
+The preview (`--expand-seeds` without `--apply`) is read-only: it opens the data read-only and, when recovery or a migration would be needed first, works on an isolated temporary copy and reports that requirement. It never replays journals, migrates, seeds, or touches the universe record, fallback journals, the expansion ledger or characters.
 
 The last three are what deployment validation and the supervisor's maintenance run against a candidate release ([DEPLOYMENT.md](DEPLOYMENT.md)).
 
@@ -141,6 +152,10 @@ The manual procedure, without the deployment system:
 2. **Stop the server.** The shutdown backup is your way back.
 3. **Replace the code.** Keep `config/`, `data/`, `backups/` and your own content packs.
 4. **Start it.** Pending data migrations run before anything else, each as one journalled transaction, after a `-pre-migration-vN` backup.
+5. **(1.0.9) Expand the world if a pack says so.** Seed areas are copied into a world only once, so a pack release that adds to its world declares a *world expansion*. A server that finds one pending logs it and does not seed the new areas on its own. With the server stopped:
+   - `bin/yamimud --expand-seeds` shows what would be added and any conflicts, and changes nothing;
+   - `bin/yamimud --expand-seeds --apply` backs the data up, verifies the backup (the same check results as the data, file by file identical), then applies the expansion in one transaction and records it.
+   It only adds: rooms, exits into the new rooms, prototypes, resets and records the release lists. It never changes or removes a room, NPC, item, structure, property, territory, character or account. Applying it twice adds nothing. A conflict refuses the whole apply and leaves the data untouched. Conflicts are: an id already taken, a direction an existing room already uses for somewhere else, coordinates another room holds, or an addition leading nowhere. `--skip-conflicts` leaves out exactly the conflicting parts. To undo, stop the server and `--restore` the `-pre-expansion` backup the command named. Ashen Dominion 1.0.9 is the first such expansion ([its procedure](games/ASHEN_DOMINION.md#expanding-an-existing-world)).
 
 There is **no downgrade across a schema bump**. An older engine refuses data with a newer schema rather than load it and silently drop what it doesn't know. To go back, stop the server, restore the `-pre-migration` backup and run the old release. Anything done since the upgrade is lost.
 

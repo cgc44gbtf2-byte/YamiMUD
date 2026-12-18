@@ -54,6 +54,7 @@ module YamiMUD
       @conversations = h["conversations"].is_a?(Hash) ? h["conversations"] : {}
       @quest_log = { "active" => (q["active"].is_a?(Hash) ? q["active"] : {}),
                      "completed" => (q["completed"].is_a?(Hash) ? q["completed"] : {}).transform_values(&:to_i) }
+      @quest_log["last"] = q["last"].select { |_, v| v.is_a?(String) } if q["last"].is_a?(Hash) # (1.0.10: repeatable quests' reset periods)
     end
 
     def standing(faction) = reputation[faction.to_s].to_i

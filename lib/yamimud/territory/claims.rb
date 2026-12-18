@@ -524,7 +524,8 @@ module YamiMUD
         active!
         room ||= c.room
         raise ValidationError, "You don't govern #{h.name}." unless authority?(c, h) || staff?(c)
-        raise ValidationError, "#{h.name} isn't held." unless h.held?
+        # (1.0.7: a protected territory with a holder may still grow; protection keeps others out, not its holder)
+        raise ValidationError, "#{h.name} isn't held." unless h.held? || (h.state == "protected" && h.controller)
         raise ValidationError, "#{h.name} already has #{room.name}." if includes?(h, room)
 
         check_room_free!(room, h.type, except: h)

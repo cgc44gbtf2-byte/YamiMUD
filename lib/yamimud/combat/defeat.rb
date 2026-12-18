@@ -330,12 +330,29 @@ module YamiMUD
         @rewarded.shift while @rewarded.size > 10_000
         rp = @defs.reward(proto_combat(victim)["reward"] || policy("reward")) or return
         dmg = eng.damage[victim] || {}
-        total = dmg.values.sum
+        cw = Hash(rp["contribution"]).transform_keys(&:to_s)
+        w_dmg = cw.key?("damage") ? cw["damage"].to_f : 1.0
+        w_taken = cw["taken"].to_f
+        w_support = cw["support"].to_f
         shares = {}.compare_by_identity
-        dmg.each do |att, n|
-          c = reward_recipient(att)
-          shares[c] = (shares[c] || 0.0) + n
+        parts = {}.compare_by_identity # recipient => {"damage", "taken", "support"} (the event reports it)
+        add = lambda do |who, kind, n, w|
+          return unless n.to_f.positive? || kind == "damage"
+
+          c = reward_recipient(who)
+          (parts[c] ||= Hash.new(0.0))[kind] += n.to_f
+          shares[c] = (shares[c] || 0.0) + n.to_f * w if w.positive?
+          shares[c] ||= 0.0
         end
+        dmg.each { |att, n| add.(att, "damage", n, w_dmg) }
+        if w_taken.positive?
+          eng.damage.each { |hurt, by_whom| add.(hurt, "taken", by_whom[victim], w_taken) if by_whom.key?(victim) }
+        end
+        if w_support.positive?
+          vside = eng.members[victim]&.[]("side")
+          eng.support.each { |who, by_side| by_side.each { |side, n| add.(who, "support", n, w_support) unless side == vside } }
+        end
+        total = shares.values.sum
         by = reward_recipient(by) if by
         shares[by] ||= 0.0 if by
         min = rp["min_share"].to_f
@@ -405,7 +422,8 @@ module YamiMUD
         end
         @stats[:rewards] += 1
         publish(:combat_reward_distributed, victim: victim, defeat: defeat_id, shares: weights.transform_keys(&:id),
-                                            given: given.transform_keys(&:id), damage: dmg.transform_keys(&:id))
+                                            given: given.transform_keys(&:id), damage: dmg.transform_keys(&:id),
+                                            contribution: parts.to_h { |c, h| [c.id, h.to_h] })
       end
 
       # Who is rewarded for a combatant's share: its controller, or whom an

@@ -10,6 +10,7 @@ Start with the guide for what you are doing; each links to the detailed document
 | [Builder Guide](guides/BUILDER_GUIDE.md) | building in a running game and the Studio: the world, systems, help files, themes, messages |
 | [Content Pack Development](guides/CONTENT_PACK_DEVELOPMENT.md) | writing packs: the DSL, systems' definitions, help and presentation, checking |
 | [Engine Development](guides/ENGINE_DEVELOPMENT.md) | working on the engine: architecture, systems, output, tests, compatibility |
+| [Ashen Dominion](games/ASHEN_DOMINION.md) | a complete game built as a content pack: the 24 bundled packs plus one |
 | [Server Administration](guides/SERVER_ADMINISTRATION.md) | running a server: operation, configuration, clients, security, capacity |
 
 ## References

@@ -1,0 +1,419 @@
+# The item catalog: every Ashen Dominion item that is not an heirloom
+# (heirlooms.yml) or a companion. Each becomes an item prototype in the
+# ad_catalog area (contrib/ashen_dominion/build_world.rb), and those with a
+# `recipe` also become crafting recipes (lib/equipment.rb).
+#
+#   gear     the item's equipment fields (docs/EQUIPMENT.md)
+#   props    other data the game reads: survival protection
+#            (gear.props.survival), water (ad_water), food (ad_food),
+#            shelter kits (ad_shelter)
+#   recipe   discipline, station, inputs [[item, qty]], seconds, count
+#   requires classless requirements: statistics and skills, never a civilization
+#
+# Prices are in drams. Tiers: field (common, cheap), line (standard issue),
+# elite (crafted from rarer materials; the best you can buy or make).
+
+# -- water, food, medicine ----------------------------------------------------------------
+supplies:
+  canteen: { name: a steel canteen, keywords: [canteen, flask], value: 12, description: "A dented steel canteen with a screw cap.",
+             gear: { category: tool, weight: 0.8 }, props: { ad_water: { charges: 4 } } }
+  water_cell: { name: a sealed water cell, keywords: [cell, water], value: 6, description: "A palm-sized plastic cell of filtered water.",
+                gear: { category: consumable, weight: 0.3, stackable: true }, props: { ad_water: { charges: 1, consumed: true } } }
+  condensed_water: { name: a flask of condensed water, keywords: [flask, water, condensed], value: 4,
+                     description: "Clean water wrung from the night air by a condenser.",
+                     gear: { category: consumable, weight: 0.4, stackable: true }, props: { ad_water: { charges: 1, consumed: true } } }
+  trail_ration: { name: a trail ration, keywords: [ration, trail], value: 5, description: "Pressed grain, dates and dried meat in wax paper.",
+                  gear: { category: consumable, weight: 0.2, stackable: true }, props: { ad_food: { health: 8, stamina: 20, hydration: -2 } } }
+  cactus_pulp: { name: a wedge of cactus pulp, keywords: [pulp, cactus, wedge], value: 3, description: "Wet green pulp, bitter and life-saving.",
+                 gear: { category: consumable, weight: 0.2, stackable: true }, props: { ad_food: { hydration: 12, stamina: 5 } } }
+  glowmoss_tea: { name: a tin of glowmoss tea, keywords: [tea, glowmoss, tin], value: 14, description: "A Covenant brew that draws aether out of the blood.",
+                  gear: { category: consumable, weight: 0.1, stackable: true }, props: { ad_food: { hydration: 6, purge: 25 } } }
+  mending_salve: { name: a jar of mending salve, keywords: [salve, jar, mending], value: 15, description: "Pale green salve that numbs and knits.",
+                   gear: { category: consumable, weight: 0.1, stackable: true }, props: { ad_food: { health: 20 } },
+                   recipe: { discipline: medicine, station: med_station, inputs: [[biomatter, 2]], seconds: 10 } }
+  med_injector: { name: a med-injector, keywords: [injector, med, stim], value: 25, description: "A spring-loaded injector of coagulant and painkiller.",
+                  gear: { category: consumable, weight: 0.1, stackable: true }, props: { ad_food: { health: 35 } },
+                  recipe: { discipline: medicine, station: med_station, inputs: [[biomatter, 1], [electronic_component, 1]], seconds: 15 } }
+  purge_capsule: { name: a purge capsule, keywords: [capsule, purge], value: 30, description: "Chelating gel that strips aether from the blood. Tastes of metal.",
+                   gear: { category: consumable, weight: 0.05, stackable: true }, props: { ad_food: { purge: 60 } },
+                   recipe: { discipline: medicine, station: med_station, inputs: [[biomatter, 1], [silicon_crystal, 1]], seconds: 15 } }
+  beast_treats: { name: a pouch of beast treats, keywords: [treats, pouch], value: 4, description: "Dried grubs and salt. Animals adore them.",
+                  gear: { category: consumable, weight: 0.1, stackable: true, tags: [meat, beast_food] } }
+  power_cell: { name: a power cell, keywords: [cell, power, battery], value: 10, description: "A standard charge cell for drones and constructs.",
+                gear: { category: consumable, weight: 0.3, stackable: true, tags: [power] },
+                recipe: { discipline: fabrication, station: fabricator, inputs: [[copper_ore, 1], [electronic_component, 1]], seconds: 10, count: 3 } }
+  aether_dust: { name: a vial of aether dust, keywords: [vial, dust, aether], value: 12, description: "Ground aetherite, faintly singing. Familiars feed on it.",
+                 gear: { category: consumable, weight: 0.05, stackable: true, tags: [aether] } }
+  fuel_cell: { name: a fuel cell, keywords: [fuel, cell], value: 15, description: "A heavy cylinder of compressed fuel for engines.",
+               gear: { category: consumable, weight: 2, stackable: true, tags: [fuel] },
+               recipe: { discipline: refining, station: refinery, inputs: [[carbon_composite, 1], [aetherite_shard, 1]], seconds: 20, count: 2 } }
+  shelter_kit: { name: a folding shelter kit, keywords: [shelter, kit, tent], value: 40, description: "Reflective cloth, telescoping poles and sand stakes.",
+                 gear: { category: tool, weight: 3 }, props: { ad_shelter: true },
+                 recipe: { discipline: fabrication, station: fabricator, inputs: [[carbon_composite, 2], [alloy_scrap, 2]], seconds: 30 } }
+
+# -- resources (what extraction yields) -------------------------------------------------------
+resources:
+  aetherite_shard: { name: an aetherite shard, keywords: [aetherite, shard, crystal], value: 40, description: "A finger of blue crystal that hums against your palm.",
+                     gear: { category: material, weight: 0.2, stackable: true, tags: [aetherite] } }
+  iron_ore: { name: a lump of iron ore, keywords: [ore, iron, lump], value: 6, description: "Rust-red rock, heavy with metal.",
+              gear: { category: material, weight: 2, stackable: true, tags: [ore] } }
+  alloy_scrap: { name: a piece of alloy scrap, keywords: [scrap, alloy, piece], value: 5, description: "Twisted plate from some machine of the old world.",
+                 gear: { category: material, weight: 1, stackable: true, tags: [scrap, metal] } }
+  copper_ore: { name: a nugget of copper, keywords: [copper, nugget, ore], value: 8, description: "Green-crusted copper from the seeps.",
+                gear: { category: material, weight: 0.5, stackable: true, tags: [ore] } }
+  silicon_crystal: { name: a silicon crystal, keywords: [silicon, crystal], value: 9, description: "Grey glassy crystal from the salt pans.",
+                     gear: { category: material, weight: 0.3, stackable: true, tags: [silicon] } }
+  carbon_composite: { name: a sheet of carbon composite, keywords: [carbon, composite, sheet], value: 10, description: "Black woven sheet, stiff and impossibly light.",
+                      gear: { category: material, weight: 0.4, stackable: true, tags: [composite] } }
+  biomatter: { name: a bundle of biomatter, keywords: [biomatter, bundle, fibre], value: 6, description: "Fibrous plant tissue and glands from the biolume sinks.",
+               gear: { category: material, weight: 0.3, stackable: true, tags: [bio] } }
+  electronic_component: { name: an electronic component, keywords: [component, electronic, board], value: 14, description: "A salvaged board of tiny parts, mostly intact.",
+                          gear: { category: material, weight: 0.1, stackable: true, tags: [electronic] } }
+  ancient_fragment: { name: an ancient tech fragment, keywords: [fragment, ancient, tech], value: 60, description: "A shard of the old world's machinery, still warm with purpose.",
+                      gear: { category: material, weight: 0.2, stackable: true, tags: [ancient] } }
+  ashsteel_ingot: { name: an ashsteel ingot, keywords: [ingot, ashsteel], value: 30, description: "Iron folded with aetherite ash: dark, hard and springy.",
+                    gear: { category: material, material: ashsteel, weight: 1, stackable: true, tags: [ingot, metal] },
+                    recipe: { discipline: refining, station: refinery, inputs: [[iron_ore, 3], [aetherite_shard, 1]], seconds: 20 } }
+  spirealloy_bar: { name: a spirealloy bar, keywords: [bar, spirealloy], value: 28, description: "A light silvery alloy the Collective rolls from scrap and copper.",
+                    gear: { category: material, material: spirealloy, weight: 0.6, stackable: true, tags: [ingot, metal] },
+                    recipe: { discipline: refining, station: refinery, inputs: [[alloy_scrap, 3], [copper_ore, 1]], seconds: 20 } }
+  whisperglass_pane: { name: a pane of whisperglass, keywords: [pane, whisperglass, glass], value: 32, description: "Desert glass charged with aether until it hums.",
+                       gear: { category: material, material: whisperglass, weight: 0.5, stackable: true, tags: [glass] },
+                       recipe: { discipline: aether_infusion, station: aether_infuser, inputs: [[silicon_crystal, 2], [aetherite_shard, 1]], seconds: 20 } }
+
+# -- ammunition ------------------------------------------------------------------------------------
+ammunition:
+  pistol_rounds: { name: a pistol round, keywords: [round, rounds, pistol, ammo], value: 1, description: "A brass-cased pistol round.",
+                   gear: { category: ammunition, weight: 0.01, stackable: true, stack_limit: 200, ammo: { type: pistol_round, projectile: bullet } },
+                   recipe: { discipline: fabrication, station: fabricator, inputs: [[copper_ore, 1]], seconds: 5, count: 20 } }
+  rifle_rounds: { name: a rifle round, keywords: [round, rounds, rifle, ammo], value: 2, description: "A long, necked rifle cartridge.",
+                  gear: { category: ammunition, weight: 0.02, stackable: true, stack_limit: 200, ammo: { type: rifle_round, projectile: bullet } },
+                  recipe: { discipline: fabrication, station: fabricator, inputs: [[copper_ore, 1], [alloy_scrap, 1]], seconds: 5, count: 15 } }
+  heavy_slugs: { name: a heavy slug, keywords: [slug, slugs, heavy, ammo], value: 3, description: "A fat explosive-tipped slug for heavy weapons.",
+                 gear: { category: ammunition, weight: 0.08, stackable: true, stack_limit: 100, ammo: { type: heavy_slug, projectile: bullet, damage: 2 } },
+                 recipe: { discipline: fabrication, station: fabricator, inputs: [[iron_ore, 1], [aetherite_shard, 1]], seconds: 8, count: 10 } }
+
+# -- weapons ---------------------------------------------------------------------------------------
+weapons:
+  vibro_saber: { name: a vibro-saber, keywords: [saber, vibro, sword], value: 90, description: "A curved blade that hums with a carrier wave.",
+                 gear: { category: weapon, subcategory: sword, material: steel, weight: 2, durability: 120, weapon: { class: sword } } }
+  ashsteel_longsword: { name: an ashsteel longsword, keywords: [longsword, sword, ashsteel], value: 320, description: "A Kharn blade, dark and springy.",
+                        gear: { category: weapon, subcategory: sword, material: ashsteel, rarity: uncommon, weight: 3, durability: 180, weapon: { class: sword },
+                                requires: { stat: strength, min: 14 } },
+                        recipe: { discipline: weaponsmithing, station: forge, inputs: [[ashsteel_ingot, 3]], seconds: 40 } }
+  kite_barrier: { name: a kite barrier, keywords: [barrier, kite, shield], value: 80, description: "A tall alloy shield with a viewing slit.",
+                  gear: { category: shield, material: steel, weight: 5, durability: 150, shield: { block: 4, coverage: 0.35, absorb: 2 } } }
+  energy_bulwark: { name: an energy bulwark, keywords: [bulwark, shield, energy], value: 420, description: "An emitter that throws up a curved plane of force.",
+                    gear: { category: shield, material: spirealloy, rarity: uncommon, weight: 2, durability: 140,
+                            shield: { block: 6, coverage: 0.45, absorb: 3, resist: { energy: 0.2 } }, requires: { stat: intelligence, min: 12 } },
+                    recipe: { discipline: fabrication, station: fabricator, inputs: [[spirealloy_bar, 2], [electronic_component, 2], [aetherite_shard, 1]], seconds: 45 } }
+  knuckle_wraps: { name: a pair of weighted knuckle wraps, keywords: [wraps, knuckle, weighted], value: 20, description: "Leather wraps sewn with lead shot.",
+                   gear: { category: weapon, subcategory: fist, material: leather, weight: 0.4, durability: 80, weapon: { class: fist } } }
+  glassfang_spear: { name: a glassfang spear, keywords: [spear, glassfang], value: 90, description: "A long haft tipped with a blade of knapped desert glass.",
+                     gear: { category: weapon, subcategory: spear, material: crystal, weight: 3, durability: 100, weapon: { class: spear } } }
+  meridian_sidearm: { name: a Collective sidearm, keywords: [sidearm, pistol, gun], value: 110, description: "A reliable, boxy service pistol.",
+                      gear: { category: weapon, subcategory: pistol, material: steel, weight: 1, durability: 120, weapon: { class: pistol } } }
+  arc_pistol: { name: an arc pistol, keywords: [arc, pistol, energy], value: 380, description: "A coil pistol that spits crackling bolts. Needs no ammunition.",
+                gear: { category: weapon, subcategory: energy, material: spirealloy, rarity: uncommon, weight: 1.2, durability: 110, weapon: { class: energy },
+                        requires: { stat: intelligence, min: 12 } },
+                recipe: { discipline: fabrication, station: fabricator, inputs: [[spirealloy_bar, 1], [electronic_component, 2], [aetherite_shard, 1]], seconds: 40 } }
+  collective_carbine: { name: a Collective carbine, keywords: [carbine, rifle, gun], value: 150, description: "A short rifle with a folding stock.",
+                        gear: { category: weapon, subcategory: rifle, material: steel, weight: 3, durability: 140, weapon: { class: rifle } } }
+  longshot_rifle: { name: a longshot rifle, keywords: [longshot, rifle, sniper], value: 190, description: "A long-barrelled marksman's rifle with a brass scope.",
+                    gear: { category: weapon, subcategory: sniper_rifle, material: steel, weight: 5, durability: 130, weapon: { class: sniper_rifle } } }
+  thresher_cannon: { name: a thresher cannon, keywords: [thresher, cannon, heavy], value: 220, description: "A shoulder-braced autocannon on a sling.",
+                     gear: { category: weapon, subcategory: heavy_gun, material: steel, weight: 9, durability: 160, weapon: { class: heavy_gun },
+                             requires: { stat: strength, min: 11 } } }
+  lancer_beam: { name: a lancer beam rifle, keywords: [lancer, beam, rifle, energy], value: 640, description: "A focusing rifle that fires a white lance of aether.",
+                 gear: { category: weapon, subcategory: energy, material: spirealloy, rarity: rare, weight: 4, durability: 150, weapon: { class: energy },
+                         mods: [{ stat: perception, op: add, value: 2 }], requires: { skill: { energy_manipulation: Apprentice } } },
+                 recipe: { discipline: aether_infusion, station: aether_infuser, inputs: [[whisperglass_pane, 2], [spirealloy_bar, 2], [ancient_fragment, 1]], seconds: 60 } }
+
+# -- armour and environment suits --------------------------------------------------------------------
+armor:
+  kharn_dustcloak: { name: a Kharn dustcloak, keywords: [dustcloak, cloak, kharn], value: 60, description: "A heavy hooded cloak of sand-coloured canvas, lined with mesh.",
+                     gear: { category: armor, material: cloth, slots: [[back]], layer: 3, covers: [back, shoulders], weight: 2, durability: 90,
+                             armor: { protection: { back: 1 } }, props: { survival: { heat: 30, sand: 35 } } } }
+  covenant_veilwrap: { name: a Covenant veilwrap, keywords: [veilwrap, wrap, veil], value: 60, description: "Layered gauze that wraps the face and shoulders, faintly glowing.",
+                       gear: { category: armor, material: cloth, slots: [[face]], layer: 1, covers: [face, neck], weight: 0.5, durability: 70,
+                               props: { survival: { heat: 25, sand: 40, aether: 15 } } } }
+  meridian_coolsuit: { name: a Meridian coolsuit, keywords: [coolsuit, suit, meridian], value: 60, description: "A close-fitting suit threaded with coolant lines.",
+                       gear: { category: armor, material: cloth, slots: [[chest]], layer: 1, covers: [chest, arms, legs], weight: 2, durability: 90,
+                               props: { survival: { heat: 40, sand: 15, toxic: 10 } } } }
+  sand_goggles: { name: a pair of sand goggles, keywords: [goggles, sand], value: 20, description: "Tinted lenses in a rubber seal.",
+                  gear: { category: armor, material: leather, slots: [[face]], layer: 2, weight: 0.2, durability: 60, props: { survival: { sand: 30 } } },
+                  recipe: { discipline: fabrication, station: fabricator, inputs: [[silicon_crystal, 1], [carbon_composite, 1]], seconds: 10 } }
+  rebreather: { name: a rebreather mask, keywords: [rebreather, mask], value: 70, description: "A filter mask with twin canisters.",
+                gear: { category: armor, material: steel, slots: [[face]], layer: 2, weight: 0.6, durability: 80, props: { survival: { toxic: 60, sand: 20 } } },
+                recipe: { discipline: fabrication, station: fabricator, inputs: [[carbon_composite, 1], [electronic_component, 1], [alloy_scrap, 1]], seconds: 20 } }
+  aether_ward_suit: { name: an aether ward suit, keywords: [ward, suit, aether], value: 260, description: "Lead-threaded overalls with a mirrored visor, for the fissures.",
+                      gear: { category: armor, material: cloth, rarity: uncommon, slots: [[chest]], layer: 3, covers: [chest, arms, legs], weight: 5, durability: 120,
+                              props: { survival: { aether: 70, heat: 10 } } },
+                      recipe: { discipline: aether_infusion, station: aether_infuser, inputs: [[carbon_composite, 3], [whisperglass_pane, 1]], seconds: 40 } }
+  scavenger_leathers: { name: a set of scavenger leathers, keywords: [leathers, scavenger, jacket], value: 70, description: "Patched leathers, light and cool.",
+                        gear: { category: armor, material: leather, slots: [[chest]], layer: 2, covers: [chest, arms], weight: 4, durability: 100,
+                                armor: { protection: { chest: 2, arms: 1 }, mobility: 0 }, props: { survival: { heat: 10 } } } }
+  composite_vest: { name: a composite vest, keywords: [vest, composite], value: 180, description: "Carbon plates in a breathable carrier. Medium armour.",
+                    gear: { category: armor, material: steel, slots: [[chest]], layer: 2, covers: [chest, back], weight: 7, durability: 160,
+                            armor: { protection: { chest: 4, back: 3 }, resist: { piercing: 0.1 } } },
+                    recipe: { discipline: fabrication, station: fabricator, inputs: [[carbon_composite, 3], [alloy_scrap, 2]], seconds: 40 } }
+  dominion_plate: { name: a suit of Dominion plate, keywords: [plate, dominion, armor, armour], value: 420, description: "Overlapping ashsteel plates. Heavy armour.",
+                    gear: { category: armor, material: ashsteel, rarity: uncommon, slots: [[chest]], layer: 2, covers: [chest, back, arms, legs], weight: 16, durability: 260,
+                            armor: { protection: { chest: 7, back: 5, arms: 4, legs: 4 }, resist: { slashing: 0.2, piercing: 0.15 }, mobility: -2 },
+                            requires: { stat: strength, min: 14 } },
+                    recipe: { discipline: armorsmithing, station: forge, inputs: [[ashsteel_ingot, 5]], seconds: 60 } }
+  drill_harness: { name: a drill harness, keywords: [harness, drill, frame], value: 140, description: "A training frame of servos: the first step to powered armour.",
+                   gear: { category: armor, material: steel, slots: [[back]], layer: 2, covers: [back], weight: 8, durability: 140,
+                           mods: [{ stat: strength, op: add, value: 1 }], armor: { protection: { back: 2 } } } }
+  vanguard_powersuit: { name: a Vanguard powersuit, keywords: [powersuit, vanguard, powered, armour, armor], value: 1400,
+                        description: "A walking fortress of ashsteel and servos. Powered armour.",
+                        gear: { category: armor, material: ashsteel, rarity: rare, slots: [[chest]], layer: 3, covers: [chest, back, arms, legs, head], weight: 30, durability: 400,
+                                armor: { protection: { chest: 10, back: 8, arms: 7, legs: 7, head: 5 }, resist: { slashing: 0.3, piercing: 0.25, explosive: 0.2 } },
+                                mods: [{ stat: strength, op: add, value: 5 }],
+                                requires: { skill: { powered_armor_operation: Apprentice } }, props: { survival: { heat: 50, sand: 60, toxic: 60 } } },
+                        recipe: { discipline: armorsmithing, station: forge, inputs: [[ashsteel_ingot, 8], [electronic_component, 4], [ancient_fragment, 1]], seconds: 120 } }
+
+# -- implants and tools ---------------------------------------------------------------------------------
+gadgets:
+  reflex_implant: { name: a reflex implant, keywords: [implant, reflex], value: 120, description: "A spinal booster that shaves a heartbeat off every reaction.",
+                    gear: { category: implant, weight: 0.05, slots: [[implant]], mods: [{ stat: reflexes, op: add, value: 1 }] } }
+  optic_implant: { name: an optic implant, keywords: [implant, optic, eye], value: 340, description: "A replacement eye with zoom and thermal bands.",
+                   gear: { category: implant, rarity: uncommon, weight: 0.05, slots: [[implant]], mods: [{ stat: perception, op: add, value: 3 }],
+                           requires: { skill: { cybernetics: Novice } } },
+                   recipe: { discipline: cybernetics, station: cyber_bench, inputs: [[electronic_component, 3], [silicon_crystal, 2]], seconds: 40 } }
+  dermal_weave: { name: a dermal weave, keywords: [weave, dermal, implant], value: 360, description: "Carbon mesh laid under the skin.",
+                  gear: { category: implant, rarity: uncommon, weight: 0.1, slots: [[implant]], mods: [{ stat: durability, op: add, value: 3 }],
+                          requires: { skill: { cybernetics: Novice } } },
+                  recipe: { discipline: cybernetics, station: cyber_bench, inputs: [[carbon_composite, 3], [biomatter, 2]], seconds: 40 } }
+  focus_crystal: { name: a focus crystal, keywords: [crystal, focus], value: 60, description: "A teardrop of aetherite on a cord; it steadies the mind.",
+                   gear: { category: accessory, material: crystal, weight: 0.1, mods: [{ stat: energy_control, op: add, value: 1 }] } }
+  mindguard_band: { name: a mindguard band, keywords: [band, mindguard], value: 50, description: "A copper circlet etched with damping sigils.",
+                    gear: { category: accessory, material: iron, weight: 0.1, slots: [[head]], mods: [{ stat: intelligence, op: add, value: 1 }] } }
+  graft_kit: { name: a graft kit, keywords: [kit, graft], value: 45, description: "Needles, tissue cultures and a field incubator.", gear: { category: tool, weight: 1, tool: { tags: [graft] } } }
+  multitool: { name: a multitool, keywords: [multitool, tool], value: 35, description: "Pliers, drivers and a welding tip in one grip.",
+               gear: { category: tool, weight: 0.5, tool: { tags: [hammer, wrench, pry] } }, props: { construction_tool: [hammer, wrench] } }
+  # (1.0.10) siege equipment: the warfare system's `war siege <objective> charge`
+  breaching_charge: { name: a breaching charge, keywords: [charge, breaching, explosive], value: 60,
+                      description: "A shaped charge of mining explosive in a steel can. In a war it breaks walls, gates and towers; nothing else.",
+                      gear: { category: tool, weight: 2 }, props: { siege_damage: 60, siege_uses: 1 } }
+  breach_deck: { name: a breach deck, keywords: [deck, breach], value: 120, description: "A wrist-mounted intrusion computer.", gear: { category: tool, weight: 0.4, tool: { tags: [hacking] } } }
+  control_bracer: { name: a drone control bracer, keywords: [bracer, control], value: 80, description: "A forearm controller with a cracked screen.",
+                    gear: { category: accessory, weight: 0.3, slots: [[wrists]], mods: [{ stat: intelligence, op: add, value: 1 }] } }
+  pilot_harness: { name: a pilot harness, keywords: [harness, pilot], value: 60, description: "A webbed harness with neural contact pads.", gear: { category: armor, material: leather, slots: [[waist]], weight: 1 } }
+  prospector_pick: { name: a prospector's pick, keywords: [pick, prospector], value: 25, description: "A short-hafted pick with a hammer face.",
+                     gear: { category: tool, weight: 2, tool: { tags: [pick] }, weapon: { class: hammer } } }
+  pry_bar: { name: a pry bar, keywords: [pry, bar, crowbar], value: 15, description: "A bent bar of tool steel.", gear: { category: tool, weight: 1.5, tool: { tags: [pry] } } }
+  survey_scanner: { name: a survey scanner, keywords: [scanner, survey, detector], value: 90, description: "A ground-penetrating scanner with a crackling speaker.",
+                    gear: { category: tool, weight: 1, tool: { tags: [detector] } } }
+  condenser_kit: { name: a field condenser, keywords: [condenser, kit], value: 60, description: "A folding still that wrings water from air and night-cold rock.",
+                   gear: { category: tool, weight: 2, tool: { tags: [condenser] } },
+                   recipe: { discipline: fabrication, station: fabricator, inputs: [[copper_ore, 2], [carbon_composite, 1]], seconds: 20 } }
+  trade_ledger: { name: a trade ledger, keywords: [ledger, trade], value: 10, description: "A slate of prices, routes and debts.", gear: { category: misc, weight: 0.2 } }
+  mining_drill: { name: a portable mining drill, keywords: [drill, mining], value: 400, description: "A tripod drill that works a seam for you while it has fuel.",
+                  gear: { category: tool, weight: 25 }, recipe: { discipline: fabrication, station: fabricator, inputs: [[spirealloy_bar, 3], [electronic_component, 2]], seconds: 60 } }
+
+# -- vehicle and companion components --------------------------------------------------------------------
+components:
+  dune_tyres: { name: a set of dune tyres, keywords: [tyres, dune], value: 300, description: "Wide balloon tyres for soft sand.",
+                gear: { category: component, weight: 40, slots: [[vehicle_engine]], vehicle: { kind: engine, mass: 40, power: 4 } } }
+  armor_plating: { name: a sheet of vehicle plating, keywords: [plating, armor, armour], value: 500, description: "Bolt-on composite plates.",
+                   gear: { category: component, weight: 60, slots: [[mech_torso]], vehicle: { kind: armor, mass: 60, protection: 0.1 },
+                           mods: [{ stat: structural_durability, op: add, value: 15 }] },
+                   recipe: { discipline: fabrication, station: fabricator, inputs: [[carbon_composite, 4], [ashsteel_ingot, 2]], seconds: 60 } }
+  autocannon_mount: { name: a mounted autocannon, keywords: [autocannon, mount, cannon], value: 900, description: "A pintle-mounted autocannon for vehicles.",
+                      gear: { category: component, weight: 80, slots: [[vehicle_mount], [mech_left_arm], [mech_right_arm]], weapon: { class: autocannon },
+                              vehicle: { kind: weapon, mass: 80, draw: 2, size: medium } } }
+  drone_plating: { name: a drone plating kit, keywords: [plating, kit, drone], value: 120, description: "Light plates that clip onto drones and constructs.",
+                   gear: { category: component, weight: 3 }, recipe: { discipline: robotics, station: fabricator, inputs: [[alloy_scrap, 3], [carbon_composite, 1]], seconds: 30 } }
+  hound_barding: { name: a suit of hound barding, keywords: [barding, hound], value: 150, description: "Plated barding shaped for a war hound.",
+                   gear: { category: armor, material: steel, slots: [[barding]], weight: 6, mods: [{ stat: durability, op: add, value: 3 }] } }
+
+# -- settlements and the handbook ------------------------------------------------------------------
+settlement:
+  claim_marker: { name: a territory claim marker, keywords: [marker, claim, stake], value: 0,
+                  description: "A steel stake hammered deep into the sand, stamped with its holder's seal and a registry number. It says, to anyone who can read: this ground is taken.",
+                  flags: [no_take], gear: { category: misc, weight: 50 }, props: { ad_claim_marker: true } }
+  water_condenser: { name: a water condenser, keywords: [condenser, water, vanes], value: 0,
+                     description: "Folding vanes over a chilled coil and a covered tank. Every cold night it wrings water out of the air. 'drink' or 'fill' here.",
+                     flags: [no_take], gear: { category: misc, weight: 80 }, props: { ad_water_source: "condenser" } }
+  homestead_strongbox: { name: a strongbox, keywords: [strongbox, box, chest], value: 0,
+                         description: "A squat steel box bolted to the floor, for what you'd rather not carry. 'put <item> in strongbox'.",
+                         flags: [container, no_take], capacity: 30, gear: { category: misc, weight: 60 } }
+  frontier_handbook: { name: The Frontier Survival Handbook, keywords: [handbook, book, frontier, survival], value: 0,
+                       description: "A thick, sand-scuffed book bound in canvas, your name stamped inside the cover. 'read handbook <chapter>' (1-15), or 'handbook'.",
+                       gear: { category: misc, weight: 0.5, bind: { mode: character, "on": acquire }, no_trade: true, no_drop: true, no_destroy: true,
+                               unique: owner, tags: [handbook] },
+                       writable: { kind: book, pages: 15, page_length: 6000, readonly: true, title: "The Frontier Survival Handbook" },
+                       props: { ad_handbook: true } }
+
+# -- 1.0.9: the expanded world ---------------------------------------------------------------------
+# Forty new pieces of equipment and consumables (and the expansion's
+# materials), each with a use: the caverns' food and light, the hazards of
+# the crater and slag lakes, the new extraction machines, companions that
+# are hatched or built, and the regional bosses' trophies.
+frontier_supplies:
+  trauma_kit: { name: a trauma kit, keywords: [kit, trauma], value: 45, description: "Sutures, a bone-gun and a pressure bandage in a waxed pouch.",
+                gear: { category: consumable, weight: 0.4, stackable: true }, props: { ad_food: { health: 60 } },
+                recipe: { discipline: medicine, station: med_station, inputs: [[biomatter, 2], [carbon_composite, 1]], seconds: 20 } }
+  antitox_draught: { name: an antitox draught, keywords: [draught, antitox], value: 28, description: "A chalky draught that binds poisons and sickness in the gut.",
+                     gear: { category: consumable, weight: 0.2, stackable: true }, props: { ad_food: { health: 10, purge: 30, hydration: 4 } },
+                     recipe: { discipline: medicine, station: med_station, inputs: [[glow_spores, 1], [silicon_crystal, 1]], seconds: 15 } }
+  field_stim: { name: a field stim, keywords: [stim, field], value: 22, description: "A stimulant autoinjector: tired legs forget themselves for a while.",
+                gear: { category: consumable, weight: 0.1, stackable: true }, props: { ad_food: { stamina: 60 } },
+                recipe: { discipline: medicine, station: med_station, inputs: [[biomatter, 1], [aetherite_shard, 1]], seconds: 15, count: 2 } }
+  spore_salve: { name: a tin of spore salve, keywords: [salve, spore, tin], value: 24, description: "Glowing salve that knits wounds and draws out aether.",
+                 gear: { category: consumable, weight: 0.1, stackable: true }, props: { ad_food: { health: 30, purge: 15 } },
+                 recipe: { discipline: medicine, station: med_station, inputs: [[glow_spores, 2]], seconds: 12 } }
+  glow_tonic: { name: a vial of glow tonic, keywords: [tonic, glow, vial], value: 20, description: "A faintly luminous cordial from the cavers: it quenches and cleans the blood.",
+                gear: { category: consumable, weight: 0.2, stackable: true }, props: { ad_food: { hydration: 18, purge: 20 } },
+                recipe: { discipline: medicine, station: med_station, inputs: [[glow_spores, 1], [condensed_water, 1]], seconds: 10 } }
+  blindfish_jerky: { name: a strip of blindfish jerky, keywords: [jerky, blindfish, strip], value: 6, description: "Smoked white fish from the cavern pools, salty and filling.",
+                     gear: { category: consumable, weight: 0.1, stackable: true }, props: { ad_food: { health: 10, stamina: 25, hydration: -3 } } }
+  moss_cakes: { name: a stack of moss cakes, keywords: [cakes, moss, stack], value: 8, description: "Soft green cakes of pressed glowmoss, sweet and wet.",
+                gear: { category: consumable, weight: 0.2, stackable: true }, props: { ad_food: { stamina: 20, hydration: 10 } } }
+  hydroponic_greens: { name: a bunch of hydroponic greens, keywords: [greens, bunch, hydroponic], value: 9, description: "Crisp leaves and beans from the Spire's solar gardens.",
+                       gear: { category: consumable, weight: 0.2, stackable: true }, props: { ad_food: { health: 8, stamina: 15, hydration: 14 } } }
+  purifier_tablets: { name: a strip of purifier tablets, keywords: [tablets, purifier, strip], value: 10,
+                      description: "Chlorine tablets that make cavern or pump water safe: two swallows' worth.",
+                      gear: { category: consumable, weight: 0.05, stackable: true }, props: { ad_water: { charges: 2, consumed: true } } }
+  aether_flask: { name: an aether flask, keywords: [flask, aether], value: 35, description: "A tiny flask of dissolved aetherite: it refills the reserves an ability draws on.",
+                  gear: { category: consumable, weight: 0.1, stackable: true }, props: { ad_food: { energy: 40 } },
+                  recipe: { discipline: aether_infusion, station: aether_infuser, inputs: [[aetherite_shard, 1], [glow_spores, 1]], seconds: 15, count: 2 } }
+  dry_well_ale: { name: a mug of Dry Well ale, keywords: [ale, mug], value: 5, description: "Thin, cold and bitter. The best drink for fifty miles.",
+                  gear: { category: consumable, weight: 0.4, stackable: true }, props: { ad_food: { hydration: 15, stamina: 10 } } }
+
+frontier_materials:
+  voidstone: { name: a chunk of voidstone, keywords: [voidstone, chunk, stone], value: 70, description: "Black stone that swallows light; aether bends around it.",
+               gear: { category: material, weight: 0.5, stackable: true, tags: [voidstone, ore] } }
+  glow_spores: { name: a pouch of glow spores, keywords: [spores, glow, pouch], value: 7, description: "Luminous spores shaken from the cavern fungi.",
+                 gear: { category: material, weight: 0.1, stackable: true, tags: [bio, spores] } }
+  storm_glass: { name: a shard of storm glass, keywords: [glass, storm, shard], value: 45, description: "Glass that remembers lightning; it crackles in the hand.",
+                 gear: { category: material, weight: 0.3, stackable: true, tags: [glass, storm] } }
+  rig_core: { name: a rig core, keywords: [core, rig], value: 90, description: "The thinking heart of a pre-war mining automaton, still faintly warm.",
+              gear: { category: material, weight: 1, stackable: true, tags: [electronic, ancient] } }
+  raptor_egg: { name: a rock raptor egg, keywords: [egg, raptor], value: 150, description: "A heavy speckled egg, warm to the touch. Kept warm, it will hatch. ('hatch egg')",
+                gear: { category: misc, weight: 2 } }
+
+frontier_weapons:
+  ashsteel_warhammer: { name: an ashsteel warhammer, keywords: [warhammer, hammer, ashsteel], value: 300, description: "A long-hafted hammer with a spiked ashsteel head.",
+                        gear: { category: weapon, subcategory: hammer, material: ashsteel, rarity: uncommon, weight: 5, durability: 200, weapon: { class: hammer },
+                                requires: { stat: strength, min: 15 } },
+                        recipe: { discipline: weaponsmithing, station: forge, inputs: [[ashsteel_ingot, 3], [carbon_composite, 1]], seconds: 40 } }
+  breacher_scattergun: { name: a breacher scattergun, keywords: [scattergun, shotgun, breacher], value: 240, description: "A short, heavy scattergun for clearing rooms and trenches.",
+                         gear: { category: weapon, subcategory: heavy_gun, material: steel, weight: 6, durability: 150, weapon: { class: heavy_gun },
+                                 requires: { stat: strength, min: 12 } },
+                         recipe: { discipline: fabrication, station: fabricator, inputs: [[ashsteel_ingot, 2], [electronic_component, 1]], seconds: 40 } }
+  rail_carbine: { name: a rail carbine, keywords: [carbine, rail, rifle], value: 360, description: "A magnetic carbine that throws slugs fast enough to whistle.",
+                  gear: { category: weapon, subcategory: rifle, material: spirealloy, rarity: uncommon, weight: 3.5, durability: 140, weapon: { class: rifle },
+                          mods: [{ stat: perception, op: add, value: 1 }], requires: { stat: intelligence, min: 11 } },
+                  recipe: { discipline: fabrication, station: fabricator, inputs: [[spirealloy_bar, 2], [electronic_component, 2], [copper_ore, 2]], seconds: 45 } }
+  voidstone_blade: { name: a voidstone blade, keywords: [blade, voidstone, sword], value: 720, description: "A sword whose black edge drinks the light around it.",
+                     gear: { category: weapon, subcategory: sword, material: aetherite, rarity: rare, weight: 2.5, durability: 220, weapon: { class: sword },
+                             mods: [{ stat: energy_control, op: add, value: 2 }], requires: { stat: strength, min: 14 } },
+                     recipe: { discipline: weaponsmithing, station: forge, inputs: [[voidstone, 3], [ashsteel_ingot, 2]], seconds: 60 } }
+  glass_kris: { name: a glass kris, keywords: [kris, dagger, glass], value: 140, description: "A wavy dagger knapped from whisperglass; it sings when it cuts.",
+                gear: { category: weapon, subcategory: dagger, material: whisperglass, weight: 0.6, durability: 90, weapon: { class: dagger } },
+                recipe: { discipline: aether_infusion, station: aether_infuser, inputs: [[whisperglass_pane, 1], [silicon_crystal, 1]], seconds: 25 } }
+  storm_lance: { name: a storm lance, keywords: [lance, storm, energy], value: 680, description: "A rod of storm glass and spirealloy that throws a bolt of captured lightning.",
+                 gear: { category: weapon, subcategory: energy, material: spirealloy, rarity: rare, weight: 3, durability: 140, weapon: { class: energy },
+                         requires: { stat: energy_control, min: 14 } },
+                 recipe: { discipline: aether_infusion, station: aether_infuser, inputs: [[storm_glass, 2], [spirealloy_bar, 1], [aetherite_shard, 1]], seconds: 50 } }
+  tunnel_pick: { name: a tunnel pick, keywords: [pick, tunnel], value: 55, description: "A heavy caver's pick with a lamp clamp: a tool first, a weapon when it must be.",
+                 gear: { category: tool, weight: 3, tool: { tags: [pick] }, weapon: { class: axe } } }
+  archon_glaive: { name: the Archon's glaive, keywords: [glaive, archon, polearm], value: 1500, description: "The last Archon's polearm, its blade a ribbon of hardened light.",
+                   gear: { category: weapon, subcategory: polearm, material: aetherite, rarity: epic, weight: 4, durability: 260, weapon: { class: polearm },
+                           mods: [{ stat: ability_output, op: add, value: 3 }, { stat: reflexes, op: add, value: 1 }], requires: { stat: strength, min: 13 } } }
+  lithovore_maul: { name: a lithovore-tooth maul, keywords: [maul, tooth, lithovore], value: 1400, description: "A maul headed with one of the Lithovore's grinding teeth.",
+                    gear: { category: weapon, subcategory: hammer, material: steel, rarity: epic, weight: 9, durability: 300, weapon: { class: hammer },
+                            mods: [{ stat: strength, op: add, value: 3 }], requires: { stat: strength, min: 16 } } }
+  shock_baton: { name: a shock baton, keywords: [baton, shock], value: 120, description: "A watchman's baton that bites with a charge: it stuns more than it kills.",
+                 gear: { category: weapon, subcategory: stunner, material: spirealloy, weight: 1, durability: 120, weapon: { class: stunner } } }
+  reaver_cleaver: { name: a Reaver cleaver, keywords: [cleaver, axe, reaver], value: 180, description: "A brutal single-edged chopper, the badge of a Reaver officer.",
+                    gear: { category: weapon, subcategory: axe, material: steel, weight: 3, durability: 160, weapon: { class: axe } } }
+
+frontier_armor:
+  bastion_greaves: { name: a pair of bastion greaves, keywords: [greaves, bastion], value: 260, description: "Articulated ashsteel greaves that lock at the knee to brace a shield.",
+                     gear: { category: armor, material: ashsteel, slots: [[legs]], layer: 3, covers: [legs], weight: 6, durability: 200,
+                             armor: { protection: { legs: 5 }, resist: { slashing: 0.1 } }, requires: { stat: strength, min: 12 } },
+                     recipe: { discipline: armorsmithing, station: forge, inputs: [[ashsteel_ingot, 2]], seconds: 40 } }
+  frontier_duster: { name: a frontier duster, keywords: [duster, coat, frontier], value: 90, description: "A long canvas coat with a mesh lining, the uniform of the Concord's travellers.",
+                     gear: { category: armor, material: cloth, slots: [[back]], layer: 3, covers: [back, shoulders, legs], weight: 2.5, durability: 110,
+                             armor: { protection: { back: 1, legs: 1 } }, props: { survival: { heat: 30, sand: 30 } } },
+                     recipe: { discipline: fabrication, station: fabricator, inputs: [[carbon_composite, 2], [biomatter, 1]], seconds: 20 } }
+  storm_cloak: { name: a storm cloak, keywords: [cloak, storm], value: 210, description: "A cloak woven with copper thread and silk: sand and static both slide off it.",
+                 gear: { category: armor, material: veilsilk, rarity: uncommon, slots: [[back]], layer: 3, covers: [back, shoulders], weight: 1.5, durability: 120,
+                         armor: { resist: { lightning: 0.2 } }, props: { survival: { sand: 50, aether: 25, heat: 20 } } },
+                 recipe: { discipline: fabrication, station: fabricator, inputs: [[storm_glass, 1], [copper_ore, 2], [carbon_composite, 1]], seconds: 30 } }
+  silk_veil_robe: { name: a silk veil robe, keywords: [robe, silk, veil], value: 240, description: "A Covenant robe of moth-silk that cools the skin and turns stray aether.",
+                    gear: { category: armor, material: veilsilk, rarity: uncommon, slots: [[chest]], layer: 2, covers: [chest, arms, legs], weight: 2, durability: 120,
+                            armor: { protection: { chest: 2 }, resist: { energy: 0.15, psychic: 0.1 } }, props: { survival: { heat: 30, aether: 40 } } },
+                    recipe: { discipline: aether_infusion, station: aether_infuser, inputs: [[biomatter, 3], [glow_spores, 2], [aetherite_shard, 1]], seconds: 40 } }
+  caver_helmet: { name: a caver's helmet, keywords: [helmet, caver], value: 70, flags: [light], description: "A dented helmet with a lamp of glowworm silk and a chin strap.",
+                  gear: { category: armor, material: steel, slots: [[head]], layer: 2, covers: [head], weight: 1, durability: 100, armor: { protection: { head: 2 } } },
+                  recipe: { discipline: fabrication, station: fabricator, inputs: [[alloy_scrap, 2], [glow_spores, 1]], seconds: 20 } }
+  hazard_suit: { name: a hazard suit, keywords: [suit, hazard], value: 320, description: "Sealed overalls, gloves and hood with a filtered air line, for the slag lakes and the crater.",
+                 gear: { category: armor, material: cloth, rarity: uncommon, slots: [[chest]], layer: 3, covers: [chest, arms, legs, head], weight: 6, durability: 140,
+                         props: { survival: { toxic: 70, aether: 30, heat: 15 } } },
+                 recipe: { discipline: fabrication, station: fabricator, inputs: [[carbon_composite, 3], [electronic_component, 1], [biomatter, 2]], seconds: 40 } }
+  slag_rebreather: { name: a slag rebreather, keywords: [rebreather, slag, mask], value: 150, description: "A heavy filter mask with ceramic canisters, made for the slag lakes.",
+                     gear: { category: armor, material: steel, slots: [[face]], layer: 2, weight: 0.8, durability: 120, props: { survival: { toxic: 85, sand: 25 } } },
+                     recipe: { discipline: fabrication, station: fabricator, inputs: [[carbon_composite, 1], [electronic_component, 1], [silicon_crystal, 2]], seconds: 25 } }
+  geode_shell_vest: { name: a geode-shell vest, keywords: [vest, geode, shell], value: 520, description: "Plates of voidstone sewn into a padded vest; blows and bolts alike glance off.",
+                      gear: { category: armor, material: aetherite, rarity: rare, slots: [[chest]], layer: 2, covers: [chest, back], weight: 8, durability: 220,
+                              armor: { protection: { chest: 6, back: 4 }, resist: { energy: 0.2, piercing: 0.1 } } },
+                      recipe: { discipline: armorsmithing, station: forge, inputs: [[voidstone, 2], [carbon_composite, 2], [ashsteel_ingot, 1]], seconds: 50 } }
+  trench_mantlet: { name: a trench mantlet, keywords: [mantlet, shield, trench], value: 190, description: "A tall riveted shield with a firing notch, made for holding a line.",
+                    gear: { category: shield, material: ashsteel, weight: 7, durability: 220, shield: { block: 5, coverage: 0.45, absorb: 3 },
+                            requires: { stat: strength, min: 12 } },
+                    recipe: { discipline: armorsmithing, station: forge, inputs: [[ashsteel_ingot, 2], [alloy_scrap, 3]], seconds: 35 } }
+  reaver_warmask: { name: a Reaver warmask, keywords: [warmask, mask, reaver], value: 160, description: "A snarling iron mask with filtered vents, taken from a Reaver officer.",
+                    gear: { category: armor, material: steel, slots: [[face]], layer: 2, weight: 0.8, durability: 130,
+                            armor: { protection: { head: 1 } }, props: { survival: { sand: 40, toxic: 40 } } } }
+  skyship_aegis: { name: the skyship aegis, keywords: [aegis, shield, skyship], value: 2200, description: "A shield cut from the Starfall Dreadnought's deflector housing, still faintly warm.",
+                   gear: { category: shield, material: spirealloy, rarity: legendary, weight: 4, durability: 320,
+                           shield: { block: 8, coverage: 0.5, absorb: 4, resist: { energy: 0.25 } }, requires: { stat: strength, min: 13 } } }
+
+frontier_gadgets:
+  glow_lantern: { name: a glow lantern, keywords: [lantern, lamp, glow], value: 8, flags: [light],
+                  description: "A tin lantern of glowworm silk and a spark cell: enough light to see what you fight at night, or underground.",
+                  gear: { category: tool, weight: 0.5 } }
+  deep_survey_map: { name: a deep survey map, keywords: [map, survey, deep], value: 60,
+                     description: "A Collective survey of the ground under the waste, marked with crystal and voidstone. 'resources study map' to learn it.",
+                     gear: { category: misc, weight: 0.1 }, reveals: { deposits: [ad_geode_vein, ad_crystal_gardens, ad_skyship_cache] } }
+  ancient_chart: { name: an Ammari chart, keywords: [chart, ammari], value: 90,
+                   description: "A copy of a chart from the Cartographers' Vault: the old world's hidden caches. 'resources study chart' to learn it.",
+                   gear: { category: misc, weight: 0.1 }, reveals: { deposits: [ad_spindle_cache, ad_engines_cache, ad_reliquary_cache, ad_skyship_cache] } }
+  voidstone_focus: { name: a voidstone focus, keywords: [focus, voidstone], value: 380, description: "A lens of polished voidstone in a silver cage; the mind settles around it.",
+                     gear: { category: accessory, material: aetherite, rarity: uncommon, weight: 0.1, mods: [{ stat: energy_control, op: add, value: 2 }] },
+                     recipe: { discipline: aether_infusion, station: aether_infuser, inputs: [[voidstone, 1], [whisperglass_pane, 1]], seconds: 30 } }
+  stormheart_amulet: { name: the stormheart amulet, keywords: [amulet, stormheart], value: 1600, description: "The Storm Sovereign's heart, a knot of lightning in glass.",
+                       gear: { category: accessory, material: whisperglass, rarity: epic, weight: 0.1,
+                               mods: [{ stat: energy_control, op: add, value: 3 }, { stat: ability_output, op: add, value: 2 }] } }
+  water_pump: { name: a portable water pump, keywords: [pump, water], value: 350, description: "A fuel-driven pump with a drill point: set it over groundwater and it fills its tank. ('machine install pump')",
+                gear: { category: tool, weight: 20 },
+                recipe: { discipline: fabrication, station: fabricator, inputs: [[spirealloy_bar, 2], [copper_ore, 3], [electronic_component, 1]], seconds: 50 } }
+  salvage_harvester: { name: a salvage harvester, keywords: [harvester, salvage], value: 450, description: "A crawling magnet-rig that picks a wreck field clean while it has fuel. ('machine install harvester')",
+                       gear: { category: tool, weight: 30 },
+                       recipe: { discipline: robotics, station: fabricator, inputs: [[spirealloy_bar, 2], [electronic_component, 3], [rig_core, 1]], seconds: 60 } }
+  mule_frame_kit: { name: a mule frame kit, keywords: [kit, frame, mule], value: 380, description: "Legs, a cargo cradle and a simple brain in a crate: build a salvage mule at a fabricator.",
+                    gear: { category: misc, weight: 15 },
+                    recipe: { discipline: robotics, station: fabricator, inputs: [[spirealloy_bar, 2], [electronic_component, 2], [rig_core, 1]], seconds: 60 } }
+
+# Fixtures of the ruins' puzzle (not equipment): readable, fixed in place.
+ruins_fixtures:
+  obelisk_tablet: { name: an inscribed tablet, keywords: [tablet, inscribed], value: 0, flags: [no_take],
+                    description: "A tablet at the obelisks' feet, carved in the Ammari script and an older trader's gloss. ('read tablet')",
+                    gear: { category: misc, weight: 500 },
+                    writable: { kind: sign, pages: 1, page_length: 1200, readonly: true, title: "The Obelisk Tablet",
+                                text: "Speak the three in the order the obelisks stand from the gate: first the Sun, then the Eye, then the Serpent. The Lexicon names each in light. The Lock hears only light." } }
+  lexicon_tablet: { name: a polished lexicon tablet, keywords: [tablet, lexicon, polished], value: 0, flags: [no_take],
+                    description: "One tablet among thousands, polished by many hands: it pairs glyphs with colours of light. ('read lexicon')",
+                    gear: { category: misc, weight: 500 },
+                    writable: { kind: sign, pages: 1, page_length: 1200, readonly: true, title: "Glyphs in Light",
+                                text: "Sun: amber. Moon: silver. Eye: violet. Hand: red. Serpent: green. Tower: white. Storm: blue. (A scholar's note: the Lock is turned with 'align', three colours, in the order the glyphs are spoken.)" } }
+  recruitment_board: { name: the recruitment board, keywords: [board, recruitment], value: 0, flags: [no_take],
+                       description: "A board thick with notices from companies looking for hands. 'read board' to see them, 'note write ad_recruitment <subject>' to post one.",
+                       gear: { category: misc, weight: 500 } }
+  concord_notice_wall: { name: the Concord notice wall, keywords: [wall, notices, board], value: 0, flags: [no_take],
+                         description: "Contracts, bounties and requests for help, pinned to salvaged plate. 'read wall' to see them, 'note write ad_notices <subject>' to post one.",
+                         gear: { category: misc, weight: 500 } }
