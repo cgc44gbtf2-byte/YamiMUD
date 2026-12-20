@@ -52,7 +52,13 @@ ACH["achievements"].each_with_index do |(id, a), i|
   spec[:any] = false if a["all"]
   %w[hidden unique first].each { |k| spec[k.to_sym] = true if a[k] }
   spec[:announce] = a["announce"].to_sym if a["announce"]
-  spec[:rewards] = { titles: a["rewards"]["titles"].map { |t| "ad_#{t}" } } if a.dig("rewards", "titles")
+  if (r = a["rewards"])
+    # (1.0.12: flags too, such as the one a look's unlock waits for)
+    rew = {}
+    rew[:titles] = r["titles"].map { |t| "ad_#{t}" } if r["titles"]
+    rew[:flags] = r["flags"].map(&:to_s) if r["flags"]
+    spec[:rewards] = rew unless rew.empty?
+  end
   achievement :"ad_#{id}", **spec
 end
 

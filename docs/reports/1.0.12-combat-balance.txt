@@ -1,0 +1,109 @@
+YamiMUD 1.0.12 — Ashen Dominion combat balance
+================================================
+
+Scope: player techniques (104), companion techniques (28), elites, regional
+bosses and world bosses. Numbers only: the engine's formulas are unchanged;
+three pack hooks (lib/balance.rb) apply numbers kept in data/balance.yml.
+
+Method
+------
+Every value was measured in the engine's own headless simulation
+(Combat::Simulation: the game's combat code on a virtual clock), not
+estimated. A fighter with statistics 25 and a player's pools (stamina and
+energy 100) fights a passive dummy (statistics 20) for three minutes as a
+player plays: the engine's auto-attacks going, the technique commanded
+whenever it is ready and affordable. What a technique adds is its damage
+per second less the auto-attacks it took the place of (valued at their
+average hit with that weapon), as a share of a sword's auto-attacks.
+
+Measurement noise matters: a technique is used 4 to 35 times in a fight
+and the target dodges about half of them. Tuning used 24 fights per
+technique (120 for the rarest), each round on fresh seeds; the final
+check pools two independent sets (36 fights per technique).
+
+What was wrong (1.0.12 before this pass)
+-----------------------------------------
+- Auto-attacks cost 1 stamina, and stamina recovers only 2 seconds after
+  the last spend. Auto-attacks land about once a second: stamina never
+  recovered in a fight. A sword fighter's damage halved between the first
+  minute and the fifth, and every stamina technique cost more damage than
+  it dealt.
+    45 damage techniques, three-minute fight, share of their target:
+      median -0.04; 24 below zero (using them made you weaker);
+      none within 25% of the target.
+- Auto-attacks by weapon (share of a sword's): bare hands 0.33, spear
+  0.91, pistol 0.99, rifle 1.32, sniper rifle 2.21, heavy gun 2.21 (every
+  firearm fired at the same rate, so the slowest hit hardest per second).
+- Adept buffs were worth less than Novice ones (Overdrive, Alpha Strike);
+  Adept control stunned for 3 seconds a minute; heals ranged from 0.18 to
+  2 health a second with no pattern.
+- Companions: haulers and medics out-damaged strikers; evolution added
+  0-10%. Healer and medic companions' techniques had no effect at all.
+- Three area techniques listed several hits; the engine strikes each
+  target of an area attack once (see "Engine note" below).
+
+After
+-----
+- Auto-attacks are free: stamina is the techniques' budget.
+- Auto-attacks by weapon (share of a sword's, statistics 25, untrained):
+    sword 1.00, spear 0.97, heavy gun 0.97, sniper rifle 1.04, rifle 0.93,
+    pistol 0.86, bare hands / knuckle wraps 0.81.
+  Firearms have cadences of their own (pistol fast, sniper slow).
+- Close-combat specialists attack more often with their own weapons:
+  +80% auto-attacks for a Master of unarmed combat (fists and wraps),
+  +25% for swordsmanship, +20% for spearmanship, growing with the
+  proficiency. Measured: a Master of unarmed combat lands about 127
+  auto-attacks a minute (a Master swordsman 69) and out-damages them.
+- Damage techniques (45), pooled final check (36 fights each):
+    median 1.02 of target; 43 within 25%; none below zero.
+  Targets (share of a sword's auto-attacks added over a fight):
+    single target (strike, unarmed, shot, blast): Novice 0.25, Adept 0.35
+    area (on one target; it multiplies on groups): Novice 0.15, Adept 0.22
+- Utility techniques on one scale (stat points x uptime, x1.6 if allies
+  share it; control by the share of time a target is stunned or staggered):
+    Novice buffs, stances and debuffs 3.0-4.3; Adept 4.5-5.2; general
+    abilities everyone has a step lower. Heals: Novice about 1.5 health a
+    second (allies count 1.6x), Adept about 2.2.
+- Companions: damage by role, as a share of a player's auto-attacks:
+  strikers 45%, scouts and trackers 35%, guardians 30%, healers and medics
+  18%; evolved forms about a fifth more. Healers and medics now tend their
+  owner (20 health + 0.4 per point of Ability Output, every 20 seconds).
+- Ranked creatures: free auto-attacks keep players at full strength through
+  long fights, so elites and bosses deal and take more:
+    elite      dealt 1.5   taken 0.8
+    boss       dealt 1.15  taken 0.9
+    world boss dealt 1.0   taken 0.8 (a world boss that drains health
+                                      snowballs if its damage rises)
+  The promised group sizes hold (test_ashen_dominion_balance.rb, prepared
+  characters: statistics 22, a longsword, plate, no techniques):
+    elites: two win (every one); alone 67% (58% before), 9 never, 25 always
+    regional bosses: three win (every one); two 68% (54% before); one never
+    world bosses: six win (every one); three never
+- Ordinary (unranked) creatures are unchanged. The few with long fights
+  (archive wisp, fissure mutant, slag crawler) now deal about a third of
+  the damage they did: they were dangerous only because the player ran out
+  of stamina.
+
+Not changed, for a decision
+---------------------------
+- Five work techniques (Vein Sight, Market Insight, Seismic Sense, Steady
+  Hands, Conserve Water) keep a stat with full uptime, which also counts in
+  combat. Their stats gate surveying and prospecting, so they were left as
+  they are.
+
+Engine note
+-----------
+The engine's area attack (Combat#area_attack) ignores an action's `hits`:
+each target is struck once. Ashstorm Flurry, Suppressing Fire and Siege
+Barrage folded their hits into `mult`, so they are right today and stay
+right if the engine is fixed. Engine defaults were out of scope.
+
+Tests
+-----
+- test/unit/test_ad_balance.rb: free auto-attacks, quick fists, firearm
+  cadences, the specialist bonus, companion damage by role on a real
+  companion, healers that heal.
+- test/integration/test_ad_technique_balance.rb: weapon auto-attacks within
+  their bands; Masters of unarmed combat ahead; every damage technique
+  within 40% of its target in real fights (12 fights each).
+- test/integration/test_ashen_dominion_balance.rb: the encounter sizes.

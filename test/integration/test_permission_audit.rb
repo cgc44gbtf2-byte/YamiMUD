@@ -363,7 +363,7 @@ class PermissionAuditTest < Minitest::Test
       ["POST /api/area/create", :admin, { "key" => "audit_area", "name" => "Audit area" }],
       ["POST /api/generate/preview", :any, { "type" => "forest" }],
       ["POST /api/generate/create", :admin, { "type" => "forest", "area" => "audit_forest", "name" => "Audit forest" }],
-      ["GET /api/quests/check", :any, {}], ["GET /api/mechanisms", :any, {}], ["GET /api/content", :any, { "kind" => "personality" }],
+      ["GET /api/quests/check", :any, {}], ["GET /api/mechanisms", :any, {}], ["GET /api/content", :any, { "kind" => "personality" }], ["GET /api/content/names", :any, {}],
       ["GET /api/npcs", :area, { "area" => "companions" }],
       ["GET /api/npc", :area, { "id" => npc.id }], ["POST /api/npc/think", :area, { "id" => npc.id }],
       ["GET /api/economy", :any, {}], ["GET /api/economy/activity", :any, {}],

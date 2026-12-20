@@ -1187,6 +1187,26 @@
       }
     },
     {
+      "id": "ad_kharn:panoply_warden",
+      "kind": "npc",
+      "data": {
+        "name": "the panoply warden",
+        "keywords": [
+          "warden",
+          "panoply"
+        ],
+        "description": "A grey veteran in a quartermaster's sash, who looks you up and down and knows your standing before you speak.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "iron_panoply"
+          }
+        }
+      }
+    },
+    {
       "id": "ad_kharn:master_builder",
       "kind": "npc",
       "data": {
@@ -1537,6 +1557,13 @@
       "limit": 1
     },
     {
+      "id": "panoply_warden_rampart_walk",
+      "type": "npc",
+      "proto": "ad_kharn:panoply_warden",
+      "room": "ad_kharn:rampart_walk",
+      "limit": 1
+    },
+    {
       "id": "station_fortification_yard",
       "type": "item",
       "proto": "ad_catalog:station_refinery",
@@ -1844,6 +1871,68 @@
         "restock_amount": 5,
         "markup": 1.0,
         "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "iron_panoply": {
+        "name": "The Panoply Stores",
+        "keeper": "ad_kharn:panoply_warden",
+        "room": "ad_kharn:rampart_walk",
+        "sells": [
+          "ad_catalog:juggernaut_helm",
+          "ad_catalog:juggernaut_treads",
+          "ad_catalog:juggernaut_gauntlets",
+          "ad_catalog:juggernaut_greaves",
+          "ad_catalog:juggernaut_cuirass",
+          "ad_catalog:juggernaut_rotary",
+          "ad_catalog:duelist_gloves",
+          "ad_catalog:duelist_boots",
+          "ad_catalog:duelist_coat",
+          "ad_catalog:duelist_main_gauche",
+          "ad_catalog:duelist_blade",
+          "ad_catalog:siegebreaker_bracers",
+          "ad_catalog:siegebreaker_charge_belt",
+          "ad_catalog:siegebreaker_helm",
+          "ad_catalog:siegebreaker_harness",
+          "ad_catalog:siegebreaker_hammer"
+        ],
+        "buys": [
+          "ad_catalog:reaver_insignia",
+          "ad_catalog:champion_token"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:juggernaut_helm": 20,
+          "ad_catalog:juggernaut_treads": 20,
+          "ad_catalog:juggernaut_gauntlets": 20,
+          "ad_catalog:juggernaut_greaves": 20,
+          "ad_catalog:juggernaut_cuirass": 20,
+          "ad_catalog:juggernaut_rotary": 20,
+          "ad_catalog:duelist_gloves": 20,
+          "ad_catalog:duelist_boots": 20,
+          "ad_catalog:duelist_coat": 20,
+          "ad_catalog:duelist_main_gauche": 20,
+          "ad_catalog:duelist_blade": 20,
+          "ad_catalog:siegebreaker_bracers": 20,
+          "ad_catalog:siegebreaker_charge_belt": 20,
+          "ad_catalog:siegebreaker_helm": 20,
+          "ad_catalog:siegebreaker_harness": 20,
+          "ad_catalog:siegebreaker_hammer": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.4,
+        "markdown": 0.3,
         "haggle": 5,
         "discounts": [
           {
@@ -2303,7 +2392,8 @@
             "ad_oath_sworn",
             "ad_oath_hammer"
           ]
-        }
+        },
+        "branch": "kharn_iron_oath"
       },
       "kharn_oath_shield": {
         "name": "The Iron Oath: The Shield",
@@ -2329,7 +2419,8 @@
             "ad_oath_sworn",
             "ad_oath_shield"
           ]
-        }
+        },
+        "branch": "kharn_iron_oath"
       },
       "kharn_oath_crown": {
         "name": "The Iron Oath: Crown of the Reach",
@@ -2579,6 +2670,95 @@
         },
         "repeatable": true,
         "reset": 3600
+      },
+      "iron_panoply_requisition": {
+        "name": "Requisition: Ashsteel for the Panoply",
+        "giver": "ad_kharn:panoply_warden",
+        "summary": "The panoply stores turn ingots into armour. Bring three ashsteel ingots and the Bastion will remember it.",
+        "objectives": [
+          "deliver:ad_catalog:ashsteel_ingot:3"
+        ],
+        "rewards": {
+          "drams": 40,
+          "reputation": {
+            "iron_dominion": 15
+          },
+          "items": [
+            "ad_catalog:dominion_commendation",
+            "ad_catalog:dominion_commendation"
+          ]
+        },
+        "repeatable": true,
+        "reset": 7200
+      },
+      "iron_weight_of_the_line": {
+        "name": "The Weight of the Line",
+        "giver": "ad_kharn:panoply_warden",
+        "summary": "A juggernaut is earned. Break the Reaver siegemaster in the trench line, and the engine juggernaut in the hall of silent engines.",
+        "objectives": [
+          "kill:ad_catalog:reaver_siegemaster",
+          "kill:ad_catalog:engine_juggernaut"
+        ],
+        "requires": [
+          "faction:iron_dominion>=50"
+        ],
+        "rewards": {
+          "drams": 220,
+          "reputation": {
+            "iron_dominion": 60
+          },
+          "items": [
+            "ad_catalog:juggernaut_treads",
+            "ad_catalog:dominion_commendation",
+            "ad_catalog:dominion_commendation"
+          ]
+        }
+      },
+      "iron_first_cut": {
+        "name": "First Cut",
+        "giver": "ad_kharn:panoply_warden",
+        "summary": "The duelists' coat is never sold to someone who has not crossed blades. Beat the drill champion, then bring down the ashsteel deserter.",
+        "objectives": [
+          "kill:ad_catalog:drill_champion",
+          "kill:ad_catalog:ashsteel_deserter"
+        ],
+        "requires": [
+          "faction:iron_dominion>=50"
+        ],
+        "rewards": {
+          "drams": 200,
+          "reputation": {
+            "iron_dominion": 50
+          },
+          "items": [
+            "ad_catalog:duelist_gloves",
+            "ad_catalog:dominion_commendation",
+            "ad_catalog:dominion_commendation"
+          ]
+        }
+      },
+      "iron_break_the_breaker": {
+        "name": "Break the Breaker",
+        "giver": "ad_kharn:panoply_warden",
+        "summary": "Siegebreakers are measured against the Bastion Breaker. Bring it down in the broken bastion.",
+        "objectives": [
+          "kill:ad_catalog:bastion_breaker"
+        ],
+        "requires": [
+          "faction:iron_dominion>=150"
+        ],
+        "rewards": {
+          "drams": 400,
+          "reputation": {
+            "iron_dominion": 100
+          },
+          "items": [
+            "ad_catalog:siegebreaker_charge_belt",
+            "ad_catalog:dominion_commendation",
+            "ad_catalog:dominion_commendation",
+            "ad_catalog:dominion_commendation"
+          ]
+        }
       }
     },
     "dialogue": {

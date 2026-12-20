@@ -383,7 +383,8 @@ module YamiMUD
         sentences.concat(equipment_sentences(e, look, cov))
         sentences.concat(rank_sentences(e, look, cov)) unless level == :vague
         sheet = sheet?(e, observer, detail)
-        sentences.concat(effect_sentences(e, observer, look, detail, level)) unless detail == :examine || sheet
+        lines_fx = lines_layout? && !sheet && detail != :examine
+        sentences.concat(effect_sentences(e, observer, look, detail, level)) unless detail == :examine || sheet || lines_fx
         sentences.concat(physical_conditions(e, look))
         sentences.concat(vehicle_sentences(e, observer, look)) if e.is_a?(Vehicle) || kind_of(e) == "mount"
         max = (look.template&.[]("max_length") || 1500).to_i
@@ -397,13 +398,32 @@ module YamiMUD
           parts << body unless body.empty?
           parts << authored if authored && mode == "hybrid"
         end
+        parts.concat(effect_block(e, observer, look, level)) if lines_fx
         if detail == :examine
           lines = worn_lines(cov)
           parts << "Visible equipment:\n#{lines.join("\n")}" unless lines.empty?
-          fx = effect_sentences(e, observer, look, detail, level)
+          fx = lines_layout? ? effect_lines(e, observer, look, level).map(&:first) : effect_sentences(e, observer, look, detail, level)
           parts << "Effects:\n#{fx.map { |t| "  #{t}" }.join("\n")}" unless fx.empty?
         end
         parts.join("\n")
+      end
+
+      # (1.0.12) Under a description: a divider, then what the observer
+      # perceives of its effects, a line each in its own colour (at most
+      # max_effect_lines; 'examine' shows them all).
+      def effect_block(e, observer, look, level)
+        list = effect_lines(e, observer, look, level)
+        return [] if list.empty?
+
+        max = policy("max_effect_lines").to_i
+        return [] if max.zero?
+
+        f = observer.is_a?(Character) ? @engine.presentation.format_for(observer) : nil
+        rule = f ? f.c(:dim, f.divider) : "{dim}#{'-' * 40}{x}"
+        out = [rule] + list.first(max).map { |t, _, _| f ? f.wrap(t) : t }
+        more = list.size - max
+        out << "{dim}...and #{more} more (examine to see them all).{x}" if more.positive?
+        out
       end
 
       # 1.0.0: a player who asked for detail (prefs detail detailed) sees
@@ -421,11 +441,10 @@ module YamiMUD
         parts = [f.header(Grammar.cap(name))]
         bodies.compact.reject(&:empty?).each { |b| parts << f.wrap(b) }
         seen = visible_effects(e, observer, level: level)
-        fx = effect_sentences(e, observer, look, :examine, level)
+        fx = effect_lines(e, observer, look, level)
         unless fx.empty?
-          parts << ""
-          colours = seen.sort_by { |a, _| [-(a.defn["priority"] || 0), a.item ? 1 : 0] }.map { |a, _| colors_of(a).last.first }
-          fx.each_with_index { |t, i| parts << f.wrap(paint(ANSI.strip(t), colours[i] || colours.first, "full")) }
+          parts << f.c(:dim, f.divider)
+          fx.each { |t, _, _| parts << f.wrap(t) }
         end
         rows = sheet_rows(e, cov, seen)
         unless rows.empty?
@@ -502,6 +521,12 @@ module YamiMUD
         skip = with.map(&:first)
         np = short_lead(e, look, cov, hidden, skip)
         known = observer && !observer.equal?(e) && name !~ /\A(?:a|an|the|some)\s/i && name != "someone"
+        # (1.0.12) a creature told by its own description, with nothing of
+        # its look set, is not "a person" first ("A bulwark hound / You see
+        # a person. / A heavy-shouldered war hound...")
+        return out if !e.is_a?(Character) && np.to_s.match?(/\A(?:person|figure|creature)\z/) && with.empty? &&
+                      section_phrases(look, hidden, "body").empty? && !e.description.to_s.strip.empty?
+
         lead = if observer&.equal?(e) then "Others see #{Grammar.with_article(np)}"
                elsif known then "#{name} is #{Grammar.with_article(np)}"
                else "You see #{Grammar.with_article(np)}"
@@ -589,9 +614,42 @@ module YamiMUD
 
       # An item looked at: its look, for anyone (items keep no secrets of
       # their own; worn items others can't see are never listed).
+      RARITY_COLORS = { "common" => "white", "uncommon" => "bgreen", "rare" => "bblue", "epic" => "bmagenta",
+                        "legendary" => "byellow", "mythic" => "bred" }.freeze
+
+      # (1.0.12) The badges under an item's name: its rarity, its
+      # ascension, the levels of its other enhancements ("[Epic]
+      # [Ascension III] [Refinement 15]"). Words in colour, never colour alone.
+      def item_badges(item)
+        g = @engine.gear
+        return nil unless g&.enabled? && g.gear?(item)
+
+        tags = []
+        v = YamiMUD.best_effort("badges: view") { g.view(item) }
+        if (r = v&.rarity)
+          id = (r["id"] || r.id).to_s
+          tags << "{#{r['color'] || RARITY_COLORS[id] || 'white'}}[#{(r['name'] || id).to_s.capitalize}]{x}" unless id == "common"
+        end
+        asc = YamiMUD.best_effort("badges: ascension") { g.item_ascension(item) } || {}
+        asc.each_value { |x| tags << "{#ff8a3d}[#{x['name']}]{x}" }
+        (Gear::ItemData.get(item)["enh"] || {}).each do |tid, lvl|
+          next if asc.key?(tid) || lvl.to_i <= 0
+
+          d = YamiMUD.best_effort("badges: track") { g.defs.enhancement(tid) }
+          tags << "{bcyan}[#{(d&.name || tid.to_s.capitalize)} #{lvl}]{x}"
+        end
+        socks = Array(Gear::ItemData.get(item)["sock"])
+        tags << "{bred}[#{socks.size == 1 ? Grammar.cap(socks.first.dig('item', 'name').to_s.sub(/\A(?:a|an|the)\s+/i, '')) : "#{socks.size} gems"}]{x}" unless socks.empty?
+        tags.empty? ? nil : tags.join(" ")
+      end
+
       def item_lines(item, viewer = nil)
         look = item_look(item)
-        fx = item_effect_lines(item, viewer)
+        fx = item_effect_lines(item, viewer, paint: true)
+        if lines_layout? && !fx.empty?
+          f = viewer.is_a?(Character) ? @engine.presentation.format_for(viewer) : nil
+          fx = [f ? f.divider : "{dim}#{'-' * 40}{x}", *fx].reject(&:empty?)
+        end
         return fx if look.empty?
 
         lines = []

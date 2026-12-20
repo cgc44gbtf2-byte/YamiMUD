@@ -1,0 +1,33 @@
+YamiMUD 1.0.12 - Ashen Dominion equipment collection: set budgets
+Generated from content/ashen_dominion/data/equipment_sets.yml.
+
+Statistic points = piece modifiers + partial-set bonuses (a whole set worn).
+Protection = armour protection summed over pieces, plus shield block.
+Mobility = armour mobility (negative is slower).
+
+Set                  Pieces Stats  +HP Prot  Mob  Full-set ability
+Iron Juggernaut           6    11   50   34   -4  Unstoppable: While above half your health you take 12% less damage, and your heavy guns hit 10% harder.
+Ashsteel Duelist          5    11    0    8    0  Riposte: Parrying or dodging readies a riposte: your next blow within 5 seconds deals 40% more. You also parry and dodge a little more often.
+Siegebreaker              5    11    0   16   -1  Breach: Against elites, regional bosses and world bosses you deal 20% more damage, and your blows pierce 4 armour.
+Aetherweaver              6    14    0    3    0  Resonant Weave: Your energy, psychic and lightning damage is 16% stronger.
+Soulbinder                5     9   25    5    0  Soul Tether: A tenth of the damage you deal comes back to you as health, and your companion deals 15% more.
+Ascendant Oracle          5    11    0    5    0  Foresight: You parry and dodge 6% more often. Once every three minutes, falling below a third of your health restores a quarter of it.
+Ghost Circuit             5    11    0    5    0  Ghost Protocol: Your blows against an enemy who is still unhurt deal 45% more. You are also a little harder to hit.
+Longshot                  5    12    0    5    0  Deadeye: With a rifle or sniper rifle in hand, you land critical hits 10% more often and deal 15% more damage.
+Nexus Engineer            6    14    0    9    0  Overclock: Your companions deal 25% more damage and take 15% less, and your energy weapons deal 10% more.
+Dune Reaper               5    12    0   12    0  Reap: Against enemies below 30% of their health you deal 30% more damage.
+Leviathan Carapace        6    10   65   45   -3  Abyssal Shell: You take 10% less damage from everything.
+Voidforged Regalia        5    13    0   19    0  Event Horizon: Your blows deal 12% more and pierce 5 armour, but energy damage hurts you 10% more.
+Wasteland Sovereign       6    15    0   17    0  Sovereign's Banner: You and your party in the same place deal 8% more damage and take 5% less. Several banners do not add up.
+Phoenix Protocol          5    10   30   11    0  Rebirth: Once every ten minutes, a blow that would defeat you leaves you standing instead, and the core restores 35% of your health.
+Relic Hunter              4     8    0    2    0  Treasure Sense: You deal 20% more damage to old-world guardians and machines, and every relic site you survey gives one more cipher.
+
+Reading it:
+- The heaviest sets (Iron Juggernaut, Leviathan Carapace) carry the most protection and health and are the only slow ones.
+- The damage sets (Aetherweaver, Ghost Circuit, Longshot, Dune Reaper, Ashsteel Duelist) have the least protection,
+  and their abilities pay off only under a condition (a damage type, an unhurt or badly hurt enemy, a weapon class, after a parry).
+- Unconditional damage increases stop at 12% (Event Horizon, which also makes energy damage hurt its wearer 10% more).
+- Piece statistics (+1 or +2) match the existing rare and epic gear; no new piece outclasses the best boss drops.
+
+Checks run (test/unit/test_ad_equipment_sets.rb): each ability measured through the game's own combat formula
+hooks, at the numbers above, and only where its condition holds; an ascended set measured a quarter stronger.

@@ -73,6 +73,7 @@ module YamiMUD
       def render(session)
         char = session.character
         text = fit(render_prompt(session), @p.format_for(session))
+        text = with_combat_line(char, session, text) # (1.0.12)
         return text if Prefs.get(@engine, char, "hud") == "off"
         return text if Prefs.get(@engine, char, "prompt") == "custom" && Prefs.get(@engine, char, "prompt_custom").include?("%{hud}")
 
@@ -95,6 +96,18 @@ module YamiMUD
         # (the typing space counts too: lines are fitted that much narrower,
         # so the last one never ends a column past the width)
         "#{f.fit(body, [f.width - tail.length, 1].max).tr(NBSP, ' ')}#{tail}"
+      end
+
+      # (1.0.12) display combat_hud on: a combat line above the prompt
+      # while fighting (Combat::Presentation#hud_line).
+      def with_combat_line(char, session, text)
+        return text unless char && Prefs.get(@engine, char, "combat_hud") == "on"
+
+        c = @engine.combat
+        return text unless c.respond_to?(:hud_line) && c.enabled?
+
+        line = YamiMUD.best_effort("prompt: combat line") { c.hud_line(char, @p.format_for(session)) }
+        line ? "#{c.themed(char, line)}\n#{text}" : text
       end
 
       def render_prompt(session)

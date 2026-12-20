@@ -65,7 +65,11 @@ module YamiMUD
         "name" => { type: :string }, "description" => { type: :text }, "priority" => { type: :int, min: 0, max: 100 },
         "duration" => { type: :num, min: 0, max: 86_400 }, "restricts" => { type: :ids }, "excludes" => { type: :ids },
         "mods" => { type: :list }, "flags" => { type: :ids }, "message" => { type: :string },
-        "ends" => { type: :string }, "helpless" => { type: :bool }, "order" => { type: :int }
+        "ends" => { type: :string }, "helpless" => { type: :bool },
+        # (1.0.12) presentation only: transform (a transformation, announced
+        # and named in narration); presentation: { kind: buff|debuff|
+        # transformation, phrase: "Wreathed in flame", announce: "..." }
+        "transform" => { type: :bool }, "presentation" => { type: :hash }, "order" => { type: :int }
       } },
       behavior: { record: "combat_behavior", dsl: :combat_behavior, fields: {
         "name" => { type: :string }, "description" => { type: :text },
@@ -127,6 +131,13 @@ module YamiMUD
         "crit" => { type: :num, min: -1, max: 1 }, "stagger" => { type: :num, min: 0, max: 1 },
         "aim" => { type: :num, min: 0, max: 1 }, "nonlethal" => { type: :bool }, "stats" => { type: :hash },
         "mult" => { type: :num, min: 0, max: 100 },
+        # (1.0.11) who may use it: anyone (default), or only non-player
+        # combatants (a creature's special attack)
+        "users" => { type: :choice, in: %w[any npcs] },
+        # (1.0.12) presentation only: { kind: technique|spell|tech|ultimate|
+        # ability|defense|basic } (its header), noun: what narration calls
+        # it ("Ren's Drone Strike peppers..."), never how it resolves
+        "presentation" => { type: :hash },
         "order" => { type: :int }
       } },
       policy: { record: "combat_policy", dsl: nil, fields: {
@@ -265,6 +276,7 @@ module YamiMUD
 
     def check_record(type, rec)
       kind = KIND_BY_RECORD[type] or return rec
+      ::YamiMUD::Presentation::Narration.check_own!(rec["messages"], "messages") if rec.is_a?(Hash)
       spec = KINDS[kind][:fields]
       rec.each do |k, v|
         next if %w[enabled notes].include?(k)

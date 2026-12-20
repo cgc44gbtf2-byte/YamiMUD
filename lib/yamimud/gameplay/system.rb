@@ -25,6 +25,11 @@ module YamiMUD
 
           @quests.note(actor, "visit", ev[:room].id)
         end
+        # (1.0.11) characters holding opposing branches are reconciled when they come in
+        engine.events.subscribe(:character_login, owner: :gameplay) do |ev|
+          actor = ev[:character]
+          @quests.reconcile_branches!(actor) if actor.is_a?(Character) && !quests_by_branch.empty?
+        end
       end
 
       def default_currency = @engine.economy.default_currency
@@ -49,11 +54,15 @@ module YamiMUD
           @shops_by_room = Hash.new { |h, k| h[k] = [] }
           @shops_by_keeper = Hash.new { |h, k| h[k] = [] }
           @quests_by_giver = Hash.new { |h, k| h[k] = [] }
+          @quests_by_branch = Hash.new { |h, k| h[k] = [] }
           idx.all("shop").each do |s|
             s["room"] ? @shops_by_room[s["room"]] << s : (@shops_by_keeper[s["keeper"]] << s if s["keeper"])
           end
-          idx.all("quest").each { |q| @quests_by_giver[q["giver"]] << q if q["giver"] }
-          [@shops_by_room, @shops_by_keeper, @quests_by_giver].each { |h| h.default_proc = nil }
+          idx.all("quest").each do |q|
+            @quests_by_giver[q["giver"]] << q if q["giver"]
+            @quests_by_branch[q["branch"].to_s] << q unless q["branch"].to_s.empty?
+          end
+          [@shops_by_room, @shops_by_keeper, @quests_by_giver, @quests_by_branch].each { |h| h.default_proc = nil }
           @index = idx
           @economy&.schedule_all(idx.all("shop"))
           idx
@@ -63,6 +72,7 @@ module YamiMUD
       def shops_by_room = index && @shops_by_room
       def shops_by_keeper = index && @shops_by_keeper
       def quests_by_giver = index && @quests_by_giver
+      def quests_by_branch = index && @quests_by_branch
 
       def stop = @engine.events.unsubscribe_owner(:gameplay)
     end

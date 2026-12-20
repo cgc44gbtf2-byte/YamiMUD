@@ -263,7 +263,15 @@ module YamiMUD
         w = [w, [width / 3, 4].max].min
         room = width - indent - w - 1
         pairs.map do |k, v|
-          label = pad(c(:label, truncate("#{k}:", w)), w)
+          # (1.0.12) a label too long for the column takes a line of its
+          # own, its value under it: never cut short ("Damage receiv…")
+          if visible("#{k}:") > w
+            sub = indent + 2
+            val = wrap(c(:value, v).to_s, [width - sub, 10].max).split("\n").map { |m| "#{' ' * sub}#{m}" }
+            next ["#{' ' * indent}#{c(:label, "#{k}:")}", *val].join("\n")
+          end
+
+          label = pad(c(:label, "#{k}:"), w)
           val = c(:value, v)
           next "#{' ' * indent}#{label} #{val}" if visible(val) <= room || room < 6
 

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.10",
+  "version": "1.0.12",
   "schema": 10,
   "pack_dsl": [
     "achievement",
@@ -40,12 +40,16 @@
     "combat_action",
     "combat_action_check",
     "combat_behavior",
+    "combat_boss_status",
     "combat_formula",
     "combat_hooks",
     "combat_mode",
+    "combat_narration",
     "combat_occupants",
     "combat_ops",
     "combat_policy",
+    "combat_presentation",
+    "combat_rank",
     "combat_restriction",
     "combat_scenario",
     "combat_state",
@@ -298,6 +302,7 @@
     "message_template",
     "migrate_stats",
     "modifier_source",
+    "modifier_source_label",
     "mount_behavior",
     "movement_mode",
     "movement_profile",
@@ -671,6 +676,9 @@
       "ascension_tiers",
       "award_resource",
       "change_item",
+      "defs",
+      "effects_for",
+      "enabled?",
       "enhancement_level",
       "equip",
       "generate_loot",
@@ -685,6 +693,7 @@
       "specialization_removal_quote",
       "specializations_for",
       "specialize",
+      "state",
       "unspecialize",
       "view",
       "worn_items"
@@ -1112,8 +1121,10 @@
     "property_upgraded",
     "quest_abandoned",
     "quest_accepted",
+    "quest_branch_chosen",
     "quest_completed",
     "quest_progress",
+    "quest_suspended",
     "rammed",
     "ranking_season_ended",
     "ranking_season_started",
@@ -1701,6 +1712,9 @@
     "aedit": [
 
     ],
+    "affects": [
+      "buffs"
+    ],
     "aim": [
 
     ],
@@ -1863,6 +1877,9 @@
     ],
     "contract": [
       "contracts"
+    ],
+    "cooldowns": [
+      "cds"
     ],
     "copy": [
 

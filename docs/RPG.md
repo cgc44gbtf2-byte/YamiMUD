@@ -144,6 +144,17 @@ Each modifier carries:
 
 **Expiry is event-driven.** Modifiers with an expiry go into one min-heap, and a task every 0.25 s pops only those due, spending at most `expiry_budget_ms` (5 ms) per check. Entities are never scanned. A value read in between already ignores an expired modifier: each cached value records when its next modifier expires.
 
+**Where a modifier comes from, as players see it** (1.0.11). Commands
+name sources in words (`Presentation::Sources`): an item by its name, a
+set, a technique, a gear rank ("your weapon rank"), a state, an injury,
+encumbrance ("what you carry"). A pack names its own:
+
+```ruby
+modifier_source_label(:my_blessings) { |source, modifier_id, entity, api| "the Saint's blessing" }
+```
+
+(nil falls back to the source's words). Staff see the ids as well.
+
 ## Ranks
 
 Ranks are names for ranges of numbers. Numbers stay authoritative, and ranks never add power.

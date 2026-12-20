@@ -108,6 +108,72 @@ module YamiMUD
         out
       end
 
+      # (1.0.12) A whole effect line in the effect's colour (its colour
+      # words keep theirs): "lines" layout, a colour display.
+      def line_paint(t, a, mode, how = :full)
+        return t if t.nil? || t.to_s.empty? || %w[text simple].include?(mode)
+
+        code = how == :full ? colors_of(a).last.first : "dim"
+        return t unless code
+
+        "{#{code}}#{t.to_s.gsub('{x}', "{x}{#{code}}")}{x}"
+      end
+
+      def lines_layout? = policy("effect_layout").to_s != "prose"
+
+      # (1.0.12) What a person is known by in a room: an effect they chose
+      # or earned for themselves (a halo, glowing eyes) before one that
+      # comes on its own (an aura from their gear, their gear's rank); then
+      # the higher priority; then of the person before about them before
+      # their gear.
+      def signature_effect(list)
+        list.max_by do |x|
+          # (derived: on its own, or from something else, "rank:weapon",
+          # "resonance:ascendance"; chosen: applied to the person themselves)
+          derived = x.defn["auto"] || (!Array(x.sources).empty? && Array(x.sources).all? { |src| src.to_s.include?(":") })
+          [derived ? 0 : 1, x.defn["priority"] || 0, x.item.nil? ? (x.defn["scope"].to_s == "entity" ? 2 : 1) : 0]
+        end
+      end
+
+      # The effects of `e` an observer perceives, each its own sentence in
+      # its own colour, strongest first: [[text, effect, how]].
+      def effect_lines(e, observer, look, level)
+        mode = observer ? fx_mode(observer) : "full"
+        return [] if mode == "off"
+
+        seen = visible_effects(e, observer, level: level).sort_by { |a, _| [-(a.defn["priority"] || 0), a.item ? 1 : 0] }
+        p = look.pronoun
+        done = {}
+        seen.filter_map do |a, how|
+          t = case how
+              when :sound then fx_text(a, "sound", mode: mode, pronoun: p)
+              when :covered then fx_text(a, "covered", mode: mode, pronoun: p)
+              when :concealed then fx_text(a, "concealed", mode: mode, pronoun: p)
+              when :vague then fx_text(a, "vague", mode: mode, pronoun: p)
+              else
+                mode == "simple" ? simple_phrase(a, p, mode) : (fx_text(a, "worn", mode: mode, pronoun: p) || fx_text(a, "text", mode: mode, pronoun: p))
+              end
+          next unless t
+
+          t = Grammar.cap(t.match?(/[.!?]\s*(\{[^}]*\})*\z/) ? t : "#{t}.")
+          key = ANSI.strip(t)
+          next if done[key]
+
+          done[key] = true
+          [line_paint(t, a, mode, how), a, how]
+        end
+      end
+
+      # The colour a person's line in a room takes: their strongest effect
+      # they show fully (nil: none).
+      def lead_color(e, observer, level)
+        return nil if %w[off text simple].include?(fx_mode(observer))
+
+        list = visible_effects(e, observer, level: level).select { |_, how| how == :full }.map(&:first)
+        a = signature_effect(list.select { |x| x.defn["room"] }) || list.max_by { |x| x.defn["priority"] || 0 }
+        a && colors_of(a).last.first
+      end
+
       def simple_phrase(a, p, mode)
         s = fx_text(a, "short", mode: mode, pronoun: p) or return fx_text(a, "text", mode: mode, pronoun: p)
         a.item ? "#{Grammar.fill('{His}', p)} #{item_noun(a.item)} is #{s}" : Grammar.fill("{He} {is} #{s}", p)
@@ -121,7 +187,9 @@ module YamiMUD
         return nil if mode == "off"
 
         seen = visible_effects(e, observer, level: level).select { |_, how| how == :full }
-        a = seen.map(&:first).find { |x| x.item.nil? && x.defn["room"] } || seen.map(&:first).find { |x| x.defn["room"] }
+        # (1.0.12) what is most their own first: an effect of the person
+        # (a halo), then one about them (an aura), then their gear's
+        a = signature_effect(seen.map(&:first).select { |x| x.defn["room"] })
         a && fx_text(a, "room", mode: mode == "color" ? "full" : mode, pronoun: look_pronoun(e))
       end
 
@@ -151,7 +219,7 @@ module YamiMUD
 
       # Lines for looking at an item itself: detailed texts of what the
       # viewer perceives, a sound or a vague glimpse otherwise.
-      def item_effect_lines(item, viewer)
+      def item_effect_lines(item, viewer, paint: false)
         return [] unless effects_on?
 
         mode = viewer ? fx_mode(viewer) : "full"
@@ -166,7 +234,7 @@ module YamiMUD
               when :concealed then fx_text(a, "concealed", mode: mode, pronoun: it)
               else fx_text(a, "detail", mode: mode, pronoun: it) || fx_text(a, "text", mode: mode, pronoun: it)
               end
-          t && Grammar.cap(t)
+          t && (paint && lines_layout? ? line_paint(Grammar.cap(t), a, mode, how) : Grammar.cap(t))
         end
       end
     end

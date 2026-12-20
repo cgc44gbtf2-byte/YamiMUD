@@ -49,7 +49,7 @@ achievements:
   bossbreaker: { name: Bossbreaker, category: combat, points: 25, description: "Help defeat a regional boss.",
                  criteria: [{ record: ad_bosses, min: 1 }], rewards: { titles: [bossbreaker] } }
   ashmaws_bane: { name: Ashmaw's Bane, category: combat, points: 50, description: "Help bring down Ashmaw.",
-                  criteria: [{ record: ad_boss_ashmaw, min: 1 }], rewards: { titles: [ashmaw_slayer] } }
+                  criteria: [{ record: ad_boss_ashmaw, min: 1 }], rewards: { titles: [ashmaw_slayer], flags: [ad_ashmaw_bane] } }
   first_of_the_waste: { name: First of the Waste, category: combat, points: 50, unique: true, first: true, announce: world, hidden: true,
                         description: "Be the first to bring down Ashmaw.", criteria: [{ record: ad_boss_ashmaw, min: 1 }],
                         rewards: { titles: [first_of_the_waste] } }

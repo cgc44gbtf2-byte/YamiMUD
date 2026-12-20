@@ -31,16 +31,20 @@ class TestAshenDominionTelnet < Minitest::Test
     c.cmd("secret123", "Choice:")
     c.cmd("new", "Character name:")
     c.cmd("Nadia", /Choose 1-3/)
-    c.cmd("2", /Type 2 numbers or names/)
-    c.cmd("telekinesis, healing", /Your spread/)
+    c.cmd("2", %r{0/4})
+    # (1.0.12) four proficiencies, chosen one at a time here
+    c.cmd("telekinesis", %r{1/4})
+    c.cmd("info healing", /Introductory abilities/)
+    c.cmd("healing, mining", %r{3/4})
+    c.cmd("hacking", /Your spread/)
     c.cmd("energy_control 6 ability_output 6 perception 4 durability 4", /Choose 1-6/)
     c.cmd("1", /Choose 1-6/)
-    c.cmd("ember", /Type 'yes' to begin/)
+    c.cmd("ember", /Type 'yes'.*to begin/)
     c.cmd("yes", /You wake in Hollowmere/, timeout: 15)
     out = c.cmd("origin", /left, or until you attack one/)
     assert_match(/Nadia of the Veiled Covenant/, out)
-    assert_match(/Telekinesis, Healing/, out)
-    assert_match(/Passive/, out)
+    assert_match(/Telekinesis, Healing, Mining, Hacking/, out)
+    assert_match(/Passives/, out)
     assert_match(/Under the capitals' protection/, out)
     assert_match(/Lineage\s+not yet begun/, c.cmd("heirloom", /Legacy/))
     assert_match(/Hydration/, c.cmd("survival", /Protection/))
@@ -53,7 +57,14 @@ class TestAshenDominionTelnet < Minitest::Test
     assert_equal 150, nadia.balance("drams")
     assert_equal 1, @engine.companions.companions_of(nadia).size
     abilities = nadia["ad"]["abilities"]
-    assert_equal 4, abilities.size
+    # (1.0.12) the introductory abilities of her four proficiencies that her statistics allow (up to eight)
+    assert_includes 4..8, abilities.size
+    pd = YAML.safe_load_file(File.join(YamiMUD::ROOT, "content", "ashen_dominion", "data", "proficiencies.yml"))
+    starters = %w[telekinesis healing mining hacking].flat_map { |pr| pd.values.find { |g| g.is_a?(Hash) && g[pr] }[pr]["abilities"].select { |a| a["starter"] } }
+    starters.each do |a|
+      met = Hash(a["requires"]).all? { |st, min| @engine.rpg.value(nadia, st).to_f >= min }
+      assert_equal met, abilities.include?(a["id"]), "#{a['id']}: hers exactly when her statistics meet it"
+    end
     # her homestead, and the way there from her handbook, walked over Telnet
     home = @engine.construction.owned_by("c:#{nadia.id}").find { |s| s["blueprint"] == "ad_homestead" }
     assert home, "a homestead outside Hollowmere"

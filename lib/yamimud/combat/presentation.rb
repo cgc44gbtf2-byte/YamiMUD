@@ -14,6 +14,13 @@ module YamiMUD
       # proxy: {...}}. proxy is for those who hear through the combatant (a
       # companion's owner, a mech's pilot): told as an onlooker, in their
       # companion colour. {@role} tags take each reader's theme.
+      # (1.0.12) Variants may also carry "cinematic"; side: (:mine,
+      # :theirs, :others), cat: (a filter: :miss, :ticks, :healing...),
+      # important: (never filtered), ctx: (the exchange, for condensing
+      # and for each reader's relation to its maker), party: (variants for
+      # the maker's party, with numbers) and by_rel: (variants by the
+      # reader's relation: :party, :ally, :enemy, :other). {!glyph} marks
+      # become each reader's symbols (Presentation::CombatText).
       def tell(entity, text)
         return unless entity && text
 
@@ -28,35 +35,92 @@ module YamiMUD
       end
 
       def deliver(listener, text, subject)
-        t = text.is_a?(Hash) ? pick_variant(listener, text, subject) : text
+        r = reader_of(listener)
+        if text.is_a?(Hash)
+          return if held_back?(listener, text, subject, r)
+
+          t = pick_variant(listener, text, subject, r)
+        else
+          t = text
+        end
         return if t.nil? || t.empty?
 
-        listener.send_text(cap(themed(listener, t)))
+        # (1.0.12) names as this reader knows them before the layout, so a
+        # line is wrapped at the width it really has ("a tall, silver-haired
+        # woman" is not the length of her reference)
+        t = resolve_names(listener, t)
+        lines = lay_out(listener, variant_meta(listener, text, subject), t, subject, r)
+        blank = lines.first == "" ? "\n" : "" # (a blank line before: part of the same message)
+        body = blank.empty? ? lines : lines.drop(1)
+        body = [first_cap(body.first.to_s), *body.drop(1)] unless body.empty?
+        listener.send_text(blank + cap(themed(listener, ::YamiMUD::Presentation::CombatText.glyphs(body.join("\n"), r))))
+      end
+
+      def resolve_names(listener, t)
+        ap = listener.respond_to?(:world) && listener.world&.appearance
+        return t unless ap && t.include?(::YamiMUD::Appearance::MARK_OPEN)
+
+        ap.resolve(t, listener)
+      rescue StandardError => e
+        Log.exception(e, "combat: names")
+        t
+      end
+
+      # (1.0.12) The variants a reader is given (a companion's owner, a
+      # proxy): their block and heading marks, for the layout.
+      def variant_meta(listener, h, subject)
+        return h unless h.is_a?(Hash)
+
+        h = h[:proxy] if subject && !listener.equal?(subject) && h[:proxy]
+        if (own = h[:owners]) && (mine = own.find { |o, _| o.equal?(listener) })
+          h = mine.last
+        end
+        h
       end
 
       # proxy: the variants for those who hear through the subject (a
       # companion's owner, a mount's rider); owners: variants for owners of
       # a companion who watch it fight.
-      def pick_variant(listener, h, subject)
+      def pick_variant(listener, h, subject, r = reader_of(listener))
         h = h[:proxy] if subject && !listener.equal?(subject) && h[:proxy]
         if (own = h[:owners]) && (mine = own.find { |o, _| o.equal?(listener) })
           h = mine.last
         end
-        mode = listener.is_a?(Character) ? ::YamiMUD::Presentation::Prefs.get(@engine, listener, "combat") : "standard"
-        mode = ::YamiMUD::Presentation::Prefs::COMBAT_ALIASES.fetch(mode, mode) # (1.0.0: minimal is compact)
-        h[mode] || (mode == "technical" && h["detailed"]) || h["standard"]
+        rel = nil
+        if h[:party] || h[:by_rel] || h[:ctx]
+          ctx = h[:ctx] || {}
+          rel = relation_cached(listener, ctx) if ctx[:attacker] && h[:side] == :others
+          h = h[:party] if h[:party] && rel == :party
+          h = h[:by_rel][rel || :other] || h[:by_rel][:other] || {} if h[:by_rel]
+        end
+        # (a mode's variant: false says nothing in that mode; missing, the
+        # nearest: technical as detailed, then standard)
+        mode = r.mode
+        t = h[mode]
+        t = h["detailed"] if t.nil? && mode == "technical"
+        t = h["standard"] if t.nil?
+        return nil if t == false
+        return t unless t && rel && t.include?("{@others}")
+
+        # (1.0.12) onlookers' lines in the colour of who is acting, to them
+        role = { party: "ally", ally: "ally", enemy: "hostile" }[rel]
+        role ? t.gsub("{@others}", "{@#{role}}") : t
       end
 
       # {@role} -> the reader's theme (Presentation::Theme).
       def themed(listener, text)
         return text unless text.include?("{@")
 
-        theme = listener.is_a?(Character) ? @engine.presentation.theme_of(listener) : ::YamiMUD::Presentation::Theme::DEFAULT
+        theme = listener.is_a?(Character) ? (reader_of(listener).theme || @engine.presentation.theme_of(listener)) : ::YamiMUD::Presentation::Theme::DEFAULT
         text.gsub(::YamiMUD::Presentation::Messages::ROLE) { theme[Regexp.last_match(1)].to_s }
       end
 
       # Sentences start with a capital, after any colour code.
       def cap(text) = text.sub(/\A((?:\{[a-z_#0-9]+\})*)([a-z])/) { "#{Regexp.last_match(1)}#{Regexp.last_match(2).upcase}" }
+
+      # (1.0.12) The first letter of a line laid out: past its indent, its
+      # marks and its colour tags ("  ◦ A bulwark hound's...").
+      def first_cap(line) = line.sub(/\A((?: |\{[!@]?[a-z_#0-9]+\}\s?)*)([a-z])/) { "#{Regexp.last_match(1)}#{Regexp.last_match(2).upcase}" }
 
       # What an attack is called in the exchange, first found of:
       #   the action's own verb (messages: { verb: "earthshatter" });
@@ -170,6 +234,13 @@ module YamiMUD
 
       # The three tellings of an exchange (attacker, defender, onlookers),
       # named or, when `remote`, anonymous.
+      #
+      # (1.0.12) In the standard, cinematic and detailed modes a sentence
+      # narrates what happened (Presentation::Narration, or the message
+      # templates a builder has replaced), and those involved get its
+      # result on a line of its own: "  ↳ 27 slashing damage [CRITICAL]".
+      # The maker's party gets the numbers of their own side's blows too;
+      # other onlookers never do. The compact mode keeps one line.
       def strike_variants(a, o, remote)
         attacker = a.actor
         d = o.defender
@@ -178,72 +249,249 @@ module YamiMUD
         part = o.part ? " #{part_name(d, o.part)}" : ""
         thing = o.projectile && o.projectile[:kind] == :projectile ? (projectiles_noun(o) || "the shot") : nil
         amount = o.final.to_f.positive? ? o.final.round : nil
+        ability = ability_action?(a.defn)
         v = { attacker: attacker.pn, attackers: possessive(attacker), defender: d.pn, action: verb,
               thing: upfirst(thing || "the attack") }
         them = o.part ? "#{possessive(d)}#{part}" : d.name
         you = o.part ? "your#{part}" : "you"
         kind = case o.contact
                when "hit", "glancing", "partial" then :hit
-               when "dodged", "blocked", "parried" then :avoid
+               when "dodged", "blocked", "parried" then (o.contact == "blocked" && amount ? :hit : :avoid)
                when "obstacle" then :cover
                when "prevented" then :prevented
                else :miss
                end
-        mine, theirs, others = case kind
-                               when :hit
-                                 v[:severity] = o.contact == "glancing" ? "grazes" : severity(d, o.final.to_f)
-                                 if remote
-                                   [msg.fill("combat.hit.remote", v.merge(target: them)), msg.fill("combat.hit.remote_incoming", v.merge(target: you)),
-                                    msg.fill("combat.hit.remote", v.merge(target: them))]
-                                 else
-                                   [msg.fill("combat.hit.you", v.merge(target: them)), msg.fill("combat.hit.incoming", v.merge(target: you)),
-                                    msg.fill("combat.hit.others", v.merge(target: them))]
-                                 end
-                               when :avoid
-                                 word = o.contact.delete_suffix("ed").sub(/\Adodg\z/, "dodge").sub(/\Aparri\z/, "parry")
-                                 v.merge!(avoid: word, avoids: word.end_with?("y") ? "#{word[0..-2]}ies" : "#{word}s",
-                                          source: remote ? "it" : "#{possessive(attacker)} #{verb}")
-                                 [msg.fill("combat.avoid.you", v), msg.fill("combat.avoid.incoming", v),
-                                  msg.fill("combat.avoid.others", v.merge(source: remote ? "an attack" : v[:source]))]
-                               when :cover then %w[you incoming others].map { |w| msg.fill("combat.cover.#{w}", v) }
-                               when :prevented then [o.chances[:prevented] || "Something prevents the attack.", nil, nil]
-                               else
-                                 [msg.fill("combat.miss.you", v), remote ? nil : msg.fill("combat.miss.incoming", v),
-                                  remote ? nil : msg.fill("combat.miss.others", v)]
-                               end
-        mine = nil if remote && !visible_in?(controller_of(attacker), d, o.rooms.to_i) # (how a shot ended out of sight)
+        kind = :avoid if kind == :hit && o.contact == "blocked" && !amount
+        customs = {}
+        custom = ->(id) { customs.fetch(id) { customs[id] = msg.template(id)[1] != "engine" } }
+        own = a.defn["messages"].is_a?(Hash) ? a.defn["messages"] : nil
+        base_facts = nil
+        # (only the views someone will read are narrated: a creature hit by a
+        # player has no reader of its own)
+        reads = ->(e) { listeners(e).any? { |x| x.is_a?(Character) } }
+        need = { [true, false] => reads.(attacker), [false, true] => reads.(d) }
+        narrate = lambda do |att_you, def_you, mode|
+          next "" if need[[att_you, def_you]] == false
+
+          base_facts ||= narration_facts(a, o, d, att_you: false, def_you: false, mode: "standard")
+          narrate(a, o, att_you, def_you, mode, own, base_facts)
+        end
+        tell3 = lambda do |mode|
+          case kind
+          when :hit
+            v[:severity] = o.contact == "glancing" ? "grazes" : severity(d, o.final.to_f)
+            if remote
+              [msg.fill("combat.hit.remote", v.merge(target: them)), msg.fill("combat.hit.remote_incoming", v.merge(target: you)),
+               msg.fill("combat.hit.remote", v.merge(target: them))]
+            else
+              [custom.("combat.hit.you") ? msg.fill("combat.hit.you", v.merge(target: them)) : narrate.(true, false, mode),
+               custom.("combat.hit.incoming") ? msg.fill("combat.hit.incoming", v.merge(target: you)) : narrate.(false, true, mode),
+               custom.("combat.hit.others") ? msg.fill("combat.hit.others", v.merge(target: them)) : narrate.(false, false, mode)]
+            end
+          when :avoid
+            word = o.contact.delete_suffix("ed").sub(/\Adodg\z/, "dodge").sub(/\Aparri\z/, "parry")
+            v.merge!(avoid: word, avoids: word.end_with?("y") ? "#{word[0..-2]}ies" : "#{word}s",
+                     source: remote ? "it" : "#{possessive(attacker)} #{verb}")
+            if remote
+              [msg.fill("combat.avoid.you", v), msg.fill("combat.avoid.incoming", v), msg.fill("combat.avoid.others", v.merge(source: "an attack"))]
+            else
+              [custom.("combat.avoid.you") ? msg.fill("combat.avoid.you", v) : narrate.(true, false, mode),
+               custom.("combat.avoid.incoming") ? msg.fill("combat.avoid.incoming", v) : narrate.(false, true, mode),
+               custom.("combat.avoid.others") ? msg.fill("combat.avoid.others", v) : narrate.(false, false, mode)]
+            end
+          when :cover then %w[you incoming others].map { |w| msg.fill("combat.cover.#{w}", v) }
+          when :prevented then [o.chances[:prevented] || "Something prevents the attack.", nil, nil]
+          else
+            if remote
+              [msg.fill("combat.miss.you", v), nil, nil]
+            else
+              [custom.("combat.miss.you") ? msg.fill("combat.miss.you", v) : narrate.(true, false, mode),
+               custom.("combat.miss.incoming") ? msg.fill("combat.miss.incoming", v) : narrate.(false, true, mode),
+               custom.("combat.miss.others") ? msg.fill("combat.miss.others", v) : narrate.(false, false, mode)]
+            end
+          end
+        end
+        mine, theirs, others = tell3.("standard")
+        # (the cinematic sentences and the breakdown only when someone who
+        # will read this exchange reads them: most rooms have no one who does)
+        modes = reader_modes(attacker, d)
+        cine = modes.key?("cinematic") && %i[hit avoid miss].include?(kind) && !remote
+        cmine, ctheirs, cothers = cine ? tell3.("cinematic") : [mine, theirs, others]
+        detailed = modes.key?("detailed") || modes.key?("technical")
+        mine = cmine = nil if remote && !visible_in?(controller_of(attacker), d, o.rooms.to_i) # (how a shot ended out of sight)
         crit = o.crit && kind == :hit ? " {@critical}#{msg.fill('combat.critical')}{x}" : ""
-        num = amount ? " {@emphasis}(#{amount}){x}#{crit}" : crit
         result = { hit: amount ? "-#{amount}#{o.crit ? '!' : ''}" : "hit", avoid: o.contact, miss: "miss", cover: "cover" }[kind] || "-"
         cv = v.merge(attacker: remote ? (thing || "attack") : attacker.pn, result: result)
         # onlookers learn no numbers, in compact form either
         ov = cv.merge(result: kind == :hit ? (o.crit ? "hit!" : "hit") : result)
-        roles = { hit: %w[you_hit hit_you], avoid: %w[avoid avoid], miss: %w[dim dim] }[kind] || %w[others others]
-        line = lambda do |text, role, compact, detail|
+        roles = { hit: %w[you_hit hit_you], avoid: [avoid_role(o), avoid_role(o)], miss: %w[miss miss] }[kind] || %w[others others]
+        others_role = kind == :miss ? "miss" : "others"
+        # (1.0.12) a machine's attacks (a mech, a tank) marked as such for onlookers
+        mech = mechanical?(attacker)
+        if mech && others
+          others = "{!vehicle} #{others}"
+          cothers = "{!vehicle} #{cothers}" if cothers
+          others_role = "vehicle" if kind == :hit
+        end
+        opening = kind == :avoid && %w[parried dodged].include?(o.contact) && o.defense_result && !a.data[:counter] &&
+                  policy("defense")["counter_window"].to_f.positive?
+        # (a companion's technique is told like its blows: condensed for the
+        # room, in full to its owner)
+        important = o.crit || (ability && !companion?(attacker)) || (d.world && !alive?(d))
+        res = ->(role, who) { amount ? result_line(o, role, who: who) : nil }
+        line = lambda do |text, ctext, role, compact, who, res_role|
           next nil if text.nil? || text.empty?
 
-          { "standard" => "{@#{role}}#{text}{x}#{detail ? num : ''}",
-            "detailed" => "{@#{role}}#{text}{x}#{detail ? "#{num}#{note(o, detail)}" : ''}",
-            "technical" => "{@#{role}}#{text}{x}#{detail ? "#{num}#{note(o, detail, technical: true)}" : ''}",
-            "compact" => compact && "{@#{role}}#{compact}{x}" }
+          r = who ? res.(res_role, who) : nil
+          tag = who == :defender && opening ? " {@good}[#{term('opening')}]{x}" : ""
+          # (1.0.12) a critical blow and a companion's own blow are marked in
+          # every mode, not only in colour
+          mark = o.crit && kind == :hit ? "{!crit} " : (role == "companion" ? "{!companion} " : "")
+          std = "{@#{role}}#{mark}#{text}{x}#{tag}"
+          cin = "{@#{role}}#{mark}#{ctext || text}{x}#{tag}"
+          detail = who ? note(o, who) : ""
+          tech = who ? note(o, who, technical: true) : ""
+          brk = who && amount && detailed ? breakdown_line(a, o, who) : nil
+          { "standard" => [std, r].compact.join("\n"),
+            "cinematic" => [cin, r].compact.join("\n"),
+            "detailed" => r ? [std, "#{r}#{detail}", brk].compact.join("\n") : "#{std}#{detail}",
+            "technical" => r ? [std, "#{r}#{tech}", brk].compact.join("\n") : "#{std}#{tech}",
+            "compact" => compact ? "{@#{role}}#{compact}{x}" : false }
         end
-        others_v = line.(others, "others", msg.fill("combat.compact.others", ov), nil)
-        mine_v = line.(mine, roles[0], msg.fill("combat.compact.you", cv), :attacker)
-        theirs_v = line.(theirs, roles[1], msg.fill("combat.compact.incoming", cv), :defender)
+        base_ctx = { attacker: attacker, label: attacker.pn, amount: o.final.to_f,
+                     basic: (basic_action?(a.defn) || companion?(attacker)) && !o.crit && !important,
+                     companion: companion?(attacker) }
+        # (1.0.12) one area attack's blows on others, gathered for onlookers
+        # into one line (a quake through eight players and their companions
+        # was sixteen); a blow that kills is told by itself
+        if area_action?(a) && !remote && !(d.world && !alive?(d))
+          noun = (ability ? ability_noun(a) : strike_noun(a)).to_s
+          base_ctx[:area] = { key: a.id, attacker: attacker, name: a.name.to_s, noun: noun, defender: d, hit: kind == :hit, crit: o.crit && kind == :hit }
+        end
+        others_v = line.(others, cothers, others_role, msg.fill("combat.compact.others", ov), nil, nil)
+        if others_v
+          others_v.merge!(side: :others, ctx: base_ctx, important: important, cat: kind == :miss ? :miss : nil)
+          if amount && !remote
+            # (1.0.12) the maker's party sees their side's numbers
+            party = line.(others, cothers, "ally", msg.fill("combat.compact.others", cv), :attacker, "ally")
+            others_v[:party] = party.merge("detailed" => party["standard"], "technical" => party["standard"], side: :others, ctx: base_ctx) if party
+          end
+        end
+        mine_v = line.(mine, cmine, roles[0], msg.fill("combat.compact.you", cv), :attacker, "dmg_out")
+        mine_v&.merge!(side: :mine, important: important || ability, cat: kind == :miss ? :miss : nil, ctx: base_ctx.merge(basic: false))
+        theirs_v = line.(theirs, ctheirs, roles[1], msg.fill("combat.compact.incoming", cv), :defender, "dmg_in")
+        theirs_v&.merge!(side: :theirs, important: important || kind == :hit, cat: kind == :miss ? :miss : nil, ctx: base_ctx.merge(basic: false))
         if others
           # A companion's side (its owner, a mount's rider): told what happened to their companion, by name, in
           # their companion colour when it attacks and their incoming colour when it is attacked, with the amount.
-          ours = line.(others, "companion", msg.fill("combat.compact.others", cv), :attacker)
-          hurt = line.(others, roles[1] == "hit_you" ? "hit_you" : roles[1], msg.fill("combat.compact.others", cv), :defender)
+          ours = line.(others, cothers, "companion", msg.fill("combat.compact.others", cv), :attacker, "companion")
+          hurt = line.(others, cothers, roles[1] == "hit_you" ? "hit_you" : roles[1], msg.fill("combat.compact.others", cv), :defender, "dmg_in")
+          ours&.merge!(side: :mine, ctx: base_ctx.merge(companion: true, basic: basic_action?(a.defn) && !important), important: important,
+                       cat: kind == :miss ? :miss : nil)
+          hurt&.merge!(side: :theirs, important: important || kind == :hit, cat: kind == :miss ? :miss : nil)
           mine_v[:proxy] = ours if mine_v && companion?(attacker)
           theirs_v[:proxy] = hurt if theirs_v && companion?(d)
           owners = {}
           owners[owner_of_companion(attacker)] = ours if companion?(attacker)
           owners[owner_of_companion(d)] = hurt if companion?(d)
           owners.delete(nil)
-          others_v[:owners] = owners.to_a unless owners.empty?
+          others_v[:owners] = owners.to_a unless owners.empty? || others_v.nil?
         end
+        # (1.0.12) which action each line belongs to: its lines are laid
+        # out as one block under the action's heading
+        [mine_v, theirs_v, others_v, others_v&.[](:party), mine_v&.[](:proxy), theirs_v&.[](:proxy)].compact.each { |h| h[:block_of] = a.id }
+        Array(others_v&.[](:owners)).each { |_, h| h[:block_of] = a.id if h }
         { mine: mine_v, theirs: theirs_v, others: others_v, kind: kind }
+      end
+
+      def mechanical?(e) = e.respond_to?(:vehicle_data?) && e.vehicle_data? && !companion?(e)
+
+      # The modes of everyone who may read an exchange: both sides and the
+      # rooms they are in.
+      def reader_modes(attacker, defender)
+        out = {}
+        rooms = attacker.room.equal?(defender.room) ? [attacker.room] : [attacker.room, defender.room]
+        rooms.each { |room| room&.contents&.each { |c| out[reader_of(c).mode] = true if c.is_a?(Character) } }
+        listeners(attacker).each { |c| out[reader_of(c).mode] = true if c.is_a?(Character) }
+        listeners(defender).each { |c| out[reader_of(c).mode] = true if c.is_a?(Character) }
+        out
+      end
+
+      def avoid_role(o) = { "dodged" => "dodge", "parried" => "parry", "blocked" => "block" }[o.contact] || "avoid"
+
+      # One view's sentence (Presentation::Narration), from the exchange's
+      # facts (worked out once per exchange; the cinematic mode adds the
+      # attacker's form, size and surroundings).
+      def narrate(a, o, att_you, def_you, mode, own, base = nil)
+        n = narration or return ""
+        f = (base || narration_facts(a, o, o.defender, att_you: false, def_you: false, mode: "standard")).dup
+        f.att_you = att_you
+        f.def_you = def_you
+        f.mode = mode
+        if mode == "cinematic"
+          f.form = transformation_phrase(a.actor)
+          f.env = environment_phrase(o.defender || a.actor)
+          f.size_diff = size_diff(a.actor, o.defender)
+        end
+        n.sentence(f, own: own)
+      rescue StandardError => e
+        Log.exception(e, "combat: narration")
+        ""
+      end
+
+      # "  ↳ 27 slashing damage [CRITICAL] (12 absorbed) · Deep cut"
+      def result_line(o, role, who:)
+        comps = Array(o.components).select { |c| c.is_a?(Hash) }
+        words = ::YamiMUD::Presentation::CombatText.damage_words(comps, o.final.to_f)
+        crit = o.crit ? " {@critical}[#{term('critical')}]{x}" : ""
+        absorbed = comps.sum { |c| c["absorbed"].to_f }
+        abs = absorbed.round.positive? ? " {@absorb}(#{absorbed.round} #{term('absorbed')}){x}" : ""
+        block = o.contact == "blocked" ? " {@block}[BLOCKED]{x}" : (o.contact == "glancing" ? " {@dim}[GLANCING]{x}" : "")
+        inj = who == :attacker && o.injury ? " {@dim}·{x} {@status}#{@defs.injury(o.injury['type'].to_s)&.name || o.injury['type']}{x}" : ""
+        "  {!result} {@#{role}}#{words} #{term('damage')}{x}#{crit}#{block}#{abs}#{inj}"
+      end
+
+      # (1.0.12) The detailed modes' breakdown, from what the resolution
+      # recorded: the attacker's base damage, statistic bonus, critical and
+      # other multipliers, and how much was prevented in all; the
+      # defender's incoming damage and what prevented it, source by source.
+      # Never an opponent's statistics.
+      def breakdown_line(a, o, who)
+        comps = Array(o.components).select { |c| c.is_a?(Hash) && c["type"] }
+        return nil if comps.empty?
+
+        raw = comps.sum { |c| c["raw"].to_f }
+        final = o.final.to_f
+        bits = []
+        if who == :attacker
+          base = comps.sum { |c| c["_base"].to_f }
+          if base.positive?
+            item = (a.profile || {})["item"] && @engine.world.find((a.profile || {})["item"])
+            bits << "base #{tech_num(base)}#{item ? " (#{ANSI.strip(item.name)})" : ''}"
+          end
+          bonus = comps.map { |c| c["_bonus"] }.compact
+          bits << "#{bonus.first.to_f >= 0 ? '+' : ''}#{(bonus.first.to_f * 100).round}% #{bonus_stats(a, comps)}" unless bonus.empty? || bonus.first.to_f.round(2).zero?
+          bits << "×#{tech_num(policy('crit')['multiplier'].to_f)} critical" if o.crit
+          other = comps.sum { |c| c["_pre"].to_f }
+          bits << "×#{tech_num((raw / other).round(2))} other" if other.positive? && (raw / other - 1).abs > 0.02
+          bits << "= #{tech_num(raw)}" if bits.size > 1
+          prevented = raw - final
+          bits << "prevented #{tech_num(prevented)}" if prevented.round(1).positive?
+        else
+          bits << "#{tech_num(raw)} incoming"
+          mitigation_sources(comps).each { |k, n| bits << "#{k} -#{tech_num(n)}" }
+        end
+        "    {@dim}#{bits.join(' · ')} → #{tech_num(final)}{x}"
+      end
+
+      # The statistics a damage bonus came from ("strength, speed").
+      def bonus_stats(a, comps)
+        dp = policy("damage_stats") || {}
+        w = comps.first["stat"] || a.defn["power"] || dp[comps.first["category"].to_s] || {}
+        names = w.is_a?(Hash) ? w.keys.map { |k| (rpg.defs.stat(k.to_s)&.name || k.to_s.tr('_', ' ')).to_s.downcase } : []
+        names.empty? ? "power" : names.first(3).join(", ")
+      rescue StandardError
+        "power"
       end
 
       # A companion, or a living mount (told of by name to its rider, like a
@@ -433,7 +681,71 @@ module YamiMUD
         out["injuries"] = injuries(cb).map { |i| { "type" => @defs.injury(i["type"])&.name || i["type"], "part" => i["part"], "severity" => i["sev"] }.compact }
         out["incoming"] = f ? f.incoming.size : 0
         out["actions"] = available_action_ids(cb)
+        hud_payload(out, char, cb, t)
         out.compact
+      end
+
+      # (1.0.12) The combat HUD's structured part of Char.Combat: a boss's
+      # health, phase and target (bosses and elites only: other foes are
+      # shown by a condition word, never a number), and the reader's own
+      # effects with their time left and stacks. Clients draw these; they
+      # never need to read the narration for numbers.
+      def hud_payload(out, char, cb, t)
+        if t && out["target"] && out["target"]["name"] != "someone" && (rank = combat_rank(t))
+          pct = health_pct(t).round
+          out["target"]["health"] = pct
+          st = boss_status(t)
+          out["boss"] = { "name" => ANSI.strip(t.name.to_s), "rank" => rank, "label" => rank_label(rank), "health" => pct,
+                          "phase" => st[:phase], "phase_label" => st[:label], "target" => boss_target_words(char, t),
+                          "notes" => Array(st[:notes]).first(3) }.compact
+        end
+        fx = active_effects(cb)
+        out["effects"] = fx.first(16).map { |e| e.merge("left" => e["left"]&.ceil) }.map(&:compact) unless fx.empty?
+        # (the names of what is cooling down: clients show names, never ids)
+        if out["cooldowns"]
+          out["cooldown_names"] = out["cooldowns"].keys.to_h { |id| [id, @defs.action(id.to_s.split("@").first)&.name || id.to_s.tr("_", " ")] }
+        end
+      rescue StandardError => e
+        Log.exception(e, "combat: HUD payload")
+      end
+
+      # (1.0.12) The combat line above a Telnet prompt (display: combat_hud
+      # on): the fight, the boss, your effects and cooldowns, in a line.
+      def hud_line(char, f)
+        cb = combatant_of(char)
+        return nil unless engaged?(cb)
+
+        r = reader_of(char)
+        fi = fighter(cb)
+        parts = []
+        if (t = fi.target)
+          level = target_view(char, cb, t)
+          if level != :none
+            if combat_rank(t)
+              st = boss_status(t)
+              pct = health_pct(t)
+              ph = boss_phase_words(st)
+              bar = r.sr ? "" : "#{::YamiMUD::Presentation::CombatText.bar(pct, 10, r, role: pct < 33 ? 'bad' : 'health')} "
+              parts << "{@boss}#{ANSI.strip(t.name.to_s)}{x} #{bar}#{pct.round}%#{ph ? " #{ph}" : ''}"
+            else
+              parts << "{@hostile}#{target_label(char, t, level, t.room.equal?(cb.room) ? 0 : distance_rooms(cb, t))}{x} #{level == :full ? condition_word(t) : ''}".strip
+            end
+          end
+        end
+        fx = active_effects(cb).first(4).map { |e| "#{e['name']}#{e['left'] ? " #{e['left'].ceil}s" : ''}#{e['stacks'] ? " x#{e['stacks']}" : ''}" }
+        parts << "{@status}#{fx.join(', ')}{x}" unless fx.empty?
+        cds = (cb.combat_data["cd"] || {}).filter_map do |id, at|
+          left = at.to_f - wall_now
+          left.positive? && (d = @defs.action(id.to_s.split("@").first)) ? "#{d.name} #{left.ceil}s" : nil
+        end
+        parts << "{@dim}#{cds.first(3).join(', ')}{x}" unless cds.empty?
+        return nil if parts.empty?
+
+        prefix = r.sr ? "Combat: " : (r.unicode ? "⚔ " : "> ")
+        f.truncate(themed(char, "#{prefix}#{parts.join(" {@dim}#{f.separator.strip}{x} ")}"), f.width)
+      rescue StandardError => e
+        Log.exception(e, "combat: HUD line")
+        nil
       end
 
       # How `char` sees a foe of the combatant they fight as (0.22.2): what
@@ -495,12 +807,23 @@ module YamiMUD
         ids
       end
 
+      # What this combatant can do now. (1.0.11) Only what it may use: not
+      # a creature's own attacks for a character, not a technique's action
+      # it hasn't learned (1.0.10 listed every action of every pack).
       def available_actions(entity)
+        usable_actions(entity).select { |d| restricting_state(entity, d).nil? && cooldown_left(entity, d).zero? }
+      end
+
+      # Every action this combatant may use at all, ready or not (in order).
+      def usable_actions(entity)
         @defs.all(:action).values.select do |d|
-          restricting_state(entity, d).nil? && cooldown_left(entity, d).zero?
-        rescue StandardError
-          false
-        end
+          next false if d["users"].to_s == "npcs" && entity.is_a?(Character)
+          # (natural weapons: a creature's bite and claws, not a person's)
+          next false if d["uses"].to_s == "natural" && entity.is_a?(Character) && Array(proto_combat(entity)["natural"]).empty?
+          next false if @engine.rpg.respond_to?(:technique_check) && @engine.rpg.technique_check(entity, d.id)
+
+          true
+        end.sort_by { |d| [d["order"].to_i, d.id] }
       end
 
       def send_combat(session, force: false)

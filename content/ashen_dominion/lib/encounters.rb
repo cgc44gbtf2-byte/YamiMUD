@@ -27,7 +27,11 @@ ENC = ADLib.load("encounters").freeze
 
 # -- abilities --------------------------------------------------------------------------------------
 ENC["abilities"].each_with_index do |(id, a), i|
-  base = { name: a["name"], description: "#{a['name']}: an encounter's special attack.", order: 1500 + i }
+  # (1.0.11: users npcs: a creature's own attack, never a player's)
+  base = { name: a["name"], description: "#{a['name']}: an encounter's special attack.", order: 1500 + i, users: :npcs }
+  # (1.0.12) its own words: what its telegraph says (data/combat_presentation.yml)
+  msgs = ADLib.load("combat_presentation").dig("abilities", id.to_s)
+  base[:messages] = msgs if msgs
   base[:prep] = a["prep"] if a["prep"]
   base[:cooldown] = a["cooldown"] if a["cooldown"]
   base[:stagger] = a["stagger"] if a["stagger"]
@@ -137,7 +141,9 @@ module ADEncounters
 
   def enter_phase(api, victim, ph, index, max)
     room = victim.room
-    room&.broadcast("{bred}#{ph['say']}{x}") if ph["say"]
+    c = api.engine.combat
+    told = c.respond_to?(:present_phase) && c.enabled?
+    room&.broadcast("{bred}#{ph['say']}{x}") if ph["say"] && !told
     if (bonus = ph["enrage"])
       api.rpg.transaction(victim, reason: :encounter_phase) do |tx|
         bonus.each do |stat, n|
@@ -147,16 +153,48 @@ module ADEncounters
       end
     end
     api.rpg.restore(victim, :health, max * ph["heal"].to_f / 100.0) if ph["heal"].to_f.positive?
+    summons = nil
     if (s = ph["summon"]) && room
       proto = "ad_catalog:#{s['proto']}"
-      s["count"].to_i.clamp(1, 4).times do
+      n = s["count"].to_i.clamp(1, 4)
+      n.times do
         add = api.engine.world.spawn(proto, into: room, spawned_by: "phase:#{victim.id}")
         add.set_flag("ephemeral") if add.respond_to?(:set_flag)
         add["ad_summoned_by"] = victim.id
       end
+      name = api.engine.world.prototype(proto)&.data&.[]("name").to_s.sub(/\A(an?|the) /i, "")
+      summons = [n, n > 1 ? "#{name}s" : name]
+    end
+    # (1.0.12) told through the combat feed: the phase, its words, what it brings
+    if told
+      list = Array(data(victim)&.[]("phases"))
+      c.present_phase(victim, say: ph["say"], phase: Array(victim["ad_phases_done"]).size + 1, label: phase_label(list, index),
+                              summons: summons)
     end
   rescue StandardError => e
     YamiMUD::Log.warn("[ashen_dominion] encounter phase of #{victim.name}: #{e.message}")
+  end
+
+  # (1.0.12) A boss's phase for the combat feed and HUD: how many of its
+  # thresholds it has crossed, what the last one did, and the conditions
+  # that make it stronger right now. Read from the encounter as it runs.
+  def status(api, e)
+    d = data(e) or return nil
+    list = Array(d["phases"])
+    notes = Hash(d["env"]).filter_map { |cond, f| f.to_f > 1.0 && holds?(api, cond, e.room) ? "Stronger: #{cond.to_s.tr('_', ' ')}" : nil }
+    return(notes.empty? ? nil : { "notes" => notes }) if list.empty?
+
+    done = Array(e["ad_phases_done"]).map(&:to_i)
+    { "phase" => done.size + 1, "label" => done.empty? ? nil : phase_label(list, done.max), "notes" => notes }.compact
+  end
+
+  def phase_label(list, index)
+    ph = list[index] || {}
+    word = if ph["enrage"] then "Enraged"
+           elsif ph["summon"] then "Reinforced"
+           elsif ph["heal"].to_f.positive? then "Resurgent"
+           end
+    index == list.size - 1 ? [word, "final phase"].compact.join(", ") : word
   end
 
   # -- spawning ------------------------------------------------------------------------------------
@@ -216,6 +254,17 @@ on(:combat_reward_distributed) do |e|
   end
 end
 
+# (1.0.12) Elites, regional bosses and world bosses, as the combat feed
+# announces them (their prototype's ad_rank), and their phases.
+combat_rank do |e, _api|
+  r = e.respond_to?(:props) && e.props ? e.props["ad_rank"].to_s : ""
+  %w[elite boss world_boss].include?(r) ? r : nil
+end
+
+combat_boss_status do |e, api|
+  ADEncounters.status(api, e)
+end
+
 # World bosses' spawn conditions.
 on(:before_reset_spawn) do |e|
   api = ADHooks.api or next
@@ -233,17 +282,40 @@ ENC["titles"].each do |id, t|
   title :"ad_#{id}", **spec
 end
 
+# (1.0.11: bosses of 1.0.6-1.0.9 are described in creatures.yml)
+AD_ALL_CREATURES = ADLib.load("creatures").fetch("creatures", {}).merge(ENC["creatures"]).freeze
 ENC["boss_titles"].each_with_index do |(boss, t), i|
-  name = ENC.dig("creatures", boss, "name").to_s.sub(/\Athe /, "the ")
+  name = AD_ALL_CREATURES.dig(boss, "name").to_s
   record_stat :"ad_boss_#{boss}", name: "#{name.sub(/\A./, &:upcase)} defeated", category: :ad_waste, order: 200 + i
-  world = ENC.dig("creatures", boss, "rank") == "world_boss"
+  world = AD_ALL_CREATURES.dig(boss, "rank") == "world_boss"
   achievement :"ad_slay_#{boss}", name: ENC.dig("titles", t, "name"), category: :ad_combat, points: world ? 50 : 25,
                                   description: "Help defeat #{name}.", order: 300 + i,
                                   criteria: [{ record: :"ad_boss_#{boss}", min: 1 }], rewards: { titles: ["ad_#{t}"] }
 end
 NAMED_WORLD_BOSSES = %w[colossus_of_the_shifting_sands aetherite_devourer starfall_dreadnought hollow_sovereign buried_leviathan].freeze
-record_stat :ad_boss_starfall_dreadnought, name: "The Starfall Dreadnought defeated", category: :ad_waste, order: 240
-record_stat :ad_boss_ashmaw, name: "Ashmaw defeated", category: :ad_waste, order: 241
+# (1.0.11) the two bosses recognised before 1.0.10 keep their achievements
+# and titles (data/achievements.yml: earned ones stay earned); their defeat
+# records are the same as every other boss's
+ENC["boss_recognition"].each_with_index do |(boss, _), i|
+  name = AD_ALL_CREATURES.dig(boss, "name") || boss
+  record_stat :"ad_boss_#{boss}", name: "#{name.to_s.sub(/\A./, &:upcase)} defeated", category: :ad_waste, order: 240 + i
+end
+
+# Every regional and world boss: [defeat record, achievement, title] (1.0.11; the audit the tests run).
+module ADBossRecognition
+  module_function
+
+  def table
+    @table ||= ENC["boss_titles"].to_h { |b, t| [b, ["ad_boss_#{b}", "ad_slay_#{b}", "ad_#{t}"]] }
+                                 .merge(ENC["boss_recognition"].to_h { |b, (a, t)| [b, ["ad_boss_#{b}", "ad_#{a}", "ad_#{t}"]] })
+  end
+end
+
+# (1.0.11) Every boss is recognised, or the pack doesn't load.
+missing = AD_ALL_CREATURES.select { |_, c| %w[boss world_boss].include?(c["rank"].to_s) }.keys - ADBossRecognition.table.keys
+raise YamiMUD::ContentError, "ashen_dominion: bosses without a defeat record, achievement and title: #{missing.join(', ')}" unless missing.empty?
+twice = ADBossRecognition.table.values.map(&:last).tally.select { |_, n| n > 1 }.keys
+raise YamiMUD::ContentError, "ashen_dominion: titles given for more than one boss: #{twice.join(', ')}" unless twice.empty?
 achievement :ad_storm_crowned, name: "Storm-Crowned", category: :ad_combat, points: 100, any: false, order: 340,
                                description: "Help defeat all five world bosses of the Ashen Dominion.",
                                criteria: NAMED_WORLD_BOSSES.map { |b| { record: :"ad_boss_#{b}", min: 1 } }, rewards: { titles: ["ad_storm_crowned"] }
@@ -262,7 +334,9 @@ on(:combat_reward_distributed) do |e|
 
     api.achievements.record!(c, "ad_boss_#{key}", 1)
   rescue StandardError => err
-    YamiMUD::Log.warn("[ashen_dominion] boss record #{key}: #{err.message}")
+    # (1.0.11: an error, not a warning: a boss without its record was the
+    # 1.0.10 defect that left seven bosses unrecognised)
+    YamiMUD::Log.exception(err, "[ashen_dominion] boss record #{key}")
   end
 end
 

@@ -80,7 +80,17 @@ module YamiMUD
       def rpg_ops = (@rpg_ops ||= [])
       HOOK_KINDS = %i[progression starting migrate capacity regen cost skill_progression].freeze
 
-      def rpg_hooks = (@rpg_hooks ||= HOOK_KINDS.to_h { |k| [k, []] }.merge(conditions: {}, skill_sources: {}, practice_events: {}))
+      def rpg_hooks = (@rpg_hooks ||= HOOK_KINDS.to_h { |k| [k, []] }.merge(conditions: {}, skill_sources: {}, practice_events: {}, source_labels: {}))
+
+      # (1.0.11) How players see a modifier source of this pack's
+      # (Presentation::Sources): the block gets the source, the modifier's
+      # id, the entity and the api, and answers words (nil: the default).
+      #   modifier_source_label(:my_blessings) { |source, mod_id, entity, api| "the Saint's blessing" }
+      def modifier_source_label(prefix, &block)
+        raise ContentError, "#{pack_name}: modifier_source_label needs a block" unless block
+
+        rpg_hooks[:source_labels][prefix.to_s] = block
+      end
 
       # (1.0.0) Skills (docs/SKILLS.md). A skill is a statistic of scope
       # "skill"; its own fields go in "skill":

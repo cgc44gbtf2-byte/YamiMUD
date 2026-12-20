@@ -62,8 +62,23 @@ module YamiMUD
             "prompt" => { "presets" => YamiMUD::Presentation::Prompt::PRESETS, "tokens" => YamiMUD::Presentation::Prompt::TOKEN_HELP },
             "prefs" => YamiMUD::Presentation::Prefs::SPEC.to_h do |k, s|
               [k, { "default" => YamiMUD::Presentation::Prefs.default(@engine, k), "values" => s[:values], "help" => s[:help] }]
-            end
+            end,
+            "combat" => combat_presentation_defs # (1.0.12)
           }
+        end
+
+        # (1.0.12) Combat presentation: the narration templates in force and
+        # where each comes from, the merged settings (packs', then the
+        # Studio's record), the feed's own words, modes and filters.
+        def combat_presentation_defs
+          c = @engine.combat
+          cfg = c.respond_to?(:presentation_config) && c.enabled? ? c.presentation_config : {}
+          { "templates" => pres.narration.templates.map { |t| t.slice("id", "when", "text", "source") },
+            "config" => cfg, "terms" => YamiMUD::Combat::Feed::TERMS, "kinds" => YamiMUD::Combat::Feed::KIND_LABELS,
+            "ranks" => YamiMUD::Combat::Feed::RANK_LABELS, "modes" => YamiMUD::Presentation::CombatText::MODES,
+            "filters" => YamiMUD::Presentation::CombatText::FILTERS.transform_values { |f| { "values" => f[:values], "default" => f[:default], "help" => f[:help] } },
+            "tokens" => YamiMUD::Presentation::Narration::TOKENS, "conditions" => YamiMUD::Presentation::Narration::WHEN_KEYS,
+            "contacts" => YamiMUD::Presentation::Narration::CONTACTS }
         end
 
         # {kind, theme | roles, width, charset, screenreader, detail, text | query | record | template | id | vars | command}

@@ -1076,6 +1076,26 @@
       }
     },
     {
+      "id": "ad_hollowmere:vestment_keeper",
+      "kind": "npc",
+      "data": {
+        "name": "the vestment keeper",
+        "keywords": [
+          "keeper",
+          "vestment"
+        ],
+        "description": "A soft-spoken keeper surrounded by folded silks, each tagged with a name that is not yet yours.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "covenant_vestments"
+          }
+        }
+      }
+    },
+    {
       "id": "ad_hollowmere:graftmother",
       "kind": "npc",
       "data": {
@@ -1371,6 +1391,13 @@
       "limit": 1
     },
     {
+      "id": "vestment_keeper_mirror_pools",
+      "type": "npc",
+      "proto": "ad_hollowmere:vestment_keeper",
+      "room": "ad_hollowmere:mirror_pools",
+      "limit": 1
+    },
+    {
       "id": "station_garden_of_grafts",
       "type": "item",
       "proto": "ad_catalog:station_med_station",
@@ -1550,6 +1577,68 @@
         "restock_amount": 5,
         "markup": 1.0,
         "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
+      "covenant_vestments": {
+        "name": "The Vestment Wardrobe",
+        "keeper": "ad_hollowmere:vestment_keeper",
+        "room": "ad_hollowmere:mirror_pools",
+        "sells": [
+          "ad_catalog:aetherweaver_wraps",
+          "ad_catalog:aetherweaver_slippers",
+          "ad_catalog:aetherweaver_sash",
+          "ad_catalog:aetherweaver_circlet",
+          "ad_catalog:aetherweaver_robe",
+          "ad_catalog:aetherweaver_rod",
+          "ad_catalog:soulbinder_gloves",
+          "ad_catalog:soulbinder_hood",
+          "ad_catalog:soulbinder_chain",
+          "ad_catalog:soulbinder_vestments",
+          "ad_catalog:soulbinder_sickle",
+          "ad_catalog:oracle_veil",
+          "ad_catalog:oracle_mantle",
+          "ad_catalog:oracle_crown",
+          "ad_catalog:oracle_robe",
+          "ad_catalog:oracle_prism"
+        ],
+        "buys": [
+          "ad_catalog:aether_heartstone",
+          "ad_catalog:ammari_glyphstone"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:aetherweaver_wraps": 20,
+          "ad_catalog:aetherweaver_slippers": 20,
+          "ad_catalog:aetherweaver_sash": 20,
+          "ad_catalog:aetherweaver_circlet": 20,
+          "ad_catalog:aetherweaver_robe": 20,
+          "ad_catalog:aetherweaver_rod": 20,
+          "ad_catalog:soulbinder_gloves": 20,
+          "ad_catalog:soulbinder_hood": 20,
+          "ad_catalog:soulbinder_chain": 20,
+          "ad_catalog:soulbinder_vestments": 20,
+          "ad_catalog:soulbinder_sickle": 20,
+          "ad_catalog:oracle_veil": 20,
+          "ad_catalog:oracle_mantle": 20,
+          "ad_catalog:oracle_crown": 20,
+          "ad_catalog:oracle_robe": 20,
+          "ad_catalog:oracle_prism": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.4,
+        "markdown": 0.3,
         "haggle": 5,
         "discounts": [
           {
@@ -2026,7 +2115,9 @@
             "ad_veil_chosen",
             "ad_veil_mercy"
           ]
-        }
+        },
+        "branch": "hollow_veiled_path",
+        "branch_lock": "complete"
       },
       "hollow_veil_silence": {
         "name": "The Veiled Path: Silence",
@@ -2049,7 +2140,9 @@
             "ad_veil_chosen",
             "ad_veil_silence"
           ]
-        }
+        },
+        "branch": "hollow_veiled_path",
+        "branch_lock": "complete"
       },
       "hollow_veil_first_seer": {
         "name": "The Veiled Path: The First Seer",
@@ -2302,6 +2395,97 @@
           "reputation": {
             "veiled_covenant": 120
           }
+        }
+      },
+      "covenant_vestment_tithe": {
+        "name": "Tithe: Glass for the Wardrobe",
+        "giver": "ad_hollowmere:vestment_keeper",
+        "summary": "Every vestment begins as glass. Bring two panes of whisperglass to the wardrobe.",
+        "objectives": [
+          "deliver:ad_catalog:whisperglass_pane:2"
+        ],
+        "rewards": {
+          "drams": 40,
+          "reputation": {
+            "veiled_covenant": 15
+          },
+          "items": [
+            "ad_catalog:covenant_sigil",
+            "ad_catalog:covenant_sigil"
+          ]
+        },
+        "repeatable": true,
+        "reset": 7200
+      },
+      "covenant_thread_of_light": {
+        "name": "A Thread of Light",
+        "giver": "ad_hollowmere:vestment_keeper",
+        "summary": "An aetherweaver's sash is knotted around a heartstone. Kill the aether leech queen at the fissures and bring back an aether heartstone.",
+        "objectives": [
+          "kill:ad_catalog:aether_leech_queen",
+          "deliver:ad_catalog:aether_heartstone:1"
+        ],
+        "requires": [
+          "faction:veiled_covenant>=50"
+        ],
+        "rewards": {
+          "drams": 200,
+          "reputation": {
+            "veiled_covenant": 60
+          },
+          "items": [
+            "ad_catalog:aetherweaver_sash",
+            "ad_catalog:covenant_sigil",
+            "ad_catalog:covenant_sigil"
+          ]
+        }
+      },
+      "covenant_bound_souls": {
+        "name": "Bound Souls",
+        "giver": "ad_hollowmere:vestment_keeper",
+        "summary": "The graft-keepers want two hungers ended: the veilbreaker heretic in the windbreak canyon, and the lantern eater at the mirage oasis.",
+        "objectives": [
+          "kill:ad_catalog:veilbreaker_heretic",
+          "kill:ad_catalog:lantern_eater"
+        ],
+        "requires": [
+          "faction:veiled_covenant>=50"
+        ],
+        "rewards": {
+          "drams": 200,
+          "reputation": {
+            "veiled_covenant": 50
+          },
+          "items": [
+            "ad_catalog:soulbinder_gloves",
+            "ad_catalog:covenant_sigil",
+            "ad_catalog:covenant_sigil"
+          ]
+        }
+      },
+      "covenant_oracles_ascent": {
+        "name": "The Oracle's Ascent",
+        "giver": "ad_hollowmere:vestment_keeper",
+        "summary": "Look out from the Seers' Overlook, silence the obelisk shade, then break the Prism Warden that locks the old light away.",
+        "objectives": [
+          "visit:ad_hollowmere:seers_overlook",
+          "kill:ad_catalog:obelisk_shade",
+          "kill:ad_catalog:prism_warden"
+        ],
+        "requires": [
+          "faction:veiled_covenant>=150"
+        ],
+        "rewards": {
+          "drams": 400,
+          "reputation": {
+            "veiled_covenant": 100
+          },
+          "items": [
+            "ad_catalog:oracle_veil",
+            "ad_catalog:covenant_sigil",
+            "ad_catalog:covenant_sigil",
+            "ad_catalog:covenant_sigil"
+          ]
         }
       }
     },

@@ -24,6 +24,13 @@ module YamiMUD
         "you_hit" => "your attacks", "hit_you" => "attacks on you", "others" => "other combatants",
         "companion" => "your companions' actions", "critical" => "critical hits", "avoid" => "dodges, blocks and parries",
         "status" => "states and conditions", "heal" => "healing", "defeat" => "defeat and recovery",
+        # (1.0.12) combat presentation (docs/PRESENTATION.md#combat-presentation)
+        "dmg_out" => "damage you deal (the numbers)", "dmg_in" => "damage you take (the numbers)",
+        "ally" => "your party's and allies' attacks", "miss" => "attacks that miss", "dodge" => "dodges", "parry" => "parries",
+        "block" => "blocks", "absorb" => "damage absorbed", "environment" => "damage from the surroundings",
+        "ability" => "your abilities", "enemy_ability" => "enemies' abilities", "telegraph" => "boss telegraphs and warnings",
+        "transform" => "transformations", "interrupt" => "interruptions", "reward" => "victories and rewards",
+        "boss" => "bosses and elites", "vehicle" => "vehicles and mechs",
         # (1.0.0) game meanings: every system colours the same thing the same way
         "text" => "ordinary text", "error" => "errors (bad is also danger and low)", "command" => "commands in help and hints",
         "health" => "health", "stamina" => "stamina", "energy" => "energy and other reserves",
@@ -42,9 +49,14 @@ module YamiMUD
         "heading" => "{bwhite}", "subheading" => "{bcyan}", "border" => "{blue}", "label" => "{cyan}", "value" => "",
         "dim" => "{bblack}", "emphasis" => "{bold}", "accent" => "{byellow}", "link" => "{bgreen}",
         "good" => "{green}", "warn" => "{yellow}", "bad" => "{red}", "info" => "{bcyan}",
-        "you_hit" => "{bgreen}", "hit_you" => "{bred}", "others" => "{white}", "companion" => "{bcyan}",
-        "critical" => "{bold}{byellow}", "avoid" => "{cyan}", "status" => "{magenta}", "heal" => "{bgreen}",
-        "defeat" => "{bold}{bred}",
+        # (1.0.12: combat in the readable base colours, not the bright ones)
+        "you_hit" => "{green}", "hit_you" => "{red}", "others" => "{white}", "companion" => "{cyan}",
+        "critical" => "{bold}{yellow}", "avoid" => "{cyan}", "status" => "{magenta}", "heal" => "{green}",
+        "defeat" => "{bold}{red}",
+        "dmg_out" => "{green}", "dmg_in" => "{red}", "ally" => "{cyan}", "miss" => "{bblack}", "dodge" => "{cyan}",
+        "parry" => "{cyan}", "block" => "{cyan}", "absorb" => "{blue}", "environment" => "{yellow}", "ability" => "{magenta}",
+        "enemy_ability" => "{yellow}", "telegraph" => "{bold}{yellow}", "transform" => "{magenta}", "interrupt" => "{yellow}",
+        "reward" => "{yellow}", "boss" => "{bold}{red}", "vehicle" => "{blue}",
         "text" => "", "error" => "{bred}", "command" => "{bgreen}", "health" => "{red}", "stamina" => "{yellow}", "energy" => "{cyan}",
         "physical" => "{white}", "magical" => "{bmagenta}", "positive" => "{green}", "negative" => "{red}",
         "friendly" => "{bgreen}", "neutral" => "{white}", "hostile" => "{bred}", "exit" => "{green}", "currency" => "{byellow}",
@@ -80,6 +92,10 @@ module YamiMUD
         "good" => "{#a3be8c}", "warn" => "{#ebcb8b}", "bad" => "{#bf616a}", "info" => "{#81a1c1}", "you_hit" => "{#a3be8c}",
         "hit_you" => "{#d08770}", "others" => "{#b9bfca}", "companion" => "{#88c0d0}", "critical" => "{bold}{#ebcb8b}",
         "avoid" => "{#81a1c1}", "status" => "{#b48ead}", "heal" => "{#a3be8c}", "defeat" => "{bold}{#bf616a}",
+        "dmg_out" => "{#a3be8c}", "dmg_in" => "{#d08770}", "ally" => "{#88c0d0}", "miss" => "{#6b7385}", "dodge" => "{#81a1c1}",
+        "parry" => "{#81a1c1}", "block" => "{#81a1c1}", "absorb" => "{#5e81ac}", "environment" => "{#d8b46a}",
+        "ability" => "{#b48ead}", "enemy_ability" => "{#ebcb8b}", "telegraph" => "{bold}{#ebcb8b}", "transform" => "{#c895c0}",
+        "interrupt" => "{#ebcb8b}", "reward" => "{#ebcb8b}", "boss" => "{bold}{#bf616a}", "vehicle" => "{#81a1c1}",
         "text" => "", "error" => "{#bf616a}", "command" => "{#a3be8c}", "health" => "{#bf616a}", "stamina" => "{#ebcb8b}",
         "energy" => "{#88c0d0}", "physical" => "{#d8dee9}", "magical" => "{#b48ead}", "positive" => "{#a3be8c}",
         "negative" => "{#d08770}", "friendly" => "{#a3be8c}", "neutral" => "{#d8dee9}", "hostile" => "{#bf616a}",
@@ -112,13 +128,30 @@ module YamiMUD
                                          "warn" => "{bold}{byellow}", "bad" => "{bold}{bred}", "others" => "{bwhite}",
                                          "error" => "{bold}{bred}", "negative" => "{bold}{bred}", "positive" => "{bold}{bgreen}",
                                          "hostile" => "{bold}{bred}", "friendly" => "{bold}{bgreen}", "tier_0" => "{bwhite}",
+                                         "you_hit" => "{bold}{bgreen}", "hit_you" => "{bold}{bred}", "dmg_in" => "{bold}{bred}",
+                                         "dmg_out" => "{bold}{bgreen}", "telegraph" => "{bold}{byellow}", "miss" => "{white}",
                                          "style.border" => "heavy", "style.notices" => "words"),
         # (1.0.0) no colour, but weight and underline still mark what matters
         "monochrome" => CLASSIC.merge(DEFAULT.keys.to_h { |k| [k, ""] }).merge(
           "heading" => "{bold}", "subheading" => "{bold}", "emphasis" => "{bold}", "accent" => "{bold}", "link" => "{underline}",
           "command" => "{underline}", "warn" => "{bold}", "bad" => "{bold}", "error" => "{bold}", "hit_you" => "{bold}",
           "critical" => "{bold}{underline}", "defeat" => "{bold}", "hostile" => "{bold}", "tier_4" => "{bold}", "tier_5" => "{bold}",
+          "telegraph" => "{bold}{underline}", "boss" => "{bold}", "ability" => "{bold}", "dmg_in" => "{bold}", "interrupt" => "{bold}",
+          "reward" => "{bold}", "miss" => "", "absorb" => "{underline}",
           "tier_6" => "{bold}{underline}", "style.notices" => "words", "style.bars" => "ascii", "style.colour" => "none"
+        ).freeze,
+        # (1.0.12) for colour-blind players: the Okabe-Ito palette (blue and
+        # orange, never red against green); every combat line also says in
+        # words what its colour means
+        "colorblind" => CLASSIC.merge(
+          "you_hit" => "{#56b4e9}", "hit_you" => "{#e69f00}", "dmg_out" => "{#56b4e9}", "dmg_in" => "{#e69f00}",
+          "others" => "{white}", "ally" => "{#009e73}", "companion" => "{#009e73}", "hostile" => "{#d55e00}",
+          "friendly" => "{#56b4e9}", "critical" => "{bold}{#f0e442}", "heal" => "{#009e73}", "defeat" => "{bold}{#d55e00}",
+          "good" => "{#56b4e9}", "bad" => "{#d55e00}", "error" => "{#d55e00}", "warn" => "{#f0e442}", "positive" => "{#56b4e9}",
+          "negative" => "{#e69f00}", "health" => "{#e69f00}", "telegraph" => "{bold}{#f0e442}", "boss" => "{bold}{#d55e00}",
+          "ability" => "{#cc79a7}", "enemy_ability" => "{#e69f00}", "status" => "{#cc79a7}", "absorb" => "{#0072b2}",
+          "reward" => "{#f0e442}", "miss" => "{bblack}", "dodge" => "{#0072b2}", "parry" => "{#0072b2}", "block" => "{#0072b2}",
+          "avoid" => "{#0072b2}", "interrupt" => "{#f0e442}", "style.notices" => "words"
         ).freeze,
         # no colour from the theme (the player's colour setting is untouched)
         "plain" => CLASSIC.merge(DEFAULT.keys.to_h { |k| [k, ""] }).freeze

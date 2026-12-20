@@ -104,6 +104,7 @@ module YamiMUD
         @stats[:strikes] += 1
         publish(o.final.to_f.positive? ? :combat_attack_connected : :combat_attack_missed, act: a, outcome: o)
         log_strike(a, o)
+        tally_strike(a, o)
         strike_messages(a, o)
         counter_opening(o) if %w[parried dodged].include?(o.contact) && o.defense_result
         # Whoever is attacked by an AI-controlled combatant's enemy, from
@@ -372,15 +373,19 @@ module YamiMUD
           v = ctx.note(:weapon, "base.#{c['type']}", lo + ((hi - lo) * Formulas.roll(rng, random)))
           v += extra
           extra = 0.0
+          base = v
           cat = damage_category(c["type"])
           weights = c["stat"] || a.defn["power"] || stats_by_cat[cat] || {}
-          v *= 1.0 + Formulas.bonus(self, ctx.attacker, weights, ref, ctx, "power.#{c['type']}")
+          bonus = Formulas.bonus(self, ctx.attacker, weights, ref, ctx, "power.#{c['type']}")
+          v *= 1.0 + bonus
           v *= (c["mult"] || 1).to_f
           v *= (a.defn["mult"] || 1).to_f
           v += dp["flat"].to_f
           v *= mult
-          { "type" => c["type"], "category" => cat, "raw" => Combat.num(v, 0.0, cap), "pen" => c["pen"].to_f,
-            "bypass" => c["bypass"] == true }
+          raw = Combat.num(v, 0.0, cap)
+          # (1.0.12: _base, _bonus and _pre are for the detailed modes' breakdown only; nothing reads them to decide)
+          { "type" => c["type"], "category" => cat, "raw" => raw, "pen" => c["pen"].to_f,
+            "bypass" => c["bypass"] == true, "_base" => base, "_bonus" => bonus, "_pre" => raw }
         end
         # A hook may change components, never make them invalid numbers.
         Array(formula(:damage, comps, ctx)).select { |c| c.is_a?(Hash) && c["type"] }.each do |c|

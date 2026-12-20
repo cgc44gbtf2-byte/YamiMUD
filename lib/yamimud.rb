@@ -50,9 +50,11 @@ LAYERS = {
   "gear" => %w[gear/schema gear/registry gear/item_schema gear/conditions gear/dsl gear/item_data gear/formula gear/advancement
                gear/resonance gear/ranks gear/operations gear/ascension gear/view gear/equipment gear/inventory gear/crafting gear/workshop gear/loot gear/market gear/uniques
                gear/system],
-  "combat" => %w[combat/schema combat/registry combat/dsl combat/formulas combat/context combat/engagement combat/engagements
+  # (1.0.12: combat_text and narration first: the combat feed is built on them)
+  "combat" => %w[presentation/combat_text presentation/narration
+                 combat/schema combat/registry combat/dsl combat/formulas combat/context combat/engagement combat/engagements
                  combat/actions combat/weapons combat/resolution combat/ranged combat/projectiles combat/area combat/body
-                 combat/states combat/defeat combat/rules combat/ai combat/tactics combat/presentation combat/system
+                 combat/states combat/defeat combat/rules combat/ai combat/tactics combat/presentation combat/feed combat/summary combat/system
                  combat/simulation],
   "vehicles" => %w[vehicles/schema vehicles/registry vehicles/dsl vehicles/occupancy vehicles/ownership vehicles/components
                    vehicles/power vehicles/movement vehicles/interiors vehicles/sensors vehicles/combat_link vehicles/mounted vehicles/behavior
@@ -86,13 +88,13 @@ LAYERS = {
                         achievements/progress achievements/settlement achievements/titles achievements/boards achievements/hall achievements/integration
                         achievements/views achievements/system],
   "presentation" => %w[presentation/theme presentation/prefs presentation/format presentation/messages
-                       presentation/help_topics presentation/help presentation/prompt presentation/hud presentation/html presentation/sample presentation/system],
+                       presentation/help_topics presentation/help presentation/prompt presentation/hud presentation/html presentation/sample presentation/sources presentation/system],
   "deployment" => %w[deployment/config_helpers deployment/manifest deployment/layout deployment/classifier deployment/journal
                      deployment/content_state deployment/content_undo deployment/snapshot deployment/migration
                      deployment/notifications deployment/archive deployment/github_client deployment/sandbox
                      deployment/activator deployment/validator deployment/pipeline deployment/preparation deployment/health
                      deployment/operations deployment/worker_main deployment/supervisor deployment/system deployment/recovery],
-  "content" => %w[content/definition content/registry content/pack_context content/pinning content/loader content/transaction content/checker
+  "content" => %w[content/definition content/names content/registry content/pack_context content/pinning content/loader content/transaction content/checker
                   content/script_api content/behavior_runner],
   "commands" => %w[commands/command commands/context commands/views commands/dispatcher commands/channels
                    commands/builtin/general commands/builtin/interface commands/builtin/movement commands/builtin/objects

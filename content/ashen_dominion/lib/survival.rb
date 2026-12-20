@@ -28,8 +28,11 @@ terrain(:aether_field) { name "Aether field"; symbol "*"; color "bcyan";   movem
 climate :ashen_waste do
   weather clear: 58, hazy: 14, sandstorm: 16, heatwave: 12
   temperature winter: 6, spring: 12, summer: 20, autumn: 12
-  descriptions hazy: "A copper haze hangs over the dunes.", sandstorm: "A wall of sand roars across the sky, blotting out the sun.",
-               heatwave: "The air shimmers; the sun is a white hammer."
+  descriptions hazy: { day: "A copper haze hangs over the dunes.", night: "A copper haze hides the stars over the dunes." },
+               sandstorm: { day: "A wall of sand roars across the sky, blotting out the sun.",
+                            night: "A wall of sand roars across the sky, blotting out the stars." },
+               heatwave: { day: "The air shimmers; the sun is a white hammer.",
+                           night: "The night brings no relief: the sand breathes back the day's heat." }
   messages hazy: "A copper haze thickens on the horizon.", sandstorm: "The wind rises to a howl: a sandstorm sweeps in!",
            heatwave: "The heat builds until the air itself seems to burn.", clear: "The wind drops and the sky clears."
   change_every 4
@@ -378,4 +381,26 @@ command "shelter", category: "ashen dominion", usage: "shelter",
   ADSurvival.refresh(me, api)
   ctx.reply("You stake out #{kit.name}. Shade, and a wall against the wind.")
   ctx.room.broadcast("#{me.name} pitches a small shelter.", except: me)
+end
+
+# (1.0.11) Darkness without a light. A carried lantern lights the room for
+# everyone in it; someone who walks into the dark without one (sold it,
+# dropped it, a character older than the lantern) is told once per visit
+# to the dark what is wrong and where to get one.
+on(:actor_entered) do |e|
+  c = e[:actor]
+  next unless c.is_a?(YamiMUD::Character) && c.session
+  next if c.items.any? { |i| i.flag?("light") }
+
+  env = c.world&.environment or next
+  room = e[:room]
+  if env.dark_for?(room, c)
+    next if c["ad_dark_hinted"]
+
+    c["ad_dark_hinted"] = true
+    c.send_text("{yellow}It is too dark here to see what moves. Carry a light: the glow lantern every new arrival is given, " \
+                "or another from Kharn's caravan stalls, Hollowmere's moss terraces or Meridian's solar gardens.{x}")
+  else
+    c["ad_dark_hinted"] = nil
+  end
 end

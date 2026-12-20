@@ -26,7 +26,7 @@ chapters:
         'who'                     who is in the waste
 
       Yourself
-        'origin'                  your civilization, proficiencies, passive and standing
+        'origin'                  your civilization, proficiencies, passives and standing
         'stats'                   your statistics
         'inventory', 'equipment'  what you carry and wear
         'survival'                water, heat, aether and protection
@@ -195,6 +195,14 @@ chapters:
 
       Any equipment can be refined and ascended ('enhance', 'ascend') and,
       once ascended, specialized ('specialize').
+
+      Eighteen equipment sets reward pieces worn together, and a complete
+      set gives an ability of its own. Any set can be worn by anyone, and
+      pieces of different sets mix.
+        'gearsets'                the collection, and where each piece comes from
+        'sets'                    the sets you are wearing
+      Each civilization's quartermaster sells its sets to anyone with the
+      standing; the rest are found in the waste ('help equipment sets').
 
   - title: Resource Extraction and Crafting
     text: |2

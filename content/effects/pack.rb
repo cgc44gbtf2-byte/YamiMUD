@@ -157,6 +157,7 @@ effect_category :spectral, name: "Spectral manifestations", visibility: :senses,
 appearance_effect :crimson_eyes, name: "Crimson eyes", category: :glow, scope: :entity, entities: %w[character npc],
                                  colors: %w[crimson], ansi: %w[red], short: "red-eyed",
                                  text: "A dull {color} light burns in {his} {part}.", attach: %w[eyes face head], when_covered: :hide,
+                                 room: "{his} eyes burning {color}",
                                  vague: "Two points of red light hang in the dark.", priority: 40
 configure_appearance_transformation :vampire, fx: %w[crimson_eyes]
 
@@ -200,7 +201,7 @@ appearance_effect :reactor_conduits, name: "Reactor conduits", category: :machin
 # A halo unlocked by a blessing (a character's flag), its intensity theirs to choose.
 appearance_effect :radiant_halo, name: "Radiant halo", category: :aura, scope: :entity, entities: %w[character],
                                  colors: %w[gold], ansi: %w[byellow], short: "haloed", text: "A soft {color} halo hangs above {his} head.",
-                                 room: "a soft {color} halo above {his} head", unlock: { when: { flag: "blessed" } },
+                                 room: "beneath a soft {color} halo", unlock: { when: { flag: "blessed" } },
                                  customize: { colors: true, intensity: [1, 3] },
                                  stages: { "3": { text: "A blazing {color} halo crowns {him}." } }
 

@@ -249,7 +249,7 @@ class TestEffects < Minitest::Test
   end
 
   def test_repetition_is_bounded
-    fboot(policy: "max_effect_sentences: 1")
+    fboot(policy: "max_effect_sentences: 1, effect_layout: 'prose'")
     a = hero
     b = hero("Bram")
     flaming(a)
@@ -262,6 +262,62 @@ class TestEffects < Minitest::Test
     ex = plain(@a.describe(a, b, detail: :examine))
     assert_match(/Effects:/, ex)
     assert_match(/azure/, ex, "examining lists them all")
+  end
+
+  # (1.0.12) the lines layout (the default): a line each, in its own
+  # colour, under a divider; at most max_effect_lines, the rest counted
+  def test_effects_each_on_a_line_of_their_own
+    fboot(policy: "max_effect_lines: 1")
+    a = hero
+    b = hero("Bram")
+    flaming(a)
+    vest = give(a, "wardrobe:leather_vest")
+    @g.equip(a, vest, force: true)
+    refine(vest, refinement: 10)
+    raw = @a.describe(a, b)
+    text = plain(raw)
+    body, *rest = text.split("\n").drop(1)
+    refute_match(/flames|azure|runes/, body, "not in the prose")
+    fx = rest.drop_while { |l| !l.match?(/\A[─-]+\z/) }
+    refute_empty fx, text
+    assert_equal 1, fx.drop(1).count { |l| !l.start_with?("...") }, text
+    assert_match(/^\.\.\.and \d+ more \(examine to see them all\)\.$/, text)
+    line = raw.split("\n").find { |l| l.include?("aura hangs about") }
+    assert_match(/\A\{byellow\}/, line, "the whole line in the effect's colour")
+    ex = plain(@a.describe(a, b, detail: :examine))
+    assert_match(/azure/, ex, "examining lists them all")
+  end
+
+  # (1.0.12) a room: each person in the colour of their strongest effect;
+  # while few people have effects, those effects on lines under them; an
+  # item looked at shows its badges and its effects a line each
+  def test_rooms_and_items_show_effects_in_lines
+    fboot
+    a = hero
+    b = hero("Bram")
+    s = flaming(a)
+    out = plain(act(b, "look"))
+    i = out.lines.index { |l| l.start_with?("Aria is here") }
+    refute_nil i, out
+    assert_match(/\A {4}Crimson flames run along her steel sword/, out.lines[i + 1], out)
+    # more people with effects than room_effect_people: one line each, no lines under them
+    %w[Cy Dee Eli].each { |n| flaming(hero(n)) }
+    out = plain(act(b, "look"))
+    i = out.lines.index { |l| l.start_with?("Aria is here") }
+    refute_match(/\A {4}/, out.lines[i + 1].to_s, out)
+    # an item: its badges, then its effects
+    look = plain(act(a, "look sword"))
+    assert_match(/\[Ascension I\]/, look)
+    assert_match(/\[Refinement 15\]/, look)
+    assert_match(/^[─-]{10,}$/, look, "a divider before its effects")
+  end
+
+  def test_the_prose_layout_is_a_policy_away
+    fboot(policy: "effect_layout: 'prose'")
+    a = hero
+    b = hero("Bram")
+    flaming(a)
+    refute_match(/\A {4}/, plain(act(b, "look")).lines.drop_while { |l| !l.start_with?("Aria is here") }[1].to_s)
   end
 
   # -- customization, economy ---------------------------------------------------------------------
@@ -449,12 +505,25 @@ class TestEffects < Minitest::Test
     a = hero
     b = hero("Bram")
     s = flaming(a)
+    # (1.0.12) others' flourishes are for the cinematic display
+    YamiMUD::Presentation::Prefs.set(@engine, b, "combat", "cinematic")
     3.times { @a.combat_flourish(a, s) }
     assert_equal 1, b.heard.count { |l| l.include?("fire trails") }, b.heard.inspect
     assert_equal 1, a.heard.count { |l| l.include?("fire trails your") }
     @t += 11
     @a.combat_flourish(a, s)
     assert_equal 2, b.heard.count { |l| l.include?("fire trails Aria's") }
+    # in the standard display: your own weapon's, never others'; compact: none
+    YamiMUD::Presentation::Prefs.set(@engine, b, "combat", "standard")
+    YamiMUD::Presentation::Prefs.set(@engine, a, "combat", "compact")
+    @t += 11
+    @a.combat_flourish(a, s)
+    assert_equal 2, b.heard.count { |l| l.include?("fire trails Aria's") }, "standard: not another's"
+    assert_equal 2, a.heard.count { |l| l.include?("fire trails your") }, "compact: not even your own"
+    YamiMUD::Presentation::Prefs.set(@engine, a, "combat", "standard")
+    @t += 11
+    @a.combat_flourish(a, s)
+    assert_equal 3, a.heard.count { |l| l.include?("fire trails your") }, "standard: your own"
   end
 
   def test_caches_are_per_observer

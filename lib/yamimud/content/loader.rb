@@ -15,6 +15,12 @@ module YamiMUD
 
       attr_reader :loaded
 
+      # (1.0.11) The content pack whose seed files define an area (nil for
+      # areas builders made): the context in which names resolve
+      # (Content::Names).
+      def area_pack(key) = key && (@area_packs || {})[key.to_s]
+      def area_packs = (@area_packs || {}).dup
+
       def initialize(engine)
         @engine = engine
         @loaded = {}
@@ -237,6 +243,7 @@ module YamiMUD
             Log.error("content pack #{name}: invalid seed file #{File.basename(file)}: #{e.message}")
             nil
           end
+          docs.each { |d| (@area_packs ||= {})[d["key"].to_s] = name } # (1.0.11: which pack an area comes from)
           manifests = begin
             World::SeedExpansion.manifests(pack_dir(name))
           rescue ContentError, JSON::ParserError => e

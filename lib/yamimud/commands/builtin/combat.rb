@@ -16,7 +16,7 @@ module YamiMUD
 
         COMMANDS = {
           "attack" => [%w[kill k hit], "attack <who> [part] | attack <who> <dir>", "Start fighting someone (or switch to them), here or in sight along a direction."],
-          "target" => [%w[tar], "target <who> [dir]", "Choose whom your attacks go to, here or in sight along a direction."],
+          "target" => [%w[tar], "target [<who> [dir]]", "Choose whom your attacks go to, here or in sight along a direction; alone, who you are fighting."],
           "assist" => [%w[], "assist <ally>", "Join an ally's fight against the one they are fighting."],
           "defend" => [%w[stance], "defend dodge|block|parry|guard|none | defend <ally>", "Choose how you defend (kept until changed), or guard an ally (intercept)."],
           "block" => [%w[], "block", "Block the attack coming at you (needs a shield)."],
@@ -40,7 +40,11 @@ module YamiMUD
           "takecover" => [%w[cover], "takecover", "Use cover where you are."],
           "surrender" => [%w[yield], "surrender", "Give up the fight."],
           "perform" => [%w[pf technique], "perform <action> [who] [dir]", "Use a combat action by name (heavy, quick, kick, firebolt...)."],
-          "combat" => [%w[cstatus fight], "combat [history|log|actions|mode <mode>]", "Your fight: opponents, distance, actions, states, recent history."],
+          "combat" => [%w[cstatus fight], "combat [history|actions|settings|compact|standard|cinematic|detailed|spacing auto|tight|normal|roomy|filter [<what> <how>]|summary [on|off|boss]|hud [on|off]|effects|cooldowns]",
+                       "Your fight: opponents, distance, actions, states, recent history; how fights are told to you (modes, filters, summaries, a combat line)."],
+          # (1.0.12)
+          "cooldowns" => [%w[cds], "cooldowns", "Your abilities on cooldown, and those ready."],
+          "affects" => [%w[buffs], "affects", "What is on you: effects, states, injuries, with time left and stacks."],
           "consider" => [%w[con], "consider <who>", "Size up someone: what you can see of their condition and gear."],
           "injuries" => [%w[wounds], "injuries [who]", "Your injuries (or what you can see of someone else's)."],
           "duel" => [%w[], "duel <player>", "Challenge a player to a duel, or accept their challenge."],
@@ -151,7 +155,8 @@ module YamiMUD
         end
 
         def cmd_target(ctx, s, me)
-          ctx.require_args!
+          return ctx.reply(target_status(ctx, s, me)) if ctx.argv.empty? # (1.0.12)
+
           t = find(ctx, s, ctx.argv, me)
           s.set_target(s.combatant_of(me), t)
           ctx.reply("You turn your attention to #{t.pn}.")
@@ -290,8 +295,8 @@ module YamiMUD
 
         def cmd_perform(ctx, s, me)
           ctx.require_args!
-          d = s.defs.find(:action, ctx.arg(0)) or ctx.fail!("You know no action called #{ctx.arg(0)}.")
-          rest = ctx.argv.drop(1)
+          d, rest = action_words(ctx, s, me)
+          d or ctx.fail!("You know no action called #{ctx.arg(0)}. ('#{ctx.command.name} ' and an action's name: 'combat actions' lists yours.)")
           if rest.size == 1 && (dir = dir_word(rest.first)) && d["kind"] == "attack"
             return s.act(me, d, dir: dir)
           end
@@ -305,6 +310,25 @@ module YamiMUD
           s.act(me, d, target: t)
         end
 
+        # (1.0.11) The action named by the longest run of leading words
+        # ("perform rampart stance bandit": Rampart Stance, at the bandit),
+        # by its display name or id, among the actions the actor may use
+        # (so no internal id is needed); any action by id as before. Returns [definition, the
+        # remaining words].
+        def action_words(ctx, s, me)
+          words = ctx.argv
+          mine = s.usable_actions(s.combatant_of(me))
+          words.size.downto(1) do |n|
+            phrase = words.first(n).join(" ").downcase
+            under = phrase.tr(" ", "_")
+            d = mine.find { |x| x.name.downcase == phrase || x.id == under } ||
+                mine.find { |x| x.name.downcase.start_with?(phrase) } ||
+                (n == 1 ? s.defs.find(:action, phrase) : nil)
+            return [d, words.drop(n)] if d
+          end
+          [nil, words.drop(1)]
+        end
+
         def cmd_combat(ctx, s, me)
           cb = s.combatant_of(me)
           case ctx.arg(0)&.downcase
@@ -314,21 +338,168 @@ module YamiMUD
 
             ctx.reply(list.map { |e| history_line(s, e, cb) }.join("\n"))
           when "actions"
-            ctx.reply(s.available_actions(cb).map { |d| "#{d.id} (#{d['category']})" }.join(", "))
+            # (1.0.11) what you can use, by name, ready or not
+            ready = s.available_actions(cb).map(&:id)
+            list = s.usable_actions(cb).map do |d|
+              left = s.cooldown_left(cb, d)
+              "#{d.name}#{ready.include?(d.id) || left.zero? ? '' : " (ready in #{left.ceil}s)"}"
+            end
+            ctx.reply(list.empty? ? "You have no combat actions." : "Your combat actions: #{list.join(', ')}.\n('perform <name> [who]' uses one.)")
           when "mode"
             eng = s.engagement_of(cb) or ctx.fail!("You aren't fighting.")
             ctx.require!("build")
             s.set_mode(eng, ctx.arg(1).to_s)
             ctx.reply("This fight is now #{s.defs.mode(eng.mode).name.downcase}.")
+          # (1.0.12) how fights are told to you
+          when "settings", "options" then ctx.reply(combat_settings(ctx, s, me))
+          when "compact", "standard", "cinematic", "detailed", "technical", "minimal"
+            set_combat_pref(ctx, me, "combat", ctx.arg(0).downcase == "minimal" ? "compact" : ctx.arg(0).downcase)
+          when "filter", "filters" then combat_filter(ctx, s, me)
+          when "summary"
+            v = ctx.arg(1).to_s.downcase
+            return set_combat_pref(ctx, me, "combat_summary", v) unless v.empty?
+
+            t = s.last_summary(me) or ctx.fail!("No fight to sum up yet.")
+            ctx.reply(s.summary_text(me, t))
+          when "spacing"
+            v = ctx.arg(1).to_s.downcase
+            ctx.fail!("combat spacing auto|tight|normal|roomy (now #{Presentation::Prefs.get(ctx.engine, me, 'combat_spacing')})") if v.empty?
+
+            set_combat_pref(ctx, me, "combat_spacing", v)
+          when "hud"
+            v = ctx.arg(1).to_s.downcase
+            return set_combat_pref(ctx, me, "combat_hud", v) unless v.empty?
+
+            ctx.reply(combat_hud(ctx, s, me))
+          when "effects", "affects" then ctx.reply(s.effects_block(me, fmt(ctx)))
+          when "cooldowns", "cds" then ctx.reply(s.cooldowns_block(me, fmt(ctx)))
           else
             ctx.reply(status(s, cb, me))
           end
         end
 
+        def fmt(ctx) = ctx.engine.presentation.format_for(ctx.session || ctx.actor)
+
+        def cmd_cooldowns(ctx, s, me) = ctx.reply(s.cooldowns_block(me, fmt(ctx)))
+        def cmd_affects(ctx, s, me) = ctx.reply(s.effects_block(me, fmt(ctx)))
+
+        def set_combat_pref(ctx, me, name, value)
+          Presentation::Prefs.set(ctx.engine, me, name, value)
+          ctx.reply(fmt(ctx).success(ctx.engine.presentation.message("prefs.set", { name: name, value: Presentation::Prefs.get(ctx.engine, me, name) })))
+        rescue ValidationError => e
+          ctx.fail!(e.message)
+        end
+
+        MODE_HELP = { "compact" => "one line for each event", "standard" => "what happens, with the numbers that are yours",
+                      "cinematic" => "fuller narration, ability and boss announcements", "detailed" => "standard, plus how each number came about",
+                      "technical" => "detailed, plus everything your side may know" }.freeze
+
+        # Every combat display setting: what it is now, and the choices.
+        def combat_settings(ctx, s, me)
+          f = fmt(ctx)
+          e = ctx.engine
+          get = ->(k) { Presentation::Prefs.get(e, me, k) }
+          mode = Presentation::CombatText.mode(get.("combat"))
+          rows = [["mode", mode, MODE_HELP[mode].to_s], ["summary", get.("combat_summary"), "on, boss (bosses and elites), off"],
+                  ["spacing", get.("combat_spacing"), "blank lines around major events: auto (by mode), tight, normal, roomy"],
+                  ["hud", get.("combat_hud"), "a combat line above your prompt: on, off"]]
+          Presentation::CombatText::FILTERS.each do |k, spec|
+            rows << ["filter #{k}", get.(Presentation::CombatText.filter_pref(k)), "#{spec[:values].join(', ')}: #{spec[:help]}"]
+          end
+          rows = rows.map { |k, v, about| [f.command(k), f.c(:value, v), f.c(:dim, about)] }
+          f.lines(f.header("Combat display"), f.table(rows, headers: %w[Setting Now About]), "",
+                  f.hint("combat compact|standard|cinematic|detailed  ·  combat spacing auto|tight|normal|roomy  ·  combat filter <what> <how>  ·  combat summary on|boss|off  ·  combat hud on|off"),
+                  f.hint("Critical hits, abilities, warnings, defeats and what happens to you are never filtered."))
+        end
+
+        def combat_filter(ctx, s, me)
+          what = ctx.arg(1).to_s.downcase
+          return ctx.reply(combat_settings(ctx, s, me)) if what.empty?
+
+          spec = Presentation::CombatText::FILTERS[what] ||
+                 Presentation::CombatText::FILTERS[{ "ally" => "allies", "party" => "allies", "companion" => "companions", "miss" => "misses",
+                                                     "dot" => "ticks", "regeneration" => "regen", "heal" => "healing", "cooldown" => "cooldowns",
+                                                     "env" => "environment" }[what].to_s]
+          ctx.fail!("Filters: #{Presentation::CombatText::FILTERS.keys.join(', ')}.") unless spec
+
+          name = Presentation::CombatText::FILTERS.key(spec)
+          how = ctx.arg(2).to_s.downcase
+          how = { "on" => "show", "off" => "hide" }.fetch(how, how)
+          ctx.fail!("combat filter #{name}: #{spec[:values].join(', ')}.") unless spec[:values].include?(how)
+
+          set_combat_pref(ctx, me, Presentation::CombatText.filter_pref(name), how)
+        end
+
+        # The combat HUD for any client: the boss, you, your target, effects,
+        # cooldowns, companions, vehicle, party.
+        def combat_hud(ctx, s, me)
+          f = fmt(ctx)
+          cb = s.combatant_of(me)
+          out = []
+          t = s.fighter(cb).target
+          if t && s.combat_rank(t) && s.target_view(me, cb, t) != :none
+            banner = s.boss_banner(me, t)
+            out << s.themed(me, Presentation::CombatText.glyphs(banner, s.reader_of(me))) if banner
+          end
+          rows = []
+          rpg = ctx.engine.rpg
+          if rpg.enabled? && rpg.block(cb)
+            Array(YamiMUD.best_effort("combat hud resources") { rpg.resource_sheet(cb) }).first(4).each do |r|
+              role = Presentation::Theme::ROLES.key?(r["id"].to_s) ? r["id"].to_s : nil
+              rows << [r["name"].to_s, f.bar(r["value"].to_f, r["max"].to_f, size: 12, role: role && r["value"].to_f < r["max"].to_f * 0.33 ? :bad : role)]
+            end
+          end
+          if t && !s.combat_rank(t)
+            level = s.target_view(me, cb, t)
+            rows << ["Target", level == :none ? "someone" : "#{s.target_label(me, t, level, t.room.equal?(cb.room) ? 0 : s.distance_rooms(cb, t))}#{level == :full ? " (#{s.condition_word(t)})" : ''}"]
+          end
+          fx = s.active_effects(cb)
+          rows << ["Effects", fx.map { |e| "#{e['name']}#{e['left'] ? " #{Presentation::CombatText.duration(e['left'])}" : ''}#{e['stacks'] ? " x#{e['stacks']}" : ''}" }.join(", ")] unless fx.empty?
+          cds = s.usable_actions(cb).filter_map { |d| (l = s.cooldown_left(cb, d)).positive? ? "#{d.name} #{l.ceil}s" : nil }
+          rows << ["Cooldowns", cds.join(", ")] unless cds.empty?
+          comps = YamiMUD.best_effort("combat hud companions") do
+            cs = ctx.engine.companions
+            cs.respond_to?(:companions_of) ? cs.companions_of(me).select { |c| cs.status(c) == "active" } : []
+          end || []
+          comps.first(3).each { |c| rows << ["Companion", "#{c.name}: #{s.condition_word(c)}"] }
+          veh = YamiMUD.best_effort("combat hud vehicle") { (vs = ctx.engine.vehicles).enabled? ? vs.vehicle_of(me) : nil }
+          rows << ["Vehicle", "#{veh.name}: #{s.condition_word(veh)}"] if veh
+          ps = ctx.engine.respond_to?(:parties) ? ctx.engine.parties : nil
+          if (pt = ps.respond_to?(:party_of) && ps.party_of(me))
+            mates = pt.members.values.filter_map do |m|
+              c = ctx.engine.world.find(m.id) or next
+              next if c.equal?(me) || !c.is_a?(Character)
+
+              "#{c.name} #{s.health_pct(c).round}%"
+            end
+            rows << ["Party", mates.join(", ")] unless mates.empty?
+          end
+          out << f.lines(f.header("Combat"), f.kv(rows)) unless rows.empty?
+          out << "You aren't fighting." if out.empty?
+          out.join("\n")
+        end
+
+        def target_status(ctx, s, me)
+          cb = s.combatant_of(me)
+          t = s.fighter(cb).target or return "You have no target. ('target <who>' chooses one.)"
+          level = s.target_view(me, cb, t)
+          return "Your target is out of sight." if level == :none
+
+          rooms = t.room.equal?(cb.room) ? 0 : s.distance_rooms(cb, t)
+          name = s.target_label(me, t, level, rooms)
+          if s.combat_rank(t)
+            banner = s.boss_banner(me, t)
+            return s.themed(me, Presentation::CombatText.glyphs(banner, s.reader_of(me))) if banner
+          end
+          where = rooms.to_i.zero? ? (s.bands? ? s.band_name(cb, t) : "here") : "#{rooms} room#{rooms == 1 ? '' : 's'} away"
+          "Your target: #{name}#{level == :full ? ", #{s.condition_word(t)}" : ''} (#{where})."
+        end
+
         def history_line(s, e, me)
           who = ->(id) { id == me.id ? "you" : (ctx_name(s, id) || "someone") }
           dmg = e["final"].to_f.positive? ? " (#{e['final'].round})" : ""
-          "#{who.(e['combatant'])} -> #{who.(e['target'])}: #{e['action']} #{e['contact']}#{dmg}"
+          # (1.0.11: the action's name, not its id)
+          "#{who.(e['combatant'])} -> #{who.(e['target'])}: #{s.defs.action(e['action'].to_s)&.name || e['action']} #{e['contact']}#{dmg}"
         end
 
         # A person reference (each reader sees the name they know), not the

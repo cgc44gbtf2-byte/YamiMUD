@@ -424,15 +424,30 @@ module YamiMUD
           state_dirty!
           # (owed to the character who earned it, and given now if they are here)
           ops = schedule_rewards!(cdoc, adef, doc, entry)
-          got = deliver_owed!(c, cdoc, only: ops) if c && ckey(c) == cdoc["id"]
+          got = quiet_in_combat(c) { deliver_owed!(c, cdoc, only: ops) } if c && ckey(c) == cdoc["id"]
           audit!(:achievement_granted, by: by, subject: cdoc["id"], achievement: adef.id, note: note) if by
           publish(:achievement_earned, character: c, subject: cdoc["id"], achievement: adef.id, times: entry["n"], points: adef["points"].to_i,
                                        first: first, by: by)
         end
         @stats[:awards] += 1
         guarded("account standings") { account_standings!(doc) }
-        after_earned(c, cdoc, adef, entry, got, first)
+        quiet_in_combat(c) { after_earned(c, cdoc, adef, entry, got, first) }
         entry
+      end
+
+      # (1.0.12) What earning says (titles given, rewards, the
+      # announcement) waits while the character is in a fight, and comes
+      # after it, in order: never lost, never in the middle of a boss's
+      # telegraph. Out of a fight: at once, as before.
+      def quiet_in_combat(c)
+        cb = @engine.combat
+        return yield unless c.is_a?(Character) && cb.respond_to?(:hold_notices) && cb.enabled? &&
+                            YamiMUD.best_effort("achievements: in combat") { cb.engaged?(c) }
+
+        result = nil
+        held = c.deferring_text { result = yield }
+        cb.hold_notices(c, held)
+        result
       end
 
       def after_earned(c, cdoc, adef, entry, got, first)

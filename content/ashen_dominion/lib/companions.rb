@@ -95,7 +95,10 @@ AD_ALL_COMPANIONS.each do |civ, list|
              else
                { category: :special, kind: :attack, uses: :natural, profile: "bite", mult: 1.4, prep: 0.3, cooldown: 6 }
              end
-    combat_action first.to_sym, name: first.sub(/\Aad_/, "").split("_").map(&:capitalize).join(" "), order: 1200 + i * 2 + civ.size, **action
+    # (1.0.12) its own build-up, told under its heading (data/combat_presentation.yml)
+    msgs = ADLib.load("combat_presentation").dig("abilities", first.to_s)
+    action = action.merge(messages: msgs) if msgs
+    combat_action first.to_sym, name: first.sub(/\Aad_/, "").split("_").map(&:capitalize).join(" "), order: 1200 + i * 2 + civ.size, users: :npcs, **action # (1.0.11: the companion's own)
     if healer
       companion_ability first.to_sym, name: first.sub(/\Aad_/, "").split("_").map(&:capitalize).join(" "), kind: :active,
                                       action: first.to_sym, learn: { level: 1, auto: true },

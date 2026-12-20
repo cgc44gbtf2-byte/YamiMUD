@@ -937,6 +937,26 @@
       }
     },
     {
+      "id": "ad_frontier:exiled_warchief",
+      "kind": "npc",
+      "data": {
+        "name": "the exiled warchief",
+        "keywords": [
+          "warchief",
+          "exile",
+          "exiled"
+        ],
+        "description": "A one-eyed old raider in a patched coat, the last of a court that once held the whole waste.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+          }
+        }
+      }
+    },
+    {
       "id": "ad_frontier:menagerie_keeper",
       "kind": "npc",
       "data": {
@@ -996,6 +1016,26 @@
         "props": {
           "ad_service": {
             "shop": "dry_well"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_frontier:relic_broker",
+      "kind": "npc",
+      "data": {
+        "name": "the relic broker",
+        "keywords": [
+          "broker",
+          "relic"
+        ],
+        "description": "A dusty broker with a monocle and a table of glyph-slates, who pays in maps and favours.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "relic_exchange"
           }
         }
       }
@@ -1136,6 +1176,13 @@
       "limit": 1
     },
     {
+      "id": "exiled_warchief_lodging_house",
+      "type": "npc",
+      "proto": "ad_frontier:exiled_warchief",
+      "room": "ad_frontier:lodging_house",
+      "limit": 1
+    },
+    {
       "id": "menagerie_keeper_menagerie",
       "type": "npc",
       "proto": "ad_frontier:menagerie_keeper",
@@ -1153,6 +1200,13 @@
       "id": "tavern_keeper_dry_well_tavern",
       "type": "npc",
       "proto": "ad_frontier:tavern_keeper",
+      "room": "ad_frontier:dry_well_tavern",
+      "limit": 1
+    },
+    {
+      "id": "relic_broker_dry_well_tavern",
+      "type": "npc",
+      "proto": "ad_frontier:relic_broker",
       "room": "ad_frontier:dry_well_tavern",
       "limit": 1
     }
@@ -1464,6 +1518,41 @@
             "percent": "10"
           }
         ]
+      },
+      "relic_exchange": {
+        "name": "The Relic Table",
+        "keeper": "ad_frontier:relic_broker",
+        "room": "ad_frontier:dry_well_tavern",
+        "sells": [
+          "ad_catalog:ancient_chart",
+          "ad_catalog:deep_survey_map"
+        ],
+        "buys": [
+          "ad_catalog:relic_cipher",
+          "ad_catalog:ancient_fragment",
+          "ad_catalog:ammari_glyphstone"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:ancient_chart": 20,
+          "ad_catalog:deep_survey_map": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.0,
+        "markdown": 0.4,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
       }
     },
     "quest": {
@@ -1657,6 +1746,188 @@
             "ad_catalog:caver_helmet"
           ]
         }
+      },
+      "sovereign_ashes": {
+        "name": "The Sovereign's Ashes",
+        "giver": "ad_frontier:exiled_warchief",
+        "summary": "The old court's regalia was split among those who betrayed it. Start small: thin out five Reaver raiders, and I'll give you the boots I rode in on.",
+        "objectives": [
+          "kill:ad_catalog:reaver_raider:5"
+        ],
+        "rewards": {
+          "drams": 120,
+          "reputation": {
+            "iron_dominion": 10,
+            "veiled_covenant": 10,
+            "meridian_collective": 10
+          },
+          "items": [
+            "ad_catalog:sovereign_boots"
+          ]
+        }
+      },
+      "sovereign_crossroads": {
+        "name": "The Sovereign's Crossroads",
+        "giver": "ad_frontier:exiled_warchief",
+        "summary": "The overpass marauder wears my signet, and the salvage tyrant took the rest of my treasury. Take them both back.",
+        "objectives": [
+          "kill:ad_catalog:overpass_marauder",
+          "kill:ad_catalog:salvage_tyrant"
+        ],
+        "requires": [
+          "quest:sovereign_ashes"
+        ],
+        "rewards": {
+          "drams": 220,
+          "reputation": {
+            "iron_dominion": 15,
+            "veiled_covenant": 15,
+            "meridian_collective": 15
+          },
+          "items": [
+            "ad_catalog:sovereign_signet"
+          ]
+        }
+      },
+      "sovereign_cinder_pass": {
+        "name": "The Sovereign's Mantle",
+        "giver": "ad_frontier:exiled_warchief",
+        "summary": "My banners became the cinder raider lord's mantle, and the sapper chief keeps the scraps. End them in the reach.",
+        "objectives": [
+          "kill:ad_catalog:cinder_raider_lord",
+          "kill:ad_catalog:sapper_chief"
+        ],
+        "requires": [
+          "quest:sovereign_crossroads"
+        ],
+        "rewards": {
+          "drams": 260,
+          "reputation": {
+            "iron_dominion": 20,
+            "veiled_covenant": 20,
+            "meridian_collective": 20
+          },
+          "items": [
+            "ad_catalog:sovereign_mantle"
+          ]
+        }
+      },
+      "sovereign_quartermaster": {
+        "name": "The Sovereign's Warcoat",
+        "giver": "ad_frontier:exiled_warchief",
+        "summary": "Quartermaster Vex wears my warcoat in the supply depot like it was issued to her. Bring a crew.",
+        "objectives": [
+          "kill:ad_catalog:quartermaster_vex"
+        ],
+        "requires": [
+          "quest:sovereign_cinder_pass"
+        ],
+        "rewards": {
+          "drams": 400,
+          "reputation": {
+            "iron_dominion": 30,
+            "veiled_covenant": 30,
+            "meridian_collective": 30
+          },
+          "items": [
+            "ad_catalog:sovereign_warcoat"
+          ]
+        }
+      },
+      "sovereign_crown": {
+        "name": "The Sovereign's Crown",
+        "giver": "ad_frontier:exiled_warchief",
+        "summary": "The Reaver Warlord sits on a throne of engine parts wearing my crown. Knock it off his head.",
+        "objectives": [
+          "kill:ad_catalog:reaver_warlord"
+        ],
+        "requires": [
+          "quest:sovereign_quartermaster"
+        ],
+        "rewards": {
+          "drams": 500,
+          "reputation": {
+            "iron_dominion": 40,
+            "veiled_covenant": 40,
+            "meridian_collective": 40
+          },
+          "items": [
+            "ad_catalog:sovereign_crown"
+          ]
+        }
+      },
+      "sovereign_last_banner": {
+        "name": "The Last Banner",
+        "giver": "ad_frontier:exiled_warchief",
+        "summary": "My warstandard stands on Signal Hill behind the Tyrant, and the Breaker guards the road. Raise it again, and the waste will know who it kneels to.",
+        "objectives": [
+          "kill:ad_catalog:signal_tyrant",
+          "kill:ad_catalog:bastion_breaker"
+        ],
+        "requires": [
+          "quest:sovereign_crown"
+        ],
+        "rewards": {
+          "drams": 700,
+          "reputation": {
+            "iron_dominion": 60,
+            "veiled_covenant": 60,
+            "meridian_collective": 60
+          },
+          "items": [
+            "ad_catalog:sovereign_standard"
+          ]
+        }
+      },
+      "relic_first_survey": {
+        "name": "First Survey",
+        "giver": "ad_frontier:relic_broker",
+        "summary": "Find the cartographers' vault in the ruins, and bring me two relic ciphers from anywhere old. A hat for your trouble.",
+        "objectives": [
+          "flag:ad_found_cartographers_vault",
+          "deliver:ad_catalog:relic_cipher:2"
+        ],
+        "rewards": {
+          "drams": 150,
+          "items": [
+            "ad_catalog:relic_hat"
+          ]
+        }
+      },
+      "relic_deep_survey": {
+        "name": "The Deep Survey",
+        "giver": "ad_frontier:relic_broker",
+        "summary": "Go under: the sealed reliquary and the Lithovore's den. Bring four more ciphers and the gloves are yours.",
+        "objectives": [
+          "flag:ad_found_sealed_reliquary",
+          "flag:ad_found_lithovore_den",
+          "deliver:ad_catalog:relic_cipher:4"
+        ],
+        "requires": [
+          "quest:relic_first_survey"
+        ],
+        "rewards": {
+          "drams": 300,
+          "items": [
+            "ad_catalog:relic_gloves"
+          ]
+        }
+      },
+      "relic_contract": {
+        "name": "Contract: Cipher Rubbings",
+        "giver": "ad_frontier:relic_broker",
+        "summary": "I always want ciphers. Three of them, and I'll pay.",
+        "objectives": [
+          "deliver:ad_catalog:relic_cipher:3"
+        ],
+        "rewards": {
+          "drams": 160,
+          "items": [
+            "ad_catalog:ancient_fragment"
+          ]
+        },
+        "repeatable": true,
+        "reset": 5400
       }
     },
     "dialogue": {

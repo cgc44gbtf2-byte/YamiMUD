@@ -224,19 +224,21 @@ class TestPresentation < Minitest::Test
     hit = mine.find { |l| l.include?("Your ") }
     refute_nil hit, mine.inspect
     assert hit.start_with?(t["you_hit"]), "your attacks in your colour"
-    assert_match(/\(\d+\)/, ANSI.strip(hit), "the amount, to the attacker")
+    # (1.0.12: the amount on a result line of its own, "  ↳ 5 slashing damage")
+    assert_match(/↳ \d+ \w+ damage/, ANSI.strip(hit), "the amount, to the attacker")
     inc = theirs.find { |l| ANSI.strip(l).match?(/Aria's .* you/) }
     assert inc&.start_with?(t["hit_you"]), "incoming in its colour: #{theirs.inspect}"
     seen = others.find { |l| ANSI.strip(l).match?(/Aria's .* Bo/) }
     assert seen&.start_with?(t["others"]), "others' fights in theirs: #{others.inspect}"
-    refute_match(/\(\d+\)/, ANSI.strip(seen), "onlookers learn no numbers")
+    refute_match(/\(\d+\)|↳|\d+ \w+ damage/, ANSI.strip(seen), "onlookers learn no numbers")
   end
 
   def test_compact_and_detailed_combat_modes
     mine, theirs, others = strikes(a: "compact", b: "detailed", w: "compact")
     assert(mine.any? { |l| ANSI.strip(l).match?(/\A> Bo (-\d+|hit|miss|dodged|blocked|parried)/) }, mine.inspect)
     assert(others.any? { |l| ANSI.strip(l).match?(/\AAria > Bo: /) }, others.inspect)
-    assert(theirs.any? { |l| ANSI.strip(l).match?(/Aria's .* you.*\[defence \d+%/) }, "detailed: the defender's chance: #{theirs.inspect}")
+    # (1.0.12: the detailed note on the result line, under the sentence)
+    assert(theirs.any? { |l| ANSI.strip(l).match?(/Aria's .* your?\b.*\[defence \d+%/m) }, "detailed: the defender's chance: #{theirs.inspect}")
   end
 
   def test_players_themes_colour_their_own_combat_lines
@@ -286,12 +288,12 @@ class TestPresentation < Minitest::Test
     run_for(10)
     t = P::Theme::DEFAULT
     plain = rl.map { |l| ANSI.strip(l) }
-    ours = rl.select { |l| ANSI.strip(l).start_with?("A black warhorse's") }
+    ours = rl.select { |l| ANSI.strip(l).sub(/\A[◦o] /, "").start_with?("A black warhorse's") } # (1.0.12: marked as your companion's)
     refute_empty ours, plain.inspect
     assert(ours.all? { |l| l.start_with?(t["companion"]) }, "the mount's attacks in the companion colour")
     hurt = rl.select { |l| ANSI.strip(l).match?(/grey wolf's \w+ (?!misses).* black warhorse's/) }
     refute_empty hurt, plain.inspect
-    assert(hurt.all? { |l| l.start_with?(t["hit_you"]) && ANSI.strip(l).match?(/\(\d+\)/) }, "attacks on the mount: incoming colour, with the amount")
+    assert(hurt.all? { |l| l.start_with?(t["hit_you"]) && ANSI.strip(l).match?(/↳ \d+/) }, "attacks on the mount: incoming colour, with the amount")
     refute(plain.any? { |l| l.match?(/\byou\b|\byour\b/i) }, "never 'you' for what happens to the horse: #{plain.inspect}")
     rl.clear
     pet = cs.grant!(r, "wolf_pup", room: room)
@@ -300,9 +302,9 @@ class TestPresentation < Minitest::Test
     cs.set_mode!(r, pet, "aggressive")
     @c.engage(pet, wolf)
     run_for(10)
-    cub = rl.select { |l| ANSI.strip(l).start_with?("A wolf cub's") && ANSI.strip(l).match?(/hits|wounds|grazes|scratches/) }
+    cub = rl.select { |l| ANSI.strip(l).sub(/\A\n?\s*[◦o] /, "").start_with?("A wolf cub's") && ANSI.strip(l).match?(/↳ \d+/) }
     refute_empty cub, rl.map { |l| ANSI.strip(l) }.inspect
-    assert(cub.all? { |l| l.start_with?(t["companion"]) && ANSI.strip(l).match?(/\(\d+\)/) }, "the pet's attacks, watched by its owner: companion colour, amounts")
+    assert(cub.all? { |l| l.sub(/\A\n?\s*/, "").start_with?(t["companion"]) && ANSI.strip(l).match?(/↳ \d+/) }, "the pet's attacks, watched by its owner: companion colour, amounts")
     compact = wl.map { |l| ANSI.strip(l) }.grep(/ > /)
     refute_empty compact
     refute(compact.any? { |l| l.match?(/-\d/) }, "onlookers learn no numbers: #{compact.inspect}")
@@ -330,7 +332,7 @@ class TestPresentation < Minitest::Test
     @c.engage(grif, golem)
     run_for(20)
     lines = out.reject { |l| l.start_with?("You are thrown") }
-    assert(lines.any? { |l| l.start_with?("A griffin's") && l.match?(/\(\d+\)/) }, lines.inspect)
+    assert(lines.any? { |l| l.sub(/\A[◦o] /, "").start_with?("A griffin's") && l.match?(/↳ \d+/) }, lines.inspect) # (1.0.12: ◦, your companion's)
     refute(lines.any? { |l| l.match?(/\byou\b|\byour\b/i) }, "the griffin is named, never 'you': #{lines.inspect}")
     out.clear
     bleeding = @c.defs.all(:injury).values.find { |i| i["bleed"] } || @c.defs.injury("cut")

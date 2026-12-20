@@ -13,7 +13,7 @@ module YamiMUD
 
         def register(r)
           r.register("effects", aliases: %w[cosmetics], category: "equipment",
-                                usage: "effects [self | <target> | inspect <target> | show|hide|toggle <effect> [on <target>] | " \
+                                usage: "effects [active | self | <target> | inspect <target> | show|hide|toggle <effect> [on <target>] | " \
                                        "mode full|simple|color|text|off | preview <effect> [on <item>] | " \
                                        "customize <target> <effect> color <c> [<c2>] | style <s> | text <words> | intensity <n> | place <point> | reset | " \
                                        "unlocked | use <effect> on <target> | remove <effect> from <item> | learn <item> | buy <effect>]",
@@ -21,7 +21,8 @@ module YamiMUD
                                   The visible effects of equipment, people, mounts, companions and vehicles:
                                   flames, glows, inscriptions, auras, trails. A target is an item you carry,
                                   "self", or someone or something here (yours: your mount, companion, vehicle).
-                                    effects                         what your equipment shows (and how you see effects)
+                                    effects                         what is on you (if anything), then what your equipment shows
+                                    effects active                  only what is on you: effects, states, injuries (also 'affects')
                                     effects self                    your own effects, where they sit, how strong
                                     effects <target> | inspect <target>   an item's effects and scores; anyone's as you see them
                                     effects hide|show <effect> [on <target>]   hide one of yours from everyone (where allowed)
@@ -57,10 +58,23 @@ module YamiMUD
         def effect!(ctx, word) = sys(ctx).defs.find(:effect, word.to_s) || ctx.fail!("There is no effect #{word}.")
 
         def effects(ctx)
-          a = need!(ctx)
           words = ctx.argv
+          # (1.0.12) the effects on you (combat states, timed effects,
+          # injuries): alone, or before your equipment's effects
+          return ctx.reply(active_block(ctx) || "No effects are on you.") if words.first&.downcase == "active"
+
+          a = sys(ctx)
+          unless a&.active? && a.effects_on?
+            return ctx.reply(active_block(ctx) || "No effects are on you.") if words.empty?
+
+            need!(ctx)
+          end
           case words.first&.downcase
-          when nil then overview(ctx, a)
+          when nil
+            if (b = active_block(ctx, only_if_any: true))
+              ctx.reply(b)
+            end
+            overview(ctx, a)
           when "self", "me" then entity_view(ctx, a, ctx.actor)
           when "inspect"
             t = target!(ctx, words.drop(1).join(" "))
@@ -111,12 +125,13 @@ module YamiMUD
           lines = ["{bwhite}#{title}{x}#{own ? '' : ' {dim}(as you see them){x}'}"]
           if own
             list = a.wearer_effects(e).reject(&:item).select { |x| a.sensed?(x.defn, me) }
-            lines << (list.empty? ? "  No effects of their own." : "  Their own:")
+            whose = me.equal?(e) ? "your" : "their"
+            lines << (list.empty? ? "  No effects of #{whose} own." : "  #{whose.capitalize} own:")
             list.each do |x|
               extra = []
               extra << "on #{x.part.tr('_', ' ')}" if x.part
               extra << "intensity #{x.intensity}" if x.intensity.to_i > 1
-              extra << "from #{x.sources.join(', ')}"
+              extra << "from #{x.sources.map { |s| ANSI.escape(Presentation::Sources.label(ctx.engine, s, entity: e)) }.uniq.join(', ')}"
               lines << "    #{label(a, x)} {dim}(#{extra.join('; ')}){x}"
             end
             sc = a.entity_scores(e).reject { |sid, _| a.defs.score(sid)&.[]("visible") == false }
@@ -154,6 +169,14 @@ module YamiMUD
           own.each { |x| any = true; lines << "  around you: #{label(a, x)}" }
           lines << "  (none)" unless any
           ctx.reply(ctx.engine.presentation.format_for(ctx.session || me).fit(lines.join("\n")))
+        end
+
+        def active_block(ctx, only_if_any: false)
+          c = ctx.engine.combat
+          return nil unless c.respond_to?(:effects_block) && c.enabled? && ctx.actor.is_a?(Character)
+          return nil if only_if_any && c.active_effects(c.combatant_of(ctx.actor)).empty?
+
+          c.effects_block(ctx.actor, ctx.engine.presentation.format_for(ctx.session || ctx.actor))
         end
 
         def label(a, x)

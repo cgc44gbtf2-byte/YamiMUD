@@ -34,6 +34,7 @@ module AshenWorld
     @data ||= begin
       enc = load("encounters")
       items = load("items").merge(enc["items"]) { |g, _, _| problem!("item group #{g} is defined twice") }
+      items = items.merge(load("equipment_sets")["items"]) { |g, _, _| problem!("item group #{g} is defined twice") } # (1.0.12)
       {
         world: merged_world, creatures: merged_creatures(enc), items: items, heirlooms: load("heirlooms"),
         companions: load("companions").merge("frontier" => load("companions_frontier"), "rare" => enc["companions"]),
@@ -96,7 +97,13 @@ module AshenWorld
       Hash(camp[k]).each_key { |id| problem!("#{k} #{id} is defined twice") if Hash(base[k]).key?(id) }
       base[k] = Hash(base[k]).merge(Hash(camp[k]))
     end
-    places = Hash(camp["placements"]).to_a
+    # (1.0.12) the equipment sets' merchants, quest givers and quests
+    sets = load("equipment_sets")
+    %w[npcs shops quests].each do |k|
+      Hash(sets[k]).each_key { |id| problem!("#{k} #{id} is defined twice") if Hash(base[k]).key?(id) }
+      base[k] = Hash(base[k]).merge(Hash(sets[k]))
+    end
+    places = Hash(camp["placements"]).to_a + Hash(sets["placements"]).to_a
     load("encounters")["creatures"].each { |id, c| Array(c["place"]).each { |room| places << [room, [id]] } }
     places.each do |ref, npcs|
       area, room = ref.split(":", 2)
@@ -308,7 +315,7 @@ module AshenWorld
   def quest_record(q, giver)
     { "name" => q["name"], "giver" => giver, "summary" => q["summary"], "objectives" => q["objectives"],
       "requires" => q["requires"], "rewards" => q["rewards"], "repeatable" => q["repeatable"] ? true : nil,
-      "reset" => q["reset"] }.compact
+      "reset" => q["reset"], "branch" => q["branch"], "branch_lock" => q["branch_lock"] }.compact
   end
 
   # -- areas ------------------------------------------------------------------------------------------
@@ -419,10 +426,13 @@ module AshenWorld
   # From 1.0.10 a manifest also carries repairs: definitions an earlier
   # release seeded (seed_digests.json) that changed since; a world gets the
   # new one only where it still has one of the old ones exactly.
-  BASELINE = File.join(__dir__, "seed_1.0.9.json")
+  BASELINE = File.join(__dir__, "seed_1.0.11.json")
   DIGESTS = File.join(__dir__, "seed_digests.json")
-  EXPANSION = "1.0.10"
-  FIXED_MANIFESTS = %w[1.0.9].freeze
+  EXPANSION = "1.0.12"
+  # (1.0.12) 1.0.11's manifest is as 1.0.11 shipped it: before, it was
+  # regenerated, so 1.0.12's gems had been written into it, where a world
+  # that had already applied 1.0.11 would never have received them.
+  FIXED_MANIFESTS = %w[1.0.9 1.0.10 1.0.11].freeze
 
   def digest(obj) = Digest::SHA256.hexdigest(JSON.generate(sort_deep(obj)))
 
@@ -466,10 +476,10 @@ module AshenWorld
       a["repairs"] = rep unless rep.empty?
       adds[key] = a unless a.empty?
     end
-    { "format" => 1, "pack" => "ashen_dominion", "name" => EXPANSION, "order" => 10,
-      "description" => "The campaign: 51 elite encounters, 23 regional bosses and 6 world bosses with abilities, phases and " \
-                       "respawns; 139 quests with branches and repeatable contracts; the encounters' rewards and rare companions; " \
-                       "contribution-based rewards; repeatable quests that repeat (repairs of earlier definitions).",
+    { "format" => 1, "pack" => "ashen_dominion", "name" => EXPANSION, "order" => 12,
+      "description" => "The equipment collection: fifteen new item sets and their materials, the civilizations' set merchants, " \
+                       "the set quests and the Wasteland Sovereign campaign; three socket gems; and, for worlds that still hold " \
+                       "them exactly as an earlier release seeded them, that release's later definitions.",
       "new_areas" => new_areas.sort, "additions" => adds }
   end
 

@@ -27,6 +27,8 @@ class TestAshenDominionDeployment < Minitest::Test
   include SupervisorHarness
   include SwallowedErrors::Checks
 
+  NEW = YamiMUD::VERSION
+
   PACKS = %w[example worldkit rpg resources equipment combat vehicles economy advancement appearance effects ranks skills skill_combat
              ascension companions parties notes extraction territory property warfare construction achievements ashen_dominion].freeze
 
@@ -82,7 +84,7 @@ class TestAshenDominionDeployment < Minitest::Test
     c.cmd("swordsmanship, mining", /Your spread/, timeout: 15)
     c.cmd("strength 6 durability 6 reflexes 4 perception 4", /Choose 1-6/, timeout: 15)
     c.cmd("1", /Choose 1-6/, timeout: 15)
-    c.cmd("1", /Type 'yes' to begin/, timeout: 15)
+    c.cmd("1", /Type 'yes'.*to begin/, timeout: 15)
     c.cmd("yes", /how the desert treats you/, timeout: 30)
     c.drain(0.3)
     c
@@ -128,21 +130,21 @@ class TestAshenDominionDeployment < Minitest::Test
     alice.cmd("update status", /expansions\s+none pending in this world/)
 
     # fetch and validate: the expansion previewed on a copy of this world
-    stage_and_validate(alice, "v1.0.10", build_release(File.join(@root, "src"), version: "1.0.10"))
+    stage_and_validate(alice, "v#{NEW}", build_release(File.join(@root, "src"), version: NEW))
     out = alice.cmd("update status", /staged release brings/) + alice.drain(0.5)
     pending.each { |p| assert_includes out, p }
     assert_equal rooms_before, seed_rooms, "validation changed nothing in production"
     ledger_before = ledger
 
     # refused: without approval, and as a hot reboot
-    assert_match(/requires explicit approval \(--approve-expansion\)/, alice.cmd("update apply v1.0.10", /approval|refused|ERR/) + alice.drain(0.4))
-    assert_match(/can't be hot-booted/, alice.cmd("update hotboot v1.0.10 --approve-expansion", /hot-boot|refused|ERR/) + alice.drain(0.4))
+    assert_match(/requires explicit approval \(--approve-expansion\)/, alice.cmd("update apply v#{NEW}", /approval|refused|ERR/) + alice.drain(0.4))
+    assert_match(/can't be hot-booted/, alice.cmd("update hotboot v#{NEW} --approve-expansion", /hot-boot|refused|ERR/) + alice.drain(0.4))
     assert_equal ledger_before, ledger, "nothing applied by a refusal"
 
     # applied in maintenance
-    alice.send_line("update apply v1.0.10 --approve-expansion")
+    alice.send_line("update apply v#{NEW} --approve-expansion")
     alice.expect("Maintenance deployment in progress", timeout: 60)
-    until_true(300, "expanded and started") { sup_log.include?("starting v1.0.10") }
+    until_true(300, "expanded and started") { sup_log.include?("starting v#{NEW}") }
     wait_for_port(180)
     mig = until_true(180, "completed") { YamiMUD::Deployment::Migration.current(layout).then { |m| m && m["state"] == "completed" && m } }
     states = mig["history"].map { |h| h["state"] }
@@ -151,14 +153,20 @@ class TestAshenDominionDeployment < Minitest::Test
     assert_operator states.index("expanding"), :<, states.index("validating"), "the expanded world is validated before players return"
     assert mig.dig("backup", "verified"), "a verified backup"
     assert_includes Dir.children(File.join(@root, "shared", "backups")), mig.dig("backup", "name")
-    assert_equal "v1.0.10", layout.current_release_id
-    until_true(120, "verified") { lkg && lkg["release_id"] == "v1.0.10" }
+    assert_equal "v#{NEW}", layout.current_release_id
+    until_true(120, "verified") { lkg && lkg["release_id"] == "v#{NEW}" }
 
     # the expanded world, and everything the player had
     pending.each { |p| assert_equal "applied", ledger.dig(p, "state"), "#{p}: #{ledger[p].inspect}" }
     assert_equal 200, seed_rooms, "all 200 rooms"
-    assert_operator quests, :>, before_quests
+    assert_operator quests, :>, before_quests if pending.include?("ashen_dominion:1.0.10") # (the campaign)
     assert_operator quests, :>=, 125
+    # (1.0.11) the storylines' opposing paths are branch groups
+    oath = Hash(area("ad_kharn")["records"]).dig("quest", "kharn_oath_hammer")
+    assert_equal "kharn_iron_oath", oath["branch"], "the 1.0.11 repair reached the world"
+    # (1.0.12) the equipment collection reached the world
+    assert Array(area("ad_catalog")["prototypes"]).any? { |p| p["id"] == "ad_catalog:leviathan_shell" }, "the set pieces"
+    assert Hash(area("ad_kharn")["records"]).dig("shop", "iron_panoply"), "the panoply warden's stores"
     after = character_doc
     assert_equal me["id"], after["id"]
     assert_equal Array(me["contents"]).map { |i| i["proto_id"] }.sort, Array(after["contents"]).map { |i| i["proto_id"] }.sort, "their things"
@@ -166,19 +174,30 @@ class TestAshenDominionDeployment < Minitest::Test
     assert_equal money, wallet(back), "their money"
     back.cmd("update status", /expansions\s+none pending in this world/)
 
-    until_true(120, "deployment verified") { history.find { |h| h["category"] == "expansion" || h.dig("target", "release_id") == "v1.0.10" }&.dig("state") == "healthy" }
+    until_true(120, "deployment verified") { history.find { |h| h["category"] == "expansion" || h.dig("target", "release_id") == "v#{NEW}" }&.dig("state") == "healthy" }
     # no way back past the expansion, except a deliberate offline restore
     out = back.cmd("update rollback #{baseline}", /refused|incompatible|ERR/) + back.drain(0.5)
-    assert_match(/expanded by .*ashen_dominion:1\.0\.10.*content packs that would be put back/m, out)
-    assert_equal "v1.0.10", layout.current_release_id, "still the expanded release"
+    assert_match(/expanded by .*#{Regexp.escape(pending.last)}.*content packs that would be put back/m, out)
+    assert_equal "v#{NEW}", layout.current_release_id, "still the expanded release"
     assert_equal 200, seed_rooms
   end
 
   def test_a_1_0_8_universe_upgrades_through_maintenance
-    upgrade_from("1.0.8", rooms_before: 75, pending: %w[ashen_dominion:1.0.9 ashen_dominion:1.0.10])
+    upgrade_from("1.0.8", rooms_before: 75, pending: %w[ashen_dominion:1.0.9 ashen_dominion:1.0.10 ashen_dominion:1.0.11 ashen_dominion:1.0.12])
   end
 
   def test_a_1_0_9_universe_upgrades_through_maintenance
-    upgrade_from("1.0.9", rooms_before: 200, pending: %w[ashen_dominion:1.0.10])
+    upgrade_from("1.0.9", rooms_before: 200, pending: %w[ashen_dominion:1.0.10 ashen_dominion:1.0.11 ashen_dominion:1.0.12])
+  end
+
+  # (1.0.11) a 1.0.10 universe takes the 1.0.11 expansion (the quest branches)
+  def test_a_1_0_10_universe_upgrades_through_maintenance
+    upgrade_from("1.0.10", rooms_before: 200, pending: %w[ashen_dominion:1.0.11 ashen_dominion:1.0.12])
+  end
+
+  # (1.0.12) a 1.0.11 universe takes the 1.0.12 expansion (the equipment
+  # collection: set pieces, materials, gems, merchants and their quests)
+  def test_a_1_0_11_universe_upgrades_through_maintenance
+    upgrade_from("1.0.11", rooms_before: 200, pending: %w[ashen_dominion:1.0.12])
   end
 end

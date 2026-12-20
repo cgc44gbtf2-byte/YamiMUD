@@ -182,8 +182,16 @@ module YamiMUD
                    "#{" (no #{t.restrict.join(', ')})" unless t.restrict.empty?}"
           end
           r["modifiers"].each do |m|
-            src = staff || l.config("show_sources", true) ? " from #{m['source']}" : ""
-            out << "  #{m['id'].split(':').last}: #{m['op']} #{num(m['value'])}#{src}#{" (#{m['expires_in'].to_i}s left)" if m['expires_in']}"
+            left = m["expires_in"] ? " (#{m['expires_in'].to_i}s left)" : ""
+            if staff
+              out << "  #{m['id'].split(':').last}: #{m['op']} #{num(m['value'])} from #{m['source']}#{left}" # (staff: the ids)
+              next
+            end
+            # (1.0.11) players: by name ("+20 from Second Heart"), not "ad_passive.second_heart.0: add 20 from ad_passive"
+            from = ANSI.escape(Presentation::Sources.label(l.engine, m["source"], entity: entity, modifier_id: m["id"]))
+            src = l.config("show_sources", true) ? " from #{from}" : ""
+            what = m["op"] == "add" ? (m["value"].to_f.negative? ? num(m["value"]) : "+#{num(m['value'])}") : "#{m['op']} #{num(m['value'])}"
+            out << "  #{what}#{src}#{left}"
           end
           out.join("\n")
         end

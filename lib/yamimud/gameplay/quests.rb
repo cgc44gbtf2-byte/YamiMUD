@@ -16,6 +16,19 @@ module YamiMUD
     # across restarts). Requirements may be negated ("!quest:x") for
     # branching questlines: taking one branch closes the other.
     #
+    # (1.0.11) Branches. Quests sharing a "branch" (a group id) are
+    # mutually exclusive: one character takes only one of them. The choice
+    # is recorded (quest_log["branches"][group]) on acceptance or, with
+    # branch_lock "complete", on completion; an abandoned quest keeps an
+    # acceptance-locked choice and frees a completion-locked one. Active
+    # and completed quests both count, so two branches are never held at
+    # once; "!quest:x" means x was neither taken nor completed. Completion
+    # checks all of it again, so nothing pays for two branches. Characters
+    # that already hold conflicting quests (from before 1.0.11) are
+    # reconciled at login: the first choice stands, the others are
+    # suspended (kept in quest_log["suspended"], never deleted), and no
+    # reward already earned is taken back.
+    #
     # Events: quest_accepted, quest_progress, quest_completed,
     # quest_abandoned (actor, quest id, record). before_quest_complete may
     # be cancelled by content packs to add their own conditions.
@@ -47,6 +60,76 @@ module YamiMUD
 
       def active(actor) = actor.quest_log["active"].keys.filter_map { |k| get(k) }
 
+      # -- branches (1.0.11) ---------------------------------------------------------------------
+
+      def branch_of(quest) = quest["branch"].to_s.then { |b| b.empty? ? nil : b }
+      def branch_lock(quest) = quest["branch_lock"].to_s == "complete" ? "complete" : "accept"
+      def branch_quests(group) = Array(@system.quests_by_branch[group])
+      def branch_choice(actor, group) = actor.quest_log.dig("branches", group)
+
+      # The quest of the group this character has chosen, taken or
+      # completed, other than `quest` (nil: the branch is open to them).
+      def branch_conflict(actor, quest)
+        group = branch_of(quest) or return nil
+        chosen = branch_choice(actor, group)
+        return get(chosen["quest"]) || chosen["quest"] if chosen && chosen["quest"] != quest.key
+
+        branch_quests(group).find { |q| q.key != quest.key && (active?(actor, q) || completions(actor, q).positive?) }
+      end
+
+      def branch_refusal(actor, quest, verb)
+        other = branch_conflict(actor, quest) or return nil
+        name = other.respond_to?(:name) ? other.name : other.to_s
+        "You can't #{verb} #{quest.name}: you chose #{name} instead (they are opposing paths)."
+      end
+
+      def choose_branch!(actor, quest, how)
+        group = branch_of(quest) or return
+        return if branch_choice(actor, group)
+
+        (actor.quest_log["branches"] ||= {})[group] = { "quest" => quest.key, "at" => Time.now.utc.iso8601, "on" => how }
+        @engine.events.publish(:quest_branch_chosen, actor: actor, quest: quest.key, branch: group, on: how)
+      end
+
+      # Characters holding quests of opposing branches (taken before 1.0.11
+      # enforced it): the earliest choice stands (a completed branch first,
+      # then the one accepted first); the other active quests are suspended,
+      # not deleted. Completed quests and their rewards are never touched.
+      # Returns what was suspended.
+      def reconcile_branches!(actor)
+        suspended = []
+        @system.quests_by_branch.each do |group, quests|
+          held = quests.select { |q| active?(actor, q) || completions(actor, q).positive? }
+          chosen = branch_choice(actor, group)
+          next if held.size <= 1 && (chosen.nil? || held.all? { |q| q.key == chosen["quest"] })
+
+          keep = (chosen && quests.find { |q| q.key == chosen["quest"] }) ||
+                 held.select { |q| completions(actor, q).positive? }.min_by { |q| actor.quest_log.dig("last", q.key).to_s } ||
+                 held.min_by { |q| actor.quest_log.dig("active", q.key, "since").to_s }
+          next unless keep
+
+          unless chosen
+            (actor.quest_log["branches"] ||= {})[group] = { "quest" => keep.key, "at" => Time.now.utc.iso8601, "on" => "reconciled" }
+          end
+          held.each do |q|
+            next if q.key == keep.key || !active?(actor, q)
+
+            (actor.quest_log["suspended"] ||= {})[q.key] = actor.quest_log["active"].delete(q.key).merge(
+              "why" => "branch #{group}: #{keep.key} was chosen", "at" => Time.now.utc.iso8601
+            )
+            suspended << q
+          end
+        end
+        return suspended if suspended.empty?
+
+        actor.quests_changed!
+        names = suspended.map(&:name).join(", ")
+        actor.send_text("{yellow}#{names} #{suspended.size == 1 ? 'is' : 'are'} set aside: you had already chosen another path. " \
+                        "Nothing you earned was taken away.{x}") if actor.respond_to?(:send_text)
+        suspended.each { |q| @engine.events.publish(:quest_suspended, actor: actor, quest: q.key, record: q.data) }
+        suspended
+      end
+
       # Why the actor cannot accept a quest now (nil if they can).
       def refusal(actor, quest)
         return "You are already on #{quest.name}." if active?(actor, quest)
@@ -55,6 +138,9 @@ module YamiMUD
           return "#{quest.name} can be taken again in #{wait >= 3600 ? "#{(wait / 3600.0).ceil} hour(s)" : "#{(wait / 60.0).ceil} minute(s)"}."
         end
         return "You already have #{MAX_ACTIVE} quests." if actor.quest_log["active"].size >= MAX_ACTIVE
+        if (why = branch_refusal(actor, quest, "take"))
+          return why
+        end
 
         unmet = requirements(quest).reject { |r| met?(actor, r) }
         return nil if unmet.empty?
@@ -74,7 +160,14 @@ module YamiMUD
       end
 
       def met?(actor, req)
-        return !met?(actor, req.dup.tap { |r| r.negated = false }) if req.negated
+        if req.negated
+          # (1.0.11) "!quest:x": x neither taken (active) nor completed
+          if req.kind == "quest" && (q = get(req.ref))
+            return !(active?(actor, q) || completions(actor, q).positive?)
+          end
+
+          return !met?(actor, req.dup.tap { |r| r.negated = false })
+        end
 
         case req.kind
         when "quest"
@@ -116,6 +209,7 @@ module YamiMUD
         end
 
         actor.quest_log["active"][quest.key] = { "done" => [], "since" => Time.now.utc.iso8601 }
+        choose_branch!(actor, quest, "accept") if branch_lock(quest) == "accept"
         actor.quests_changed!
         @engine.events.publish(:quest_accepted, actor: actor, quest: quest.key, record: quest.data)
         # Objectives already met on acceptance (standing in the room, ...).
@@ -125,6 +219,7 @@ module YamiMUD
 
       def abandon(actor, quest)
         actor.quest_log["active"].delete(quest.key) or raise ValidationError, "You are not on #{quest.name}."
+        # (1.0.11) an acceptance-locked branch stays chosen; a completion-locked one was never recorded
         actor.quests_changed!
         @engine.events.publish(:quest_abandoned, actor: actor, quest: quest.key, record: quest.data)
       end
@@ -217,6 +312,19 @@ module YamiMUD
           raise ValidationError, "Return to #{proto_name(quest['giver'])} to complete #{quest.name}."
         end
 
+        # (1.0.11) checked again at completion: an opposing branch, or a
+        # requirement that no longer holds, pays nothing (holding both
+        # branches from before 1.0.11, the first taken stands)
+        reconcile_branches!(actor) if branch_of(quest)
+        raise ValidationError, "#{quest.name} was set aside: you had already chosen another path." unless active?(actor, quest)
+        if (why = branch_refusal(actor, quest, "complete"))
+          raise ValidationError, why
+        end
+        broken = requirements(quest).select(&:negated).reject { |r| met?(actor, r) }
+        unless broken.empty?
+          raise ValidationError, "You can't complete #{quest.name} (#{broken.map { |r| describe_requirement(r) }.join('; ')})."
+        end
+
         missing = status(actor, quest).reject(&:done)
         raise ValidationError, "Still to do: #{missing.map { |s| describe(s.objective, s) }.join('; ')}." unless missing.empty?
 
@@ -229,6 +337,7 @@ module YamiMUD
         got = pay(actor, rewards, quest)
         actor.quest_log["active"].delete(quest.key)
         actor.quest_log["completed"][quest.key] = completions(actor, quest) + 1
+        choose_branch!(actor, quest, "complete")
         (actor.quest_log["last"] ||= {})[quest.key] = Time.now.utc.iso8601 if quest["repeatable"]
         actor.quests_changed!
         @engine.events.publish(:quest_completed, actor: actor, quest: quest.key, record: quest.data, rewards: rewards)

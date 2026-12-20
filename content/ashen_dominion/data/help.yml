@@ -36,16 +36,23 @@ creation:
       - a civilization: where you begin and wake after defeat, who teaches you
         first, the companions and heirlooms on offer, your standing and your
         capital's prices. It is not a class: anything can be learned later.
-      - two proficiencies (of thirty-three): they start at 120 (Novice) and
-        decide your first abilities.
+      - four proficiencies (of thirty-three, all different, any civilization's):
+        they start at 120 (Novice) and decide your introductory abilities.
+        Choose them one at a time or all at once; 'info <one>' says what a
+        proficiency is, what it leans on and what its abilities need.
       - how to spread 20 points over the eight statistics (at most 10 on
         one), or 'auto'.
       - one of your civilization's six companions and six heirlooms.
-    Then a passive gift is rolled from those your proficiencies allow:
-    common (70%), rare (25%) or legendary (5%). Legendary gifts change how
-    something works, not just a number. You start with four abilities: those
-    of your proficiencies your statistics allow, then general ones.
-    'origin' shows all of it again.
+    Then two passive gifts are rolled from those your four proficiencies
+    (and everyone) allow, each with its own roll: common (50%), rare (35%)
+    or legendary (15%). They are always different, and two legendaries can
+    happen. Legendary gifts change how something works, not just a number.
+    You see them when you first wake. Your abilities are the introductory
+    abilities of your proficiencies that your statistics allow (up to
+    eight), and general ones if that is fewer than four; the rest are
+    learned from trainers and in play. You also get a protected homestead,
+    the Frontier Survival Handbook and a starter kit (each item once).
+    'origin' shows all of it again; 'origin proficiencies' lists them all.
 
 survival:
   title: Survival
@@ -115,7 +122,7 @@ equipment:
   summary: "Weapons, armour, suits, implants, crafting, heirlooms."
   keywords: [equipment, weapons, armour, armor, firearm, energy, shield, suit, implant, craft, crafting, heirloom, legacy]
   syntax: ["equipment", "wear <item>", "recipes", "craft <recipe>", "enhance <item> lineage", "heirloom"]
-  related: [progression, survival]
+  related: [progression, survival, sets]
   text: |
     Melee weapons, firearms (pistol, rifle, sniper rifle, heavy guns: each
     uses its own ammunition), energy weapons (no ammunition), shields,
@@ -126,10 +133,54 @@ equipment:
     infusers and medical stations in the capitals (and in workshops players
     build). Your proficiency improves what you make. 'recipes' at a station.
     Items wear and are repaired; refinement, resonance and ascension improve
-    them.
+    them. Eighteen equipment sets reward pieces worn together ('help equipment sets').
     Your heirloom is bound to you: it can never be traded, dropped, sold or
     destroyed. It grows through Lineage, paid in Legacy; each tier also asks
     a milestone of you ('heirloom' shows which).
+
+sets:
+  title: Equipment sets
+  aliases: [equipment sets, gear sets, set bonuses]
+  summary: "The eighteen equipment sets: bonuses, full-set abilities, and where to find them."
+  keywords: [sets, set, gearsets, collection, juggernaut, duelist, siegebreaker, aetherweaver, soulbinder, oracle, ghost, longshot, nexus,
+             reaper, leviathan, voidforged, sovereign, phoenix, relic, panoply, quartermaster, commendation, sigil, clearance]
+  syntax: ["gearsets", "gearsets <set>", "sets [set]", "inspect <item>", "resonance"]
+  related: [equipment, progression, warfare]
+  text: |
+    Eighteen sets. Each civilization has four: its first set (Bastion
+    Warplate, Veilwalker, Meridian Field Kit) and three more:
+      Iron Dominion        Iron Juggernaut, Ashsteel Duelist, Siegebreaker
+      Veiled Covenant      Aetherweaver, Soulbinder, Ascendant Oracle
+      Meridian Collective  Ghost Circuit, Longshot, Nexus Engineer
+    Six more are found in the open world: Dune Reaper, Leviathan Carapace,
+    Voidforged Regalia, Wasteland Sovereign, Phoenix Protocol, Relic Hunter.
+
+    Bonuses add up as you wear more of a set, and a complete set (except
+    the first three) gives an ability of its own: Unstoppable, Riposte,
+    Breach, Resonant Weave and so on. Two ascended pieces add a bonus; a whole
+    set at Ascension II strengthens its ability by a quarter and shines.
+    Pieces of different sets mix freely: three 2-piece bonuses from three
+    sets all apply. Pieces of any of the eighteen sets worn together also
+    build Panoply, a resonance of matched gear ('resonance'); other gear
+    does not count toward it. No set is simply better than
+    another: each is built for a way of fighting, and gives something up.
+
+    Anyone may wear any set. Requirements are statistics and proficiencies.
+    A civilization's sets come from its quartermaster (the panoply warden in
+    Bastion Kharn, the vestment keeper in Hollowmere, the kit registrar in
+    Meridian), who sells each piece once your standing with that
+    civilization is high enough (Trusted, Citizen, Honoured, Exalted:
+    anyone can earn it); from that quartermaster's quests; and from its
+    capital's own workshops, with commendations, sigils or clearance chips
+    earned on those quests. The universal sets drop from elites, regional
+    and world bosses, are crafted from what those fights and journeys give,
+    come from the exiled warchief's campaign at Concord Crossing, or are
+    found by exploring: relic sites give relic ciphers each time you survey
+    them.
+
+    'gearsets' lists the collection; 'gearsets <set>' shows its pieces,
+    what each needs, where each comes from, its bonuses and its ability.
+    'sets' shows the sets you are wearing; 'inspect' a piece shows its set.
 
 companions:
   title: Companions

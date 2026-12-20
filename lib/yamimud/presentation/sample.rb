@@ -106,16 +106,41 @@ module YamiMUD
                 f.section("Objects", ["  a battered shield"]), exits)
       end
 
+      # (1.0.12) The combat feed in each mode, as players read it: the same
+      # made-up fight (a party against a sand wyrm), told compact, standard,
+      # cinematic and detailed, with a boss banner and the HUD line.
       def combat(f)
-        f.lines(f.header("Combat", "each verbosity"),
-                f.subheader("minimal"), "  #{f.c(:you_hit, '> the bandit -12!')}", "  #{f.c(:hit_you, '< the bandit hit')}",
-                f.subheader("standard"), "  #{f.c(:you_hit, 'Your slash wounds the bandit.')} #{f.c(:emphasis, '(12)')}",
-                "  #{f.c(:avoid, 'You parry the bandit\'s thrust.')}",
-                f.subheader("detailed"), f.wrap("#{f.c(:you_hit, 'Your slash wounds the bandit.')} #{f.c(:emphasis, '(12)')} #{f.c(:dim, '[hit 72%, 15 before armour]')}", indent: 2),
-                f.subheader("technical"),
-                f.wrap("#{f.c(:you_hit, 'Your slash wounds the bandit.')} #{f.c(:emphasis, '(12)')} #{f.c(:critical, 'critical!')} " \
-                       "#{f.c(:dim, '[hit 72%, 15 before armour, crit 8%, at arms, armour -3, slashing 12]')}", indent: 2),
-                "", "  #{f.c(:heal, 'You recover 12.')}   #{f.c(:status, 'You are stunned.')}   #{f.c(:defeat, 'The bandit falls.')}")
+        r = CombatText::Reader.new(mode: "standard", unicode: f.style.unicode, sr: f.sr?, width: f.width, filters: {})
+        tag = ->(text) { CombatText.glyphs(text, r).gsub(Messages::ROLE) { f.style.theme[Regexp.last_match(1)].to_s } }
+        w = [[f.width, 30].max, 46].min
+        title = "WORLD BOSS: THE SAND WYRM"
+        banner = if f.sr?
+                   ["#{title}.", "Health 40%", "Phase II — Enraged", "Target Kael"]
+                 else
+                   ["{@boss}#{r.rule(4)} #{title} #{r.rule([w - title.length - 6, 3].max)}{x}",
+                    "{@label}Health   {x} [#{CombatText.bar(40, 20, r)}] 40%", "{@label}Phase    {x} II — Enraged",
+                    "{@label}Target   {x} Kael", "{@boss}#{r.rule(w)}{x}"]
+                 end
+        standard = ["{@ally}Kael slashes the sand wyrm across the flank.{x}", "  {!result} {@ally}27 slashing damage{x}",
+                    "{!ability} {@ability}TECHNIQUE — RIVING CUT{x}", "{@you_hit}You carve a devastating arc through the sand wyrm's flank.{x}",
+                    "  {!result} {@dmg_out}84 slashing damage{x} {@critical}[CRITICAL]{x}",
+                    "{!telegraph} {@telegraph}THE SAND WYRM — DEVOUR{x}", "{@enemy_ability}The sand wyrm opens its jaws as the ground trembles.{x}",
+                    "  {@warn}Incoming area attack!{x} {@dim}(2s, can be interrupted){x}",
+                    "{@hit_you}The sand wyrm's Devour crushes your legs!{x}", "  {!result} {@dmg_in}31 blunt damage{x} {@absorb}(65 absorbed){x}",
+                    "{!party} {@ally}Party damage: 186{x}", "  {@dim}Kael: 84 | Vex: 42 | Darius: 60{x}",
+                    "{!fade} {@status}Fortified fades.{x}", "{!victory} {@reward}VICTORY — The sand wyrm is defeated!{x}"]
+        compact = ["{@you_hit}> the sand wyrm -84!{x}", "{@hit_you}< the sand wyrm -31{x}", "{@others}Kael > the sand wyrm: hit{x}",
+                   "{!telegraph} {@telegraph}the sand wyrm: Devour{x} {@warn}(area){x}"]
+        detailed = ["{@you_hit}Your slash cuts the sand wyrm's flank.{x}", "  {!result} {@dmg_out}18 slashing damage{x} {@dim}[hit 72%, 22 before armour]{x}",
+                    "    {@dim}base 9 (a steel sword) · +60% strength · ×1.5 critical{x}", "    {@dim}= 22 · prevented 4 → 18{x}"]
+        technical = ["  {!result} {@dmg_out}18 slashing damage{x} {@dim}[hit 72%, crit 8%, slashing 18, prevented 4]{x}"]
+        fit = ->(l) { f.wrap(tag.(l.lstrip), indent: 2 + l[/\A */].size) }
+        f.lines(f.header("Combat", "each mode"), *banner.map(&tag), "", f.subheader("standard"), *standard.map(&fit),
+                "", f.subheader("compact"), *compact.map(&fit), "", f.subheader("detailed"), *detailed.map(&fit),
+                "", f.subheader("technical"), *technical.map(&fit),
+                "", f.subheader("cinematic"), fit.('{@you_hit}{!crit} In aether form, you carve a devastating arc through the sand wyrm in the sandstorm.{x}'),
+                "", f.subheader("HUD line (combat hud on)"),
+                f.truncate("  #{tag.("#{f.sr? ? 'Combat: ' : (f.style.unicode ? '⚔ ' : '> ')}{@boss}The sand wyrm{x} #{CombatText.bar(40, 10, r)} 40% II — Enraged {@dim}|{x} {@status}Fortified 12s, Bleeding 6s x2{x}")}", f.width))
       end
 
       def hud(f)

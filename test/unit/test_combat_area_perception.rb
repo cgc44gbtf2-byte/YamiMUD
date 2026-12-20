@@ -12,7 +12,18 @@ require_relative "../appearance_support"
 class TestCombatAreaPerception < Minitest::Test
   include AppearanceSupport
 
-  BLOW = /(?:barely scratches|grazes|hits|wounds|badly wounds|devastates)/
+  # (1.0.12: any verb narration gives a blow, by its damage type and severity)
+  BLOW = YamiMUD::Presentation::Narration.blow_words
+  # (1.0.12) an onlooker reads an area attack that reaches three or more as
+  # one line ("Mage's shockwave catches Wren, Bram, and a training
+  # dummy."), named as they would have named it blow by blow
+  ON_DUMMY = /(?:#{BLOW} a training dummy|catches [^\n]*a training dummy)/
+  # under the attack's own heading (1.0.12 layout): the maker named in the
+  # heading, the rest "Also caught"
+  def told_by(maker, text)
+    text.match?(/#{maker}'s shockwave #{ON_DUMMY}/i) ||
+      text.match?(/#{maker} — SHOCKWAVE\n(?:[^\n]*\n)*?\s*✷ Also caught:[^\n]*(?:a training dummy|training dummies)/i)
+  end
 
   def yard = @world.room("arena:yard")
   def mage = @mage ||= person("Mage", "arena:yard", attrs: { "presentation" => "woman", "hair_color" => "red" })
@@ -39,9 +50,10 @@ class TestCombatAreaPerception < Minitest::Test
     aboot
     [mage, wren, bram].each(&:itself)
     quake!
-    assert_match(/Your shockwave #{BLOW}|shockwave/, heard(mage))
-    assert_match(/Mage's shockwave #{BLOW} a training dummy/, heard(wren))
-    assert_match(/Mage's shockwave #{BLOW} your|You (?:dodge|block|parry) Mage's shockwave|Mage's shockwave misses you/, heard(bram))
+    # (1.0.12: an ability is told by its name, "Shockwave"; any narrated verb)
+    assert_match(/Your shockwave #{BLOW}|shockwave/i, heard(mage))
+    assert told_by("Mage", heard(wren)), heard(wren)
+    assert_match(/Mage's shockwave #{BLOW} your|You (?:dodge|block|parry|twist away from|turn aside|catch) Mage's shockwave|Mage's shockwave (?:misses|goes wide of) you|Mage's shockwave finds only air/i, heard(bram))
     refute_match(/The attack/, heard(wren) + heard(bram))
   end
 
@@ -56,7 +68,7 @@ class TestCombatAreaPerception < Minitest::Test
     refute_match(/Mage/, heard(wren), "not who")
     assert_match(/The attack #{BLOW} your|You (?:dodge|block|parry) it/, heard(bram), "the one hit doesn't learn who either")
     refute_match(/Mage/, heard(bram))
-    assert_match(/Mage's shockwave #{BLOW} a training dummy/, heard(seer))
+    assert told_by("Mage", heard(seer)), heard(seer)
   end
 
   def test_in_the_dark_no_one_is_named
@@ -73,9 +85,9 @@ class TestCombatAreaPerception < Minitest::Test
     [mage, wren, bram].each(&:itself)
     quake!
     seen = heard(wren)
-    assert_match(/shockwave #{BLOW} a training dummy/, seen)
+    assert told_by("[^\\n]*", seen), seen
     refute_match(/Mage/, seen, "a name Wren never learned")
-    assert_match(/red-haired woman's shockwave/, seen, "she is told what she sees")
+    assert_match(/red-haired woman's shockwave/i, seen, "she is told what she sees")
     @engine.shutdown!
 
     @mage = @wren = @bram = nil
@@ -89,6 +101,6 @@ class TestCombatAreaPerception < Minitest::Test
     quake!
     seen = wren.heard[from..].join("\n")
     refute_match(/Mage/, seen, "the mask hides who made it")
-    assert_match(/masked .*shockwave #{BLOW} a training dummy/i, seen)
+    assert told_by("[^\\n]*masked[^\\n]*", seen), seen
   end
 end

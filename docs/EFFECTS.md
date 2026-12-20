@@ -255,7 +255,7 @@ Effects never add words to anything a player can target by.
 | `room` | A phrase on the room line ("Aria is here, wreathed in a faint gold aura."). Wearer effects go first. |
 | `vague`, `covered`, `sound` | See [Who sees what](#who-sees-what). |
 | `activate`, `deactivate` | Messages when the effect turns on or off, to the owner ("your") and to those who can see it ("Aria's"). |
-| `combat` | One line on a hit with the weapon, at most once per `combat_flourish` seconds (default 10) per weapon. |
+| `combat` | One line on a hit with the weapon, at most once per `combat_flourish` seconds (default 10) per weapon. Its wielder reads it in every combat display but compact; others only in the cinematic one (1.0.12). |
 
 Placeholders:
 
@@ -265,7 +265,16 @@ Placeholders:
 
 Unknown lowercase tokens are dropped.
 
-Descriptions show at most `max_effect_sentences` (default 2). Two are joined with "while", and the rest become "Other effects play about her equipment." `examine` lists them all under "Effects:".
+### Layout (1.0.12)
+
+With `effect_layout: "lines"` (the default), effects are laid out the way the rest of the screen is:
+
+- **Descriptions.** After the description come a divider and one line per effect the observer perceives, strongest first. Each whole line is in its effect's own colour, and its colour words keep theirs. At most `max_effect_lines` (default 6) are shown; the rest are counted ("...and 2 more (examine to see them all).").
+- **Rooms.** Each person's line takes the colour of their *signature* effect: one they chose or earned themselves (a halo, glowing eyes) comes before one that comes on its own (an aura from their gear, their gear's rank). While no more than `room_effect_people` people here have effects (default 3), each one's other effects follow on indented lines, at most `room_effect_lines` (default 3). A companion is listed right after its owner: "A splice hound is here beside Yami."
+- **Items.** Looking at an item shows badges under its name (`[Epic] [Ascension III] [Refinement 15] [Lineage 12] [Ruby]`), then a divider and its effects a line each.
+- **Companions.** Looking at a companion shows whose it is, what it has become, its level and bond.
+
+Colour is never the only sign: every effect is also in words, and the `text`/`simple` display modes leave colour out. `effect_layout: "prose"` keeps the earlier layout: at most `max_effect_sentences` (default 2) in the description, two joined with "while", the rest summed up as "Other effects play about her equipment." Either way, `examine` lists them all under "Effects:".
 
 **Display modes** are per observer (`effects mode ...`, kept with the character). The policy's `effect_display` is the default.
 
@@ -602,6 +611,7 @@ Route: `POST /api/appearance/scene_preview`. The effects definition table also l
 
 ```ruby
 appearance_policy effects: true, max_item_effects: 3, max_wearer_effects: 6, max_effect_sentences: 2,
+                  effect_layout: "lines", max_effect_lines: 6, room_effect_people: 3, room_effect_lines: 3,
                   effect_display: "full", palette: { crimson: "red", gold: "byellow" }, customization: true,
                   custom_text_max: 120, combat_flourish: 10.0, max_unlocked: 500
 ```

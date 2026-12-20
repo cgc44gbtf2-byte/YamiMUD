@@ -3563,6 +3563,96 @@
       }
     },
     {
+      "id": "ad_catalog:ember_garnet",
+      "kind": "item",
+      "data": {
+        "name": "an ember garnet",
+        "keywords": [
+          "garnet",
+          "ember",
+          "gem"
+        ],
+        "description": "A garnet pulled from Kharn forge slag, red at the heart and still warm in the hand.",
+        "value": 460,
+        "gear": {
+          "category": "gem",
+          "material": "crystal",
+          "rarity": "rare",
+          "weight": 0.02,
+          "attachment": {
+            "type": "gem",
+            "mods": [
+              {
+                "stat": "strength",
+                "op": "add",
+                "value": 2
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:veil_opal",
+      "kind": "item",
+      "data": {
+        "name": "a veil opal",
+        "keywords": [
+          "opal",
+          "veil",
+          "gem"
+        ],
+        "description": "A milky opal grown in Covenant glass vats; violet light turns slowly inside it.",
+        "value": 460,
+        "gear": {
+          "category": "gem",
+          "material": "crystal",
+          "rarity": "rare",
+          "weight": 0.02,
+          "attachment": {
+            "type": "gem",
+            "mods": [
+              {
+                "stat": "energy_control",
+                "op": "add",
+                "value": 2
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:lattice_sapphire",
+      "kind": "item",
+      "data": {
+        "name": "a lattice sapphire",
+        "keywords": [
+          "sapphire",
+          "lattice",
+          "gem"
+        ],
+        "description": "A lab-grown sapphire etched with Collective circuitry finer than hair.",
+        "value": 460,
+        "gear": {
+          "category": "gem",
+          "material": "crystal",
+          "rarity": "rare",
+          "weight": 0.02,
+          "attachment": {
+            "type": "gem",
+            "mods": [
+              {
+                "stat": "perception",
+                "op": "add",
+                "value": 2
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
       "id": "ad_catalog:champion_token",
       "kind": "item",
       "data": {
@@ -4510,6 +4600,3915 @@
               "op": "add",
               "value": 2
             }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:dominion_commendation",
+      "kind": "item",
+      "data": {
+        "name": "a Dominion commendation",
+        "keywords": [
+          "commendation",
+          "dominion"
+        ],
+        "description": "A stamped ashsteel tab on a red cord: the Bastion's thanks, and its quartermaster's currency.",
+        "value": 35,
+        "gear": {
+          "category": "material",
+          "weight": 0.05,
+          "stackable": true,
+          "tags": [
+            "token",
+            "commendation"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:covenant_sigil",
+      "kind": "item",
+      "data": {
+        "name": "a Covenant sigil",
+        "keywords": [
+          "sigil",
+          "covenant"
+        ],
+        "description": "A disc of violet glass with a seer's mark inside it, given for service to the Veil.",
+        "value": 35,
+        "gear": {
+          "category": "material",
+          "weight": 0.05,
+          "stackable": true,
+          "tags": [
+            "token",
+            "commendation"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:collective_clearance",
+      "kind": "item",
+      "data": {
+        "name": "a Collective clearance chip",
+        "keywords": [
+          "chip",
+          "clearance",
+          "collective"
+        ],
+        "description": "A sliver of etched silicon that tells a Collective requisition terminal you can be trusted with more.",
+        "value": 35,
+        "gear": {
+          "category": "material",
+          "weight": 0.05,
+          "stackable": true,
+          "tags": [
+            "token",
+            "commendation"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:reaper_chitin",
+      "kind": "item",
+      "data": {
+        "name": "a plate of reaper chitin",
+        "keywords": [
+          "chitin",
+          "plate",
+          "reaper"
+        ],
+        "description": "A curved plate shed by something that hunts the deep waste: lighter than steel and nearly as hard.",
+        "value": 55,
+        "gear": {
+          "category": "material",
+          "weight": 0.4,
+          "stackable": true,
+          "tags": [
+            "bio",
+            "chitin"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:leviathan_scute",
+      "kind": "item",
+      "data": {
+        "name": "a leviathan scute",
+        "keywords": [
+          "scute",
+          "leviathan"
+        ],
+        "description": "A scale as broad as a shield, ridged and black, from one of the great things under the sand.",
+        "value": 120,
+        "gear": {
+          "category": "material",
+          "weight": 2,
+          "stackable": true,
+          "tags": [
+            "bio",
+            "scute"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:void_ember",
+      "kind": "item",
+      "data": {
+        "name": "a void ember",
+        "keywords": [
+          "ember",
+          "void"
+        ],
+        "description": "A coal of black light that eats the glow around it. It is cold, and it pulls.",
+        "value": 140,
+        "gear": {
+          "category": "material",
+          "weight": 0.2,
+          "stackable": true,
+          "tags": [
+            "voidstone",
+            "aether"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:phoenix_cell",
+      "kind": "item",
+      "data": {
+        "name": "a phoenix cell",
+        "keywords": [
+          "cell",
+          "phoenix"
+        ],
+        "description": "A pre-war emergency reactor the size of a fist. Its housing reads, in a dead script, DO NOT LET IT DIE.",
+        "value": 160,
+        "gear": {
+          "category": "material",
+          "weight": 0.5,
+          "stackable": true,
+          "tags": [
+            "electronic",
+            "ancient"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:relic_cipher",
+      "kind": "item",
+      "data": {
+        "name": "a relic cipher",
+        "keywords": [
+          "cipher",
+          "relic"
+        ],
+        "description": "A glyph-slate rubbed from an old-world site, half a map and half a key.",
+        "value": 60,
+        "gear": {
+          "category": "material",
+          "weight": 0.1,
+          "stackable": true,
+          "tags": [
+            "ancient",
+            "cipher"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:juggernaut_helm",
+      "kind": "item",
+      "data": {
+        "name": "a juggernaut helm",
+        "keywords": [
+          "helm",
+          "juggernaut"
+        ],
+        "description": "A sealed ashsteel helm with a slit of smoked glass and twin vent stacks.",
+        "value": 360,
+        "gear": {
+          "category": "armor",
+          "material": "ashsteel",
+          "rarity": "rare",
+          "slots": [
+            [
+              "head"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "head"
+          ],
+          "weight": 4,
+          "durability": 220,
+          "armor": {
+            "protection": {
+              "head": 4
+            },
+            "resist": {
+              "explosive": 0.1
+            }
+          },
+          "mods": [
+            {
+              "stat": "durability",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "requires": {
+            "stat": "strength",
+            "min": 14
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:juggernaut_cuirass",
+      "kind": "item",
+      "data": {
+        "name": "a juggernaut cuirass",
+        "keywords": [
+          "cuirass",
+          "juggernaut",
+          "plate"
+        ],
+        "description": "Layered ashsteel over a servo frame: it moves for you, and it is in no hurry.",
+        "value": 900,
+        "gear": {
+          "category": "armor",
+          "material": "ashsteel",
+          "rarity": "rare",
+          "slots": [
+            [
+              "chest"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "chest",
+            "back",
+            "arms"
+          ],
+          "weight": 20,
+          "durability": 320,
+          "armor": {
+            "protection": {
+              "chest": 8,
+              "back": 6,
+              "arms": 4
+            },
+            "resist": {
+              "slashing": 0.2,
+              "piercing": 0.2,
+              "explosive": 0.15
+            },
+            "mobility": -3
+          },
+          "mods": [
+            {
+              "resource": "health",
+              "target": "max",
+              "op": "add",
+              "value": 20
+            }
+          ],
+          "requires": {
+            "all": [
+              {
+                "stat": "strength",
+                "min": 16
+              },
+              {
+                "skill": {
+                  "powered_armor_operation": "Apprentice"
+                }
+              }
+            ]
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:juggernaut_gauntlets",
+      "kind": "item",
+      "data": {
+        "name": "a pair of juggernaut gauntlets",
+        "keywords": [
+          "gauntlets",
+          "juggernaut"
+        ],
+        "description": "Piston-knuckled gauntlets that close with a hiss.",
+        "value": 380,
+        "gear": {
+          "category": "armor",
+          "material": "ashsteel",
+          "rarity": "rare",
+          "slots": [
+            [
+              "hands"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "hands"
+          ],
+          "weight": 3,
+          "durability": 200,
+          "armor": {
+            "protection": {
+              "hands": 3
+            }
+          },
+          "mods": [
+            {
+              "stat": "strength",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "requires": {
+            "stat": "strength",
+            "min": 14
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:juggernaut_greaves",
+      "kind": "item",
+      "data": {
+        "name": "a pair of juggernaut greaves",
+        "keywords": [
+          "greaves",
+          "juggernaut"
+        ],
+        "description": "Locking ashsteel greaves with a brace that plants itself when you stop.",
+        "value": 520,
+        "gear": {
+          "category": "armor",
+          "material": "ashsteel",
+          "rarity": "rare",
+          "slots": [
+            [
+              "legs"
+            ]
+          ],
+          "layer": 3,
+          "covers": [
+            "legs"
+          ],
+          "weight": 8,
+          "durability": 240,
+          "armor": {
+            "protection": {
+              "legs": 6
+            },
+            "resist": {
+              "slashing": 0.1
+            },
+            "mobility": -1
+          },
+          "mods": [
+            {
+              "stat": "durability",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "requires": {
+            "stat": "strength",
+            "min": 15
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:juggernaut_treads",
+      "kind": "item",
+      "data": {
+        "name": "a pair of juggernaut treads",
+        "keywords": [
+          "treads",
+          "boots",
+          "juggernaut"
+        ],
+        "description": "Heavy boots with tread soles and ankle servos.",
+        "value": 340,
+        "gear": {
+          "category": "armor",
+          "material": "ashsteel",
+          "rarity": "rare",
+          "slots": [
+            [
+              "feet"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "feet"
+          ],
+          "weight": 4,
+          "durability": 220,
+          "armor": {
+            "protection": {
+              "feet": 3
+            }
+          },
+          "mods": [
+            {
+              "stat": "durability",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "requires": {
+            "stat": "strength",
+            "min": 13
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:juggernaut_rotary",
+      "kind": "item",
+      "data": {
+        "name": "a juggernaut rotary cannon",
+        "keywords": [
+          "rotary",
+          "cannon",
+          "juggernaut",
+          "heavy"
+        ],
+        "description": "A six-barrelled cannon on a braced arm-mount, fed from a drum on the back.",
+        "value": 1100,
+        "gear": {
+          "category": "weapon",
+          "subcategory": "heavy_gun",
+          "material": "ashsteel",
+          "rarity": "rare",
+          "weight": 12,
+          "durability": 260,
+          "weapon": {
+            "class": "heavy_gun"
+          },
+          "mods": [
+            {
+              "stat": "strength",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "sockets": {
+            "gem": 1
+          },
+          "requires": {
+            "all": [
+              {
+                "stat": "strength",
+                "min": 15
+              },
+              {
+                "skill": {
+                  "heavy_weapons": "Apprentice"
+                }
+              }
+            ]
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:duelist_blade",
+      "kind": "item",
+      "data": {
+        "name": "an ashsteel dueling blade",
+        "keywords": [
+          "blade",
+          "dueling",
+          "sword",
+          "ashsteel"
+        ],
+        "description": "A narrow ashsteel blade, flexible as a whip and balanced at the guard.",
+        "value": 760,
+        "gear": {
+          "category": "weapon",
+          "subcategory": "sword",
+          "material": "ashsteel",
+          "rarity": "rare",
+          "weight": 1.8,
+          "durability": 200,
+          "weapon": {
+            "class": "sword"
+          },
+          "mods": [
+            {
+              "stat": "reflexes",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "sockets": {
+            "gem": 1
+          },
+          "requires": {
+            "all": [
+              {
+                "stat": "reflexes",
+                "min": 13
+              },
+              {
+                "skill": {
+                  "swordsmanship": "Apprentice"
+                }
+              }
+            ]
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:duelist_main_gauche",
+      "kind": "item",
+      "data": {
+        "name": "an ashsteel main-gauche",
+        "keywords": [
+          "main-gauche",
+          "dagger",
+          "ashsteel"
+        ],
+        "description": "A parrying dagger with a basket guard and a notched spine for catching blades.",
+        "value": 420,
+        "gear": {
+          "category": "weapon",
+          "subcategory": "dagger",
+          "material": "ashsteel",
+          "rarity": "rare",
+          "weight": 0.7,
+          "durability": 180,
+          "weapon": {
+            "class": "dagger"
+          },
+          "mods": [
+            {
+              "stat": "reflexes",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "requires": {
+            "stat": "reflexes",
+            "min": 12
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:duelist_coat",
+      "kind": "item",
+      "data": {
+        "name": "a duelist's scale coat",
+        "keywords": [
+          "coat",
+          "scale",
+          "duelist"
+        ],
+        "description": "A fitted coat lined with small ashsteel scales, open at the shoulder for the sword arm.",
+        "value": 480,
+        "gear": {
+          "category": "armor",
+          "material": "leather",
+          "rarity": "rare",
+          "slots": [
+            [
+              "chest"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "chest",
+            "arms"
+          ],
+          "weight": 4,
+          "durability": 180,
+          "armor": {
+            "protection": {
+              "chest": 4,
+              "arms": 2
+            },
+            "resist": {
+              "slashing": 0.1
+            }
+          },
+          "mods": [
+            {
+              "stat": "speed",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:duelist_gloves",
+      "kind": "item",
+      "data": {
+        "name": "a pair of duelist's gloves",
+        "keywords": [
+          "gloves",
+          "duelist"
+        ],
+        "description": "Thin gloves with ashsteel thread across the palm.",
+        "value": 300,
+        "gear": {
+          "category": "armor",
+          "material": "leather",
+          "rarity": "rare",
+          "slots": [
+            [
+              "hands"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "hands"
+          ],
+          "weight": 0.3,
+          "durability": 140,
+          "armor": {
+            "protection": {
+              "hands": 1
+            }
+          },
+          "mods": [
+            {
+              "stat": "reflexes",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:duelist_boots",
+      "kind": "item",
+      "data": {
+        "name": "a pair of duelist's boots",
+        "keywords": [
+          "boots",
+          "duelist"
+        ],
+        "description": "Soft-soled boots that grip sand and stone alike.",
+        "value": 300,
+        "gear": {
+          "category": "armor",
+          "material": "leather",
+          "rarity": "rare",
+          "slots": [
+            [
+              "feet"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "feet"
+          ],
+          "weight": 1,
+          "durability": 140,
+          "armor": {
+            "protection": {
+              "feet": 1
+            }
+          },
+          "mods": [
+            {
+              "stat": "speed",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:siegebreaker_hammer",
+      "kind": "item",
+      "data": {
+        "name": "a siegebreaker hammer",
+        "keywords": [
+          "hammer",
+          "siegebreaker"
+        ],
+        "description": "A piston-headed ashsteel hammer built to knock down gates, and the things that guard them.",
+        "value": 980,
+        "gear": {
+          "category": "weapon",
+          "subcategory": "hammer",
+          "material": "ashsteel",
+          "rarity": "rare",
+          "weight": 8,
+          "durability": 280,
+          "weapon": {
+            "class": "hammer"
+          },
+          "mods": [
+            {
+              "stat": "strength",
+              "op": "add",
+              "value": 2
+            }
+          ],
+          "sockets": {
+            "gem": 1
+          },
+          "requires": {
+            "stat": "strength",
+            "min": 16
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:siegebreaker_helm",
+      "kind": "item",
+      "data": {
+        "name": "a siegebreaker helm",
+        "keywords": [
+          "helm",
+          "siegebreaker"
+        ],
+        "description": "A blast helm with a riveted face guard and ear baffles.",
+        "value": 340,
+        "gear": {
+          "category": "armor",
+          "material": "ashsteel",
+          "rarity": "rare",
+          "slots": [
+            [
+              "head"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "head"
+          ],
+          "weight": 3,
+          "durability": 200,
+          "armor": {
+            "protection": {
+              "head": 3
+            },
+            "resist": {
+              "explosive": 0.2
+            }
+          },
+          "mods": [
+            {
+              "stat": "strength",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:siegebreaker_harness",
+      "kind": "item",
+      "data": {
+        "name": "a siegebreaker blast harness",
+        "keywords": [
+          "harness",
+          "blast",
+          "siegebreaker"
+        ],
+        "description": "A sapper's harness of padded plates, made to walk away from its own charges.",
+        "value": 640,
+        "gear": {
+          "category": "armor",
+          "material": "ashsteel",
+          "rarity": "rare",
+          "slots": [
+            [
+              "chest"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "chest",
+            "back"
+          ],
+          "weight": 10,
+          "durability": 260,
+          "armor": {
+            "protection": {
+              "chest": 6,
+              "back": 4
+            },
+            "resist": {
+              "explosive": 0.25,
+              "blunt": 0.1
+            },
+            "mobility": -1
+          },
+          "requires": {
+            "stat": "strength",
+            "min": 14
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:siegebreaker_bracers",
+      "kind": "item",
+      "data": {
+        "name": "a pair of siegebreaker bracers",
+        "keywords": [
+          "bracers",
+          "siegebreaker"
+        ],
+        "description": "Heavy bracers that take the shock of the hammer, not the wrist.",
+        "value": 320,
+        "gear": {
+          "category": "armor",
+          "material": "ashsteel",
+          "rarity": "rare",
+          "slots": [
+            [
+              "wrists"
+            ]
+          ],
+          "covers": [
+            "arms"
+          ],
+          "weight": 2,
+          "durability": 200,
+          "armor": {
+            "protection": {
+              "arms": 3
+            }
+          },
+          "mods": [
+            {
+              "stat": "durability",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:siegebreaker_charge_belt",
+      "kind": "item",
+      "data": {
+        "name": "a breaching-charge belt",
+        "keywords": [
+          "belt",
+          "charge",
+          "siegebreaker"
+        ],
+        "description": "A belt of shaped charges, each one a door that will not be there in a moment.",
+        "value": 360,
+        "gear": {
+          "category": "armor",
+          "material": "leather",
+          "rarity": "rare",
+          "slots": [
+            [
+              "waist"
+            ]
+          ],
+          "weight": 2,
+          "durability": 140,
+          "mods": [
+            {
+              "stat": "ability_output",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:aetherweaver_circlet",
+      "kind": "item",
+      "data": {
+        "name": "an aetherweaver's circlet",
+        "keywords": [
+          "circlet",
+          "aetherweaver"
+        ],
+        "description": "A band of whisperglass that hums against the temples.",
+        "value": 380,
+        "gear": {
+          "category": "armor",
+          "material": "whisperglass",
+          "rarity": "rare",
+          "slots": [
+            [
+              "head"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "head"
+          ],
+          "weight": 0.3,
+          "durability": 120,
+          "armor": {
+            "protection": {
+              "head": 1
+            },
+            "resist": {
+              "energy": 0.1
+            }
+          },
+          "mods": [
+            {
+              "stat": "energy_control",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "requires": {
+            "stat": "energy_control",
+            "min": 13
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:aetherweaver_robe",
+      "kind": "item",
+      "data": {
+        "name": "an aetherweaver's robe",
+        "keywords": [
+          "robe",
+          "aetherweaver"
+        ],
+        "description": "Veilsilk robes stitched with threads of aether that brighten as you draw on it.",
+        "value": 620,
+        "gear": {
+          "category": "armor",
+          "material": "veilsilk",
+          "rarity": "rare",
+          "slots": [
+            [
+              "chest"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "chest",
+            "arms",
+            "legs"
+          ],
+          "weight": 1.5,
+          "durability": 140,
+          "armor": {
+            "protection": {
+              "chest": 2
+            },
+            "resist": {
+              "energy": 0.15,
+              "psychic": 0.1
+            }
+          },
+          "mods": [
+            {
+              "stat": "ability_output",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "props": {
+            "survival": {
+              "aether": 30
+            }
+          },
+          "requires": {
+            "stat": "energy_control",
+            "min": 14
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:aetherweaver_wraps",
+      "kind": "item",
+      "data": {
+        "name": "a pair of aetherweaver's wraps",
+        "keywords": [
+          "wraps",
+          "aetherweaver"
+        ],
+        "description": "Silk wraps for the hands, glyphed along every finger.",
+        "value": 320,
+        "gear": {
+          "category": "armor",
+          "material": "veilsilk",
+          "rarity": "rare",
+          "slots": [
+            [
+              "hands"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "hands"
+          ],
+          "weight": 0.2,
+          "durability": 110,
+          "mods": [
+            {
+              "stat": "energy_control",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:aetherweaver_sash",
+      "kind": "item",
+      "data": {
+        "name": "an aetherweaver's sash",
+        "keywords": [
+          "sash",
+          "aetherweaver"
+        ],
+        "description": "A sash of knotted silk with a whisperglass bead at each knot.",
+        "value": 320,
+        "gear": {
+          "category": "armor",
+          "material": "veilsilk",
+          "rarity": "rare",
+          "slots": [
+            [
+              "waist"
+            ]
+          ],
+          "weight": 0.2,
+          "durability": 110,
+          "mods": [
+            {
+              "stat": "ability_output",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:aetherweaver_slippers",
+      "kind": "item",
+      "data": {
+        "name": "a pair of aetherweaver's slippers",
+        "keywords": [
+          "slippers",
+          "aetherweaver"
+        ],
+        "description": "Soft slippers that leave no print in the sand.",
+        "value": 280,
+        "gear": {
+          "category": "armor",
+          "material": "veilsilk",
+          "rarity": "rare",
+          "slots": [
+            [
+              "feet"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "feet"
+          ],
+          "weight": 0.2,
+          "durability": 100,
+          "mods": [
+            {
+              "stat": "speed",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:aetherweaver_rod",
+      "kind": "item",
+      "data": {
+        "name": "an aetherweaver's rod",
+        "keywords": [
+          "rod",
+          "aetherweaver",
+          "energy"
+        ],
+        "description": "A rod of braided whisperglass that throws a ribbon of white aether.",
+        "value": 980,
+        "gear": {
+          "category": "weapon",
+          "subcategory": "energy",
+          "material": "whisperglass",
+          "rarity": "rare",
+          "weight": 1.5,
+          "durability": 160,
+          "weapon": {
+            "class": "energy"
+          },
+          "mods": [
+            {
+              "stat": "energy_control",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "sockets": {
+            "gem": 1
+          },
+          "requires": {
+            "all": [
+              {
+                "stat": "energy_control",
+                "min": 14
+              },
+              {
+                "skill": {
+                  "energy_manipulation": "Apprentice"
+                }
+              }
+            ]
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:soulbinder_hood",
+      "kind": "item",
+      "data": {
+        "name": "a soulbinder's hood",
+        "keywords": [
+          "hood",
+          "soulbinder"
+        ],
+        "description": "A deep hood lined with violet glass beads that tick together like teeth.",
+        "value": 320,
+        "gear": {
+          "category": "armor",
+          "material": "veilsilk",
+          "rarity": "rare",
+          "slots": [
+            [
+              "head"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "head"
+          ],
+          "weight": 0.4,
+          "durability": 120,
+          "armor": {
+            "protection": {
+              "head": 1
+            },
+            "resist": {
+              "psychic": 0.1
+            }
+          },
+          "mods": [
+            {
+              "stat": "energy_control",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:soulbinder_vestments",
+      "kind": "item",
+      "data": {
+        "name": "a set of soulbinder's vestments",
+        "keywords": [
+          "vestments",
+          "soulbinder"
+        ],
+        "description": "Layered vestments over a coat of grown hide, warm as a living thing.",
+        "value": 560,
+        "gear": {
+          "category": "armor",
+          "material": "biomass",
+          "rarity": "rare",
+          "slots": [
+            [
+              "chest"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "chest",
+            "arms"
+          ],
+          "weight": 3,
+          "durability": 170,
+          "armor": {
+            "protection": {
+              "chest": 3,
+              "arms": 1
+            },
+            "resist": {
+              "psychic": 0.2,
+              "poison": 0.1
+            }
+          },
+          "mods": [
+            {
+              "stat": "durability",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "requires": {
+            "stat": "durability",
+            "min": 12
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:soulbinder_chain",
+      "kind": "item",
+      "data": {
+        "name": "a soulbinder's chain",
+        "keywords": [
+          "chain",
+          "pendant",
+          "soulbinder"
+        ],
+        "description": "A chain of glass links with a hollow pendant that is never quite empty.",
+        "value": 420,
+        "gear": {
+          "category": "jewelry",
+          "material": "crystal",
+          "rarity": "rare",
+          "slots": [
+            [
+              "neck"
+            ]
+          ],
+          "weight": 0.1,
+          "durability": 100,
+          "mods": [
+            {
+              "stat": "ability_output",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:soulbinder_gloves",
+      "kind": "item",
+      "data": {
+        "name": "a pair of soulbinder's gloves",
+        "keywords": [
+          "gloves",
+          "soulbinder"
+        ],
+        "description": "Grown-hide gloves with a glass bead sewn into each palm.",
+        "value": 300,
+        "gear": {
+          "category": "armor",
+          "material": "biomass",
+          "rarity": "rare",
+          "slots": [
+            [
+              "hands"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "hands"
+          ],
+          "weight": 0.3,
+          "durability": 120,
+          "mods": [
+            {
+              "stat": "durability",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:soulbinder_sickle",
+      "kind": "item",
+      "data": {
+        "name": "a soulbinder's sickle",
+        "keywords": [
+          "sickle",
+          "soulbinder"
+        ],
+        "description": "A short glass sickle. Where it cuts, the light runs back along the blade to the hand.",
+        "value": 820,
+        "gear": {
+          "category": "weapon",
+          "subcategory": "dagger",
+          "material": "whisperglass",
+          "rarity": "rare",
+          "weight": 0.9,
+          "durability": 160,
+          "weapon": {
+            "class": "dagger"
+          },
+          "mods": [
+            {
+              "stat": "energy_control",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "sockets": {
+            "gem": 1
+          },
+          "requires": {
+            "all": [
+              {
+                "stat": "energy_control",
+                "min": 12
+              },
+              {
+                "stat": "reflexes",
+                "min": 11
+              }
+            ]
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:oracle_crown",
+      "kind": "item",
+      "data": {
+        "name": "an oracle's crown",
+        "keywords": [
+          "crown",
+          "oracle"
+        ],
+        "description": "A ring of whisperglass points that catch light that is not there yet.",
+        "value": 400,
+        "gear": {
+          "category": "armor",
+          "material": "whisperglass",
+          "rarity": "rare",
+          "slots": [
+            [
+              "head"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "head"
+          ],
+          "weight": 0.4,
+          "durability": 120,
+          "armor": {
+            "protection": {
+              "head": 1
+            },
+            "resist": {
+              "psychic": 0.1
+            }
+          },
+          "mods": [
+            {
+              "stat": "perception",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "requires": {
+            "stat": "perception",
+            "min": 13
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:oracle_veil",
+      "kind": "item",
+      "data": {
+        "name": "an oracle's veil",
+        "keywords": [
+          "veil",
+          "oracle"
+        ],
+        "description": "A veil of fine glass beads that turns sand and stares alike.",
+        "value": 360,
+        "gear": {
+          "category": "armor",
+          "material": "veilsilk",
+          "rarity": "rare",
+          "slots": [
+            [
+              "face"
+            ]
+          ],
+          "layer": 1,
+          "covers": [
+            "face",
+            "neck"
+          ],
+          "weight": 0.2,
+          "durability": 100,
+          "mods": [
+            {
+              "stat": "intelligence",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "props": {
+            "survival": {
+              "sand": 35,
+              "aether": 25
+            }
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:oracle_mantle",
+      "kind": "item",
+      "data": {
+        "name": "an oracle's mantle",
+        "keywords": [
+          "mantle",
+          "oracle"
+        ],
+        "description": "A long mantle embroidered with every star the Covenant has named.",
+        "value": 420,
+        "gear": {
+          "category": "armor",
+          "material": "veilsilk",
+          "rarity": "rare",
+          "slots": [
+            [
+              "back"
+            ]
+          ],
+          "layer": 3,
+          "covers": [
+            "back",
+            "shoulders"
+          ],
+          "weight": 1,
+          "durability": 120,
+          "armor": {
+            "protection": {
+              "back": 1
+            },
+            "resist": {
+              "psychic": 0.1
+            }
+          },
+          "mods": [
+            {
+              "stat": "perception",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "props": {
+            "survival": {
+              "heat": 25
+            }
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:oracle_robe",
+      "kind": "item",
+      "data": {
+        "name": "an oracle's robe",
+        "keywords": [
+          "robe",
+          "oracle"
+        ],
+        "description": "A pale robe with a high collar, quilted with glass threads that stiffen at a blow.",
+        "value": 520,
+        "gear": {
+          "category": "armor",
+          "material": "veilsilk",
+          "rarity": "rare",
+          "slots": [
+            [
+              "chest"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "chest",
+            "arms",
+            "legs"
+          ],
+          "weight": 1.5,
+          "durability": 140,
+          "armor": {
+            "protection": {
+              "chest": 2,
+              "legs": 1
+            },
+            "resist": {
+              "energy": 0.1
+            }
+          },
+          "mods": [
+            {
+              "stat": "intelligence",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:oracle_prism",
+      "kind": "item",
+      "data": {
+        "name": "an oracle's prism",
+        "keywords": [
+          "prism",
+          "oracle"
+        ],
+        "description": "A palm prism on a cord. Through it, a blow coming is a blur of colour a heartbeat early.",
+        "value": 640,
+        "gear": {
+          "category": "accessory",
+          "material": "crystal",
+          "rarity": "rare",
+          "weight": 0.2,
+          "mods": [
+            {
+              "stat": "reflexes",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "requires": {
+            "stat": "perception",
+            "min": 14
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:ghost_cowl",
+      "kind": "item",
+      "data": {
+        "name": "a ghost-circuit cowl",
+        "keywords": [
+          "cowl",
+          "ghost"
+        ],
+        "description": "A matte cowl threaded with a mesh that bends light around the face.",
+        "value": 340,
+        "gear": {
+          "category": "armor",
+          "material": "cloth",
+          "rarity": "rare",
+          "slots": [
+            [
+              "head"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "head"
+          ],
+          "weight": 0.3,
+          "durability": 120,
+          "armor": {
+            "protection": {
+              "head": 1
+            }
+          },
+          "mods": [
+            {
+              "stat": "perception",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:ghost_suit",
+      "kind": "item",
+      "data": {
+        "name": "a ghost-circuit bodysuit",
+        "keywords": [
+          "bodysuit",
+          "suit",
+          "ghost"
+        ],
+        "description": "A close bodysuit whose surface shifts to the colour behind it.",
+        "value": 540,
+        "gear": {
+          "category": "armor",
+          "material": "cloth",
+          "rarity": "rare",
+          "slots": [
+            [
+              "chest"
+            ]
+          ],
+          "layer": 1,
+          "covers": [
+            "chest",
+            "arms",
+            "legs"
+          ],
+          "weight": 1.5,
+          "durability": 140,
+          "armor": {
+            "protection": {
+              "chest": 2,
+              "arms": 1,
+              "legs": 1
+            }
+          },
+          "mods": [
+            {
+              "stat": "reflexes",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "props": {
+            "survival": {
+              "heat": 40,
+              "toxic": 10
+            }
+          },
+          "requires": {
+            "stat": "reflexes",
+            "min": 13
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:ghost_gloves",
+      "kind": "item",
+      "data": {
+        "name": "a pair of ghost-circuit gloves",
+        "keywords": [
+          "gloves",
+          "ghost"
+        ],
+        "description": "Thin gloves with induction pads that open locks and lie to sensors.",
+        "value": 300,
+        "gear": {
+          "category": "armor",
+          "material": "cloth",
+          "rarity": "rare",
+          "slots": [
+            [
+              "hands"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "hands"
+          ],
+          "weight": 0.2,
+          "durability": 110,
+          "mods": [
+            {
+              "stat": "reflexes",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:ghost_boots",
+      "kind": "item",
+      "data": {
+        "name": "a pair of ghost-circuit boots",
+        "keywords": [
+          "boots",
+          "ghost"
+        ],
+        "description": "Soft-soled boots with dampers that swallow the sound of a step.",
+        "value": 300,
+        "gear": {
+          "category": "armor",
+          "material": "cloth",
+          "rarity": "rare",
+          "slots": [
+            [
+              "feet"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "feet"
+          ],
+          "weight": 0.5,
+          "durability": 110,
+          "mods": [
+            {
+              "stat": "speed",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:ghost_needler",
+      "kind": "item",
+      "data": {
+        "name": "a ghost-circuit needler",
+        "keywords": [
+          "needler",
+          "pistol",
+          "ghost"
+        ],
+        "description": "A flat, silent pistol that spits slivers of spirealloy.",
+        "value": 760,
+        "gear": {
+          "category": "weapon",
+          "subcategory": "pistol",
+          "material": "spirealloy",
+          "rarity": "rare",
+          "weight": 0.8,
+          "durability": 150,
+          "weapon": {
+            "class": "pistol"
+          },
+          "mods": [
+            {
+              "stat": "reflexes",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "sockets": {
+            "gem": 1
+          },
+          "requires": {
+            "all": [
+              {
+                "stat": "reflexes",
+                "min": 13
+              },
+              {
+                "skill": {
+                  "pistol_mastery": "Apprentice"
+                }
+              }
+            ]
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:ghost_monoknife",
+      "kind": "item",
+      "data": {
+        "name": "a ghost-circuit monoknife",
+        "keywords": [
+          "monoknife",
+          "knife",
+          "dagger",
+          "ghost"
+        ],
+        "description": "A handle and a hair of monofilament you can only see when it catches the light.",
+        "value": 720,
+        "gear": {
+          "category": "weapon",
+          "subcategory": "dagger",
+          "material": "spirealloy",
+          "rarity": "rare",
+          "weight": 0.3,
+          "durability": 140,
+          "weapon": {
+            "class": "dagger"
+          },
+          "mods": [
+            {
+              "stat": "reflexes",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "sockets": {
+            "gem": 1
+          },
+          "requires": {
+            "stat": "reflexes",
+            "min": 13
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:longshot_rail_rifle",
+      "kind": "item",
+      "data": {
+        "name": "a longshot rail rifle",
+        "keywords": [
+          "rifle",
+          "rail",
+          "longshot",
+          "sniper"
+        ],
+        "description": "A long magnetic rifle with a folding bipod and a scope that reads the wind.",
+        "value": 1100,
+        "gear": {
+          "category": "weapon",
+          "subcategory": "sniper_rifle",
+          "material": "spirealloy",
+          "rarity": "rare",
+          "weight": 6,
+          "durability": 180,
+          "weapon": {
+            "class": "sniper_rifle"
+          },
+          "mods": [
+            {
+              "stat": "perception",
+              "op": "add",
+              "value": 2
+            }
+          ],
+          "sockets": {
+            "gem": 1
+          },
+          "requires": {
+            "all": [
+              {
+                "stat": "perception",
+                "min": 14
+              },
+              {
+                "skill": {
+                  "sniper_mastery": "Apprentice"
+                }
+              }
+            ]
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:longshot_ocular",
+      "kind": "item",
+      "data": {
+        "name": "a longshot ocular rig",
+        "keywords": [
+          "ocular",
+          "rig",
+          "goggles",
+          "longshot"
+        ],
+        "description": "A monocular rig over one eye, ranging and marking at a glance.",
+        "value": 380,
+        "gear": {
+          "category": "armor",
+          "material": "spirealloy",
+          "rarity": "rare",
+          "slots": [
+            [
+              "face"
+            ]
+          ],
+          "layer": 2,
+          "weight": 0.3,
+          "durability": 120,
+          "mods": [
+            {
+              "stat": "perception",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "props": {
+            "survival": {
+              "sand": 25
+            }
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:longshot_ghillie",
+      "kind": "item",
+      "data": {
+        "name": "a longshot ghillie cloak",
+        "keywords": [
+          "ghillie",
+          "cloak",
+          "longshot"
+        ],
+        "description": "A cloak of sand-coloured strips that makes a prone shooter a dune.",
+        "value": 360,
+        "gear": {
+          "category": "armor",
+          "material": "cloth",
+          "rarity": "rare",
+          "slots": [
+            [
+              "back"
+            ]
+          ],
+          "layer": 3,
+          "covers": [
+            "back",
+            "shoulders",
+            "legs"
+          ],
+          "weight": 2,
+          "durability": 120,
+          "mods": [
+            {
+              "stat": "reflexes",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "props": {
+            "survival": {
+              "sand": 40,
+              "heat": 25
+            }
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:longshot_vest",
+      "kind": "item",
+      "data": {
+        "name": "a longshot plate vest",
+        "keywords": [
+          "vest",
+          "plate",
+          "longshot"
+        ],
+        "description": "A light carbon vest cut away at the shoulder for the stock.",
+        "value": 460,
+        "gear": {
+          "category": "armor",
+          "material": "steel",
+          "rarity": "rare",
+          "slots": [
+            [
+              "chest"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "chest",
+            "back"
+          ],
+          "weight": 5,
+          "durability": 170,
+          "armor": {
+            "protection": {
+              "chest": 3,
+              "back": 2
+            },
+            "resist": {
+              "piercing": 0.1
+            }
+          },
+          "mods": [
+            {
+              "stat": "perception",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:longshot_gloves",
+      "kind": "item",
+      "data": {
+        "name": "a pair of longshot trigger gloves",
+        "keywords": [
+          "gloves",
+          "trigger",
+          "longshot"
+        ],
+        "description": "Fingerless gloves with a stabilising brace at the wrist.",
+        "value": 280,
+        "gear": {
+          "category": "armor",
+          "material": "leather",
+          "rarity": "rare",
+          "slots": [
+            [
+              "hands"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "hands"
+          ],
+          "weight": 0.2,
+          "durability": 110,
+          "mods": [
+            {
+              "stat": "reflexes",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:nexus_visor",
+      "kind": "item",
+      "data": {
+        "name": "a nexus visor",
+        "keywords": [
+          "visor",
+          "nexus"
+        ],
+        "description": "A wraparound visor that overlays schematics on whatever you look at.",
+        "value": 360,
+        "gear": {
+          "category": "armor",
+          "material": "spirealloy",
+          "rarity": "rare",
+          "slots": [
+            [
+              "head"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "head"
+          ],
+          "weight": 0.5,
+          "durability": 140,
+          "armor": {
+            "protection": {
+              "head": 2
+            }
+          },
+          "mods": [
+            {
+              "stat": "intelligence",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "requires": {
+            "stat": "intelligence",
+            "min": 13
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:nexus_rig",
+      "kind": "item",
+      "data": {
+        "name": "a nexus work rig",
+        "keywords": [
+          "rig",
+          "nexus"
+        ],
+        "description": "A padded rig of tool arms, cable spools and a drone cradle on the shoulder.",
+        "value": 520,
+        "gear": {
+          "category": "armor",
+          "material": "spirealloy",
+          "rarity": "rare",
+          "slots": [
+            [
+              "chest"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "chest",
+            "back"
+          ],
+          "weight": 6,
+          "durability": 180,
+          "armor": {
+            "protection": {
+              "chest": 3,
+              "back": 3
+            },
+            "resist": {
+              "lightning": 0.15
+            }
+          },
+          "mods": [
+            {
+              "stat": "intelligence",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:nexus_gauntlet",
+      "kind": "item",
+      "data": {
+        "name": "a nexus tool gauntlet",
+        "keywords": [
+          "gauntlet",
+          "tool",
+          "nexus"
+        ],
+        "description": "A gauntlet whose fingers end in drivers, probes and a cutting torch.",
+        "value": 320,
+        "gear": {
+          "category": "armor",
+          "material": "spirealloy",
+          "rarity": "rare",
+          "slots": [
+            [
+              "hands"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "hands"
+          ],
+          "weight": 1,
+          "durability": 140,
+          "armor": {
+            "protection": {
+              "hands": 1
+            }
+          },
+          "mods": [
+            {
+              "stat": "intelligence",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:nexus_toolbelt",
+      "kind": "item",
+      "data": {
+        "name": "a nexus toolbelt",
+        "keywords": [
+          "toolbelt",
+          "belt",
+          "nexus"
+        ],
+        "description": "A belt of sockets, spools and spare drone cells.",
+        "value": 300,
+        "gear": {
+          "category": "armor",
+          "material": "leather",
+          "rarity": "rare",
+          "slots": [
+            [
+              "waist"
+            ]
+          ],
+          "weight": 1.5,
+          "durability": 120,
+          "mods": [
+            {
+              "stat": "ability_output",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:nexus_implant",
+      "kind": "item",
+      "data": {
+        "name": "a neural nexus implant",
+        "keywords": [
+          "implant",
+          "neural",
+          "nexus"
+        ],
+        "description": "A lattice behind the ear that talks to every machine you own at once.",
+        "value": 600,
+        "gear": {
+          "category": "implant",
+          "weight": 0.05,
+          "slots": [
+            [
+              "implant"
+            ]
+          ],
+          "rarity": "rare",
+          "mods": [
+            {
+              "stat": "intelligence",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "requires": {
+            "skill": {
+              "cybernetics": "Apprentice"
+            }
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:nexus_arc_projector",
+      "kind": "item",
+      "data": {
+        "name": "a nexus arc projector",
+        "keywords": [
+          "projector",
+          "arc",
+          "nexus",
+          "energy"
+        ],
+        "description": "A forearm emitter that throws a crawling arc from target to target.",
+        "value": 900,
+        "gear": {
+          "category": "weapon",
+          "subcategory": "energy",
+          "material": "spirealloy",
+          "rarity": "rare",
+          "weight": 2,
+          "durability": 150,
+          "weapon": {
+            "class": "energy"
+          },
+          "mods": [
+            {
+              "stat": "intelligence",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "sockets": {
+            "gem": 1
+          },
+          "requires": {
+            "all": [
+              {
+                "stat": "intelligence",
+                "min": 14
+              },
+              {
+                "any": [
+                  {
+                    "skill": {
+                      "engineering": "Apprentice"
+                    }
+                  },
+                  {
+                    "skill": {
+                      "robotics": "Apprentice"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:reaper_scythe",
+      "kind": "item",
+      "data": {
+        "name": "a reaper's chitin scythe",
+        "keywords": [
+          "scythe",
+          "reaper",
+          "chitin"
+        ],
+        "description": "A long haft with a curved blade of reaper chitin, honed until it sings.",
+        "value": 900,
+        "gear": {
+          "category": "weapon",
+          "subcategory": "polearm",
+          "material": "bone",
+          "rarity": "rare",
+          "weight": 4,
+          "durability": 220,
+          "weapon": {
+            "class": "polearm"
+          },
+          "mods": [
+            {
+              "stat": "strength",
+              "op": "add",
+              "value": 1
+            },
+            {
+              "stat": "reflexes",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "sockets": {
+            "gem": 1
+          },
+          "requires": {
+            "stat": "strength",
+            "min": 14
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:reaper_mask",
+      "kind": "item",
+      "data": {
+        "name": "a reaper's mask",
+        "keywords": [
+          "mask",
+          "reaper"
+        ],
+        "description": "A chitin face plate with filtered breathing slits, like a beetle's grin.",
+        "value": 340,
+        "gear": {
+          "category": "armor",
+          "material": "bone",
+          "rarity": "rare",
+          "slots": [
+            [
+              "face"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "face"
+          ],
+          "weight": 0.5,
+          "durability": 140,
+          "mods": [
+            {
+              "stat": "perception",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "props": {
+            "survival": {
+              "sand": 40,
+              "toxic": 20
+            }
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:reaper_carapace",
+      "kind": "item",
+      "data": {
+        "name": "a reaper's carapace",
+        "keywords": [
+          "carapace",
+          "reaper"
+        ],
+        "description": "Overlapping chitin plates strapped on hide: light, quiet and hard.",
+        "value": 620,
+        "gear": {
+          "category": "armor",
+          "material": "bone",
+          "rarity": "rare",
+          "slots": [
+            [
+              "chest"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "chest",
+            "back"
+          ],
+          "weight": 5,
+          "durability": 200,
+          "armor": {
+            "protection": {
+              "chest": 5,
+              "back": 3
+            },
+            "resist": {
+              "slashing": 0.15
+            }
+          },
+          "mods": [
+            {
+              "stat": "speed",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:reaper_claws",
+      "kind": "item",
+      "data": {
+        "name": "a pair of reaper's claw gloves",
+        "keywords": [
+          "claws",
+          "gloves",
+          "reaper"
+        ],
+        "description": "Gloves tipped with hooked chitin claws, for climbing and for worse.",
+        "value": 320,
+        "gear": {
+          "category": "armor",
+          "material": "bone",
+          "rarity": "rare",
+          "slots": [
+            [
+              "hands"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "hands"
+          ],
+          "weight": 0.6,
+          "durability": 140,
+          "armor": {
+            "protection": {
+              "hands": 1
+            }
+          },
+          "mods": [
+            {
+              "stat": "reflexes",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:reaper_legwraps",
+      "kind": "item",
+      "data": {
+        "name": "a set of reaper's legwraps",
+        "keywords": [
+          "legwraps",
+          "wraps",
+          "reaper"
+        ],
+        "description": "Hide wraps with chitin shin plates, cool in the sun.",
+        "value": 380,
+        "gear": {
+          "category": "armor",
+          "material": "bone",
+          "rarity": "rare",
+          "slots": [
+            [
+              "legs"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "legs"
+          ],
+          "weight": 2,
+          "durability": 160,
+          "armor": {
+            "protection": {
+              "legs": 3
+            }
+          },
+          "mods": [
+            {
+              "stat": "speed",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "props": {
+            "survival": {
+              "heat": 20
+            }
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:leviathan_helm",
+      "kind": "item",
+      "data": {
+        "name": "a leviathan-scute helm",
+        "keywords": [
+          "helm",
+          "leviathan",
+          "scute"
+        ],
+        "description": "A helm grown from a single scute, black and ridged, with a mouth-grille of teeth.",
+        "value": 700,
+        "gear": {
+          "category": "armor",
+          "material": "bone",
+          "rarity": "epic",
+          "slots": [
+            [
+              "head"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "head"
+          ],
+          "weight": 4,
+          "durability": 300,
+          "armor": {
+            "protection": {
+              "head": 4
+            },
+            "resist": {
+              "poison": 0.15,
+              "piercing": 0.1
+            }
+          },
+          "mods": [
+            {
+              "stat": "durability",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:leviathan_shell",
+      "kind": "item",
+      "data": {
+        "name": "the leviathan shell",
+        "keywords": [
+          "shell",
+          "leviathan",
+          "carapace"
+        ],
+        "description": "A breastplate of overlapping scutes that rings like a bell when struck, and does not give.",
+        "value": 1800,
+        "gear": {
+          "category": "armor",
+          "material": "bone",
+          "rarity": "epic",
+          "slots": [
+            [
+              "chest"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "chest",
+            "back",
+            "arms"
+          ],
+          "weight": 18,
+          "durability": 400,
+          "armor": {
+            "protection": {
+              "chest": 9,
+              "back": 7,
+              "arms": 4
+            },
+            "resist": {
+              "slashing": 0.2,
+              "piercing": 0.2,
+              "blunt": 0.15,
+              "poison": 0.2
+            },
+            "mobility": -2
+          },
+          "mods": [
+            {
+              "resource": "health",
+              "target": "max",
+              "op": "add",
+              "value": 25
+            }
+          ],
+          "sockets": {
+            "gem": 1
+          },
+          "requires": {
+            "stat": "strength",
+            "min": 15
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:leviathan_pauldrons",
+      "kind": "item",
+      "data": {
+        "name": "a pair of leviathan pauldrons",
+        "keywords": [
+          "pauldrons",
+          "leviathan"
+        ],
+        "description": "Spined shoulder plates that turn a downward blow aside.",
+        "value": 760,
+        "gear": {
+          "category": "armor",
+          "material": "bone",
+          "rarity": "epic",
+          "slots": [
+            [
+              "shoulders"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "shoulders"
+          ],
+          "weight": 5,
+          "durability": 300,
+          "armor": {
+            "protection": {
+              "shoulders": 4
+            }
+          },
+          "mods": [
+            {
+              "stat": "strength",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:leviathan_gauntlets",
+      "kind": "item",
+      "data": {
+        "name": "a pair of leviathan gauntlets",
+        "keywords": [
+          "gauntlets",
+          "leviathan"
+        ],
+        "description": "Scute-plated gauntlets with a grip like a closing jaw.",
+        "value": 620,
+        "gear": {
+          "category": "armor",
+          "material": "bone",
+          "rarity": "epic",
+          "slots": [
+            [
+              "hands"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "hands"
+          ],
+          "weight": 3,
+          "durability": 280,
+          "armor": {
+            "protection": {
+              "hands": 3
+            }
+          },
+          "mods": [
+            {
+              "stat": "durability",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:leviathan_greaves",
+      "kind": "item",
+      "data": {
+        "name": "a pair of leviathan greaves",
+        "keywords": [
+          "greaves",
+          "leviathan"
+        ],
+        "description": "Greaves of black scute, heavy as the deep sand they came from.",
+        "value": 820,
+        "gear": {
+          "category": "armor",
+          "material": "bone",
+          "rarity": "epic",
+          "slots": [
+            [
+              "legs"
+            ]
+          ],
+          "layer": 3,
+          "covers": [
+            "legs"
+          ],
+          "weight": 7,
+          "durability": 320,
+          "armor": {
+            "protection": {
+              "legs": 6
+            },
+            "resist": {
+              "slashing": 0.1
+            },
+            "mobility": -1
+          },
+          "mods": [
+            {
+              "stat": "durability",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:leviathan_bulwark",
+      "kind": "item",
+      "data": {
+        "name": "the leviathan bulwark",
+        "keywords": [
+          "bulwark",
+          "shield",
+          "leviathan"
+        ],
+        "description": "A shield cut from the leviathan's brow plate. Things that hit it remember it.",
+        "value": 1600,
+        "gear": {
+          "category": "shield",
+          "material": "bone",
+          "rarity": "epic",
+          "weight": 7,
+          "durability": 380,
+          "shield": {
+            "block": 8,
+            "coverage": 0.5,
+            "absorb": 4,
+            "resist": {
+              "poison": 0.2
+            }
+          },
+          "sockets": {
+            "gem": 1
+          },
+          "requires": {
+            "stat": "strength",
+            "min": 14
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:voidforged_crown",
+      "kind": "item",
+      "data": {
+        "name": "a voidforged crown",
+        "keywords": [
+          "crown",
+          "voidforged"
+        ],
+        "description": "A crown of black voidstone points; the light bends inward around its wearer's brow.",
+        "value": 680,
+        "gear": {
+          "category": "armor",
+          "material": "aetherite",
+          "rarity": "epic",
+          "slots": [
+            [
+              "head"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "head"
+          ],
+          "weight": 1,
+          "durability": 240,
+          "armor": {
+            "protection": {
+              "head": 2
+            },
+            "resist": {
+              "energy": 0.1
+            }
+          },
+          "mods": [
+            {
+              "stat": "energy_control",
+              "op": "add",
+              "value": 1
+            },
+            {
+              "stat": "ability_output",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "requires": {
+            "stat": "energy_control",
+            "min": 14
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:voidforged_mail",
+      "kind": "item",
+      "data": {
+        "name": "a voidforged hauberk",
+        "keywords": [
+          "hauberk",
+          "mail",
+          "voidforged"
+        ],
+        "description": "Rings of voidstone and ashsteel that drink the colour from the air around them.",
+        "value": 1200,
+        "gear": {
+          "category": "armor",
+          "material": "aetherite",
+          "rarity": "epic",
+          "slots": [
+            [
+              "chest"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "chest",
+            "back",
+            "arms"
+          ],
+          "weight": 9,
+          "durability": 300,
+          "armor": {
+            "protection": {
+              "chest": 6,
+              "back": 4,
+              "arms": 3
+            },
+            "resist": {
+              "slashing": 0.15
+            }
+          },
+          "mods": [
+            {
+              "stat": "strength",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "requires": {
+            "stat": "strength",
+            "min": 13
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:voidforged_gauntlets",
+      "kind": "item",
+      "data": {
+        "name": "a pair of voidforged gauntlets",
+        "keywords": [
+          "gauntlets",
+          "voidforged"
+        ],
+        "description": "Black gauntlets whose knuckles trail a smear of darkness through every swing.",
+        "value": 600,
+        "gear": {
+          "category": "armor",
+          "material": "aetherite",
+          "rarity": "epic",
+          "slots": [
+            [
+              "hands"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "hands"
+          ],
+          "weight": 1.5,
+          "durability": 240,
+          "armor": {
+            "protection": {
+              "hands": 2
+            }
+          },
+          "mods": [
+            {
+              "stat": "strength",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:voidforged_sabatons",
+      "kind": "item",
+      "data": {
+        "name": "a pair of voidforged sabatons",
+        "keywords": [
+          "sabatons",
+          "boots",
+          "voidforged"
+        ],
+        "description": "Plated boots that leave frost-black prints that fade slowly.",
+        "value": 560,
+        "gear": {
+          "category": "armor",
+          "material": "aetherite",
+          "rarity": "epic",
+          "slots": [
+            [
+              "feet"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "feet"
+          ],
+          "weight": 3,
+          "durability": 240,
+          "armor": {
+            "protection": {
+              "feet": 2
+            }
+          },
+          "mods": [
+            {
+              "stat": "speed",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:voidforged_edge",
+      "kind": "item",
+      "data": {
+        "name": "the voidforged edge",
+        "keywords": [
+          "edge",
+          "sword",
+          "voidforged"
+        ],
+        "description": "A sword with no reflection. What it cuts loses a little of its light.",
+        "value": 1500,
+        "gear": {
+          "category": "weapon",
+          "subcategory": "sword",
+          "material": "aetherite",
+          "rarity": "epic",
+          "weight": 2.5,
+          "durability": 280,
+          "weapon": {
+            "class": "sword"
+          },
+          "mods": [
+            {
+              "stat": "energy_control",
+              "op": "add",
+              "value": 2
+            }
+          ],
+          "sockets": {
+            "gem": 1
+          },
+          "requires": {
+            "stat": "strength",
+            "min": 14
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:sovereign_crown",
+      "kind": "item",
+      "data": {
+        "name": "a salvage crown",
+        "keywords": [
+          "crown",
+          "salvage",
+          "sovereign"
+        ],
+        "description": "A crown hammered from hood ornaments and gauge needles, worn by the last real king of the waste.",
+        "value": 700,
+        "gear": {
+          "category": "armor",
+          "material": "steel",
+          "rarity": "epic",
+          "slots": [
+            [
+              "head"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "head"
+          ],
+          "weight": 1.5,
+          "durability": 220,
+          "armor": {
+            "protection": {
+              "head": 2
+            }
+          },
+          "mods": [
+            {
+              "stat": "intelligence",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:sovereign_mantle",
+      "kind": "item",
+      "data": {
+        "name": "the sovereign's mantle",
+        "keywords": [
+          "mantle",
+          "sovereign"
+        ],
+        "description": "A mantle sewn from the banners of a dozen broken gangs.",
+        "value": 560,
+        "gear": {
+          "category": "armor",
+          "material": "cloth",
+          "rarity": "epic",
+          "slots": [
+            [
+              "back"
+            ]
+          ],
+          "layer": 3,
+          "covers": [
+            "back",
+            "shoulders"
+          ],
+          "weight": 2,
+          "durability": 180,
+          "armor": {
+            "protection": {
+              "back": 2
+            }
+          },
+          "mods": [
+            {
+              "stat": "durability",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "props": {
+            "survival": {
+              "heat": 35,
+              "sand": 35
+            }
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:sovereign_warcoat",
+      "kind": "item",
+      "data": {
+        "name": "the sovereign's warcoat",
+        "keywords": [
+          "warcoat",
+          "coat",
+          "sovereign"
+        ],
+        "description": "A long coat of riveted plates over leather, every rivet a trophy.",
+        "value": 900,
+        "gear": {
+          "category": "armor",
+          "material": "steel",
+          "rarity": "epic",
+          "slots": [
+            [
+              "chest"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "chest",
+            "back",
+            "arms"
+          ],
+          "weight": 8,
+          "durability": 260,
+          "armor": {
+            "protection": {
+              "chest": 5,
+              "back": 4,
+              "arms": 2
+            },
+            "resist": {
+              "piercing": 0.15
+            }
+          },
+          "mods": [
+            {
+              "stat": "strength",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:sovereign_signet",
+      "kind": "item",
+      "data": {
+        "name": "the sovereign's signet",
+        "keywords": [
+          "signet",
+          "ring",
+          "sovereign"
+        ],
+        "description": "A heavy ring stamped with a crowned wheel. Raiders still step aside for it.",
+        "value": 640,
+        "gear": {
+          "category": "jewelry",
+          "material": "gold",
+          "rarity": "epic",
+          "slots": [
+            [
+              "finger"
+            ]
+          ],
+          "weight": 0.05,
+          "durability": 200,
+          "mods": [
+            {
+              "stat": "ability_output",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:sovereign_boots",
+      "kind": "item",
+      "data": {
+        "name": "a pair of sovereign's riding boots",
+        "keywords": [
+          "boots",
+          "riding",
+          "sovereign"
+        ],
+        "description": "Tall boots with spurs filed from bullet casings.",
+        "value": 480,
+        "gear": {
+          "category": "armor",
+          "material": "leather",
+          "rarity": "epic",
+          "slots": [
+            [
+              "feet"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "feet"
+          ],
+          "weight": 1.5,
+          "durability": 180,
+          "armor": {
+            "protection": {
+              "feet": 2
+            }
+          },
+          "mods": [
+            {
+              "stat": "speed",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:sovereign_standard",
+      "kind": "item",
+      "data": {
+        "name": "the sovereign's warstandard",
+        "keywords": [
+          "warstandard",
+          "standard",
+          "polearm",
+          "sovereign"
+        ],
+        "description": "A banner pole with a spearhead and a crowned wheel. People fight harder near it.",
+        "value": 1300,
+        "gear": {
+          "category": "weapon",
+          "subcategory": "polearm",
+          "material": "steel",
+          "rarity": "epic",
+          "weight": 4.5,
+          "durability": 260,
+          "weapon": {
+            "class": "polearm"
+          },
+          "mods": [
+            {
+              "stat": "strength",
+              "op": "add",
+              "value": 1
+            },
+            {
+              "stat": "durability",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "sockets": {
+            "gem": 1
+          },
+          "requires": {
+            "stat": "strength",
+            "min": 13
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:phoenix_visor",
+      "kind": "item",
+      "data": {
+        "name": "a phoenix visor",
+        "keywords": [
+          "visor",
+          "phoenix"
+        ],
+        "description": "A pre-war rescue visor that paints the way out in orange light.",
+        "value": 620,
+        "gear": {
+          "category": "armor",
+          "material": "spirealloy",
+          "rarity": "epic",
+          "slots": [
+            [
+              "head"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "head"
+          ],
+          "weight": 0.6,
+          "durability": 220,
+          "armor": {
+            "protection": {
+              "head": 2
+            },
+            "resist": {
+              "fire": 0.2
+            }
+          },
+          "mods": [
+            {
+              "stat": "perception",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:phoenix_harness",
+      "kind": "item",
+      "data": {
+        "name": "a phoenix reactor harness",
+        "keywords": [
+          "harness",
+          "reactor",
+          "phoenix"
+        ],
+        "description": "A rescue harness built around a cradle for a reactor that refuses to fail.",
+        "value": 1300,
+        "gear": {
+          "category": "armor",
+          "material": "spirealloy",
+          "rarity": "epic",
+          "slots": [
+            [
+              "chest"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "chest",
+            "back"
+          ],
+          "weight": 6,
+          "durability": 280,
+          "armor": {
+            "protection": {
+              "chest": 4,
+              "back": 3
+            },
+            "resist": {
+              "fire": 0.25,
+              "explosive": 0.1
+            }
+          },
+          "mods": [
+            {
+              "stat": "durability",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "requires": {
+            "stat": "intelligence",
+            "min": 13
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:phoenix_thrusters",
+      "kind": "item",
+      "data": {
+        "name": "a phoenix thruster pack",
+        "keywords": [
+          "thrusters",
+          "pack",
+          "phoenix"
+        ],
+        "description": "A back-mounted pair of thrusters that turn a fall into a landing and a sprint into a leap.",
+        "value": 980,
+        "gear": {
+          "category": "armor",
+          "material": "spirealloy",
+          "rarity": "epic",
+          "slots": [
+            [
+              "back"
+            ]
+          ],
+          "layer": 3,
+          "covers": [
+            "back"
+          ],
+          "weight": 4,
+          "durability": 220,
+          "mods": [
+            {
+              "stat": "speed",
+              "op": "add",
+              "value": 2
+            }
+          ],
+          "requires": {
+            "stat": "reflexes",
+            "min": 13
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:phoenix_core",
+      "kind": "item",
+      "data": {
+        "name": "a phoenix core implant",
+        "keywords": [
+          "implant",
+          "core",
+          "phoenix"
+        ],
+        "description": "A sliver of a phoenix cell wired to the heart. It waits.",
+        "value": 1100,
+        "gear": {
+          "category": "implant",
+          "weight": 0.1,
+          "slots": [
+            [
+              "implant"
+            ]
+          ],
+          "rarity": "epic",
+          "mods": [
+            {
+              "stat": "durability",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "requires": {
+            "skill": {
+              "cybernetics": "Apprentice"
+            }
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:phoenix_gauntlets",
+      "kind": "item",
+      "data": {
+        "name": "a pair of phoenix gauntlets",
+        "keywords": [
+          "gauntlets",
+          "phoenix"
+        ],
+        "description": "Heat-shielded gauntlets that vent orange sparks when clenched.",
+        "value": 560,
+        "gear": {
+          "category": "armor",
+          "material": "spirealloy",
+          "rarity": "epic",
+          "slots": [
+            [
+              "hands"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "hands"
+          ],
+          "weight": 1,
+          "durability": 220,
+          "armor": {
+            "protection": {
+              "hands": 2
+            },
+            "resist": {
+              "fire": 0.2
+            }
+          },
+          "mods": [
+            {
+              "stat": "energy_control",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:relic_hat",
+      "kind": "item",
+      "data": {
+        "name": "a relic hunter's hat",
+        "keywords": [
+          "hat",
+          "relic",
+          "hunter"
+        ],
+        "description": "A wide-brimmed survey hat with a lamp clip and a band full of glyph rubbings.",
+        "value": 320,
+        "gear": {
+          "category": "armor",
+          "material": "leather",
+          "rarity": "rare",
+          "slots": [
+            [
+              "head"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "head"
+          ],
+          "weight": 0.4,
+          "durability": 140,
+          "mods": [
+            {
+              "stat": "perception",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "props": {
+            "survival": {
+              "heat": 30
+            }
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:relic_longcoat",
+      "kind": "item",
+      "data": {
+        "name": "a relic hunter's longcoat",
+        "keywords": [
+          "longcoat",
+          "coat",
+          "relic",
+          "hunter"
+        ],
+        "description": "A long canvas coat with forty pockets, each holding a map to somewhere that is not there any more.",
+        "value": 480,
+        "gear": {
+          "category": "armor",
+          "material": "cloth",
+          "rarity": "rare",
+          "slots": [
+            [
+              "back"
+            ]
+          ],
+          "layer": 3,
+          "covers": [
+            "back",
+            "shoulders",
+            "legs"
+          ],
+          "weight": 2.5,
+          "durability": 150,
+          "armor": {
+            "protection": {
+              "back": 1,
+              "legs": 1
+            }
+          },
+          "mods": [
+            {
+              "stat": "intelligence",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "props": {
+            "survival": {
+              "heat": 30,
+              "sand": 35,
+              "aether": 20
+            }
+          },
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:relic_gloves",
+      "kind": "item",
+      "data": {
+        "name": "a pair of relic hunter's gloves",
+        "keywords": [
+          "gloves",
+          "relic",
+          "hunter"
+        ],
+        "description": "Supple gloves with brush and pick tucked into the cuffs.",
+        "value": 300,
+        "gear": {
+          "category": "armor",
+          "material": "leather",
+          "rarity": "rare",
+          "slots": [
+            [
+              "hands"
+            ]
+          ],
+          "layer": 2,
+          "covers": [
+            "hands"
+          ],
+          "weight": 0.2,
+          "durability": 120,
+          "mods": [
+            {
+              "stat": "intelligence",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:relic_satchel",
+      "kind": "item",
+      "data": {
+        "name": "a cipher satchel",
+        "keywords": [
+          "satchel",
+          "cipher",
+          "relic"
+        ],
+        "description": "A satchel of glyph-slates that hum when they come near something old.",
+        "value": 540,
+        "gear": {
+          "category": "accessory",
+          "material": "leather",
+          "rarity": "rare",
+          "weight": 1,
+          "mods": [
+            {
+              "stat": "perception",
+              "op": "add",
+              "value": 1
+            }
+          ],
+          "tags": [
+            "ad_set_piece"
           ]
         }
       }

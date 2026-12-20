@@ -25,7 +25,10 @@ module YamiMUD
   # keep the certificate they negotiated.
   class TLSFront
     Client = Struct.new(:tcp, :ssl, :local, :listener, :host, :state, :to_local, :to_remote, :deadline,
-                        :hs_write, keyword_init: true)
+                        :hs_write, :drain_until, keyword_init: true)
+    # (1.0.12) How long a client is given to receive what the engine sent
+    # before it closed (a page larger than one TLS record).
+    DRAIN_SECONDS = 10
 
     MAX_BUFFER = 1_048_576
     HANDSHAKE_TIMEOUT = 15
@@ -87,6 +90,7 @@ module YamiMUD
           ready[1].each { |io| writable(io) }
         end
         each_client { |c| close_client(c, "handshake timeout") if c.state == :handshake && Time.now > c.deadline }
+        each_client { |c| close_client(c, "drain timeout") if c.drain_until && Time.now > c.drain_until }
       end
     ensure
       each_client { |c| close_client(c, "front shutting down") }
@@ -231,7 +235,7 @@ module YamiMUD
         data = c.local.read_nonblock(65_536, exception: false)
         case data
         when :wait_readable then break
-        when nil then return close_client(c, "engine closed")
+        when nil then return engine_closed(c)
         else
           c.to_remote << data
           return close_client(c, "client not reading") if c.to_remote.bytesize > MAX_BUFFER
@@ -240,6 +244,23 @@ module YamiMUD
       send_remote(c)
     rescue SystemCallError, IOError
       close_client(c, "engine read error")
+    end
+
+    # (1.0.12) The engine closed: what it sent still goes to the client,
+    # then the connection closes. Closing at once cut short anything larger
+    # than one write (one TLS record, 16 KB): the web client page.
+    def engine_closed(c)
+      return close_client(c, "engine closed") if c.to_remote.empty?
+
+      @clients.delete(c.local)
+      begin
+        c.local.close
+      rescue StandardError
+        nil
+      end
+      c.local = nil
+      c.drain_until = Time.now + DRAIN_SECONDS
+      send_remote(c)
     end
 
     def send_local(c)
@@ -254,6 +275,7 @@ module YamiMUD
 
       n = c.ssl.write_nonblock(c.to_remote, exception: false)
       c.to_remote = c.to_remote.byteslice(n..) || "".b unless n == :wait_writable || n == :wait_readable
+      close_client(c, "drained") if c.drain_until && c.to_remote.empty?
     end
 
     def close_client(c, _reason)

@@ -87,6 +87,8 @@ module YamiMUD
         if (s = restricting_state(actor, d))
           raise ValidationError, "You can't #{d.name.downcase} while #{s}."
         end
+        # (1.0.11) a creature's own attacks are not players' to use
+        raise ValidationError, "That isn't something you can do." if d["users"].to_s == "npcs" && actor.is_a?(Character)
         if !@extensions.empty? && (why = ext_value(:action_restriction, actor, d, a))
           raise ValidationError, why
         end
@@ -220,6 +222,7 @@ module YamiMUD
         return if a.cancelled
         return cancel(a, reason: :defeated) unless alive?(a.actor) || @batch_dying&.key?(a.actor)
 
+        announce_ability(a)
         if launches?(a)
           launch(a)
         elsif a.data[:launch] == false && (a.profile || {})["range"] && (gone = a.targets.reject { |t| t.room.equal?(a.actor.room) }).any?
@@ -229,6 +232,7 @@ module YamiMUD
           (a.targets - gone).each { |t| (a.defn["hits"] || 1).to_i.times { |n| strike(a, t, hit: n) } }
         elsif area_action?(a)
           area_attack(a)
+          flush_area(force: true, key: a.id) # (its gathered line, once every blow is in)
         else
           a.targets.each { |t| (a.defn["hits"] || 1).to_i.times { |n| strike(a, t, hit: n) } }
         end
@@ -242,6 +246,7 @@ module YamiMUD
         return cancel(a, reason: :gone) unless a.actor.world && a.actor.room
 
         d = a.defn
+        announce_ability(a)
         if d["defense"]
           ready_defense(a.actor, d["defense"], act: a)
         elsif d["move"]
@@ -350,13 +355,27 @@ module YamiMUD
 
         # Out of reach, exhausted...: try again a little later (no tight loop).
         @timeline.after(1.0, order: PHASE_ORDER["auto"], key: skey(actor), label: "auto retry") { kick_auto(actor) }
-        if Combatant.player?(controller_of(actor)) && f.last_note != e.message
-          f.last_note = e.message
-          tell(actor, "{yellow}#{e.message}{x}")
-        end
+        tell(actor, "{yellow}#{e.message}{x}") if Combatant.player?(controller_of(actor)) && !repeat_note?(actor, e.message)
       end
 
       # -- cancellation and interruption ---------------------------------------------------
+
+      # (1.0.12) The same refusal again ("You do not have enough stamina",
+      # whatever the numbers) within ten seconds is not told again: an
+      # exhausted fighter's every automatic swing said it.
+      NOTE_REPEAT = 10.0
+      def repeat_note?(actor, message)
+        f = actor.respond_to?(:fighter) ? actor.fighter : nil
+        return false unless f
+
+        key = message.to_s.gsub(/\d+(?:\.\d+)?/, "#")
+        last, at = f.last_note
+        now = clock_now
+        return true if last == key && at && now - at < NOTE_REPEAT
+
+        f.last_note = [key, now]
+        false
+      end
 
       def cancel(a, reason: :cancelled, message: nil)
         return if a.cancelled || a.phase == "completed"
@@ -374,7 +393,7 @@ module YamiMUD
           f.queue.delete(a)
         end
         a.phase = "cancelled"
-        tell(a.actor, "{yellow}#{message}{x}") if message
+        tell(a.actor, "{yellow}#{message}{x}") if message && !repeat_note?(a.actor, message)
         publish(reason == :interrupted ? :combat_action_interrupted : :combat_action_cancelled, act: a, actor: a.actor, reason: reason)
         mark_protocol(a.actor)
         next_action(a.actor) unless a.channel || %i[defeated ended left moved fled disengaged].include?(reason)
@@ -406,7 +425,7 @@ module YamiMUD
         return false unless a.interruptible? && %w[preparing executing].include?(a.phase)
         return false if a.data[:launched]
 
-        tell(actor, "{yellow}Your #{a.name.downcase} is interrupted!{x}")
+        tell_interrupted(actor, a, by)
         cancel(a, reason: :interrupted)
         @stats[:interrupted] += 1
         true
@@ -551,6 +570,7 @@ module YamiMUD
         now = wall_now
         h.delete_if { |_, t| t.to_f <= now }
         h[channel ? "#{d.id}@#{channel}" : d.id] = (now + cd).round(3)
+        watch_cooldown(actor, d, now + cd) unless channel
         dirty(actor)
       end
 
@@ -620,11 +640,12 @@ module YamiMUD
 
       # -- announcements --------------------------------------------------------------------------
 
+      # An attack with a wind-up others can see: told as a telegraph
+      # (Combat::Feed#telegraph, 1.0.12).
       def announce_start(a)
         return unless a.kind == "attack" && a.data[:timing][:prep] >= 0.5
 
-        verb = a.defn["messages"]&.[]("prepare") || "prepares to #{a.name.downcase}"
-        tell_room(a.actor.room, "#{a.actor.pn} #{verb}.", except: [a.actor])
+        telegraph(a)
       end
     end
   end

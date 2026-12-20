@@ -12,6 +12,7 @@ Related: [the help system](HELP.md), [Player Guide](guides/PLAYER_GUIDE.md), [St
 - [HUD](#hud)
 - [Prompts](#prompts)
 - [Combat messages](#combat-messages)
+- [Combat presentation](#combat-presentation) *(1.0.12)*
 - [Screens](#screens)
 - [Message templates](#message-templates)
 - [Packs](#packs)
@@ -40,6 +41,8 @@ Related: [the help system](HELP.md), [Player Guide](guides/PLAYER_GUIDE.md), [St
 | `help.rb`, `help_topics.rb` | the [help system](HELP.md) |
 | `html.rb` | text with colour tags as HTML (Studio previews) |
 | `sample.rb` | sample screens and values for previews |
+| `combat_text.rb` | *(1.0.12)* combat modes, filters, glyphs and their ASCII and screen-reader forms, settings checks |
+| `narration.rb` | *(1.0.12)* combat narration: sentences from an exchange's outcome, builders' templates |
 | `system.rb` | `engine.presentation`: themes, styles, messages, help, prompts, paging |
 
 ## Formatting
@@ -161,7 +164,7 @@ Roles are colour tags only (`{red}`, `{bold}`, `{#rrggbb}`, `{c208}`, `{bg_blue}
 | `detail` | `compact`, `standard`, `detailed` | how much commands show (help leaves out arguments and examples when compact; `detailed` lays out people you look at: description, one coloured line per effect you perceive, equipment by slot in its effect's colour) |
 | `prompt` | `off`, `classic`, `minimal`, `standard`, `detailed`, `custom` | the [prompt](#prompts) |
 | `prompt_custom` | a template | set with `prompt custom <template>` |
-| `combat` | `compact`, `standard`, `detailed` | [combat messages](#combat-messages) |
+| `combat` | `compact`, `standard`, `cinematic`, `detailed` | [combat messages](#combat-messages), [combat presentation](#combat-presentation) |
 | `charset` | `auto`, `unicode`, `ascii` | lines, bars and symbols; `auto` uses ASCII when the client refused UTF-8 |
 | `page` | `0`, 10-200 | lines per page of long output |
 | `screenreader` | `auto`, `on`, `off` | words instead of frames and bars; `auto` follows the client (MTTS) |
@@ -277,6 +280,316 @@ Roles tell lines apart: `you_hit` your attacks, `hit_you` incoming, `others` oth
 
 Companions and living mounts (a tamed griffin as much as a companion warhorse): their owner, and the rider of a mount, hear their fight by name, injuries and bleeding included ("A griffin suffers a deep wound to its legs.") ("A black warhorse's bite hits a grey wolf's legs. (7)"): its attacks in the `companion` colour, blows it takes and attacks aimed at it ("A grey wolf swings at a black warhorse!") in the `hit_you` colour, with the amounts. A machine's pilot still hears "you" of the machine. Onlookers get no numbers in any mode. The prompt's `%{combat}` and `%{target}` follow the fight of the mount or vehicle a player rides.
 
+## Combat presentation
+
+*(1.0.12)* How fights read: display modes, narration, ability headers, a damage breakdown, filters and condensed party lines, boss announcements and telegraphs, effects, cooldowns, encounter summaries and a combat HUD, in any client. It is built on the combat messages above (who may learn what is unchanged) and lives in `combat/feed.rb`, `combat/summary.rb`, `presentation/combat_text.rb` and `presentation/narration.rb`.
+
+**Nothing here changes a fight.** The feed reads an outcome after the combat system has resolved it and never draws on its random numbers. `test/unit/test_combat_feed.rb` runs the same seeded fight twice (six players, companions, a healer and Ashmaw for a minute): once with every reader compact and every filter hiding, once in every mode with every option. Every strike, resource, cooldown, state, target, AI action and reward must come out the same. A deliberate change that made narration draw one combat random number made that test fail.
+
+### Modes
+
+`combat compact|standard|cinematic|detailed` (or `prefs combat ...`; `technical` and `minimal` are kept):
+
+| Mode | What it says |
+|---|---|
+| `compact` | one line per event: `> Ashmaw -27`, `< Ashmaw -31`, `Kael > Ashmaw: hit` |
+| `standard` | a narrated sentence and, for those involved, its result on a line of its own: `  ↳ 27 slashing damage [CRITICAL]` |
+| `cinematic` | standard, with fuller narration (the attacker's transformation, size, the surroundings), the activation line under others' ability headers, the boss banner again at each phase, framed victories |
+| `detailed` | standard, with your chances and a breakdown of each number you are entitled to |
+
+Other players' techniques are headed in every mode (`◆ Vex — RIVING CUT`; compact `◆ Vex: Riving Cut`), and their blows are told one by one, never folded into a condensed party line. Filters for allies' attacks cover basic attacks only.
+
+### Layout and spacing (1.0.12)
+
+How the feed is laid out is separate from how much it says.
+
+**Blocks.** An action with a heading forms one block:
+
+```
+◆ Ren — CONTROLLED BURST
+  Ren's Controlled Burst pierces Ashmaw's legs.
+    ↳ 28 piercing damage
+  Ren's Controlled Burst goes wide of Ashmaw.
+
+◇ ASHMAW — QUAKE
+  Ashmaw's Quake clips your arms.
+    ↳ 8 blunt damage
+  Ashmaw's Quake smashes a bulwark hound's head.
+    ↳ 18 blunt damage
+  ✷ Also caught: Vex, Darius and 13 more; Oda avoids it.
+```
+
+- **What a block holds.** The heading comes first: an ability, or an area attack when it lands. Under it, indented, come its narration and damage, what it applied, and each hit of a multi-hit attack.
+- **Lines from the same moment.** A notice to you ("You stagger!") stays inside the block. Another action's line is told as it is, and the block carries on.
+- **Ordinary blows stay single lines.**
+
+**Spacing** (`combat spacing auto|tight|normal|roomy`, the preference `combat_spacing`):
+
+| Spacing | Blank lines |
+|---|---|
+| `tight` | none |
+| `normal` | one before each block and each major event (a telegraph, a phase, the boss banner, victory) |
+| `roomy` | the same, plus one after each |
+| `auto` (default) | compact → tight, standard and detailed → normal, cinematic → roomy |
+
+- **Never doubled.** There is never more than one blank line in a row, and never one between ordinary blows.
+- **No indents or blank lines** for compact readers and screen readers.
+
+**What stands out:**
+
+| Event | Mark |
+|---|---|
+| Your abilities | `◆ TECHNIQUE — …` |
+| A party member's ability | `◆ Vex — …` |
+| Your companion's | `◦` in every mode, and its technique headed `◦ BULWARK HOUND — GUARD BITE` to you alone |
+| Enemy abilities | `◇` |
+| Critical blows | `✦`, plus `[CRITICAL]` |
+| Healing | `✚` |
+| Status | `●` and `○` |
+| Telegraphs | `⚠` |
+| Phase changes | framed by a light rule: `── ⚠ PHASE II — ENRAGED ──────` |
+| Defeats | `†` |
+| Victory | `★` |
+| Area summaries | `✷` |
+
+Each event has its colour role too, but colour is never the only sign. ASCII readers get ASCII marks.
+
+**Area attacks.** In compact, standard and cinematic, what you see of an area attack that reaches three or more is gathered into one line. What stays told on its own:
+
+- your own blow;
+- your companion's;
+- any blow that kills.
+
+The detailed modes show every hit. Others' companions are condensed with the party's blows: they're on their owner's side, with numbers. Condensed lines name the six who did most and add up the rest ("+7 more: 37").
+
+**Narrow screens.** An indented line is wrapped at the player's width (`prefs width`) and keeps its indent: a result line wraps under its words, not under the arrow. An unindented line is left for the client to wrap.
+
+**News during a fight.** Achievements, titles, their rewards and skill progress ("You have learned...", "You can now use...") earned while a character fights are held back. They come in order after the fight's summary, under `── While you fought ──`. Nothing is lost: notices still waiting after 300 seconds are given anyway.
+
+**The web client.**
+
+- **Lines.** Each line is a block, and a line's leading spaces become a hanging indent, so wrapped text stays under itself.
+- **Text.** Line height defaults to 1.5, the log has padding, and the colours are softened for a dark background, with secondary grey at 4.5:1 contrast or better.
+- **Your settings.** Text size and line spacing are set from the header and kept in that browser.
+- **HUD and scrolling.** The combat HUD sits above the log, so it stays in view while you scroll. Nothing flashes.
+
+A pack or the server sets the default for players who haven't chosen (`combat_presentation defaults: { combat: "cinematic" }`, or `presentation.combat` in the configuration).
+
+#
+**Measured per reader.** A combat line is wrapped after its names are resolved for that reader, in terminal columns, at the window's width as the client reports it now (a resized Telnet window applies at once). Condensed lines count each reader's own allies.
+
+## Narration
+
+`Presentation::Narration` writes the sentence from the facts of the outcome: the attack's name, its main damage type and how hard it landed against the defender's health (six tiers, a critical one tier higher), the body part, the defence that stopped it, and in the cinematic mode the attacker's transformation, relative size and the surroundings (a storm, darkness). It never says more than the outcome holds: a parry is never told as a dodge, a graze never as a wound. Variety comes from going round each attacker's choices; it never uses chance.
+
+Verbs follow the damage type: a slashing blow nicks, cuts, slashes, carves into or cleaves through; a blunt one taps, strikes, batters, smashes or crushes; fire singes, burns, sears or engulfs. Types without verbs of their own keep the old words (grazes, hits, wounds, badly wounds, devastates). Ordinary weapon attacks may be told with the attacker as subject ("Kael slashes Ashmaw across the flank"). Abilities are told by their name ("Your Riving Cut splits Ashmaw's flank open"), by their own verb (`messages: { verb: }`), by what a pack calls them (`presentation: { noun: }`), or by what they loose ("Mage's lance of frost").
+
+A builder's message templates (`combat.hit.you` and the rest, [below](#message-templates)) still win over narration when they are set. So do, in order of precedence:
+
+1. an action's own lines: `messages: { hit:, crit:, miss:, avoid:, activate:, prepare: }`;
+   a line may carry a severity range so that it is told only for blows that hard: `hit: [{ text: "%{attackers} Riving Cut skims %{location}.", max_severity: 1 }, { text: "%{attacker} carve%{s} a devastating arc through %{location}.", min_severity: 5 }]`. Severity is the blow's share of the defender's maximum health, counted against at most 200 health (`combat_presentation severity_health: 200`; so a 56-point cut into a boss reads as a wound, not a scratch), 0 (a scratch) to 5 (devastating), as the damage verbs climb; when no line fits, the built-in narration is used. Out-of-range values are refused when the pack loads;
+2. templates for an action, a weapon (an item prototype or a weapon class), an attacking or attacked creature, or a damage type, as packs (`combat_narration`) or Studio records (`combat_narration`) define them; the most specific one applies.
+
+```ruby
+combat_narration :ashmaw_bite, when: { creature: "ad_catalog:ashmaw", action: "bite", contact: :hit },
+                 text: ["%{attackers} glass teeth rake %{location}!"]
+```
+
+Conditions: `action`, `weapon`, `creature`, `target`, `damage`, `contact` (`hit crit glancing partial dodged parried blocked missed activate`), `min_severity` (0-5). Each may list several values. Tokens: `%{attacker}` `%{attackers}` `%{target}` `%{targets}` `%{defender}` `%{location}` `%{part}` `%{at}` `%{weapon}` `%{item}` `%{ability}` `%{verb}` `%{verb3}` `%{damage}` `%{shield}` `%{form}` `%{env}` `%{own}` (the attacker's possessive: "your", or "his", "her", "their" from the look; "its" for a creature, so a line names the user once: "Ren tucks the stock to %{own} shoulder"). Agreement with "you": `%{s}` `%{es}` `%{ies}` `%{is}` `%{has}` follow the attacker's verbs, and `%{ds}` `%{des}` `%{dies}` `%{dis}` follow the defender's. So `%{attacker} slash%{es} %{target}` reads "You slash Bo" to Aria and "Aria slashes Bo" to everyone else. Unknown tokens, conditions and links are refused when the pack loads or the record is saved.
+
+**Build-ups (1.0.12).** Every technique shows a build-up line under its heading, in every mode but compact, and to everyone who sees the heading (party, allies, onlookers), not only in cinematic:
+
+```
+◆ Oda — HUNDRED-HAND RUSH
+  Oda's hands tense and begin to blur, gathering for something big.
+```
+
+The line is the action's own `activate:` message, else a builder's `activate` template, else one chosen for what the action is (a flurry for several hits, an area build-up, an unarmed, heavy or ranged attack, a defence, a utility). Give each technique its own line: the fallback is there so nothing is ever announced by its name alone.
+
+
+### Abilities
+
+An ability is an action a technique uses, one with a cooldown, a special action, or one whose `presentation: { kind: }` says so. It gets a header as it is used:
+
+```
+◆ TECHNIQUE — RIVING CUT
+You unleash a sweeping arc against Ashmaw.
+You carve a devastating arc through Ashmaw's flank.
+  ↳ 84 slashing damage [CRITICAL]
+  4 stamina · cooldown 5s          (detailed)
+```
+
+- **Header word.** `presentation: { kind: technique|spell|tech|ultimate|ability|defense }`, else a pack's word for its category (`labels: { categories: { heavy_attack: "technique" } }`), else what it is.
+- **Header audience.** The user always gets the header. Foes get `◇ ASHMAW — SAND BLAST`, unless the attack was already telegraphed. Allies and onlookers get it in the cinematic mode.
+- **Healing and effects.** A technique's healing is told with the amount actually restored ("Your Font of Life restores 42 health to Kael"). Effects it gives are told with their duration ("Fortified (12s)"), and one that took no hold is told as such.
+- **Interruptions.** Told to both sides ("You interrupt Ashmaw's crushing blow!").
+- **Recognised in compact.** It keeps its name.
+
+### Damage breakdown
+
+The detailed modes add a breakdown under the result line. It only ever shows your own side's numbers. The combat system records them as it resolves the blow; they are never recomputed and never decide anything.
+
+- **To the attacker:** the base damage and the weapon, the statistic bonus and its statistics, the critical multiplier, any other multiplier (a pack's formula, the environment), and how much was prevented in all.
+  - `base 9 (a steel sword) · +60% strength · ×1.5 critical · = 22 · prevented 4 → 18`
+- **To the defender:** what came in and what prevented it, source by source.
+  - `22 incoming · armour -3 · durability -1 → 18`
+
+An opponent's statistics and protections are never shown.
+
+### Filters
+
+`combat filter <what> <how>` (each is a preference, `combat_<what>`):
+
+| Filter | Choices | |
+|---|---|---|
+| `allies` | `auto`, `show`, `condense`, `hide` | your party's and allies' basic attacks (`auto`: condensed while four or more allies fight with you) |
+| `companions` | `show`, `condense`, `hide` | companions' basic attacks |
+| `misses` | `show`, `hide` | attacks that miss |
+| `environment` | `show`, `hide` | damage from the surroundings (lines a pack marks so) |
+| `ticks` | `show`, `hide` | damage over time (bleeding) |
+| `regen` | `show`, `hide` | resources recovering during a fight (a resource's rising thresholds) |
+| `healing` | `show`, `hide` | healing others give you |
+| `cooldowns` | `show`, `hide` | "Riving Cut is ready." |
+
+Filters only ever hold back routine lines. Critical hits, abilities, telegraphs, phases, victories, defeats, interruptions, blows that land on you and changes to your own states are always told. Your resources stay in the prompt and the HUD whatever you filter.
+
+### Party combat
+
+Lines are told differently by who acts:
+
+- your own blows in `you_hit`;
+- your party's and allies' in `ally`;
+- your companions' in `companion`;
+- enemies' in `hostile` or `enemy_ability`;
+- machines (mechs, tanks) in `vehicle`, marked `▣`.
+
+The maker's party sees the numbers of their own side's blows; nobody else learns a number for a blow they weren't part of. With four or more allies fighting (or `combat filter allies condense`), allies' and companions' basic attacks are gathered for three seconds into one line, whose total adds up to what the log says they dealt:
+
+```
+≡ Party damage: 186
+  Kael: 84 | Vex: 42 | Darius: 60
+```
+
+Strangers see a count of hits instead. Critical hits and abilities are never condensed.
+
+### Bosses
+
+A pack says which creatures are elites, bosses and world bosses: `combat_rank { |entity, api| ... }`, or `rank:` in a prototype's combat data. A fight with one is announced once to each player who joins it, with the pack's line (`bosses: { "<prototype>" => { announce:, victory: } }`):
+
+```
+The dunes heave. Something vast is moving beneath the sand.
+━━━━ WORLD BOSS: ASHMAW ━━━━━━━━━━━━━━━━━━━━━━
+Health    [████████░░░░░░░░░░░░] 40%
+Phase     II — Enraged
+Target    Kael
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+```
+
+- **Health.** A ranked foe's health is shown as a percentage. Every other foe is still a condition word.
+- **Phase and notes.** These come from the pack's `combat_boss_status { |entity, api| { phase:, label:, notes: } }`, which reports what the encounter actually does.
+- **Target.** Shown when the reader can see who it is.
+- **Telegraphs.** An attack being wound up is telegraphed from the action itself: the time its preparation actually takes, whether it covers the area or is aimed at you, and whether a staggering hit can still interrupt it. A ranked foe's attack, an area attack or an ability stands out (`⚠ ASHMAW — QUAKE`); an ordinary one stays one line ("The bandit readies a heavy attack. (at you)").
+- **Phases.** A pack calls `combat.present_phase(boss, say:, phase:, label:, summons:)` as a phase begins, and the feed tells it with any reinforcements.
+- **Victory.** A ranked foe's defeat is a victory line, framed in the cinematic mode. It is told in the room and to everyone who struck it, wherever they are by then (a fighter knocked out and carried off still hears it).
+
+### Effects, cooldowns and endings
+
+`affects` (or `effects active`, or `combat effects`) lists what is on you, with time left and stacks:
+
+```
+── ACTIVE EFFECTS ──────────
+  Rampart Stance  12s
+  Deep cut        until treated (2 stacks)
+```
+
+The list covers combat states, timed effects of techniques and items (by name: Sources), and injuries grouped by kind with their bleeding. `effects` alone shows it before your equipment's effects when something is on you. When timed effects end together they are told as one line ("Effects ended: Fortified, Haste."). `cooldowns` lists your abilities' cooldowns. An ability with a cooldown of five seconds or more says so when it is ready again.
+
+### Summary
+
+When a fight ends, a summary (`combat summary on|boss|off`; `boss`, the default, after elites and bosses only; `combat summary` shows the last one):
+
+```
+── COMBAT COMPLETE ─────────
+  Duration:         2m 34s
+  Damage dealt:     4,281
+  Damage received:  517
+  Damage absorbed:  240
+  Healing received: 380
+  Critical strikes: 12
+  Defeated:         Ashmaw
+  Skill progress:   Weapon Mastery +5.3, Evasion +3.3
+  Rewards:          120 drams; 7 items on Ashmaw
+  Party (Ashmaw):   Kael 31% (1,204 dmg) · Sela 22% (380 support) · ...
+```
+
+- **Sources.** The numbers come from the same outcomes the combat log records. The party's contributions are the reward system's own figures, shown only to its members.
+- **Rewards.** Summaries never change who gets what.
+- **Classless games.** A game without experience points shows the skills that improved.
+
+### Combat HUD
+
+- **Web client.** `Char.Combat` carries, as data:
+  - `boss` (name, rank, label, health %, phase, phase label, target, notes) for a ranked foe;
+  - `target.health` for a ranked foe only;
+  - `effects` (name, kind, seconds left, stacks);
+  - `cooldown_names` (the names of the actions in `cooldowns`).
+
+  The web client draws a boss bar, effect and cooldown chips that count down, and its party's vitals and companions' health from `Party.Members` and `Companion.Status`. It never reads narration for numbers. It also has text size and line spacing buttons, kept in the browser.
+- **Telnet.** `combat hud on` puts a combat line above the prompt while you fight (`⚔ Ashmaw ████░░░░░░ 40% II — Enraged | Bleeding 6s x2 | Riving Cut 4s`). `combat hud` prints the whole HUD: the boss banner, your resources, target, effects, cooldowns, companions, vehicle and party.
+
+### Accessibility
+
+- **Never colour alone.** Every line says in words what its colour means ([CRITICAL], [BLOCKED], [GLANCING], [OPENING], "Incoming: you!", "dodges", "misses").
+- **Readable colours.** The default themes use the readable base colours for combat, not the bright ones. `colorblind` uses the Okabe-Ito palette (blue and orange, never red against green). `monochrome` and `high_contrast` mark the same lines with weight and underline.
+- **ASCII.** ASCII readers get ASCII marks and punctuation (`->`, `|`, `<>`, `!!`).
+- **Screen readers.** They get no marks and no bars, only words and percentages.
+- **Narrow screens.** Banners and the combat line fit the screen.
+- **Spacing and order.** Lines keep their order, prompts are not repeated, and condensed lines come at most every three seconds.
+
+### Vehicles, mechs and companions
+
+- **Machines.** A machine's crew is told damage to its systems as one block: `▣ SYSTEM DAMAGE — WAR MECH`, what the damage policy says happened, "Shields have failed!" when a shield system goes, the systems taken offline, and "Back online: ..." when they return. Its wreck is a defeat line. Hurt through the hull is told in the incoming colour.
+- **Companions.** Companions and living mounts are told to their owner by name, in the companion colour.
+- **Separate statistics.** A vehicle's statistics stay its own: the HUD shows its condition, never the rider's resources as its own.
+
+### Commands
+
+| | |
+|---|---|
+| `combat settings` | every combat display setting, what it is, the choices |
+| `combat compact\|standard\|cinematic\|detailed` | the mode |
+| `combat filter [<what> <show\|hide\|condense\|auto>]` | filters |
+| `combat summary [on\|boss\|off]` | the last summary, or when to show them |
+| `combat hud [on\|off]` | the HUD, or the combat line above the prompt |
+| `combat effects`, `affects`, `effects active` | what is on you |
+| `combat cooldowns`, `cooldowns` | your cooldowns |
+| `target` | alone: your target, or the boss banner |
+
+### Packs and builders
+
+```ruby
+combat_presentation labels: { spell: "AETHER ART", boss: "REGIONAL BOSS", categories: { heavy_attack: "technique" } },
+                    terms: { party_damage: "Crew damage", victory: "TRIUMPH" },
+                    defaults: { combat: "cinematic", combat_summary: "on" },
+                    bosses: { "zone:dragon" => { announce: "The sky darkens.", victory: "The dragon falls." } },
+                    effects: { bleeding: "Losing blood until treated" }
+combat_rank { |entity, api| entity.props&.[]("rank") }
+combat_boss_status { |entity, api| { phase: 2, label: "Enraged" } }
+combat_narration :id, when: { ... }, text: [...]
+combat_action :riving_cut, ..., presentation: { kind: :technique },
+              messages: { activate: "%{attacker} unleash%{es} a sweeping arc against %{target}." }
+combat_state :aether_form, ..., transform: true, presentation: { phrase: "Wreathed in aether", announce: "..." }
+presentation_theme :ashen, roles: { telegraph: "{bold}{#f2a65a}", boss: "{bold}{#d9534f}" }
+```
+
+- **Studio records.** The same are `combat_narration` and `combat_presentation` records in the Studio's Presentation tab. They are checked when saved, and the Studio's record wins over a pack's.
+- **Studio preview.** The "combat" sample screen previews the feed in a theme, width, character set and screen-reader mode.
+- **Genre.** Nothing in the engine names a genre: the words of every header and summary are terms a pack can change, so the same feed tells fantasy, science fiction, martial arts or mechs.
+
+### Combat roles
+
+`dmg_out` (your numbers), `dmg_in` (numbers against you), `ally`, `miss`, `dodge`, `parry`, `block`, `absorb`, `environment`, `ability`, `enemy_ability`, `telegraph`, `transform`, `interrupt`, `reward`, `boss`, `vehicle`, besides those of 1.0.0 (`you_hit`, `hit_you`, `others`, `companion`, `critical`, `avoid`, `status`, `heal`, `defeat`). Every built-in theme defines them.
+
 ## Screens
 
 *(1.0.0)* The game's screens are built on the formatter. None of them computes anything new: values, ranks, totals and visibility come from their systems as before.
@@ -349,6 +662,7 @@ The **Presentation** tab ([STUDIO.md](STUDIO.md)):
 | Help categories | titles and order; preview a category page |
 | Themes | edit roles and *(1.0.0)* layout (header, borders, bars, spacing, notices, density, prompt, separator, colour) and see any sample screen change as you type; save as a record |
 | Messages | every template with its source; try changes with sample values; override |
+| Combat *(1.0.12)* | the combat feed in every mode (a sample fight, in the chosen theme, width, characters and screen-reader mode), the narration templates in force with their source, the merged settings (`combat_presentation`), the filters; new template and settings records |
 | Prompt designer | presets, your template, sample values, the token list |
 | Output preview | the game's screens with made-up values (*1.0.0*: character sheet, equipment, item inspection, room in both layouts, combat in every verbosity, HUD), any read-only screen (`help ...`, `commands`), any text, or every role |
 

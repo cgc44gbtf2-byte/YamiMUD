@@ -850,7 +850,7 @@ class TestConstruction < Minitest::Test
     cboot
     a = builder("Alice", "reach:north_lot", timber: 4)
     assert_match(/Nothing is built or being built here/, act(a, "build"))
-    assert_match(/Residential.*shelter.*Basic Shelter/m, act(a, "build blueprints"))
+    assert_match(/Residential.*Basic Shelter/m, act(a, "build blueprints")) # (1.0.11: by name)
     assert_match(/Defensive/, act(a, "build blueprints defensive"))
     refute_match(/Residential/, act(a, "build blueprints defensive"))
     assert_match(/no blueprint called castle/, act(a, "build inspect castle"))

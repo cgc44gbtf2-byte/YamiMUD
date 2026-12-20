@@ -105,6 +105,7 @@ module YamiMUD
         @stats[:"defeat_#{outcome}"] += 1
         record = { "id" => id, "policy" => pol&.id, "outcome" => outcome, "at" => wall_now.round(1), "by" => by&.id }
         killer = by && controller_of(by)
+        room = entity.room
         publish(:combat_character_defeated, entity: entity, by: by, controller: killer, outcome: outcome, policy: pol&.id, defeat: id)
         case outcome
         when "surrender"
@@ -116,6 +117,8 @@ module YamiMUD
         else
           incapacitated!(entity, pol, record, outcome)
         end
+        # (1.0.12: a boss or an elite; told in the room, and to everyone who fought it wherever they are now)
+        announce_victory(entity, room, eng ? fought(eng, entity) : []) unless Combatant.player?(entity)
         # After the corpse exists (loot goes into it, reserved for the eligible).
         rewards!(entity, eng, by, pol, id) if eng && pol&.[]("rewards") != false
         leave(entity, reason: :defeated) if engagement_of(entity)
@@ -123,7 +126,7 @@ module YamiMUD
 
       def died!(entity, pol, record, by)
         tell(entity, "{red}#{pol['message'] || 'You have been slain!'}{x}")
-        tell_room(entity.room, "#{entity.pn} is slain!", except: listeners(entity))
+        tell_room(entity.room, "{!defeat} {@defeat}#{entity.pn} is slain!{x}", except: listeners(entity))
         publish(:combat_character_died, entity: entity, by: by, defeat: record["id"])
         corpse = make_corpse(entity, pol, record) if pol["corpse"] != false
         if Combatant.player?(entity)
@@ -145,7 +148,7 @@ module YamiMUD
         state = outcome == "unconscious" ? "unconscious" : "incapacitated"
         set_state(entity, state, source: "defeat:#{record['id']}", duration: pol["recovery"].to_f) if @defs.state(state)
         tell(entity, "{red}#{pol['message'] || (outcome == 'unconscious' ? 'You lose consciousness.' : 'You collapse, unable to fight on.')}{x}")
-        tell_room(entity.room, "#{entity.pn} #{outcome == 'unconscious' ? 'falls unconscious' : 'collapses'}.", except: listeners(entity))
+        tell_room(entity.room, "{!defeat} {@defeat}#{entity.pn} #{outcome == 'unconscious' ? 'falls unconscious' : 'collapses'}.{x}", except: listeners(entity))
         publish(:combat_character_incapacitated, entity: entity, defeat: record["id"], outcome: outcome)
         record["until"] = (wall_now + pol["recovery"].to_f).round(1)
         entity.combat_data["def"] = record
@@ -349,8 +352,7 @@ module YamiMUD
           eng.damage.each { |hurt, by_whom| add.(hurt, "taken", by_whom[victim], w_taken) if by_whom.key?(victim) }
         end
         if w_support.positive?
-          vside = eng.members[victim]&.[]("side")
-          eng.support.each { |who, by_side| by_side.each { |side, n| add.(who, "support", n, w_support) unless side == vside } }
+          support_for(victim, eng, dmg).each { |who, n| add.(who, "support", n, w_support) }
         end
         total = shares.values.sum
         by = reward_recipient(by) if by
@@ -424,10 +426,39 @@ module YamiMUD
         publish(:combat_reward_distributed, victim: victim, defeat: defeat_id, shares: weights.transform_keys(&:id),
                                             given: given.transform_keys(&:id), damage: dmg.transform_keys(&:id),
                                             contribution: parts.to_h { |c, h| [c.id, h.to_h] })
+        # (1.0.12) for encounter summaries: read after the rewards were given, never before
+        tally_reward(victim: victim, defeat: defeat_id, shares: weights.transform_keys(&:id), given: given.transform_keys(&:id),
+                     contribution: parts.to_h { |c, h| [c.id, h.to_h] })
       end
 
       # Who is rewarded for a combatant's share: its controller, or whom an
       # extension names (a companion's owner); nobody is rewarded twice.
+      # (1.0.11) The support that counts towards this victim's defeat:
+      # given to those who fought it (struck it or were struck by it), by
+      # someone who isn't on its side; healing counted up to the harm the
+      # ally suffered in the fight (healing what was never lost, or a fight
+      # drawn out to heal more, adds nothing); and all support together no
+      # more than the damage the victim received. {supporter => points}
+      def support_for(victim, eng, dmg)
+        fought = eng.participants_against(victim)
+        out = {}.compare_by_identity
+        eng.support.each do |who, allies|
+          next if who.equal?(victim) || ally?(who, victim) # (the victim's own side helps it, not its defeat)
+          next if fought.empty? || allies.none? { |ally, _| fought.key?(ally) }
+
+          pts = allies.sum do |ally, kinds|
+            next 0.0 unless fought.key?(ally) && !eng.hostile?(who, ally)
+
+            [kinds["heal"].to_f, eng.harm_to(ally)].min + kinds["aid"].to_f
+          end
+          out[who] = pts if pts.positive?
+        end
+        cap = dmg.values.sum.to_f
+        total = out.values.sum
+        out.transform_values! { |n| n * cap / total } if total > cap && total.positive?
+        out
+      end
+
       def reward_recipient(att)
         c = controller_of(att)
         @extensions.empty? ? c : (ext_value(:reward_to, c) || c)

@@ -253,7 +253,7 @@ module YamiMUD
                    when "mult" then "×#{n(m['value'])}"
                    else "= #{n(m['value'])}"
                    end
-            src = show_src ? " from #{m['source']} (#{m['category']})" : ""
+            src = show_src ? " from #{ANSI.escape(Presentation::Sources.label(l.engine, m['source'], entity: entity, modifier_id: m['id']))} (#{m['category']})" : ""
             time = m["expires_in"] ? ", #{duration(m['expires_in'])} left" : ""
             lines << "  Modifier:    #{what}#{src}#{time}#{staff ? " {dim}[#{m['id']}]{x}" : ''}"
           end

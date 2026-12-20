@@ -52,19 +52,28 @@ module ADLib
 
   # Spawns `spec` into `into` (a character, room or container), stacking a
   # quantity onto the one item when the prototype stacks.
+  # Gives an item ("proto" or "proto*n"): all of it or (1.0.12) none, so a
+  # failure part-way leaves nothing behind for a retry to give twice.
   def self.give(api, spec, into)
     proto, n = parse_item(spec)
+    made = []
     item = api.spawn(proto, into: into)
+    made << item
     return item if n == 1
 
     if api.gear.view(item).stackable
       api.gear.change_item(item) { |g| g["n"] = n }
     else
-      (n - 1).times { api.spawn(proto, into: into) }
+      (n - 1).times { made << api.spawn(proto, into: into) }
     end
     item
   rescue StandardError => e
     YamiMUD::Log.error("[ashen_dominion] could not give #{spec}: #{e.class}: #{e.message}")
+    made.compact.each do |m|
+      api.engine.world.destroy(m)
+    rescue StandardError
+      nil
+    end
     nil
   end
 

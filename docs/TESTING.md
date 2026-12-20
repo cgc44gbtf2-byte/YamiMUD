@@ -3,7 +3,7 @@
 The whole suite runs with the Ruby standard library (`minitest`, `rake`).
 
 ```sh
-rake test               # everything (1.0.10: ~2,500 s on 2 CPUs, 2,196 runs, about 1,120,000 assertions)
+rake test               # everything (1.0.12: ~2,950 s on 2 CPUs, 2,243 runs, about 1,128,000 assertions)
 YAMIMUD_TEST_SELECTOR=select rake test   # same suite on the IO.select fallback reactor
 rake test:unit          # subsystems in isolation
 rake test:integration   # real TCP clients against a live engine
@@ -98,5 +98,29 @@ See [reports/0.27.0-integration-security.md](reports/0.27.0-integration-security
 | `integration/test_ashen_dominion_multiplayer.rb` | 1, 2, 6 and 10 real Telnet clients at once: co-op with companions, a regional boss and a world boss at full strength with contribution and support rewards, retreat, defeat and recovery, concurrent extraction, buying and selling, payments, gifts, deposits and withdrawals; restarts, copyover, a content reload, SIGKILL and a restored backup |
 | `unit/test_ashen_dominion_warfare.rb` | a whole war through players' commands: companies, declaration, preparation, captures, a stronghold's garrison beaten at its strength, holdings changing hands, victory and rewards paid once, a fortification built, fortified and besieged, offline protection, capitals and the Concord protected |
 | `unit/test_ashen_dominion_campaign.rb` | 139 quests, 51 elites, 23 regional and 6 world bosses: placement, playability, branches, resets, hidden quests, abilities, phases, spawn conditions, support recognised at a boss's full strength |
+
+(1.0.11)
+
+| File | What it proves |
+|---|---|
+| `integration/test_fallback_isolation.rb` (16) | recovery generations: the same backup restored twice, different backups, an interrupted restoration, a pre-1.0.9 backup |
+| `unit/test_ashen_dominion_branches.rb` | every branching civilization storyline: one path, both locks, abandoning, completion checked again, rewards once, restart and copyover, existing characters reconciled |
+| `unit/test_combat_contribution.rb` | merged engagements, several enemies, strangers, enemies, bystanders, bounds on support, companions and owners, a disconnect |
+| `unit/test_ashen_dominion_bosses.rb` | all 29 bosses: record, achievement once, title of its own, records counting every defeat, a restart |
+| `unit/test_content_names.rb` | name resolution: the place's pack, choices elsewhere, namespaced ids, validation's list |
+| `unit/test_ashen_dominion_playtest.rb` | the playtest reports: the abilities heading, one Combat heading, light at night, the wake-up first, chargen text |
+| `integration/test_ashen_dominion_deployment.rb` (3) | 1.0.8, 1.0.9 and 1.0.10 universes upgraded through the supervisor |
+
+(1.0.12)
+
+| File | What it proves |
+|---|---|
+| `unit/test_combat_feed.rb` (14) | the same seeded fight read by nobody and in every mode with every option comes out the same (every strike, resource, cooldown, state, AI action and reward); each mode tells the logged amounts; condensed party lines add up to the log; filters never hide what matters; ability headers, costs, cooldowns and healing amounts; Ashmaw's announcement, telegraph timing, phase and victory, and the HUD's data; effects, stacks, endings and abilities ready; summaries against the log; ASCII, screen readers, monochrome and the colour-blind theme; builders' templates and settings; preferences through a restart and a copyover; commands; a mech's system damage and recovery; transformations; the surroundings |
+| `integration/test_ashen_dominion_multiplayer.rb` | four of the six fighting the Starfall Dreadnought over Telnet read it cinematic, compact, with a summary and with the combat line |
+| `integration/test_presentation_studio.rb` | the Combat view of the Presentation tab in the real front end |
+| `unit/test_webclient_hud.rb` | the web client's combat HUD under Node (`test/webclient_harness.js`): a boss's bar, phase, target and notes, effects with time left and stacks, cooldowns by name, party vitals and companions' health, text size kept in the browser, from GMCP alone |
+| `unit/test_ad_equipment_sets.rb` (18) | the eighteen sets: four to six pieces, cumulative bonuses, classless requirements (another civilization's set works in full), mixing and Panoply, every full-set ability through the real combat formula hooks and only under its condition, ascended sets a quarter stronger, the complete set's look, merchants' standing per piece, every acquisition route and its loot, regional recipes, relic surveys, `gearsets`/`inspect`/`sets` in words; the banner for allies with no set, saved cooldowns, Panoply set pieces only, Soul Tether by health lost, Riposte on parry or dodge only |
+| `unit/test_ashen_dominion_world_upgrade.rb` | also a 1.0.11 world taking the `1.0.12` expansion alone |
+| `integration/test_ashen_dominion_deployment.rb` (4) | also a 1.0.11 universe upgraded through the supervisor |
 
 **Natural difficulty.** No test lowers a creature's health or statistics to make a fight pass. Players are *prepared* instead (`prepare!`: every statistic 22, 150 health, a longsword and plate, worn by their own commands), the encounter sizes the game promises are measured against.

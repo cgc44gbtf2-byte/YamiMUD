@@ -36,6 +36,11 @@ module YamiMUD
         def counted? = kind == "kill"
       end
 
+      # (1.0.11) When a quest's branch is chosen: on acceptance (the choice
+      # stands even if the quest is abandoned) or on completion (abandoning
+      # frees it; meanwhile no other branch can be taken alongside).
+      BRANCH_LOCKS = %w[accept complete].freeze
+
       Requirement = Struct.new(:kind, :ref, :op, :value, :text, :negated, keyword_init: true)
 
       module_function
@@ -139,6 +144,10 @@ module YamiMUD
           Array(rec["objectives"]).each { |o| objective(o) }
           Array(rec["requires"]).each { |r| requirement(r) }
           check_rewards(rec["rewards"]) if rec["rewards"]
+          if rec["branch_lock"] && !BRANCH_LOCKS.include?(rec["branch_lock"].to_s)
+            raise ValidationError, "branch_lock is #{BRANCH_LOCKS.join(' or ')}"
+          end
+          raise ValidationError, "branch_lock needs a branch" if rec["branch_lock"] && !rec["branch"]
         when "faction"
           ranks(rec["ranks"]) if rec["ranks"]
           Array(rec["allies"]).each { |a| raise ValidationError, "allies are faction ids" unless Attributes::ID.match?(a) }

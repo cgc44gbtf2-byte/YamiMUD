@@ -240,7 +240,7 @@ module YamiMUD
             key = e[:act] ? "#{combat.op_prefix}#{e[:act].id}#{e[:hit]}" : YamiMUD::ID.generate("x")
             op = "occ#{key}#{v.id}#{person.id}".gsub(/[^a-zA-Z0-9]/, "")[0, 60]
             rpg.atomic(reason: :damage, op_id: op) { |x| x.on(person).consume(res, dmg.round(1), partial: true) }
-            person.send_text("{red}The blow to #{v.name} hurts you (#{dmg.round})!{x}") if person.is_a?(Character)
+            styled(person, "{!vehicle} {@dmg_in}The blow to #{v.name} hurts you (#{dmg.round})!{x}") if person.is_a?(Character)
             @stats[:occupant_hits] += 1
             combat.check_defeat(person, by: e[:act]&.actor, act: e[:act]) if combat.enabled?
           rescue RPG::ResourceService::DuplicateOperation
@@ -271,6 +271,7 @@ module YamiMUD
         want = []
         msgs = []
         before = Array(vd(v)["dfx"])
+        was_disabled = Array(vd(v)["dis"]) + Array(vd(v)["dhp"]).map { |x| "#{x} weapons" }
         active = []
         (d["parts"] || {}).each do |part, spec|
           pct = part_condition(v, part)
@@ -295,7 +296,8 @@ module YamiMUD
         sen >= 1.0 ? h.delete("sen") : h["sen"] = sen.round(3)
         leaks.empty? ? h.delete("leak") : h["leak"] = leaks
         active.empty? ? h.delete("dfx") : h["dfx"] = active
-        msgs.each { |m| tell_occupants(v, "{red}#{m}{x}", controller_too: true) }
+        now_disabled = dis.uniq + dhp.uniq.map { |x| "#{x} weapons" }
+        system_notice(v, msgs, now_disabled - was_disabled, was_disabled - now_disabled)
         all_fx_states = (d["parts"] || {}).values.flat_map { |s| Array(s["effects"]).filter_map { |x| x["state"] } }.uniq
         all_fx_states.each do |st|
           if want.include?(st)
@@ -306,6 +308,38 @@ module YamiMUD
         end
         schedule_power_tick(v) if !leaks.empty? && !@powered[v] && !biological?(v)
         dirty(v, soft: true)
+      end
+
+      # (1.0.12) Damage to a machine's systems, told to its crew as one
+      # block: what the damage policy says happened, the systems it took
+      # offline (a shield's failure called out), and systems back online.
+      # Only what evaluate_damage found: words for its state, never more.
+      def system_notice(v, msgs, lost, back)
+        return if msgs.empty? && lost.empty? && back.empty?
+
+        lines = []
+        unless msgs.empty? && lost.empty?
+          lines << "{!vehicle} {@vehicle}SYSTEM DAMAGE — #{ANSI.strip(v.name.to_s).upcase}{x}"
+          msgs.each { |m| lines << "  {@dmg_in}#{m}{x}" }
+          lines << "  {@warn}Shields have failed!{x}" if lost.any? { |x| x.to_s.match?(/shield/) }
+          lines << "  {@bad}Offline: #{lost.map { |x| x.to_s.tr('_', ' ') }.join(', ')}{x}" unless lost.empty?
+        end
+        lines << "{!vehicle} {@good}Back online: #{back.map { |x| x.to_s.tr('_', ' ') }.join(', ')}{x}" unless back.empty?
+        text = lines.join("\n")
+        to = audience(v)
+        c = controller(v)
+        to << c if c.is_a?(Character) && !to.include?(c)
+        to.each { |p| styled(p, text) }
+      end
+
+      # Combat-styled text for one reader (roles, marks), or plain without combat.
+      def styled(person, text)
+        cs = @engine.combat
+        if cs.respond_to?(:deliver) && cs.enabled?
+          cs.deliver(person, text, nil)
+        else
+          person.send_text(text.gsub(/\{![a-z_]+\} ?/, "").gsub(/\{@[a-z_]+\}/, ""))
+        end
       end
 
       # 0..100: the condition of the components covering a part (the
@@ -351,7 +385,8 @@ module YamiMUD
         stop_route(v)
         power_off(v, reason: :destroyed, quiet: true) if vd(v)["on"]
         set_state(v, "destroyed", quiet: true) if @defs.state("destroyed")
-        tell_room_of(v, "{red}#{v.name} is wrecked!{x}")
+        v.room&.contents&.each { |p| styled(p, "{!defeat} {@defeat}#{v.name} is wrecked!{x}") if p.is_a?(Character) } # (1.0.12)
+        interior_rooms(v).each { |r| r.contents.each { |p| styled(p, "{!defeat} {@defeat}#{v.name} is wrecked!{x}") if p.is_a?(Character) } } if interior_of(v)
         occupants_of(v).each do |o|
           if pol["eject"] != false && position(v, position_of(o).to_s)&.[]("eject")
             refused_then(-> { eject(o) }) { leave(o, reason: :wrecked) }

@@ -26,7 +26,9 @@ module YamiMUD
         @overridden = {}
         raw = KINDS.keys.to_h { |k| [k, {}] }
         policy = {}
+        @origins = {} # (1.0.11) kind => {id => the pack that defined it}
         ops.each do |pack, (kind, verb, id, attrs)|
+          (@origins[kind] ||= {})[id.to_s] = pack if verb == :define
           next unless KINDS.key?(kind)
 
           if kind == :policy
@@ -67,14 +69,16 @@ module YamiMUD
         define_method(kind) { |id| id && @defs[kind][id.to_s] }
       end
 
+      # (1.0.11) Content::Names: exact ids, namespaced ids (pack:id),
+      # names; across packs the current context's, else Ambiguous.
       def find(kind, word)
-        w = word.to_s.downcase.strip
-        return nil if w.empty?
-
-        defs = @defs.fetch(kind)
-        defs[w] || defs[w.tr(' ', '_')] || defs.values.find { |d| d.name.to_s.downcase == w } ||
-          defs.values.find { |d| d.id.start_with?(w) || d.name.to_s.downcase.start_with?(w) }
+        Content::Names.pick(@defs.fetch(kind), word, origins: origins_of(kind), what: kind.to_s)
       end
+
+      def origin(kind, id) = origins_of(kind)[id.to_s]
+      def origins_of(kind) = (@origins ||= {})[kind] || {}
+      # Every kind with its definitions and their packs (content validation).
+      def named_kinds = @defs.keys.to_h { |k| [k, [@defs.fetch(k), origins_of(k)]] }
 
       # Evolutions open to a template (branching: several).
       def evolutions_from(template_id) = @defs[:evolution].values.select { |d| Array(d["from"]).include?(template_id.to_s) }

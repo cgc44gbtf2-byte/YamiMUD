@@ -486,7 +486,13 @@ module YamiMUD
       def threshold_crossed(entity, d, th, entered, v, m)
         @stats[:thresholds] += 1
         if entered && th.message && entity.is_a?(Character)
-          entity.send_text("{#{d.color}}#{th.message}{x}")
+          c = @engine.combat
+          if !th.below && c.respond_to?(:engaged?) && c.enabled? && c.engaged?(entity)
+            # (1.0.12) recovering in a fight: a regeneration line players may filter (combat_regen)
+            c.tell(entity, { "standard" => "{#{d.color}}#{th.message}{x}", cat: :regen })
+          else
+            entity.send_text("{#{d.color}}#{th.message}{x}")
+          end
         end
         return unless @engine.events.subscribed?(:resource_threshold)
 

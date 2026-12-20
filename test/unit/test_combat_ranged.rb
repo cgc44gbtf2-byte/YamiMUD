@@ -314,9 +314,10 @@ class TestCombatRanged < Minitest::Test
     run_for(4)
     said = a.heard.join("\n")
     seen = w.heard.join("\n")
-    blow = /(?:barely scratches|grazes|hits|wounds|badly wounds|devastates|misses)/
-    assert_match(/Your arrow #{blow}|dodges your arrow/, said)
-    assert_match(/Aria's arrow #{blow}|dodges Aria's arrow/, seen)
+    blow = YamiMUD::Presentation::Narration.blow_words # (1.0.12: any narrated verb)
+    avoid = YamiMUD::Presentation::Narration.avoid_words
+    assert_match(/Your arrow #{blow}|(?:#{avoid}) your arrow/, said)
+    assert_match(/Aria's arrow #{blow}|(?:#{avoid}) Aria's arrow/, seen)
     refute_match(/shoot/i, said + seen)
     @engine.shutdown!
     boot
@@ -332,7 +333,7 @@ class TestCombatRanged < Minitest::Test
     run_for(6)
     said = mage.heard.join("\n")
     seen = w.heard.join("\n")
-    assert_match(/Mage's firebolt #{blow}|Mage's firebolt/, seen, "the burst in the room is the caster's firebolt")
+    assert_match(/Mage's firebolt #{blow}|Mage's firebolt/i, seen, "the burst in the room is the caster's firebolt")
     assert_match(/Your firebolt|firebolt/i, said)
     refute_match(/\bshot\b/, said + seen, "a spell is never a shot")
     prof = @c.attack_profile(mage, @c.action_def("firebolt"))
@@ -410,8 +411,8 @@ class TestCombatRanged < Minitest::Test
     run_for(4)
     mine = caster.heard.join("\n")
     seen = watcher.heard.join("\n")
-    assert_match(/Your shockwave (?:barely scratches|grazes|hits|wounds|badly wounds|devastates) a (?:training )?dummy|dummy (?:dodges|blocks|parries) your shockwave|Your shockwave misses/i, mine)
-    assert_match(/Mage's shockwave/, seen, "onlookers see who made it")
+    assert_match(/Your shockwave #{YamiMUD::Presentation::Narration.blow_words} (?:a )?(?:training )?dummy|dummy (?:dodges|blocks|parries|twists away from|turns aside) your shockwave|Your shockwave (?:misses|goes wide)|Your shockwave finds only air/i, mine)
+    assert_match(/Mage's shockwave/i, seen, "onlookers see who made it (1.0.12: an ability by its name, Shockwave)")
     refute_match(/The attack/, seen + mine)
     # without the appearance system, combat's own rule: a hidden maker's
     # area attack isn't put to their name

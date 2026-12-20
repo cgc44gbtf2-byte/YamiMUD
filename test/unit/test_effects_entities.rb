@@ -415,7 +415,7 @@ class TestEffectsEntities < Minitest::Test
     @vs.board(a, h)
     @a.fx_moved(h)
     out = plain(act(b, "look"))
-    assert_match(/Aria is here, riding a chestnut horse, a soft gold halo above her head\./, out)
+    assert_match(/Aria is here, riding a chestnut horse, beneath a soft gold halo\./, out)
     assert_match(/A war mech is here, its vents glowing azure\./, out)
   end
 

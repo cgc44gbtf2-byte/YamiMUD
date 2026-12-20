@@ -349,7 +349,7 @@ class TestVehicles < Minitest::Test
     @c.engage(a, dummy)
     @c.act(a, "shoot", target: dummy)
     tick(4)
-    blow = /(?:barely scratches|grazes|hits|wounds|badly wounds|devastates|misses)/
+    blow = YamiMUD::Presentation::Narration.blow_words # (1.0.12: any narrated verb)
     assert_match(/Your cannon burst #{blow}|dodges your cannon burst/, a.heard.join("\n"))
     assert_match(/war mech's cannon burst #{blow}|dodges a war mech's cannon burst/, w.heard.join("\n"))
     refute_match(/\bshoot\b/, (a.heard + w.heard).join("\n"))

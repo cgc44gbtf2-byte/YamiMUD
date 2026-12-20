@@ -47,17 +47,18 @@ module YamiMUD
         mark_protocol(entity)
         @stats[:states] += 1
         tell(entity, "{yellow}#{d['message']}{x}") if d["message"]
+        announce_transformation(entity, d) if state_kind(d) == "transformation" # (1.0.12)
         interrupt(entity) if d["helpless"] || Array(d["restricts"]).include?("all")
         publish(:combat_state_changed, entity: entity, state: d.id, added: true)
         if until_t
           @timeline.after(dur.to_f, order: 8, key: skey(entity), label: "state #{d.id}") do
-            clear_state(entity, d.id) if (h = entity.combat_data["st"]) && h[d.id] && h[d.id][0].to_f <= wall_now + 0.001
+            clear_state(entity, d.id, expired: true) if (h = entity.combat_data["st"]) && h[d.id] && h[d.id][0].to_f <= wall_now + 0.001
           end
         end
         true
       end
 
-      def clear_state(entity, id)
+      def clear_state(entity, id, expired: false)
         h = entity.combat_data["st"] or return false
         return false unless h.delete(id.to_s)
 
@@ -66,7 +67,11 @@ module YamiMUD
         dirty(entity)
         mark_protocol(entity)
         d = @defs.state(id)
-        tell(entity, d["ends"]) if d&.[]("ends") && entity.world
+        if d&.[]("ends") && entity.world
+          tell(entity, d["ends"])
+        elsif expired && d && entity.world
+          effects_ended(entity, [d.name]) # (1.0.12: gathered with others that end together)
+        end
         publish(:combat_state_changed, entity: entity, state: id.to_s, added: false)
         kick_auto(entity) if entity.fighter
         true

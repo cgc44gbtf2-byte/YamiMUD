@@ -133,9 +133,11 @@ appearance_effect :waking_shadows, name: "Waking shadows", category: :mist, colo
                                    short: "shadow-wrapped", text: "Shadows stir in the folds of {his} {item}.",
                                    detail: "Shadows stir in its folds."
 appearance_effect :sovereign_shroud, name: "Sovereign shroud", category: :aura, scope: :wearer, colors: %w[black], ansi: %w[bblack],
-                                     text: "A shroud of living shadow hangs about {him}.", vague: "The dark seems to gather about {him}."
+                                     text: "A shroud of living shadow hangs about {him}.", vague: "The dark seems to gather about {him}.",
+                                     room: "enveloped in living shadow"
 appearance_effect :ascendant_halo, name: "Ascendant halo", category: :aura, scope: :wearer, colors: %w[crimson], ansi: %w[red],
-                                   text: "A {color} aura radiates from {his} equipment.", vague: "A {color} glow hangs about {him}."
+                                   text: "A {color} aura radiates from {his} equipment.", vague: "A {color} glow hangs about {him}.",
+                                   room: "wreathed in a {color} aura"
 
 # -- NPCs and dialogue use the same operations --------------------------------------------------------
 # A dialogue choice {"action": "master_ascends"} (or a routine step, or a

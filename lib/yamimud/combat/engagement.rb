@@ -64,7 +64,7 @@ module YamiMUD
         @distance = {}                     # "id|id" => band index (same room)
         @threat = {}.compare_by_identity   # actor => {actor => value}
         @damage = {}.compare_by_identity   # victim => {attacker => damage}
-        @support = {}.compare_by_identity  # (1.0.10) supporter => {side => points} (healing, protection given to that side)
+        @support = {}.compare_by_identity  # (1.0.11) supporter => {ally => {"heal" => points, "aid" => points}}
         @log = []
         @rolls = 0
         @last_activity = started
@@ -103,9 +103,25 @@ module YamiMUD
         t[toward] = (t[toward] || 0.0) + amount.to_f
       end
 
-      def note_support(actor, side, amount)
-        h = (@support[actor] ||= Hash.new(0.0))
-        h[side] += amount.to_f
+      # (1.0.11) Support is recorded per ally (1.0.10 recorded it per side,
+      # so it counted against every enemy of the engagement, and was lost
+      # when engagements merged). kind: "heal" (restored, capped at the harm
+      # the ally suffered when rewards are worked out) or "aid" (a buff or
+      # protection newly given).
+      def note_support(actor, ally, amount, kind = "heal")
+        h = ((@support[actor] ||= {}.compare_by_identity)[ally] ||= Hash.new(0.0))
+        h[kind] += amount.to_f
+      end
+
+      # Damage this combatant suffered in the engagement, from anyone.
+      def harm_to(ally) = (@damage[ally] || {}).values.sum
+
+      # Everyone who fought this victim: struck it, or was struck by it.
+      def participants_against(victim)
+        out = {}.compare_by_identity
+        (@damage[victim] || {}).each_key { |a| out[a] = true }
+        @damage.each { |hurt, by| out[hurt] = true if !hurt.equal?(victim) && by.key?(victim) }
+        out
       end
 
       def note_damage(victim, attacker, amount)

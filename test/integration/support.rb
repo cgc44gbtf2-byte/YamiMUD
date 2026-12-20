@@ -529,5 +529,25 @@ class WSClient
     @status = line.to_s.split[1].to_i
     @headers = rest.to_h { |l| k, v = l.split(":", 2); [k.downcase, v.to_s.strip] }
     @gmcp_mode = @headers["sec-websocket-protocol"] == "gmcp.mudstandards.org"
+    read_http_body
+  end
+
+  # (1.0.12) A page (not an upgrade) is read to its Content-Length: over
+  # TLS a body larger than one record (16 KB, as the web client now is)
+  # arrives in several reads.
+  def read_http_body
+    want = @headers["content-length"]&.to_i
+    return unless want && @status != 101
+
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+    while @raw.bytesize < want && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+      @tcp.wait_readable(0.2) unless @sock.is_a?(OpenSSL::SSL::SSLSocket) && @sock.pending.positive?
+      chunk = @sock.read_nonblock(65_536, exception: false)
+      break if chunk.nil?
+
+      @raw << chunk.b unless chunk == :wait_readable
+    end
+  rescue OpenSSL::SSL::SSLError, EOFError, IOError, Errno::ECONNRESET
+    nil # (the server closes after the page: what arrived is the body; the test checks it)
   end
 end

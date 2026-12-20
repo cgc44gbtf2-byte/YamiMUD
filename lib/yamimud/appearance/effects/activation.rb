@@ -206,6 +206,7 @@ module YamiMUD
         attacker.room.contents.each do |o|
           next unless o.is_a?(Character)
           next if fx_mode(o) == "off"
+          next unless flourish_for?(o, o.equal?(attacker))
 
           if o.equal?(attacker)
             next unless effect_seen(a, o, owner: true, level: :full) == :full
@@ -217,6 +218,18 @@ module YamiMUD
           end
           o.send_text(Grammar.cap(t)) if t
         end
+      end
+
+      # (1.0.12) Who reads a weapon's flourish, by their combat display:
+      # their own weapon's in every mode but compact; others' only in the
+      # cinematic mode (a party of seven flaming blades was a line a blow).
+      def flourish_for?(reader, own)
+        mode = ::YamiMUD::Presentation::Prefs.get(@engine, reader, "combat").to_s
+        return false if %w[compact minimal].include?(mode)
+
+        own || mode == "cinematic"
+      rescue StandardError
+        true
       end
 
       # Cosmetics an entity earns by reaching something (0.25.0): an

@@ -38,7 +38,7 @@ abilities:
   ad_rend: { name: Rend, type: heavy, mult: 1.6, prep: 0.6, cooldown: 8, stagger: 0.3 }
   ad_pounce: { name: Pounce, type: quick, mult: 1.3, cooldown: 6 }
   ad_crush: { name: Crushing Blow, type: heavy, mult: 2.0, prep: 1.5, cooldown: 12, stagger: 0.5 }
-  ad_shield_bash: { name: Shield Bash, type: heavy, mult: 1.2, stagger: 0.7, cooldown: 10 }
+  ad_shield_bash: { name: Rim Slam, type: heavy, mult: 1.2, stagger: 0.7, cooldown: 10 }
   ad_tail_lash: { name: Tail Lash, type: quick, mult: 1.2, stagger: 0.3, cooldown: 6 }
   ad_bulwark: { name: Bulwark, type: guard, cooldown: 15 }
   ad_sweep: { name: Sweeping Blow, type: area, damage: [blunt, 8, 14], prep: 1.2, cooldown: 12 }
@@ -1370,6 +1370,14 @@ titles:
   uncrowned: { name: The Uncrowner, text: "the Uncrowner", position: suffix, kind: feat, rarity: legendary, description: "Was there when the Hollow Sovereign fell." }
   leviathan_hunter: { name: Leviathan Hunter, text: "Leviathan Hunter", position: prefix, kind: feat, rarity: legendary, description: "Was there when the Buried Leviathan fell." }
   storm_crowned: { name: Storm-Crowned, text: "Storm-Crowned", position: prefix, kind: feat, rarity: legendary, description: "Has helped bring down all five world bosses." }
+  # (1.0.11) the regional bosses of 1.0.6-1.0.9, which had no achievement or title of their own
+  broodbreaker: { name: Broodbreaker, text: "Broodbreaker", position: prefix, kind: feat, rarity: rare, description: "Helped bring down the Brood Matriarch." }
+  colossus_feller: { name: Colossus-Feller, text: "the Colossus-Feller", position: suffix, kind: feat, rarity: rare, description: "Helped bring down the Hollow Colossus." }
+  warlords_end: { name: Warlord's End, text: "Warlord's End", position: standalone, kind: feat, rarity: rare, description: "Helped bring down the Reaver Warlord." }
+  sovereign_of_storms: { name: Stormbreaker, text: "Stormbreaker", position: prefix, kind: feat, rarity: rare, description: "Helped bring down the Storm Sovereign." }
+  slagwalker: { name: Slagwalker, text: "Slagwalker", position: prefix, kind: feat, rarity: rare, description: "Helped bring down the Slag Leviathan." }
+  archonfall: { name: Archonfall, text: "of the Archonfall", position: suffix, kind: feat, rarity: rare, description: "Helped bring down the Archon of Ammar-Tal." }
+  stone_eater_bane: { name: Stone-Eater's Bane, text: "Stone-Eater's Bane", position: standalone, kind: feat, rarity: rare, description: "Helped bring down the Lithovore." }
 
 # boss => title (an achievement each: "Help defeat <boss>")
 boss_titles:
@@ -1393,3 +1401,16 @@ boss_titles:
   aetherite_devourer: devourer_bane
   hollow_sovereign: uncrowned
   buried_leviathan: leviathan_hunter
+  # (1.0.11)
+  brood_matriarch: broodbreaker
+  hollow_colossus: colossus_feller
+  reaver_warlord: warlords_end
+  storm_sovereign: sovereign_of_storms
+  slag_leviathan: slagwalker
+  archon_of_ammar: archonfall
+  lithovore: stone_eater_bane
+
+# (1.0.11) bosses whose achievement and title came earlier (data/achievements.yml): boss => [achievement, title]
+boss_recognition:
+  ashmaw: [ashmaws_bane, ashmaw_slayer]
+  starfall_dreadnought: [starfall, skybreaker]

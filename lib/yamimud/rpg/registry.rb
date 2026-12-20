@@ -96,6 +96,7 @@ module YamiMUD
         @hooks = hooks.freeze
         @version = self.class.next_version
         @find_memo = {} # (filled by #find; the registry itself is frozen)
+        @origin_tables = {} # (1.0.11; filled by #origin_table)
         freeze
       end
 
@@ -105,21 +106,16 @@ module YamiMUD
       def category(id) = @categories[id.to_s]
       def trainer(id) = @trainers[id.to_s]
 
-      def find_skill(word)
-        w = word.to_s.downcase.strip
-        return nil if w.empty?
+      # (1.0.11) Content::Names: exact ids, namespaced (pack:id), names;
+      # across packs the current context's, else Ambiguous.
+      def find_skill(word) = Content::Names.pick(@skills, word, origins: origin_table(:skill, @skills), what: "skill")
+      def find_technique(word) = Content::Names.pick(@techniques, word, origins: origin_table(:technique, @techniques), what: "technique")
 
-        @skills[w] || @skills[w.tr(" ", "_")] || @skills.values.find { |s| s.name.downcase == w } ||
-          @skills.values.find { |s| s.name.downcase.start_with?(w) || s.id.start_with?(w) }
+      # {id => the pack that first defined it} ("engine" for built-in ones).
+      def origin_table(kind, table)
+        (@origin_tables[kind] ||= table.to_h { |id, d| [id, (d.respond_to?(:origin) ? d.origin : nil).to_s.split("+").first] })
       end
 
-      def find_technique(word)
-        w = word.to_s.downcase.strip
-        return nil if w.empty?
-
-        @techniques[w] || @techniques[w.tr(" ", "_")] || @techniques.values.find { |t| t.name.downcase == w } ||
-          @techniques.values.find { |t| t.name.downcase.start_with?(w) || t.id.start_with?(w) }
-      end
       def stat(id) = @stats[id.is_a?(Symbol) ? id.name : id.to_s]
       def profile(id) = @profiles[id.to_s]
       def resource(id) = @resources[id.to_s]

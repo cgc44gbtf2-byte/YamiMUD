@@ -8,6 +8,9 @@
 #   quests      in world.yml's form, plus repeatable and reset (seconds
 #               before it may be taken again); requires may be negated
 #               ("!quest:x") for branches: taking one closes the other
+#   branch      (1.0.11) the group of opposing paths (one per character);
+#   branch_lock accept (default: the oath is sworn when taken) or complete
+#               (the path is chosen when done; abandoning frees it)
 #   flags       character flags lib/campaigns.rb sets when things happen,
 #               for quests' flag objectives and hidden quests' requirements:
 #                 crafted      ad_crafted_<item>        (any catalog item made)
@@ -89,6 +92,7 @@ quests:
   kharn_oath_hammer:
     name: "The Iron Oath: The Hammer"
     giver: war_marshal
+    branch: kharn_iron_oath
     requires: [quest:kharn_oath_trenches, "!quest:kharn_oath_shield"]
     summary: The marshal's way. Break the Bastion Breaker in the broken bastion and the Reavers lose their siege engine. (Choosing the hammer closes the shield.)
     objectives: [kill:ad_catalog:bastion_breaker]
@@ -96,6 +100,7 @@ quests:
   kharn_oath_shield:
     name: "The Iron Oath: The Shield"
     giver: war_marshal
+    branch: kharn_iron_oath
     requires: [quest:kharn_oath_trenches, "!quest:kharn_oath_hammer"]
     summary: The quartermaster's way. Take the signal mast for the Dominion and bring back five Reaver insignias as proof the reach is held. (Choosing the shield closes the hammer.)
     objectives: [flag:ad_captured_signal_mast, deliver:ad_catalog:reaver_insignia:5]
@@ -223,6 +228,8 @@ quests:
   hollow_veil_mercy:
     name: "The Veiled Path: Mercy"
     giver: high_seer
+    branch: hollow_veiled_path
+    branch_lock: complete
     requires: [quest:hollow_veil_heretic, "!quest:hollow_veil_silence"]
     summary: The voice may be answered with gifts. Bring two abyssal pearls as an offering. (Choosing mercy closes silence.)
     objectives: [deliver:ad_catalog:abyssal_pearl:2]
@@ -230,6 +237,8 @@ quests:
   hollow_veil_silence:
     name: "The Veiled Path: Silence"
     giver: high_seer
+    branch: hollow_veiled_path
+    branch_lock: complete
     requires: [quest:hollow_veil_heretic, "!quest:hollow_veil_mercy"]
     summary: The voice may be silenced. Destroy the Echo Horror and the Tram Ghost that carry it through the tunnels. (Choosing silence closes mercy.)
     objectives: [kill:ad_catalog:echo_horror, kill:ad_catalog:tram_ghost]
@@ -359,6 +368,7 @@ quests:
   meridian_ledger_buyout:
     name: "The Founders' Ledger: Buyout"
     giver: trade_commissioner
+    branch: meridian_founders_ledger
     requires: [quest:meridian_ledger_claim_jumping, "!quest:meridian_ledger_seizure"]
     summary: The commissioner's way. Buy out the fields' remaining claims with three aether heartstones. (Choosing the buyout closes seizure.)
     objectives: [deliver:ad_catalog:aether_heartstone:3]
@@ -366,6 +376,7 @@ quests:
   meridian_ledger_seizure:
     name: "The Founders' Ledger: Seizure"
     giver: trade_commissioner
+    branch: meridian_founders_ledger
     requires: [quest:meridian_ledger_claim_jumping, "!quest:meridian_ledger_buyout"]
     summary: The guild's way. Seize the derelict excavator by destroying the Drillmother that holds it. (Choosing seizure closes the buyout.)
     objectives: [kill:ad_catalog:drillmother]

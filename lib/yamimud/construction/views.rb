@@ -69,12 +69,15 @@ module YamiMUD
         return "There are no blueprints#{category ? ' of that kind' : ''}." if list.empty?
 
         out = ["{bold}Blueprints{x}"]
+        shared = shared_names
         list.group_by { |b| b["category"].to_s }.sort_by { |cat, _| [@defs.category(cat)&.[]("order").to_i, cat] }.each do |cat, bs|
           out << "{cyan}#{@defs.category(cat)&.name || (cat.empty? ? 'Other' : cat.tr('_', ' ').capitalize)}{x}"
           bs.sort_by { |b| [b["order"].to_i, b.name] }.each do |b|
             ok = YamiMUD.best_effort("construction: can plan") { plan_refusal(c, b).nil? }
             stages = Registry.stages_of(b)
-            out << format("  %-22s %-10s %s%s", b.id, b["kind"], b.name, ok ? "" : " {dim}(not here){x}")
+            # (1.0.11) by name, as players type it; a name other packs share
+            # shows the namespaced id that picks this one
+            out << format("  %-34s %-10s%s", blueprint_label(b, shared), b["kind"], ok ? "" : " {dim}(not here){x}")
             out << "    {dim}#{stages.size == 1 ? stage_text(stages.first, c.room) : "#{stages.size} stages"}{x}"
           end
         end
@@ -95,8 +98,20 @@ module YamiMUD
         e.message
       end
 
+      # Names of blueprints more than one pack defines.
+      def shared_names
+        @defs.all(:blueprint).values.group_by { |b| b.name.downcase }
+             .select { |_, bs| bs.map { |b| @defs.origin(:blueprint, b.id) }.uniq.size > 1 }.keys
+      end
+
+      def blueprint_label(b, shared = shared_names)
+        return b.name unless shared.include?(b.name.downcase)
+
+        "#{b.name} (#{[@defs.origin(:blueprint, b.id), b.id].compact.join(':')})"
+      end
+
       def blueprint_text(c, bp)
-        out = ["{bold}#{bp.name}{x} {dim}(#{bp.id}; #{bp['kind']}#{bp['category'] ? ", #{category_name(bp['category'])}" : ''}){x}"]
+        out = ["{bold}#{blueprint_label(bp)}{x} {dim}(#{bp['kind']}#{bp['category'] ? ", #{category_name(bp['category'])}" : ''}){x}"]
         out << bp["description"].to_s unless bp["description"].to_s.empty?
         Registry.stages_of(bp).each_with_index { |s, i| out << format("  %d. %-22s %s", i + 1, s["name"], stage_text(s, c.room)) }
         out << "Durability: #{bp['durability']}#{bp['material'] ? " (#{bp['material']})" : ''}"

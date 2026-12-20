@@ -100,7 +100,95 @@ module YamiMUD
           end
           [a, "#{color}#{line}{x}#{tag}", :here, line, tag, clear]
         end
+        actors = room_effects(actors, app, viewer) if app && app.respond_to?(:lines_layout?) && app.effects_on? && app.lines_layout?
         { items: items, vehicles: vehicles, actors: actors }
+      end
+
+      # (1.0.12) Effects in a room, as the lines layout shows them: each
+      # person in the colour of their strongest effect; while few people
+      # here have effects, those effects on lines of their own under them;
+      # a companion listed beside its owner ("A bulwark hound is here beside
+      # Kael.").
+      def room_effects(actors, app, viewer)
+        world = viewer.world
+        cs = engine_of(viewer)&.companions
+        owner = lambda do |a|
+          next nil unless cs.respond_to?(:companion?) && YamiMUD.best_effort("room companion") { cs.companion?(a) }
+
+          YamiMUD.best_effort("room owner") { cs.owner_of(a) }
+        end
+        fx = actors.to_h do |entry|
+          a, _, how, _, _, clear = entry
+          code = how == :here && clear != false ? YamiMUD.best_effort("room fx") { app.lead_color(a, viewer, :full) } : nil
+          [a.object_id, code]
+        end
+        people = actors.count { |a, *| fx[a.object_id] }
+        nested = people <= app.policy("room_effect_people").to_i
+        per = app.policy("room_effect_lines").to_i
+        out = actors.map do |entry|
+          a, line, how, bare, tag, clear = entry
+          next entry unless bare && how == :here
+
+          o = owner.(a)
+          if o && o.room.equal?(a.room) && (o.equal?(viewer) || app.perceives?(viewer, o))
+            bare = bare.sub(/ is here(?=[,.])/, " is here beside #{o.equal?(viewer) ? 'you' : app.display_name(o, viewer)}")
+          end
+          if (code = fx[a.object_id])
+            bare = "{#{code}}#{bare.gsub('{x}', "{x}{#{code}}")}{x}"
+          end
+          line = "#{bare}#{tag}" if code || o
+          if code && nested && per.positive?
+            look = YamiMUD.best_effort("room look") { app.send(:cached_look, a) }
+            subs = look ? (YamiMUD.best_effort("room fx lines") { app.effect_lines(a, viewer, look, :full) } || []).first(per) : []
+            f = engine_of(viewer)&.presentation&.format_for(viewer)
+            under = subs.flat_map do |t, _, _|
+              (f ? f.wrap(t, [f.width - 4, 20].max).split("\n") : [t]).map { |l| "    #{l}" }
+            end
+            line = ([line] + under).join("\n")
+            bare = ([bare] + under).join("\n")
+          end
+          [a, line, how, bare, tag, clear]
+        end
+        # a companion right after its owner
+        byowner = {}
+        rest = out.reject do |entry|
+          o = owner.(entry[0])
+          next false unless o && out.any? { |x| x[0].equal?(o) }
+
+          (byowner[o.object_id] ||= []) << entry
+          true
+        end
+        rest.flat_map { |entry| [entry, *Array(byowner[entry[0].object_id])] }
+      rescue StandardError => e
+        Log.exception(e, "room effects")
+        actors
+      end
+
+      # (1.0.12) Under a companion's name: whose it is, what it has become,
+      # its level and bond ("Kael's companion · Ironjaw hound · level 46 ·
+      # bond 100/100"). Words only, what its owner's 'companion' shows.
+      def companion_status(target, viewer)
+        cs = engine_of(viewer)&.companions
+        return nil unless cs.respond_to?(:companion?) && YamiMUD.best_effort("look companion") { cs.companion?(target) }
+
+        o = YamiMUD.best_effort("look owner") { cs.owner_of(target) }
+        app = viewer.world&.appearance
+        whose = if o.nil? then nil
+                elsif o.equal?(viewer) then "Your companion"
+                else "#{app ? app.possessive_word(app.display_name(o, viewer)) : "#{o.name}'s"} companion"
+                end
+        t = YamiMUD.best_effort("look template") { cs.template_of(target) }
+        bits = [whose, t&.name && Appearance::Grammar.cap(t.name.to_s.sub(/\A(?:a|an|the)\s+/i, ""))]
+        lvl = YamiMUD.best_effort("look level") { cs.level(target) }
+        bits << "level #{lvl}" if lvl
+        bd = YamiMUD.best_effort("look bond") { [cs.bond(target), cs.bond_max(target)] }
+        bits << "bond #{bd[0].round}/#{bd[1].round}" if bd
+        bits = bits.compact
+        return nil if bits.empty?
+
+        f = engine_of(viewer)&.presentation&.format_for(viewer)
+        text = bits.join(" · ")
+        (f ? f.wrap(text).split("\n") : [text]).map { |l| "{dim}#{l}{x}" }.join("\n")
       end
 
       def room_clear?(app, viewer, a, builder)
@@ -247,6 +335,10 @@ module YamiMUD
         app = viewer&.world&.appearance
         if app&.active? && viewer && (target.is_a?(Actor) || target.is_a?(Vehicle))
           text = app.describe(target, viewer, detail: detail) || "You can't make that out."
+          if (status = companion_status(target, viewer))
+            first, rest = text.split("\n", 2)
+            text = [first, status, rest].compact.join("\n")
+          end
           if target.is_a?(Character) && (ach = engine_of(target)&.achievements)&.active?
             first, rest = text.split("\n", 2)
             text = [ach.title_line(first, target, viewer), rest].compact.join("\n")
@@ -256,6 +348,9 @@ module YamiMUD
         end
         ach = target.is_a?(Character) ? engine_of(target)&.achievements : nil
         lines = [ach&.active? ? "{bwhite}#{ach.title_line(target.name, target, viewer)}{x}" : "{bwhite}#{target.name}{x}"]
+        if app&.active? && target.is_a?(Item) && app.respond_to?(:item_badges) && (b = YamiMUD.best_effort("item badges") { app.item_badges(target) })
+          lines << b
+        end
         lines << (target.description.empty? ? "You see nothing special." : target.description)
         lines.concat(app.item_lines(target, viewer)) if app&.active? && target.is_a?(Item)
         if target.is_a?(Item) && target.container?

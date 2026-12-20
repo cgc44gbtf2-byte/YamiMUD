@@ -1,8 +1,13 @@
-# Passives: one is rolled for every new character (settings.yml has the
-# rarity weights: common 70%, rare 25%, legendary 5%). The pool is the
-# passives whose `proficiencies` include one of the character's two starting
-# proficiencies, plus those marked `any`. If the rolled rarity has nothing
-# eligible, the roll falls to the next rarity down.
+# Passives: two are rolled for every new character (1.0.12; settings.yml
+# `creation`: starting_passives, passive_rarity common 50 / rare 35 /
+# legendary 15, each passive its own roll). The pool is the passives whose
+# `proficiencies` include one of the character's four starting
+# proficiencies, plus those marked `any` (thirteen: every character can
+# receive two). They are drawn without replacement, so always different;
+# two legendaries are allowed (allow_multiple_legendary_passives). If the
+# rolled rarity has nothing left, the roll falls to the next rarity down.
+# Several passives combine: modifiers each once (by their own ids),
+# survival and experience bonuses added up to `passives.limits`.
 #
 # What a passive can do (all optional, combined freely):
 #   mods       statistic or resource modifiers, kept for good (category "passive")
@@ -115,5 +120,5 @@ legendary:
   - { id: waterbound, name: Waterbound, proficiencies: [desert_survival, biological_manipulation, healing, medicine], unique: waterbound,
       description: "Your body hoards water: you lose it half as fast as anyone else, and once an hour you can draw enough out of the dry air to fill a canteen anywhere." }
   - { id: mirage_step, name: Mirage Step, proficiencies: [unarmed_combat, swordsmanship, pistol_mastery, telekinesis, body_enhancement],
-      unique: mirage_step,
+      unique: mirage_step, flags: [ad_mirage_step],
       description: "When you are struck you sometimes leave only an afterimage: one hit in ten hides you for a moment." }

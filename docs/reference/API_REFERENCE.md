@@ -2,15 +2,15 @@
 
 # API Reference
 
-The public surface of YamiMUD 1.0.10 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
+The public surface of YamiMUD 1.0.12 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
 
-- [Pack DSL](#pack-dsl) (578)
+- [Pack DSL](#pack-dsl) (583)
 - [Script API](#script-api) (66)
 - [Systems through the script API](#systems-through-the-script-api)
-- [Events](#events) (490)
+- [Events](#events) (492)
 - [GMCP packages](#gmcp-packages) (67)
 - [Launcher options](#launcher-options) (25)
-- [Commands](#commands) (336)
+- [Commands](#commands) (338)
 
 ## Pack DSL
 
@@ -56,12 +56,16 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `combat_action(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
 | `combat_action_check(action, &block)` |  | `lib/yamimud/combat/dsl.rb` |
 | `combat_behavior(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
+| `combat_boss_status(&block)` | (1.0.12) A boss's phase as its pack runs it: { phase: 2, label: "Enraged", notes: ["Empowered by the sandstorm"] }. Only what the encounter actually does: presentation never invents mechanics. | `lib/yamimud/combat/dsl.rb` |
 | `combat_formula(stage, &block)` |  | `lib/yamimud/combat/dsl.rb` |
 | `combat_hooks()` |  | `lib/yamimud/combat/dsl.rb` |
 | `combat_mode(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
+| `combat_narration(id, when: …, text: …)` | (1.0.12) Combat narration templates (Presentation::Narration): combat_narration :ashmaw_bite, when: { creature: "zone:ashmaw", contact: :hit }, text: ["%{attacker} clamp%{s} down on %{location}!"] | `lib/yamimud/content/pack_context.rb` |
 | `combat_occupants(&block)` | Extension point for vehicles and mounts later: who rides in a combatant (occupant damage, crews). Returns a list of entities. | `lib/yamimud/combat/dsl.rb` |
 | `combat_ops()` |  | `lib/yamimud/combat/dsl.rb` |
 | `combat_policy(**attrs)` |  | `lib/yamimud/combat/dsl.rb` |
+| `combat_presentation(**attrs)` | (1.0.12) How this pack's combat reads (docs/PRESENTATION.md#packs-and-builders): combat_presentation labels: { technique: "ART", boss: "REGIONAL BOSS", categories: { heavy_attack: "technique" } }, terms: { party_damage: "Squad damage" },… | `lib/yamimud/combat/dsl.rb` |
+| `combat_rank(&block)` | (1.0.12) Which creatures are elites and bosses: "elite", "boss", "world_boss" or nil (the first hook to answer wins; else the prototype's combat data, rank: boss). | `lib/yamimud/combat/dsl.rb` |
 | `combat_restriction(&block)` |  | `lib/yamimud/combat/dsl.rb` |
 | `combat_scenario(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
 | `combat_state(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
@@ -314,6 +318,7 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `message_template(id, text)` | A message template overriding the engine's (1.0.0): message_template "combat.defeat.you", "{bad}You fall.{x}" (docs/PRESENTATION.md) | `lib/yamimud/content/pack_context.rb` |
 | `migrate_stats(&block)` |  | `lib/yamimud/rpg/dsl.rb` |
 | `modifier_source(id)` |  | `lib/yamimud/rpg/dsl.rb` |
+| `modifier_source_label(prefix, &block)` | (1.0.11) How players see a modifier source of this pack's (Presentation::Sources): the block gets the source, the modifier's id, the entity and the api, and answers words (nil: the default). modifier_source_label(:my_blessings) { \|source… | `lib/yamimud/rpg/dsl.rb` |
 | `mount_behavior(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `movement_mode(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `movement_profile(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
@@ -679,7 +684,7 @@ Methods of `api.<system>` that the documentation and bundled packs use (the rest
 | `api.appearance` | `transform` |
 | `api.combat` | `in_combat?`, `respond_to?`, `set_state` |
 | `api.extraction` | `restore`, `reveal` |
-| `api.gear` | `ascend`, `ascendable?`, `ascension_capacity`, `ascension_level`, `ascension_summary`, `ascension_tiers`, `award_resource`, `change_item`, `enhancement_level`, `equip`, `generate_loot`, `item_ascension`, `operations`, `rebind`, `resource_balance`, `revert`, `revert_preview`, `specialization_compatible?`, `specialization_quote`, `specialization_removal_quote`, `specializations_for`, `specialize`, `unspecialize`, `view`, `worn_items` |
+| `api.gear` | `ascend`, `ascendable?`, `ascension_capacity`, `ascension_level`, `ascension_summary`, `ascension_tiers`, `award_resource`, `change_item`, `defs`, `effects_for`, `enabled?`, `enhancement_level`, `equip`, `generate_loot`, `item_ascension`, `operations`, `rebind`, `resource_balance`, `revert`, `revert_preview`, `specialization_compatible?`, `specialization_quote`, `specialization_removal_quote`, `specializations_for`, `specialize`, `state`, `unspecialize`, `view`, `worn_items` |
 | `api.notes` | `post_system` |
 | `api.parties` | `credit`, `grant`, `member_row`, `party_of`, `same_party?` |
 | `api.rpg` | `apply_modifier`, `award_skill_xp`, `block`, `consume`, `defs`, `exert`, `explain`, `grant_skill_access`, `has_skill?`, `learn_skill`, `learn_technique`, `learned_skill?`, `practice`, `refresh_skill_sources`, `remove_modifiers`, `resettle`, `resolve_skill_unlocks`, `resource_flag?`, `resource_max`, `resource_value`, `restore`, `revoke_skill_source`, `skill_effects`, `skill_level`, `skill_mastered?`, `skill_requirements`, `skill_sources`, `skill_value`, `teach`, `technique_known?`, `technique_status`, `train`, `transaction`, `use_skill_item`, `value` |
@@ -782,39 +787,39 @@ Subscribe with `on :name do |e| ... end` in a pack (payloads: [examples/dsl_refe
 | `property_offered` | `property_permissions_changed` | `property_purchased` | `property_rekeyed` |
 | `property_remodel_failed` | `property_remodeled` | `property_rent_due` | `property_rent_late` |
 | `property_rent_paid` | `property_sold` | `property_transferred` | `property_unfurnished` |
-| `property_upgraded` | `quest_abandoned` | `quest_accepted` | `quest_completed` |
-| `quest_progress` | `rammed` | `ranking_season_ended` | `ranking_season_started` |
-| `rare_extraction` | `recipe_learned` | `refuelled` | `remote` |
-| `repaired` | `reputation_changed` | `resonance_changed` | `resonance_threshold_reached` |
-| `resource_changed` | `resource_depleted` | `resource_extracted` | `resource_regenerated` |
-| `resource_threshold` | `route_done` | `route_failed` | `route_set` |
-| `said` | `salvaged` | `saving_all` | `search` |
-| `season_changed` | `set_bonus_changed` | `shop_restocked` | `shutdown` |
-| `skill_access_granted` | `skill_access_removed` | `skill_experience_gained` | `skill_learned` |
-| `skill_mastery_achieved` | `skill_rank_advanced` | `sold` | `specialization_applied` |
-| `specialization_learned` | `specialization_removed` | `stat_changed` | `stat_rank_changed` |
-| `state_changed` | `talked` | `tamed` | `technique_learned` |
-| `technique_unlocked` | `technique_used` | `territory_abandoned` | `territory_agreement_changed` |
-| `territory_claim_failed` | `territory_contracted` | `territory_entered` | `territory_exited` |
-| `territory_expanded` | `territory_founded` | `territory_influence_changed` | `territory_permission_denied` |
-| `territory_permission_granted` | `territory_permission_revoked` | `territory_policy_changed` | `territory_relation_changed` |
-| `territory_relinquished` | `territory_restored` | `territory_stat_changed` | `territory_state_changed` |
-| `territory_suspended` | `territory_transfer_offered` | `territory_treasury_changed` | `territory_upkeep_due` |
-| `territory_upkeep_failed` | `territory_upkeep_paid` | `time_phase` | `title_equipped` |
-| `title_granted` | `title_revoked` | `title_transferred` | `title_unequipped` |
-| `told` | `towing` | `training_completed` | `transferred` |
-| `transformation_applied` | `transformation_removed` | `undocked` | `vehicle_boarding` |
-| `vehicle_departing` | `war_achievement` | `war_announcement` | `war_application` |
-| `war_consequence` | `war_contribution` | `war_declared` | `war_diplomacy_cancelled` |
-| `war_diplomacy_changed` | `war_diplomacy_expired` | `war_diplomacy_proposed` | `war_diplomacy_rejected` |
-| `war_ended` | `war_faction_created` | `war_faction_dissolved` | `war_invitation` |
-| `war_joined` | `war_leader_changed` | `war_member_joined` | `war_member_left` |
-| `war_npc_retreated` | `war_npc_spawned` | `war_npc_withdrawn` | `war_objective_captured` |
-| `war_objective_damaged` | `war_objective_fortified` | `war_objective_repaired` | `war_objective_state_changed` |
-| `war_phase_changed` | `war_rank_changed` | `war_reparations_missed` | `war_reward_distributed` |
-| `war_settlement_failed` | `war_shortage` | `war_started` | `war_structure_registered` |
-| `war_supply_changed` | `war_surrendered` | `war_territory_captured` | `war_treasury_changed` |
-| `weather_changed` | `world_event` |
+| `property_upgraded` | `quest_abandoned` | `quest_accepted` | `quest_branch_chosen` |
+| `quest_completed` | `quest_progress` | `quest_suspended` | `rammed` |
+| `ranking_season_ended` | `ranking_season_started` | `rare_extraction` | `recipe_learned` |
+| `refuelled` | `remote` | `repaired` | `reputation_changed` |
+| `resonance_changed` | `resonance_threshold_reached` | `resource_changed` | `resource_depleted` |
+| `resource_extracted` | `resource_regenerated` | `resource_threshold` | `route_done` |
+| `route_failed` | `route_set` | `said` | `salvaged` |
+| `saving_all` | `search` | `season_changed` | `set_bonus_changed` |
+| `shop_restocked` | `shutdown` | `skill_access_granted` | `skill_access_removed` |
+| `skill_experience_gained` | `skill_learned` | `skill_mastery_achieved` | `skill_rank_advanced` |
+| `sold` | `specialization_applied` | `specialization_learned` | `specialization_removed` |
+| `stat_changed` | `stat_rank_changed` | `state_changed` | `talked` |
+| `tamed` | `technique_learned` | `technique_unlocked` | `technique_used` |
+| `territory_abandoned` | `territory_agreement_changed` | `territory_claim_failed` | `territory_contracted` |
+| `territory_entered` | `territory_exited` | `territory_expanded` | `territory_founded` |
+| `territory_influence_changed` | `territory_permission_denied` | `territory_permission_granted` | `territory_permission_revoked` |
+| `territory_policy_changed` | `territory_relation_changed` | `territory_relinquished` | `territory_restored` |
+| `territory_stat_changed` | `territory_state_changed` | `territory_suspended` | `territory_transfer_offered` |
+| `territory_treasury_changed` | `territory_upkeep_due` | `territory_upkeep_failed` | `territory_upkeep_paid` |
+| `time_phase` | `title_equipped` | `title_granted` | `title_revoked` |
+| `title_transferred` | `title_unequipped` | `told` | `towing` |
+| `training_completed` | `transferred` | `transformation_applied` | `transformation_removed` |
+| `undocked` | `vehicle_boarding` | `vehicle_departing` | `war_achievement` |
+| `war_announcement` | `war_application` | `war_consequence` | `war_contribution` |
+| `war_declared` | `war_diplomacy_cancelled` | `war_diplomacy_changed` | `war_diplomacy_expired` |
+| `war_diplomacy_proposed` | `war_diplomacy_rejected` | `war_ended` | `war_faction_created` |
+| `war_faction_dissolved` | `war_invitation` | `war_joined` | `war_leader_changed` |
+| `war_member_joined` | `war_member_left` | `war_npc_retreated` | `war_npc_spawned` |
+| `war_npc_withdrawn` | `war_objective_captured` | `war_objective_damaged` | `war_objective_fortified` |
+| `war_objective_repaired` | `war_objective_state_changed` | `war_phase_changed` | `war_rank_changed` |
+| `war_reparations_missed` | `war_reward_distributed` | `war_settlement_failed` | `war_shortage` |
+| `war_started` | `war_structure_registered` | `war_supply_changed` | `war_surrendered` |
+| `war_territory_captured` | `war_treasury_changed` | `weather_changed` | `world_event` |
 
 ## GMCP packages
 
@@ -886,6 +891,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `adminnet` |  |
 | `advancement` | upgrades |
 | `aedit` |  |
+| `affects` | buffs |
 | `aim` |  |
 | `alist` |  |
 | `announce` |  |
@@ -939,6 +945,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `consign` |  |
 | `construct` | build_vehicle |
 | `contract` | contracts |
+| `cooldowns` | cds |
 | `copy` |  |
 | `copyover` | hotboot |
 | `counter` | riposte |

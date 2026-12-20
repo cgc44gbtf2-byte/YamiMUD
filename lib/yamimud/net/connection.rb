@@ -234,6 +234,24 @@ module YamiMUD
       end
     end
 
+    # (1.0.12) Closes once what is queued has gone out: a page larger than
+    # one write (the web client over TLS: more than one 16 KB record) was
+    # cut short by closing straight after it. A client that stops reading
+    # is still dropped at the handshake deadline (#handshake_expired?).
+    def close_after_flush(reason)
+      return if @closed
+
+      flush
+      return if @closed
+
+      if @wire.empty? && sendable_bytes.zero?
+        close(reason)
+      else
+        @close_after_flush = reason
+        @activity&.output!(self)
+      end
+    end
+
     # Prepares the socket to survive exec() for a copyover.
     def detach_for_exec!
       @tcp.close_on_exec = false
@@ -247,7 +265,7 @@ module YamiMUD
       @ws.feed(chunk).each do |event, a, b|
         case event
         when :write then transmit(a)
-        when :close then close("websocket closed")
+        when :close then close_after_flush("websocket closed")
         when :open
           if @ws.forwarded_for && @ws_options.trusted_proxies.include?(@remote_host)
             @remote_host = @ws.forwarded_for[0, 64]

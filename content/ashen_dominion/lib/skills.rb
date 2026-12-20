@@ -13,19 +13,20 @@
 # Each firearm class draws ammunition of its own type from the carrier's
 # packs (no magazine to reload: an Ashen Dominion choice, kept simple).
 weapon_class :pistol, category: :weapon, hands: 1, damage: %w[piercing] do
-  profile :fire, noun: "shot", damage: [5, 10], types: %w[piercing], range: [1, 25], interval: 1.2,
+  # (1.0.12 balance: each firearm has its own cadence, its damage set to it)
+  profile :fire, noun: "shot", damage: [3, 6], types: %w[piercing], range: [1, 25], interval: 1.2, execution: 0.3, recovery: 0.45,
                  ammo: { type: "pistol_round", per_shot: 1 }, penetration: 3
 end
 weapon_class :rifle, category: :weapon, hands: 2, damage: %w[piercing] do
-  profile :fire, noun: "shot", damage: [7, 13], types: %w[piercing], range: [1, 50], interval: 1.6,
+  profile :fire, noun: "shot", damage: [4, 8], types: %w[piercing], range: [1, 50], interval: 1.6, execution: 0.4, recovery: 0.6,
                  ammo: { type: "rifle_round", per_shot: 1 }, penetration: 5
 end
 weapon_class :sniper_rifle, name: "Sniper rifle", category: :weapon, hands: 2, damage: %w[piercing] do
-  profile :fire, noun: "shot", damage: [12, 20], types: %w[piercing], range: [3, 90], interval: 3.0,
+  profile :fire, noun: "shot", damage: [15, 26], types: %w[piercing], range: [3, 90], interval: 3.0, execution: 0.8, recovery: 1.6,
                  ammo: { type: "rifle_round", per_shot: 1 }, penetration: 8
 end
 weapon_class :heavy_gun, name: "Heavy weapon", category: :weapon, hands: 2, damage: %w[piercing explosive] do
-  profile :fire, noun: "burst", damage: [10, 18], types: %w[piercing explosive], range: [1, 40], interval: 2.4,
+  profile :fire, noun: "burst", damage: [9, 16], types: %w[piercing explosive], range: [1, 40], interval: 2.4, execution: 0.7, recovery: 1.3,
                  ammo: { type: "heavy_slug", per_shot: 1 }, penetration: 7
 end
 
@@ -124,12 +125,35 @@ AD_EFFECTS = lambda do |list|
   end
 end
 
+# (1.0.12) How an ability is headed when used (data/combat_presentation.yml):
+# by its proficiency's category, an ultimate by its long cooldown, a
+# stance as a defense. Words only.
+AD_PRES = ADLib.load("combat_presentation").freeze
+AD_KIND = lambda do |category, a|
+  next "defense" if a["type"] == "stance"
+  next "ultimate" if a["cooldown"].to_f >= AD_PRES["ultimate_cooldown"].to_f && AD_PRES["ultimate_cooldown"].to_f.positive?
+
+  (AD_PRES.dig("kinds", category.to_s) || "ability").to_s
+end
+AD_ACTION_PRES = lambda do |category, a|
+  out = { presentation: { kind: AD_KIND.(category, a) } }
+  # (1.0.12) a ranged art is carried as a beam (AD_ACTION); only an energy
+  # one is told as a beam: a drone strike or a kinetic lance by its name
+  if %w[blast debuff].include?(a["type"]) && a["range"].to_i.positive? &&
+     !Array(a["damage"]).any? { |d| %w[energy lightning].include?(d["type"].to_s) }
+    out[:presentation][:noun] = a["name"].to_s
+  end
+  msgs = AD_PRES.dig("abilities", a["id"].to_s)
+  out[:messages] = msgs if msgs
+  out
+end
+
 order = 900
 ADLib::PROFS.each do |id, p|
   skill = ADLib.skill_of(id)
   Array(p["abilities"]).each do |a|
     order += 1
-    combat_action a["id"].to_sym, **AD_ACTION.(a, order)
+    combat_action a["id"].to_sym, **AD_ACTION.(a, order).merge(AD_ACTION_PRES.(p["category"], a))
     equipment = a["wielding"] ? { wielding: a["wielding"] } : nil
     starter = a["starter"]
     skill_technique a["id"].to_sym, **{
@@ -148,17 +172,17 @@ end
 # characters whose proficiencies leave them short of four; trainers too).
 ADLib::GENERAL_ABILITIES.each do |a|
   order += 1
-  combat_action a["id"].to_sym, **AD_ACTION.(a, order)
+  combat_action a["id"].to_sym, **AD_ACTION.(a, order).merge(AD_ACTION_PRES.("survival", a))
   skill_technique a["id"].to_sym, **{
     name: a["name"], description: a["description"], kind: :ability, mode: :script, action: a["id"].to_sym,
     requires: AD_REQUIRES.(a["requires"]), effects: a["effects"] ? AD_EFFECTS.(a["effects"]) : nil
   }.compact
 end
 
-# Starting abilities are four (settings character.abilities): the bundled
-# Swordsmanship's two Novice techniques, learned at once in its own game,
-# are taught by trainers here instead, so that a new swordsman's four are
-# this game's.
+# Starting abilities are this game's introductory abilities (1.0.12: up to
+# eight; settings character.minimum_abilities): the bundled Swordsmanship's
+# two Novice techniques, learned at once in its own game, are taught by
+# trainers here instead, so that a new swordsman starts with this game's.
 # (configure_rpg_skill replaces a skill's whole unlock list, so the
 # bundled list is repeated here with only those two modes changed.)
 configure_rpg_skill :swordsmanship do

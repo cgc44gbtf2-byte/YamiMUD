@@ -7,8 +7,8 @@ currency: drams                 # the currency id every price, fee and reward us
 
 character:
   start_room: ad_meridian:hab_ring          # where a character with no civilization would start (never normally)
-  proficiencies: 2                          # how many starting proficiencies
-  abilities: 4                              # how many starting active abilities
+  minimum_abilities: 4                      # a character whose statistics open fewer introductory abilities than this
+                                            # gets general abilities to make up the number
   proficiency_start: 120                    # the value a starting proficiency begins at (Novice is 0, Apprentice 200)
   stat_points: 20                           # points to spread over the eight statistics at creation
   stat_max_bonus: 10                        # at most this many on one statistic
@@ -17,8 +17,31 @@ character:
   purse: 150                                # starting drams
   newcomer_hours: 6                         # PvP protection for new characters (hours played; 0: none)
 
+# (1.0.12) Character creation: every value is checked when the pack loads
+# (lib/creation.rb), and read from here, never written into the code.
+creation:
+  starting_proficiencies: 4                 # chosen freely from all 33, any civilization; all different
+  starting_passives: 2                      # rolled, never chosen; revealed at the first wake
+  passive_rarity: { common: 50, rare: 35, legendary: 15 }   # percent, for each passive's own roll (they must add up to 100)
+  allow_duplicate_passives: false           # false: all different (drawn without replacement). true: a passive can be
+                                            # rolled again; the repeat is recorded and shown, its effect applies once
+  allow_multiple_legendary_passives: true   # false: once one legendary is rolled, a further legendary roll becomes rare
+  # One-time update for characters made before 1.0.12 (off unless an
+  # administrator turns it on): at their next login they are offered up to
+  # two more starting proficiencies ('origin upgrade') and one more passive;
+  # their own passive is kept. Recorded on the character: it never repeats.
+  migration:
+    enabled: false
+    extra_proficiencies: 2                  # at most this many more
+    extra_passives: 1
+
+# How passives combine when a character has several (lib/passives.rb).
 passives:
-  rarity_weights: { common: 70, rare: 25, legendary: 5 }   # percent; any whole numbers work (they are weights)
+  # The same kind of bonus from two passives adds up, to these limits.
+  limits:
+    protection: 60                          # percent, each survival protection (heat, sand, toxic, aether)
+    hydration_decay: -45                    # percent, water loss (before Waterbound halves it)
+    xp: 40                                  # percent more experience in one skill
 
 training:
   fee: "5 + level / 10"                     # drams per training session (a formula of the student's current value)

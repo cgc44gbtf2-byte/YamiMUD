@@ -298,8 +298,16 @@ module YamiMUD
             sd = g.defs.set(sid)
             max = sd && (sd["max"] || sd["pieces"].size)
             have = worn.dig(sid, "count").to_i
+            on = Array(worn.dig(sid, "thresholds")).map(&:to_i)
+            # (1.0.12) each bonus at its piece count, what is active in colour
+            rows = (sd ? sd["bonuses"] : {}).map do |c, b|
+              desc = Array(b["mods"]).map { |m| "#{fmt_mod(m)} #{(m['stat'] || m['resource']).to_s.tr('_', ' ')}" }
+              desc << (b["description"].to_s[/\A[^:]+/] || b["description"]) if b["description"]
+              desc += Array(b["effects"]).filter_map { |e| e["name"] } if desc.empty?
+              ["#{c} pieces", f.c(on.include?(c.to_i) ? :positive : :dim, desc.join(", "))]
+            end
             [["#{f.c(:accent, "#{sd&.name || sid} set")}", max ? f.c(have >= max ? :positive : :dim, "#{have}/#{max} pieces equipped") : ""],
-             f.hint("'sets #{sid}' for its bonuses")]
+             *rows, f.hint("'sets #{sid}' for every bonus in full")]
           end]
 
           notes = []
@@ -513,6 +521,7 @@ module YamiMUD
               desc << b["description"] if b["description"]
               parts << "  #{on ? '{green}' : '{dim}'}#{c} pieces: #{desc.join(', ')}{x}#{on ? '' : f.c(:dim, ' (inactive)')}"
             end
+            parts << "  #{f.c(:dim, s['description'])}" if s["description"] && !s["description"].to_s.empty? # (1.0.12)
             if (sa = s["ascension"]) # (1.0.0) bonuses for ascended pieces
               ai = i["ascension"] || { "thresholds" => [], "pieces" => 0, "points" => 0 }
               parts << "  {bwhite}Ascended{x}: #{ai['pieces']} pieces, #{ai['points']} tiers in all"
@@ -522,7 +531,8 @@ module YamiMUD
                         th["points"] && "#{th['points']} tiers", th["specialization"] && (g.defs.specialization(th["specialization"])&.name || th["specialization"]),
                         th["complete"] && "the whole set"].compact.join(", ")
                 desc = [th["name"], Array(th["mods"]).map { |m| "#{fmt_mod(m)} #{(m['stat'] || m['resource']).tr('_', ' ')}" }.join(", "),
-                        Array(th["unlocks"]).map { |u| "unlocks #{u.tr('_', ' ')}" }.join(", ")].reject { |x| x.to_s.empty? }.join(": ")
+                        Array(th["unlocks"]).map { |u| "unlocks #{u.tr('_', ' ')}" }.join(", "),
+                        Array(th["effects"]).filter_map { |e| e["description"] }.join(" ")].reject { |x| x.to_s.empty? }.join(": ") # (1.0.12: effects described)
                 parts << "  #{on ? '{green}' : '{dim}'}#{need}: #{desc}{x}#{on ? '' : f.c(:dim, ' (inactive)')}"
               end
             end

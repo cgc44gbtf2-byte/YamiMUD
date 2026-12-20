@@ -137,7 +137,7 @@ class TestAshenDominion < Minitest::Test
       assert(@world.room(s["room"]).contents.any? { |m| m.respond_to?(:proto_id) && m.proto_id == s["keeper"] }, "#{key}: keeper present")
     end
     quests = idx.all("quest").select { |q| q["giver"].to_s.start_with?("ad_") }
-    assert_equal 139, quests.size # (1.0.9: 25 more; 1.0.10: 104 more, tests in test_ashen_dominion_campaign.rb)
+    assert_equal 160, quests.size # (1.0.9: 25 more; 1.0.10: 104 more, tests in test_ashen_dominion_campaign.rb; 1.0.12: 21 set quests)
     quests.each { |q| assert @world.prototype(q["giver"]), q["name"] }
     trainers = ad_data("civilizations").values.flat_map { |c| c["trainers"].map { |t| "#{c['area']}:#{t}" } }
     trainers.each { |t| assert @world.prototype(t), t }
@@ -163,10 +163,14 @@ class TestAshenDominion < Minitest::Test
     prompt = step(:ad_proficiencies).call(:prompt, nil, c)
     assert_match(/Telekinesis\*/, prompt, "the civilization's specialties are marked, not restricted")
     assert_match(/Heavy Weapons/, prompt, "every proficiency is offered to every civilization")
-    assert_kind_of String, step(:ad_proficiencies).call(:handle, nil, c, "telekinesis")
-    assert_kind_of String, step(:ad_proficiencies).call(:handle, nil, c, "telekinesis telekinesis")
-    assert_equal true, step(:ad_proficiencies).call(:handle, nil, c, "telekinesis, heavy weapons")
-    assert_equal %w[telekinesis heavy_weapons], c["ad"]["proficiencies"]
+    # (1.0.12) four, all different, any civilization's
+    assert_match(%r{0/4}, prompt)
+    assert_kind_of String, step(:ad_proficiencies).call(:handle, nil, c, "telekinesis telekinesis heavy weapons mining")
+    assert_match(%r{1/4}, step(:ad_proficiencies).call(:handle, nil, c, "telekinesis"), "one at a time")
+    assert_nil c["ad"]["proficiencies"], "not final until four are chosen"
+    assert_match(/already chosen/, step(:ad_proficiencies).call(:handle, nil, c, "telekinesis"))
+    assert_equal true, step(:ad_proficiencies).call(:handle, nil, c, "telekinesis, heavy weapons, mining, hacking")
+    assert_equal %w[telekinesis heavy_weapons mining hacking], c["ad"]["proficiencies"]
 
     assert_match(/Spread 20 points/, step(:ad_statistics).call(:prompt, nil, c))
     assert_match(/exactly 20/, step(:ad_statistics).call(:handle, nil, c, "strength 5"))
@@ -182,7 +186,9 @@ class TestAshenDominion < Minitest::Test
     assert_equal "grafted_stalker", c["ad"]["companion"]
     assert_equal true, step(:ad_heirloom).call(:handle, nil, c, "mindstone circlet")
     assert_equal "mindstone_circlet", c["ad"]["heirloom"]
-    assert_match(/Telekinesis, Heavy Weapons/, step(:ad_confirm).call(:prompt, nil, c))
+    summary = step(:ad_confirm).call(:prompt, nil, c)
+    %w[Telekinesis Heavy\ Weapons Mining Hacking].each { |pr| assert_match(/#{pr}/, summary) }
+    assert_match(%r{4/4}, summary)
     assert_kind_of String, step(:ad_confirm).call(:handle, nil, c, "maybe")
     assert_equal true, step(:ad_confirm).call(:handle, nil, c, "yes")
   end
@@ -293,31 +299,39 @@ class TestAshenDominion < Minitest::Test
 
   def test_passive_rarities_follow_the_configured_weights_and_pools
     passives = ad_data("passives")
-    assert_equal({ "common" => 70, "rare" => 25, "legendary" => 5 }, ad_data("settings").dig("passives", "rarity_weights"))
+    creation = ad_data("settings")["creation"]
+    assert_equal({ "common" => 50, "rare" => 35, "legendary" => 15 }, creation["passive_rarity"])
+    assert_equal 2, creation["starting_passives"]
     passives["legendary"].each { |p| assert p["unique"], "#{p['id']}: a legendary passive changes how something works" }
     passives["common"].each { |p| refute p["unique"], p["id"] }
     ad_boot
     rarity = passives.flat_map { |r, list| list.map { |p| [p["id"], r] } }.to_h
     counts = Hash.new(0)
     n = 300
+    profs = %w[desert_survival hacking mining telekinesis]
     n.times do |i|
-      c = ad_char("Dist#{i}", profs: %w[desert_survival hacking])
-      id = ad_state(c)["passive"]
-      assert ADPassiveProbe.valid?(id, %w[desert_survival hacking]), "#{id}: from the pool those proficiencies open"
-      counts[rarity[id]] += 1
+      c = ad_char("Dist#{i}", profs: profs)
+      ids = ad_state(c)["passives"]
+      assert_equal 2, ids.size
+      assert_equal 2, ids.uniq.size, "two different passives"
+      assert_equal ids.first, ad_state(c)["passive"]
+      ids.each do |id|
+        assert ADPassiveProbe.valid?(id, profs), "#{id}: from the pool those proficiencies open"
+        counts[rarity[id]] += 1
+      end
     end
-    assert_in_delta 0.70, counts["common"].to_f / n, 0.09
-    assert_in_delta 0.25, counts["rare"].to_f / n, 0.09
-    assert_in_delta 0.05, counts["legendary"].to_f / n, 0.045
+    # each passive's own roll: 50/35/15 (these four proficiencies open every rarity)
+    assert_in_delta 0.50, counts["common"].to_f / (2 * n), 0.06
+    assert_in_delta 0.35, counts["rare"].to_f / (2 * n), 0.06
+    assert_in_delta 0.15, counts["legendary"].to_f / (2 * n), 0.045
   end
 
   def test_passive_modifiers_apply_once_and_setup_never_gives_twice
     ad_boot
     c = ad_char("Twice", profs: %w[swordsmanship shield_mastery])
     st = ad_state(c)
-    p = ADPassiveProbe.find(st["passive"])
     mods = c.stats.modifiers.select { |m| m.source == "ad_passive" }
-    assert_equal Array(p["mods"]).size, mods.size
+    assert_equal st["passives"].sum { |id| Array(ADPassiveProbe.find(id)["mods"]).size }, mods.size, "each passive's modifiers, once"
     items = c.items.size
     purse = drams(c)
     # a second login (or a crash half-way and a retry) gives nothing again
@@ -542,7 +556,11 @@ class TestAshenDominion < Minitest::Test
     reaver = @world.spawn("ad_catalog:reaver_raider", into: @world.room("ad_wastes:shardwind_basin"))
     before = @g.resource_balance(c, "legacy")
     @engine.events.publish(:combat_reward_distributed, victim: boss, defeat: "d1", shares: { c.id => 1.0 }, given: {}, damage: {})
-    assert_equal before + ad_data("settings").dig("legacy", "boss"), @g.resource_balance(c, "legacy")
+    # (1.0.11) the boss's Legacy, and the Legacy of its achievement (the Brood Matriarch had none before)
+    ach = @engine.achievements.defs.achievement("ad_slay_brood_matriarch")
+    assert @engine.achievements.earned?(c, "ad_slay_brood_matriarch")
+    extra = ach["points"].to_i * ad_data("settings").dig("legacy", "achievement_point").to_i
+    assert_equal before + ad_data("settings").dig("legacy", "boss") + extra, @g.resource_balance(c, "legacy")
     stand = ad_data("civilizations").values.to_h { |x| [x["faction"], c.standing(x["faction"])] }
     @engine.events.publish(:combat_reward_distributed, victim: reaver, defeat: "d2", shares: { c.id => 1.0 }, given: {}, damage: {})
     stand.each { |f, v| assert_equal v + 1, c.standing(f), f }

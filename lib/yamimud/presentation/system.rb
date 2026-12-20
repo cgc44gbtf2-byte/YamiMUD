@@ -9,7 +9,12 @@ module YamiMUD
                         "related" => :list, "keywords" => :list, "permission" => :id, "notes" => :text },
       "help_category" => { "title" => :string, "order" => :int, "description" => :text, "notes" => :text },
       "presentation_theme" => { "base" => :id, "roles" => :hash, "style" => :hash, "description" => :text, "notes" => :text },
-      "message_template" => { "text" => :text, "notes" => :text }
+      "message_template" => { "text" => :text, "notes" => :text },
+      # (1.0.12) combat presentation: narration templates, and labels,
+      # terms, display defaults, boss announcements and effect descriptions
+      "combat_narration" => { "when" => :hash, "text" => :list, "notes" => :text },
+      "combat_presentation" => { "labels" => :hash, "terms" => :hash, "defaults" => :hash, "bosses" => :hash, "effects" => :hash,
+                                 "notes" => :text }
     }.freeze
 
     module_function
@@ -20,6 +25,8 @@ module YamiMUD
         Theme.check!(rec["roles"] || {}, "theme")
         Theme.check_style!(rec["style"], "theme")
       when "message_template" then Messages.check!(rec["text"].to_s)
+      when "combat_narration" then Narration.check!(rec, "combat_narration")
+      when "combat_presentation" then CombatText.check_config!(rec.reject { |k, _| k.to_s == "notes" }, "combat_presentation")
       when "help_topic"
         raise ValidationError, "help: a text or a summary" if rec["text"].to_s.strip.empty? && rec["summary"].to_s.strip.empty?
         if rec["permission"] && !Permissions::CAPABILITIES.values.flatten.include?(rec["permission"].to_s)
@@ -121,6 +128,8 @@ module YamiMUD
       # -- messages ------------------------------------------------------------------------------------
 
       def messages = (@messages ||= Messages.new(self))
+      # (1.0.12) combat narration (Presentation::Narration)
+      def narration = (@narration ||= Narration.new(self))
       def message(id, vars = {}) = messages.render(id, vars)
 
       # -- help and prompts ------------------------------------------------------------------------------

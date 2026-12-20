@@ -1,0 +1,333 @@
+# (1.0.12) How fights read in the Ashen Dominion (lib/presentation.rb;
+# docs/PRESENTATION.md#combat-presentation). Words only: nothing here
+# changes how anything resolves.
+#
+#   labels      headers: an ability's kind, a foe's rank
+#   kinds       an ability's kind by its proficiency's category (an ability
+#               with a cooldown of `ultimate_cooldown` seconds or more is an
+#               ultimate; stances are defenses)
+#   bosses      announcements as a fight with a boss begins, and its end
+#   abilities   an action's own lines: activate (as it is used), hit,
+#               crit, miss (narration), prepare (its telegraph)
+#   narration   templates for a creature's attacks (Presentation::Narration)
+
+labels:
+  technique: TECHNIQUE
+  spell: AETHER ART
+  tech: TECH
+  ultimate: ULTIMATE
+  ability: ABILITY
+  defense: DEFENSE
+  elite: ELITE
+  boss: REGIONAL BOSS
+  world_boss: WORLD BOSS
+
+kinds: { combat: technique, supernatural: spell, technical: tech, survival: ability }
+ultimate_cooldown: 90
+
+bosses:
+  ad_catalog:ashmaw:
+    announce: "The dunes heave. Something vast is moving beneath the sand."
+    victory: "Ashmaw's coils go still, and the dunes settle over them."
+  ad_catalog:starfall_dreadnought:
+    announce: "Klaxons wail from the wreck as the Starfall Dreadnought's turrets swing to bear."
+    victory: "The Dreadnought's reactor gutters out; its turrets droop and fall silent."
+  ad_catalog:colossus_of_the_shifting_sands:
+    announce: "The ground rises into a shape of stone and sand that blots out the sun."
+    victory: "The Colossus crumbles back into the dunes it was made of."
+
+abilities:
+  # companions' own techniques
+  ad_guard_bite:
+    activate: "%{attacker} plant%{s} %{own} forelegs and bare%{s} a jaw like a sprung trap."
+  ad_drone_autocannon:
+    activate: "%{attacker} swing%{s} %{own} stubby autocannon around with a whir of servos."
+  ad_mark_target:
+    activate: "%{attacker} bank%{s} on a thermal and paint%{s} %{target} with a thin red beam."
+  ad_piston_strike:
+    activate: "%{attackers} arm draws back with a hiss of steam, pistons locking."
+  ad_burrow_strike:
+    activate: "%{attacker} vanish%{es} beneath the sand, a ripple racing toward %{target}."
+  ad_weld_patch:
+    activate: "%{attacker} unfold%{s} %{own} welding arms, torches sputtering blue."
+  ad_dust_of_dreams:
+    activate: "%{attacker} beat%{s} %{own} wings, and a shimmering dust drifts loose."
+  ad_sun_dive:
+    activate: "%{attacker} climb%{s} into the glare until %{own} glass feathers vanish in the light."
+  ad_stalker_pounce:
+    activate: "%{attackers} hide ripples to match the ground as it gathers all six legs."
+  ad_soothing_echo:
+    activate: "%{attacker} brighten%{s}, humming a half-remembered song."
+  ad_water_sense:
+    activate: "%{attacker} lift%{s} %{own} long head, nostrils flaring for water."
+  ad_hex_gaze:
+    activate: "%{attackers} eyes begin to glow as it fixes them on %{target}."
+  ad_needle_laser:
+    activate: "%{attacker} dip%{s} %{own} nose, a needle of light charging beneath it."
+  ad_spotter_beam:
+    activate: "%{attackers} camera eyes swivel as one, focusing on %{target}."
+  ad_med_spray:
+    activate: "%{attacker} pop%{s} open %{own} medicine module with a pneumatic hiss."
+  ad_shield_projection:
+    activate: "%{attacker} raise%{s} %{own} arm, and the projected shield flickers wide."
+  ad_nip_and_run:
+    activate: "%{attacker} flatten%{s} to the ground, whiskers twitching, ready to dart in."
+  ad_tracking_bite:
+    activate: "%{attackers} cybernetic eyes click into focus on %{target}."
+  ad_strider_kick:
+    activate: "%{attacker} rear%{s} back on %{own} splayed feet, one leg cocked."
+  ad_light_flare:
+    activate: "%{attackers} membranes swell with stored light."
+  ad_soothing_glow:
+    activate: "%{attacker} wake%{s} from %{own} drowse and begin%{s} to glow warmly."
+  ad_sickle_strike:
+    activate: "%{attacker} hop%{s} forward, the sickle claw on %{own} foot raised high."
+  ad_mule_patch:
+    activate: "%{attacker} slide%{s} open %{own} med-kit drawer and reach%{es} in with the magnet arm."
+  ad_glyph_bolt:
+    activate: "Ammari glyphs flare to life across %{attackers} black frame."
+  ad_wyvern_dive:
+    activate: "%{attacker} fold%{s} %{own} wings and drop%{s} into a screaming dive."
+  ad_crystal_bite:
+    activate: "The crystal ridge along %{attackers} back bristles as it lunges."
+  ad_walker_stomp:
+    activate: "%{attacker} lift%{s} one massive leg, gears groaning under the weight."
+  ad_prism_ray:
+    activate: "Light gathers inside %{attackers} whisperglass cage and splits into colours."
+  # (1.0.12) every technique's build-up, told under its heading as it is used
+  ad_duelists_feint:
+    activate: "%{attacker} drop%{s} %{own} point, inviting a strike that never comes."
+  ad_ashstorm_flurry:
+    activate: "%{attacker} spin%{s} into motion, %{own} blade gathering speed like a dust devil."
+  ad_shield_ram:
+    activate: "%{attacker} lower%{s} %{own} shoulder behind the shield and charge%{s}."
+  ad_bulwark_of_kharn:
+    activate: "%{attacker} slam%{s} %{own} shield down and call%{s} the line to close behind it."
+  ad_palm_of_stone:
+    activate: "%{attacker} sink%{s} low, drawing strength up from the ground through an open palm."
+  ad_sand_step_kick:
+    activate: "%{attacker} shift%{s} %{own} weight, feet sliding like sand underfoot."
+  ad_hundred_hand_rush:
+    activate: "%{attackers} hands tense and begin to blur, gathering for something big."
+  ad_long_reach:
+    activate: "%{attacker} slide%{s} %{own} grip to the butt of the shaft, measuring the distance."
+  ad_skewer:
+    activate: "%{attacker} draw%{s} the spear back to %{own} hip, eyes on the joint in the armour."
+  ad_dune_sweep:
+    activate: "%{attacker} plant%{s} %{own} feet wide and swing%{s} the shaft in a long, low arc."
+  ad_quickdraw:
+    activate: "%{attackers} hand hovers over the holster for half a heartbeat."
+  ad_double_tap:
+    activate: "%{attacker} square%{s} up and bring%{s} the pistol level in both hands."
+  ad_fan_the_hammer:
+    activate: "%{attacker} thumb%{s} the hammer back, palm already poised to fan it."
+  ad_controlled_burst:
+    activate: "%{attacker} tuck%{s} the stock tight to %{own} shoulder and walk%{s} the sights in."
+  ad_steady_shot:
+    activate: "%{attacker} let%{s} out a long breath, the muzzle settling still."
+  ad_suppressing_fire:
+    activate: "%{attacker} brace%{s} against the recoil and sweep%{s} the barrel across the room."
+  ad_marked_target:
+    activate: "%{attacker} trace%{s} a line on %{target} through the scope, picking a spot."
+  ad_long_shot:
+    activate: "%{attacker} settle%{s} into stillness, the world narrowing to the crosshairs."
+  ad_heartseeker:
+    activate: "%{attacker} slow%{s} %{own} breathing to nothing, waiting between heartbeats."
+  ad_shrapnel_volley:
+    activate: "%{attacker} heave%{s} the barrel up as the loader rattles with jagged scrap."
+  ad_braced_fire:
+    activate: "%{attacker} drop%{s} to one knee and dig%{s} the cannon's foot into the ground."
+  ad_siege_barrage:
+    activate: "%{attacker} crank%{s} the elevation high, shells clanking into the breech."
+  ad_servo_slam:
+    activate: "%{attackers} frame whines as its servos wind up behind one blow."
+  ad_plating_lock:
+    activate: "%{attackers} armour plates grind and lock together with a hard clunk."
+  ad_overdrive:
+    activate: "Warning lights flare across %{attackers} frame as the servos scream past their limits."
+  ad_mind_spike:
+    activate: "%{attackers} eyes narrow as a needle of thought forms behind them."
+  ad_dread_whisper:
+    activate: "%{attacker} lean%{s} in, lips moving with words no one else can hear."
+  ad_puppet_strings:
+    activate: "%{attacker} raise%{s} a hand, fingers curling as if around invisible threads."
+  ad_force_shove:
+    activate: "The air ripples in front of %{attackers} outstretched palm."
+  ad_kinetic_lance:
+    activate: "A shard of debris lifts from the ground and hangs, quivering, beside %{attacker}."
+  ad_gravity_well:
+    activate: "%{attacker} close%{s} %{own} fist, and the air grows heavy around everyone close."
+  ad_aether_bolt:
+    activate: "Aether crackles into a bright knot between %{attackers} fingers."
+  ad_aether_ward:
+    activate: "A shimmer of force spreads over %{attacker} like a second skin."
+  ad_nova_burst:
+    activate: "Light gathers in %{attackers} chest until it can't be held any longer."
+  ad_blood_curdle:
+    activate: "%{attacker} fix%{es} %{target} with a stare, and %{own} fingers twitch like a pulse."
+  ad_adrenal_surge:
+    activate: "%{attackers} veins stand out, every muscle flooding with fight."
+  ad_flesh_weave:
+    activate: "%{attacker} press%{es} a hand to the wound, and the flesh begins to crawl closed."
+  ad_mending_touch:
+    activate: "A soft glow gathers in %{attackers} palm."
+  ad_shared_breath:
+    activate: "%{attacker} breathe%{s} in deep, and the air around everyone close seems to fill."
+  ad_hunters_focus:
+    activate: "%{attackers} pupils widen; every sound sharpens at once."
+  ad_read_the_wind:
+    activate: "%{attacker} go%{es} still, feeling for movement in the air."
+  ad_threadsight:
+    activate: "%{attacker} watch%{es} %{target} with unblinking eyes, tracing every seam in their guard."
+  ad_iron_will:
+    activate: "%{attacker} set%{s} %{own} jaw, shutting every door in %{own} mind."
+  ad_clear_mind:
+    activate: "%{attacker} close%{s} %{own} eyes for one long breath."
+  ad_unbreakable:
+    activate: "%{attacker} plant%{s} %{own} feet and refuse%{s} to give another inch."
+  ad_hardened_skin:
+    activate: "Aether seeps into %{attackers} skin, turning it grey as stone."
+  ad_aether_fist:
+    activate: "A flare of aether wraps %{attackers} fist like a gauntlet of light."
+  ad_titans_frame:
+    activate: "%{attackers} body swells with power, joints cracking as it grows."
+  ad_field_repair:
+    activate: "%{attacker} pull%{s} a tool from %{own} belt and get%{s} to work."
+  ad_shock_coupler:
+    activate: "%{attacker} jam%{s} two leads together, and the capacitor whines as it charges."
+  ad_deploy_barricade:
+    activate: "%{attacker} kick%{s} a folded frame open, and plates snap up into a wall."
+  ad_servo_swarm:
+    activate: "A handful of tiny cutters whirr to life in %{attackers} palm."
+  ad_overclock_companion:
+    activate: "%{attacker} key%{s} in an override, and nearby machines hum louder."
+  ad_automaton_shield:
+    activate: "Plates unfold from %{attackers} pack and begin to circle, a shield in orbit."
+  ad_reflex_booster:
+    activate: "%{attackers} implants hum as their limiters switch off."
+  ad_neural_spike:
+    activate: "Static crawls across %{attackers} skin as %{own} implants spike."
+  ad_subdermal_plating:
+    activate: "Something shifts under %{attackers} skin as the plating locks in place."
+  ad_system_crash:
+    activate: "%{attackers} deck flashes, flooding %{targets} systems with garbage."
+  ad_spoof_targeting:
+    activate: "%{attacker} tap%{s} out a sequence, broadcasting a storm of false signals."
+  ad_hijack:
+    activate: "%{attacker} punch%{es} a code into %{own} deck and reach%{es} for control."
+  ad_evasive_driving:
+    activate: "%{attacker} start%{s} to jink and weave, never where anyone expects."
+  ad_ram_speed:
+    activate: "%{attacker} drop%{s} %{own} head and break%{s} into a flat-out run."
+  ad_hard_burn:
+    activate: "%{attacker} slam%{s} everything to full and the engine roars."
+  ad_targeting_link:
+    activate: "%{attackers} eyes flicker as the targeting array syncs with them."
+  ad_stomp:
+    activate: "%{attacker} lift%{s} a foot high, weight already rolling forward."
+  ad_alpha_strike:
+    activate: "Every weapon %{attacker} carry%{ies} swings toward the target at once."
+  ad_drone_strike:
+    activate: "A micro-drone peels off from %{attackers} shoulder, rotors screaming."
+  ad_spotter_link:
+    activate: "A drone rises overhead, its lens sweeping the field for %{attacker}."
+  ad_drone_swarm:
+    activate: "A dozen drones lift from %{attackers} pack and fan out overhead."
+  ad_conserve_water:
+    activate: "%{attacker} slow%{s} %{own} breathing and slip%{s} into the shade."
+  ad_dune_ambush:
+    activate: "%{attacker} sink%{s} into a hollow in the sand, waiting for the moment."
+  ad_endure:
+    activate: "%{attacker} set%{s} %{own} shoulders the way the desert taught."
+  ad_rock_breaker:
+    activate: "%{attacker} heft%{s} %{own} tool high, eyes on the weakest point."
+  ad_steady_hands:
+    activate: "%{attacker} settle%{s} into the slow rhythm of hard work."
+  ad_seam_collapse:
+    activate: "%{attacker} strike%{s} the rock above, and cracks begin to spread overhead."
+  ad_scrap_shot:
+    activate: "%{attacker} snatch%{es} up a jagged chunk of salvage and wind%{s} up."
+  ad_find_weakness:
+    activate: "%{attacker} study%{s} %{target}, looking for the seam every machine has."
+  ad_dismantle:
+    activate: "%{attacker} flip%{s} %{own} tool around, already reaching for a bolt."
+  ad_seismic_sense:
+    activate: "%{attacker} press%{es} %{own} palm to the ground and listen%{s}."
+  ad_flash_charge:
+    activate: "%{attacker} thumb%{s} the fuse of a survey charge."
+  ad_vein_sight:
+    activate: "%{attackers} eyes glaze over as the earth's veins come into view."
+  ad_quick_fortify:
+    activate: "%{attacker} start%{s} heaping up whatever is to hand."
+  ad_hammer_blow:
+    activate: "%{attacker} choke%{s} up on %{own} tool and swing%{s} from the shoulder."
+  ad_raise_bastion:
+    activate: "%{attacker} drive%{s} stakes into the ground and shout%{s} for everyone to get behind them."
+  ad_improvised_grenade:
+    activate: "%{attacker} yank%{s} a pin from something held together with tape."
+  ad_reinforced_kit:
+    activate: "%{attacker} tighten%{s} straps and shift%{s} plates into place."
+  ad_turret_drop:
+    activate: "%{attacker} drop%{s} a folding frame, and it springs up into a turret."
+  ad_stim_shot:
+    activate: "%{attacker} pop%{s} the cap off an injector with %{own} thumb."
+  ad_triage:
+    activate: "%{attacker} kneel%{s}, sorting the hurt with a glance."
+  ad_purge_toxins:
+    activate: "%{attacker} crack%{s} open a vial of something bitter."
+  ad_silver_tongue:
+    activate: "%{attacker} smile%{s} and start%{s} talking very fast about a very good offer."
+  ad_hired_muscle:
+    activate: "%{attacker} flash%{es} a credit chit, and armour is buckled on in seconds."
+  ad_market_insight:
+    activate: "%{attacker} tilt%{s} %{own} head, reading the room like a ledger."
+  ad_pack_tactics:
+    activate: "%{attacker} give%{s} a low whistle, and the beasts fall into step alongside."
+  ad_calming_hand:
+    activate: "%{attacker} reach%{es} out a slow, steady hand."
+  ad_alpha_call:
+    activate: "%{attacker} fill%{s} %{own} lungs, and the air goes still before the roar."
+  ad_second_wind:
+    activate: "%{attacker} plant%{s} %{own} hands on %{own} knees and drag%{s} in air."
+  ad_brace:
+    activate: "%{attacker} plant%{s} %{own} feet."
+  ad_desert_sprint:
+    activate: "%{attacker} crouch%{es} low, sand already spraying from %{own} heels."
+  ad_field_dressing:
+    activate: "%{attacker} tear%{s} open a bandage with %{own} teeth."
+  ad_sand_toss:
+    activate: "%{attacker} scoop%{s} up a handful of sand."
+  ad_riving_cut:
+    activate: "%{attacker} unleash%{es} a sweeping arc against %{target}."
+    # a line for how hard the cut lands (severity: 0 a scratch .. 5 devastating)
+    hit:
+      - { text: "%{attackers} Riving Cut skims %{location}.", max_severity: 1 }
+      - { text: "%{attackers} Riving Cut bites into %{location}.", min_severity: 2, max_severity: 2 }
+      - { text: "%{attacker} rip%{s} a deep arc across %{location}.", min_severity: 3, max_severity: 3 }
+      - { text: "%{attackers} Riving Cut splits %{location} open.", min_severity: 4, max_severity: 4 }
+      - { text: "%{attacker} carve%{s} a devastating arc through %{location}.", min_severity: 5 }
+    glancing: ["%{attackers} Riving Cut glances off %{location}."]
+    miss: ["%{attackers} Riving Cut cleaves only air."]
+  ad_rampart_stance:
+    activate: "%{attacker} brace%{s} behind a raised shield."
+  ad_font_of_life:
+    activate: "Aether wells up through %{attackers} hands like water from deep stone."
+  ad_crush:
+    prepare: "rears back, coiling for a crushing blow"
+  ad_quake:
+    prepare: "burrows beneath the sand; the ground around it begins to collapse"
+  ad_overload:
+    prepare: "vents white-hot coolant as its core spins up to overload"
+  ad_arc_discharge:
+    prepare: "crackles as arcs of lightning crawl over its hull"
+
+narration:
+  ashmaw_bite:
+    when: { creature: "ad_catalog:ashmaw", action: bite, contact: hit }
+    text: ["%{attackers} glass teeth rake %{location}!", "%{attacker} lunge%{s} from the sand and bite%{s} down on %{location}!"]
+  ashmaw_bite_crit:
+    when: { creature: "ad_catalog:ashmaw", action: bite, contact: crit }
+    text: ["%{attacker} swallow%{s} %{location} in a mouthful of black glass and sand!"]
+  ashmaw_dodged:
+    when: { creature: "ad_catalog:ashmaw", action: [bite, ad_crush], contact: dodged }
+    text: ["%{defender} dive%{ds} clear as %{attackers} jaws snap shut on empty sand."]

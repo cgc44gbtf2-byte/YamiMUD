@@ -368,6 +368,27 @@ automatically; packs call `combat.note_support(actor, ally, amount)`.
 taken, support}}). Without `contribution` a policy shares by damage, as
 before.
 
+(1.0.11) Support is recorded per ally and kept when engagements merge
+(1.0.10 lost the merged engagement's support, and counted support given
+against one enemy towards every enemy of the engagement). It counts for a
+defeat only when it was meaningful there:
+- given to someone who fought that enemy (struck it or was struck by it);
+- by an ally of theirs (a party, a companion's owner, the same foes),
+  never to oneself, one's own companion, a bystander, a stranger or an
+  enemy;
+- healing up to the harm the ally suffered in the fight (topping up, or
+  drawing a fight out to heal more, adds nothing);
+- a buff or protective state only when newly given (a refresh counts
+  nothing);
+- and all support together no more than the damage the enemy received.
+
+A companion's part is its owner's (one share, never two); a player whose
+connection drops (still in the world) keeps their part. A fight broken
+off and taken up again within five minutes (a foe that fled a room and
+was caught) is the same encounter: what was done before comes with each
+combatant into the new engagement, once (`Engagements::CARRY_SECONDS`). Tests:
+`test/unit/test_combat_contribution.rb`.
+
 ## NPC combat AI and threat
 
 Behaviours (`combat_behavior`): aggression, caution, flee/surrender
@@ -552,13 +573,26 @@ c.alive?(e); c.injuries(e); c.states(e); c.history(e); c.export_log(id); c.summa
 Combat::Simulation::Runner.new(nil).run("equal_duel", battles: 1000)    # headless
 ```
 
+## Who may use an action
+
+(1.0.11) `users: :npcs` on a `combat_action` makes it a creature's or
+companion's own: characters can't perform it and don't see it. A
+character's list (`combat actions`, GMCP `Char.Combat`) also leaves out
+techniques' actions not learned and natural-weapon attacks a person
+doesn't have.
+
 ## Players' commands
 
 `attack`/`kill`/`k`/`hit`, `target`, `assist`, `defend`/`stance`,
 `block`, `parry`, `dodge`, `counter`, `grapple`, `escape`, `approach`
 (`advance`), `retreat`, `flee`, `disengage`, `scan`, `aim`, `shoot`,
 `fire`, `throw`, `load` (reload a weapon), `takecover`, `surrender`,
-`perform <action>`, `combat [history|actions|mode]`, `consider`,
+`perform <action>` (1.0.11: by display name, "perform rampart stance [who]"),
+`combat [history|actions|mode]` (`combat actions`: the actions you may use,
+by name), `consider`,
+*(1.0.12)* `combat settings|compact|standard|cinematic|detailed|filter|summary|hud|effects|cooldowns`,
+`cooldowns`, `affects`, `target` alone (your target, or a boss's banner):
+how fights are told is [Presentation: combat presentation](PRESENTATION.md#combat-presentation),
 `injuries`, `duel`, `spar`. Names and aliases can be changed with
 `combat.commands`.
 
@@ -622,6 +656,12 @@ actions. MSDP: `COMBAT`, `COMBAT_TARGET`, `COMBAT_TARGET_CONDITION`,
 `COMBAT_TARGET_DISTANCE`, `COMBAT_TARGET_DIRECTION`, `COMBAT_ACTION`,
 `COMBAT_INCOMING`, `COMBAT_INJURIES`. The web client shows a combat line.
 Other fighters' health is shown as a condition word, never a number.
+
+*(1.0.12)* `Char.Combat` also carries `boss` (name, rank, label, health %,
+phase, phase label, target, notes) and `target.health` for a ranked foe
+(an elite, a boss, a world boss: the one exception to condition words),
+`effects` (name, kind, seconds left, stacks) and `cooldown_names`. The web
+client draws a combat HUD from them ([Presentation](PRESENTATION.md#combat-hud)).
 
 ## Persistence
 

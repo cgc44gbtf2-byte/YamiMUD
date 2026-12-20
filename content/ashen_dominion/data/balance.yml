@@ -1,0 +1,87 @@
+# 1.0.12 balance pass (lib/balance.rb): how fights are paced in the Ashen
+# Dominion. Numbers only: the engine's formulas are unchanged; every value
+# here was set from measured fights (docs/games/ASHEN_DOMINION.md#balance).
+
+# Auto-attacks cost nothing: stamina is the techniques' budget, and it
+# recovers between them. (An auto-attack costing stamina meant stamina
+# never recovered in a fight: every technique cost more damage than it
+# dealt.)
+auto_attacks:
+  attack: { costs: {} }
+  shoot: { costs: {} }
+
+# Close combat: fists are quick. Bare hands use the fist profile.
+weapon_classes:
+  fist:
+    punch: { damage: [2, 5], types: [blunt], interval: 0.8, execution: 0.3, recovery: 0.4, reach: 0.5 }
+  spear:
+    thrust: { damage: [4, 10], types: [piercing], interval: 2.2, execution: 0.45, recovery: 0.6, reach: 2.5, penetration: 2 }
+    sweep: { damage: [3, 7], types: [blunt], interval: 2.6, reach: 2.5 }
+    throw: { damage: [5, 11], types: [piercing], range: [2, 20], throwable: true, interval: 3.0 }
+
+# Specialists attack more often with their own weapons: an auto-attack's
+# execution and recovery are divided by (1 + bonus), the bonus growing
+# with the proficiency up to `max` at Master (900).
+specialists:
+  master_at: 900
+  unarmed_combat: { classes: [fist], uses: [unarmed], max: 0.8 }
+  swordsmanship: { classes: [sword], max: 0.25 }
+  spearmanship: { classes: [spear], max: 0.2 }
+
+# Companions deal damage by role (as a share of a player's auto-attacks:
+# strikers 45%, scouts and trackers 35%, guardians 30%, healers and medics
+# 18%); an evolved companion about a fifth more. `mult` scales the
+# companion's damage, `evolved` its evolved form's on top. Set from
+# measured fights (each companion's own statistics, weapon and technique).
+companion_roles: { strike: 0.45, hunt: 0.35, guard: 0.30, tend: 0.18 }
+companions:
+  bulwark_hound: { role: guard, mult: 0.85, evolved: 1.20 }
+  rampart_drone: { role: hunt, mult: 0.88, evolved: 1.08 }
+  pathfinder_kite: { role: hunt, mult: 0.84, evolved: 1.10 }
+  sentinel_automaton: { role: guard, mult: 0.68, evolved: 1.12 }
+  ironhide_burrower: { role: strike, mult: 1.31, evolved: 1.16 }
+  forge_servitor: { role: tend, mult: 0.43, evolved: 1.17 }
+  veilmoth: { role: hunt, mult: 1.31, evolved: 1.19 }
+  glasswing_raptor: { role: strike, mult: 1.22, evolved: 1.09 }
+  grafted_stalker: { role: strike, mult: 1.31, evolved: 1.05 }
+  echo_wisp: { role: tend, mult: 0.99, evolved: 1.20 }
+  mire_strider: { role: guard, mult: 0.81, evolved: 1.16 }
+  seer_fox: { role: hunt, mult: 1.23, evolved: 1.06 }
+  hornet_drone: { role: strike, mult: 1.04, evolved: 1.12 }
+  lens_drone: { role: hunt, mult: 0.92, evolved: 1.14 }
+  porter_mech: { role: tend, mult: 0.37, evolved: 1.22 }
+  aegis_frame: { role: guard, mult: 0.68, evolved: 1.20 }
+  sand_ferret: { role: hunt, mult: 0.99, evolved: 1.00 }
+  splice_hound: { role: hunt, mult: 0.95, evolved: 1.00 }
+  dune_strider: { role: guard, mult: 0.76, evolved: 1.19 }
+  glowwing: { role: hunt, mult: 1.20, evolved: 1.23 }
+  lantern_salamander: { role: tend, mult: 1.02, evolved: 1.20 }
+  ridge_raptor: { role: strike, mult: 1.15, evolved: 1.13 }
+  salvage_mule: { role: tend, mult: 0.39, evolved: 1.11 }
+  sentinel_core: { role: guard, mult: 0.69, evolved: 1.20 }
+  redrock_wyvernling: { role: strike, mult: 1.14, evolved: 1.11 }
+  geode_hound: { role: guard, mult: 0.89, evolved: 1.16 }
+  siege_walker: { role: guard, mult: 0.65, evolved: 1.19 }
+  prism_wisp: { role: hunt, mult: 1.31, evolved: 1.19 }
+
+# Healers and medics tend their owner when their technique lands (it had
+# no effect before 1.0.12): `amount` health, plus `per_output` for each
+# point of the companion's Ability Output; an evolved form heals a fifth
+# more. About 1.3 health a second at its 20-second cooldown.
+companion_heals:
+  ad_weld_patch: { amount: 20, per_output: 0.4 }  # forge_servitor (support and repair)
+  ad_soothing_echo: { amount: 20, per_output: 0.4 }  # echo_wisp (healer)
+  ad_med_spray: { amount: 20, per_output: 0.4 }  # porter_mech (hauler and medic)
+  ad_soothing_glow: { amount: 20, per_output: 0.4 }  # lantern_salamander (healer)
+  ad_mule_patch: { amount: 20, per_output: 0.4 }  # salvage_mule (hauler and medic)
+
+# Ranked creatures (their prototype's ad_rank): `dealt` scales the damage
+# they deal, `taken` the damage they take (0.8: as if a quarter more
+# health). Free auto-attacks keep players at full strength through a long
+# fight, so elites and bosses hold the group sizes the game promises
+# (elites a pair's fight, regional bosses three's, world bosses six's)
+# with these. Set from measured fights (test_ashen_dominion_balance.rb).
+creature_ranks:
+  elite: { dealt: 1.5, taken: 0.8 }
+  boss: { dealt: 1.15, taken: 0.9 }
+  world_boss: { dealt: 1.0, taken: 0.8 }

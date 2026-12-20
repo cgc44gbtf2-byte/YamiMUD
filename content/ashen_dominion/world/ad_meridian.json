@@ -1295,6 +1295,26 @@
       }
     },
     {
+      "id": "ad_meridian:kit_registrar",
+      "kind": "npc",
+      "data": {
+        "name": "the kit registrar",
+        "keywords": [
+          "registrar",
+          "kit"
+        ],
+        "description": "A clerk with a requisition slate and three drones holding the stock she has not yet decided to issue.",
+        "flags": [
+          "protected"
+        ],
+        "props": {
+          "ad_service": {
+            "shop": "meridian_requisitions"
+          }
+        }
+      }
+    },
+    {
       "id": "ad_meridian:depot_keeper",
       "kind": "npc",
       "data": {
@@ -1602,6 +1622,13 @@
       "type": "npc",
       "proto": "ad_meridian:research_director",
       "room": "ad_meridian:research_spire",
+      "limit": 1
+    },
+    {
+      "id": "kit_registrar_stellar_observatory",
+      "type": "npc",
+      "proto": "ad_meridian:kit_registrar",
+      "room": "ad_meridian:stellar_observatory",
       "limit": 1
     },
     {
@@ -2034,6 +2061,70 @@
           }
         ]
       },
+      "meridian_requisitions": {
+        "name": "Field Requisitions",
+        "keeper": "ad_meridian:kit_registrar",
+        "room": "ad_meridian:stellar_observatory",
+        "sells": [
+          "ad_catalog:ghost_gloves",
+          "ad_catalog:ghost_boots",
+          "ad_catalog:ghost_cowl",
+          "ad_catalog:ghost_suit",
+          "ad_catalog:ghost_needler",
+          "ad_catalog:ghost_monoknife",
+          "ad_catalog:longshot_gloves",
+          "ad_catalog:longshot_ghillie",
+          "ad_catalog:longshot_ocular",
+          "ad_catalog:longshot_vest",
+          "ad_catalog:longshot_rail_rifle",
+          "ad_catalog:nexus_gauntlet",
+          "ad_catalog:nexus_toolbelt",
+          "ad_catalog:nexus_visor",
+          "ad_catalog:nexus_rig",
+          "ad_catalog:nexus_implant",
+          "ad_catalog:nexus_arc_projector"
+        ],
+        "buys": [
+          "ad_catalog:rig_core",
+          "ad_catalog:ancient_fragment"
+        ],
+        "currency": "drams",
+        "wallet": 20000,
+        "stock": {
+          "ad_catalog:ghost_gloves": 20,
+          "ad_catalog:ghost_boots": 20,
+          "ad_catalog:ghost_cowl": 20,
+          "ad_catalog:ghost_suit": 20,
+          "ad_catalog:ghost_needler": 20,
+          "ad_catalog:ghost_monoknife": 20,
+          "ad_catalog:longshot_gloves": 20,
+          "ad_catalog:longshot_ghillie": 20,
+          "ad_catalog:longshot_ocular": 20,
+          "ad_catalog:longshot_vest": 20,
+          "ad_catalog:longshot_rail_rifle": 20,
+          "ad_catalog:nexus_gauntlet": 20,
+          "ad_catalog:nexus_toolbelt": 20,
+          "ad_catalog:nexus_visor": 20,
+          "ad_catalog:nexus_rig": 20,
+          "ad_catalog:nexus_implant": 20,
+          "ad_catalog:nexus_arc_projector": 20
+        },
+        "max_stock": 60,
+        "restock_every": 600,
+        "restock_amount": 5,
+        "markup": 1.4,
+        "markdown": 0.3,
+        "haggle": 5,
+        "discounts": [
+          {
+            "name": "a good haggler",
+            "requires": [
+              "flag:ad_bargainer"
+            ],
+            "percent": "10"
+          }
+        ]
+      },
       "concord_market": {
         "name": "The Market Stalls",
         "keeper": "ad_meridian:frontier_trader",
@@ -2427,7 +2518,8 @@
             "ad_ledger_settled",
             "ad_ledger_buyout"
           ]
-        }
+        },
+        "branch": "meridian_founders_ledger"
       },
       "meridian_ledger_seizure": {
         "name": "The Founders' Ledger: Seizure",
@@ -2449,7 +2541,8 @@
             "ad_ledger_settled",
             "ad_ledger_seizure"
           ]
-        }
+        },
+        "branch": "meridian_founders_ledger"
       },
       "meridian_ledger_devourer": {
         "name": "The Founders' Ledger: The Devourer",
@@ -2710,6 +2803,97 @@
           },
           "items": [
             "ad_catalog:optic_implant"
+          ]
+        }
+      },
+      "meridian_field_requisition": {
+        "name": "Requisition: Spirealloy for Field Kit",
+        "giver": "ad_meridian:kit_registrar",
+        "summary": "Field kit is built from spirealloy. Bring two bars to requisitions.",
+        "objectives": [
+          "deliver:ad_catalog:spirealloy_bar:2"
+        ],
+        "rewards": {
+          "drams": 40,
+          "reputation": {
+            "meridian_collective": 15
+          },
+          "items": [
+            "ad_catalog:collective_clearance",
+            "ad_catalog:collective_clearance"
+          ]
+        },
+        "repeatable": true,
+        "reset": 7200
+      },
+      "meridian_ghost_run": {
+        "name": "Ghost Run",
+        "giver": "ad_meridian:kit_registrar",
+        "summary": "Someone is reading our relays and running our couriers. Find the relay hacker on the ridge and the rogue courier mech in the glassfields.",
+        "objectives": [
+          "kill:ad_catalog:relay_hacker",
+          "kill:ad_catalog:rogue_courier_mech"
+        ],
+        "requires": [
+          "faction:meridian_collective>=50"
+        ],
+        "rewards": {
+          "drams": 200,
+          "reputation": {
+            "meridian_collective": 60
+          },
+          "items": [
+            "ad_catalog:ghost_gloves",
+            "ad_catalog:collective_clearance",
+            "ad_catalog:collective_clearance"
+          ]
+        }
+      },
+      "meridian_nexus_trial": {
+        "name": "The Nexus Trial",
+        "giver": "ad_meridian:kit_registrar",
+        "summary": "Engineers prove themselves on machines. Shut down the rig overseer and the quarry overseer, and bring back two rig cores.",
+        "objectives": [
+          "kill:ad_catalog:rig_overseer",
+          "kill:ad_catalog:quarry_overseer",
+          "deliver:ad_catalog:rig_core:2"
+        ],
+        "requires": [
+          "faction:meridian_collective>=50"
+        ],
+        "rewards": {
+          "drams": 220,
+          "reputation": {
+            "meridian_collective": 60
+          },
+          "items": [
+            "ad_catalog:nexus_toolbelt",
+            "ad_catalog:collective_clearance",
+            "ad_catalog:collective_clearance"
+          ]
+        }
+      },
+      "meridian_long_watch": {
+        "name": "The Long Watch",
+        "giver": "ad_meridian:kit_registrar",
+        "summary": "Beat the range warden at the firing range, then take the Signal Tyrant off Signal Hill from wherever you can see it.",
+        "objectives": [
+          "kill:ad_catalog:range_warden",
+          "kill:ad_catalog:signal_tyrant"
+        ],
+        "requires": [
+          "faction:meridian_collective>=150"
+        ],
+        "rewards": {
+          "drams": 400,
+          "reputation": {
+            "meridian_collective": 100
+          },
+          "items": [
+            "ad_catalog:longshot_gloves",
+            "ad_catalog:collective_clearance",
+            "ad_catalog:collective_clearance",
+            "ad_catalog:collective_clearance"
           ]
         }
       }

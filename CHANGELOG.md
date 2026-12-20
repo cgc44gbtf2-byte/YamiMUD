@@ -2,6 +2,176 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.12 — Combat presentation
+
+Report: [docs/reports/1.0.12-combat-presentation.md](docs/reports/1.0.12-combat-presentation.md). Design and reference: [docs/PRESENTATION.md](docs/PRESENTATION.md#combat-presentation).
+
+**Engine**
+
+- **The combat feed** (`Combat::Feed`, `Combat::Summary`, `Presentation::CombatText`, `Presentation::Narration`). It tells what the combat system already resolved and never takes part: no fight's numbers, timers, targets, costs, AI choices or rewards change. A test runs the same seeded fight with nobody reading and in every mode with every option, and compares every number.
+- **Four display modes:** `compact`, `standard`, `cinematic`, `detailed` (plus `technical`). In the standard mode a narrated sentence comes with, for those involved, its result on a line of its own: `↳ 27 slashing damage [CRITICAL]`.
+- **Narration.** Each blow is told from the facts of its outcome: the damage type's verbs by severity, the body part, the defence, a critical hit; in the cinematic mode also transformations, size and the surroundings. Templates for actions, weapons, creatures and damage types come from packs (`combat_narration`), Studio records or an action's own `messages`. Variety without chance.
+- **Abilities.** A header as an ability is used (`◆ TECHNIQUE — RIVING CUT`), its activation line, its result, its cost and cooldown (detailed). Its healing is told with the amount actually restored, and its effects with their duration. Interruptions are told to both sides. Other players' techniques are headed in every mode, so a party sees what its members unleash. An ability's own lines can carry a severity range (`min_severity`/`max_severity`), so a line boasting of a devastating blow is only told for one (Ashen Dominion's Riving Cut now has a line per severity). How hard a blow sounds is counted against at most 200 health (`severity_health`), so big hits on a boss no longer read as scratches. A weapon's flame or glow flourish is shown to its wielder, and to others only in the cinematic display. Abilities can be named for narration (`presentation: { noun: }`); Ashen Dominion's non-energy ranged arts are told by name ("Ren's Drone Strike peppers..."), not as beams. A buff taking effect is a line of its own ("You gain Rampart Stance (15s)."), so one with a wind-up never reads as the result of someone else's blow.
+- **The detailed breakdown.** For the attacker: base, weapon, statistic bonus, critical and other multipliers, and what was prevented. For the defender: what came in and what took it, by source. Opponents' statistics are never shown.
+- **Filters** (`combat filter`) for allies' and companions' basic attacks, misses, the environment, damage over time, regeneration, healing and cooldowns; important events are never filtered. Allies' basic attacks are **condensed** into `Party damage: 186` lines (auto with four or more allies), and their totals add up to the log.
+- **Party readability.** Your blows, your party's, your companions', enemies' and machines' each have a colour and words of their own. A party sees its own side's numbers; strangers never do.
+- **Bosses.**
+  - **Announcement:** a banner with health %, phase and target, and the pack's own announcement line.
+  - **Telegraphs:** made from the action, with the real wind-up time, area or aimed at you, and whether it can be interrupted.
+  - **Phases:** `present_phase`, with any reinforcements.
+  - **Victory:** a victory line.
+  - **Pack hooks:** `combat_rank` and `combat_boss_status`.
+- **Effects** (`affects`, `effects active`, `combat effects`) with time left and stacks: states, timed effects, injuries, transformations. Effects that end together are told as one line. `cooldowns` lists cooldowns, and an ability says when it is ready again.
+- **Encounter summaries** (`combat summary on|boss|off`): duration, damage dealt, received and absorbed, healing, critical strikes, skill progress, rewards, and the party's contributions as the reward system counted them.
+- **HUD.**
+  - **GMCP:** `Char.Combat` adds `boss`, `target.health` (ranked foes only), `effects` and `cooldown_names`.
+  - **Web client:** draws a boss bar, effect and cooldown chips, party vitals and companions' health, and adds text size and line spacing settings.
+  - **Telnet:** `combat hud on` puts a combat line above the prompt, and `combat hud` shows the whole HUD.
+- **Vehicles and mechs.** Their crews get system damage as one block, with shield failure, the systems taken offline (weapons too) and systems back online. A wreck is a defeat line, and a machine's attacks are marked for onlookers.
+- **Accessibility.**
+  - Every coloured line also says what it means in words.
+  - Combat uses readable base colours.
+  - New themes: `colorblind` (Okabe-Ito).
+  - ASCII readers get ASCII marks and punctuation; screen readers get no marks or bars.
+- **Builders.** `combat_presentation` (labels, terms, display defaults, boss lines, effect descriptions); `presentation:` on actions and states; `transform:` on states; `combat_phrase` and `combat_announce` on appearance transformations. Studio records `combat_narration` and `combat_presentation`, and the Studio's combat sample screen.
+- **Commands.** `combat settings|compact|standard|cinematic|detailed|filter|summary|hud|effects|cooldowns`, `cooldowns`, `affects`. `target` alone shows your target.
+- **Changed wording.** Combat lines now read differently, and the amount is on its own line. Test expectations in four files that matched the old sentences now match the new form, each asserting the same property as before (who is named, who learns numbers, which colour); see the report.
+- **Names at the start of a line are capitalised** (appearance's person references), after colour tags and one mark (`✦ The bandit's...`), not only at the start of a message.
+
+**Ashen Dominion**
+
+- **Headers.** Abilities are headed by their proficiency's category: TECHNIQUE, AETHER ART, TECH and ABILITY, plus DEFENSE and ULTIMATE.
+- **Signature lines.** Riving Cut, Rampart Stance and Font of Life have their own lines.
+- **Bosses and phases.** Elites, regional bosses and world bosses are announced. Phases are told from the encounter as it runs: Enraged, Reinforced, Resurgent, the final phase, and what makes the boss stronger right now.
+- **Telegraphs and narration.** Ashmaw's and the Dreadnought's wind-ups are telegraphed in the game's words; Ashmaw has its own announcement, victory line and narration.
+- **Theme.** The `ashen` theme colours the combat roles.
+- **Data.** No world data changed, and there is no expansion.
+
+**Appearance effects, laid out (1.0.12):** effects in a description are on lines of their own, each in its effect's colour, under a divider (`effect_layout: "lines"`, the default; `"prose"` keeps the old paragraph). In a room, each person's line takes the colour of the effect most their own, a few people's effects follow indented under them, and companions are listed beside their owners. Items show badges (rarity, ascension, enhancement levels, gems), and companions show their owner, form, level and bond. A companion with nothing of its look set is no longer "a person" first. See [EFFECTS.md](docs/EFFECTS.md#layout-1012).
+
+**Ashen Dominion: how progress looks.** New appearance effects in each civilization's colour, all coming from play: heirloom Lineage (marks wake at 4, a legend at 12), three craftable gems (ember garnet, veil opal, lattice sapphire; +2 to one statistic each) glowing in an ascended weapon's socket, evolved companions, the Mirage Step passive, and the Glassfang mantle that Ashmaw's Bane unlocks. Achievements in the pack can now reward flags. Effects are re-checked as an achievement is earned, so what it unlocks is ready at once. `effects self` names where an effect comes from in words ("from your equipment", not "from auto"). See [ASHEN_DOMINION.md](docs/games/ASHEN_DOMINION.md#1012-how-progress-looks).
+
+**Combat layout (1.0.12).** Abilities are blocks: their heading, then the narration, damage, effects and every hit of a multi-hit attack indented under it. Area attacks are one block, with everyone else gathered into one line and the detailed modes showing every hit. Spacing is a preference of its own (`combat spacing auto|tight|normal|roomy`): blank lines around abilities, telegraphs, phases and victory, never between ordinary blows. Companions, criticals and phases have marks of their own (`◦`, `✦`, a framed phase line); a companion's technique is headed for its owner only, and others' companions count with the party, with numbers. Condensed lines name six and add up the rest. Indented lines wrap at the player's width keeping their indent. Achievements, titles and skill progress earned mid-fight come after the summary, under "While you fought". The web client lays out a line at a time with hanging indents, line height 1.5, padding and readable colours. See [PRESENTATION.md](docs/PRESENTATION.md#layout-and-spacing-1012).
+
+**From the eight-player preview (1.0.12):**
+- **Area attacks:** what an onlooker sees of an area attack that reaches three or more is one line: "✷ Ashmaw's Quake catches Vex, Darius and 12 more; Oda and a lens drone avoid it." Their own blow, their own companion's, and any blow that kills are still told by themselves. The maker is named as that onlooker would have named them, and an unseen maker's attack is never gathered.
+- **Narration:** a verb never echoes its noun ("Your slash rakes Ashmaw's legs", not "slashes").
+- **Weather:** a climate's descriptions can differ by time of day; Ashen Dominion's sandstorm blots out the stars at night, not the sun.
+
+**Long fights:** the same refusal ("not enough stamina") is told at most once in ten seconds; a buff given to many is one line; techniques are named in wind-ups ("Oda readies Puppet Strings."). On narrow screens, labels in tables are never cut short, and the combat summary uses short labels.
+
+**Tests:** see [TESTING.md](docs/TESTING.md) (1.0.12 table).
+
+### Technique build-ups
+
+- Every technique now shows a build-up line under its heading ("◆ Oda — HUNDRED-HAND RUSH" / "Oda's hands tense and begin to blur, gathering for something big."). It shows in standard, cinematic and detailed, and to party members, allies and onlookers, not only in cinematic. Compact stays one line.
+- Ashen Dominion: a build-up of its own for all 104 techniques and general abilities and all 28 companion techniques (`data/combat_presentation.yml`). Companion actions now read these lines.
+- Engine: an action with no `activate` line gets one that fits what it is (flurry, area, unarmed, heavy, ranged, defence, utility), so no technique is announced by its name alone.
+- New narration token `%{own}`: the attacker's possessive from their look ("his", "her", "their"; "its" for creatures), so a line names its user once.
+- Fixed: per-reader combat layout state is now let go when a reader leaves or stops reading for two minutes (found by the leak test).
+- Tests: `test/unit/test_ad_buildups.rb`.
+
+### Review fixes
+
+- Condensed combat lines: ally counts are kept per combatant, not per engagement. Before, every reader in a fight was given the first reader's count, so sides of different sizes could be condensed or filtered wrongly.
+- A resized Telnet window (NAWS) is laid out for its new width at once. Before, a reader's combat settings were cached with the old width.
+- Combat lines are wrapped after names are resolved for their reader. Before, the wrap measured the internal reference, so a long description ("a tall, broad-shouldered woman…") could overrun the window or wrap early. The wrap now also measures terminal columns (a CJK character or most emoji takes two), and a word wider than the line is broken to fit.
+
+### Combat balance (Ashen Dominion)
+
+Measured in the engine's own simulation and tuned by role and rank; numbers only (docs/reports/1.0.12-combat-balance.txt, docs/games/ASHEN_DOMINION.md#1012-balance).
+
+- Auto-attacks cost no stamina. Before, stamina never recovered in a fight, and 24 of 45 damage techniques lowered their user's damage.
+- Weapons: firearms have their own cadences and damage to match; fists are quick; every weapon's auto-attacks are within 20% of a sword's (bare hands 81%).
+- Close-combat specialists attack more often with their own weapons: up to +80% (unarmed combat), +25% (swordsmanship), +20% (spearmanship).
+- All 45 damage techniques tuned to their role's target (median 1.02 of target, 43 within 25%); buffs, stances, debuffs and heals on one scale, Adept above Novice.
+- Companions deal damage by role; evolved forms a fifth more. Fixed: healer and medic companions' techniques had no effect; they now heal their owner.
+- Elites, regional bosses and world bosses deal and take more, keeping the promised group sizes.
+- Area techniques with several hits (Ashstorm Flurry, Suppressing Fire, Siege Barrage) now carry them in their multiplier: the engine strikes each target of an area attack once.
+- Tests: `test/unit/test_ad_balance.rb`, `test/integration/test_ad_technique_balance.rb`.
+
+### Fixes found by the integration tests
+
+- The web client page (now larger than one TLS record) could arrive cut short over TLS: the connection and the TLS front closed straight after the first write. Both now send everything, then close (a client that stops reading is still dropped).
+- The effects scene test expects the room line with its visible effects (1.0.12 room effects).
+
+### Ashen Dominion character creation
+
+- Four starting proficiencies (was two), chosen freely from all 33, all different, whatever the civilization. The screen counts 0/4 to 4/4, and `info <one>` shows a proficiency's description, the statistics it leans on, its introductory abilities and what they need. The confirmation shows each introductory ability as ready or not yet.
+- Two starting passives (was one), each with its own rarity roll: common 50%, rare 35%, legendary 15% (was 70/25/5). They are always different, two legendaries can happen, and a rarity with nothing left falls to the next one down. Both are revealed at the first wake.
+- Starting abilities: every introductory ability of the four proficiencies the statistics allow (up to eight), general ones up to four if fewer. Advanced abilities are never given at creation.
+- `auto` statistics meet the introductory abilities' requirements first. Prerequisite skills are learned once, at the highest level needed.
+- Kits are merged by item (no duplicates; shared ammunition comes as the larger box) and recorded item by item.
+- Passives are rolled from the character's own seeded generator and recorded before their effects apply, so a crash, restart or copyover rolls the same.
+- Passives combine safely: modifiers each once, by their own ids; survival and experience bonuses add up to `passives.limits`.
+- Optional one-time update for older characters (`creation.migration`, off by default): up to two more starting proficiencies via `origin upgrade`, and one more passive, keeping the original. It cannot be repeated.
+- Settings in `data/settings.yml` `creation`, checked when the pack loads. `origin` lists both passives; `origin proficiencies` lists all 33.
+- No Studio change was needed: the Studio has no Ashen Dominion-specific page, and its character views show passive modifiers under each passive's name.
+- Review fixes: the older-character update gives passives only up to `starting_passives` in all (no third passive for a character who already has two), and records each kit item as given (an interrupted update never duplicates one); with `allow_duplicate_passives: true` a repeated roll is kept and shown, its effect once (before, it was silently dropped); the proficiency data's comments follow the current settings.
+- More review fixes: a kit item (new character or update) is recorded only once it is actually given, and the step is not done while one is missing, so the next login gives it; giving an item is all or nothing (a failure part-way removes what it made); an update step that fails is finished at the next login; `origin` shows a repeated roll; `origin upgrade heavy weapons` takes a name of several words.
+- Tests: `test/unit/test_ad_creation.rb` (23); Telnet creation tests updated for four proficiencies.
+
+### Ashen Dominion equipment collection
+
+Eighteen equipment sets (was three). Data: `data/equipment_sets.yml`. Code: `lib/sets.rb`. Docs: [ASHEN_DOMINION.md](docs/games/ASHEN_DOMINION.md#the-equipment-collection-1012), `help equipment sets`. Report: docs/reports/1.0.12-equipment-sets.txt.
+
+- **Nine civilization sets:**
+  - Iron Dominion: Iron Juggernaut, Ashsteel Duelist, Siegebreaker
+  - Veiled Covenant: Aetherweaver, Soulbinder, Ascendant Oracle
+  - Meridian Collective: Ghost Circuit, Longshot, Nexus Engineer
+- **Six universal sets:** Dune Reaper, Leviathan Carapace, Voidforged Regalia, Wasteland Sovereign, Phoenix Protocol, Relic Hunter.
+- **Unchanged:** Bastion Warplate, Veilwalker and Meridian Field Kit.
+- **Pieces and bonuses.** Four to six pieces each (79 new pieces), with cumulative 2-, 3-, 4- and 5-piece bonuses. Each new set's complete form has an ability of its own (conditional damage, mitigation, defence, a riposte, life drain, a party banner, a cheat-death), resolved in combat. Each set gives something up for what it does well, and pieces of different sets mix.
+- **Advancement.** Ascension bonuses for two ascended pieces and for the whole set (the ability a quarter stronger, and a look). Gem sockets on weapons and epic body pieces. Panoply, a resonance for set pieces worn together. An appearance effect for every complete set. Refinement, specialization and equipment ranks work as for all gear.
+- **Civilization sets** come from a quartermaster in each capital (pieces by standing: Trusted, Citizen, Honoured, Exalted), nine set quests and three repeatable requisitions, and recipes made only in that capital's workshops with commendations. Anyone may earn the standing; no requirement names a civilization.
+- **Universal sets:**
+  - elite drops and chitin crafting (Dune Reaper);
+  - world bosses (Leviathan Carapace);
+  - every regional boss and void embers (Voidforged Regalia);
+  - a six-quest campaign from Concord Crossing (Wasteland Sovereign);
+  - phoenix cells from machine bosses and crafting (Phoenix Protocol);
+  - relic sites surveyed by exploring, and the relic broker (Relic Hunter).
+- **Materials:** nine new ones. Loot additions are guaranteed entries with their own chance, so no existing drop got rarer.
+- **Pacing** is set for 6–10 players.
+- **Review fixes:**
+  - Sovereign's Banner now reaches party allies even when neither attacker nor target wears a set.
+  - Rebirth and Foresight cooldowns are saved with the character, so a reload or restart no longer resets them.
+  - Panoply counts only pieces of the eighteen sets, by set membership, so the earlier sets' unchanged items count and other refined gear does not.
+  - Soul Tether heals by health actually lost, not by overkill.
+  - Riposte triggers only on a full parry or dodge.
+- **`gearsets`:** the collection, each set's pieces, what each needs, and where each comes from, in words.
+- **Display (engine).** The item card lists the set's bonuses at their piece counts, active ones in colour. `sets` shows the set's description and describes ascension effects. Bonuses may carry a description.
+- **World expansion `1.0.12`.** It carries the new prototypes, merchants, quest givers and quests, and the three socket gems. Fixed: during 1.0.12 development the gems had been written into the already-shipped `1.0.11` manifest, where a world that had applied 1.0.11 would never have received them. That manifest is back exactly as 1.0.11 shipped it.
+- **Tests:**
+  - new: `test/unit/test_ad_equipment_sets.rb` (18);
+  - a 1.0.11 world upgraded offline and through the supervisor;
+  - quest-count and playability tests updated for the 21 new quests.
+
+## 1.0.11 — Stability before balancing
+
+Report: [docs/reports/1.0.11-stability.md](docs/reports/1.0.11-stability.md).
+
+**Engine**
+
+- **Fix: restoring the same backup twice repeated a recovery identity** ([HARDENING.md](docs/HARDENING.md)). The restore epoch came from the backup, so the second restore of a backup matched transactions journalled after the first. Each restoration now has a unique generation, the epoch only increases, the universe keeps its identity and history (also for backups without a universe record), and only the current generation's transactions are replayed; others are kept for the administrator.
+- **Fix: opposing quest branches could both be taken and paid** ([WORLD_BUILDING.md](docs/WORLD_BUILDING.md)). Quests' `branch` and `branch_lock` (accept or complete); active quests count; completion checks again; abandoning follows the lock; characters holding both are reconciled at login (set aside, nothing taken back). `!quest:x` now means neither taken nor completed.
+- **Fix: a fight broken off and resumed forgot what was done** (found while testing this release): a boss that slipped away and was caught again rewarded only the last exchange. Damage, damage taken and support now come with each combatant into the resumed fight for five minutes, once.
+- **Fix: support was lost when engagements merged, and counted against unrelated enemies** ([COMBAT.md](docs/COMBAT.md)). Per-ally support, kept through merges, counted for a defeat only when given to those who fought it, by their allies; healing capped by harm suffered, refreshed buffs counted once, all support capped by the damage the enemy took; protective states count as support.
+- **Names several packs define** ([CONTENT_PACKS.md](docs/CONTENT_PACKS.md#names-several-packs-define)): the place's pack first, choices otherwise, namespaced ids (`pack:id`), never a silent pick across packs; `--check-content` and the Studio (`/api/content/names`) list them. Every registry's `find` and the skill and technique lookups use it.
+- **Skills commands:** "Abilities" (not "Abilitys"); one heading per category name.
+- **Combat commands:** `perform` takes an action's display name ("perform rampart stance [who]"); `combat actions` lists, by name, only the actions you may use (1.0.10 listed every pack's ~200 ids); a combat action's `users: npcs` keeps a creature's or companion's own attacks from players (they could perform them). `stats <statistic>` names a modifier's source ("the Kharn Greatblade", not "item:i-...").
+- **No internal ids on players' screens** (`Presentation::Sources`): every statistic, every resource ("+20 from Second Heart", was "ad_passive.second_heart.0: add 20 from ad_passive"), skills' sources, effects' sources ("from your weapon rank", was "rank:weapon"), `combat history` (action names) and `build blueprints` (names; the namespaced id only where packs share a name). Packs name their own sources with `modifier_source_label`. Staff still see ids.
+- **`Character#deferring_text`:** holds a character's messages to show them later.
+- **`--check-content`** reports notes (listed, not counted).
+
+**Ashen Dominion**
+
+- Every civilization's opposing paths are branch groups; the `1.0.11` expansion brings them to existing worlds.
+- All 29 bosses have a defeat record, an achievement (once) and a title of their own; seven regional bosses had none. A boss without them stops the pack loading.
+- "Rim Slam" (was a second "Shield Bash"); the wake-up first, then a short summary of the setup; the lantern explained; a dark-room hint; chargen text fixes.
+
+**Tests:** see [TESTING.md](docs/TESTING.md#expansions-recovery-and-the-ashen-dominion-1010) (1.0.11 table).
+
 ## 1.0.10 — Expansion-safe deployments and the Ashen Dominion campaign
 
 Report: [docs/reports/1.0.10-expansion-safety-and-campaign.md](docs/reports/1.0.10-expansion-safety-and-campaign.md). Game design: [docs/games/ASHEN_DOMINION.md](docs/games/ASHEN_DOMINION.md#the-campaign-and-encounters-1010).

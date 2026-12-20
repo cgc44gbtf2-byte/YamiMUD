@@ -15,7 +15,8 @@ module YamiMUD
           ["POST", "/api/record/delete", :record_delete, true],
           ["GET", "/api/quests/check", :quests_check], ["GET", "/api/dialogue/check", :dialogue_check],
           ["POST", "/api/dialogue/preview", :dialogue_preview], ["GET", "/api/mechanisms", :mechanisms],
-          ["POST", "/api/mechanism/preview", :mechanism_preview], ["GET", "/api/content", :content_defs]
+          ["POST", "/api/mechanism/preview", :mechanism_preview], ["GET", "/api/content", :content_defs],
+          ["GET", "/api/content/names", :content_names]
         ].freeze
 
         # Record containers the builder may read: [where, records hash].
@@ -448,6 +449,18 @@ module YamiMUD
 
           { "kind" => kind, "definitions" => @engine.content.all(kind.to_sym).map do |d|
             { "id" => d.id.to_s, "pack" => d.pack, "attributes" => json_safe(d.attributes), "hooks" => d.hooks.keys.map(&:to_s) }
+          end }
+        end
+
+        # (1.0.11) Names several content packs define (Content::Names): a
+        # warning where no place tells them apart, a note where each pack's
+        # areas do.
+        def content_names(_ctx, _p)
+          list = YamiMUD::Content::Names.ambiguities(@engine)
+          { "names" => list.map do |c|
+            { "kind" => c[:kind], "name" => c[:name], "severity" => c[:contextual] ? "note" : "warning",
+              "definitions" => c[:entries].map { |pack, id| { "pack" => pack, "id" => id, "namespaced" => "#{pack}:#{id}" } },
+              "message" => YamiMUD::Content::Names.describe(c) }
           end }
         end
 

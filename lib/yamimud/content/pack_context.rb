@@ -39,7 +39,7 @@ module YamiMUD
         @timers = []
         @msdp_variables = []
         @included = Set.new
-        (Registry::BUILTIN_KINDS - %i[help_topic help_category presentation_theme message_template]).each { |k| add_kind_method(k) }
+        (Registry::BUILTIN_KINDS - %i[help_topic help_category presentation_theme message_template combat_narration]).each { |k| add_kind_method(k) }
       end
 
       # -- definitions -------------------------------------------------------
@@ -89,6 +89,16 @@ module YamiMUD
       # message_template "combat.defeat.you", "{bad}You fall.{x}" (docs/PRESENTATION.md)
       def message_template(id, text)
         define(:message_template, id.to_s, text: Presentation::Messages.check!(text.to_s))
+      end
+
+      # (1.0.12) Combat narration templates (Presentation::Narration):
+      # combat_narration :ashmaw_bite, when: { creature: "zone:ashmaw", contact: :hit },
+      #                  text: ["%{attacker} clamp%{s} down on %{location}!"]
+      def combat_narration(id, when: {}, text: [])
+        spec = Presentation::Narration.check!({ "when" => binding.local_variable_get(:when), "text" => text }, "combat_narration #{id}")
+        define(:combat_narration, id, when: spec["when"], text: spec["text"])
+      rescue ValidationError => e
+        raise ContentError, "#{pack_name}: #{e.message}"
       end
 
       # -- engine extension points ------------------------------------------

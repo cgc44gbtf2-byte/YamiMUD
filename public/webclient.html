@@ -5,15 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>YamiMUD web client</title>
 <style>
-  :root { --bg:#0e0f13; --fg:#d7d7d7; --dim:#6b7080; --accent:#b48ead; }
+  :root { --bg:#0e0f13; --fg:#d7d7d7; --dim:#8b91a1; --accent:#b48ead; }
   * { box-sizing: border-box; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
-    font: 15px/1.35 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+    font: 15px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
   #app { display:flex; flex-direction:column; height:100%; max-width:1100px; margin:0 auto; }
   header { display:flex; gap:12px; align-items:center; padding:8px 12px; border-bottom:1px solid #22252e; color:var(--dim); }
   header b { color:var(--accent); font-weight:600; }
   #room { margin-left:auto; color:var(--fg); }
-  #out { flex:1; overflow-y:auto; padding:10px 12px; white-space:pre-wrap; word-break:break-word; }
+  #out { flex:1; overflow-y:auto; padding:12px 16px 16px; white-space:pre-wrap; word-break:break-word; line-height:1.5; }
+  /* (1.0.12) a line each: a wrapped line keeps its indent (a result line
+     hangs under its words, not its arrow); a blank line is a line's height */
+  #out .ln { min-height:1.5em; }
+  #out .ln:empty::after { content:"\200b"; }
   form { display:flex; border-top:1px solid #22252e; }
   #in { flex:1; background:#15171d; color:var(--fg); border:0; padding:12px; font:inherit; outline:none; }
   #status.ok { color:#a3be8c; } #status.bad { color:#bf616a; }
@@ -30,6 +34,22 @@
   #combat:empty { display:none; }
   #combat b { color:#e0a050; font-weight:600; }
   #combat .warn { color:#e06060; }
+  /* (1.0.12) Combat HUD: boss, target, effects, cooldowns (GMCP Char.Combat), party and companions */
+  #combat .row { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; margin:2px 0; }
+  #combat .boss { border:1px solid #5a2a2a; border-radius:6px; padding:4px 8px; margin:2px 0 4px; }
+  #combat .boss .title { color:#e07a5f; font-weight:700; letter-spacing:.04em; }
+  #combat .mini { display:inline-block; width:120px; height:8px; background:#22252e; border-radius:4px; overflow:hidden; vertical-align:middle; }
+  #combat .mini > span { display:block; height:100%; background:#bf616a; transition:width .4s ease; }
+  #combat .chip { border:1px solid #2e323d; border-radius:10px; padding:0 7px; font-variant-numeric:tabular-nums; }
+  #combat .chip.buff { border-color:#3f5f3f; } #combat .chip.debuff, #combat .chip.bleeding, #combat .chip.injury { border-color:#6a3434; }
+  #combat .chip.ready { color:#a3be8c; } #combat .note { color:#ebcb8b; }
+  #party { padding:4px 12px; border-bottom:1px solid #22252e; font-size:13px; color:var(--dim); display:flex; flex-wrap:wrap; gap:4px 14px; }
+  #party:empty { display:none; }
+  #party .m { display:flex; align-items:center; gap:6px; } #party .m b { color:var(--fg); font-weight:600; }
+  #party .mini { display:inline-block; width:70px; height:6px; background:#22252e; border-radius:3px; overflow:hidden; }
+  #party .mini > span { display:block; height:100%; background:#a3be8c; }
+  #prefs { margin-left:8px; display:flex; gap:4px; }
+  #prefs button { background:#15171d; color:var(--dim); border:1px solid #2e323d; border-radius:4px; font:inherit; font-size:12px; padding:1px 6px; cursor:pointer; }
   /* Vehicle line (GMCP Char.Vehicle; hidden when not aboard or operating) */
   #vehicle { padding:4px 12px; border-bottom:1px solid #22252e; font-size:13px; color:var(--dim); }
   #vehicle:empty { display:none; }
@@ -45,10 +65,12 @@
 </head>
 <body>
 <div id="app">
-  <header><b>YamiMUD</b><span id="status">connecting…</span><span id="room"></span></header>
+  <header><b>YamiMUD</b><span id="status">connecting…</span><span id="room"></span>
+    <span id="prefs" aria-label="Display"><button id="fs-" title="Smaller text" aria-label="Smaller text">A−</button><button id="fs+" title="Larger text" aria-label="Larger text">A+</button><button id="lh" title="Line spacing" aria-label="Line spacing">↕</button></span></header>
   <div id="bars" aria-label="Resources"></div>
   <div id="gear" aria-label="Equipment"></div>
-  <div id="combat" aria-label="Combat" aria-live="polite"></div>
+  <div id="combat" aria-label="Combat"></div>
+  <div id="party" aria-label="Party and companions"></div>
   <div id="vehicle" aria-label="Vehicle" aria-live="polite"></div>
   <div id="out" role="log" aria-live="polite"></div>
   <form id="form" autocomplete="off"><input id="in" aria-label="Command" autofocus></form>
@@ -76,26 +98,71 @@
     if (gearState.craft && gearState.craft.jobs.length) parts.push("<b>Crafting</b> " + gearState.craft.jobs.map((j) => esc(`${j.name} ${j.progress}%${j.paused ? " (paused)" : ""}`)).join(", "));
     gearEl.innerHTML = parts.join("<br>");
   }
-  // Char.Combat: one line while engaged (only changes are sent).
+  // Char.Combat (1.0.12): the combat HUD while engaged. Everything here is
+  // the server's structured data (only changes are sent); nothing is read
+  // from the narration. Timers count down locally between updates.
+  let combatData = null, combatAt = 0;
+  function left(n) { const s = Math.max(0, Math.ceil(n - (Date.now() - combatAt) / 1000)); return s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`; }
   function drawCombat(c) {
+    if (c !== undefined) { combatData = c; combatAt = Date.now(); }
+    c = combatData;
     const el = document.getElementById("combat");
     if (!c || !c.engaged) { el.innerHTML = ""; return; }
-    const parts = [];
-    if (c.controlling) parts.push(`<b>Controlling</b> ${esc(c.controlling)}`);
-    if (c.target) {
+    const rows = [];
+    if (c.boss) {
+      const b = c.boss, pct = Math.max(0, Math.min(100, b.health || 0));
+      const phase = b.phase ? `Phase ${["", "I", "II", "III", "IV", "V", "VI"][b.phase] || b.phase}${b.phase_label ? " — " + esc(b.phase_label) : ""}` : "";
+      rows.push(`<div class="boss" role="group" aria-label="${esc(b.label)}"><span class="title">${esc(b.label)}: ${esc(b.name)}</span> ` +
+        `<span class="mini" aria-hidden="true"><span style="width:${pct}%"></span></span> ${pct}%` +
+        `${phase ? " · " + phase : ""}${b.target ? ` · <b>Target</b> ${esc(b.target)}` : ""}` +
+        `${(b.notes || []).map((n) => ` · <span class="note">${esc(n)}</span>`).join("")}</div>`);
+    }
+    const line = [];
+    if (c.controlling) line.push(`<b>Controlling</b> ${esc(c.controlling)}`);
+    if (c.target && !c.boss) {
       const t = c.target;
       const where = t.rooms ? `${t.rooms} room${t.rooms > 1 ? "s" : ""} ${esc(t.direction || "away")}` : esc(t.distance || "");
-      parts.push(`<b>Target</b> ${esc(t.name)} (${esc(t.condition || "?")}${where ? ", " + where : ""})`);
+      line.push(`<b>Target</b> ${esc(t.name)} (${esc(t.condition || "?")}${where ? ", " + where : ""})`);
     }
-    if (c.action) parts.push(`<b>Doing</b> ${esc(c.action.name)} (${esc(c.action.phase)} ${c.action.progress}%)${c.queue ? `, then ${c.queue.map(esc).join(", ")}` : ""}`);
-    if (c.stance) parts.push(`<b>Stance</b> ${esc(c.stance)}`);
-    if (c.states && c.states.length) parts.push(`<b>States</b> ${c.states.map(esc).join(", ")}`);
-    if (c.injuries && c.injuries.length) parts.push(`<span class="warn"><b>Injuries</b> ${c.injuries.map((i) => esc(`${i.type} (${i.part})`)).join(", ")}</span>`);
-    if (c.incoming) parts.push(`<span class="warn">${c.incoming} incoming</span>`);
-    if (c.cooldowns) parts.push(`<b>Cooldowns</b> ${Object.entries(c.cooldowns).map(([k, n]) => esc(`${k} ${n}s`)).join(", ")}`);
-    if (c.mode && c.mode !== "realtime") parts.push(`<b>Mode</b> ${esc(c.mode)}`);
-    el.innerHTML = parts.join(" · ");
+    if (c.action) line.push(`<b>Doing</b> ${esc(c.action.name)} (${esc(c.action.phase)} ${c.action.progress}%)${c.queue ? `, then ${c.queue.map(esc).join(", ")}` : ""}`);
+    if (c.stance) line.push(`<b>Stance</b> ${esc(c.stance)}`);
+    if (c.incoming) line.push(`<span class="warn">${c.incoming} incoming</span>`);
+    if (c.mode && c.mode !== "realtime") line.push(`<b>Mode</b> ${esc(c.mode)}`);
+    if (line.length) rows.push(`<div class="row">${line.join(" · ")}</div>`);
+    const chips = [];
+    for (const e of c.effects || []) chips.push(`<span class="chip ${esc(e.kind || "")}">${esc(e.name)}${e.left !== undefined ? " " + left(e.left) : ""}${e.stacks ? ` ×${e.stacks}` : ""}</span>`);
+    if (!c.effects && c.states && c.states.length) for (const s of c.states) chips.push(`<span class="chip">${esc(s)}</span>`);
+    if (chips.length) rows.push(`<div class="row" aria-label="Effects"><b>Effects</b> ${chips.join(" ")}</div>`);
+    const names = c.cooldown_names || {};
+    const cds = Object.entries(c.cooldowns || {}).map(([k, n]) => `<span class="chip">${esc(names[k] || k)} ${left(n)}</span>`);
+    if (cds.length) rows.push(`<div class="row" aria-label="Cooldowns"><b>Cooldowns</b> ${cds.join(" ")}</div>`);
+    el.innerHTML = rows.join("");
   }
+  setInterval(() => { if (combatData && combatData.engaged && ((combatData.effects || []).length || combatData.cooldowns)) drawCombat(); }, 1000);
+  // Party.Members and Companion.Status (1.0.12): the party's vitals and your companions' health, as their own packages send them.
+  const partyState = { members: [], companions: [], names: {} };
+  function drawParty() {
+    const el = document.getElementById("party");
+    const out = [];
+    for (const m of partyState.members) {
+      if (!m.online || m.here === undefined) continue;
+      const h = (m.resources || []).find((r) => r.id === "health");
+      const pct = h && h.max ? Math.round(100 * h.value / h.max) : null;
+      out.push(`<span class="m"><b>${esc(m.name)}</b>${pct !== null ? `<span class="mini" aria-hidden="true"><span style="width:${pct}%"></span></span> ${pct}%` : ""}${m.fighting ? " ⚔" : ""}</span>`);
+    }
+    for (const c of partyState.companions) out.push(`<span class="m">${esc(partyState.names[c.id] || "companion")}<span class="mini" aria-hidden="true"><span style="width:${c.health}%"></span></span> ${c.health}%</span>`);
+    el.innerHTML = out.join("");
+  }
+  // Text size and line spacing (1.0.12), kept in this browser.
+  const outEl = document.getElementById("out");
+  const store = { get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+                  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  let fontPx = Number(store.get("yami.font", "15")), lineH = Number(store.get("yami.line", "1.5"));
+  function applyText() { outEl.style.fontSize = fontPx + "px"; outEl.style.lineHeight = String(lineH); store.set("yami.font", fontPx); store.set("yami.line", lineH); }
+  document.getElementById("fs-").onclick = () => { fontPx = Math.max(10, fontPx - 1); applyText(); };
+  document.getElementById("fs+").onclick = () => { fontPx = Math.min(28, fontPx + 1); applyText(); };
+  document.getElementById("lh").onclick = () => { lineH = lineH >= 1.8 ? 1.2 : Math.round((lineH + 0.1) * 100) / 100; applyText(); };
+  applyText();
   // Char.Vehicle: one line while aboard or operating something (only changes are sent).
   function drawVehicle(v) {
     const el = document.getElementById("vehicle");
@@ -136,8 +203,10 @@
     }
     for (const id of Object.keys(bars)) if (!seen.has(id)) { bars[id].row.remove(); delete bars[id]; }
   }
-  const base = ["#000","#cd0000","#00cd00","#cdcd00","#0000ee","#cd00cd","#00cdcd","#e5e5e5",
-                "#7f7f7f","#ff0000","#00ff00","#ffff00","#5c5cff","#ff00ff","#00ffff","#ffffff"];
+  // (1.0.12) colours readable on the dark ground (contrast 4.5:1 or more), the
+  // secondary grey included; no pure blue or black on black
+  const base = ["#5b6270","#e06c6c","#7fc77f","#d9b45a","#6b9be0","#c58be0","#5ec4cf","#c9ced8",
+                "#8b91a1","#ff8a80","#9be89b","#ffe08a","#8fb4ff","#d9a6f2","#7fe0ea","#ffffff"];
   const cube = [0,95,135,175,215,255];
   const xterm = n => n < 16 ? base[n] : n < 232
     ? `rgb(${cube[Math.floor((n-16)/36)]},${cube[Math.floor((n-16)/6)%6]},${cube[(n-16)%6]})`
@@ -158,14 +227,32 @@
         sgr[c === 38 ? "fg" : "bg"] = `rgb(${codes[i+2]},${codes[i+3]},${codes[i+4]})`; i += 4; }
     }
   }
+  // One line at a time: each line a block, its leading spaces turned into a
+  // hanging indent so a wrapped line stays under itself.
+  let curLine = null, lineFresh = true, linePad = 0;
+  function newLine(frag) { curLine = document.createElement("div"); curLine.className = "ln"; frag.appendChild(curLine); lineFresh = true; linePad = 0; }
   function append(text) {
     const stick = out.scrollHeight - out.scrollTop - out.clientHeight < 40;
     const frag = document.createDocumentFragment();
+    if (!curLine) newLine(frag);
     const re = /\x1b\[([0-9;]*)([a-zA-Z])/g; let last = 0, m;
-    const push = s => { if (!s) return; const span = document.createElement("span");
-      span.textContent = s; // text only: never interpreted as HTML
-      if (sgr.fg) span.style.color = sgr.fg; if (sgr.bg) span.style.background = sgr.bg;
-      span.className = [sgr.b && "b", sgr.u && "u", sgr.i && "i"].filter(Boolean).join(" "); frag.appendChild(span); };
+    const span = s => { const el = document.createElement("span");
+      el.textContent = s; // text only: never interpreted as HTML
+      if (sgr.fg) el.style.color = sgr.fg; if (sgr.bg) el.style.background = sgr.bg;
+      el.className = [sgr.b && "b", sgr.u && "u", sgr.i && "i"].filter(Boolean).join(" "); return el; };
+    const piece = s => { if (!s) return;
+      if (lineFresh) {
+        const lead = s.length - s.replace(/^ +/, "").length;
+        const rest = s.slice(lead);
+        if (rest === "") { linePad += lead; return; }
+        const pad = linePad + lead;
+        const hang = /^(↳|->)/.test(rest) ? 2 : 0;
+        if (pad || hang) { curLine.style.paddingLeft = (pad + hang) + "ch"; curLine.style.textIndent = (-hang) + "ch"; }
+        lineFresh = false; s = rest;
+      }
+      curLine.appendChild(span(s)); };
+    const push = s => { if (!s) return; const parts = s.split("\n");
+      parts.forEach((p, i) => { if (i > 0) newLine(frag); piece(p); }); };
     while ((m = re.exec(text))) { push(text.slice(last, m.index)); if (m[2] === "m") applySGR((m[1] || "0").split(";").map(Number)); last = re.lastIndex; }
     push(text.slice(last).replace(/\r/g, ""));
     out.appendChild(frag);
@@ -182,6 +269,9 @@
     if (pkg === "Char.Inventory" && data) { gearState.inv = data; drawGear(); }
     if (pkg === "Char.Crafting" && data) { gearState.craft = data; drawGear(); }
     if (pkg === "Char.Combat" && data) drawCombat(data);
+    if (pkg === "Party.Members" && data) { partyState.members = data.members || []; drawParty(); }
+    if (pkg === "Companion.Status" && data) { partyState.companions = data.companions || []; drawParty(); }
+    if (pkg === "Companion.List" && data) { for (const c of data.companions || []) partyState.names[c.id] = c.name; drawParty(); }
     if (pkg === "Char.Vehicle" && data) drawVehicle(data);
     // Char.Vitals carries just the values (sent while they recover): update the bars in place.
     if (pkg === "Char.Vitals" && data && lastRes) {

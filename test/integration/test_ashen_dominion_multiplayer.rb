@@ -45,11 +45,11 @@ class TestAshenDominionMultiplayer < Minitest::Test
         c.cmd("secret123", "Choice:", timeout: 15)
         c.cmd("new", "Character name:", timeout: 15)
         c.cmd(n, /Choose 1-3/, timeout: 15)
-        c.cmd((i % 3 + 1).to_s, /Type 2 numbers or names/, timeout: 15)
-        c.cmd(profs.fetch(n, "swordsmanship, mining"), /Your spread/, timeout: 15)
+        c.cmd((i % 3 + 1).to_s, %r{0/4}, timeout: 15)
+        c.cmd(profs.fetch(n, "swordsmanship, mining, construction, trading"), /Your spread/, timeout: 15)
         c.cmd("strength 6 durability 6 reflexes 4 perception 4", /Choose 1-6/, timeout: 15)
         c.cmd("1", /Choose 1-6/, timeout: 15)
-        c.cmd("1", /Type 'yes' to begin/, timeout: 15)
+        c.cmd("1", /Type 'yes'.*to begin/, timeout: 15)
         c.cmd("yes", /how the desert treats you/, timeout: 30)
         c.drain(0.3)
         clients[n] = c
@@ -252,7 +252,7 @@ class TestAshenDominionMultiplayer < Minitest::Test
   def test_six_players_compete_and_share_fairly
     start_engine(@root, overrides)
     names = %w[Cato Dara Elio Fenn Gale Hale]
-    cl = create_players(names, profs: { "Fenn" => "healing, swordsmanship" })
+    cl = create_players(names, profs: { "Fenn" => "healing, swordsmanship, medicine, mining" })
     introductions(cl, w.room("ad_frontier:concord_square"))
     ps = names.map { |n| ch(n) }
     homes = ps.flat_map { |c| @engine.construction.owned_by("c:#{c.id}").select { |s| s["blueprint"] == "ad_homestead" } }
@@ -362,9 +362,13 @@ class TestAshenDominionMultiplayer < Minitest::Test
     refute(ps.reject { |c| c.equal?(buyer) }.any? { |c| @engine.properties.owns?(c, "ad_lodging_house") }, "one owner")
     w.place_character(buyer, lodging)
     whole(cl[buyer.name], "property lock lodging", 0.3)
-    w.place_character(ps[4], lodging)
-    out = whole(cl[ps[4].name], "west")
-    refute_equal "ad_frontier:lodging_house", ps[4].room.id, "a stranger can't walk into someone's home: #{out}"
+    # A stranger: not the owner, and not staff (the first account made is
+    # the server's owner, and staff may go anywhere; with six accounts made
+    # at once, which one that is varies)
+    stranger = ps.reject { |c| c.equal?(buyer) }.find { |c| !@engine.properties.send(:staff?, c) }
+    w.place_character(stranger, lodging)
+    out = whole(cl[stranger.name], "west")
+    refute_equal "ad_frontier:lodging_house", stranger.room.id, "a stranger can't walk into someone's home: #{out}"
     # construction: a shelter in the palm lots belongs to its builder; a
     # second player can't build inside it
     palms = w.room("ad_wastes:palm_terraces")
@@ -463,8 +467,18 @@ class TestAshenDominionMultiplayer < Minitest::Test
     assert full_health?(boss), "the Dreadnought at full strength"
     rewarded = []
     @engine.events.subscribe(:combat_reward_distributed) { |e| rewarded << e if e[:victim].equal?(boss) }
+    # (1.0.12) four of them read the fight four ways, over Telnet
+    { names[0] => "combat cinematic", names[1] => "combat compact", names[2] => "combat summary on", names[3] => "combat hud on" }
+      .each { |n, line| whole(cl[n], line, 0.2) }
     fell = keep_fighting(cl, names.first(6), "dreadnought", 420) { !rewarded.empty? }
     assert fell, "six prepared players bring down a world boss: #{@engine.rpg.resource_value(boss, :health)}"
+    told = names.first(4).to_h { |n| [n, YamiMUD::ANSI.strip(cl[n].drain(1.5))] }
+    assert_match(/WORLD BOSS: STARFALL DREADNOUGHT/, told[names[0]], "announced")
+    assert_match(/VICTORY .*Starfall Dreadnought is defeated!/, told[names[0]])
+    assert_match(/(?:↳|->) \d+ \w+ damage/, told[names[0]], "the cinematic reader's own blows, with their amounts")
+    refute_match(/^\s+(?:↳|->) \d+ \w+ damage/, told[names[1]], "compact: one line per event")
+    assert_match(/COMBAT COMPLETE/, told[names[2]], "the summary")
+    assert_match(/(?:⚔|>) .*Starfall Dreadnought.* \d+%/, told[names[3]], "the combat line above the prompt")
     assert_equal 1, rewarded.size, "one world boss, one reward"
     # Shared by contribution, as the combat pack's reward policy says: only
     # the fighters, and every fighter who did at least its minimum share
@@ -550,12 +564,20 @@ class TestAshenDominionMultiplayer < Minitest::Test
       @flee_out = out
     end
     assert fled, "a player can break off a fight they are losing: #{@flee_out}"
+    # (1.0.12) a second 'flee' already typed may still be under way: it
+    # would carry them off the road again once put back (seen 1 run in 8,
+    # 1.0.11 too). Wait for it to finish first.
+    f = @engine.combat.fighter(c)
+    wait_until(10) { f.current.nil? && f.queue.empty? }
+    sleep 0.5
     # and the second time, they stay until they fall
     w.place_character(c, road)
     defeated = []
     @engine.events.subscribe(:combat_character_defeated) { |e| defeated << e if e[:entity].equal?(c) }
-    keep_fighting(cl, %w[Solo], "captain", 180) { !defeated.empty? || c.room != road }
-    refute_empty defeated, "beaten"
+    # (real time: a loaded host is slower)
+    keep_fighting(cl, %w[Solo], "captain", 360) { !defeated.empty? || c.room != road }
+    refute_empty defeated, "beaten (captain alive: #{@engine.combat.send(:alive?, elite)}, captain health #{@engine.rpg.resource_value(elite, :health).to_f.round}, " \
+                           "player in #{c.room&.id}, health #{@engine.rpg.resource_value(c, :health).to_f.round})"
     assert eventually(30) { c.room&.id == c["home"] }, "beaten, they wake at home (#{c.room&.id}, home #{c['home']})"
     assert_operator @engine.rpg.resource_value(c, :health).to_f, :>, 0
     assert_equal kit, c.items.map(&:proto_id).sort, "with everything they carried"
@@ -651,11 +673,11 @@ class TestAshenDominionMultiplayerCopyover < Minitest::Test
     c.cmd("secret123", "Choice:")
     c.cmd("new", "Character name:")
     c.cmd(name, /Choose 1-3/)
-    c.cmd(civ.to_s, /Type 2 numbers or names/)
-    c.cmd("swordsmanship, mining", /Your spread/)
+    c.cmd(civ.to_s, %r{0/4})
+    c.cmd("swordsmanship, mining, construction, trading", /Your spread/)
     c.cmd("strength 6 durability 6 reflexes 4 perception 4", /Choose 1-6/)
     c.cmd("1", /Choose 1-6/)
-    c.cmd("1", /Type 'yes' to begin/)
+    c.cmd("1", /Type 'yes'.*to begin/)
     c.cmd("yes", /how the desert treats you/, timeout: 30)
     c.drain(0.3)
     c

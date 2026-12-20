@@ -138,7 +138,7 @@ module YamiMUD
             ["unicode", st.unicode ? "on" : "off", "lines, bars and symbols (#{get.('charset')})"],
             ["width", "#{st.width}#{get.('width') == 'auto' ? ' (auto)' : ''}", "auto, or 40-250 columns"],
             ["prompt", get.("prompt"), "off, classic, minimal, standard, detailed, custom"],
-            ["combat", get.("combat"), "minimal, standard, detailed, technical"],
+            ["combat", get.("combat"), "compact, standard, cinematic, detailed (combat settings)"],
             ["hud", get.("hud"), "off, compact, full"],
             ["map", get.("map"), "a small map with the room"],
             ["room", get.("room"), "classic, sections"],

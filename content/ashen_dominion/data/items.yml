@@ -417,3 +417,19 @@ ruins_fixtures:
   concord_notice_wall: { name: the Concord notice wall, keywords: [wall, notices, board], value: 0, flags: [no_take],
                          description: "Contracts, bounties and requests for help, pinned to salvaged plate. 'read wall' to see them, 'note write ad_notices <subject>' to post one.",
                          gear: { category: misc, weight: 500 } }
+
+# 1.0.12: gems for the sockets an ascended weapon opens (Ascension III), one
+# from each civilization's craft. Each glows in its setting (lib/looks.rb).
+gems:
+  ember_garnet: { name: an ember garnet, keywords: [garnet, ember, gem], value: 460,
+                  description: "A garnet pulled from Kharn forge slag, red at the heart and still warm in the hand.",
+                  gear: { category: gem, material: crystal, rarity: rare, weight: 0.02, attachment: { type: gem, mods: [{ stat: strength, op: add, value: 2 }] } },
+                  recipe: { discipline: weaponsmithing, station: forge, inputs: [[ashsteel_ingot, 1], [aetherite_shard, 1]], seconds: 30 } }
+  veil_opal: { name: a veil opal, keywords: [opal, veil, gem], value: 460,
+               description: "A milky opal grown in Covenant glass vats; violet light turns slowly inside it.",
+               gear: { category: gem, material: crystal, rarity: rare, weight: 0.02, attachment: { type: gem, mods: [{ stat: energy_control, op: add, value: 2 }] } },
+               recipe: { discipline: aether_infusion, station: aether_infuser, inputs: [[whisperglass_pane, 1], [aetherite_shard, 1]], seconds: 30 } }
+  lattice_sapphire: { name: a lattice sapphire, keywords: [sapphire, lattice, gem], value: 460,
+                      description: "A lab-grown sapphire etched with Collective circuitry finer than hair.",
+                      gear: { category: gem, material: crystal, rarity: rare, weight: 0.02, attachment: { type: gem, mods: [{ stat: perception, op: add, value: 2 }] } },
+                      recipe: { discipline: fabrication, station: fabricator, inputs: [[silicon_crystal, 2], [electronic_component, 1]], seconds: 30 } }

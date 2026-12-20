@@ -55,6 +55,8 @@ module YamiMUD
       @quest_log = { "active" => (q["active"].is_a?(Hash) ? q["active"] : {}),
                      "completed" => (q["completed"].is_a?(Hash) ? q["completed"] : {}).transform_values(&:to_i) }
       @quest_log["last"] = q["last"].select { |_, v| v.is_a?(String) } if q["last"].is_a?(Hash) # (1.0.10: repeatable quests' reset periods)
+      @quest_log["branches"] = q["branches"].select { |_, v| v.is_a?(Hash) } if q["branches"].is_a?(Hash) # (1.0.11: branch choices)
+      @quest_log["suspended"] = q["suspended"] if q["suspended"].is_a?(Hash) # (1.0.11: reconciled conflicting quests)
     end
 
     def standing(faction) = reputation[faction.to_s].to_i
@@ -113,9 +115,31 @@ module YamiMUD
     def online? = !session.nil?
     def linkdead? = session.nil? && !world.nil?
     def send_text(message)
+      return (@deferred_text << message) && nil if @deferred_text
       s = session or return
       message = world.appearance.resolve(message, self) if message.is_a?(String) && message.include?(Appearance::MARK_OPEN) && world&.appearance
       s.send_line(message)
+    end
+
+    # (1.0.11) Text sent to this character inside the block is held back
+    # and returned, in order, instead of being shown (a game shows it
+    # later, after something more important). Nested calls share the hold.
+    def deferring_text
+      if @deferred_text
+        yield
+        return []
+      end
+      @deferred_text = []
+      ok = false
+      begin
+        yield
+        ok = true
+      ensure
+        held = @deferred_text
+        @deferred_text = nil
+        held.each { |m| send_text(m) } unless ok # (nothing is lost if the block fails)
+      end
+      held
     end
 
     def setting(key, default = nil)
@@ -139,7 +163,7 @@ module YamiMUD
       h = {}
       h["wallet"] = legacy_wallet if legacy_wallet && !legacy_wallet.empty? # (not yet in a ledger)
       h["reputation"] = reputation unless reputation.empty?
-      h["quests"] = quest_log unless quest_log["active"].empty? && quest_log["completed"].empty?
+      h["quests"] = quest_log unless quest_log["active"].empty? && quest_log["completed"].empty? && quest_log["branches"].to_h.empty?
       h["conversations"] = conversations unless conversations.empty?
       h["crafting"] = craft_h if craft_data?
       h["combat"] = combat_h if combat_data?

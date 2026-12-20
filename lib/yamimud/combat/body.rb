@@ -225,7 +225,9 @@ module YamiMUD
           rescue ValidationError
             next # this interval's blood is already spilt
           end
-          tell(entity, { "standard" => "{@hit_you}You bleed.{x}", proxy: { "standard" => "{@hit_you}#{cap(entity.pn)} bleeds.{x}" } })
+          # (1.0.12) damage over time: a line players may filter (combat_ticks); the amount to those who bleed
+          tell(entity, { "standard" => "{!dot} {@hit_you}You bleed.{x} {@dmg_in}(#{amount.to_f.round}){x}", "compact" => "{!dot} {@dmg_in}bleed -#{amount.to_f.round}{x}",
+                         cat: :ticks, proxy: { "standard" => "{@hit_you}#{cap(entity.pn)} bleeds.{x}", cat: :ticks } })
           publish(:combat_bleed, entity: entity, injury: rec, amount: amount)
           check_defeat(entity, by: nil, act: nil)
           @timeline.after(interval, order: 7, key: skey(entity), label: "bleed") { tick.call }

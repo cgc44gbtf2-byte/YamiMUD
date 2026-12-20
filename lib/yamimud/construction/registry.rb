@@ -34,7 +34,9 @@ module YamiMUD
         @declared = false
         raw = KINDS.keys.to_h { |k| [k, {}] }
         policy = {}
+        @origins = {} # (1.0.11) kind => {id => the pack that defined it}
         ops.each do |pack, (kind, verb, id, attrs)|
+          (@origins[kind] ||= {})[id.to_s] = pack if verb == :define
           next unless KINDS.key?(kind)
 
           @declared = true
@@ -87,14 +89,16 @@ module YamiMUD
       def utility(id) = get(:utility, id)
       def worker(id) = get(:worker, id)
 
+      # (1.0.11) Content::Names: exact ids, namespaced ids (pack:id),
+      # names; across packs the current context's, else Ambiguous.
       def find(kind, word)
-        w = word.to_s.downcase.strip
-        return nil if w.empty?
-
-        defs = @defs.fetch(kind)
-        defs[w] || defs[w.tr(" ", "_")] || defs.values.find { |d| d.name.downcase == w } ||
-          defs.values.find { |d| d.id.start_with?(w.tr(" ", "_")) || d.name.downcase.start_with?(w) }
+        Content::Names.pick(@defs.fetch(kind), word, origins: origins_of(kind), what: kind.to_s)
       end
+
+      def origin(kind, id) = origins_of(kind)[id.to_s]
+      def origins_of(kind) = (@origins ||= {})[kind] || {}
+      # Every kind with its definitions and their packs (content validation).
+      def named_kinds = @defs.keys.to_h { |k| [k, [@defs.fetch(k), origins_of(k)]] }
 
       # The stages of a blueprint: its own, or one made of its top-level
       # materials, cost, time and work.

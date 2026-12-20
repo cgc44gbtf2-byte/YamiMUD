@@ -103,7 +103,9 @@ class TestAshenDominionCampaign < Minitest::Test
       refute @world.prototype("ad_catalog:#{e}")["combat"]["aggressive"], e
     end
     # every regional and world boss: exclusive gear, a title and an achievement
-    enc["boss_titles"].each do |boss, title|
+    # (the bosses of 1.0.6-1.0.9 keep their own loot; their recognition is
+    # test/unit/test_ashen_dominion_bosses.rb)
+    enc["boss_titles"].select { |boss, _| enc["creatures"].key?(boss) }.each do |boss, title|
       table = enc.dig("creatures", boss, "loot")
       gear = Array(enc.dig("loot", table, "guaranteed")).map(&:first).select { |i| enc.dig("items", "boss_gear", i) }
       assert_equal 1, gear.size, "#{boss}: one exclusive piece in #{table}"
@@ -130,13 +132,23 @@ class TestAshenDominionCampaign < Minitest::Test
     placed = @world.areas.values.flat_map { |a| a.resets.map { |r| r["proto"] } }.to_set
     shops = @engine.gameplay.index.all("shop").flat_map { |s| Array(s["sells"]) }.to_set
     data_items = ad_data("items").values.reduce({}, :merge).merge(enc["items"].values.reduce({}, :merge))
+                                 .merge(ad_data("equipment_sets")["items"].values.reduce({}, :merge)) # (1.0.12)
     crafted = data_items.select { |_, v| v["recipe"] }.keys.map { |i| "ad_catalog:#{i}" }.to_set
     tables = ad_data("creatures")["loot"].merge(enc["loot"])
     creatures = ad_data("creatures")["creatures"].merge(enc["creatures"])
+    # (1.0.12: the loot tables as the game defines them, with the equipment
+    # sets' additions; a set entry is any of its pieces)
     looted = creatures.select { |id, _| placed.include?("ad_catalog:#{id}") }.flat_map do |_, c|
-      t = tables[c["loot"]] or next []
-      (Array(t["entries"]) + Array(t["guaranteed"])).map { |e| "ad_catalog:#{e.first}" }
+      next [] unless tables[c["loot"]]
+
+      t = @g.defs.loot("ad_#{c['loot']}")
+      (Array(t["entries"]) + Array(t["guaranteed"])).flat_map do |e|
+        e["set"] ? @g.defs.set(e["set"])["pieces"].flat_map { |pc| pc["protos"] } : [e["item"]].compact
+      end
     end.to_set
+    # (1.0.12) exploration: relic sites give relic ciphers
+    sets = ad_data("equipment_sets")
+    looted << "ad_catalog:relic_cipher" if sets.dig("relic_sites", "rooms").all? { |r| @world.room(r) }
     dug = @engine.extraction.defs.all(:resource).values.map { |r| r["item"] }.to_set
     rewarded = quests.flat_map { |q| Array(q.data.dig("rewards", "items")) }.to_set
     obtainable = shops | crafted | looted | dug | rewarded
@@ -199,7 +211,7 @@ class TestAshenDominionCampaign < Minitest::Test
     q.note_kill(c, boss.proto_id)
     q.complete(c, get.("kharn_oath_hammer"), giver: marshal)
     assert c.flag?("ad_oath_sworn")
-    assert_match(/not after taking/, q.refusal(c, get.("kharn_oath_shield")), "the shield is closed")
+    assert_match(/you chose The Iron Oath: The Hammer instead/, q.refusal(c, get.("kharn_oath_shield")), "the shield is closed")
     assert_nil q.refusal(c, get.("kharn_oath_crown"))
     # a contract
     @world.place_character(c, @world.room("ad_kharn:ashsteel_foundry"))
@@ -308,8 +320,8 @@ class TestAshenDominionCampaign < Minitest::Test
   # Healers and defenders share a boss's reward: the ad_encounter policy
   # counts damage taken from it and support given to allies in the fight.
   # The boss is fought at its own strength (three prepared strikers, the
-  # number it is made for), and the healer never strikes it: Shared Breath,
-  # a starting technique of the healing proficiency, used in the fight.
+  # number it is made for), and the healer never strikes it: Shared Breath
+  # (stamina) and Font of Life (wounds), used in the fight.
   def test_support_and_defence_are_recognised
     ad_boot
     room = @world.room("ad_caverns:geode_hall")
@@ -327,18 +339,25 @@ class TestAshenDominionCampaign < Minitest::Test
     got = []
     @engine.events.subscribe(:combat_reward_distributed) { |e| got << e if e[:victim].equal?(boss) }
     refute @c.note_support(healer, healer, 40), "healing oneself isn't support"
+    # (an advanced healer: Font of Life, the healing proficiency's Adept technique, heals allies' wounds)
+    @rpg.set_base(healer, :restoration, 500) # (the healing proficiency's skill, practised to Adept)
+    @rpg.learn_technique(healer, "ad_font_of_life", force: true)
+    harm_done = false
     last = nil
     used = 0
     until got.any? || @t > 900
       strikers.each do |x|
         next if @c.engaged?(x) || !boss.world || !@c.send(:alive?, x)
 
+        # (a boss that moves off is followed, as players would)
+        [x, healer].each { |y| @world.move_actor(y, boss.room) } unless x.room.equal?(boss.room)
         @c.engage(x, boss)
         @c.act(x, "attack", target: boss)
       end
+      harm_done ||= strikers.any? { |x| @rpg.resource_value(x, :health).to_f < @rpg.resource_max(x, :health).to_f }
       if @c.engagement_of(boss) && (@t - (last ||= -100)) >= 5
         begin
-          @c.act(healer, "ad_shared_breath")
+          @c.act(healer, harm_done ? "ad_font_of_life" : "ad_shared_breath")
           used += 1
         rescue YamiMUD::ValidationError => e
           raise unless e.message.include?("isn't ready yet") # (as a player would, they try again shortly)
@@ -354,5 +373,23 @@ class TestAshenDominionCampaign < Minitest::Test
     assert_equal 0, e[:contribution][healer.id]["damage"].to_f
     assert_operator e[:contribution][healer.id]["support"], :>, 0, e[:contribution].inspect
     strikers.each { |x| assert_operator e[:contribution][x.id]["damage"].to_f, :>, 0 }
+  end
+
+  # (1.0.11) A buff refreshed on an ally who already has it is no new
+  # support: the Bulwark of Kharn cast three times counts once.
+  def test_refreshing_a_buff_is_support_once
+    ad_boot
+    room = @world.room("ad_wastes:old_highway")
+    a, b = %w[Shield Ally].map { |n| prepare!(ad_char(n)) }
+    [a, b].each { |x| @world.place_character(x, room) }
+    party = @engine.parties.create(a)
+    @engine.parties.join!(party, b, via: "test")
+    foe = @world.spawn("ad_catalog:highway_bandit", into: room)
+    @c.engage(b, foe)
+    t = @rpg.technique!("ad_bulwark_of_kharn")
+    act = Struct.new(:targets, :id).new([], "t1")
+    3.times { @rpg.technique_effect(a, act, t, t.effects.first) }
+    pts = @c.engagement_of(b).support[a]&.[](b)&.[]("aid").to_f
+    assert_equal YamiMUD::RPG::SkillService::SUPPORT_EFFECT_POINTS.to_f, pts, "once, not three times"
   end
 end

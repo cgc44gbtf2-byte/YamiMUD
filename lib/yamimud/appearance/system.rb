@@ -139,6 +139,9 @@ module YamiMUD
         ev.subscribe(:actor_entered, owner: :appearance) { |e| fx_check(e[:actor]) if env_dependent? }
         %i[time_phase weather_changed condition_changed].each { |n| ev.subscribe(n, owner: :appearance) { fx_env_changed } }
         ev.subscribe(:equipment_advanced, owner: :appearance) { |e| fx_advanced(e[:actor], e[:track], e[:level]) }
+        # (1.0.12) an achievement's rewards (a flag an effect's unlock waits
+        # for) are given before it is announced: what they unlock, at once
+        ev.subscribe(:achievement_earned, owner: :appearance) { |e| fx_check(e[:character]) if e[:character] }
         ev.subscribe(:entity_destroyed, owner: :appearance) { |e| fx_timer_cancel(e[:entity]) }
         # (0.25.0) movement states and action flourishes: through the
         # movement, combat and vehicle events; summon and dismiss are

@@ -44,6 +44,9 @@ module YamiMUD
     #   combat_action_check(:shadow_step) { |actor, act, api| nil | "reason" }
     #   combat_occupants { |combatant, api| [...] }   # crews and riders (future vehicles)
     #   on_combat_event(:attack_connected) { |e| ... }
+    #   combat_presentation labels: {...}, terms: {...}, defaults: {...}, bosses: {...}   # (1.0.12)
+    #   combat_rank { |entity, api| "world_boss" }                                    # (1.0.12)
+    #   combat_boss_status { |entity, api| { phase: 2, label: "Enraged" } }           # (1.0.12)
     module PackDSL
       class CombatBuilder
         attr_reader :attrs
@@ -73,7 +76,8 @@ module YamiMUD
       FORMULAS = %i[accuracy detection defense damage mitigation timing crit flee].freeze
 
       def combat_ops = (@combat_ops ||= [])
-      def combat_hooks = (@combat_hooks ||= { formulas: FORMULAS.to_h { |k| [k, []] }, restrictions: [], checks: {}, occupants: [] })
+      def combat_hooks = (@combat_hooks ||= { formulas: FORMULAS.to_h { |k| [k, []] }, restrictions: [], checks: {}, occupants: [],
+                                              presentation: [], ranks: [], boss_status: [] })
 
       KINDS.each do |kind, spec|
         dsl = spec[:dsl] or next
@@ -114,6 +118,36 @@ module YamiMUD
 
       def on_combat_event(name, priority: 0, &block) = on(:"combat_#{name}", priority: priority, &block)
 
+      # (1.0.12) How this pack's combat reads (docs/PRESENTATION.md#packs-and-builders):
+      #   combat_presentation labels: { technique: "ART", boss: "REGIONAL BOSS", categories: { heavy_attack: "technique" } },
+      #                       terms: { party_damage: "Squad damage" }, defaults: { combat: "cinematic" },
+      #                       bosses: { "zone:dragon" => { announce: "The sky darkens.", victory: "The dragon falls." } },
+      #                       effects: { bleeding: "Losing blood" }
+      def combat_presentation(**attrs)
+        combat_hooks[:presentation] << ::YamiMUD::Presentation::CombatText.check_config!(Gear.json_value(attrs, "combat_presentation"),
+                                                                                         "#{pack_name}: combat_presentation").freeze
+      rescue ValidationError => e
+        raise ContentError, e.message
+      end
+
+      # (1.0.12) Which creatures are elites and bosses: "elite", "boss",
+      # "world_boss" or nil (the first hook to answer wins; else the
+      # prototype's combat data, rank: boss).
+      def combat_rank(&block)
+        raise ContentError, "#{pack_name}: combat_rank needs a block" unless block
+
+        combat_hooks[:ranks] << block
+      end
+
+      # (1.0.12) A boss's phase as its pack runs it: { phase: 2, label:
+      # "Enraged", notes: ["Empowered by the sandstorm"] }. Only what the
+      # encounter actually does: presentation never invents mechanics.
+      def combat_boss_status(&block)
+        raise ContentError, "#{pack_name}: combat_boss_status needs a block" unless block
+
+        combat_hooks[:boss_status] << block
+      end
+
       private
 
       def combat_op(kind, verb, id, attrs, block)
@@ -123,6 +157,7 @@ module YamiMUD
           b.instance_eval(&block)
           a = a.merge(b.attrs)
         end
+        ::YamiMUD::Presentation::Narration.check_own!(a["messages"], "messages") if kind == :action
         combat_ops << [kind, verb, Gear.id!(id, "#{kind} id"), a.freeze]
       rescue ValidationError => e
         raise ContentError, "#{pack_name}: #{KINDS[kind][:record]} #{id}: #{e.message}"

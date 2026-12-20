@@ -308,8 +308,18 @@ module YamiMUD
       c = clock_for(room)
       w = weather(room)
       climate = climate_def(room)
-      sky = (climate&.[](:descriptions) || {}).transform_keys(&:to_s)[w] || SKY[w]
+      sky = sky_text((climate&.[](:descriptions) || {}).transform_keys(&:to_s)[w], c.phase) || SKY[w]
       ["It is #{c.phase == 'day' ? 'daytime' : c.phase}.", sky].compact.join(" ")
+    end
+
+    # (1.0.12) A weather description, or one per time of day ({ day:,
+    # night:, dawn:, dusk:, default: }): "blotting out the sun" by day,
+    # "the stars" by night. Dawn and dusk fall back to day, then default.
+    def sky_text(v, phase)
+      return v unless v.is_a?(Hash)
+
+      h = v.transform_keys(&:to_s)
+      h[phase.to_s] || (%w[dawn dusk].include?(phase.to_s) ? h["day"] : nil) || h["default"] || h["day"]
     end
 
     # -- persistent conditions ----------------------------------------------------

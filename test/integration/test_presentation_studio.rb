@@ -86,7 +86,9 @@ class TestPresentationStudio < Minitest::Test
                 { "name" => "output", "wait" => 900, "code" => "S.presView = 'preview'; S.presOutputKind = 'command'; S.presOutputText = 'help newplayer'; S.presOpt = { width: 50, charset: 'ascii', screenreader: false, detail: 'standard', theme: 'plain' }; await viewPresentation();" },
                 # (1.0.0) the game's screens with sample values, and a theme's layout tried on one
                 { "name" => "sample", "wait" => 900, "code" => "S.presView = 'preview'; S.presOutputKind = 'sample'; S.presSample = 'character'; S.presOpt = { width: 80, charset: 'unicode', screenreader: false, detail: 'standard', theme: 'modern_dark' }; await viewPresentation();" },
-                { "name" => "layout", "wait" => 900, "code" => "S.presView = 'themes'; S.presTheme = 'minimal'; S.presThemeScreen = 'item'; await viewPresentation();" }
+                { "name" => "layout", "wait" => 900, "code" => "S.presView = 'themes'; S.presTheme = 'minimal'; S.presThemeScreen = 'item'; await viewPresentation();" },
+                # (1.0.12) combat presentation: the feed in every mode, templates, settings, filters
+                { "name" => "combat", "wait" => 900, "code" => "S.presView = 'combat'; S.presOpt = { width: 80, charset: 'unicode', screenreader: false, detail: 'standard', theme: 'colorblind' }; await viewPresentation();" }
               ])
     assert_includes r["tabs"], "Presentation"
     h = step(r, "help")["view"]
@@ -111,6 +113,12 @@ class TestPresentationStudio < Minitest::Test
     assert_includes ly["view"], "layout"
     %w[header border bars spacing notices].each { |k| assert_includes ly["view"], k, "a control for #{k}" }
     assert(ly["requests"].any? { |q| (b = q["body"] || {})["kind"] == "sample" && b["screen"] == "item" && b["theme"] == "minimal" })
+    cb = step(r, "combat")
+    assert_includes cb["view"], "Narration templates"
+    assert_includes cb["view"], "WORLD BOSS: THE SAND WYRM", "the feed previewed"
+    assert_match(/↳ +27 slashing damage/, cb["view"])
+    %w[allies companions misses ticks cooldowns].each { |k| assert_includes cb["view"], k, "the #{k} filter" }
+    assert(cb["requests"].any? { |q| (b = q["body"] || {})["kind"] == "sample" && b["screen"] == "combat" && b["theme"] == "colorblind" })
   end
 
   def test_admins_edit_presentation_records_through_drafts

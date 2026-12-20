@@ -8,10 +8,24 @@
 presentation_theme :ashen, base: :default, description: "Rust, sand and aether: the Ashen Dominion's colours.",
                            roles: { "heading" => "{#e8a75a}{bold}", "subheading" => "{#d08a3c}", "border" => "{#7a4a22}",
                                     "label" => "{#c9b28a}", "value" => "{#f2e6cf}", "accent" => "{#6fd3e8}", "link" => "{#6fd3e8}{underline}",
-                                    "good" => "{#9ccc65}", "warn" => "{#f2c14e}", "bad" => "{#e0533d}", "dim" => "{#8a7a66}" },
+                                    "good" => "{#9ccc65}", "warn" => "{#f2c14e}", "bad" => "{#e0533d}", "dim" => "{#8a7a66}",
+                                    # (1.0.12) combat: sand and gold for your blows, rust for theirs, aether for abilities
+                                    "you_hit" => "{#e3c48d}", "hit_you" => "{#e07a5f}", "dmg_out" => "{#f0c674}",
+                                    "dmg_in" => "{#e0533d}", "ally" => "{#8fbfa8}", "companion" => "{#8fbfa8}",
+                                    "critical" => "{bold}{#ffd166}", "ability" => "{#6fd3e8}", "enemy_ability" => "{#f2a65a}",
+                                    "telegraph" => "{bold}{#f2a65a}", "boss" => "{bold}{#d9534f}", "reward" => "{#ffd166}",
+                                    "absorb" => "{#7fa7c9}", "miss" => "{#8a7a66}", "heal" => "{#9ccc65}", "status" => "{#c39bd3}" },
                            style: { header: :rule, bars: :blocks }
 
 help_category :ashen_dominion, title: "Ashen Dominion", order: 5, description: "How to survive and prosper in the Ashen Dominion."
+
+# (1.0.12) How fights read (data/combat_presentation.yml): the words of
+# headers, boss announcements and a creature's own narration.
+AD_COMBAT_PRES = ADLib.load("combat_presentation").freeze
+combat_presentation labels: AD_COMBAT_PRES["labels"], bosses: AD_COMBAT_PRES["bosses"]
+Hash(AD_COMBAT_PRES["narration"]).each do |id, n|
+  combat_narration :"ad_#{id}", when: n["when"].transform_keys(&:to_sym), text: n["text"]
+end
 
 AD_HELP_ID = ->(id) { id.to_s == "ashen" ? :ashen : :"ashen_#{id}" }
 ADLib.load("help").each do |id, h|
@@ -69,23 +83,56 @@ command "heirloom", aliases: %w[legacy lineage], category: "ashen dominion", usa
   ctx.reply(lines.join("\n"))
 end
 
-command "origin", aliases: %w[civilization civ], category: "ashen dominion", usage: "origin",
-                  help: "Who you are: your civilization, standing with each, your passive gift and your starting choices." do |ctx|
+command "origin", aliases: %w[civilization civ], category: "ashen dominion", usage: "origin [proficiencies | upgrade ...]",
+                  help: "Who you are: your civilization, standing with each, your passive gifts and your starting choices. " \
+                        "'origin proficiencies' lists every proficiency; 'origin upgrade' takes the one-time update, where offered." do |ctx|
   me = ctx.actor
   st = ADLib.state(me)
   civ = ADLib.civ(st["civ"])
   ctx.fail!("You have no origin in the Ashen Dominion.") unless civ
 
-  passive = ADPassives.of(me)
+  verb, rest = ctx.args.to_s.strip.split(/\s+/, 2)
+  case verb.to_s.downcase
+  when "proficiencies", "profs"
+    spec = Array(civ["specialties"])
+    mine = Array(st["proficiencies"])
+    rows = ADChargen.ids.map { |p| "  #{mine.include?(p) ? '[x]' : '   '} #{ADChargen.prof_name(p)}#{spec.include?(p) ? '*' : ''}: #{ADLib::PROFS[p]['description']}" }
+    next ctx.reply((["{bold}Proficiencies{x} (* what the #{civ['name']} teach best; [x] your starting ones)"] + rows).join("\n"))
+  when "upgrade"
+    if !ADMigration.chosen?(me) && !ADMigration.offered?(me) && rest.to_s.empty?
+      ctx.fail!(ADCreation.migration_enabled? ? "There is nothing to add to your origin." : "That is not offered on this server.")
+    end
+    next ctx.reply(ADMigration.offer_text(me)) if rest.to_s.strip.empty? && ADMigration.room_for(me).positive? && !ADMigration.chosen?(me)
+
+    begin
+      text = rest.to_s.strip
+      # one name of several words ('heavy weapons'), several with commas, or one-word names with spaces
+      words = if text.include?(",") then text.split(",").map(&:strip)
+              elsif ADChargen.pick(ADChargen.ids, text) { |p| ADChargen.prof_name(p) } then [text]
+              else text.split
+              end
+      ADMigration.choose!(me, ctx.api, words)
+    rescue YamiMUD::ValidationError => e
+      ctx.fail!(e.message)
+    end
+    next
+  end
+
   lines = ["{bold}{byellow}#{me.name} of the #{civ['name']}{x}",
            "  #{civ['summary']}",
            "  Home         #{civ['capital']}",
            "  Proficiencies #{Array(st['proficiencies']).map { |p| ADChargen.prof_name(p) }.join(', ')}"]
-  lines << "  Passive      #{passive['name']} (#{passive['rarity']}): #{passive['description']}" if passive
+  rolls = ADPassives.times(me)
+  ADPassives.all(me).each_with_index do |passive, i|
+    n = rolls[passive["id"]].to_i
+    twice = n > 1 ? " (rolled #{n == 2 ? 'twice' : "#{n} times"}: its effect once)" : ""
+    lines << "  #{i.zero? ? 'Passives     ' : '             '} #{passive['name']} (#{passive['rarity']})#{twice}: #{passive['description']}"
+  end
   lines << "  Standing     " + ADLib::CIVS.values.map { |o| "#{o['name']} #{me.standing(o['faction'])}" }.join(', ')
   if ADProtection.newcomer?(me)
     left = ((me["ad_newcomer_until"].to_f - Time.now.to_f) / 3600.0).ceil
     lines << "  {bgreen}Under the capitals' protection: no other player may attack you (about #{left}h left, or until you attack one).{x}"
   end
+  lines << "  {yellow}#{ADMigration.offer_text(me).lines.drop(1).first.to_s.strip}{x}" if ADMigration.offered?(me)
   ctx.reply(lines.join("\n"))
 end

@@ -223,7 +223,7 @@ when :fallback_status, :adopt_fallback, :set_aside_fallback, :confirm_relocation
     if action == :fallback_status
       # read-only: nothing is created (a universe never started has no id yet)
       universe = File.directory?(data_dir) ? fj.read_universe(File.expand_path(data_dir)) : nil
-      puts universe ? "Universe #{universe['id']} (data: #{data_dir}; epoch #{universe['epoch']})" :
+      puts universe ? "Universe #{universe['id']} (data: #{data_dir}; epoch #{universe['epoch']}#{universe['generation'] ? ", generation #{universe['generation']}" : ''})" :
                       "This universe (data: #{data_dir}) has not been started with 1.0.9 or later: it has no universe id yet."
       puts "Its journal: #{fj.universe_dir(fb, universe)}" if universe
       if universe && (kind = fj.relocation(File.expand_path(data_dir), universe))

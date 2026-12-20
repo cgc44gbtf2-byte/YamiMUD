@@ -17,6 +17,14 @@ CREATURES["loot"].merge(ADLib.load("encounters")["loot"]).each do |id, t|
   loot_table :"ad_#{id}" do
     rolls t["rolls"]
     Array(t["guaranteed"]).each { |item, qty| guaranteed item: "ad_catalog:#{item}", qty: qty || 1 }
+    # (1.0.12) the equipment sets' additions (data/equipment_sets.yml loot):
+    # guaranteed entries with a chance, so no existing drop becomes rarer
+    Array(AD_SETS.dig("loot", id)).each do |x|
+      spec = x["set"] ? { set: x["set"] } : { item: "ad_catalog:#{x['item']}" }
+      spec[:qty] = x["qty"] if x["qty"]
+      spec[:chance] = x["chance"] if x["chance"]
+      guaranteed(**spec)
+    end
     Array(t["entries"]).each do |item, weight, qty|
       if item == "nothing"
         entry nothing: true, weight: weight

@@ -230,6 +230,9 @@ async function runValidation() {
   body.append(el("div", { class: errs.length ? "error" : "ok" }, errs.length ? `${errs.length} error(s), ${warns.length} warning(s) in ${S.area}` : `No errors in ${S.area}${warns.length ? ` · ${warns.length} warning(s)` : ""}.`));
   for (const e of errs) body.append(el("div", { class: "entry" }, el("span", {}, ""), UI.status("error", "err"), el("span", {}, e)));
   for (const w of warns) body.append(el("div", { class: "entry" }, el("span", {}, ""), UI.status("warning", "warn"), el("span", {}, w)));
+  // (1.0.11) names several content packs define: players get each pack's own in its areas, and are asked elsewhere
+  const n = await get("/api/content/names");
+  for (const c of n.names) body.append(el("div", { class: "entry" }, el("span", {}, ""), UI.status(c.severity === "warning" ? "warning" : "name", c.severity === "warning" ? "warn" : ""), el("span", {}, c.message)));
 }
 
 // ---------------------------------------------------------------- explorer
@@ -3835,15 +3838,40 @@ async function compLive(body, d) {
 async function viewPresentation() {
   const v = clear($("view"));
   S.presView = S.presView || "help";
-  const views = [["help", "Help files"], ["categories", "Help categories"], ["themes", "Themes"], ["messages", "Messages"], ["prompt", "Prompt designer"], ["preview", "Output preview"]];
+  const views = [["help", "Help files"], ["categories", "Help categories"], ["themes", "Themes"], ["messages", "Messages"], ["combat", "Combat"], ["prompt", "Prompt designer"], ["preview", "Output preview"]];
   v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) =>
     el("button", { class: "tool" + (S.presView === id ? " active" : ""), onclick: () => { S.presView = id; showTab("presentation"); } }, label))));
   const body = el("div"); v.append(body);
   const d = await get("/api/presentation/defs");
   S.presDefs = d;
-  body.append(el("p", { class: "muted" }, d.can_edit ? "Edits are records in the geography draft: publish them from Drafts. Packs may also define help_topic, help_category, presentation_theme and message_template." :
+  body.append(el("p", { class: "muted" }, d.can_edit ? "Edits are records in the geography draft: publish them from Drafts. Packs may also define help_topic, help_category, presentation_theme, message_template, combat_narration and combat_presentation." :
     "Read-only: presentation records are global (admins edit them)."));
-  ({ help: presHelp, categories: presCategories, themes: presThemes, messages: presMessages, prompt: presPrompt, preview: presOutput })[S.presView](body, d);
+  ({ help: presHelp, categories: presCategories, themes: presThemes, messages: presMessages, combat: presCombat, prompt: presPrompt, preview: presOutput })[S.presView](body, d);
+}
+// (1.0.12) Combat presentation: the feed previewed in every mode, the
+// narration templates in force (pack or Studio), and the settings record
+// (labels, terms, display defaults, boss lines, effect descriptions).
+function presCombat(body, d) {
+  const c = d.combat || { templates: [], config: {}, terms: {}, filters: {}, tokens: [], conditions: [], contacts: [] };
+  const out = el("div");
+  const run = () => presRender(out, { kind: "sample", screen: "combat" });
+  const rows = c.templates.map((t) => el("tr", {}, el("td", {}, t.id), el("td", {}, el("span", { class: "chip" }, t.source)),
+    el("td", { class: "muted" }, Object.entries(t.when || {}).map(([k, v]) => `${k}: ${[].concat(v).join("|")}`).join(", ") || "every attack"),
+    el("td", {}, (t.text || []).join(" / ")),
+    el("td", {}, d.can_edit && t.source === "studio" ? el("button", { onclick: () => statRecord("combat_narration", t.id) }, "Edit") : "")));
+  body.append(presOptions(d, run),
+    el("h4", {}, "The combat feed"), el("p", { class: "muted" }, "Players choose compact, standard, cinematic or detailed ('combat <mode>'), and filters ('combat filter'). Words only: nothing here changes how a fight resolves."), out,
+    el("h4", {}, "Narration templates"),
+    el("p", { class: "muted" }, `Conditions: ${c.conditions.join(", ")}. Contacts: ${c.contacts.join(", ")}. Tokens: ${c.tokens.map((x) => "%{" + x + "}").join(" ")}. The most specific template applies; an action's own messages come first.`),
+    el("table", {}, el("tr", {}, ...["id", "source", "when", "text", ""].map((h) => el("th", {}, h))), ...rows),
+    d.can_edit ? el("button", { onclick: () => formModal("New narration template", [["id", ""]], (v) => statRecord("combat_narration", v.id.trim().toLowerCase(),
+      { when: { contact: "hit" }, text: ["%{attackers} %{weapon} %{verb3} %{location}."] })) }, "+ new template") : "",
+    el("h4", {}, "Settings"),
+    el("p", { class: "muted" }, "labels (headers: technique, spell, tech, ultimate, ability, defense, elite, boss, world_boss; categories), terms, defaults (combat display defaults), bosses (announce, victory by prototype), effects (descriptions). Packs' first, then the record's."),
+    el("pre", {}, JSON.stringify(c.config, null, 2)),
+    d.can_edit ? el("button", { onclick: () => statRecord("combat_presentation", "settings") }, "Edit the settings record") : "",
+    el("h4", {}, "Filters"), compTable(Object.entries(c.filters).map(([k, f]) => [k, f.values.join(", "), f.default, f.help]), ["filter", "choices", "default", ""]));
+  run();
 }
 // Preview options (width, characters, screen reader, detail, theme) shared by every preview.
 function presOptions(d, onchange) {

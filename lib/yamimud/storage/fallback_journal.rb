@@ -98,12 +98,44 @@ module YamiMUD
       end
 
       # (BackupManager) A data directory restored from a backup starts a new
-      # epoch: fallback transactions written before the restore are never
-      # replayed into it without an administrator's decision.
-      def self.restored!(root, backup)
-        u = read_universe(root) or return nil
-        u["epoch"] = u["epoch"].to_i + 1
-        note!(root, u, { "event" => "restored", "backup" => backup, "epoch" => u["epoch"] })
+      # recovery generation: fallback transactions written before the
+      # restore are never replayed into it without an administrator's
+      # decision.
+      #
+      # (1.0.11) The generation is a fresh random id every time, and the
+      # epoch is one more than the highest the universe has had (the backup's
+      # own, the live data's being replaced, and `seen`), so restoring the
+      # same backup twice never yields the same recovery identity (1.0.10
+      # derived the epoch from the backup alone: the second restore of a
+      # backup repeated the first one's epoch, and transactions journalled
+      # between the two restores matched it). A backup without a universe
+      # record (before 1.0.9) takes the live data's identity: restoring
+      # doesn't make the universe someone else.
+      def self.restored!(root, backup, live: nil, seen: 0)
+        live_u = begin
+          live && read_universe(live)
+        rescue StorageError
+          nil
+        end
+        u = read_universe(root)
+        u ||= live_u && live_u.slice("id", "created", "history").merge("data_dir" => live_u["data_dir"] || live)
+        return nil unless u
+
+        same = live_u && live_u["id"] == u["id"]
+        top = [u["epoch"].to_i, same ? live_u["epoch"].to_i : 0, same ? live_u["epoch_high"].to_i : 0, seen.to_i].max
+        u["history"] = Array(live_u["history"]) if same # (the universe's history goes on: restores included)
+        u["epoch"] = top + 1
+        u["epoch_high"] = u["epoch"]
+        u["generation"] = SecureRandom.uuid
+        note!(root, u, { "event" => "restored", "backup" => backup, "epoch" => u["epoch"], "generation" => u["generation"] })
+      end
+
+      # (1.0.11) Whether something tagged with (epoch, generation) belongs
+      # to the universe's current recovery generation. Before a universe's
+      # first 1.0.11 restore it has no generation, and neither have its
+      # journalled operations: the epoch decides, as in 1.0.10.
+      def self.current_generation?(universe, epoch, generation)
+        universe && epoch.to_i == universe["epoch"].to_i && generation == universe["generation"]
       end
 
       # The dedicated journal directory of a universe: named after its
@@ -127,8 +159,8 @@ module YamiMUD
 
       def self.write_owner(dir, root, universe)
         AtomicFile.write(File.join(dir, OWNER_FILE),
-                         "#{JSON.generate(seal('universe' => universe['id'], 'data_dir' => root, 'epoch' => universe['epoch'].to_i,
-                                               'since' => Time.now.utc.iso8601))}\n", fsync: true)
+                         "#{JSON.generate(seal({ 'universe' => universe['id'], 'data_dir' => root, 'epoch' => universe['epoch'].to_i,
+                                                 'generation' => universe['generation'], 'since' => Time.now.utc.iso8601 }.compact))}\n", fsync: true)
       end
 
       # A 1.0.9 journal directory (<data dir name>-<8 characters>) whose
@@ -206,18 +238,18 @@ module YamiMUD
         return :unowned unless o[:status] == :ok
         return :foreign unless universe && o[:owner]["universe"] == universe["id"]
         return :relocated unless o[:owner]["data_dir"] == root
-        return :restored unless o[:owner]["epoch"].to_i == universe["epoch"].to_i
+        return :restored unless current_generation?(universe, o[:owner]["epoch"], o[:owner]["generation"])
 
         :own
       end
 
       def self.entry(path, owner, status, universe, location: nil, current: false)
         pending, problems = File.file?(path) ? Journal.new(path, fsync: false, create: false).pending_with_report : [[], []]
-        tags = pending.flatten.map { |op| [op["universe"], op["epoch"]] }.uniq
+        tags = pending.flatten.map { |op| [op["universe"], op["epoch"], op["generation"]] }.uniq
         { path: path, dir: File.dirname(path), location: location, current: current, status: status, owner: owner,
           pending: pending.size, ops: pending, problems: problems, tags: tags,
           digest: File.file?(path) ? OpenSSL::Digest::SHA256.file(path).hexdigest : nil,
-          intact: universe && tags.all? { |u, e| u == universe["id"] && e.to_i == universe["epoch"].to_i } }
+          intact: universe && tags.all? { |u, e, g| u == universe["id"] && current_generation?(universe, e, g) } }
       end
 
       # Why these surveyed journals stop the boot (nil: nothing does).
@@ -316,7 +348,7 @@ module YamiMUD
       def self.short(digest) = digest.to_s[0, 16]
 
       def self.tx_digest(ops)
-        OpenSSL::Digest::SHA256.hexdigest(JSON.generate(ops.map { |o| o.reject { |k, _| %w[tx universe epoch adoption adopted_from].include?(k) } }))
+        OpenSSL::Digest::SHA256.hexdigest(JSON.generate(ops.map { |o| o.reject { |k, _| %w[tx universe epoch generation adoption adopted_from].include?(k) } }))
       end
 
       def self.ledger(dir) = File.join(dir, ADOPTIONS_FILE)
@@ -403,13 +435,14 @@ module YamiMUD
         record = { "id" => id, "source" => pv[:path], "source_sha256" => pv[:digest], "kept" => kept,
                    "transactions" => fresh.map { |ops| tx_digest(ops) }, "skipped_duplicates" => pv[:ops].size - fresh.size,
                    "problems" => pv[:problems], "by" => by || ENV["USER"] || "unknown", "universe" => universe["id"],
-                   "epoch" => universe["epoch"].to_i }
+                   "epoch" => universe["epoch"].to_i, "generation" => universe["generation"] }.compact
         ledger_append(dir, record.merge("state" => "started"))
         target = Journal.new(File.join(dir, JOURNAL_FILE), fsync: fsync)
         fresh.each_with_index do |ops, i|
           tx = "#{id}-#{i}"
-          tagged = ops.map { |o| o.merge("tx" => tx, "universe" => universe["id"], "epoch" => universe["epoch"].to_i, "adoption" => id, "adopted_from" => pv[:path]) }
-          target.append([{ "op" => "begin", "tx" => tx, "universe" => universe["id"], "epoch" => universe["epoch"].to_i, "adoption" => id },
+          gen = universe["generation"] ? { "generation" => universe["generation"] } : {}
+          tagged = ops.map { |o| o.merge("tx" => tx, "universe" => universe["id"], "epoch" => universe["epoch"].to_i, "adoption" => id, "adopted_from" => pv[:path]).merge(gen) }
+          target.append([{ "op" => "begin", "tx" => tx, "universe" => universe["id"], "epoch" => universe["epoch"].to_i, "adoption" => id }.merge(gen),
                          *tagged, { "op" => "commit", "tx" => tx }])
         end
         Faults.check!(:adoption_rename, path: pv[:path])
@@ -529,7 +562,7 @@ module YamiMUD
           FileUtils.mkdir_p(dir, mode: 0o700)
           o = FallbackJournal.read_owner(dir)
           own = o[:status] == :ok && o[:owner]["universe"] == @universe["id"] && o[:owner]["data_dir"] == @root &&
-                o[:owner]["epoch"] == @universe["epoch"].to_i
+                FallbackJournal.current_generation?(@universe, o[:owner]["epoch"], o[:owner]["generation"])
           # an empty directory is (re)owned; one holding anything else is
           # left exactly as it is for the administrator
           FallbackJournal.write_owner(dir, @root, @universe) if !own && @fallback_survey.none? { |e| e[:dir] == dir && (e[:pending].positive? || e[:problems].any?) }
@@ -549,12 +582,13 @@ module YamiMUD
         id = "fb-#{Process.pid}-#{Time.now.to_i}-#{@tx_seq += 1}"
         u = @universe["id"]
         ep = @universe["epoch"].to_i
+        gen = @universe["generation"] ? { "generation" => @universe["generation"] } : {}
         journalled = ops.map do |o|
-          tagged = o.merge("tx" => id, "universe" => u, "epoch" => ep)
+          tagged = o.merge("tx" => id, "universe" => u, "epoch" => ep).merge(gen)
           o["op"] == "write" ? tagged.merge("sha" => Journal.digest(o["data"])) : tagged
         end
         begin
-          @fallback.append([{ "op" => "begin", "tx" => id, "universe" => u, "epoch" => ep }, *journalled, { "op" => "commit", "tx" => id }])
+          @fallback.append([{ "op" => "begin", "tx" => id, "universe" => u, "epoch" => ep }.merge(gen), *journalled, { "op" => "commit", "tx" => id }])
         rescue StandardError => e
           fail_with(StorageError.new("primary and fallback storage both failed: #{e.message}"))
         end
@@ -570,7 +604,7 @@ module YamiMUD
       # with this universe and epoch stops it (and is never truncated away).
       def drain_fallback_locked
         pending, problems = @fallback.pending_with_report
-        foreign = pending.flatten.any? { |o| o["universe"] != @universe["id"] || o["epoch"].to_i != @universe["epoch"].to_i }
+        foreign = pending.flatten.any? { |o| o["universe"] != @universe["id"] || !FallbackJournal.current_generation?(@universe, o["epoch"], o["generation"]) }
         if foreign || problems.any?
           @fallback_blocked ||= "the fallback journal #{@fallback.path} holds #{foreign ? 'operations of another universe or epoch' : "damage (#{problems.first})"}; " \
                                 "it is kept as it is for the administrator (--fallback-status)"

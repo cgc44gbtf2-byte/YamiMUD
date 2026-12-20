@@ -34,6 +34,8 @@ module YamiMUD
       include AI
       include Tactics
       include Presentation
+      include Feed
+      include Summary
 
       attr_reader :defs, :stats, :engine, :timeline
 
@@ -47,6 +49,7 @@ module YamiMUD
         @wear_pending = {}.compare_by_identity
         @vital_cache = {}.compare_by_identity
         @engagements = {}
+        @remembered = {}.compare_by_identity # (1.0.11) combatant => [when, the engagement it left]
         @active = {}.compare_by_identity
         @controls = {}.compare_by_identity
         @controlled = {}.compare_by_identity
@@ -189,13 +192,15 @@ module YamiMUD
       end
 
       def merged_hooks(pack_hooks = @pack_hooks)
-        out = { formulas: PackDSL::FORMULAS.to_h { |k| [k, []] }, restrictions: [], checks: {}, occupants: [] }
+        out = { formulas: PackDSL::FORMULAS.to_h { |k| [k, []] }, restrictions: [], checks: {}, occupants: [],
+                presentation: [], ranks: [], boss_status: [] }
         rpg.ordered_packs(pack_hooks.keys).each do |p|
           h = pack_hooks[p]
           h[:formulas].each { |k, v| out[:formulas][k].concat(v) }
           out[:restrictions].concat(h[:restrictions])
           out[:checks].merge!(h[:checks])
           out[:occupants].concat(h[:occupants] || [])
+          %i[presentation ranks boss_status].each { |k| out[k].concat(h[k] || []) } # (1.0.12)
         end
         out
       end
@@ -253,6 +258,9 @@ module YamiMUD
         end
         ev.subscribe(:character_linkdead, owner: :combat) { |e| linkdead(e[:character]) }
         ev.subscribe(:saving_all, owner: :combat) { |_e| flush_wear }
+        # (1.0.12) skill progress during a fight, for its summary
+        ev.subscribe(:skill_experience_gained, owner: :combat) { |e| tally_progress(e) if @tallies && !@tallies.empty? }
+        ev.subscribe(:transformation_applied, owner: :combat) { |e| transformation_applied(e) }
         ev.subscribe(:before_quit, owner: :combat) do |e|
           e.cancel!("You can't leave in the middle of a fight!") unless quit_allowed?(e[:character])
         end
@@ -264,6 +272,8 @@ module YamiMUD
           ev.subscribe(name, owner: :combat) { |e| equipment_change(e) }
         end
         @engine.scheduler.every(config("protocol_interval", 0.25).to_f.clamp(0.1, 5), owner: :combat, name: "combat protocols") { flush_protocols }
+        # (1.0.12) the feed's own task: condensed lines, effects that ended, abilities ready, summaries
+        @engine.scheduler.every(0.25, owner: :combat, name: "combat feed") { feed_tick }
         reschedule_corpses
         resume_npcs
         wake(@timeline.next_at) if @timeline.next_at

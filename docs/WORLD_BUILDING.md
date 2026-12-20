@@ -389,7 +389,9 @@ Item prototypes get a `value` (`oedit <proto> set value 10`). Players use `list`
 | repeatable | Can be done again after completion |
 | reset | (1.0.10) With `repeatable`: seconds before it can be taken again ("can be taken again in 12 min") |
 
-(1.0.10) `requires` also takes negations, `!quest:<id>` and `!flag:<name>`: a branch closes once the other branch is taken. `collect` and `deliver` count stacks by their quantity, and a delivery splits a stack, taking exactly what the objective asks (before 1.0.10 a stack of five counted as one).
+(1.0.10) `requires` also takes negations, `!quest:<id>` and `!flag:<name>`. (1.0.11) `!quest:x` means x was neither taken (active) nor completed.
+
+**Branches (1.0.11).** Quests with the same `branch` (a group id) are opposing paths: a character takes only one. `branch_lock: accept` (the default) records the choice when the quest is taken, and abandoning it doesn't free the other paths; `branch_lock: complete` records it on completion, abandoning frees them, and meanwhile no second path can be taken. Completion checks everything again, so nothing pays for two paths. Characters saved with opposing quests (possible before 1.0.11) are reconciled at login: the path completed first, or else taken first, stands; the others are set aside in `quest_log["suspended"]` (kept, not deleted); no reward is taken back. Events: `quest_branch_chosen`, `quest_suspended`. `collect` and `deliver` count stacks by their quantity, and a delivery splits a stack, taking exactly what the objective asks (before 1.0.10 a stack of five counted as one).
 
 **Resets** (1.0.10): `respawn: <seconds>` on a reset refills a slot only that long after its occupant left (killed, taken, despawned); a slot never filled fills at once. The vacancies are saved (`world/respawns.json`), so a restart doesn't skip them. A cancellable `before_reset_spawn` event (area, reset, room, prototype) lets a pack hold a spawn back (Ashen Dominion's world bosses wait for their conditions).
 
@@ -458,6 +460,8 @@ climate :temperate do
   change_every 3                                 # game hours
   messages rain: "It starts to drizzle."         # announcements
   descriptions rain: "A fine rain falls."        # sky line
+  # (1.0.12) or one per time of day: dawn and dusk fall back to day
+  descriptions sandstorm: { day: "Sand blots out the sun.", night: "Sand blots out the stars." }
 end
 
 room_flag :sacred                                # builders may now use it

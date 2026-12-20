@@ -1,0 +1,985 @@
+# (1.0.12) The equipment collection: eighteen sets (lib/sets.rb).
+#
+# Three civilization sets were already here (Bastion Warplate, Veilwalker,
+# Meridian Field Kit; lib/equipment.rb defines them and nothing about them
+# changes). This file adds nine more civilization sets, three per
+# civilization, and six universal sets found in the open world.
+#
+# Nothing here asks for a civilization. Requirements are statistics and
+# proficiencies only. A civilization set is that civilization's work: its
+# quartermaster sells it to anyone with the standing, its quests reward
+# it, and its capital's workshops can make it. Anyone may earn standing
+# with any civilization.
+#
+#   items        catalog items, in items.yml's form: they become prototypes in
+#                ad_catalog (contrib/ashen_dominion/build_world.rb), and
+#                those with a recipe become recipes (lib/sets.rb). A recipe
+#                with `region` can only be made at a station in that area.
+#   sets         per set:
+#     group        civilization | universal
+#     civilization whose craft it is (civilization sets: never a requirement)
+#     role         one line: what it is for (and what it gives up)
+#     pieces       [item, name, standing]. Standing is what that civilization's
+#                  quartermaster asks before selling the piece (civilization
+#                  sets only): Trusted 50, Citizen 150, Honoured 400, Exalted 800.
+#     bonuses      piece count => modifiers. They add up (cumulative).
+#     mechanic     the full set's ability (lib/sets.rb resolves it). `text` is
+#                  what players read. The numbers are the mechanic's own.
+#                  Ascending the whole set (Ascension II or higher on every
+#                  piece) strengthens what it adds or takes away by `ascended`.
+#     ascended     the set's bonus for two ascended pieces (mods)
+#     look         the appearance effect the complete set shows, in its colour
+#   materials    new crafting materials (in `items`), and where they come from
+#   npcs, placements, shops, quests   as in campaigns.yml (build_world merges them)
+#   loot         additions to existing loot tables (lib/pve.rb): guaranteed
+#                entries with a chance, so no existing drop becomes rarer
+#   relic_sites  rooms an explorer surveys for relic ciphers (lib/sets.rb)
+#
+# Pacing (6-10 active players): reputation gates a piece at a time over
+# days of play; elite pieces drop about one kill in eight; every regional
+# boss drops a void ember, often a piece; world bosses guarantee a piece.
+# Crafting asks for the materials those fights and journeys give.
+
+standing: { Trusted: 50, Citizen: 150, Honoured: 400, Exalted: 800 }
+
+items:
+  set_materials:
+    dominion_commendation: { name: a Dominion commendation, keywords: [commendation, dominion], value: 35,
+                             description: "A stamped ashsteel tab on a red cord: the Bastion's thanks, and its quartermaster's currency.",
+                             gear: { category: material, weight: 0.05, stackable: true, tags: [token, commendation] } }
+    covenant_sigil: { name: a Covenant sigil, keywords: [sigil, covenant], value: 35,
+                      description: "A disc of violet glass with a seer's mark inside it, given for service to the Veil.",
+                      gear: { category: material, weight: 0.05, stackable: true, tags: [token, commendation] } }
+    collective_clearance: { name: a Collective clearance chip, keywords: [chip, clearance, collective], value: 35,
+                            description: "A sliver of etched silicon that tells a Collective requisition terminal you can be trusted with more.",
+                            gear: { category: material, weight: 0.05, stackable: true, tags: [token, commendation] } }
+    reaper_chitin: { name: a plate of reaper chitin, keywords: [chitin, plate, reaper], value: 55,
+                     description: "A curved plate shed by something that hunts the deep waste: lighter than steel and nearly as hard.",
+                     gear: { category: material, weight: 0.4, stackable: true, tags: [bio, chitin] } }
+    leviathan_scute: { name: a leviathan scute, keywords: [scute, leviathan], value: 120,
+                       description: "A scale as broad as a shield, ridged and black, from one of the great things under the sand.",
+                       gear: { category: material, weight: 2, stackable: true, tags: [bio, scute] } }
+    void_ember: { name: a void ember, keywords: [ember, void], value: 140,
+                  description: "A coal of black light that eats the glow around it. It is cold, and it pulls.",
+                  gear: { category: material, weight: 0.2, stackable: true, tags: [voidstone, aether] } }
+    phoenix_cell: { name: a phoenix cell, keywords: [cell, phoenix], value: 160,
+                    description: "A pre-war emergency reactor the size of a fist. Its housing reads, in a dead script, DO NOT LET IT DIE.",
+                    gear: { category: material, weight: 0.5, stackable: true, tags: [electronic, ancient] } }
+    relic_cipher: { name: a relic cipher, keywords: [cipher, relic], value: 60,
+                    description: "A glyph-slate rubbed from an old-world site, half a map and half a key.",
+                    gear: { category: material, weight: 0.1, stackable: true, tags: [ancient, cipher] } }
+
+  # ================================ Iron Dominion ================================
+  iron_juggernaut:
+    juggernaut_helm: { name: a juggernaut helm, keywords: [helm, juggernaut], value: 360, description: "A sealed ashsteel helm with a slit of smoked glass and twin vent stacks.",
+                       gear: { category: armor, material: ashsteel, rarity: rare, slots: [[head]], layer: 2, covers: [head], weight: 4, durability: 220,
+                               armor: { protection: { head: 4 }, resist: { explosive: 0.1 } }, mods: [{ stat: durability, op: add, value: 1 }],
+                               requires: { stat: strength, min: 14 }, tags: [ad_set_piece] },
+                       recipe: { discipline: armorsmithing, station: forge, region: ad_kharn, inputs: [[ashsteel_ingot, 3], [dominion_commendation, 2]], seconds: 60 } }
+    juggernaut_cuirass: { name: a juggernaut cuirass, keywords: [cuirass, juggernaut, plate], value: 900, description: "Layered ashsteel over a servo frame: it moves for you, and it is in no hurry.",
+                          gear: { category: armor, material: ashsteel, rarity: rare, slots: [[chest]], layer: 2, covers: [chest, back, arms], weight: 20, durability: 320,
+                                  armor: { protection: { chest: 8, back: 6, arms: 4 }, resist: { slashing: 0.2, piercing: 0.2, explosive: 0.15 }, mobility: -3 },
+                                  mods: [{ resource: health, target: max, op: add, value: 20 }],
+                                  requires: { all: [{ stat: strength, min: 16 }, { skill: { powered_armor_operation: Apprentice } }] }, tags: [ad_set_piece] },
+                          recipe: { discipline: armorsmithing, station: forge, region: ad_kharn, inputs: [[ashsteel_ingot, 6], [dominion_commendation, 4], [reaver_insignia, 2]], seconds: 120 } }
+    juggernaut_gauntlets: { name: a pair of juggernaut gauntlets, keywords: [gauntlets, juggernaut], value: 380, description: "Piston-knuckled gauntlets that close with a hiss.",
+                            gear: { category: armor, material: ashsteel, rarity: rare, slots: [[hands]], layer: 2, covers: [hands], weight: 3, durability: 200,
+                                    armor: { protection: { hands: 3 } }, mods: [{ stat: strength, op: add, value: 1 }], requires: { stat: strength, min: 14 }, tags: [ad_set_piece] },
+                            recipe: { discipline: armorsmithing, station: forge, region: ad_kharn, inputs: [[ashsteel_ingot, 3], [dominion_commendation, 2]], seconds: 60 } }
+    juggernaut_greaves: { name: a pair of juggernaut greaves, keywords: [greaves, juggernaut], value: 520, description: "Locking ashsteel greaves with a brace that plants itself when you stop.",
+                          gear: { category: armor, material: ashsteel, rarity: rare, slots: [[legs]], layer: 3, covers: [legs], weight: 8, durability: 240,
+                                  armor: { protection: { legs: 6 }, resist: { slashing: 0.1 }, mobility: -1 }, mods: [{ stat: durability, op: add, value: 1 }],
+                                  requires: { stat: strength, min: 15 }, tags: [ad_set_piece] },
+                          recipe: { discipline: armorsmithing, station: forge, region: ad_kharn, inputs: [[ashsteel_ingot, 4], [dominion_commendation, 3]], seconds: 80 } }
+    juggernaut_treads: { name: a pair of juggernaut treads, keywords: [treads, boots, juggernaut], value: 340, description: "Heavy boots with tread soles and ankle servos.",
+                         gear: { category: armor, material: ashsteel, rarity: rare, slots: [[feet]], layer: 2, covers: [feet], weight: 4, durability: 220,
+                                 armor: { protection: { feet: 3 } }, mods: [{ stat: durability, op: add, value: 1 }], requires: { stat: strength, min: 13 }, tags: [ad_set_piece] },
+                         recipe: { discipline: armorsmithing, station: forge, region: ad_kharn, inputs: [[ashsteel_ingot, 3], [dominion_commendation, 2]], seconds: 60 } }
+    juggernaut_rotary: { name: a juggernaut rotary cannon, keywords: [rotary, cannon, juggernaut, heavy], value: 1100, description: "A six-barrelled cannon on a braced arm-mount, fed from a drum on the back.",
+                         gear: { category: weapon, subcategory: heavy_gun, material: ashsteel, rarity: rare, weight: 12, durability: 260, weapon: { class: heavy_gun },
+                                 mods: [{ stat: strength, op: add, value: 1 }], sockets: { gem: 1 },
+                                 requires: { all: [{ stat: strength, min: 15 }, { skill: { heavy_weapons: Apprentice } }] }, tags: [ad_set_piece] },
+                         recipe: { discipline: weaponsmithing, station: forge, region: ad_kharn, inputs: [[ashsteel_ingot, 5], [electronic_component, 3], [dominion_commendation, 4]], seconds: 120 } }
+  ashsteel_duelist:
+    duelist_blade: { name: an ashsteel dueling blade, keywords: [blade, dueling, sword, ashsteel], value: 760, description: "A narrow ashsteel blade, flexible as a whip and balanced at the guard.",
+                     gear: { category: weapon, subcategory: sword, material: ashsteel, rarity: rare, weight: 1.8, durability: 200, weapon: { class: sword },
+                             mods: [{ stat: reflexes, op: add, value: 1 }], sockets: { gem: 1 },
+                             requires: { all: [{ stat: reflexes, min: 13 }, { skill: { swordsmanship: Apprentice } }] }, tags: [ad_set_piece] },
+                     recipe: { discipline: weaponsmithing, station: forge, region: ad_kharn, inputs: [[ashsteel_ingot, 3], [dominion_commendation, 3]], seconds: 80 } }
+    duelist_main_gauche: { name: an ashsteel main-gauche, keywords: [main-gauche, dagger, ashsteel], value: 420, description: "A parrying dagger with a basket guard and a notched spine for catching blades.",
+                           gear: { category: weapon, subcategory: dagger, material: ashsteel, rarity: rare, weight: 0.7, durability: 180, weapon: { class: dagger },
+                                   mods: [{ stat: reflexes, op: add, value: 1 }], requires: { stat: reflexes, min: 12 }, tags: [ad_set_piece] },
+                           recipe: { discipline: weaponsmithing, station: forge, region: ad_kharn, inputs: [[ashsteel_ingot, 2], [dominion_commendation, 2]], seconds: 50 } }
+    duelist_coat: { name: a duelist's scale coat, keywords: [coat, scale, duelist], value: 480, description: "A fitted coat lined with small ashsteel scales, open at the shoulder for the sword arm.",
+                    gear: { category: armor, material: leather, rarity: rare, slots: [[chest]], layer: 2, covers: [chest, arms], weight: 4, durability: 180,
+                            armor: { protection: { chest: 4, arms: 2 }, resist: { slashing: 0.1 } }, mods: [{ stat: speed, op: add, value: 1 }], tags: [ad_set_piece] },
+                    recipe: { discipline: armorsmithing, station: forge, region: ad_kharn, inputs: [[ashsteel_ingot, 2], [carbon_composite, 2], [dominion_commendation, 2]], seconds: 60 } }
+    duelist_gloves: { name: a pair of duelist's gloves, keywords: [gloves, duelist], value: 300, description: "Thin gloves with ashsteel thread across the palm.",
+                      gear: { category: armor, material: leather, rarity: rare, slots: [[hands]], layer: 2, covers: [hands], weight: 0.3, durability: 140,
+                              armor: { protection: { hands: 1 } }, mods: [{ stat: reflexes, op: add, value: 1 }], tags: [ad_set_piece] },
+                      recipe: { discipline: armorsmithing, station: forge, region: ad_kharn, inputs: [[ashsteel_ingot, 1], [dominion_commendation, 2]], seconds: 40 } }
+    duelist_boots: { name: a pair of duelist's boots, keywords: [boots, duelist], value: 300, description: "Soft-soled boots that grip sand and stone alike.",
+                     gear: { category: armor, material: leather, rarity: rare, slots: [[feet]], layer: 2, covers: [feet], weight: 1, durability: 140,
+                             armor: { protection: { feet: 1 } }, mods: [{ stat: speed, op: add, value: 1 }], tags: [ad_set_piece] },
+                     recipe: { discipline: armorsmithing, station: forge, region: ad_kharn, inputs: [[ashsteel_ingot, 1], [dominion_commendation, 2]], seconds: 40 } }
+  siegebreaker:
+    siegebreaker_hammer: { name: a siegebreaker hammer, keywords: [hammer, siegebreaker], value: 980, description: "A piston-headed ashsteel hammer built to knock down gates, and the things that guard them.",
+                           gear: { category: weapon, subcategory: hammer, material: ashsteel, rarity: rare, weight: 8, durability: 280, weapon: { class: hammer },
+                                   mods: [{ stat: strength, op: add, value: 2 }], sockets: { gem: 1 }, requires: { stat: strength, min: 16 }, tags: [ad_set_piece] },
+                           recipe: { discipline: weaponsmithing, station: forge, region: ad_kharn, inputs: [[ashsteel_ingot, 5], [voidstone, 1], [dominion_commendation, 4]], seconds: 100 } }
+    siegebreaker_helm: { name: a siegebreaker helm, keywords: [helm, siegebreaker], value: 340, description: "A blast helm with a riveted face guard and ear baffles.",
+                         gear: { category: armor, material: ashsteel, rarity: rare, slots: [[head]], layer: 2, covers: [head], weight: 3, durability: 200,
+                                 armor: { protection: { head: 3 }, resist: { explosive: 0.2 } }, mods: [{ stat: strength, op: add, value: 1 }], tags: [ad_set_piece] },
+                         recipe: { discipline: armorsmithing, station: forge, region: ad_kharn, inputs: [[ashsteel_ingot, 2], [dominion_commendation, 2]], seconds: 60 } }
+    siegebreaker_harness: { name: a siegebreaker blast harness, keywords: [harness, blast, siegebreaker], value: 640, description: "A sapper's harness of padded plates, made to walk away from its own charges.",
+                            gear: { category: armor, material: ashsteel, rarity: rare, slots: [[chest]], layer: 2, covers: [chest, back], weight: 10, durability: 260,
+                                    armor: { protection: { chest: 6, back: 4 }, resist: { explosive: 0.25, blunt: 0.1 }, mobility: -1 },
+                                    requires: { stat: strength, min: 14 }, tags: [ad_set_piece] },
+                            recipe: { discipline: armorsmithing, station: forge, region: ad_kharn, inputs: [[ashsteel_ingot, 4], [dominion_commendation, 3]], seconds: 90 } }
+    siegebreaker_bracers: { name: a pair of siegebreaker bracers, keywords: [bracers, siegebreaker], value: 320, description: "Heavy bracers that take the shock of the hammer, not the wrist.",
+                            gear: { category: armor, material: ashsteel, rarity: rare, slots: [[wrists]], covers: [arms], weight: 2, durability: 200,
+                                    armor: { protection: { arms: 3 } }, mods: [{ stat: durability, op: add, value: 1 }], tags: [ad_set_piece] },
+                            recipe: { discipline: armorsmithing, station: forge, region: ad_kharn, inputs: [[ashsteel_ingot, 2], [dominion_commendation, 2]], seconds: 50 } }
+    siegebreaker_charge_belt: { name: a breaching-charge belt, keywords: [belt, charge, siegebreaker], value: 360, description: "A belt of shaped charges, each one a door that will not be there in a moment.",
+                                gear: { category: armor, material: leather, rarity: rare, slots: [[waist]], weight: 2, durability: 140,
+                                        mods: [{ stat: ability_output, op: add, value: 1 }], tags: [ad_set_piece] },
+                                recipe: { discipline: armorsmithing, station: forge, region: ad_kharn, inputs: [[ashsteel_ingot, 1], [electronic_component, 2], [dominion_commendation, 2]], seconds: 50 } }
+
+  # ================================ Veiled Covenant ================================
+  aetherweaver:
+    aetherweaver_circlet: { name: an aetherweaver's circlet, keywords: [circlet, aetherweaver], value: 380, description: "A band of whisperglass that hums against the temples.",
+                            gear: { category: armor, material: whisperglass, rarity: rare, slots: [[head]], layer: 2, covers: [head], weight: 0.3, durability: 120,
+                                    armor: { protection: { head: 1 }, resist: { energy: 0.1 } }, mods: [{ stat: energy_control, op: add, value: 1 }],
+                                    requires: { stat: energy_control, min: 13 }, tags: [ad_set_piece] },
+                            recipe: { discipline: aether_infusion, station: aether_infuser, region: ad_hollowmere, inputs: [[whisperglass_pane, 2], [covenant_sigil, 2]], seconds: 60 } }
+    aetherweaver_robe: { name: an aetherweaver's robe, keywords: [robe, aetherweaver], value: 620, description: "Veilsilk robes stitched with threads of aether that brighten as you draw on it.",
+                         gear: { category: armor, material: veilsilk, rarity: rare, slots: [[chest]], layer: 2, covers: [chest, arms, legs], weight: 1.5, durability: 140,
+                                 armor: { protection: { chest: 2 }, resist: { energy: 0.15, psychic: 0.1 } }, mods: [{ stat: ability_output, op: add, value: 1 }],
+                                 props: { survival: { aether: 30 } }, requires: { stat: energy_control, min: 14 }, tags: [ad_set_piece] },
+                         recipe: { discipline: aether_infusion, station: aether_infuser, region: ad_hollowmere, inputs: [[whisperglass_pane, 2], [aetherite_shard, 2], [covenant_sigil, 4]], seconds: 100 } }
+    aetherweaver_wraps: { name: a pair of aetherweaver's wraps, keywords: [wraps, aetherweaver], value: 320, description: "Silk wraps for the hands, glyphed along every finger.",
+                          gear: { category: armor, material: veilsilk, rarity: rare, slots: [[hands]], layer: 2, covers: [hands], weight: 0.2, durability: 110,
+                                  mods: [{ stat: energy_control, op: add, value: 1 }], tags: [ad_set_piece] },
+                          recipe: { discipline: aether_infusion, station: aether_infuser, region: ad_hollowmere, inputs: [[whisperglass_pane, 1], [covenant_sigil, 2]], seconds: 40 } }
+    aetherweaver_sash: { name: an aetherweaver's sash, keywords: [sash, aetherweaver], value: 320, description: "A sash of knotted silk with a whisperglass bead at each knot.",
+                         gear: { category: armor, material: veilsilk, rarity: rare, slots: [[waist]], weight: 0.2, durability: 110,
+                                 mods: [{ stat: ability_output, op: add, value: 1 }], tags: [ad_set_piece] },
+                         recipe: { discipline: aether_infusion, station: aether_infuser, region: ad_hollowmere, inputs: [[whisperglass_pane, 1], [covenant_sigil, 2]], seconds: 40 } }
+    aetherweaver_slippers: { name: a pair of aetherweaver's slippers, keywords: [slippers, aetherweaver], value: 280, description: "Soft slippers that leave no print in the sand.",
+                             gear: { category: armor, material: veilsilk, rarity: rare, slots: [[feet]], layer: 2, covers: [feet], weight: 0.2, durability: 100,
+                                     mods: [{ stat: speed, op: add, value: 1 }], tags: [ad_set_piece] },
+                             recipe: { discipline: aether_infusion, station: aether_infuser, region: ad_hollowmere, inputs: [[whisperglass_pane, 1], [covenant_sigil, 2]], seconds: 40 } }
+    aetherweaver_rod: { name: an aetherweaver's rod, keywords: [rod, aetherweaver, energy], value: 980, description: "A rod of braided whisperglass that throws a ribbon of white aether.",
+                        gear: { category: weapon, subcategory: energy, material: whisperglass, rarity: rare, weight: 1.5, durability: 160, weapon: { class: energy },
+                                mods: [{ stat: energy_control, op: add, value: 1 }], sockets: { gem: 1 },
+                                requires: { all: [{ stat: energy_control, min: 14 }, { skill: { energy_manipulation: Apprentice } }] }, tags: [ad_set_piece] },
+                        recipe: { discipline: aether_infusion, station: aether_infuser, region: ad_hollowmere, inputs: [[whisperglass_pane, 3], [aetherite_shard, 2], [covenant_sigil, 4]], seconds: 110 } }
+  soulbinder:
+    soulbinder_hood: { name: a soulbinder's hood, keywords: [hood, soulbinder], value: 320, description: "A deep hood lined with violet glass beads that tick together like teeth.",
+                       gear: { category: armor, material: veilsilk, rarity: rare, slots: [[head]], layer: 2, covers: [head], weight: 0.4, durability: 120,
+                               armor: { protection: { head: 1 }, resist: { psychic: 0.1 } }, mods: [{ stat: energy_control, op: add, value: 1 }], tags: [ad_set_piece] },
+                       recipe: { discipline: aether_infusion, station: aether_infuser, region: ad_hollowmere, inputs: [[whisperglass_pane, 1], [biomatter, 2], [covenant_sigil, 2]], seconds: 50 } }
+    soulbinder_vestments: { name: a set of soulbinder's vestments, keywords: [vestments, soulbinder], value: 560, description: "Layered vestments over a coat of grown hide, warm as a living thing.",
+                            gear: { category: armor, material: biomass, rarity: rare, slots: [[chest]], layer: 2, covers: [chest, arms], weight: 3, durability: 170,
+                                    armor: { protection: { chest: 3, arms: 1 }, resist: { psychic: 0.2, poison: 0.1 } }, mods: [{ stat: durability, op: add, value: 1 }],
+                                    requires: { stat: durability, min: 12 }, tags: [ad_set_piece] },
+                            recipe: { discipline: aether_infusion, station: aether_infuser, region: ad_hollowmere, inputs: [[biomatter, 4], [whisperglass_pane, 1], [covenant_sigil, 3]], seconds: 90 } }
+    soulbinder_chain: { name: a soulbinder's chain, keywords: [chain, pendant, soulbinder], value: 420, description: "A chain of glass links with a hollow pendant that is never quite empty.",
+                        gear: { category: jewelry, material: crystal, rarity: rare, slots: [[neck]], weight: 0.1, durability: 100,
+                                mods: [{ stat: ability_output, op: add, value: 1 }], tags: [ad_set_piece] },
+                        recipe: { discipline: aether_infusion, station: aether_infuser, region: ad_hollowmere, inputs: [[whisperglass_pane, 1], [aetherite_shard, 1], [covenant_sigil, 2]], seconds: 50 } }
+    soulbinder_gloves: { name: a pair of soulbinder's gloves, keywords: [gloves, soulbinder], value: 300, description: "Grown-hide gloves with a glass bead sewn into each palm.",
+                         gear: { category: armor, material: biomass, rarity: rare, slots: [[hands]], layer: 2, covers: [hands], weight: 0.3, durability: 120,
+                                 mods: [{ stat: durability, op: add, value: 1 }], tags: [ad_set_piece] },
+                         recipe: { discipline: aether_infusion, station: aether_infuser, region: ad_hollowmere, inputs: [[biomatter, 2], [covenant_sigil, 2]], seconds: 40 } }
+    soulbinder_sickle: { name: a soulbinder's sickle, keywords: [sickle, soulbinder], value: 820, description: "A short glass sickle. Where it cuts, the light runs back along the blade to the hand.",
+                         gear: { category: weapon, subcategory: dagger, material: whisperglass, rarity: rare, weight: 0.9, durability: 160, weapon: { class: dagger },
+                                 mods: [{ stat: energy_control, op: add, value: 1 }], sockets: { gem: 1 },
+                                 requires: { all: [{ stat: energy_control, min: 12 }, { stat: reflexes, min: 11 }] }, tags: [ad_set_piece] },
+                         recipe: { discipline: aether_infusion, station: aether_infuser, region: ad_hollowmere, inputs: [[whisperglass_pane, 2], [biomatter, 2], [covenant_sigil, 3]], seconds: 80 } }
+  ascendant_oracle:
+    oracle_crown: { name: an oracle's crown, keywords: [crown, oracle], value: 400, description: "A ring of whisperglass points that catch light that is not there yet.",
+                    gear: { category: armor, material: whisperglass, rarity: rare, slots: [[head]], layer: 2, covers: [head], weight: 0.4, durability: 120,
+                            armor: { protection: { head: 1 }, resist: { psychic: 0.1 } }, mods: [{ stat: perception, op: add, value: 1 }],
+                            requires: { stat: perception, min: 13 }, tags: [ad_set_piece] },
+                    recipe: { discipline: aether_infusion, station: aether_infuser, region: ad_hollowmere, inputs: [[whisperglass_pane, 2], [covenant_sigil, 2]], seconds: 60 } }
+    oracle_veil: { name: an oracle's veil, keywords: [veil, oracle], value: 360, description: "A veil of fine glass beads that turns sand and stares alike.",
+                   gear: { category: armor, material: veilsilk, rarity: rare, slots: [[face]], layer: 1, covers: [face, neck], weight: 0.2, durability: 100,
+                           mods: [{ stat: intelligence, op: add, value: 1 }], props: { survival: { sand: 35, aether: 25 } }, tags: [ad_set_piece] },
+                   recipe: { discipline: aether_infusion, station: aether_infuser, region: ad_hollowmere, inputs: [[whisperglass_pane, 1], [covenant_sigil, 2]], seconds: 40 } }
+    oracle_mantle: { name: an oracle's mantle, keywords: [mantle, oracle], value: 420, description: "A long mantle embroidered with every star the Covenant has named.",
+                     gear: { category: armor, material: veilsilk, rarity: rare, slots: [[back]], layer: 3, covers: [back, shoulders], weight: 1, durability: 120,
+                             armor: { protection: { back: 1 }, resist: { psychic: 0.1 } }, mods: [{ stat: perception, op: add, value: 1 }],
+                             props: { survival: { heat: 25 } }, tags: [ad_set_piece] },
+                     recipe: { discipline: aether_infusion, station: aether_infuser, region: ad_hollowmere, inputs: [[whisperglass_pane, 1], [aetherite_shard, 1], [covenant_sigil, 2]], seconds: 50 } }
+    oracle_robe: { name: an oracle's robe, keywords: [robe, oracle], value: 520, description: "A pale robe with a high collar, quilted with glass threads that stiffen at a blow.",
+                   gear: { category: armor, material: veilsilk, rarity: rare, slots: [[chest]], layer: 2, covers: [chest, arms, legs], weight: 1.5, durability: 140,
+                           armor: { protection: { chest: 2, legs: 1 }, resist: { energy: 0.1 } }, mods: [{ stat: intelligence, op: add, value: 1 }], tags: [ad_set_piece] },
+                   recipe: { discipline: aether_infusion, station: aether_infuser, region: ad_hollowmere, inputs: [[whisperglass_pane, 2], [covenant_sigil, 3]], seconds: 80 } }
+    oracle_prism: { name: an oracle's prism, keywords: [prism, oracle], value: 640, description: "A palm prism on a cord. Through it, a blow coming is a blur of colour a heartbeat early.",
+                    gear: { category: accessory, material: crystal, rarity: rare, weight: 0.2, mods: [{ stat: reflexes, op: add, value: 1 }],
+                            requires: { stat: perception, min: 14 }, tags: [ad_set_piece] },
+                    recipe: { discipline: aether_infusion, station: aether_infuser, region: ad_hollowmere, inputs: [[whisperglass_pane, 2], [aetherite_shard, 2], [covenant_sigil, 3]], seconds: 80 } }
+
+  # ================================ Meridian Collective ================================
+  ghost_circuit:
+    ghost_cowl: { name: a ghost-circuit cowl, keywords: [cowl, ghost], value: 340, description: "A matte cowl threaded with a mesh that bends light around the face.",
+                  gear: { category: armor, material: cloth, rarity: rare, slots: [[head]], layer: 2, covers: [head], weight: 0.3, durability: 120,
+                          armor: { protection: { head: 1 } }, mods: [{ stat: perception, op: add, value: 1 }], tags: [ad_set_piece] },
+                  recipe: { discipline: fabrication, station: fabricator, region: ad_meridian, inputs: [[spirealloy_bar, 1], [electronic_component, 2], [collective_clearance, 2]], seconds: 50 } }
+    ghost_suit: { name: a ghost-circuit bodysuit, keywords: [bodysuit, suit, ghost], value: 540, description: "A close bodysuit whose surface shifts to the colour behind it.",
+                  gear: { category: armor, material: cloth, rarity: rare, slots: [[chest]], layer: 1, covers: [chest, arms, legs], weight: 1.5, durability: 140,
+                          armor: { protection: { chest: 2, arms: 1, legs: 1 } }, mods: [{ stat: reflexes, op: add, value: 1 }],
+                          props: { survival: { heat: 40, toxic: 10 } }, requires: { stat: reflexes, min: 13 }, tags: [ad_set_piece] },
+                  recipe: { discipline: fabrication, station: fabricator, region: ad_meridian, inputs: [[spirealloy_bar, 1], [electronic_component, 3], [collective_clearance, 3]], seconds: 80 } }
+    ghost_gloves: { name: a pair of ghost-circuit gloves, keywords: [gloves, ghost], value: 300, description: "Thin gloves with induction pads that open locks and lie to sensors.",
+                    gear: { category: armor, material: cloth, rarity: rare, slots: [[hands]], layer: 2, covers: [hands], weight: 0.2, durability: 110,
+                            mods: [{ stat: reflexes, op: add, value: 1 }], tags: [ad_set_piece] },
+                    recipe: { discipline: fabrication, station: fabricator, region: ad_meridian, inputs: [[electronic_component, 2], [collective_clearance, 2]], seconds: 40 } }
+    ghost_boots: { name: a pair of ghost-circuit boots, keywords: [boots, ghost], value: 300, description: "Soft-soled boots with dampers that swallow the sound of a step.",
+                   gear: { category: armor, material: cloth, rarity: rare, slots: [[feet]], layer: 2, covers: [feet], weight: 0.5, durability: 110,
+                           mods: [{ stat: speed, op: add, value: 1 }], tags: [ad_set_piece] },
+                   recipe: { discipline: fabrication, station: fabricator, region: ad_meridian, inputs: [[carbon_composite, 1], [electronic_component, 1], [collective_clearance, 2]], seconds: 40 } }
+    ghost_needler: { name: a ghost-circuit needler, keywords: [needler, pistol, ghost], value: 760, description: "A flat, silent pistol that spits slivers of spirealloy.",
+                     gear: { category: weapon, subcategory: pistol, material: spirealloy, rarity: rare, weight: 0.8, durability: 150, weapon: { class: pistol },
+                             mods: [{ stat: reflexes, op: add, value: 1 }], sockets: { gem: 1 },
+                             requires: { all: [{ stat: reflexes, min: 13 }, { skill: { pistol_mastery: Apprentice } }] }, tags: [ad_set_piece] },
+                     recipe: { discipline: fabrication, station: fabricator, region: ad_meridian, inputs: [[spirealloy_bar, 2], [electronic_component, 2], [collective_clearance, 3]], seconds: 80 } }
+    ghost_monoknife: { name: a ghost-circuit monoknife, keywords: [monoknife, knife, dagger, ghost], value: 720, description: "A handle and a hair of monofilament you can only see when it catches the light.",
+                       gear: { category: weapon, subcategory: dagger, material: spirealloy, rarity: rare, weight: 0.3, durability: 140, weapon: { class: dagger },
+                               mods: [{ stat: reflexes, op: add, value: 1 }], sockets: { gem: 1 }, requires: { stat: reflexes, min: 13 }, tags: [ad_set_piece] },
+                       recipe: { discipline: fabrication, station: fabricator, region: ad_meridian, inputs: [[spirealloy_bar, 1], [silicon_crystal, 2], [collective_clearance, 3]], seconds: 70 } }
+  longshot:
+    longshot_rail_rifle: { name: a longshot rail rifle, keywords: [rifle, rail, longshot, sniper], value: 1100, description: "A long magnetic rifle with a folding bipod and a scope that reads the wind.",
+                           gear: { category: weapon, subcategory: sniper_rifle, material: spirealloy, rarity: rare, weight: 6, durability: 180, weapon: { class: sniper_rifle },
+                                   mods: [{ stat: perception, op: add, value: 2 }], sockets: { gem: 1 },
+                                   requires: { all: [{ stat: perception, min: 14 }, { skill: { sniper_mastery: Apprentice } }] }, tags: [ad_set_piece] },
+                           recipe: { discipline: fabrication, station: fabricator, region: ad_meridian, inputs: [[spirealloy_bar, 3], [electronic_component, 3], [collective_clearance, 4]], seconds: 120 } }
+    longshot_ocular: { name: a longshot ocular rig, keywords: [ocular, rig, goggles, longshot], value: 380, description: "A monocular rig over one eye, ranging and marking at a glance.",
+                       gear: { category: armor, material: spirealloy, rarity: rare, slots: [[face]], layer: 2, weight: 0.3, durability: 120,
+                               mods: [{ stat: perception, op: add, value: 1 }], props: { survival: { sand: 25 } }, tags: [ad_set_piece] },
+                       recipe: { discipline: fabrication, station: fabricator, region: ad_meridian, inputs: [[silicon_crystal, 2], [electronic_component, 2], [collective_clearance, 2]], seconds: 50 } }
+    longshot_ghillie: { name: a longshot ghillie cloak, keywords: [ghillie, cloak, longshot], value: 360, description: "A cloak of sand-coloured strips that makes a prone shooter a dune.",
+                        gear: { category: armor, material: cloth, rarity: rare, slots: [[back]], layer: 3, covers: [back, shoulders, legs], weight: 2, durability: 120,
+                                mods: [{ stat: reflexes, op: add, value: 1 }], props: { survival: { sand: 40, heat: 25 } }, tags: [ad_set_piece] },
+                        recipe: { discipline: fabrication, station: fabricator, region: ad_meridian, inputs: [[carbon_composite, 2], [biomatter, 1], [collective_clearance, 2]], seconds: 50 } }
+    longshot_vest: { name: a longshot plate vest, keywords: [vest, plate, longshot], value: 460, description: "A light carbon vest cut away at the shoulder for the stock.",
+                     gear: { category: armor, material: steel, rarity: rare, slots: [[chest]], layer: 2, covers: [chest, back], weight: 5, durability: 170,
+                             armor: { protection: { chest: 3, back: 2 }, resist: { piercing: 0.1 } }, mods: [{ stat: perception, op: add, value: 1 }], tags: [ad_set_piece] },
+                     recipe: { discipline: fabrication, station: fabricator, region: ad_meridian, inputs: [[carbon_composite, 3], [spirealloy_bar, 1], [collective_clearance, 3]], seconds: 70 } }
+    longshot_gloves: { name: a pair of longshot trigger gloves, keywords: [gloves, trigger, longshot], value: 280, description: "Fingerless gloves with a stabilising brace at the wrist.",
+                       gear: { category: armor, material: leather, rarity: rare, slots: [[hands]], layer: 2, covers: [hands], weight: 0.2, durability: 110,
+                               mods: [{ stat: reflexes, op: add, value: 1 }], tags: [ad_set_piece] },
+                       recipe: { discipline: fabrication, station: fabricator, region: ad_meridian, inputs: [[carbon_composite, 1], [collective_clearance, 2]], seconds: 40 } }
+  nexus_engineer:
+    nexus_visor: { name: a nexus visor, keywords: [visor, nexus], value: 360, description: "A wraparound visor that overlays schematics on whatever you look at.",
+                   gear: { category: armor, material: spirealloy, rarity: rare, slots: [[head]], layer: 2, covers: [head], weight: 0.5, durability: 140,
+                           armor: { protection: { head: 2 } }, mods: [{ stat: intelligence, op: add, value: 1 }], requires: { stat: intelligence, min: 13 }, tags: [ad_set_piece] },
+                   recipe: { discipline: fabrication, station: fabricator, region: ad_meridian, inputs: [[spirealloy_bar, 1], [electronic_component, 2], [collective_clearance, 2]], seconds: 50 } }
+    nexus_rig: { name: a nexus work rig, keywords: [rig, nexus], value: 520, description: "A padded rig of tool arms, cable spools and a drone cradle on the shoulder.",
+                 gear: { category: armor, material: spirealloy, rarity: rare, slots: [[chest]], layer: 2, covers: [chest, back], weight: 6, durability: 180,
+                         armor: { protection: { chest: 3, back: 3 }, resist: { lightning: 0.15 } }, mods: [{ stat: intelligence, op: add, value: 1 }], tags: [ad_set_piece] },
+                 recipe: { discipline: robotics, station: fabricator, region: ad_meridian, inputs: [[spirealloy_bar, 2], [electronic_component, 3], [collective_clearance, 3]], seconds: 90 } }
+    nexus_gauntlet: { name: a nexus tool gauntlet, keywords: [gauntlet, tool, nexus], value: 320, description: "A gauntlet whose fingers end in drivers, probes and a cutting torch.",
+                      gear: { category: armor, material: spirealloy, rarity: rare, slots: [[hands]], layer: 2, covers: [hands], weight: 1, durability: 140,
+                              armor: { protection: { hands: 1 } }, mods: [{ stat: intelligence, op: add, value: 1 }], tags: [ad_set_piece] },
+                      recipe: { discipline: robotics, station: fabricator, region: ad_meridian, inputs: [[spirealloy_bar, 1], [electronic_component, 2], [collective_clearance, 2]], seconds: 50 } }
+    nexus_toolbelt: { name: a nexus toolbelt, keywords: [toolbelt, belt, nexus], value: 300, description: "A belt of sockets, spools and spare drone cells.",
+                      gear: { category: armor, material: leather, rarity: rare, slots: [[waist]], weight: 1.5, durability: 120,
+                              mods: [{ stat: ability_output, op: add, value: 1 }], tags: [ad_set_piece] },
+                      recipe: { discipline: robotics, station: fabricator, region: ad_meridian, inputs: [[electronic_component, 2], [power_cell, 2], [collective_clearance, 2]], seconds: 40 } }
+    nexus_implant: { name: a neural nexus implant, keywords: [implant, neural, nexus], value: 600, description: "A lattice behind the ear that talks to every machine you own at once.",
+                     gear: { category: implant, weight: 0.05, slots: [[implant]], rarity: rare, mods: [{ stat: intelligence, op: add, value: 1 }],
+                             requires: { skill: { cybernetics: Apprentice } }, tags: [ad_set_piece] },
+                     recipe: { discipline: cybernetics, station: cyber_bench, region: ad_meridian, inputs: [[electronic_component, 3], [rig_core, 1], [collective_clearance, 3]], seconds: 90 } }
+    nexus_arc_projector: { name: a nexus arc projector, keywords: [projector, arc, nexus, energy], value: 900, description: "A forearm emitter that throws a crawling arc from target to target.",
+                           gear: { category: weapon, subcategory: energy, material: spirealloy, rarity: rare, weight: 2, durability: 150, weapon: { class: energy },
+                                   mods: [{ stat: intelligence, op: add, value: 1 }], sockets: { gem: 1 },
+                                   requires: { all: [{ stat: intelligence, min: 14 }, { any: [{ skill: { engineering: Apprentice } }, { skill: { robotics: Apprentice } }] }] }, tags: [ad_set_piece] },
+                           recipe: { discipline: fabrication, station: fabricator, region: ad_meridian, inputs: [[spirealloy_bar, 2], [electronic_component, 3], [power_cell, 2], [collective_clearance, 4]], seconds: 110 } }
+
+  # ================================ Universal ================================
+  dune_reaper:
+    reaper_scythe: { name: a reaper's chitin scythe, keywords: [scythe, reaper, chitin], value: 900, description: "A long haft with a curved blade of reaper chitin, honed until it sings.",
+                     gear: { category: weapon, subcategory: polearm, material: bone, rarity: rare, weight: 4, durability: 220, weapon: { class: polearm },
+                             mods: [{ stat: strength, op: add, value: 1 }, { stat: reflexes, op: add, value: 1 }], sockets: { gem: 1 },
+                             requires: { stat: strength, min: 14 }, tags: [ad_set_piece] },
+                     recipe: { discipline: weaponsmithing, station: forge, inputs: [[reaper_chitin, 5], [ashsteel_ingot, 1], [sandglass_core, 1]], seconds: 90 } }
+    reaper_mask: { name: a reaper's mask, keywords: [mask, reaper], value: 340, description: "A chitin face plate with filtered breathing slits, like a beetle's grin.",
+                   gear: { category: armor, material: bone, rarity: rare, slots: [[face]], layer: 2, covers: [face], weight: 0.5, durability: 140,
+                           mods: [{ stat: perception, op: add, value: 1 }], props: { survival: { sand: 40, toxic: 20 } }, tags: [ad_set_piece] },
+                   recipe: { discipline: fabrication, station: fabricator, inputs: [[reaper_chitin, 2], [carbon_composite, 1]], seconds: 40 } }
+    reaper_carapace: { name: a reaper's carapace, keywords: [carapace, reaper], value: 620, description: "Overlapping chitin plates strapped on hide: light, quiet and hard.",
+                       gear: { category: armor, material: bone, rarity: rare, slots: [[chest]], layer: 2, covers: [chest, back], weight: 5, durability: 200,
+                               armor: { protection: { chest: 5, back: 3 }, resist: { slashing: 0.15 } }, mods: [{ stat: speed, op: add, value: 1 }], tags: [ad_set_piece] },
+                       recipe: { discipline: armorsmithing, station: forge, inputs: [[reaper_chitin, 4], [biomatter, 2], [sandglass_core, 1]], seconds: 80 } }
+    reaper_claws: { name: a pair of reaper's claw gloves, keywords: [claws, gloves, reaper], value: 320, description: "Gloves tipped with hooked chitin claws, for climbing and for worse.",
+                    gear: { category: armor, material: bone, rarity: rare, slots: [[hands]], layer: 2, covers: [hands], weight: 0.6, durability: 140,
+                            armor: { protection: { hands: 1 } }, mods: [{ stat: reflexes, op: add, value: 1 }], tags: [ad_set_piece] },
+                    recipe: { discipline: fabrication, station: fabricator, inputs: [[reaper_chitin, 2], [biomatter, 1]], seconds: 40 } }
+    reaper_legwraps: { name: a set of reaper's legwraps, keywords: [legwraps, wraps, reaper], value: 380, description: "Hide wraps with chitin shin plates, cool in the sun.",
+                       gear: { category: armor, material: bone, rarity: rare, slots: [[legs]], layer: 2, covers: [legs], weight: 2, durability: 160,
+                               armor: { protection: { legs: 3 } }, mods: [{ stat: speed, op: add, value: 1 }], props: { survival: { heat: 20 } }, tags: [ad_set_piece] },
+                       recipe: { discipline: fabrication, station: fabricator, inputs: [[reaper_chitin, 3], [biomatter, 1]], seconds: 50 } }
+  leviathan_carapace:
+    leviathan_helm: { name: a leviathan-scute helm, keywords: [helm, leviathan, scute], value: 700, description: "A helm grown from a single scute, black and ridged, with a mouth-grille of teeth.",
+                      gear: { category: armor, material: bone, rarity: epic, slots: [[head]], layer: 2, covers: [head], weight: 4, durability: 300,
+                              armor: { protection: { head: 4 }, resist: { poison: 0.15, piercing: 0.1 } }, mods: [{ stat: durability, op: add, value: 1 }], tags: [ad_set_piece] },
+                      recipe: { discipline: armorsmithing, station: forge, inputs: [[leviathan_scute, 3], [ashsteel_ingot, 2], [abyssal_pearl, 1]], seconds: 100 } }
+    leviathan_shell: { name: the leviathan shell, keywords: [shell, leviathan, carapace], value: 1800, description: "A breastplate of overlapping scutes that rings like a bell when struck, and does not give.",
+                       gear: { category: armor, material: bone, rarity: epic, slots: [[chest]], layer: 2, covers: [chest, back, arms], weight: 18, durability: 400,
+                               armor: { protection: { chest: 9, back: 7, arms: 4 }, resist: { slashing: 0.2, piercing: 0.2, blunt: 0.15, poison: 0.2 }, mobility: -2 },
+                               mods: [{ resource: health, target: max, op: add, value: 25 }], sockets: { gem: 1 }, requires: { stat: strength, min: 15 }, tags: [ad_set_piece] } }
+    leviathan_pauldrons: { name: a pair of leviathan pauldrons, keywords: [pauldrons, leviathan], value: 760, description: "Spined shoulder plates that turn a downward blow aside.",
+                           gear: { category: armor, material: bone, rarity: epic, slots: [[shoulders]], layer: 2, covers: [shoulders], weight: 5, durability: 300,
+                                   armor: { protection: { shoulders: 4 } }, mods: [{ stat: strength, op: add, value: 1 }], tags: [ad_set_piece] } }
+    leviathan_gauntlets: { name: a pair of leviathan gauntlets, keywords: [gauntlets, leviathan], value: 620, description: "Scute-plated gauntlets with a grip like a closing jaw.",
+                           gear: { category: armor, material: bone, rarity: epic, slots: [[hands]], layer: 2, covers: [hands], weight: 3, durability: 280,
+                                   armor: { protection: { hands: 3 } }, mods: [{ stat: durability, op: add, value: 1 }], tags: [ad_set_piece] } }
+    leviathan_greaves: { name: a pair of leviathan greaves, keywords: [greaves, leviathan], value: 820, description: "Greaves of black scute, heavy as the deep sand they came from.",
+                         gear: { category: armor, material: bone, rarity: epic, slots: [[legs]], layer: 3, covers: [legs], weight: 7, durability: 320,
+                                 armor: { protection: { legs: 6 }, resist: { slashing: 0.1 }, mobility: -1 }, mods: [{ stat: durability, op: add, value: 1 }], tags: [ad_set_piece] },
+                         recipe: { discipline: armorsmithing, station: forge, inputs: [[leviathan_scute, 4], [ashsteel_ingot, 2], [abyssal_pearl, 1]], seconds: 110 } }
+    leviathan_bulwark: { name: the leviathan bulwark, keywords: [bulwark, shield, leviathan], value: 1600, description: "A shield cut from the leviathan's brow plate. Things that hit it remember it.",
+                         gear: { category: shield, material: bone, rarity: epic, weight: 7, durability: 380, shield: { block: 8, coverage: 0.5, absorb: 4, resist: { poison: 0.2 } },
+                                 sockets: { gem: 1 }, requires: { stat: strength, min: 14 }, tags: [ad_set_piece] } }
+  voidforged_regalia:
+    voidforged_crown: { name: a voidforged crown, keywords: [crown, voidforged], value: 680, description: "A crown of black voidstone points; the light bends inward around its wearer's brow.",
+                        gear: { category: armor, material: aetherite, rarity: epic, slots: [[head]], layer: 2, covers: [head], weight: 1, durability: 240,
+                                armor: { protection: { head: 2 }, resist: { energy: 0.1 } }, mods: [{ stat: energy_control, op: add, value: 1 }, { stat: ability_output, op: add, value: 1 }],
+                                requires: { stat: energy_control, min: 14 }, tags: [ad_set_piece] },
+                        recipe: { discipline: aether_infusion, station: aether_infuser, inputs: [[void_ember, 2], [voidstone, 2], [aether_heartstone, 1]], seconds: 90 } }
+    voidforged_mail: { name: a voidforged hauberk, keywords: [hauberk, mail, voidforged], value: 1200, description: "Rings of voidstone and ashsteel that drink the colour from the air around them.",
+                       gear: { category: armor, material: aetherite, rarity: epic, slots: [[chest]], layer: 2, covers: [chest, back, arms], weight: 9, durability: 300,
+                               armor: { protection: { chest: 6, back: 4, arms: 3 }, resist: { slashing: 0.15 } }, mods: [{ stat: strength, op: add, value: 1 }],
+                               requires: { stat: strength, min: 13 }, tags: [ad_set_piece] },
+                       recipe: { discipline: armorsmithing, station: forge, inputs: [[void_ember, 3], [voidstone, 3], [ashsteel_ingot, 3]], seconds: 120 } }
+    voidforged_gauntlets: { name: a pair of voidforged gauntlets, keywords: [gauntlets, voidforged], value: 600, description: "Black gauntlets whose knuckles trail a smear of darkness through every swing.",
+                            gear: { category: armor, material: aetherite, rarity: epic, slots: [[hands]], layer: 2, covers: [hands], weight: 1.5, durability: 240,
+                                    armor: { protection: { hands: 2 } }, mods: [{ stat: strength, op: add, value: 1 }], tags: [ad_set_piece] },
+                            recipe: { discipline: armorsmithing, station: forge, inputs: [[void_ember, 2], [voidstone, 2]], seconds: 70 } }
+    voidforged_sabatons: { name: a pair of voidforged sabatons, keywords: [sabatons, boots, voidforged], value: 560, description: "Plated boots that leave frost-black prints that fade slowly.",
+                           gear: { category: armor, material: aetherite, rarity: epic, slots: [[feet]], layer: 2, covers: [feet], weight: 3, durability: 240,
+                                   armor: { protection: { feet: 2 } }, mods: [{ stat: speed, op: add, value: 1 }], tags: [ad_set_piece] } }
+    voidforged_edge: { name: the voidforged edge, keywords: [edge, sword, voidforged], value: 1500, description: "A sword with no reflection. What it cuts loses a little of its light.",
+                       gear: { category: weapon, subcategory: sword, material: aetherite, rarity: epic, weight: 2.5, durability: 280, weapon: { class: sword },
+                               mods: [{ stat: energy_control, op: add, value: 2 }], sockets: { gem: 1 }, requires: { stat: strength, min: 14 }, tags: [ad_set_piece] } }
+  wasteland_sovereign:
+    sovereign_crown: { name: a salvage crown, keywords: [crown, salvage, sovereign], value: 700, description: "A crown hammered from hood ornaments and gauge needles, worn by the last real king of the waste.",
+                       gear: { category: armor, material: steel, rarity: epic, slots: [[head]], layer: 2, covers: [head], weight: 1.5, durability: 220,
+                               armor: { protection: { head: 2 } }, mods: [{ stat: intelligence, op: add, value: 1 }], tags: [ad_set_piece] } }
+    sovereign_mantle: { name: the sovereign's mantle, keywords: [mantle, sovereign], value: 560, description: "A mantle sewn from the banners of a dozen broken gangs.",
+                        gear: { category: armor, material: cloth, rarity: epic, slots: [[back]], layer: 3, covers: [back, shoulders], weight: 2, durability: 180,
+                                armor: { protection: { back: 2 } }, mods: [{ stat: durability, op: add, value: 1 }], props: { survival: { heat: 35, sand: 35 } }, tags: [ad_set_piece] } }
+    sovereign_warcoat: { name: the sovereign's warcoat, keywords: [warcoat, coat, sovereign], value: 900, description: "A long coat of riveted plates over leather, every rivet a trophy.",
+                         gear: { category: armor, material: steel, rarity: epic, slots: [[chest]], layer: 2, covers: [chest, back, arms], weight: 8, durability: 260,
+                                 armor: { protection: { chest: 5, back: 4, arms: 2 }, resist: { piercing: 0.15 } }, mods: [{ stat: strength, op: add, value: 1 }], tags: [ad_set_piece] } }
+    sovereign_signet: { name: the sovereign's signet, keywords: [signet, ring, sovereign], value: 640, description: "A heavy ring stamped with a crowned wheel. Raiders still step aside for it.",
+                        gear: { category: jewelry, material: gold, rarity: epic, slots: [[finger]], weight: 0.05, durability: 200,
+                                mods: [{ stat: ability_output, op: add, value: 1 }], tags: [ad_set_piece] } }
+    sovereign_boots: { name: a pair of sovereign's riding boots, keywords: [boots, riding, sovereign], value: 480, description: "Tall boots with spurs filed from bullet casings.",
+                       gear: { category: armor, material: leather, rarity: epic, slots: [[feet]], layer: 2, covers: [feet], weight: 1.5, durability: 180,
+                               armor: { protection: { feet: 2 } }, mods: [{ stat: speed, op: add, value: 1 }], tags: [ad_set_piece] } }
+    sovereign_standard: { name: the sovereign's warstandard, keywords: [warstandard, standard, polearm, sovereign], value: 1300, description: "A banner pole with a spearhead and a crowned wheel. People fight harder near it.",
+                          gear: { category: weapon, subcategory: polearm, material: steel, rarity: epic, weight: 4.5, durability: 260, weapon: { class: polearm },
+                                  mods: [{ stat: strength, op: add, value: 1 }, { stat: durability, op: add, value: 1 }], sockets: { gem: 1 },
+                                  requires: { stat: strength, min: 13 }, tags: [ad_set_piece] } }
+  phoenix_protocol:
+    phoenix_visor: { name: a phoenix visor, keywords: [visor, phoenix], value: 620, description: "A pre-war rescue visor that paints the way out in orange light.",
+                     gear: { category: armor, material: spirealloy, rarity: epic, slots: [[head]], layer: 2, covers: [head], weight: 0.6, durability: 220,
+                             armor: { protection: { head: 2 }, resist: { fire: 0.2 } }, mods: [{ stat: perception, op: add, value: 1 }], tags: [ad_set_piece] },
+                     recipe: { discipline: fabrication, station: fabricator, inputs: [[phoenix_cell, 1], [spirealloy_bar, 2], [electronic_component, 2]], seconds: 80 } }
+    phoenix_harness: { name: a phoenix reactor harness, keywords: [harness, reactor, phoenix], value: 1300, description: "A rescue harness built around a cradle for a reactor that refuses to fail.",
+                       gear: { category: armor, material: spirealloy, rarity: epic, slots: [[chest]], layer: 2, covers: [chest, back], weight: 6, durability: 280,
+                               armor: { protection: { chest: 4, back: 3 }, resist: { fire: 0.25, explosive: 0.1 } }, mods: [{ stat: durability, op: add, value: 1 }],
+                               requires: { stat: intelligence, min: 13 }, tags: [ad_set_piece] },
+                       recipe: { discipline: fabrication, station: fabricator, inputs: [[phoenix_cell, 2], [spirealloy_bar, 3], [ancient_fragment, 2]], seconds: 120 } }
+    phoenix_thrusters: { name: a phoenix thruster pack, keywords: [thrusters, pack, phoenix], value: 980, description: "A back-mounted pair of thrusters that turn a fall into a landing and a sprint into a leap.",
+                         gear: { category: armor, material: spirealloy, rarity: epic, slots: [[back]], layer: 3, covers: [back], weight: 4, durability: 220,
+                                 mods: [{ stat: speed, op: add, value: 2 }], requires: { stat: reflexes, min: 13 }, tags: [ad_set_piece] },
+                         recipe: { discipline: fabrication, station: fabricator, inputs: [[phoenix_cell, 2], [spirealloy_bar, 2], [fuel_cell, 2]], seconds: 100 } }
+    phoenix_core: { name: a phoenix core implant, keywords: [implant, core, phoenix], value: 1100, description: "A sliver of a phoenix cell wired to the heart. It waits.",
+                    gear: { category: implant, weight: 0.1, slots: [[implant]], rarity: epic, mods: [{ stat: durability, op: add, value: 1 }],
+                            requires: { skill: { cybernetics: Apprentice } }, tags: [ad_set_piece] },
+                    recipe: { discipline: cybernetics, station: cyber_bench, inputs: [[phoenix_cell, 2], [rig_core, 1], [electronic_component, 3]], seconds: 120 } }
+    phoenix_gauntlets: { name: a pair of phoenix gauntlets, keywords: [gauntlets, phoenix], value: 560, description: "Heat-shielded gauntlets that vent orange sparks when clenched.",
+                         gear: { category: armor, material: spirealloy, rarity: epic, slots: [[hands]], layer: 2, covers: [hands], weight: 1, durability: 220,
+                                 armor: { protection: { hands: 2 }, resist: { fire: 0.2 } }, mods: [{ stat: energy_control, op: add, value: 1 }], tags: [ad_set_piece] },
+                         recipe: { discipline: fabrication, station: fabricator, inputs: [[phoenix_cell, 1], [spirealloy_bar, 1], [electronic_component, 2]], seconds: 70 } }
+  relic_hunter:
+    relic_hat: { name: a relic hunter's hat, keywords: [hat, relic, hunter], value: 320, description: "A wide-brimmed survey hat with a lamp clip and a band full of glyph rubbings.",
+                 gear: { category: armor, material: leather, rarity: rare, slots: [[head]], layer: 2, covers: [head], weight: 0.4, durability: 140,
+                         mods: [{ stat: perception, op: add, value: 1 }], props: { survival: { heat: 30 } }, tags: [ad_set_piece] },
+                 recipe: { discipline: fabrication, station: fabricator, inputs: [[relic_cipher, 2], [carbon_composite, 1]], seconds: 40 } }
+    relic_longcoat: { name: a relic hunter's longcoat, keywords: [longcoat, coat, relic, hunter], value: 480, description: "A long canvas coat with forty pockets, each holding a map to somewhere that is not there any more.",
+                      gear: { category: armor, material: cloth, rarity: rare, slots: [[back]], layer: 3, covers: [back, shoulders, legs], weight: 2.5, durability: 150,
+                              armor: { protection: { back: 1, legs: 1 } }, mods: [{ stat: intelligence, op: add, value: 1 }], props: { survival: { heat: 30, sand: 35, aether: 20 } }, tags: [ad_set_piece] },
+                      recipe: { discipline: fabrication, station: fabricator, inputs: [[relic_cipher, 3], [carbon_composite, 2], [biomatter, 1]], seconds: 60 } }
+    relic_gloves: { name: a pair of relic hunter's gloves, keywords: [gloves, relic, hunter], value: 300, description: "Supple gloves with brush and pick tucked into the cuffs.",
+                    gear: { category: armor, material: leather, rarity: rare, slots: [[hands]], layer: 2, covers: [hands], weight: 0.2, durability: 120,
+                            mods: [{ stat: intelligence, op: add, value: 1 }], tags: [ad_set_piece] },
+                    recipe: { discipline: fabrication, station: fabricator, inputs: [[relic_cipher, 2], [biomatter, 1]], seconds: 40 } }
+    relic_satchel: { name: a cipher satchel, keywords: [satchel, cipher, relic], value: 540, description: "A satchel of glyph-slates that hum when they come near something old.",
+                     gear: { category: accessory, material: leather, rarity: rare, weight: 1, mods: [{ stat: perception, op: add, value: 1 }], tags: [ad_set_piece] },
+                     recipe: { discipline: fabrication, station: fabricator, inputs: [[relic_cipher, 4], [ancient_fragment, 1]], seconds: 60 } }
+
+sets:
+  iron_juggernaut:
+    name: Iron Juggernaut
+    group: civilization
+    civilization: iron_dominion
+    role: "Powered plate and a rotary cannon: the hardest thing on the field, and the slowest."
+    description: "The Bastion's walking wall, issued to those who hold the breach until the breach is gone."
+    pieces:
+      - [juggernaut_helm, Helm, Trusted]
+      - [juggernaut_treads, Treads, Trusted]
+      - [juggernaut_gauntlets, Gauntlets, Citizen]
+      - [juggernaut_greaves, Greaves, Citizen]
+      - [juggernaut_cuirass, Cuirass, Honoured]
+      - [juggernaut_rotary, Rotary cannon, Exalted]
+    bonuses:
+      2: { mods: [{ stat: durability, op: add, value: 2 }] }
+      3: { mods: [{ resource: health, target: max, op: add, value: 30 }] }
+      4: { mods: [{ stat: strength, op: add, value: 2 }] }
+      5: { mods: [{ stat: durability, op: add, value: 2 }] }
+    mechanic: { id: unstoppable, name: Unstoppable, taken: 0.88, above: 0.5, heavy_dealt: 1.10,
+                text: "While above half your health you take 12% less damage, and your heavy guns hit 10% harder." }
+    ascended: { mods: [{ stat: durability, op: add, value: 2 }] }
+    look: { colors: [ember], ansi: ["#ff7a1a"], text: "Vents along {his} plate breathe {color} ash with every step.", room: "venting {color} ash from heavy plate", short: "ash-venting" }
+  ashsteel_duelist:
+    name: Ashsteel Duelist
+    group: civilization
+    civilization: iron_dominion
+    role: "Light ashsteel for sword and dagger: little armour, and punishing answers to a missed blow."
+    description: "The kit of the drill hall's champions, who settle the Dominion's quarrels one blade at a time."
+    pieces:
+      - [duelist_gloves, Gloves, Trusted]
+      - [duelist_boots, Boots, Trusted]
+      - [duelist_coat, Coat, Citizen]
+      - [duelist_main_gauche, Main-gauche, Honoured]
+      - [duelist_blade, Dueling blade, Exalted]
+    bonuses:
+      2: { mods: [{ stat: reflexes, op: add, value: 2 }] }
+      3: { mods: [{ stat: speed, op: add, value: 2 }] }
+      4: { mods: [{ stat: perception, op: add, value: 2 }] }
+    mechanic: { id: riposte, name: Riposte, window: 5, dealt: 1.40, defense: 0.04,
+                text: "Parrying or dodging readies a riposte: your next blow within 5 seconds deals 40% more. You also parry and dodge a little more often." }
+    ascended: { mods: [{ stat: reflexes, op: add, value: 2 }] }
+    look: { colors: [ember], ansi: ["#ff7a1a"], text: "{His} blade hand never quite stops moving, and {color} sparks hang where {his} steel has been.", room: "trailing {color} sparks from a restless blade", short: "spark-trailed" }
+  siegebreaker:
+    name: Siegebreaker
+    group: civilization
+    civilization: iron_dominion
+    role: "Hammer and blast plate for breaking the strong: built for elites and bosses, ordinary against the rest."
+    description: "Sapper-champions of the Bastion, sent against what the line cannot move."
+    pieces:
+      - [siegebreaker_bracers, Bracers, Trusted]
+      - [siegebreaker_charge_belt, Charge belt, Trusted]
+      - [siegebreaker_helm, Helm, Citizen]
+      - [siegebreaker_harness, Harness, Honoured]
+      - [siegebreaker_hammer, Hammer, Exalted]
+    bonuses:
+      2: { mods: [{ stat: strength, op: add, value: 2 }] }
+      3: { mods: [{ stat: durability, op: add, value: 2 }] }
+      4: { mods: [{ stat: ability_output, op: add, value: 2 }] }
+    mechanic: { id: breach, name: Breach, dealt: 1.20, pen: 4,
+                text: "Against elites, regional bosses and world bosses you deal 20% more damage, and your blows pierce 4 armour." }
+    ascended: { mods: [{ stat: strength, op: add, value: 2 }] }
+    look: { colors: [ember], ansi: ["#ff7a1a"], text: "Scorch marks crawl {color} along {his} gear, and {he} smell{s} of blasting powder.", room: "scorched {color} by old breaches", short: "scorched" }
+
+  aetherweaver:
+    name: Aetherweaver
+    group: civilization
+    civilization: veiled_covenant
+    role: "Silk and whisperglass for those who fight with aether: the strongest energy and psychic damage, almost no armour."
+    description: "Vestments of the Choir's weavers, who pull light out of the air and send it back as a blade."
+    pieces:
+      - [aetherweaver_wraps, Wraps, Trusted]
+      - [aetherweaver_slippers, Slippers, Trusted]
+      - [aetherweaver_sash, Sash, Citizen]
+      - [aetherweaver_circlet, Circlet, Citizen]
+      - [aetherweaver_robe, Robe, Honoured]
+      - [aetherweaver_rod, Rod, Exalted]
+    bonuses:
+      2: { mods: [{ stat: energy_control, op: add, value: 2 }] }
+      3: { mods: [{ stat: ability_output, op: add, value: 2 }] }
+      4: { mods: [{ stat: intelligence, op: add, value: 2 }] }
+      5: { mods: [{ stat: energy_control, op: add, value: 2 }] }
+    mechanic: { id: weave, name: Resonant Weave, dealt: 1.16, types: [energy, psychic, lightning],
+                text: "Your energy, psychic and lightning damage is 16% stronger." }
+    ascended: { mods: [{ stat: ability_output, op: add, value: 2 }] }
+    look: { colors: [violet], ansi: [bmagenta], text: "Threads of {color} light unspool from {his} hands and drift back into {his} sleeves.", room: "unspooling {color} threads of light", short: "light-threaded" }
+  soulbinder:
+    name: Soulbinder
+    group: civilization
+    civilization: veiled_covenant
+    role: "Grown hide and glass for the long fight: drains what it deals, and binds a companion closer."
+    description: "Worn by the Garden's graft-keepers, who know exactly how much life a wound gives back."
+    pieces:
+      - [soulbinder_gloves, Gloves, Trusted]
+      - [soulbinder_hood, Hood, Trusted]
+      - [soulbinder_chain, Chain, Citizen]
+      - [soulbinder_vestments, Vestments, Honoured]
+      - [soulbinder_sickle, Sickle, Exalted]
+    bonuses:
+      2: { mods: [{ stat: durability, op: add, value: 2 }] }
+      3: { mods: [{ stat: energy_control, op: add, value: 2 }] }
+      4: { mods: [{ resource: health, target: max, op: add, value: 25 }] }
+    mechanic: { id: tether, name: Soul Tether, drain: 0.10, companion_dealt: 1.15,
+                text: "A tenth of the damage you deal comes back to you as health, and your companion deals 15% more." }
+    ascended: { mods: [{ stat: durability, op: add, value: 2 }] }
+    look: { colors: [violet], ansi: [bmagenta], text: "Faint {color} threads run from {him} to everything {he} has wounded today.", room: "tethered by faint {color} threads", short: "soul-tethered" }
+  ascendant_oracle:
+    name: Ascendant Oracle
+    group: civilization
+    civilization: veiled_covenant
+    role: "The seers' regalia: sees the blow coming, and pulls its wearer back from the edge."
+    description: "Worn by those the High Seer trusts to look forward, and to come back."
+    pieces:
+      - [oracle_veil, Veil, Trusted]
+      - [oracle_mantle, Mantle, Trusted]
+      - [oracle_crown, Crown, Citizen]
+      - [oracle_robe, Robe, Honoured]
+      - [oracle_prism, Prism, Exalted]
+    bonuses:
+      2: { mods: [{ stat: perception, op: add, value: 2 }] }
+      3: { mods: [{ stat: intelligence, op: add, value: 2 }] }
+      4: { mods: [{ stat: reflexes, op: add, value: 2 }] }
+    mechanic: { id: foresight, name: Foresight, defense: 0.06, below: 0.33, heal: 0.25, cooldown: 180,
+                text: "You parry and dodge 6% more often. Once every three minutes, falling below a third of your health restores a quarter of it." }
+    ascended: { mods: [{ stat: perception, op: add, value: 2 }] }
+    look: { colors: [violet], ansi: [bmagenta], text: "{His} eyes hold a {color} glint, as if {he} were watching something a moment ahead.", room: "watching a moment ahead with {color} eyes", short: "far-seeing" }
+
+  ghost_circuit:
+    name: Ghost Circuit
+    group: civilization
+    civilization: meridian_collective
+    role: "Stealth weave and silent weapons: the first strike is everything, and the armour is a rumour."
+    description: "Collective infiltration kit, signed out to operatives whose reports never reach the Exchange floor."
+    pieces:
+      - [ghost_gloves, Gloves, Trusted]
+      - [ghost_boots, Boots, Trusted]
+      - [ghost_cowl, Cowl, Citizen]
+      - [ghost_suit, Bodysuit, Honoured]
+      - [[ghost_needler, ghost_monoknife], Needler or monoknife, Exalted]
+    bonuses:
+      2: { mods: [{ stat: reflexes, op: add, value: 2 }] }
+      3: { mods: [{ stat: speed, op: add, value: 2 }] }
+      4: { mods: [{ stat: intelligence, op: add, value: 2 }] }
+    mechanic: { id: ghost, name: Ghost Protocol, dealt: 1.45, defense: 0.04,
+                text: "Your blows against an enemy who is still unhurt deal 45% more. You are also a little harder to hit." }
+    ascended: { mods: [{ stat: reflexes, op: add, value: 2 }] }
+    look: { colors: [azure], ansi: [bcyan], text: "{His} outline flickers {color} at the edges, like a bad signal.", room: "flickering {color} at the edges", short: "flickering" }
+  longshot:
+    name: Longshot
+    group: civilization
+    civilization: meridian_collective
+    role: "A marksman's rig: critical hits and heavy rounds with rifles, and nothing much for anything else."
+    description: "The firing range's best, sent out to the relay ridges to watch the waste through a scope."
+    pieces:
+      - [longshot_gloves, Trigger gloves, Trusted]
+      - [longshot_ghillie, Ghillie cloak, Trusted]
+      - [longshot_ocular, Ocular rig, Citizen]
+      - [longshot_vest, Plate vest, Honoured]
+      - [longshot_rail_rifle, Rail rifle, Exalted]
+    bonuses:
+      2: { mods: [{ stat: perception, op: add, value: 2 }] }
+      3: { mods: [{ stat: reflexes, op: add, value: 2 }] }
+      4: { mods: [{ stat: perception, op: add, value: 2 }] }
+    mechanic: { id: deadeye, name: Deadeye, crit: 0.10, dealt: 1.15, classes: [rifle, sniper_rifle],
+                text: "With a rifle or sniper rifle in hand, you land critical hits 10% more often and deal 15% more damage." }
+    ascended: { mods: [{ stat: perception, op: add, value: 2 }] }
+    look: { colors: [azure], ansi: [bcyan], text: "A {color} ranging dot sits steady over {his} eye.", room: "marked by a steady {color} ranging dot", short: "range-marked" }
+  nexus_engineer:
+    name: Nexus Engineer
+    group: civilization
+    civilization: meridian_collective
+    role: "A builder's rig: drones and companions fight harder, energy weapons bite, the engineer stays mid-weight."
+    description: "Issued by the Foundry to engineers who take their machines into the field rather than send them."
+    pieces:
+      - [nexus_gauntlet, Tool gauntlet, Trusted]
+      - [nexus_toolbelt, Toolbelt, Trusted]
+      - [nexus_visor, Visor, Citizen]
+      - [nexus_rig, Work rig, Citizen]
+      - [nexus_implant, Neural implant, Honoured]
+      - [nexus_arc_projector, Arc projector, Exalted]
+    bonuses:
+      2: { mods: [{ stat: intelligence, op: add, value: 2 }] }
+      3: { mods: [{ stat: perception, op: add, value: 2 }] }
+      4: { mods: [{ stat: ability_output, op: add, value: 2 }] }
+      5: { mods: [{ stat: durability, op: add, value: 2 }] }
+    mechanic: { id: overclock, name: Overclock, companion_dealt: 1.25, companion_taken: 0.85, energy_dealt: 1.10,
+                text: "Your companions deal 25% more damage and take 15% less, and your energy weapons deal 10% more." }
+    ascended: { mods: [{ stat: intelligence, op: add, value: 2 }] }
+    look: { colors: [azure], ansi: [bcyan], text: "{Color} status lights blink across {his} rig in quick, contented patterns.", room: "blinking with {color} status lights", short: "status-lit" }
+
+  dune_reaper:
+    name: Dune Reaper
+    group: universal
+    role: "Chitin and a scythe for hunters: light, fast, and merciless to the wounded."
+    description: "Made from the plates of what hunts the deep waste, by those who hunted it back."
+    pieces:
+      - [reaper_mask, Mask]
+      - [reaper_claws, Claw gloves]
+      - [reaper_legwraps, Legwraps]
+      - [reaper_carapace, Carapace]
+      - [reaper_scythe, Scythe]
+    bonuses:
+      2: { mods: [{ stat: speed, op: add, value: 2 }] }
+      3: { mods: [{ stat: strength, op: add, value: 2 }] }
+      4: { mods: [{ stat: reflexes, op: add, value: 2 }] }
+    mechanic: { id: reap, name: Reap, below: 0.30, dealt: 1.30,
+                text: "Against enemies below 30% of their health you deal 30% more damage." }
+    ascended: { mods: [{ stat: speed, op: add, value: 2 }] }
+    look: { colors: [sand, bone], ansi: [yellow, bwhite], text: "Sand hisses off {his} {color} chitin plates as {he} move{s}.", room: "hissing with sand off {color} chitin", short: "chitin-clad" }
+  leviathan_carapace:
+    name: Leviathan Carapace
+    group: universal
+    role: "The heaviest protection in the waste, taken from its greatest beasts: hard to kill, harder to hurry."
+    description: "Scute and bone from the things that sleep under the sand, worn by the few who woke one and lived."
+    pieces:
+      - [leviathan_helm, Helm]
+      - [leviathan_gauntlets, Gauntlets]
+      - [leviathan_pauldrons, Pauldrons]
+      - [leviathan_greaves, Greaves]
+      - [leviathan_shell, Shell]
+      - [leviathan_bulwark, Bulwark]
+    bonuses:
+      2: { mods: [{ stat: durability, op: add, value: 2 }] }
+      3: { mods: [{ resource: health, target: max, op: add, value: 40 }] }
+      4: { mods: [{ stat: durability, op: add, value: 2 }] }
+      5: { mods: [{ stat: strength, op: add, value: 2 }] }
+    mechanic: { id: shell, name: Abyssal Shell, taken: 0.90,
+                text: "You take 10% less damage from everything." }
+    ascended: { mods: [{ resource: health, target: max, op: add, value: 30 }] }
+    look: { colors: [black, abyssal], ansi: [bblack, blue], text: "{His} black scutes ripple with a slow {color2} sheen, like deep water.", room: "rippling with a {color2} sheen", short: "scute-clad" }
+  voidforged_regalia:
+    name: Voidforged Regalia
+    group: universal
+    role: "Voidstone regalia for fighters who use aether: everything hits harder, and aether hits them harder too."
+    description: "Forged from the embers the great guardians leave behind. The void gives, and it takes."
+    pieces:
+      - [voidforged_crown, Crown]
+      - [voidforged_gauntlets, Gauntlets]
+      - [voidforged_sabatons, Sabatons]
+      - [voidforged_mail, Hauberk]
+      - [voidforged_edge, Edge]
+    bonuses:
+      2: { mods: [{ stat: energy_control, op: add, value: 2 }] }
+      3: { mods: [{ stat: strength, op: add, value: 2 }] }
+      4: { mods: [{ stat: ability_output, op: add, value: 2 }] }
+    mechanic: { id: horizon, name: Event Horizon, dealt: 1.12, pen: 5, energy_taken: 1.10,
+                text: "Your blows deal 12% more and pierce 5 armour, but energy damage hurts you 10% more." }
+    ascended: { mods: [{ stat: energy_control, op: add, value: 2 }] }
+    look: { colors: [black, violet], ansi: [bblack, magenta], text: "Light bends toward {him} and vanishes at {his} edges, leaving a {color2} rim.", room: "drinking the light, rimmed in {color2}", short: "void-rimmed" }
+  wasteland_sovereign:
+    name: Wasteland Sovereign
+    group: universal
+    role: "A warlord's regalia for those who lead: modest alone, and everyone fighting beside you is better for it."
+    description: "The panoply of the last king of the waste, won back piece by piece from those who split it."
+    pieces:
+      - [sovereign_boots, Riding boots]
+      - [sovereign_signet, Signet]
+      - [sovereign_mantle, Mantle]
+      - [sovereign_warcoat, Warcoat]
+      - [sovereign_crown, Salvage crown]
+      - [sovereign_standard, Warstandard]
+    bonuses:
+      2: { mods: [{ stat: perception, op: add, value: 2 }] }
+      3: { mods: [{ stat: durability, op: add, value: 2 }] }
+      4: { mods: [{ stat: intelligence, op: add, value: 2 }] }
+      5: { mods: [{ stat: strength, op: add, value: 2 }] }
+    mechanic: { id: banner, name: "Sovereign's Banner", dealt: 1.08, taken: 0.95,
+                text: "You and your party in the same place deal 8% more damage and take 5% less. Several banners do not add up." }
+    ascended: { mods: [{ stat: durability, op: add, value: 2 }] }
+    look: { colors: [gold, rust], ansi: [byellow, red], text: "{He} hold{s} {him}self like someone the waste once knelt to, {color} and {color2} in every scrap of {his} regalia.", room: "bearing the regalia of a wasteland king", short: "regal" }
+  phoenix_protocol:
+    name: Phoenix Protocol
+    group: universal
+    role: "Pre-war rescue gear rebuilt for war: fast and well-protected, and it will not let its wearer die."
+    description: "Built around phoenix cells, emergency reactors that have kept running since the old world fell."
+    pieces:
+      - [phoenix_visor, Visor]
+      - [phoenix_gauntlets, Gauntlets]
+      - [phoenix_thrusters, Thruster pack]
+      - [phoenix_harness, Reactor harness]
+      - [phoenix_core, Core implant]
+    bonuses:
+      2: { mods: [{ stat: speed, op: add, value: 2 }] }
+      3: { mods: [{ stat: durability, op: add, value: 2 }] }
+      4: { mods: [{ resource: health, target: max, op: add, value: 30 }] }
+    mechanic: { id: rebirth, name: Rebirth, heal: 0.35, cooldown: 600,
+                text: "Once every ten minutes, a blow that would defeat you leaves you standing instead, and the core restores 35% of your health." }
+    ascended: { mods: [{ stat: speed, op: add, value: 2 }] }
+    look: { colors: [orange, gold], ansi: ["#ff7a1a", byellow], text: "{Color} embers drift up from the reactor at {his} chest.", room: "trailing {color} embers", short: "ember-bright" }
+  relic_hunter:
+    name: Relic Hunter
+    group: universal
+    role: "An explorer's kit: light and clever, deadly to old-world guardians and machines, and it finds more."
+    description: "Worn by those who go where the maps stop, and come back with the maps."
+    pieces:
+      - [relic_hat, Hat]
+      - [relic_gloves, Gloves]
+      - [relic_longcoat, Longcoat]
+      - [relic_satchel, Cipher satchel]
+    bonuses:
+      2: { mods: [{ stat: perception, op: add, value: 2 }] }
+      3: { mods: [{ stat: intelligence, op: add, value: 2 }] }
+    mechanic: { id: treasure, name: Treasure Sense, dealt: 1.20, kinds: [guardian, machine], extra_ciphers: 1,
+                text: "You deal 20% more damage to old-world guardians and machines, and every relic site you survey gives one more cipher." }
+    ascended: { mods: [{ stat: perception, op: add, value: 2 }] }
+    look: { colors: [amber], ansi: [yellow], text: "The glyph-slates at {his} hip glow {color} whenever {he} turn{s} toward something old.", room: "carrying slates that glow {color} near old things", short: "relic-sensing" }
+
+# Where the new materials come from (lib/sets.rb shows it; the loot below and
+# the relic sites are what actually give them).
+materials:
+  dominion_commendation: "Iron Dominion quests: the panoply warden's requisitions and the set quests."
+  covenant_sigil: "Veiled Covenant quests: the vestment keeper's tithes and the set quests."
+  collective_clearance: "Meridian Collective quests: the kit registrar's requisitions and the set quests."
+  reaper_chitin: "Elite hunters of the waste and the bone flats."
+  leviathan_scute: "The Slag Leviathan, the Buried Leviathan and Ashmaw."
+  void_ember: "Every regional boss."
+  phoenix_cell: "The Starfall Dreadnought and the machine bosses of the ruins."
+  relic_cipher: "Surveying relic sites, and the old guardians of the ruins."
+
+# -- merchants, quests and placements (merged into the world like campaigns.yml) ---------------------------
+npcs:
+  panoply_warden: { name: the panoply warden, keywords: [warden, panoply], protected: true, shop: iron_panoply,
+                    description: "A grey veteran in a quartermaster's sash, who looks you up and down and knows your standing before you speak." }
+  vestment_keeper: { name: the vestment keeper, keywords: [keeper, vestment], protected: true, shop: covenant_vestments,
+                     description: "A soft-spoken keeper surrounded by folded silks, each tagged with a name that is not yet yours." }
+  kit_registrar: { name: the kit registrar, keywords: [registrar, kit], protected: true, shop: meridian_requisitions,
+                   description: "A clerk with a requisition slate and three drones holding the stock she has not yet decided to issue." }
+  exiled_warchief: { name: the exiled warchief, keywords: [warchief, exile, exiled], protected: true,
+                     description: "A one-eyed old raider in a patched coat, the last of a court that once held the whole waste." }
+  relic_broker: { name: the relic broker, keywords: [broker, relic], protected: true, shop: relic_exchange,
+                  description: "A dusty broker with a monocle and a table of glyph-slates, who pays in maps and favours." }
+
+placements:
+  "ad_kharn:rampart_walk": [panoply_warden]
+  "ad_hollowmere:mirror_pools": [vestment_keeper]
+  "ad_meridian:stellar_observatory": [kit_registrar]
+  "ad_frontier:lodging_house": [exiled_warchief]
+  "ad_frontier:dry_well_tavern": [relic_broker]
+
+shops:
+  iron_panoply: { name: "The Panoply Stores", markup: 1.4, markdown: 0.3,
+                  sells: [juggernaut_helm, juggernaut_treads, juggernaut_gauntlets, juggernaut_greaves, juggernaut_cuirass, juggernaut_rotary,
+                          duelist_gloves, duelist_boots, duelist_coat, duelist_main_gauche, duelist_blade,
+                          siegebreaker_bracers, siegebreaker_charge_belt, siegebreaker_helm, siegebreaker_harness, siegebreaker_hammer],
+                  buys: [reaver_insignia, champion_token] }
+  covenant_vestments: { name: "The Vestment Wardrobe", markup: 1.4, markdown: 0.3,
+                        sells: [aetherweaver_wraps, aetherweaver_slippers, aetherweaver_sash, aetherweaver_circlet, aetherweaver_robe, aetherweaver_rod,
+                                soulbinder_gloves, soulbinder_hood, soulbinder_chain, soulbinder_vestments, soulbinder_sickle,
+                                oracle_veil, oracle_mantle, oracle_crown, oracle_robe, oracle_prism],
+                        buys: [aether_heartstone, ammari_glyphstone] }
+  meridian_requisitions: { name: "Field Requisitions", markup: 1.4, markdown: 0.3,
+                           sells: [ghost_gloves, ghost_boots, ghost_cowl, ghost_suit, ghost_needler, ghost_monoknife,
+                                   longshot_gloves, longshot_ghillie, longshot_ocular, longshot_vest, longshot_rail_rifle,
+                                   nexus_gauntlet, nexus_toolbelt, nexus_visor, nexus_rig, nexus_implant, nexus_arc_projector],
+                           buys: [rig_core, ancient_fragment] }
+  relic_exchange: { name: "The Relic Table", sells: [ancient_chart, deep_survey_map], buys: [relic_cipher, ancient_fragment, ammari_glyphstone] }
+
+quests:
+  # ---- Iron Dominion: the panoply warden ----
+  iron_panoply_requisition:
+    name: "Requisition: Ashsteel for the Panoply"
+    giver: panoply_warden
+    repeatable: true
+    reset: 7200
+    summary: "The panoply stores turn ingots into armour. Bring three ashsteel ingots and the Bastion will remember it."
+    objectives: [deliver:ad_catalog:ashsteel_ingot:3]
+    rewards: { drams: 40, reputation: { iron_dominion: 15 }, items: [ad_catalog:dominion_commendation, ad_catalog:dominion_commendation] }
+  iron_weight_of_the_line:
+    name: "The Weight of the Line"
+    giver: panoply_warden
+    requires: ["faction:iron_dominion>=50"]
+    summary: "A juggernaut is earned. Break the Reaver siegemaster in the trench line, and the engine juggernaut in the hall of silent engines."
+    objectives: [kill:ad_catalog:reaver_siegemaster, kill:ad_catalog:engine_juggernaut]
+    rewards: { drams: 220, reputation: { iron_dominion: 60 }, items: [ad_catalog:juggernaut_treads, ad_catalog:dominion_commendation, ad_catalog:dominion_commendation] }
+  iron_first_cut:
+    name: "First Cut"
+    giver: panoply_warden
+    requires: ["faction:iron_dominion>=50"]
+    summary: "The duelists' coat is never sold to someone who has not crossed blades. Beat the drill champion, then bring down the ashsteel deserter."
+    objectives: [kill:ad_catalog:drill_champion, kill:ad_catalog:ashsteel_deserter]
+    rewards: { drams: 200, reputation: { iron_dominion: 50 }, items: [ad_catalog:duelist_gloves, ad_catalog:dominion_commendation, ad_catalog:dominion_commendation] }
+  iron_break_the_breaker:
+    name: "Break the Breaker"
+    giver: panoply_warden
+    requires: ["faction:iron_dominion>=150"]
+    summary: "Siegebreakers are measured against the Bastion Breaker. Bring it down in the broken bastion."
+    objectives: [kill:ad_catalog:bastion_breaker]
+    rewards: { drams: 400, reputation: { iron_dominion: 100 }, items: [ad_catalog:siegebreaker_charge_belt, ad_catalog:dominion_commendation, ad_catalog:dominion_commendation, ad_catalog:dominion_commendation] }
+  # ---- Veiled Covenant: the vestment keeper ----
+  covenant_vestment_tithe:
+    name: "Tithe: Glass for the Wardrobe"
+    giver: vestment_keeper
+    repeatable: true
+    reset: 7200
+    summary: "Every vestment begins as glass. Bring two panes of whisperglass to the wardrobe."
+    objectives: [deliver:ad_catalog:whisperglass_pane:2]
+    rewards: { drams: 40, reputation: { veiled_covenant: 15 }, items: [ad_catalog:covenant_sigil, ad_catalog:covenant_sigil] }
+  covenant_thread_of_light:
+    name: "A Thread of Light"
+    giver: vestment_keeper
+    requires: ["faction:veiled_covenant>=50"]
+    summary: "An aetherweaver's sash is knotted around a heartstone. Kill the aether leech queen at the fissures and bring back an aether heartstone."
+    objectives: [kill:ad_catalog:aether_leech_queen, deliver:ad_catalog:aether_heartstone:1]
+    rewards: { drams: 200, reputation: { veiled_covenant: 60 }, items: [ad_catalog:aetherweaver_sash, ad_catalog:covenant_sigil, ad_catalog:covenant_sigil] }
+  covenant_bound_souls:
+    name: "Bound Souls"
+    giver: vestment_keeper
+    requires: ["faction:veiled_covenant>=50"]
+    summary: "The graft-keepers want two hungers ended: the veilbreaker heretic in the windbreak canyon, and the lantern eater at the mirage oasis."
+    objectives: [kill:ad_catalog:veilbreaker_heretic, kill:ad_catalog:lantern_eater]
+    rewards: { drams: 200, reputation: { veiled_covenant: 50 }, items: [ad_catalog:soulbinder_gloves, ad_catalog:covenant_sigil, ad_catalog:covenant_sigil] }
+  covenant_oracles_ascent:
+    name: "The Oracle's Ascent"
+    giver: vestment_keeper
+    requires: ["faction:veiled_covenant>=150"]
+    summary: "Look out from the Seers' Overlook, silence the obelisk shade, then break the Prism Warden that locks the old light away."
+    objectives: [visit:ad_hollowmere:seers_overlook, kill:ad_catalog:obelisk_shade, kill:ad_catalog:prism_warden]
+    rewards: { drams: 400, reputation: { veiled_covenant: 100 }, items: [ad_catalog:oracle_veil, ad_catalog:covenant_sigil, ad_catalog:covenant_sigil, ad_catalog:covenant_sigil] }
+  # ---- Meridian Collective: the kit registrar ----
+  meridian_field_requisition:
+    name: "Requisition: Spirealloy for Field Kit"
+    giver: kit_registrar
+    repeatable: true
+    reset: 7200
+    summary: "Field kit is built from spirealloy. Bring two bars to requisitions."
+    objectives: [deliver:ad_catalog:spirealloy_bar:2]
+    rewards: { drams: 40, reputation: { meridian_collective: 15 }, items: [ad_catalog:collective_clearance, ad_catalog:collective_clearance] }
+  meridian_ghost_run:
+    name: "Ghost Run"
+    giver: kit_registrar
+    requires: ["faction:meridian_collective>=50"]
+    summary: "Someone is reading our relays and running our couriers. Find the relay hacker on the ridge and the rogue courier mech in the glassfields."
+    objectives: [kill:ad_catalog:relay_hacker, kill:ad_catalog:rogue_courier_mech]
+    rewards: { drams: 200, reputation: { meridian_collective: 60 }, items: [ad_catalog:ghost_gloves, ad_catalog:collective_clearance, ad_catalog:collective_clearance] }
+  meridian_nexus_trial:
+    name: "The Nexus Trial"
+    giver: kit_registrar
+    requires: ["faction:meridian_collective>=50"]
+    summary: "Engineers prove themselves on machines. Shut down the rig overseer and the quarry overseer, and bring back two rig cores."
+    objectives: [kill:ad_catalog:rig_overseer, kill:ad_catalog:quarry_overseer, deliver:ad_catalog:rig_core:2]
+    rewards: { drams: 220, reputation: { meridian_collective: 60 }, items: [ad_catalog:nexus_toolbelt, ad_catalog:collective_clearance, ad_catalog:collective_clearance] }
+  meridian_long_watch:
+    name: "The Long Watch"
+    giver: kit_registrar
+    requires: ["faction:meridian_collective>=150"]
+    summary: "Beat the range warden at the firing range, then take the Signal Tyrant off Signal Hill from wherever you can see it."
+    objectives: [kill:ad_catalog:range_warden, kill:ad_catalog:signal_tyrant]
+    rewards: { drams: 400, reputation: { meridian_collective: 100 }, items: [ad_catalog:longshot_gloves, ad_catalog:collective_clearance, ad_catalog:collective_clearance, ad_catalog:collective_clearance] }
+  # ---- The Wasteland Sovereign campaign: the exiled warchief ----
+  sovereign_ashes:
+    name: "The Sovereign's Ashes"
+    giver: exiled_warchief
+    summary: "The old court's regalia was split among those who betrayed it. Start small: thin out five Reaver raiders, and I'll give you the boots I rode in on."
+    objectives: [kill:ad_catalog:reaver_raider:5]
+    rewards: { drams: 120, reputation: { iron_dominion: 10, veiled_covenant: 10, meridian_collective: 10 }, items: [ad_catalog:sovereign_boots] }
+  sovereign_crossroads:
+    name: "The Sovereign's Crossroads"
+    giver: exiled_warchief
+    requires: [quest:sovereign_ashes]
+    summary: "The overpass marauder wears my signet, and the salvage tyrant took the rest of my treasury. Take them both back."
+    objectives: [kill:ad_catalog:overpass_marauder, kill:ad_catalog:salvage_tyrant]
+    rewards: { drams: 220, reputation: { iron_dominion: 15, veiled_covenant: 15, meridian_collective: 15 }, items: [ad_catalog:sovereign_signet] }
+  sovereign_cinder_pass:
+    name: "The Sovereign's Mantle"
+    giver: exiled_warchief
+    requires: [quest:sovereign_crossroads]
+    summary: "My banners became the cinder raider lord's mantle, and the sapper chief keeps the scraps. End them in the reach."
+    objectives: [kill:ad_catalog:cinder_raider_lord, kill:ad_catalog:sapper_chief]
+    rewards: { drams: 260, reputation: { iron_dominion: 20, veiled_covenant: 20, meridian_collective: 20 }, items: [ad_catalog:sovereign_mantle] }
+  sovereign_quartermaster:
+    name: "The Sovereign's Warcoat"
+    giver: exiled_warchief
+    requires: [quest:sovereign_cinder_pass]
+    summary: "Quartermaster Vex wears my warcoat in the supply depot like it was issued to her. Bring a crew."
+    objectives: [kill:ad_catalog:quartermaster_vex]
+    rewards: { drams: 400, reputation: { iron_dominion: 30, veiled_covenant: 30, meridian_collective: 30 }, items: [ad_catalog:sovereign_warcoat] }
+  sovereign_crown:
+    name: "The Sovereign's Crown"
+    giver: exiled_warchief
+    requires: [quest:sovereign_quartermaster]
+    summary: "The Reaver Warlord sits on a throne of engine parts wearing my crown. Knock it off his head."
+    objectives: [kill:ad_catalog:reaver_warlord]
+    rewards: { drams: 500, reputation: { iron_dominion: 40, veiled_covenant: 40, meridian_collective: 40 }, items: [ad_catalog:sovereign_crown] }
+  sovereign_last_banner:
+    name: "The Last Banner"
+    giver: exiled_warchief
+    requires: [quest:sovereign_crown]
+    summary: "My warstandard stands on Signal Hill behind the Tyrant, and the Breaker guards the road. Raise it again, and the waste will know who it kneels to."
+    objectives: [kill:ad_catalog:signal_tyrant, kill:ad_catalog:bastion_breaker]
+    rewards: { drams: 700, reputation: { iron_dominion: 60, veiled_covenant: 60, meridian_collective: 60 }, items: [ad_catalog:sovereign_standard] }
+  # ---- Relic Hunter: the relic broker ----
+  relic_first_survey:
+    name: "First Survey"
+    giver: relic_broker
+    summary: "Find the cartographers' vault in the ruins, and bring me two relic ciphers from anywhere old. A hat for your trouble."
+    objectives: [flag:ad_found_cartographers_vault, deliver:ad_catalog:relic_cipher:2]
+    rewards: { drams: 150, items: [ad_catalog:relic_hat] }
+  relic_deep_survey:
+    name: "The Deep Survey"
+    giver: relic_broker
+    requires: [quest:relic_first_survey]
+    summary: "Go under: the sealed reliquary and the Lithovore's den. Bring four more ciphers and the gloves are yours."
+    objectives: [flag:ad_found_sealed_reliquary, flag:ad_found_lithovore_den, deliver:ad_catalog:relic_cipher:4]
+    rewards: { drams: 300, items: [ad_catalog:relic_gloves] }
+  relic_contract:
+    name: "Contract: Cipher Rubbings"
+    giver: relic_broker
+    repeatable: true
+    reset: 5400
+    summary: "I always want ciphers. Three of them, and I'll pay."
+    objectives: [deliver:ad_catalog:relic_cipher:3]
+    rewards: { drams: 160, items: [ad_catalog:ancient_fragment] }
+
+# -- loot: additions to existing tables (lib/pve.rb). `set` is a random piece of that set. --------------------
+loot:
+  # elites of the waste: Dune Reaper pieces and chitin
+  waste_spoils: [{ set: dune_reaper, chance: 0.12 }, { item: reaper_chitin, qty: [1, 2], chance: 0.6 }]
+  hunter_bones: [{ item: reaper_chitin, chance: 0.25 }]
+  # ruins elites: ciphers from the old guardians
+  ruins_spoils: [{ item: relic_cipher, qty: [1, 2], chance: 0.5 }]
+  # regional bosses: a void ember always, often a Voidforged piece
+  wyvern_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }]
+  breaker_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }]
+  tyrant_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }]
+  vex_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }]
+  shardfall_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }]
+  hydra_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }]
+  meltdown_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }, { item: phoenix_cell, chance: 0.5 }]
+  gatewarden_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }, { item: relic_cipher, qty: [1, 2] }]
+  progenitor_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }]
+  frostbound_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }, { item: phoenix_cell, chance: 0.5 }]
+  specimen_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }]
+  dynamo_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }, { item: phoenix_cell, chance: 0.5 }]
+  drillmother_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }, { item: phoenix_cell, chance: 0.3 }]
+  crystal_tyrant_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }]
+  bridgekeeper_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }, { item: relic_cipher, qty: [1, 2] }]
+  prism_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }, { item: relic_cipher, qty: [1, 2] }]
+  boss_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }]
+  storm_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }]
+  slag_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }, { item: leviathan_scute, qty: [2, 3] }]
+  archon_hoard: [{ item: void_ember }, { set: voidforged_regalia, chance: 0.3 }, { item: relic_cipher, qty: [1, 2] }]
+  void_hoard: [{ item: void_ember, qty: [1, 2] }, { set: voidforged_regalia, chance: 0.4 }]
+  # world bosses: a Leviathan piece guaranteed from the leviathans, likely from the rest
+  leviathan_hoard: [{ set: leviathan_carapace }, { set: leviathan_carapace, chance: 0.5 }, { item: leviathan_scute, qty: [3, 4] }]
+  world_hoard: [{ set: leviathan_carapace }, { item: leviathan_scute, qty: [2, 3] }]
+  colossus_hoard: [{ set: leviathan_carapace, chance: 0.6 }, { item: void_ember, qty: [1, 2] }]
+  devourer_hoard: [{ set: leviathan_carapace, chance: 0.6 }, { item: void_ember, qty: [2, 3] }]
+  sovereign_hoard: [{ set: leviathan_carapace, chance: 0.6 }, { item: void_ember, qty: [1, 2] }]
+  sky_hoard: [{ set: leviathan_carapace, chance: 0.6 }, { item: phoenix_cell, qty: [2, 3] }]
+  # machine elites of the fields and ruins: the odd phoenix cell
+  titan_core: [{ item: phoenix_cell, chance: 0.35 }]
+  excavator_core: [{ item: phoenix_cell, chance: 0.25 }]
+
+# -- exploration: relic sites. Entering one surveys it (a relic cipher; two the
+# first time). A site can be surveyed again after `resurvey_hours`.
+relic_sites:
+  resurvey_hours: 20
+  rooms: [ad_ruins:cartographers_vault, ad_ruins:sealed_reliquary, ad_ruins:heart_vault, ad_caverns:lithovore_den,
+          ad_ruins:observatory_dome, ad_ruins:lexicon_stacks, ad_caverns:sunless_lake, ad_caverns:old_tramway,
+          ad_wastes:starliner_wreck, ad_fields:abandoned_rigworks]

@@ -21,6 +21,10 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [1. Architecture](AUTONOMY.md#1-architecture) · YamiMUD 0.9.0: Autonomous NPCs and an Interactive World
 - [1. Architecture](WORLD_BUILDING.md#1-architecture) · YamiMUD World Building (0.8.0)
 - [1. Storage failures and acknowledged progress (Medium): fixed](HARDENING.md#1-storage-failures-and-acknowledged-progress-medium-fixed) · YamiMUD Milestone 2: Engine Hardening Report
+- [1.0.11: branches, boss recognition, names and playtest fixes](games/ASHEN_DOMINION.md#1011-branches-boss-recognition-names-and-playtest-fixes) · Ashen Dominion
+- [1.0.12: balance](games/ASHEN_DOMINION.md#1012-balance) · Ashen Dominion
+- [1.0.12: combat presentation](games/ASHEN_DOMINION.md#1012-combat-presentation) · Ashen Dominion
+- [1.0.12: how progress looks](games/ASHEN_DOMINION.md#1012-how-progress-looks) · Ashen Dominion
 - [10. Mapping and GMCP](WORLD_BUILDING.md#10-mapping-and-gmcp) · YamiMUD World Building (0.8.0)
 - [10. Persistence and crash recovery](AUTONOMY.md#10-persistence-and-crash-recovery) · YamiMUD 0.9.0: Autonomous NPCs and an Interactive World
 - [11. Content pack DSL reference](WORLD_BUILDING.md#11-content-pack-dsl-reference) · YamiMUD World Building (0.8.0)
@@ -56,7 +60,9 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 ## A
 
 - [Abilities](COMPANIONS.md#abilities) · Companions, pets and summons
+- [Abilities](PRESENTATION.md#abilities) · Presentation
 - [Access and security](CONSTRUCTION.md#access-and-security) · Player construction and base building
+- [Accessibility](PRESENTATION.md#accessibility) · Presentation
 - [Accessibility](guides/PLAYER_GUIDE.md#accessibility) · Player Guide
 - [Accounts](ECONOMY.md#accounts) · Economy
 - [Achievements](ACHIEVEMENTS.md#achievements) · Achievements, titles, records and leaderboards
@@ -112,6 +118,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Bond](COMPANIONS.md#bond) · Companions, pets and summons
 - [Bonuses: how equipment evolves](ASCENSION.md#bonuses-how-equipment-evolves) · Equipment ascension
 - [Books, scrolls, training equipment and instructors](SKILLS.md#books-scrolls-training-equipment-and-instructors) · Skills
+- [Bosses](PRESENTATION.md#bosses) · Presentation
 - [Builder workflows](STUDIO.md#builder-workflows) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Builders](COMMANDS.md#builders) · Commands
 - [Builders: Building](COMMANDS.md#builders-building) · Commands
@@ -142,8 +149,11 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Combat](COMPANIONS.md#combat) · Companions, pets and summons
 - [Combat](PARTIES.md#combat) · Parties
 - [Combat](VEHICLES.md#combat) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [Combat HUD](PRESENTATION.md#combat-hud) · Presentation
 - [Combat messages](PRESENTATION.md#combat-messages) · Presentation
 - [Combat messages](guides/PLAYER_GUIDE.md#combat-messages) · Player Guide
+- [Combat presentation](PRESENTATION.md#combat-presentation) · Presentation
+- [Combat roles](PRESENTATION.md#combat-roles) · Presentation
 - [Combinations](SKILLS.md#combinations) · Skills
 - [Combined effects](EFFECTS.md#combined-effects) · Appearance effects
 - [Commands](ACHIEVEMENTS.md#commands) · Achievements, titles, records and leaderboards
@@ -158,6 +168,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Commands](EXTRACTION.md#commands) · Resource extraction and regeneration
 - [Commands](NOTES.md#commands) · Notes and boards
 - [Commands](PARTIES.md#commands) · Parties
+- [Commands](PRESENTATION.md#commands) · Presentation
 - [Commands](PROPERTY.md#commands) · Property ownership and real estate
 - [Commands](SKILLS.md#commands) · Skills
 - [Commands](TERRITORY.md#commands) · Territorial claims and sovereignty
@@ -218,12 +229,14 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Controllers](TERRITORY.md#controllers) · Territorial claims and sovereignty
 - [Copyover: what is preserved](DEPLOYMENT.md#copyover-what-is-preserved) · GitHub-Integrated Live Update & Deployment
 - [Crafting](EQUIPMENT.md#crafting) · Equipment, Crafting and Item Sets (0.13.0)
+- [Creation settings and older characters (1.0.12)](games/ASHEN_DOMINION.md#creation-settings-and-older-characters-1012) · Ashen Dominion
 - [Credentials](DEPLOYMENT.md#credentials) · GitHub-Integrated Live Update & Deployment
 - [Customization and unlocks](EFFECTS.md#customization-and-unlocks) · Appearance effects
 
 ## D
 
 - [Damage and destruction](VEHICLES.md#damage-and-destruction) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [Damage breakdown](PRESENTATION.md#damage-breakdown) · Presentation
 - [Damage, mitigation and critical hits](COMBAT.md#damage-mitigation-and-critical-hits) · Universal Combat and Projectile System (0.14.0)
 - [Data and persistence](APPEARANCE.md#data-and-persistence) · Appearance and Identity
 - [Decisions](COMBAT.md#decisions) · Universal Combat and Projectile System (0.14.0)
@@ -271,6 +284,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Economy and extraction](games/ASHEN_DOMINION.md#economy-and-extraction) · Ashen Dominion
 - [Economy, storage and towing](VEHICLES.md#economy-storage-and-towing) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Editors](WORLD_BUILDING.md#editors) · YamiMUD World Building (0.8.0)
+- [Effects, cooldowns and endings](PRESENTATION.md#effects-cooldowns-and-endings) · Presentation
 - [Enabling](ACHIEVEMENTS.md#enabling) · Achievements, titles, records and leaderboards
 - [Enabling](CONSTRUCTION.md#enabling) · Player construction and base building
 - [Enabling](EXTRACTION.md#enabling) · Resource extraction and regeneration
@@ -325,6 +339,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Factions](WARFARE.md#factions) · Faction Warfare
 - [Factions, territory and warfare](games/ASHEN_DOMINION.md#factions-territory-and-warfare) · Ashen Dominion
 - [Fault isolation](ARCHITECTURE.md#fault-isolation) · Architecture
+- [Filters](PRESENTATION.md#filters) · Presentation
 - [Finding help](guides/PLAYER_GUIDE.md#finding-help) · Player Guide
 - [For players](ACHIEVEMENTS.md#for-players) · Achievements, titles, records and leaderboards
 - [For players](CONSTRUCTION.md#for-players) · Player construction and base building
@@ -413,6 +428,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Launcher options](reference/API_REFERENCE.md#launcher-options) · API Reference
 - [Layout](DEPLOYMENT.md#layout) · GitHub-Integrated Live Update & Deployment
 - [Layout](games/ASHEN_DOMINION.md#layout) · Ashen Dominion
+- [Layout (1.0.12)](EFFECTS.md#layout-1012) · Appearance effects
+- [Layout and spacing (1.0.12)](PRESENTATION.md#layout-and-spacing-1012) · Presentation
 - [Leaderboards](ACHIEVEMENTS.md#leaderboards) · Achievements, titles, records and leaderboards
 - [Leadership and succession](PARTIES.md#leadership-and-succession) · Parties
 - [Leases](PROPERTY.md#leases) · Property ownership and real estate
@@ -463,6 +480,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Migrations](RECOVERY.md#migrations) · Deployment Recovery and Migrations
 - [Model](VEHICLES.md#model) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Moderation](NOTES.md#moderation) · Notes and boards
+- [Modes](PRESENTATION.md#modes) · Presentation
 - [Modifications](APPEARANCE.md#modifications) · Appearance and Identity
 - [Modifiers](RPG.md#modifiers) · Universal RPG Library: statistics (0.11.0)
 - [Modifiers and effects](EQUIPMENT.md#modifiers-and-effects) · Equipment, Crafting and Item Sets (0.13.0)
@@ -483,6 +501,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 ## N
 
+- [Names several packs define](CONTENT_PACKS.md#names-several-packs-define) · Content packs and the DSL
+- [Narration](PRESENTATION.md#narration) · Presentation
 - [network](reference/CONFIGURATION.md#network) · Configuration Reference
 - [Notes](NOTES.md#notes) · Notes and boards
 - [notes](reference/CONFIGURATION.md#notes) · Configuration Reference
@@ -518,8 +538,10 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Pack DSL and script API](ASCENSION.md#pack-dsl-and-script-api) · Equipment ascension
 - [Pack DSL and script API](SKILLS.md#pack-dsl-and-script-api) · Skills
 - [Packs](PRESENTATION.md#packs) · Presentation
+- [Packs and builders](PRESENTATION.md#packs-and-builders) · Presentation
 - [parties](reference/CONFIGURATION.md#parties) · Configuration Reference
 - [Parties and members](PARTIES.md#parties-and-members) · Parties
+- [Party combat](PRESENTATION.md#party-combat) · Presentation
 - [Passive effects](SKILLS.md#passive-effects) · Skills
 - [Passives](games/ASHEN_DOMINION.md#passives) · Ashen Dominion
 - [Performance](ACHIEVEMENTS.md#performance) · Achievements, titles, records and leaderboards
@@ -759,6 +781,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [studio](reference/CONFIGURATION.md#studio) · Configuration Reference
 - [Subprocesses](DEPLOYMENT.md#subprocesses) · GitHub-Integrated Live Update & Deployment
 - [Summary](HARDENING.md#summary) · YamiMUD Milestone 2: Engine Hardening Report
+- [Summary](PRESENTATION.md#summary) · Presentation
 - [Summoning](COMPANIONS.md#summoning) · Companions, pets and summons
 - [Survival](games/ASHEN_DOMINION.md#survival) · Ashen Dominion
 - [Synchronization](COMPANIONS.md#synchronization) · Companions, pets and summons
@@ -810,6 +833,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [The display command](PRESENTATION.md#the-display-command) · Presentation
 - [The DSL](guides/CONTENT_PACK_DEVELOPMENT.md#the-dsl) · Content Pack Development
 - [The eight default statistics](RPG.md#the-eight-default-statistics) · Universal RPG Library: statistics (0.11.0)
+- [The equipment collection (1.0.12)](games/ASHEN_DOMINION.md#the-equipment-collection-1012) · Ashen Dominion
 - [The example pack](ACHIEVEMENTS.md#the-example-pack) · Achievements, titles, records and leaderboards
 - [The example pack](CONSTRUCTION.md#the-example-pack) · Player construction and base building
 - [The example pack](WARFARE.md#the-example-pack) · Faction Warfare
@@ -865,6 +889,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Validation](DEPLOYMENT.md#validation) · GitHub-Integrated Live Update & Deployment
 - [vehicles](reference/CONFIGURATION.md#vehicles) · Configuration Reference
 - [Vehicles and mechs](games/ASHEN_DOMINION.md#vehicles-and-mechs) · Ashen Dominion
+- [Vehicles, mechs and companions](PRESENTATION.md#vehicles-mechs-and-companions) · Presentation
 - [Vehicles, mechs and mounts](ADVANCEMENT.md#vehicles-mechs-and-mounts) · Equipment Advancement (0.23.0)
 - [Visibility and senses](APPEARANCE.md#visibility-and-senses) · Appearance and Identity
 - [visible_condition (record visible_condition)](APPEARANCE.md#visible_condition-record-visible_condition) · Appearance and Identity
@@ -890,6 +915,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [When the system stops for you](RECOVERY.md#when-the-system-stops-for-you) · Deployment Recovery and Migrations
 - [Where an item's effects come from](EFFECTS.md#where-an-items-effects-come-from) · Appearance effects
 - [Where to build](guides/BUILDER_GUIDE.md#where-to-build) · Builder Guide
+- [Who may use an action](COMBAT.md#who-may-use-an-action) · Universal Combat and Projectile System (0.14.0)
 - [Who sees what](EFFECTS.md#who-sees-what) · Appearance effects
 - [Workflows](WORLD_BUILDING.md#workflows) · YamiMUD World Building (0.8.0)
 - [world](reference/CONFIGURATION.md#world) · Configuration Reference

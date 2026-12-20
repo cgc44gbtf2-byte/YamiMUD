@@ -30,7 +30,7 @@ module YamiMUD
                   "notes" => :text },
       "quest" => { "name" => :string, "giver" => :ref, "summary" => :text, "steps" => :list_text,
                    "objectives" => :list_text, "requires" => :list_text, "rewards" => :hash, "repeatable" => :bool,
-                   "reset" => :num, "notes" => :text },
+                   "reset" => :num, "branch" => :id, "branch_lock" => :id, "notes" => :text },
       "faction" => { "name" => :string, "description" => :text, "home" => :id, "allies" => :list,
                      "rivals" => :list, "ranks" => :list_text, "notes" => :text },
       "event" => { "name" => :string, "schedule" => :string, "scope" => :id, "action" => :id,

@@ -139,9 +139,12 @@ module YamiMUD
                             "nothing was changed. Details: --check-backup #{name}.\n#{fsck.report}"
       end
 
-      # (1.0.10) a new restore epoch: fallback transactions written before
-      # this restore are never replayed into it without an administrator
-      Store::FallbackJournal.restored!(staging, name)
+      # (1.0.10) a new restore epoch; (1.0.11) and a new, unique recovery
+      # generation, the epoch above every one the universe has had (the live
+      # data's included): fallback transactions written before this restore
+      # are never replayed into it without an administrator's decision,
+      # however often the same backup is restored
+      Store::FallbackJournal.restored!(staging, name, live: (@data_dir if File.directory?(@data_dir)))
       aside = File.directory?(@data_dir) ? "#{@data_dir}#{ASIDE}#{Time.now.utc.strftime('%Y%m%d%H%M%S%L')}" : nil
       journal = self.class.journal_path(@data_dir)
       write_journal(journal, { "version" => 1, "backup" => name, "staging" => staging, "aside" => aside, "state" => "swapping" })

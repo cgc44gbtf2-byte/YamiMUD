@@ -103,7 +103,9 @@ class TestEntityEffectsStudio < Minitest::Test
               ])
     v = step(r, "scene")["view"]
     assert_includes v, "In the room (full)"
-    assert_includes v, "Aria is here, riding a chestnut horse."
+    # (1.0.12) the room line carries what is seen at a glance: the rider's eyes, the mech's vents
+    assert_includes v, "Aria is here, riding a chestnut horse, their eyes burning crimson."
+    assert_includes v, "A war mech is here, its vents glowing azure."
     assert_includes v, "A dull crimson light burns in their eyes", "the rider's own, in her description"
     assert_includes v, "fire streams from their feet at every stride", "the galloping mount's own"
     assert_includes v, "Thick violet shadow pours from it", "the companion at its strongest stage"

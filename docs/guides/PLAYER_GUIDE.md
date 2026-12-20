@@ -62,7 +62,9 @@ Tokens show only what your game has: no game is assumed to have health or mana. 
 
 ## Combat messages
 
-`prefs combat compact` gives one short line per exchange, `standard` sentences with the amounts that concern you, `detailed` adds your chances and where blows landed. Your attacks, attacks on you, other fights, your companion's attacks, dodges and misses, and critical hits each have their own colour in your theme. You only learn what your character could perceive. [Combat messages](../PRESENTATION.md#combat-messages).
+`combat compact` gives one short line per exchange. `combat standard` tells each blow in a sentence, with the amount that concerns you on the line under it ("  ↳ 27 slashing damage [CRITICAL]"). `combat cinematic` adds fuller narration and announcements. `combat detailed` adds your chances and how each number came about. Your attacks, attacks on you, your party's, your companion's, enemies' abilities, dodges, misses and critical hits each have their own colour in your theme, and their own words too, so colour is never needed.
+
+*(1.0.12)* Bosses are announced with their health, phase and target, and the attacks they wind up stand out (⚠) with the time left. In a big party, `combat filter allies condense` (the default with four or more allies) gathers the others' ordinary blows into one line every few seconds; `combat filter misses hide` and the other filters keep routine lines out. Critical hits, abilities, warnings and what happens to you are always told. `affects` lists what is on you, `cooldowns` your cooldowns, `combat summary` the last fight's summary, and `combat hud on` puts a combat line above your prompt. `combat settings` shows them all. You only learn what your character could perceive. [Combat messages](../PRESENTATION.md#combat-messages), [combat presentation](../PRESENTATION.md#combat-presentation).
 
 ## Accessibility
 

@@ -110,6 +110,7 @@ module YamiMUD
         return if n == :wait_writable || n == :wait_readable
 
         @wire = @wire.byteslice(n..) || String.new(encoding: Encoding::BINARY)
+        close(@close_after_flush) if @close_after_flush && @wire.empty? && sendable_bytes.zero? # (1.0.12: all of it out, then closed)
       rescue IOError, SystemCallError, OpenSSL::SSL::SSLError => e
         @out_buf.clear
         @wire.clear

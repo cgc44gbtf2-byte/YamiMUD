@@ -156,7 +156,7 @@ module YamiMUD
         end
         @engine.events.publish(:skill_learned, entity: e, skill: st.id, via: via.to_s)
         @engine.events.publish(:specialization_learned, entity: e, skill: st.id, parent: st.skill["parent"]) if st.skill["specialization"]
-        tell(e, "{bgreen}You have learned #{st.name}.{x}")
+        tell(e, "{bgreen}You have learned #{st.name}.{x}", progress: true)
         after_skill_change(e, st)
         true
       rescue ResourceService::DuplicateOperation
@@ -203,7 +203,7 @@ module YamiMUD
         ev.publish(:skill_experience_gained, entity: e, skill: st.id, amount: gain, value: cur + gain, source: source.to_s)
         if after[:index] > before[:index]
           ev.publish(:skill_rank_advanced, entity: e, skill: st.id, rank: after[:name], index: after[:index], value: cur + gain)
-          tell(e, "{bgreen}#{st.name}: #{after[:label]}.{x}")
+          tell(e, "{bgreen}#{st.name}: #{after[:label]}.{x}", progress: true)
         end
         milestones(e, st, cur, cur + gain)
         after_skill_change(e, st) if learned
@@ -233,7 +233,7 @@ module YamiMUD
           at = skill_at(st, m["at"])
           next unless from < at && to >= at
 
-          tell(e, "{bmagenta}#{m['message'] || "#{st.name}: #{m['name'] || 'a milestone'}."}{x}")
+          tell(e, "{bmagenta}#{m['message'] || "#{st.name}: #{m['name'] || 'a milestone'}."}{x}", progress: true)
           @engine.events.publish(:skill_mastery_achieved, entity: e, skill: st.id, milestone: m["name"], value: to)
         end
         mastery = st.skill["mastery"] ? skill_at(st, st.skill["mastery"]) : nil
@@ -345,7 +345,7 @@ module YamiMUD
           tx.skill_touch(t.skills.keys.first || "") if t.skills.keys.first
         end
         @engine.events.publish(:technique_learned, entity: e, technique: t.id, kind: t.kind, via: via.to_s)
-        tell(e, "{bgreen}You have learned #{t.name}.{x}")
+        tell(e, "{bgreen}You have learned #{t.name}.{x}", progress: true)
         @changed_skills&.[]=(e, true) if e.is_a?(Character)
         true
       end
@@ -371,18 +371,18 @@ module YamiMUD
 
             seen["lent:#{t.id}"] = true
             @engine.events.publish(:technique_unlocked, entity: e, technique: t.id, kind: t.kind, mode: "lent", learned: false)
-            tell(e, "{cyan}You can use #{t.name} while your lent skill lasts.{x}")
+            tell(e, "{cyan}You can use #{t.name} while your lent skill lasts.{x}", progress: true)
           elsif t.mode == "auto"
             transaction(e, reason: :technique_learned) do |tx|
               tx.block.sk_change! { |s| s["k"][t.id] = { "at" => now.round, "via" => "auto" } }
               tx.skill_touch(t.skills.keys.first) if t.skills.keys.first
             end
             @engine.events.publish(:technique_unlocked, entity: e, technique: t.id, kind: t.kind, mode: "auto", learned: true)
-            tell(e, "{bgreen}You can now use #{t.name}.{x}")
+            tell(e, "{bgreen}You can now use #{t.name}.{x}", progress: true)
           elsif !seen[t.id] && t.mode != "equipment"
             seen[t.id] = true
             @engine.events.publish(:technique_unlocked, entity: e, technique: t.id, kind: t.kind, mode: t.mode, learned: false)
-            tell(e, "{cyan}#{t.name} is open to you now (#{mode_words(t.mode)}).{x}")
+            tell(e, "{cyan}#{t.name} is open to you now (#{mode_words(t.mode)}).{x}", progress: true)
           end
         end
       end
@@ -474,6 +474,7 @@ module YamiMUD
 
               got = restore(e, x["restore"], amount, reason: :technique).to_f
               note_support(actor, e, got) if got.positive?
+              present_effect(actor, e, kind: :heal, name: t.name, amount: got, resource: resource_id(x["restore"]))
               got.positive? ? 1 : 0
             elsif x["modifier"]
               m = x["modifier"]
@@ -482,15 +483,25 @@ module YamiMUD
                        "source" => "technique:#{t.id}", "category" => PASSIVE, "persistence" => "transient" }
               m["resource"] ? spec.merge!("stat" => m["resource"], "target" => m["target"] || "max") : spec["stat"] = m["stat"]
               spec["duration"] = (x["duration"] || m["duration"]).to_f if x["duration"] || m["duration"]
+              refreshed = block(e).modifiers.any? { |mm| mm.id == spec["id"] }
               transaction(e, reason: :technique) do |tx|
-                tx.remove(spec["id"]) if block(e).modifiers.any? { |mm| mm.id == spec["id"] } # (refreshed, never stacked)
+                tx.remove(spec["id"]) if refreshed # (refreshed, never stacked)
                 tx.apply(spec)
               end
-              note_support(actor, e, SUPPORT_EFFECT_POINTS)
+              # (1.0.11) refreshing an effect the ally already has is no new support
+              note_support(actor, e, SUPPORT_EFFECT_POINTS, kind: "aid") unless refreshed
+              present_effect(actor, e, kind: :buff, name: t.name, duration: spec["duration"])
               1
             elsif x["state"]
               c = @engine.combat
-              c.respond_to?(:set_state) && c.set_state(e, x["state"], source: "technique:#{t.id}", duration: x["duration"]) ? 1 : 0
+              had = c.respond_to?(:has_state?) && c.has_state?(e, x["state"])
+              ok = c.respond_to?(:set_state) && c.set_state(e, x["state"], source: "technique:#{t.id}", duration: x["duration"])
+              # (1.0.11) a protective state newly given to an ally is support too
+              note_support(actor, e, SUPPORT_EFFECT_POINTS, kind: "aid") if ok && !had
+              sd = c.respond_to?(:defs) ? c.defs.state(x["state"].to_s) : nil
+              present_effect(actor, e, kind: :state, name: sd&.name || x["state"].to_s.tr("_", " "),
+                                       duration: x["duration"] || sd&.[]("duration"), ok: ok)
+              ok ? 1 : 0
             else 0
             end
           end.to_i.tap { |n| tell(e, x["message"]) if n.positive? && x["message"] && e.equal?(actor) }
@@ -501,9 +512,16 @@ module YamiMUD
       # a protective state) given to an ally in a fight.
       SUPPORT_EFFECT_POINTS = 10
 
-      def note_support(actor, ally, amount)
+      # (1.0.12) Told through the combat feed (Combat::Feed#present_effect):
+      # words only, after the effect was applied.
+      def present_effect(actor, target, **kw)
         c = @engine.combat
-        c.note_support(actor, ally, amount) if c.respond_to?(:note_support)
+        c.present_effect(actor, target, **kw) if c.respond_to?(:present_effect) && c.enabled?
+      end
+
+      def note_support(actor, ally, amount, kind: "heal")
+        c = @engine.combat
+        c.note_support(actor, ally, amount, kind: kind) if c.respond_to?(:note_support)
       end
 
       # The user and those here on their side.
@@ -1253,7 +1271,19 @@ module YamiMUD
         end
       end
 
-      def tell(e, text) = e.respond_to?(:send_text) && YamiMUD.best_effort("skills: tell") { e.send_text(text) }
+      # (1.0.12) Progress told during a fight ("You have learned...", "You
+      # can now use...", a rank, a milestone) waits for its end with the
+      # fight's other news; what a technique does now is told now.
+      def tell(e, text, progress: false)
+        return false unless e.respond_to?(:send_text)
+
+        cb = @engine.combat
+        if progress && e.is_a?(Character) && cb.respond_to?(:hold_notices) && cb.enabled? &&
+           YamiMUD.best_effort("skills: in combat") { cb.engaged?(e) }
+          return cb.hold_notices(e, [text]) || true
+        end
+        YamiMUD.best_effort("skills: tell") { e.send_text(text) }
+      end
 
       def num(v) = v.to_f == v.to_f.round ? v.to_f.round.to_s : v.to_f.round(2).to_s
     end

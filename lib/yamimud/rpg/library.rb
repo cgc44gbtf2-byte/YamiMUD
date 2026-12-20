@@ -87,7 +87,7 @@ module YamiMUD
       end
 
       def merged_hooks(pack_hooks = @pack_hooks)
-        out = PackDSL::HOOK_KINDS.to_h { |k| [k, []] }.merge(conditions: {}, skill_sources: {}, practice_events: {})
+        out = PackDSL::HOOK_KINDS.to_h { |k| [k, []] }.merge(conditions: {}, skill_sources: {}, practice_events: {}, source_labels: {})
         ordered_packs(pack_hooks.keys).each do |p|
           pack_hooks[p].each do |k, list|
             list.is_a?(Hash) ? (out[k] ||= {}).merge!(list) : (out[k] ||= []).concat(list)
@@ -519,12 +519,31 @@ module YamiMUD
 
           transaction(entity, reason: :expired, soft: true) { |tx| tx.remove(id) }
           removed += 1
+          ended_effect(entity, m, b)
         end
         @stats[:expired] += removed
         removed
       end
 
       def queued_expiries = @expiry.size
+
+      # (1.0.12) A player's timed effect from a technique or an item ended:
+      # told once (Combat::Feed gathers what ends together into one line),
+      # when nothing else from the same source is left on them.
+      def ended_effect(entity, m, b)
+        return unless entity.is_a?(Character)
+
+        src = m.source.to_s
+        return unless src.start_with?("technique:", "tech:", "item:", "spell:", "potion:", "consumable:")
+        return if b.modifiers.any? { |x| x.source.to_s == src }
+
+        c = @engine.combat
+        return unless c.respond_to?(:effects_ended) && c.enabled?
+
+        c.effects_ended(entity, [Presentation::Sources.label(@engine, src, entity: entity, modifier_id: m.id).sub(/\A./, &:upcase)])
+      rescue StandardError => e
+        Log.exception(e, "rpg: effect ended")
+      end
 
       # -- client protocols ------------------------------------------------------
 

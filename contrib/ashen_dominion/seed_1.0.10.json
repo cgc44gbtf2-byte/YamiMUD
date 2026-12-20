@@ -1,0 +1,1853 @@
+{
+  "format": 1,
+  "release": "1.0.10",
+  "note": "What the Ashen Dominion seed areas held in 1.0.10 (generated from that release once; never edited). build_world.rb diffs the current seeds against it to write world/expansions/1.0.11.json.",
+  "areas": {
+    "ad_catalog": {
+      "rooms": {
+      },
+      "prototypes": [
+        "ad_catalog:canteen",
+        "ad_catalog:water_cell",
+        "ad_catalog:condensed_water",
+        "ad_catalog:trail_ration",
+        "ad_catalog:cactus_pulp",
+        "ad_catalog:glowmoss_tea",
+        "ad_catalog:mending_salve",
+        "ad_catalog:med_injector",
+        "ad_catalog:purge_capsule",
+        "ad_catalog:beast_treats",
+        "ad_catalog:power_cell",
+        "ad_catalog:aether_dust",
+        "ad_catalog:fuel_cell",
+        "ad_catalog:shelter_kit",
+        "ad_catalog:aetherite_shard",
+        "ad_catalog:iron_ore",
+        "ad_catalog:alloy_scrap",
+        "ad_catalog:copper_ore",
+        "ad_catalog:silicon_crystal",
+        "ad_catalog:carbon_composite",
+        "ad_catalog:biomatter",
+        "ad_catalog:electronic_component",
+        "ad_catalog:ancient_fragment",
+        "ad_catalog:ashsteel_ingot",
+        "ad_catalog:spirealloy_bar",
+        "ad_catalog:whisperglass_pane",
+        "ad_catalog:pistol_rounds",
+        "ad_catalog:rifle_rounds",
+        "ad_catalog:heavy_slugs",
+        "ad_catalog:vibro_saber",
+        "ad_catalog:ashsteel_longsword",
+        "ad_catalog:kite_barrier",
+        "ad_catalog:energy_bulwark",
+        "ad_catalog:knuckle_wraps",
+        "ad_catalog:glassfang_spear",
+        "ad_catalog:meridian_sidearm",
+        "ad_catalog:arc_pistol",
+        "ad_catalog:collective_carbine",
+        "ad_catalog:longshot_rifle",
+        "ad_catalog:thresher_cannon",
+        "ad_catalog:lancer_beam",
+        "ad_catalog:kharn_dustcloak",
+        "ad_catalog:covenant_veilwrap",
+        "ad_catalog:meridian_coolsuit",
+        "ad_catalog:sand_goggles",
+        "ad_catalog:rebreather",
+        "ad_catalog:aether_ward_suit",
+        "ad_catalog:scavenger_leathers",
+        "ad_catalog:composite_vest",
+        "ad_catalog:dominion_plate",
+        "ad_catalog:drill_harness",
+        "ad_catalog:vanguard_powersuit",
+        "ad_catalog:reflex_implant",
+        "ad_catalog:optic_implant",
+        "ad_catalog:dermal_weave",
+        "ad_catalog:focus_crystal",
+        "ad_catalog:mindguard_band",
+        "ad_catalog:graft_kit",
+        "ad_catalog:multitool",
+        "ad_catalog:breaching_charge",
+        "ad_catalog:breach_deck",
+        "ad_catalog:control_bracer",
+        "ad_catalog:pilot_harness",
+        "ad_catalog:prospector_pick",
+        "ad_catalog:pry_bar",
+        "ad_catalog:survey_scanner",
+        "ad_catalog:condenser_kit",
+        "ad_catalog:trade_ledger",
+        "ad_catalog:mining_drill",
+        "ad_catalog:dune_tyres",
+        "ad_catalog:armor_plating",
+        "ad_catalog:autocannon_mount",
+        "ad_catalog:drone_plating",
+        "ad_catalog:hound_barding",
+        "ad_catalog:claim_marker",
+        "ad_catalog:water_condenser",
+        "ad_catalog:homestead_strongbox",
+        "ad_catalog:frontier_handbook",
+        "ad_catalog:trauma_kit",
+        "ad_catalog:antitox_draught",
+        "ad_catalog:field_stim",
+        "ad_catalog:spore_salve",
+        "ad_catalog:glow_tonic",
+        "ad_catalog:blindfish_jerky",
+        "ad_catalog:moss_cakes",
+        "ad_catalog:hydroponic_greens",
+        "ad_catalog:purifier_tablets",
+        "ad_catalog:aether_flask",
+        "ad_catalog:dry_well_ale",
+        "ad_catalog:voidstone",
+        "ad_catalog:glow_spores",
+        "ad_catalog:storm_glass",
+        "ad_catalog:rig_core",
+        "ad_catalog:raptor_egg",
+        "ad_catalog:ashsteel_warhammer",
+        "ad_catalog:breacher_scattergun",
+        "ad_catalog:rail_carbine",
+        "ad_catalog:voidstone_blade",
+        "ad_catalog:glass_kris",
+        "ad_catalog:storm_lance",
+        "ad_catalog:tunnel_pick",
+        "ad_catalog:archon_glaive",
+        "ad_catalog:lithovore_maul",
+        "ad_catalog:shock_baton",
+        "ad_catalog:reaver_cleaver",
+        "ad_catalog:bastion_greaves",
+        "ad_catalog:frontier_duster",
+        "ad_catalog:storm_cloak",
+        "ad_catalog:silk_veil_robe",
+        "ad_catalog:caver_helmet",
+        "ad_catalog:hazard_suit",
+        "ad_catalog:slag_rebreather",
+        "ad_catalog:geode_shell_vest",
+        "ad_catalog:trench_mantlet",
+        "ad_catalog:reaver_warmask",
+        "ad_catalog:skyship_aegis",
+        "ad_catalog:glow_lantern",
+        "ad_catalog:deep_survey_map",
+        "ad_catalog:ancient_chart",
+        "ad_catalog:voidstone_focus",
+        "ad_catalog:stormheart_amulet",
+        "ad_catalog:water_pump",
+        "ad_catalog:salvage_harvester",
+        "ad_catalog:mule_frame_kit",
+        "ad_catalog:obelisk_tablet",
+        "ad_catalog:lexicon_tablet",
+        "ad_catalog:recruitment_board",
+        "ad_catalog:concord_notice_wall",
+        "ad_catalog:champion_token",
+        "ad_catalog:sandglass_core",
+        "ad_catalog:aether_heartstone",
+        "ad_catalog:ammari_glyphstone",
+        "ad_catalog:reaver_insignia",
+        "ad_catalog:abyssal_pearl",
+        "ad_catalog:wyvern_egg",
+        "ad_catalog:geode_egg",
+        "ad_catalog:siege_walker_kit",
+        "ad_catalog:prism_core",
+        "ad_catalog:wyvern_scale_mantle",
+        "ad_catalog:breaker_maul",
+        "ad_catalog:tyrant_signal_rifle",
+        "ad_catalog:vex_bandolier",
+        "ad_catalog:shardfall_gauntlets",
+        "ad_catalog:hydra_fang",
+        "ad_catalog:meltdown_core",
+        "ad_catalog:gatewarden_bulwark",
+        "ad_catalog:progenitor_graft",
+        "ad_catalog:frostbound_heart",
+        "ad_catalog:specimen_talons",
+        "ad_catalog:dynamo_coil",
+        "ad_catalog:drillmother_auger",
+        "ad_catalog:tyrant_crown",
+        "ad_catalog:bridgekeeper_halberd",
+        "ad_catalog:prism_lens",
+        "ad_catalog:sandheart_plate",
+        "ad_catalog:devourer_fang_blade",
+        "ad_catalog:hollow_crown",
+        "ad_catalog:leviathan_hide_coat",
+        "ad_catalog:kharn_greatblade",
+        "ad_catalog:bastion_aegis",
+        "ad_catalog:warden_plate",
+        "ad_catalog:ancestral_war_engine",
+        "ad_catalog:sunder_cannon",
+        "ad_catalog:iron_oath_signet",
+        "ad_catalog:whisperglass_lance",
+        "ad_catalog:veilweave_mantle",
+        "ad_catalog:ember_of_the_first_font",
+        "ad_catalog:mindstone_circlet",
+        "ad_catalog:living_graft",
+        "ad_catalog:oracle_bones",
+        "ad_catalog:meridian_duelist",
+        "ad_catalog:longsight_rifle",
+        "ad_catalog:neural_lattice",
+        "ad_catalog:prototype_drive_core",
+        "ad_catalog:salvager_exoframe",
+        "ad_catalog:founders_ledger",
+        "ad_catalog:companion_bulwark_hound",
+        "ad_catalog:companion_rampart_drone",
+        "ad_catalog:companion_pathfinder_kite",
+        "ad_catalog:companion_sentinel_automaton",
+        "ad_catalog:companion_ironhide_burrower",
+        "ad_catalog:companion_forge_servitor",
+        "ad_catalog:companion_veilmoth",
+        "ad_catalog:companion_glasswing_raptor",
+        "ad_catalog:companion_grafted_stalker",
+        "ad_catalog:companion_echo_wisp",
+        "ad_catalog:companion_mire_strider",
+        "ad_catalog:companion_seer_fox",
+        "ad_catalog:companion_hornet_drone",
+        "ad_catalog:companion_lens_drone",
+        "ad_catalog:companion_porter_mech",
+        "ad_catalog:companion_aegis_frame",
+        "ad_catalog:companion_sand_ferret",
+        "ad_catalog:companion_splice_hound",
+        "ad_catalog:companion_dune_strider",
+        "ad_catalog:companion_glowwing",
+        "ad_catalog:companion_lantern_salamander",
+        "ad_catalog:companion_ridge_raptor",
+        "ad_catalog:companion_salvage_mule",
+        "ad_catalog:companion_sentinel_core",
+        "ad_catalog:companion_redrock_wyvernling",
+        "ad_catalog:companion_geode_hound",
+        "ad_catalog:companion_siege_walker",
+        "ad_catalog:companion_prism_wisp",
+        "ad_catalog:sand_jackal",
+        "ad_catalog:dune_scavenger",
+        "ad_catalog:glass_scorpion",
+        "ad_catalog:dust_wraith",
+        "ad_catalog:reaver_raider",
+        "ad_catalog:rust_crawler",
+        "ad_catalog:fissure_mutant",
+        "ad_catalog:claim_jumper",
+        "ad_catalog:brood_drone",
+        "ad_catalog:sentinel_husk",
+        "ad_catalog:archive_wisp",
+        "ad_catalog:reactor_horror",
+        "ad_catalog:warden_construct",
+        "ad_catalog:reaver_sentry",
+        "ad_catalog:brood_matriarch",
+        "ad_catalog:hollow_colossus",
+        "ad_catalog:reaver_warlord",
+        "ad_catalog:ashmaw",
+        "ad_catalog:scrap_vulture",
+        "ad_catalog:dune_viper",
+        "ad_catalog:highway_bandit",
+        "ad_catalog:derelict_drone",
+        "ad_catalog:rock_raptor",
+        "ad_catalog:static_shade",
+        "ad_catalog:crater_ghoul",
+        "ad_catalog:crystal_mite",
+        "ad_catalog:rig_automaton",
+        "ad_catalog:slag_crawler",
+        "ad_catalog:glyph_sentinel",
+        "ad_catalog:lab_abomination",
+        "ad_catalog:vat_spawn",
+        "ad_catalog:reaver_scout",
+        "ad_catalog:reaver_sapper",
+        "ad_catalog:tunnel_scuttler",
+        "ad_catalog:deep_angler",
+        "ad_catalog:glowworm_swarm",
+        "ad_catalog:blind_hunter",
+        "ad_catalog:cave_lurker",
+        "ad_catalog:bandit_chief",
+        "ad_catalog:raptor_matriarch",
+        "ad_catalog:crater_hulk",
+        "ad_catalog:resonance_wraith",
+        "ad_catalog:excavator_mind",
+        "ad_catalog:escaped_specimen",
+        "ad_catalog:turbine_titan",
+        "ad_catalog:reaver_captain",
+        "ad_catalog:geode_golem",
+        "ad_catalog:chasm_stalker",
+        "ad_catalog:storm_sovereign",
+        "ad_catalog:slag_leviathan",
+        "ad_catalog:archon_of_ammar",
+        "ad_catalog:lithovore",
+        "ad_catalog:starfall_dreadnought",
+        "ad_catalog:wild_glowwing",
+        "ad_catalog:wild_salamander",
+        "ad_catalog:drill_champion",
+        "ad_catalog:ashsteel_deserter",
+        "ad_catalog:range_warden",
+        "ad_catalog:rogue_courier_mech",
+        "ad_catalog:veilbreaker_heretic",
+        "ad_catalog:lantern_eater",
+        "ad_catalog:sandstorm_stalker",
+        "ad_catalog:bonegnaw_alpha",
+        "ad_catalog:glass_reaper",
+        "ad_catalog:wreck_warden",
+        "ad_catalog:dust_devil_mother",
+        "ad_catalog:jackal_packlord",
+        "ad_catalog:overpass_marauder",
+        "ad_catalog:salvage_tyrant",
+        "ad_catalog:claim_baron",
+        "ad_catalog:quarry_overseer",
+        "ad_catalog:thicket_horror",
+        "ad_catalog:salt_basilisk",
+        "ad_catalog:aether_leech_queen",
+        "ad_catalog:rig_overseer",
+        "ad_catalog:blight_spitter",
+        "ad_catalog:causeway_sentinel",
+        "ad_catalog:archive_curator",
+        "ad_catalog:obelisk_shade",
+        "ad_catalog:observatory_watcher",
+        "ad_catalog:gene_horror",
+        "ad_catalog:lexicon_guardian",
+        "ad_catalog:engine_juggernaut",
+        "ad_catalog:reaver_siegemaster",
+        "ad_catalog:sapper_chief",
+        "ad_catalog:relay_hacker",
+        "ad_catalog:cinder_raider_lord",
+        "ad_catalog:pumping_station_brute",
+        "ad_catalog:cistern_automaton",
+        "ad_catalog:pale_angler_queen",
+        "ad_catalog:tram_ghost",
+        "ad_catalog:crystal_basilisk",
+        "ad_catalog:echo_horror",
+        "ad_catalog:fungal_titan",
+        "ad_catalog:redrock_wyvern",
+        "ad_catalog:bastion_breaker",
+        "ad_catalog:signal_tyrant",
+        "ad_catalog:quartermaster_vex",
+        "ad_catalog:shardfall_golem",
+        "ad_catalog:aqueduct_hydra",
+        "ad_catalog:meltdown_avatar",
+        "ad_catalog:gatewarden_prime",
+        "ad_catalog:the_progenitor",
+        "ad_catalog:frostbound_engine",
+        "ad_catalog:specimen_zero",
+        "ad_catalog:dynamo_tyrant",
+        "ad_catalog:drillmother",
+        "ad_catalog:crystal_tyrant",
+        "ad_catalog:bridgekeeper",
+        "ad_catalog:prism_warden",
+        "ad_catalog:colossus_of_the_shifting_sands",
+        "ad_catalog:aetherite_devourer",
+        "ad_catalog:hollow_sovereign",
+        "ad_catalog:buried_leviathan",
+        "ad_catalog:sand_bike",
+        "ad_catalog:armored_transport",
+        "ad_catalog:sand_crawler",
+        "ad_catalog:mining_crawler",
+        "ad_catalog:hover_skiff",
+        "ad_catalog:dust_glider",
+        "ad_catalog:recon_mech",
+        "ad_catalog:heavy_mech",
+        "ad_catalog:scout_buggy",
+        "ad_catalog:cargo_hauler",
+        "ad_catalog:tunnel_crawler",
+        "ad_catalog:salvage_walker",
+        "ad_catalog:station_forge",
+        "ad_catalog:station_fabricator",
+        "ad_catalog:station_refinery",
+        "ad_catalog:station_med_station",
+        "ad_catalog:station_cyber_bench",
+        "ad_catalog:station_aether_infuser"
+      ],
+      "resets": [
+
+      ],
+      "records": {
+        "faction": [
+          "iron_dominion",
+          "veiled_covenant",
+          "meridian_collective",
+          "dune_reavers"
+        ]
+      }
+    },
+    "ad_caverns": {
+      "rooms": {
+        "ad_caverns:sinkhole_floor": {
+          "up": "ad_wastes:sinkhole_rim",
+          "north": "ad_caverns:dripstone_gallery",
+          "east": "ad_caverns:glowworm_grotto"
+        },
+        "ad_caverns:dripstone_gallery": {
+          "south": "ad_caverns:sinkhole_floor",
+          "north": "ad_caverns:still_reservoir",
+          "east": "ad_caverns:echo_chamber"
+        },
+        "ad_caverns:still_reservoir": {
+          "south": "ad_caverns:dripstone_gallery",
+          "east": "ad_caverns:cistern_engine"
+        },
+        "ad_caverns:cistern_engine": {
+          "west": "ad_caverns:still_reservoir",
+          "north": "ad_caverns:flooded_tunnel"
+        },
+        "ad_caverns:flooded_tunnel": {
+          "south": "ad_caverns:cistern_engine",
+          "east": "ad_caverns:sunless_lake"
+        },
+        "ad_caverns:sunless_lake": {
+          "west": "ad_caverns:flooded_tunnel"
+        },
+        "ad_caverns:glowworm_grotto": {
+          "west": "ad_caverns:sinkhole_floor",
+          "south": "ad_caverns:fungal_forest",
+          "east": "ad_caverns:old_tramway"
+        },
+        "ad_caverns:fungal_forest": {
+          "north": "ad_caverns:glowworm_grotto",
+          "east": "ad_caverns:blind_fish_pools"
+        },
+        "ad_caverns:blind_fish_pools": {
+          "west": "ad_caverns:fungal_forest"
+        },
+        "ad_caverns:old_tramway": {
+          "west": "ad_caverns:glowworm_grotto",
+          "east": "ad_caverns:tram_station"
+        },
+        "ad_caverns:tram_station": {
+          "west": "ad_caverns:old_tramway",
+          "north": "ad_caverns:collapsed_tram",
+          "east": "ad_caverns:shaft_landing"
+        },
+        "ad_caverns:collapsed_tram": {
+          "south": "ad_caverns:tram_station"
+        },
+        "ad_caverns:shaft_landing": {
+          "up": "ad_fields:deep_vein",
+          "west": "ad_caverns:tram_station",
+          "north": "ad_caverns:crystal_gardens"
+        },
+        "ad_caverns:crystal_gardens": {
+          "south": "ad_caverns:shaft_landing",
+          "north": "ad_caverns:geode_hall"
+        },
+        "ad_caverns:geode_hall": {
+          "south": "ad_caverns:crystal_gardens"
+        },
+        "ad_caverns:echo_chamber": {
+          "west": "ad_caverns:dripstone_gallery",
+          "north": "ad_caverns:bone_pit"
+        },
+        "ad_caverns:bone_pit": {
+          "south": "ad_caverns:echo_chamber",
+          "east": "ad_caverns:lurker_crevasse"
+        },
+        "ad_caverns:lurker_crevasse": {
+          "west": "ad_caverns:bone_pit",
+          "east": "ad_caverns:chasm_bridge"
+        },
+        "ad_caverns:chasm_bridge": {
+          "west": "ad_caverns:lurker_crevasse",
+          "down": "ad_caverns:lithovore_den"
+        },
+        "ad_caverns:lithovore_den": {
+          "up": "ad_caverns:chasm_bridge"
+        }
+      },
+      "prototypes": [
+        "ad_caverns:deep_fisher",
+        "ad_caverns:tram_warden",
+        "ad_caverns:shaft_foreman"
+      ],
+      "resets": [
+        "tunnel_scuttler_dripstone_gallery",
+        "tunnel_scuttler_cistern_engine",
+        "cistern_automaton_cistern_engine",
+        "deep_angler_flooded_tunnel",
+        "deep_angler_sunless_lake",
+        "pale_angler_queen_sunless_lake",
+        "glowworm_swarm_glowworm_grotto",
+        "wild_glowwing_glowworm_grotto",
+        "glowworm_swarm_fungal_forest",
+        "wild_salamander_fungal_forest",
+        "fungal_titan_fungal_forest",
+        "deep_fisher_blind_fish_pools",
+        "tunnel_scuttler_old_tramway",
+        "tram_ghost_old_tramway",
+        "tram_warden_tram_station",
+        "tunnel_scuttler_collapsed_tram",
+        "shaft_foreman_shaft_landing",
+        "crystal_mite_crystal_gardens",
+        "crystal_basilisk_crystal_gardens",
+        "geode_golem_geode_hall",
+        "crystal_tyrant_geode_hall",
+        "blind_hunter_echo_chamber",
+        "echo_horror_echo_chamber",
+        "blind_hunter_bone_pit",
+        "cave_lurker_bone_pit",
+        "hollow_sovereign_bone_pit",
+        "cave_lurker_lurker_crevasse",
+        "buried_leviathan_lurker_crevasse",
+        "chasm_stalker_chasm_bridge",
+        "bridgekeeper_chasm_bridge",
+        "lithovore_lithovore_den"
+      ],
+      "records": {
+        "quest": [
+          "caverns_clear_the_line",
+          "caverns_cistern_keeper",
+          "caverns_blindfish_contract",
+          "caverns_pearls_of_the_lake",
+          "caverns_crystal_garden",
+          "caverns_crystal_tyrant",
+          "caverns_bridgekeeper",
+          "caverns_buried_leviathan",
+          "caverns_echoes",
+          "caverns_voidstone_contract",
+          "caverns_spores"
+        ]
+      }
+    },
+    "ad_contested": {
+      "rooms": {
+        "ad_contested:redline_outpost": {
+          "north": "ad_wastes:shardwind_basin",
+          "east": "ad_contested:shardfall_plateau",
+          "west": "ad_contested:dominion_checkpoint",
+          "south": "ad_contested:trench_line"
+        },
+        "ad_contested:shardfall_plateau": {
+          "west": "ad_contested:redline_outpost",
+          "east": "ad_contested:cinder_pass",
+          "south": "ad_contested:broken_aqueduct",
+          "north": "ad_contested:signal_hill"
+        },
+        "ad_contested:cinder_pass": {
+          "east": "ad_fields:scrappers_graveyard",
+          "west": "ad_contested:shardfall_plateau",
+          "north": "ad_contested:meridian_tollgate"
+        },
+        "ad_contested:broken_aqueduct": {
+          "north": "ad_contested:shardfall_plateau",
+          "west": "ad_contested:old_pumping_station",
+          "south": "ad_contested:thornwall_fort",
+          "east": "ad_contested:supply_depot"
+        },
+        "ad_contested:old_pumping_station": {
+          "east": "ad_contested:broken_aqueduct",
+          "west": "ad_contested:covenant_watchpost"
+        },
+        "ad_contested:thornwall_fort": {
+          "north": "ad_contested:broken_aqueduct",
+          "east": "ad_contested:broken_bastion"
+        },
+        "ad_contested:dominion_checkpoint": {
+          "east": "ad_contested:redline_outpost"
+        },
+        "ad_contested:trench_line": {
+          "north": "ad_contested:redline_outpost",
+          "south": "ad_contested:minefield_flats"
+        },
+        "ad_contested:minefield_flats": {
+          "north": "ad_contested:trench_line"
+        },
+        "ad_contested:signal_hill": {
+          "south": "ad_contested:shardfall_plateau",
+          "east": "ad_contested:relay_ridge"
+        },
+        "ad_contested:relay_ridge": {
+          "west": "ad_contested:signal_hill"
+        },
+        "ad_contested:meridian_tollgate": {
+          "south": "ad_contested:cinder_pass"
+        },
+        "ad_contested:covenant_watchpost": {
+          "east": "ad_contested:old_pumping_station"
+        },
+        "ad_contested:broken_bastion": {
+          "west": "ad_contested:thornwall_fort"
+        },
+        "ad_contested:supply_depot": {
+          "west": "ad_contested:broken_aqueduct"
+        }
+      },
+      "prototypes": [
+        "ad_contested:outpost_quartermaster",
+        "ad_contested:checkpoint_commander",
+        "ad_contested:tollgate_officer",
+        "ad_contested:watchpost_seer"
+      ],
+      "resets": [
+        "outpost_quartermaster_redline_outpost",
+        "reaver_sentry_shardfall_plateau",
+        "shardfall_golem_shardfall_plateau",
+        "reaver_raider_cinder_pass",
+        "cinder_raider_lord_cinder_pass",
+        "reaver_sentry_broken_aqueduct",
+        "aqueduct_hydra_broken_aqueduct",
+        "pumping_station_brute_old_pumping_station",
+        "reaver_sentry_thornwall_fort",
+        "reaver_warlord_thornwall_fort",
+        "checkpoint_commander_dominion_checkpoint",
+        "reaver_sapper_trench_line",
+        "reaver_siegemaster_trench_line",
+        "reaver_sapper_minefield_flats",
+        "sapper_chief_minefield_flats",
+        "reaver_scout_signal_hill",
+        "signal_tyrant_signal_hill",
+        "reaver_scout_relay_ridge",
+        "relay_hacker_relay_ridge",
+        "tollgate_officer_meridian_tollgate",
+        "watchpost_seer_covenant_watchpost",
+        "reaver_captain_broken_bastion",
+        "reaver_sentry_broken_bastion",
+        "bastion_breaker_broken_bastion",
+        "reaver_scout_supply_depot",
+        "quartermaster_vex_supply_depot"
+      ],
+      "records": {
+        "shop": [
+          "outpost_supply"
+        ],
+        "quest": [
+          "reach_insignias_dominion",
+          "reach_insignias_collective",
+          "reach_insignias_covenant",
+          "reach_hydra_in_the_aqueduct",
+          "reach_the_quartermaster",
+          "reach_take_the_reach"
+        ]
+      }
+    },
+    "ad_fields": {
+      "rooms": {
+        "ad_fields:drillers_camp": {
+          "north": "ad_wastes:sunscar_ridge",
+          "east": "ad_fields:aetherite_fissures",
+          "south": "ad_fields:iron_teeth_quarry",
+          "west": "ad_fields:copper_seep",
+          "northeast": "ad_fields:survey_station"
+        },
+        "ad_fields:aetherite_fissures": {
+          "west": "ad_fields:drillers_camp",
+          "south": "ad_fields:biolume_sinks",
+          "east": "ad_fields:crystal_spires"
+        },
+        "ad_fields:iron_teeth_quarry": {
+          "north": "ad_fields:drillers_camp",
+          "south": "ad_fields:scrappers_graveyard",
+          "east": "ad_fields:abandoned_rigworks"
+        },
+        "ad_fields:copper_seep": {
+          "east": "ad_fields:drillers_camp",
+          "south": "ad_fields:silicon_salt_pans",
+          "west": "ad_fields:copper_terraces"
+        },
+        "ad_fields:silicon_salt_pans": {
+          "north": "ad_fields:copper_seep",
+          "south": "ad_fields:carbon_thicket",
+          "west": "ad_fields:silicon_dunes"
+        },
+        "ad_fields:scrappers_graveyard": {
+          "north": "ad_fields:iron_teeth_quarry",
+          "west": "ad_contested:cinder_pass",
+          "south": "ad_fields:derelict_excavator"
+        },
+        "ad_fields:carbon_thicket": {
+          "north": "ad_fields:silicon_salt_pans",
+          "south": "ad_fields:blighted_seams"
+        },
+        "ad_fields:biolume_sinks": {
+          "north": "ad_fields:aetherite_fissures",
+          "south": "ad_fields:aquifer_well"
+        },
+        "ad_fields:crystal_spires": {
+          "west": "ad_fields:aetherite_fissures",
+          "east": "ad_fields:resonating_chasm"
+        },
+        "ad_fields:resonating_chasm": {
+          "west": "ad_fields:crystal_spires",
+          "down": "ad_fields:deep_vein"
+        },
+        "ad_fields:deep_vein": {
+          "up": "ad_fields:resonating_chasm",
+          "down": "ad_caverns:shaft_landing"
+        },
+        "ad_fields:abandoned_rigworks": {
+          "west": "ad_fields:iron_teeth_quarry",
+          "south": "ad_fields:pumpjack_field"
+        },
+        "ad_fields:pumpjack_field": {
+          "north": "ad_fields:abandoned_rigworks"
+        },
+        "ad_fields:derelict_excavator": {
+          "north": "ad_fields:scrappers_graveyard"
+        },
+        "ad_fields:blighted_seams": {
+          "north": "ad_fields:carbon_thicket",
+          "east": "ad_fields:slag_lakes"
+        },
+        "ad_fields:slag_lakes": {
+          "west": "ad_fields:blighted_seams"
+        },
+        "ad_fields:aquifer_well": {
+          "north": "ad_fields:biolume_sinks"
+        },
+        "ad_fields:silicon_dunes": {
+          "east": "ad_fields:silicon_salt_pans"
+        },
+        "ad_fields:copper_terraces": {
+          "east": "ad_fields:copper_seep"
+        },
+        "ad_fields:survey_station": {
+          "southwest": "ad_fields:drillers_camp"
+        }
+      },
+      "prototypes": [
+        "ad_fields:camp_boss",
+        "ad_fields:survey_chief"
+      ],
+      "resets": [
+        "camp_boss_drillers_camp",
+        "fissure_mutant_aetherite_fissures",
+        "aether_leech_queen_aetherite_fissures",
+        "rust_crawler_iron_teeth_quarry",
+        "quarry_overseer_iron_teeth_quarry",
+        "claim_jumper_copper_seep",
+        "claim_baron_copper_seep",
+        "glass_scorpion_silicon_salt_pans",
+        "salt_basilisk_silicon_salt_pans",
+        "rust_crawler_scrappers_graveyard",
+        "claim_jumper_scrappers_graveyard",
+        "brood_drone_carbon_thicket",
+        "thicket_horror_carbon_thicket",
+        "brood_drone_biolume_sinks",
+        "brood_matriarch_biolume_sinks",
+        "crystal_mite_crystal_spires",
+        "resonance_wraith_resonating_chasm",
+        "aetherite_devourer_resonating_chasm",
+        "rig_automaton_abandoned_rigworks",
+        "rig_overseer_abandoned_rigworks",
+        "rig_automaton_pumpjack_field",
+        "excavator_mind_derelict_excavator",
+        "drillmother_derelict_excavator",
+        "slag_crawler_blighted_seams",
+        "blight_spitter_blighted_seams",
+        "slag_crawler_slag_lakes",
+        "slag_leviathan_slag_lakes",
+        "glass_scorpion_silicon_dunes",
+        "claim_jumper_copper_terraces",
+        "survey_chief_survey_station"
+      ],
+      "records": {
+        "shop": [
+          "drillers_exchange"
+        ],
+        "quest": [
+          "fields_crystal_run",
+          "fields_survey",
+          "fields_leech_queen",
+          "fields_bounty_thicket",
+          "fields_bounty_spitter",
+          "fields_quotas",
+          "fields_heartstone_contract",
+          "fields_shut_down_the_rigworks",
+          "fields_salt_and_acid",
+          "fields_watch_the_chasm"
+        ]
+      }
+    },
+    "ad_frontier": {
+      "rooms": {
+        "ad_frontier:frontier_gate": {
+          "northeast": "ad_wastes:crossroads",
+          "southwest": "ad_frontier:concord_square"
+        },
+        "ad_frontier:concord_square": {
+          "northeast": "ad_frontier:frontier_gate",
+          "north": "ad_frontier:gathering_hall",
+          "east": "ad_frontier:market_stalls",
+          "west": "ad_frontier:notice_wall",
+          "south": "ad_frontier:water_tower",
+          "southwest": "ad_frontier:dry_well_tavern"
+        },
+        "ad_frontier:gathering_hall": {
+          "south": "ad_frontier:concord_square",
+          "north": "ad_frontier:recruitment_hall",
+          "east": "ad_frontier:bounty_office",
+          "west": "ad_frontier:watch_house"
+        },
+        "ad_frontier:recruitment_hall": {
+          "south": "ad_frontier:gathering_hall"
+        },
+        "ad_frontier:bounty_office": {
+          "west": "ad_frontier:gathering_hall"
+        },
+        "ad_frontier:watch_house": {
+          "east": "ad_frontier:gathering_hall"
+        },
+        "ad_frontier:market_stalls": {
+          "west": "ad_frontier:concord_square",
+          "north": "ad_frontier:concord_bank",
+          "east": "ad_frontier:contract_office",
+          "south": "ad_frontier:motor_pool"
+        },
+        "ad_frontier:concord_bank": {
+          "south": "ad_frontier:market_stalls"
+        },
+        "ad_frontier:contract_office": {
+          "west": "ad_frontier:market_stalls"
+        },
+        "ad_frontier:motor_pool": {
+          "north": "ad_frontier:market_stalls"
+        },
+        "ad_frontier:notice_wall": {
+          "east": "ad_frontier:concord_square",
+          "west": "ad_frontier:public_workshops"
+        },
+        "ad_frontier:public_workshops": {
+          "east": "ad_frontier:notice_wall",
+          "south": "ad_frontier:refinery_shed"
+        },
+        "ad_frontier:refinery_shed": {
+          "north": "ad_frontier:public_workshops"
+        },
+        "ad_frontier:water_tower": {
+          "north": "ad_frontier:concord_square",
+          "east": "ad_frontier:common_warehouse",
+          "west": "ad_frontier:concord_clinic",
+          "south": "ad_frontier:settlers_row"
+        },
+        "ad_frontier:common_warehouse": {
+          "west": "ad_frontier:water_tower"
+        },
+        "ad_frontier:concord_clinic": {
+          "east": "ad_frontier:water_tower"
+        },
+        "ad_frontier:settlers_row": {
+          "north": "ad_frontier:water_tower",
+          "west": "ad_frontier:lodging_house",
+          "east": "ad_frontier:menagerie"
+        },
+        "ad_frontier:lodging_house": {
+          "east": "ad_frontier:settlers_row"
+        },
+        "ad_frontier:menagerie": {
+          "west": "ad_frontier:settlers_row"
+        },
+        "ad_frontier:dry_well_tavern": {
+          "northeast": "ad_frontier:concord_square"
+        }
+      },
+      "prototypes": [
+        "ad_frontier:gate_sentry",
+        "ad_frontier:crier",
+        "ad_frontier:concord_steward",
+        "ad_frontier:frontier_instructor",
+        "ad_frontier:bounty_officer",
+        "ad_frontier:frontier_trader",
+        "ad_frontier:contract_broker",
+        "ad_frontier:logistics_officer",
+        "ad_frontier:depot_keeper",
+        "ad_frontier:trauma_surgeon",
+        "ad_frontier:estate_clerk",
+        "ad_frontier:menagerie_keeper",
+        "ad_frontier:beast_handler",
+        "ad_frontier:tavern_keeper"
+      ],
+      "resets": [
+        "gate_sentry_frontier_gate",
+        "crier_concord_square",
+        "concord_steward_gathering_hall",
+        "recruitment_board_recruitment_hall",
+        "frontier_instructor_recruitment_hall",
+        "bounty_officer_bounty_office",
+        "gate_sentry_watch_house",
+        "frontier_trader_market_stalls",
+        "concord_steward_concord_bank",
+        "contract_broker_contract_office",
+        "logistics_officer_motor_pool",
+        "concord_notice_wall_notice_wall",
+        "concord_steward_notice_wall",
+        "station_public_workshops",
+        "station_refinery_shed",
+        "depot_keeper_common_warehouse",
+        "station_concord_clinic",
+        "trauma_surgeon_concord_clinic",
+        "estate_clerk_settlers_row",
+        "menagerie_keeper_menagerie",
+        "beast_handler_menagerie",
+        "tavern_keeper_dry_well_tavern"
+      ],
+      "records": {
+        "shop": [
+          "concord_market",
+          "concord_contracts",
+          "logistics_officer_vehicles",
+          "field_medicine",
+          "beast_feed",
+          "dry_well"
+        ],
+        "quest": [
+          "concord_welcome",
+          "concord_three_banners",
+          "concord_dreadnought",
+          "concord_bounty_vultures",
+          "concord_bounty_lurkers",
+          "concord_bounty_captain",
+          "concord_bounty_lithovore",
+          "concord_bounty_storm",
+          "concord_bounty_leviathan",
+          "concord_water_contract",
+          "concord_crystal_contract",
+          "concord_spark",
+          "concord_under_the_sand"
+        ],
+        "dialogue": [
+          "concord_steward",
+          "concord_bounties",
+          "dry_well_rumours"
+        ]
+      }
+    },
+    "ad_hollowmere": {
+      "rooms": {
+        "ad_hollowmere:veilgate_descent": {
+          "up": "ad_wastes:windbreak_canyon",
+          "down": "ad_hollowmere:echoing_stair"
+        },
+        "ad_hollowmere:echoing_stair": {
+          "up": "ad_hollowmere:veilgate_descent",
+          "north": "ad_hollowmere:hall_of_whispers"
+        },
+        "ad_hollowmere:hall_of_whispers": {
+          "south": "ad_hollowmere:echoing_stair",
+          "north": "ad_hollowmere:resonance_choir",
+          "east": "ad_hollowmere:lantern_market",
+          "west": "ad_hollowmere:mirror_pools",
+          "down": "ad_hollowmere:aether_font"
+        },
+        "ad_hollowmere:resonance_choir": {
+          "south": "ad_hollowmere:hall_of_whispers",
+          "north": "ad_hollowmere:archive_of_embers",
+          "east": "ad_hollowmere:seers_overlook",
+          "up": "ad_hollowmere:meditation_cells"
+        },
+        "ad_hollowmere:archive_of_embers": {
+          "south": "ad_hollowmere:resonance_choir",
+          "north": "ad_hollowmere:scriptorium"
+        },
+        "ad_hollowmere:seers_overlook": {
+          "west": "ad_hollowmere:resonance_choir",
+          "north": "ad_hollowmere:lensgrinders_workshop"
+        },
+        "ad_hollowmere:meditation_cells": {
+          "down": "ad_hollowmere:resonance_choir"
+        },
+        "ad_hollowmere:lantern_market": {
+          "west": "ad_hollowmere:hall_of_whispers",
+          "east": "ad_hollowmere:covenant_treasury",
+          "north": "ad_hollowmere:pilgrims_rest",
+          "south": "ad_hollowmere:silk_halls"
+        },
+        "ad_hollowmere:covenant_treasury": {
+          "west": "ad_hollowmere:lantern_market",
+          "down": "ad_hollowmere:undervault"
+        },
+        "ad_hollowmere:pilgrims_rest": {
+          "south": "ad_hollowmere:lantern_market",
+          "north": "ad_hollowmere:lamplit_burrows"
+        },
+        "ad_hollowmere:mirror_pools": {
+          "east": "ad_hollowmere:hall_of_whispers",
+          "north": "ad_hollowmere:garden_of_grafts",
+          "west": "ad_hollowmere:beastwardens_grotto"
+        },
+        "ad_hollowmere:garden_of_grafts": {
+          "south": "ad_hollowmere:mirror_pools",
+          "north": "ad_hollowmere:sanctum_infirmary"
+        },
+        "ad_hollowmere:sanctum_infirmary": {
+          "south": "ad_hollowmere:garden_of_grafts",
+          "north": "ad_hollowmere:ward_of_mending"
+        },
+        "ad_hollowmere:beastwardens_grotto": {
+          "east": "ad_hollowmere:mirror_pools",
+          "west": "ad_hollowmere:moth_rookery"
+        },
+        "ad_hollowmere:aether_font": {
+          "up": "ad_hollowmere:hall_of_whispers",
+          "down": "ad_hollowmere:deep_reservoir",
+          "east": "ad_hollowmere:glowmoss_terraces"
+        },
+        "ad_hollowmere:deep_reservoir": {
+          "up": "ad_hollowmere:aether_font"
+        },
+        "ad_hollowmere:glowmoss_terraces": {
+          "west": "ad_hollowmere:aether_font"
+        },
+        "ad_hollowmere:scriptorium": {
+          "south": "ad_hollowmere:archive_of_embers"
+        },
+        "ad_hollowmere:lensgrinders_workshop": {
+          "south": "ad_hollowmere:seers_overlook"
+        },
+        "ad_hollowmere:silk_halls": {
+          "north": "ad_hollowmere:lantern_market"
+        },
+        "ad_hollowmere:undervault": {
+          "up": "ad_hollowmere:covenant_treasury"
+        },
+        "ad_hollowmere:lamplit_burrows": {
+          "south": "ad_hollowmere:pilgrims_rest",
+          "east": "ad_hollowmere:quiet_house"
+        },
+        "ad_hollowmere:quiet_house": {
+          "west": "ad_hollowmere:lamplit_burrows"
+        },
+        "ad_hollowmere:ward_of_mending": {
+          "south": "ad_hollowmere:sanctum_infirmary"
+        },
+        "ad_hollowmere:moth_rookery": {
+          "east": "ad_hollowmere:beastwardens_grotto"
+        }
+      },
+      "prototypes": [
+        "ad_hollowmere:veil_warden",
+        "ad_hollowmere:crier",
+        "ad_hollowmere:voice_of_whispers",
+        "ad_hollowmere:keeper_of_embers",
+        "ad_hollowmere:high_seer",
+        "ad_hollowmere:cell_keeper",
+        "ad_hollowmere:lantern_merchant",
+        "ad_hollowmere:treasury_keeper",
+        "ad_hollowmere:pilgrim_host",
+        "ad_hollowmere:graftmother",
+        "ad_hollowmere:sanctum_healer",
+        "ad_hollowmere:beastwarden",
+        "ad_hollowmere:moss_farmer",
+        "ad_hollowmere:archivist",
+        "ad_hollowmere:lens_grinder",
+        "ad_hollowmere:silk_weaver",
+        "ad_hollowmere:depot_keeper",
+        "ad_hollowmere:estate_clerk",
+        "ad_hollowmere:trauma_surgeon",
+        "ad_hollowmere:beast_handler"
+      ],
+      "resets": [
+        "veil_warden_veilgate_descent",
+        "crier_hall_of_whispers",
+        "voice_of_whispers_resonance_choir",
+        "station_archive_of_embers",
+        "keeper_of_embers_archive_of_embers",
+        "high_seer_seers_overlook",
+        "cell_keeper_meditation_cells",
+        "lantern_merchant_lantern_market",
+        "treasury_keeper_covenant_treasury",
+        "pilgrim_host_pilgrims_rest",
+        "station_garden_of_grafts",
+        "graftmother_garden_of_grafts",
+        "sanctum_healer_sanctum_infirmary",
+        "beastwarden_beastwardens_grotto",
+        "moss_farmer_glowmoss_terraces",
+        "archivist_scriptorium",
+        "station_lensgrinders_workshop",
+        "lens_grinder_lensgrinders_workshop",
+        "silk_weaver_silk_halls",
+        "depot_keeper_undervault",
+        "estate_clerk_lamplit_burrows",
+        "trauma_surgeon_ward_of_mending",
+        "beast_handler_moth_rookery"
+      ],
+      "records": {
+        "shop": [
+          "covenant_market",
+          "covenant_rest",
+          "covenant_infirmary",
+          "hollow_moss",
+          "hollow_archive",
+          "hollow_lenses",
+          "hollow_silks",
+          "field_medicine",
+          "beast_feed"
+        ],
+        "quest": [
+          "covenant_pilgrimage",
+          "covenant_brood",
+          "covenant_colossus",
+          "hollow_lexicon",
+          "hollow_prism",
+          "hollow_archon",
+          "hollow_spores",
+          "hollow_veil_voice",
+          "hollow_veil_heretic",
+          "hollow_veil_mercy",
+          "hollow_veil_silence",
+          "hollow_veil_first_seer",
+          "hollow_glowmoss_contract",
+          "hollow_pearl_contract",
+          "hollow_lensgrinders_order",
+          "hollow_veilsilk_order",
+          "hollow_bounty_lantern_eater",
+          "hollow_bounty_angler_queen",
+          "hollow_ash_and_embers",
+          "hollow_cartographers_secret",
+          "hollow_wings_in_the_dark",
+          "hollow_the_progenitor",
+          "hollow_a_skiff_for_the_pilgrims",
+          "hollow_pilgrim_road",
+          "hollow_aether_sickness",
+          "hollow_choir_goes_to_war"
+        ],
+        "dialogue": [
+          "covenant_voice",
+          "seer_visions",
+          "hollow_archivist"
+        ]
+      }
+    },
+    "ad_kharn": {
+      "rooms": {
+        "ad_kharn:gate": {
+          "south": "ad_wastes:caravan_way",
+          "north": "ad_kharn:muster_yard",
+          "east": "ad_kharn:caravanserai"
+        },
+        "ad_kharn:muster_yard": {
+          "south": "ad_kharn:gate",
+          "north": "ad_kharn:war_council",
+          "east": "ad_kharn:forge_ward",
+          "west": "ad_kharn:barracks",
+          "up": "ad_kharn:rampart_walk"
+        },
+        "ad_kharn:forge_ward": {
+          "west": "ad_kharn:muster_yard",
+          "north": "ad_kharn:armory_hall",
+          "east": "ad_kharn:engine_works",
+          "south": "ad_kharn:fortification_yard"
+        },
+        "ad_kharn:armory_hall": {
+          "south": "ad_kharn:forge_ward"
+        },
+        "ad_kharn:engine_works": {
+          "west": "ad_kharn:forge_ward",
+          "north": "ad_kharn:mech_gantry"
+        },
+        "ad_kharn:mech_gantry": {
+          "south": "ad_kharn:engine_works",
+          "east": "ad_kharn:proving_grounds"
+        },
+        "ad_kharn:war_council": {
+          "south": "ad_kharn:muster_yard",
+          "east": "ad_kharn:ironbank_vault",
+          "west": "ad_kharn:field_hospital",
+          "north": "ad_kharn:water_citadel"
+        },
+        "ad_kharn:ironbank_vault": {
+          "west": "ad_kharn:war_council"
+        },
+        "ad_kharn:field_hospital": {
+          "east": "ad_kharn:war_council",
+          "west": "ad_kharn:bonesetters_ward"
+        },
+        "ad_kharn:water_citadel": {
+          "south": "ad_kharn:war_council"
+        },
+        "ad_kharn:barracks": {
+          "east": "ad_kharn:muster_yard",
+          "north": "ad_kharn:kennels",
+          "west": "ad_kharn:drill_hall",
+          "south": "ad_kharn:veterans_row"
+        },
+        "ad_kharn:kennels": {
+          "south": "ad_kharn:barracks",
+          "north": "ad_kharn:war_beast_pens"
+        },
+        "ad_kharn:rampart_walk": {
+          "down": "ad_kharn:muster_yard",
+          "north": "ad_kharn:gun_battery",
+          "east": "ad_kharn:signal_tower"
+        },
+        "ad_kharn:fortification_yard": {
+          "north": "ad_kharn:forge_ward",
+          "south": "ad_kharn:ashsteel_foundry",
+          "east": "ad_kharn:iron_depot"
+        },
+        "ad_kharn:drill_hall": {
+          "east": "ad_kharn:barracks"
+        },
+        "ad_kharn:gun_battery": {
+          "south": "ad_kharn:rampart_walk"
+        },
+        "ad_kharn:signal_tower": {
+          "west": "ad_kharn:rampart_walk"
+        },
+        "ad_kharn:ashsteel_foundry": {
+          "north": "ad_kharn:fortification_yard"
+        },
+        "ad_kharn:iron_depot": {
+          "west": "ad_kharn:fortification_yard"
+        },
+        "ad_kharn:veterans_row": {
+          "north": "ad_kharn:barracks",
+          "south": "ad_kharn:officers_terrace"
+        },
+        "ad_kharn:officers_terrace": {
+          "north": "ad_kharn:veterans_row"
+        },
+        "ad_kharn:bonesetters_ward": {
+          "east": "ad_kharn:field_hospital"
+        },
+        "ad_kharn:caravanserai": {
+          "west": "ad_kharn:gate"
+        },
+        "ad_kharn:proving_grounds": {
+          "west": "ad_kharn:mech_gantry"
+        },
+        "ad_kharn:war_beast_pens": {
+          "south": "ad_kharn:kennels"
+        }
+      },
+      "prototypes": [
+        "ad_kharn:gate_sentry",
+        "ad_kharn:crier",
+        "ad_kharn:forgemaster",
+        "ad_kharn:quartermaster",
+        "ad_kharn:engine_marshal",
+        "ad_kharn:motor_dealer",
+        "ad_kharn:mech_broker",
+        "ad_kharn:war_marshal",
+        "ad_kharn:iron_banker",
+        "ad_kharn:field_surgeon",
+        "ad_kharn:water_warden",
+        "ad_kharn:lockkeeper",
+        "ad_kharn:kennelmaster",
+        "ad_kharn:master_builder",
+        "ad_kharn:drillmaster",
+        "ad_kharn:training_dummy",
+        "ad_kharn:battery_sergeant",
+        "ad_kharn:signals_researcher",
+        "ad_kharn:foundry_foreman",
+        "ad_kharn:depot_keeper",
+        "ad_kharn:estate_clerk",
+        "ad_kharn:trauma_surgeon",
+        "ad_kharn:caravan_master",
+        "ad_kharn:beast_handler"
+      ],
+      "resets": [
+        "gate_sentry_gate",
+        "crier_muster_yard",
+        "station_forge_ward",
+        "forgemaster_forge_ward",
+        "quartermaster_armory_hall",
+        "station_engine_works",
+        "engine_marshal_engine_works",
+        "motor_dealer_engine_works",
+        "mech_broker_mech_gantry",
+        "war_marshal_war_council",
+        "iron_banker_ironbank_vault",
+        "station_field_hospital",
+        "field_surgeon_field_hospital",
+        "water_warden_water_citadel",
+        "lockkeeper_barracks",
+        "kennelmaster_kennels",
+        "station_fortification_yard",
+        "master_builder_fortification_yard",
+        "drillmaster_drill_hall",
+        "training_dummy_drill_hall",
+        "drill_champion_drill_hall",
+        "battery_sergeant_gun_battery",
+        "signals_researcher_signal_tower",
+        "station_ashsteel_foundry",
+        "foundry_foreman_ashsteel_foundry",
+        "depot_keeper_iron_depot",
+        "estate_clerk_veterans_row",
+        "station_bonesetters_ward",
+        "trauma_surgeon_bonesetters_ward",
+        "caravan_master_caravanserai",
+        "beast_handler_war_beast_pens"
+      ],
+      "records": {
+        "shop": [
+          "kharn_armory",
+          "motor_dealer_vehicles",
+          "mech_broker_vehicles",
+          "kharn_infirmary",
+          "kharn_commissary",
+          "kharn_builders",
+          "kharn_signals",
+          "kharn_foundry",
+          "field_medicine",
+          "kharn_caravans",
+          "beast_feed"
+        ],
+        "quest": [
+          "kharn_first_patrol",
+          "kharn_iron_teeth",
+          "kharn_reaver_warlord",
+          "kharn_ridge_raptors",
+          "kharn_highway_toll",
+          "kharn_concord_run",
+          "kharn_storm_glass",
+          "kharn_oath_muster",
+          "kharn_oath_trenches",
+          "kharn_oath_hammer",
+          "kharn_oath_shield",
+          "kharn_oath_crown",
+          "kharn_room_to_grow",
+          "kharn_eyes_on_the_waste",
+          "kharn_bounty_deserter",
+          "kharn_bounty_marauder",
+          "kharn_champions_challenge",
+          "kharn_iron_contract",
+          "kharn_ingot_contract",
+          "kharn_hammer_for_the_wall",
+          "kharn_view_from_signal_hill",
+          "kharn_raise_a_raptor",
+          "kharn_bred_for_war",
+          "kharn_worthy_of_the_line",
+          "kharn_steel_giant",
+          "kharn_glass_import"
+        ],
+        "dialogue": [
+          "crier_news",
+          "kharn_marshal",
+          "kharn_battery"
+        ]
+      }
+    },
+    "ad_meridian": {
+      "rooms": {
+        "ad_meridian:transit_gate": {
+          "west": "ad_wastes:glassfields",
+          "east": "ad_meridian:grand_concourse"
+        },
+        "ad_meridian:grand_concourse": {
+          "west": "ad_meridian:transit_gate",
+          "north": "ad_meridian:exchange_floor",
+          "east": "ad_meridian:fabrication_halls",
+          "south": "ad_meridian:hab_ring",
+          "up": "ad_meridian:hangar_deck"
+        },
+        "ad_meridian:exchange_floor": {
+          "south": "ad_meridian:grand_concourse",
+          "east": "ad_meridian:trade_authority",
+          "west": "ad_meridian:warehouse_district",
+          "north": "ad_meridian:prospectors_guildhall"
+        },
+        "ad_meridian:trade_authority": {
+          "west": "ad_meridian:exchange_floor",
+          "north": "ad_meridian:patent_office"
+        },
+        "ad_meridian:warehouse_district": {
+          "east": "ad_meridian:exchange_floor",
+          "north": "ad_meridian:bonded_warehouses",
+          "west": "ad_meridian:arcade_of_goods"
+        },
+        "ad_meridian:prospectors_guildhall": {
+          "south": "ad_meridian:exchange_floor"
+        },
+        "ad_meridian:fabrication_halls": {
+          "west": "ad_meridian:grand_concourse",
+          "north": "ad_meridian:drone_foundry",
+          "east": "ad_meridian:robotics_lab",
+          "south": "ad_meridian:salvage_yards"
+        },
+        "ad_meridian:drone_foundry": {
+          "south": "ad_meridian:fabrication_halls"
+        },
+        "ad_meridian:robotics_lab": {
+          "west": "ad_meridian:fabrication_halls"
+        },
+        "ad_meridian:salvage_yards": {
+          "north": "ad_meridian:fabrication_halls",
+          "south": "ad_meridian:logistics_yard"
+        },
+        "ad_meridian:hab_ring": {
+          "north": "ad_meridian:grand_concourse",
+          "east": "ad_meridian:firing_range",
+          "west": "ad_meridian:cybernetics_clinic",
+          "south": "ad_meridian:condenser_tower"
+        },
+        "ad_meridian:firing_range": {
+          "west": "ad_meridian:hab_ring"
+        },
+        "ad_meridian:cybernetics_clinic": {
+          "east": "ad_meridian:hab_ring",
+          "west": "ad_meridian:recovery_suites"
+        },
+        "ad_meridian:condenser_tower": {
+          "north": "ad_meridian:hab_ring",
+          "south": "ad_meridian:solar_gardens"
+        },
+        "ad_meridian:hangar_deck": {
+          "down": "ad_meridian:grand_concourse",
+          "up": "ad_meridian:research_spire"
+        },
+        "ad_meridian:research_spire": {
+          "down": "ad_meridian:hangar_deck",
+          "up": "ad_meridian:stellar_observatory"
+        },
+        "ad_meridian:stellar_observatory": {
+          "down": "ad_meridian:research_spire"
+        },
+        "ad_meridian:bonded_warehouses": {
+          "south": "ad_meridian:warehouse_district"
+        },
+        "ad_meridian:arcade_of_goods": {
+          "east": "ad_meridian:warehouse_district"
+        },
+        "ad_meridian:solar_gardens": {
+          "north": "ad_meridian:condenser_tower",
+          "east": "ad_meridian:glasshouse_terraces"
+        },
+        "ad_meridian:glasshouse_terraces": {
+          "west": "ad_meridian:solar_gardens",
+          "south": "ad_meridian:spire_apartment"
+        },
+        "ad_meridian:spire_apartment": {
+          "north": "ad_meridian:glasshouse_terraces"
+        },
+        "ad_meridian:recovery_suites": {
+          "east": "ad_meridian:cybernetics_clinic"
+        },
+        "ad_meridian:logistics_yard": {
+          "north": "ad_meridian:salvage_yards"
+        },
+        "ad_meridian:patent_office": {
+          "south": "ad_meridian:trade_authority"
+        }
+      },
+      "prototypes": [
+        "ad_meridian:gate_sentry",
+        "ad_meridian:crier",
+        "ad_meridian:exchange_broker",
+        "ad_meridian:collective_banker",
+        "ad_meridian:trade_commissioner",
+        "ad_meridian:warehouse_factor",
+        "ad_meridian:guild_assessor",
+        "ad_meridian:chief_fabricator",
+        "ad_meridian:foundry_clerk",
+        "ad_meridian:lab_tech",
+        "ad_meridian:scrap_buyer",
+        "ad_meridian:hab_steward",
+        "ad_meridian:range_officer",
+        "ad_meridian:training_dummy",
+        "ad_meridian:clinic_surgeon",
+        "ad_meridian:ration_officer",
+        "ad_meridian:hangar_dealer",
+        "ad_meridian:research_director",
+        "ad_meridian:depot_keeper",
+        "ad_meridian:frontier_trader",
+        "ad_meridian:hydroponics_tech",
+        "ad_meridian:estate_clerk",
+        "ad_meridian:trauma_surgeon",
+        "ad_meridian:logistics_officer",
+        "ad_meridian:patent_clerk"
+      ],
+      "resets": [
+        "gate_sentry_transit_gate",
+        "crier_grand_concourse",
+        "exchange_broker_exchange_floor",
+        "collective_banker_exchange_floor",
+        "trade_commissioner_trade_authority",
+        "warehouse_factor_warehouse_district",
+        "guild_assessor_prospectors_guildhall",
+        "station_fabrication_halls",
+        "chief_fabricator_fabrication_halls",
+        "foundry_clerk_drone_foundry",
+        "station_robotics_lab",
+        "lab_tech_robotics_lab",
+        "station_salvage_yards",
+        "scrap_buyer_salvage_yards",
+        "hab_steward_hab_ring",
+        "range_officer_firing_range",
+        "training_dummy_firing_range",
+        "range_warden_firing_range",
+        "station_cybernetics_clinic",
+        "clinic_surgeon_cybernetics_clinic",
+        "ration_officer_condenser_tower",
+        "hangar_dealer_hangar_deck",
+        "research_director_research_spire",
+        "depot_keeper_bonded_warehouses",
+        "frontier_trader_arcade_of_goods",
+        "hydroponics_tech_solar_gardens",
+        "estate_clerk_glasshouse_terraces",
+        "station_recovery_suites",
+        "trauma_surgeon_recovery_suites",
+        "logistics_officer_logistics_yard",
+        "patent_clerk_patent_office"
+      ],
+      "records": {
+        "shop": [
+          "meridian_exchange",
+          "prospectors_supply",
+          "meridian_lab",
+          "meridian_scrap",
+          "meridian_clinic",
+          "meridian_rations",
+          "hangar_dealer_vehicles",
+          "meridian_research",
+          "concord_market",
+          "meridian_gardens",
+          "field_medicine",
+          "logistics_officer_vehicles"
+        ],
+        "quest": [
+          "meridian_first_haul",
+          "meridian_copper_rights",
+          "meridian_ashmaw",
+          "meridian_deep_survey",
+          "meridian_rigworks",
+          "meridian_heavy_haul",
+          "meridian_aquifers",
+          "meridian_ledger_audit",
+          "meridian_ledger_claim_jumping",
+          "meridian_ledger_buyout",
+          "meridian_ledger_seizure",
+          "meridian_ledger_devourer",
+          "meridian_steel_import",
+          "meridian_silicon_contract",
+          "meridian_copper_contract",
+          "meridian_carbines",
+          "meridian_drone_parts",
+          "meridian_bounty_courier",
+          "meridian_range_trial",
+          "meridian_stars_over_ammar_tal",
+          "meridian_build_a_mule",
+          "meridian_patent_for_the_prism",
+          "meridian_wheels",
+          "meridian_neural_lattice",
+          "meridian_hold_the_tollgate",
+          "meridian_scrap_contract",
+          "meridian_sealed_reliquary"
+        ],
+        "dialogue": [
+          "meridian_commissioner",
+          "meridian_research"
+        ]
+      }
+    },
+    "ad_ruins": {
+      "rooms": {
+        "ad_ruins:shattered_causeway": {
+          "west": "ad_wastes:sunscar_ridge",
+          "east": "ad_ruins:hall_of_silent_engines",
+          "north": "ad_ruins:sunken_plaza"
+        },
+        "ad_ruins:hall_of_silent_engines": {
+          "west": "ad_ruins:shattered_causeway",
+          "north": "ad_ruins:archive_spindle",
+          "east": "ad_ruins:reactor_crypt",
+          "south": "ad_ruins:gene_laboratory"
+        },
+        "ad_ruins:archive_spindle": {
+          "south": "ad_ruins:hall_of_silent_engines",
+          "north": "ad_ruins:lexicon_stacks",
+          "up": "ad_ruins:observatory_dome"
+        },
+        "ad_ruins:reactor_crypt": {
+          "west": "ad_ruins:hall_of_silent_engines",
+          "east": "ad_ruins:wardens_gate",
+          "south": "ad_ruins:coolant_gallery"
+        },
+        "ad_ruins:wardens_gate": {
+          "west": "ad_ruins:reactor_crypt",
+          "down": "ad_ruins:heart_vault",
+          "east": "ad_ruins:prism_lock"
+        },
+        "ad_ruins:heart_vault": {
+          "up": "ad_ruins:wardens_gate"
+        },
+        "ad_ruins:sunken_plaza": {
+          "south": "ad_ruins:shattered_causeway",
+          "north": "ad_ruins:obelisk_court"
+        },
+        "ad_ruins:obelisk_court": {
+          "south": "ad_ruins:sunken_plaza",
+          "east": "ad_ruins:glyph_gallery"
+        },
+        "ad_ruins:glyph_gallery": {
+          "west": "ad_ruins:obelisk_court",
+          "down": "ad_ruins:sealed_reliquary"
+        },
+        "ad_ruins:sealed_reliquary": {
+          "up": "ad_ruins:glyph_gallery"
+        },
+        "ad_ruins:lexicon_stacks": {
+          "south": "ad_ruins:archive_spindle",
+          "east": "ad_ruins:cartographers_vault"
+        },
+        "ad_ruins:cartographers_vault": {
+          "west": "ad_ruins:lexicon_stacks"
+        },
+        "ad_ruins:observatory_dome": {
+          "down": "ad_ruins:archive_spindle"
+        },
+        "ad_ruins:gene_laboratory": {
+          "north": "ad_ruins:hall_of_silent_engines",
+          "east": "ad_ruins:cloning_vats"
+        },
+        "ad_ruins:cloning_vats": {
+          "west": "ad_ruins:gene_laboratory",
+          "south": "ad_ruins:specimen_cells"
+        },
+        "ad_ruins:specimen_cells": {
+          "north": "ad_ruins:cloning_vats"
+        },
+        "ad_ruins:coolant_gallery": {
+          "north": "ad_ruins:reactor_crypt",
+          "east": "ad_ruins:turbine_hall"
+        },
+        "ad_ruins:turbine_hall": {
+          "west": "ad_ruins:coolant_gallery"
+        },
+        "ad_ruins:prism_lock": {
+          "west": "ad_ruins:wardens_gate",
+          "east": "ad_ruins:throne_of_ammar"
+        },
+        "ad_ruins:throne_of_ammar": {
+          "west": "ad_ruins:prism_lock"
+        }
+      },
+      "prototypes": [
+        "ad_ruins:expedition_scholar",
+        "ad_ruins:ammari_echo"
+      ],
+      "resets": [
+        "sentinel_husk_shattered_causeway",
+        "causeway_sentinel_shattered_causeway",
+        "sentinel_husk_hall_of_silent_engines",
+        "archive_wisp_hall_of_silent_engines",
+        "engine_juggernaut_hall_of_silent_engines",
+        "archive_wisp_archive_spindle",
+        "archive_curator_archive_spindle",
+        "reactor_horror_reactor_crypt",
+        "meltdown_avatar_reactor_crypt",
+        "warden_construct_wardens_gate",
+        "gatewarden_prime_wardens_gate",
+        "hollow_colossus_heart_vault",
+        "glyph_sentinel_sunken_plaza",
+        "obelisk_tablet_obelisk_court",
+        "glyph_sentinel_obelisk_court",
+        "obelisk_shade_obelisk_court",
+        "expedition_scholar_glyph_gallery",
+        "lexicon_tablet_lexicon_stacks",
+        "archive_wisp_lexicon_stacks",
+        "lexicon_guardian_lexicon_stacks",
+        "ammari_echo_cartographers_vault",
+        "archive_wisp_observatory_dome",
+        "observatory_watcher_observatory_dome",
+        "lab_abomination_gene_laboratory",
+        "gene_horror_gene_laboratory",
+        "vat_spawn_cloning_vats",
+        "the_progenitor_cloning_vats",
+        "escaped_specimen_specimen_cells",
+        "specimen_zero_specimen_cells",
+        "vat_spawn_coolant_gallery",
+        "frostbound_engine_coolant_gallery",
+        "turbine_titan_turbine_hall",
+        "dynamo_tyrant_turbine_hall",
+        "glyph_sentinel_prism_lock",
+        "prism_warden_prism_lock",
+        "archon_of_ammar_throne_of_ammar"
+      ],
+      "records": {
+        "quest": [
+          "ruins_the_expedition",
+          "ruins_clear_the_causeway",
+          "ruins_shade_in_the_court",
+          "ruins_curators_leave",
+          "ruins_glyphstone_contract",
+          "ruins_meltdown",
+          "ruins_the_gate_holds",
+          "ruins_echo_in_the_vault",
+          "ruins_what_the_ammari_feared",
+          "ruins_silence_the_turbines"
+        ]
+      }
+    },
+    "ad_wastes": {
+      "rooms": {
+        "ad_wastes:crossroads": {
+          "north": "ad_wastes:caravan_way",
+          "east": "ad_wastes:glassfields",
+          "west": "ad_wastes:windbreak_canyon",
+          "south": "ad_wastes:dune_sea",
+          "northeast": "ad_wastes:bone_flats",
+          "southeast": "ad_wastes:old_highway",
+          "southwest": "ad_frontier:frontier_gate"
+        },
+        "ad_wastes:caravan_way": {
+          "north": "ad_kharn:gate",
+          "south": "ad_wastes:crossroads",
+          "east": "ad_wastes:wayhouse_ruins"
+        },
+        "ad_wastes:glassfields": {
+          "east": "ad_meridian:transit_gate",
+          "west": "ad_wastes:crossroads",
+          "south": "ad_wastes:sunscar_ridge"
+        },
+        "ad_wastes:windbreak_canyon": {
+          "down": "ad_hollowmere:veilgate_descent",
+          "east": "ad_wastes:crossroads",
+          "south": "ad_wastes:mirage_oasis",
+          "north": "ad_wastes:redrock_gorge"
+        },
+        "ad_wastes:bone_flats": {
+          "southwest": "ad_wastes:crossroads",
+          "north": "ad_wastes:rustpicker_camp"
+        },
+        "ad_wastes:mirage_oasis": {
+          "north": "ad_wastes:windbreak_canyon",
+          "east": "ad_wastes:palm_terraces"
+        },
+        "ad_wastes:dune_sea": {
+          "north": "ad_wastes:crossroads",
+          "south": "ad_wastes:sinking_sands",
+          "east": "ad_wastes:shardwind_basin",
+          "west": "ad_wastes:jackal_warrens"
+        },
+        "ad_wastes:shardwind_basin": {
+          "west": "ad_wastes:dune_sea",
+          "south": "ad_contested:redline_outpost",
+          "east": "ad_wastes:storm_scar"
+        },
+        "ad_wastes:sunscar_ridge": {
+          "north": "ad_wastes:glassfields",
+          "east": "ad_ruins:shattered_causeway",
+          "south": "ad_fields:drillers_camp"
+        },
+        "ad_wastes:sinking_sands": {
+          "north": "ad_wastes:dune_sea"
+        },
+        "ad_wastes:old_highway": {
+          "northwest": "ad_wastes:crossroads",
+          "east": "ad_wastes:collapsed_overpass"
+        },
+        "ad_wastes:collapsed_overpass": {
+          "west": "ad_wastes:old_highway",
+          "east": "ad_wastes:starliner_wreck"
+        },
+        "ad_wastes:starliner_wreck": {
+          "west": "ad_wastes:collapsed_overpass",
+          "south": "ad_wastes:highway_shelter"
+        },
+        "ad_wastes:highway_shelter": {
+          "north": "ad_wastes:starliner_wreck",
+          "east": "ad_wastes:thornscrub_trail"
+        },
+        "ad_wastes:thornscrub_trail": {
+          "west": "ad_wastes:highway_shelter"
+        },
+        "ad_wastes:redrock_gorge": {
+          "south": "ad_wastes:windbreak_canyon",
+          "north": "ad_wastes:echo_canyon"
+        },
+        "ad_wastes:echo_canyon": {
+          "south": "ad_wastes:redrock_gorge",
+          "east": "ad_wastes:hanging_ledges"
+        },
+        "ad_wastes:hanging_ledges": {
+          "west": "ad_wastes:echo_canyon",
+          "up": "ad_wastes:raptor_eyrie"
+        },
+        "ad_wastes:raptor_eyrie": {
+          "down": "ad_wastes:hanging_ledges"
+        },
+        "ad_wastes:rustpicker_camp": {
+          "south": "ad_wastes:bone_flats",
+          "east": "ad_wastes:salvage_heaps",
+          "north": "ad_wastes:camp_cistern"
+        },
+        "ad_wastes:salvage_heaps": {
+          "west": "ad_wastes:rustpicker_camp"
+        },
+        "ad_wastes:camp_cistern": {
+          "south": "ad_wastes:rustpicker_camp"
+        },
+        "ad_wastes:jackal_warrens": {
+          "east": "ad_wastes:dune_sea",
+          "south": "ad_wastes:scorpion_hollows",
+          "west": "ad_wastes:sinkhole_rim"
+        },
+        "ad_wastes:scorpion_hollows": {
+          "north": "ad_wastes:jackal_warrens"
+        },
+        "ad_wastes:sinkhole_rim": {
+          "east": "ad_wastes:jackal_warrens",
+          "down": "ad_caverns:sinkhole_floor"
+        },
+        "ad_wastes:storm_scar": {
+          "west": "ad_wastes:shardwind_basin",
+          "east": "ad_wastes:glassed_crater"
+        },
+        "ad_wastes:glassed_crater": {
+          "west": "ad_wastes:storm_scar",
+          "south": "ad_wastes:fallen_skyship"
+        },
+        "ad_wastes:fallen_skyship": {
+          "north": "ad_wastes:glassed_crater"
+        },
+        "ad_wastes:palm_terraces": {
+          "west": "ad_wastes:mirage_oasis"
+        },
+        "ad_wastes:wayhouse_ruins": {
+          "west": "ad_wastes:caravan_way"
+        }
+      },
+      "prototypes": [
+        "ad_wastes:shelter_warden",
+        "ad_wastes:rustpicker_elder",
+        "ad_wastes:cistern_keeper"
+      ],
+      "resets": [
+        "dune_scavenger_crossroads",
+        "sand_jackal_caravan_way",
+        "sand_jackal_glassfields",
+        "rogue_courier_mech_glassfields",
+        "dune_scavenger_windbreak_canyon",
+        "veilbreaker_heretic_windbreak_canyon",
+        "glass_scorpion_bone_flats",
+        "bonegnaw_alpha_bone_flats",
+        "sand_jackal_mirage_oasis",
+        "lantern_eater_mirage_oasis",
+        "dust_wraith_dune_sea",
+        "reaver_raider_shardwind_basin",
+        "sandstorm_stalker_shardwind_basin",
+        "dust_wraith_sunscar_ridge",
+        "dust_devil_mother_sunscar_ridge",
+        "ashmaw_sinking_sands",
+        "colossus_of_the_shifting_sands_sinking_sands",
+        "scrap_vulture_old_highway",
+        "highway_bandit_collapsed_overpass",
+        "bandit_chief_collapsed_overpass",
+        "overpass_marauder_collapsed_overpass",
+        "derelict_drone_starliner_wreck",
+        "wreck_warden_starliner_wreck",
+        "shelter_warden_highway_shelter",
+        "scrap_vulture_thornscrub_trail",
+        "dune_viper_thornscrub_trail",
+        "rock_raptor_redrock_gorge",
+        "rock_raptor_echo_canyon",
+        "rock_raptor_hanging_ledges",
+        "raptor_matriarch_raptor_eyrie",
+        "redrock_wyvern_raptor_eyrie",
+        "rustpicker_elder_rustpicker_camp",
+        "dune_scavenger_salvage_heaps",
+        "salvage_tyrant_salvage_heaps",
+        "cistern_keeper_camp_cistern",
+        "sand_jackal_jackal_warrens",
+        "dune_viper_jackal_warrens",
+        "jackal_packlord_jackal_warrens",
+        "glass_scorpion_scorpion_hollows",
+        "crater_hulk_scorpion_hollows",
+        "static_shade_storm_scar",
+        "storm_sovereign_storm_scar",
+        "crater_ghoul_glassed_crater",
+        "glass_reaper_glassed_crater",
+        "starfall_dreadnought_fallen_skyship",
+        "ashsteel_deserter_wayhouse_ruins"
+      ],
+      "records": {
+        "quest": [
+          "waste_rustpickers",
+          "waste_bounty_salvage_tyrant",
+          "waste_bounty_packlord",
+          "waste_bounty_bonegnaw",
+          "waste_wreck_warden",
+          "waste_glass_in_the_crater",
+          "waste_wyvern_above",
+          "waste_when_the_sands_walk",
+          "waste_water_for_the_camp",
+          "waste_storm_hunt"
+        ]
+      }
+    }
+  }
+}

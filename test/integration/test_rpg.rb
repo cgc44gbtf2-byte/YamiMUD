@@ -64,7 +64,7 @@ class TestRPGIntegration < Minitest::Test
     assert_match(/Base:\s+10/, out)
     assert_match(/Progression: \+30/, out)
     assert_match(/Natural:\s+40 \(D\+\)/, out)
-    assert_match(/Modifier:\s+\+50% from potion:haste \(temporary\), \d+m left/, out)
+    assert_match(/Modifier:\s+\+50% from haste \(temporary\), \d+m left/, out) # (1.0.11: words, not "potion:haste")
     assert_match(/Effective:\s+60 \(C\)/, out)
     assert_match(/Speed\s+60\s+C\s+40 D\+\s+\+20\s+\+30/, a.cmd("stats", /Intelligence/)) # (value, rank, natural with its rank, modifiers' total, progression)
     a.cmd("stats luck", "There is no statistic called luck")

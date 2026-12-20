@@ -22,6 +22,7 @@ module YamiMUD
     #   - every area and the geography through the Studio's validator
     #     (exits to missing rooms, resets of missing prototypes, ...)
     #   - world integrity and NPCs naming behaviours no pack defines
+    #   - (1.0.11) names several packs define (Content::Names)
     #
     # It never touches the configured data directory, so it can run beside
     # a live server.
@@ -72,8 +73,10 @@ module YamiMUD
 
       def report
         lines = ["Checked #{@packs.size} pack#{'s' unless @packs.size == 1} (#{@packs.join(', ')}), #{@areas} area#{'s' unless @areas == 1}."]
-        lines.concat(@findings.sort_by { |f| [f.severity == "error" ? 0 : 1, f.where] }.map(&:to_s))
-        lines << "#{errors.size} error#{'s' unless errors.size == 1}, #{warnings.size} warning#{'s' unless warnings.size == 1}."
+        lines.concat(@findings.sort_by { |f| [{ "error" => 0, "warning" => 1 }.fetch(f.severity, 2), f.where] }.map(&:to_s))
+        notes = @findings.count { |f| f.severity == "note" }
+        lines << "#{errors.size} error#{'s' unless errors.size == 1}, #{warnings.size} warning#{'s' unless warnings.size == 1}" \
+                 "#{notes.positive? ? ", #{notes} note#{'s' unless notes == 1}" : ''}."
         lines.join("\n")
       end
 
@@ -126,6 +129,10 @@ module YamiMUD
         Array(report.is_a?(Hash) ? report.values.flatten : report).each { |m| add("error", "world", m) if m.is_a?(String) }
         missing = world.npcs.flat_map(&:behaviors).uniq.reject { |b| engine.content.get(:behavior, b) }
         missing.each { |b| add("error", "behaviours", "NPCs use behaviour #{b}, which no pack defines") }
+        # (1.0.11) names several packs define: a warning where no place
+        # tells them apart, a note (listed, not counted) where each pack's
+        # areas do
+        Names.ambiguities(engine).each { |c| add(c[:contextual] ? "note" : "warning", "names", Names.describe(c)) }
       end
 
       # What the packs' loading logged (warnings and errors). A message's

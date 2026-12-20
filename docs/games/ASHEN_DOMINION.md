@@ -26,6 +26,7 @@ ruby -Ilib -Itest test/unit/test_ashen_dominion.rb             # the game's regr
 - [Companions](#companions)
 - [Survival](#survival)
 - [Equipment and crafting](#equipment-and-crafting)
+- [The equipment collection (1.0.12)](#the-equipment-collection-1012)
 - [Vehicles and mechs](#vehicles-and-mechs)
 - [Economy and extraction](#economy-and-extraction)
 - [Factions, territory and warfare](#factions-territory-and-warfare)
@@ -175,6 +176,13 @@ The world is balanced for 6-10 players online and stays playable alone.
 
 The whole war is in `test/unit/test_ashen_dominion_warfare.rb` (see [Factions, territory and warfare](#factions-territory-and-warfare)).
 
+## 1.0.11: branches, boss recognition, names and playtest fixes
+
+- **Opposing paths.** Each civilization's storyline has two opposing paths, now quest branch groups: the Iron Oath (`kharn_iron_oath`: the Hammer or the Shield, chosen when taken), the Veiled Path (`hollow_veiled_path`: Mercy or Silence, chosen when completed; abandoning frees it) and the Founders' Ledger (`meridian_founders_ledger`: the Buyout or the Seizure, chosen when taken). One path per character; characters who held both are reconciled at login without losing anything earned. The `1.0.11` expansion brings the branch fields to existing worlds.
+- **Every boss recognised.** All 23 regional and 6 world bosses have a defeat record counting every defeat, an achievement earned once, and a title of their own. Seven regional bosses (the Brood Matriarch, the Hollow Colossus, the Reaver Warlord, the Storm Sovereign, the Slag Leviathan, the Archon of Ammar-Tal, the Lithovore) had records that didn't exist, so nothing was kept; their titles: Broodbreaker, the Colossus-Feller, Warlord's End, Stormbreaker, Slagwalker, of the Archonfall, Stone-Eater's Bane. Ashmaw and the Starfall Dreadnought keep the achievements and titles they had (Ashmaw's Bane, Skybreaker). A boss without recognition now stops the pack from loading. Defeats before 1.0.11 of those seven weren't recorded and can't be recovered.
+- **Names.** In the Ashen Dominion "build plan watch tower" plans the game's tower (it planned the bundled construction pack's timber tower); see [CONTENT_PACKS.md](../CONTENT_PACKS.md#names-several-packs-define). The Reavers' "Shield Bash" is now "Rim Slam": no place told it apart from the bundled Shield Bash technique.
+- **Playtest fixes:** `perform rampart stance` (by name; ids still work); `combat actions` shows your own actions by name (the encounters' and companions' attacks are theirs only: players could perform them before); `stats strength` says "from the Kharn Greatblade"; "Abilities", not "Abilitys"; one Combat heading in `skills`; the wake-up comes first, with what the setup earned (skills, abilities, achievements, Legacy) in a few lines after it; the heirloom list's double full stop; the confirmation says 'y' works. The night report was checked: a carried lantern already lights the room (the jackals on the Caravan Way are seen at night in every weather, tested); the wake-up now says what the lantern is for, and a character in the dark without a light is told once how to get one.
+
 ## The campaign and encounters (1.0.10)
 
 Within the same 200 rooms (no new areas or rooms):
@@ -188,6 +196,8 @@ Within the same 200 rooms (no new areas or rooms):
 `bin/yamimud` changes nothing here: the content reaches existing worlds through the `1.0.10` expansion (below).
 
 ## Expanding an existing world
+
+(1.0.12) Expansions to date: `1.0.9`, `1.0.10`, `1.0.11` (the quest branches) and `1.0.12`, the equipment collection: 91 catalog prototypes (the 79 set pieces, 9 materials and the three socket gems), five NPCs in rooms the world already has (three set merchants, the exiled warchief, the relic broker), their four shops and 21 quests. A 1.0.11 world takes `1.0.12` alone; older worlds take every expansion they lack, in order. Until it is applied, a 1.0.12 server refuses to start on that world, as before. 1.0.11's own manifest is kept exactly as 1.0.11 shipped it. During 1.0.12 development the generator had rewritten it to include the three gems, which a world that had already applied 1.0.11 would never have received. The gems are now in `1.0.12`.
 
 (1.0.10) There are two expansions: `1.0.9` (the 200-room world) and `1.0.10` (the campaign and encounters: 3 prototypes in the reach, 94 in the catalog, the quests, givers and resets, and repairs of definitions 1.0.9 shipped, applied only where the world still has them as shipped). A 1.0.8 world takes both, in order; a 1.0.9 world takes `1.0.10`. Under the supervisor, deploy the release with `update apply <id> --approve-expansion` ([DEPLOYMENT.md](../DEPLOYMENT.md#world-expansions)); offline, use the commands below. A 1.0.8 or 1.0.9 server's own deployment can't do it (it has no expansion step): upgrade it offline once.
 
@@ -234,23 +244,39 @@ The machinery is the engine's (`World::SeedExpansion`), not this game's: any pac
 All characters are human. After the engine asks for a name, six `chargen_step`s ask for:
 
 1. **A civilization.** This sets the start room and home (`entity["home"]`, used by respawn), the first trainers, the companions and heirlooms on offer, starting standing (own 150, others 0) and the capital's prices. It is not a class.
-2. **Two proficiencies**, of all 33. The civilization's specialties are marked, never required.
-3. **20 statistic points** over the eight statistics, at most 10 on one, or `auto` (weighted by the proficiencies). Applied by `starting_stats`. There is no Luck.
+2. **Four proficiencies** (1.0.12; `creation.starting_proficiencies`), of all 33, all different, whatever the civilization. The screen shows how many are chosen (0/4 to 4/4), marks the civilization's specialties (never required), and `info <one>` gives a proficiency's description, the statistics it leans on, its introductory abilities and what they need, and what is learned later. They can be chosen one at a time or all at once; `remove` and `clear` change the choice.
+3. **20 statistic points** over the eight statistics, at most 10 on one, or `auto`: the points the four proficiencies' introductory abilities need first, then the rest by their weights. The prompt says how many introductory abilities the suggestion makes ready. Applied by `starting_stats`. There is no Luck.
 4. **One of the civilization's six companions.**
 5. **One of the civilization's six heirlooms.**
-6. **Confirmation.**
+6. **Confirmation**: civilization, all eight statistics, the four proficiencies with their descriptions and each introductory ability as ready or not yet (with what it needs), the companion, heirloom, homestead, handbook and kit, and that two passives will be revealed on waking.
 
 The choices are kept in `char["ad"]`. On the first login, `ADSetup` runs ten steps, each recorded as done when it succeeds, so a crash, a copyover or a failure part-way never gives anything twice and retries what failed:
 
 - home and standing;
-- the two skills at 120, with any prerequisite skill at the level it needs (Weapon Mastery 50 for Swordsmanship, Rifle Mastery 100 for Sniper Mastery);
-- the passive roll;
-- the four abilities;
+- the four skills at 120, with any prerequisite skill at the level it needs (Weapon Mastery 50 for Swordsmanship, Rifle Mastery 100 for Sniper Mastery): each skill once, at the highest value any choice asks, never lowered;
+- the two passives: rolled from the character's own generator (seeded by the character, so a retry after a crash rolls the same), recorded, then applied;
+- the introductory abilities the statistics allow (up to eight), then general ones up to `minimum_abilities` (4);
 - the heirloom, spawned, bound and worn;
-- the kit: civilization suit (worn), canteen, water, rations, shelter kit, and each proficiency's tools and weapon;
+- the kit: civilization suit (worn), canteen, water, rations, shelter kit, glow lantern, and each proficiency's tools and weapon, merged so that each item comes once (two firearms that share rounds give the larger box) and recorded item by item once it is given, so an interrupted kit never gives an item twice and an item that could not be made is given at the next login (the step is not done until every item is);
 - the companion;
 - 150 drams;
 - newcomer protection.
+
+### Creation settings and older characters (1.0.12)
+
+`data/settings.yml` `creation` holds every rule, checked when the pack loads (a bad value refuses the pack and names the setting):
+
+```yaml
+creation:
+  starting_proficiencies: 4
+  starting_passives: 2
+  passive_rarity: { common: 50, rare: 35, legendary: 15 }   # each passive's own roll; must add up to 100
+  allow_duplicate_passives: false
+  allow_multiple_legendary_passives: true
+  migration: { enabled: false, extra_proficiencies: 2, extra_passives: 1 }
+```
+
+**Older characters.** A server can let characters made before 1.0.12 catch up, once: set `creation.migration.enabled: true`. At their next login they are told about `origin upgrade`: they may add up to two starting proficiencies (`origin upgrade <one> [<two>]`, or `none`), and receive one more passive, rolled with the new rarities from the pool of all their proficiencies, but only up to `starting_passives` in all (a character who already has two gets none); the passive they had is kept, never rerolled or removed. The choice is recorded before anything is given, each part (proficiencies, skills, kit, passive, abilities) is recorded as done, and each kit item once it is given (one that could not be made is given at the next login), and the whole is recorded as taken: it cannot be repeated by the command, by logging in again or after a restart, and an interrupted update finishes at the next login without giving anything twice. With it off (the default) nothing is offered.
 
 ## Proficiencies and abilities
 
@@ -289,13 +315,15 @@ All 33 are skills of the classless skill system, in four new categories (Combat,
 - cooldowns, preparation, range (rooms), patterns, hits, crit and stagger;
 - effects: restore, timed modifiers and states, on self, the target or allies.
 
-**Starting four.** Learned are the starters of the two proficiencies whose statistic requirements are met, then general abilities (Second Wind, Brace, Desert Sprint, Field Dressing, Sand Toss) to make four. The bundled Swordsmanship's two Novice techniques become trainer-taught here, so that a swordsman's four are this game's. That meant repeating the bundled unlock list; see the limitations.
+**Starting abilities (1.0.12).** Learned are the introductory (starter) abilities of the four proficiencies whose statistic requirements are met: up to eight. If that is fewer than `minimum_abilities` (4), general abilities (Second Wind, Brace, Desert Sprint, Field Dressing, Sand Toss) make up the number. Advanced (Adept) abilities are never given at creation: trainers, quests, equipment and practice teach them. The bundled Swordsmanship's two Novice techniques become trainer-taught here, so that a swordsman's four are this game's. That meant repeating the bundled unlock list; see the limitations.
 
 **Trainers.** One trainer set per civilization, on three NPCs in its capital. It teaches every proficiency its data gives that civilization, up to the depth listed: specialties to Master, others less deep. Fees are in drams. Outsiders need standing 50 with that civilization (`training.cross_training_standing`), which quests and killing Reavers earn. Nothing is ever locked for good.
 
 ## Passives
 
-One passive is rolled at first login from a pool. The pool holds passives marked `any` plus those listing either chosen proficiency. Rarity weights are 70/25/5; if the rolled rarity has none, the roll falls to the next rarity down. A passive can give:
+Two passives (1.0.12; `creation.starting_passives`) are rolled at first login from a pool: the passives marked `any` (13) plus those listing any of the four chosen proficiencies. Each has its own rarity roll, common 50%, rare 35%, legendary 15% (`creation.passive_rarity`), and they are drawn without replacement (`allow_duplicate_passives: false`), so always different. With `allow_duplicate_passives: true` a passive can be rolled again: the repeat is recorded and shown ("rolled twice", at the first wake and by `origin`), and its effect applies once (effects are never doubled). Every combination is allowed, two legendaries included (`allow_multiple_legendary_passives: true`; set false, a second legendary roll becomes rare). If the rolled rarity has nothing left, the roll falls to the next rarity down. Every combination of four proficiencies can receive two (the tests check all 40,920). The rolls are recorded before their effects are applied and never made again: not at logout, reconnection, restart or copyover. Both are revealed when the character first wakes, in the game's rarity colours, and `origin` lists them.
+
+**Combining passives.** Each passive's modifiers are applied once, under ids of their own (`ad_passive.<passive>.<n>`), so two passives never share or duplicate one, and passives add (no multiplying modifier). Survival protection and experience bonuses of the same kind add up to `passives.limits` (protection 60%, water loss -45%, experience +40% in a skill). Legendary mechanics are independent and each fires once per its own trigger (Second Dawn records its hour before healing, so nothing it sets off can fire it again). A passive can give:
 
 - permanent modifiers (category `passive`, source `ad_passive`);
 - survival protection and hydration-loss changes;
@@ -411,7 +439,68 @@ Commands: `survival`, `drink`, `fill`, `eat`, `shelter`.
 
 Each capital has its own. 28 recipes come from the catalog. The relevant proficiency adds to the crafting score (`craft_score_rule`).
 
-**Item sets:** Bastion Warplate, Veilwalker and Meridian Field Kit. Durability, quality, rarity, repair, salvage, sockets, refinement, resonance and ascension are the bundled systems'.
+**Item sets:** eighteen (1.0.12; see below). Durability, quality, rarity, repair, salvage, sockets, refinement, resonance and ascension are the bundled systems'.
+
+## The equipment collection (1.0.12)
+
+Eighteen sets: the three earlier civilization sets, unchanged (Bastion Warplate, Veilwalker, Meridian Field Kit), nine more civilization sets and six universal ones. Data: `data/equipment_sets.yml`. Code: `lib/sets.rb`. Players: `gearsets`, `gearsets <set>`, `help equipment sets`.
+
+| Set | Pieces | Built for | Gives up | Full-set ability |
+|---|---|---|---|---|
+| Iron Juggernaut (Iron Dominion) | 6 | holding the line: plate, health, heavy guns | speed (mobility −4) | **Unstoppable:** above half health, 12% less damage taken; heavy guns +10% |
+| Ashsteel Duelist (Iron Dominion) | 5 | sword and dagger, reflexes | armour | **Riposte:** a parry or dodge makes the next blow within 5 s deal +40%; +4% defence |
+| Siegebreaker (Iron Dominion) | 5 | elites and bosses | nothing extra against the rest | **Breach:** +20% damage and 4 armour piercing against elites, regional and world bosses |
+| Aetherweaver (Veiled Covenant) | 6 | energy, psychic and lightning damage | armour (protection 3) | **Resonant Weave:** those damage types +16% |
+| Soulbinder (Veiled Covenant) | 5 | long fights, companions | burst | **Soul Tether:** 10% of damage dealt heals you; your companion +15% |
+| Ascendant Oracle (Veiled Covenant) | 5 | evading, survival | damage | **Foresight:** +6% defence; below a third of health, a quarter back (every 3 min) |
+| Ghost Circuit (Meridian Collective) | 5 | the opening strike | armour, sustained damage | **Ghost Protocol:** +45% against an unhurt enemy; +4% defence |
+| Longshot (Meridian Collective) | 5 | rifles and sniper rifles | everything else | **Deadeye:** with a rifle, +10% critical chance and +15% damage |
+| Nexus Engineer (Meridian Collective) | 6 | companions, drones, energy weapons | personal damage | **Overclock:** companions +25% dealt, −15% taken; energy weapons +10% |
+| Dune Reaper (universal) | 5 | finishing the wounded, speed | armour | **Reap:** +30% against enemies below 30% health |
+| Leviathan Carapace (universal) | 6 | the heaviest protection | speed (mobility −3) | **Abyssal Shell:** 10% less damage taken |
+| Voidforged Regalia (universal) | 5 | hitting hard with aether | energy defence | **Event Horizon:** +12% damage, 5 armour piercing; energy damage taken +10% |
+| Wasteland Sovereign (universal) | 6 | leading a party | little alone | **Sovereign's Banner:** you and party allies in the room +8% dealt, −5% taken (once) |
+| Phoenix Protocol (universal) | 5 | not dying | damage | **Rebirth:** a killing blow leaves you standing and restores 35% (every 10 min) |
+| Relic Hunter (universal) | 4 | exploring, old-world foes | armour, general damage | **Treasure Sense:** +20% against guardians and machines; one more cipher per survey |
+
+**Details that matter.**
+- Rebirth and Foresight cooldowns run on the wall clock and are saved with the character, so logging out, a reload or a restart does not reset them.
+- Soul Tether heals a tenth of the health the target actually lost, not the size of the blow, so overkill on a weakened enemy heals nothing extra.
+- Riposte is readied only by a full parry or dodge, not by a block or a partial defence.
+- Sovereign's Banner applies to party allies in the room even if neither they nor their target wears any set.
+
+**Bonuses.** Every set's bonuses are cumulative, at 2, 3, 4 and (where it has them) 5 pieces: statistics or maximum health. The complete set adds its ability, which `lib/sets.rb` resolves in combat (damage, mitigation, defence and critical formulas; the defence and damage events). The ability is a set effect (`ad_set_<ability>`) from the engine's item sets, so `sets`, `inspect` and GMCP show it. Pieces of different sets mix: three 2-piece bonuses from three sets all apply. The numbers are data (`mechanic:`).
+
+**Not a ladder.** Piece statistics sit with the existing rare and epic gear (+1 or +2 a piece). Each set is built for a role and gives something up: the two heaviest are slow, the damage sets are lightly armoured, and the conditional ones are strong only where their condition holds. No full-set ability is an unconditional damage increase above 12%. Statistic totals over a whole set run from 8 (Relic Hunter, 4 pieces) to 15 (Wasteland Sovereign, 6 pieces); `docs/reports/1.0.12-equipment-sets.txt` has the table.
+
+**Classless, and open to all.** Requirements are statistics and proficiency ranks only (a test checks every piece). Nothing asks for a civilization, and a civilization set worn by someone of another civilization works in full.
+
+**Advancement.**
+- Every piece is an ordinary weapon, armour, shield, jewel, accessory or implant, so refinement, ascension, specialization, sockets (most weapons and the epic body pieces have a gem socket), repair and equipment ranks apply as they do to all gear.
+- Each new set has ascension bonuses: two pieces at Ascension I or higher add a bonus. The whole set at Ascension II or higher strengthens its ability by a quarter and adds an appearance effect.
+- **Panoply** (resonance): pieces of any of the eighteen sets, the earlier three included (counted by set membership, so their unchanged items count). Each piece counts 2 points plus its refinement and ascension; other gear counts nothing, however far it is refined. Matched at 10 points, Kitted at 20, Panoplied at 34, with at least three pieces.
+- **Appearance:** each complete set shows on its wearer, in its civilization's colour or its own (Iron Juggernaut "venting ember ash from heavy plate"); an ascended set burns brighter.
+
+**Civilization sets** come four ways:
+1. **Reputation and merchants.** Each civilization's quartermaster sells its three sets to anyone whose standing with that civilization is high enough, piece by piece: Trusted (50), Citizen (150), Honoured (400), Exalted (800). The quartermasters are the panoply warden on Bastion Kharn's rampart walk, the vestment keeper at Hollowmere's mirror pools, and the kit registrar in Meridian's observatory. A piece above your standing is refused with what it needs and what you have.
+2. **Faction quests.** Each quartermaster gives three set quests and a repeatable requisition. The set quests ask for Trusted or Citizen standing and reward a piece and commendations; the requisition gives commendations and standing.
+3. **Regional crafting.** Each piece is made only at a station in its own capital, with that civilization's metal or glass, rare materials and its commendations (Dominion commendations, Covenant sigils, Collective clearance chips).
+
+**Universal sets:**
+- **Dune Reaper.** Waste elites drop pieces (one kill in eight) and reaper chitin; crafted at any forge or fabricator.
+- **Leviathan Carapace.** World bosses: the Buried Leviathan and Ashmaw always drop a piece, the other world bosses usually do. The Slag Leviathan gives scutes for its helm and greaves.
+- **Voidforged Regalia.** Every regional boss gives a void ember and drops a piece three times in ten; void embers craft three of its pieces.
+- **Wasteland Sovereign.** A six-quest campaign from the exiled warchief at Concord Crossing, through the waste and the Contested Reach to the Reaver Warlord and Signal Hill: a piece a step.
+- **Phoenix Protocol.** Crafted from phoenix cells, which come from the Starfall Dreadnought, the machine bosses of the ruins and a few machine elites.
+- **Relic Hunter.** Exploring: ten relic sites each give two relic ciphers on a first survey and one more every 20 hours. The relic broker's quests give two pieces; ciphers craft the rest.
+
+**Pacing (6–10 players).**
+- Standing is earned a little at a time (requisitions every two hours, quests once), so an Exalted piece takes days.
+- Elite drops are around one kill in eight. Bosses always give materials.
+- Every loot addition is a guaranteed entry with its own chance, so no existing drop became rarer.
+- Merchant prices are 1.4 times the item's value, above the cost of crafting it.
+
+**Preserved.** The three earlier sets, every existing item, recipe, shop, quest and loot entry are unchanged; nothing a character has is touched.
 
 ## Vehicles and mechs
 
@@ -621,6 +710,49 @@ A theme, `ashen` (rust, sand and aether), and the help category *Ashen Dominion*
 
 Commands: `origin`, `heirloom`, `survival`, `drink`, `fill`, `eat`, `shelter`, `handbook`, `respawn` and (1.0.9) `align`. All 200 rooms and every item have descriptions. The climates have their own sky descriptions and weather messages. There are no sprites. GMCP, MSDP, Telnet, WebSocket and the Studio work as they do for any pack. The Studio edits the generated areas and records like any other.
 
+### 1.0.12: how progress looks
+
+Progress shows on players and their companions through appearance effects that come from play (`lib/looks.rb`), laid out the engine's way ([EFFECTS.md](../EFFECTS.md#layout-1012)). Each civilization has its own colour: the Iron Dominion ember, the Veiled Covenant violet, the Meridian Collective azure. None of these looks changes a statistic.
+
+| What | When | Shows |
+|---|---|---|
+| Heirloom Lineage | Lineage 4, then a legend at 12 | Iron oath-marks glow; Covenant heirlooms murmur and whisper; Meridian tallies light and hum with their history |
+| Gems | set in an ascended weapon's socket (Ascension III opens one) | The ember garnet smoulders, the veil opal turns violet, the lattice sapphire's circuitry flickers |
+| Evolved companions | once a companion evolves | Iron constructs glow at the seams; Covenant creatures trail violet motes; Meridian companions pulse along their lines |
+| Mirage Step | the legendary passive | The air about its bearer wavers ("wavering like a mirage") |
+| Ashmaw's Bane | the achievement (its reward flag `ad_ashmaw_bane`) | Unlocks the Glassfang mantle: `effects use glassfang mantle on me` |
+
+The three gems (`data/items.yml`, `gems:`) are made from each civilization's own materials: the ember garnet at a forge, the veil opal at an aether infuser, the lattice sapphire at a fabricator. Each gives +2 to one statistic (strength, energy control, perception) while set. Achievements can now give flags as rewards as well as titles (`rewards: { flags: [...] }` in `data/achievements.yml`).
+
+### 1.0.12: combat presentation
+
+Fights read through the engine's combat presentation ([PRESENTATION.md](../PRESENTATION.md#combat-presentation)), in the game's own words (`data/combat_presentation.yml`, `lib/presentation.rb`, `lib/encounters.rb`):
+
+- **Ability headers.** A proficiency's category names its abilities: TECHNIQUE (combat), AETHER ART (supernatural), TECH (technical), ABILITY (survival). Stances are DEFENSE, and an ability with a cooldown of 90 seconds or more is an ULTIMATE.
+- **Signature abilities.** Riving Cut, Rampart Stance and Font of Life have their own lines ("You unleash a sweeping arc against Ashmaw.").
+- **Build-ups.** Every technique (104, including the general abilities) and every companion's technique (28) has its own build-up, told under its heading to everyone who sees it: "◆ Oda — HUNDRED-HAND RUSH" is followed by "Oda's hands tense and begin to blur, gathering for something big.", and a bulwark hound "plants its forelegs and bares a jaw like a sprung trap."
+- **Ranks.** Elites, regional bosses (REGIONAL BOSS) and world bosses are announced from their prototype's `ad_rank`.
+- **Phases.** A boss's phase comes from its encounter as it runs: how many thresholds it has crossed, and what the last one did. Enrage is Enraged, adds are Reinforced, a heal is Resurgent, and the last threshold is the final phase. Its notes say what makes it stronger right now (night, a sandstorm). A phase is told with its words, its reinforcements and, in the cinematic mode, the banner again.
+- **Telegraphs.** Ashmaw's Crushing Blow and Quake, the Dreadnought's Overload and Arc Discharge are telegraphed in the game's words ("Ashmaw burrows beneath the sand; the ground around it begins to collapse."), with the time they really take.
+- **Ashmaw's own lines.** Ashmaw, the Starfall Dreadnought and the Colossus of the Shifting Sands have announcements and victory lines, and Ashmaw's bites and misses are narrated as its own.
+- **Theme.** The `ashen` theme colours the combat roles in rust, sand and aether.
+
+None of this changes an encounter: its abilities, phases, rewards and achievements are as they were. The world data is unchanged (no 1.0.12 expansion).
+
+### 1.0.12: balance
+
+Damage, cooldowns and resource costs were set from measured fights in the engine's own simulation, not estimated ([the report](../reports/1.0.12-combat-balance.txt) has the method and every figure). Numbers only: the formulas are unchanged; `data/balance.yml` holds the pack's numbers and `lib/balance.rb` applies them.
+
+- **Auto-attacks are free.** Stamina is the techniques' budget and recovers between them. (Before, every auto-attack cost stamina, so it never recovered in a fight and most techniques cost more damage than they dealt.)
+- **Weapons are within reach of each other.** A sword's auto-attacks are the reference; spears, sniper rifles and heavy guns are within 5%, rifles and pistols a little lower (they fight from range), bare hands and knuckle wraps 81%. Each firearm has a cadence of its own.
+- **Close-combat specialists attack more often** with their own weapons, growing with the proficiency: up to +80% auto-attacks for unarmed combat (fists and wraps), +25% for swordsmanship, +20% for spearmanship. A Master of unarmed combat lands about 127 auto-attacks a minute against a Master swordsman's 69, and out-damages them.
+- **Techniques add what their role and rank promise**, as a share of a sword's auto-attacks over a three-minute fight: single-target techniques 0.25 (Novice) and 0.35 (Adept); area techniques 0.15 and 0.22 on one target (more on groups). Energy techniques hit harder per use, because energy recovers slowly.
+- **Utility techniques on one scale:** buffs, stances and debuffs by stat points times uptime (allies count 1.6x; control by the share of time a target is held); Adept worth about 5, Novice about 3.5, general abilities a step lower. Heals about 1.5 health a second for Novice, 2.2 for Adept.
+- **Companions by role:** strikers deal 45% of a player's auto-attacks, scouts and trackers 35%, guardians 30%, healers and medics 18%; evolved forms about a fifth more (`companions` in `data/balance.yml`). Healers and medics now tend their owner (they had no effect before).
+- **Elites and bosses** deal and take more (`creature_ranks`), so the promised group sizes still hold now that players keep their strength through a long fight. Ordinary creatures are unchanged.
+
+Tests: `test/unit/test_ad_balance.rb`, `test/integration/test_ad_technique_balance.rb` (every damage technique in real fights) and `test/integration/test_ashen_dominion_balance.rb` (the encounter sizes).
+
 ## Persistence, reload and copyover
 
 Everything a character gains is ordinary engine state, saved by the engine:
@@ -683,6 +815,11 @@ These were met while building the game. They are worked around in content where 
 
 ## Tests
 
+(1.0.12)
+- `test/unit/test_ad_equipment_sets.rb` (18): eighteen sets of four to six pieces with cumulative bonuses (the earlier three unchanged); requirements are statistics and proficiencies only, and another civilization's set works in full; mixing sets and Panoply; every full-set ability in combat (and only where its condition holds); an ascended set a quarter stronger; the complete set's appearance; merchants asking standing piece by piece; every acquisition route (merchant, quest, regional recipe for civilization sets; elites, regional and world bosses, crafting, campaign and exploration for universal ones) and loot that resolves; regional recipes refused elsewhere; relic surveys and their wait; `gearsets`, `inspect` and `sets` in words, never ids; the quests and merchants in the world. (Review) the banner reaching allies who wear no set; Rebirth and Foresight cooldowns surviving a reload; Panoply counting set pieces only, the earlier sets' unchanged pieces included; Soul Tether healing by health actually lost; Riposte only after a full parry or dodge.
+- `test/unit/test_ashen_dominion_world_upgrade.rb` (6): also a 1.0.11 world taking `1.0.12` alone, builders' edits and characters' things kept.
+- `test/integration/test_ashen_dominion_deployment.rb` (4): also a 1.0.11 universe upgraded through the supervisor.
+
 (1.0.10)
 - `test/unit/test_ashen_dominion_campaign.rb` (7): the counts by area and kind, placement, every quest playable, branches, resets and hidden quests, the stack fix, abilities, phases, adds, spawn conditions, `study`, and support recognised at a regional boss's full strength.
 - `test/unit/test_ashen_dominion_warfare.rb` (1): the whole war (above).
@@ -712,7 +849,8 @@ The Telnet test also reads chapter 15, walks it to the yard and sets the respawn
 
 - the rooms, two-way exits and reachability, safety and danger by distance (havens apart);
 - the generated files matching the data, and every shop, quest and trainer resolving;
-- the creation steps, each civilization's setup, the four starting abilities following statistics, and all 33 proficiencies being skills with abilities and trainers;
+- the creation steps, each civilization's setup, the starting abilities following statistics, and all 33 proficiencies being skills with abilities and trainers;
+- (1.0.12) `test/unit/test_ad_creation.rb`: four distinct proficiencies from any civilization, two distinct passives from a pool of all four, the 50/35/15 rolls (two legendaries included), the fallback, every combination of four able to receive two, every pair of the 45 passives combining without duplicating or exceeding, legendaries that neither loop nor repeat, abilities that follow statistics (advanced ones never given), a kit with nothing twice, setup that is atomic and rolls once, persistence across restart, reconnection and copyover, the first-wake reveal, the update for older characters (off by default; once only; resumes), and the settings' checks;
 - cross-civilization training;
 - the passive distribution (300 rolls) and passives applied once, with idempotent setup;
 - heirloom binding, and Lineage with Legacy and milestones;

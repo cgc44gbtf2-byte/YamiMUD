@@ -41,7 +41,12 @@ module YamiMUD
       def execute(ctx)
         t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         @engine.metrics&.increment("commands.executed")
-        Targeting.as(ctx.actor) { Security::Guard.section("command #{ctx.command.name}") { ctx.command.call(ctx) } }
+        # (1.0.11) names of content definitions resolve in the pack of the place the actor is in
+        area = ctx.actor.respond_to?(:room) ? ctx.actor.room&.area : nil
+        pack = area && @engine.respond_to?(:loader) ? @engine.loader&.area_pack(area.key) : nil
+        Content::Names.with_context(pack) do
+          Targeting.as(ctx.actor) { Security::Guard.section("command #{ctx.command.name}") { ctx.command.call(ctx) } }
+        end
       rescue ScriptTimeout => e
         incident = Log.exception(e, "command '#{ctx.command.name}' timed out")
         ctx.reply("{red}That command took too long and was stopped (incident #{incident}).{x}")

@@ -431,6 +431,11 @@ Bonuses:
 Players see sets, pieces, active bonuses and the next threshold with
 `sets`.
 
+(1.0.12) A bonus may carry a `description` (shown by `sets` and, up to its
+first colon, on the item card). `sets` also shows the set's description
+and describes an ascension threshold's effects. `inspect` lists every
+bonus of the item's set at its piece count, active ones in colour.
+
 ## Inventory, containers, stacks and encumbrance
 
 **Weight.** Carried weight is item weight times quantity, with the

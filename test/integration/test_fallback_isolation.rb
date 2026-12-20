@@ -295,6 +295,106 @@ class TestFallbackIsolation < Minitest::Test
     refute File.exist?(File.join(@root, "data_a", "players", "aria.json")), "the restore stands"
   end
 
+  # -- (1.0.11) recovery generations ------------------------------------------------------------
+
+  def mgr(data = "data_a") = YamiMUD::BackupManager.new(data_dir: File.join(@root, data), backup_dir: File.join(@root, "#{data}-backups"))
+  def record(data = "data_a") = JSON.parse(File.read(File.join(@root, data, J::UNIVERSE_FILE)))
+
+  # The defect: 1.0.10 took the restored data's epoch from the backup, so
+  # restoring the same backup twice gave both restorations the same epoch,
+  # and fallback transactions journalled after the first restore matched the
+  # second one and were replayed into it. Each restoration now has a unique
+  # generation and a higher epoch; those transactions are stale, never
+  # replayed, kept whole for the administrator.
+  def test_restoring_the_same_backup_twice_never_repeats_a_recovery_identity
+    start_engine(@root, universe("data_a"))
+    stop_engine
+    id = uid("data_a")
+    name = File.basename(mgr.snapshot!("same"))
+    mgr.restore!(name)
+    first = record
+    assert_equal id, first["id"], "the universe keeps its identity"
+    assert_match(J::UUID, first["generation"])
+    # between the restorations: a change only the fallback journal holds
+    strand("data_a", "Alice", "Aria")
+    journal = File.join(own_dir("data_a"), J::JOURNAL_FILE)
+    tags = File.readlines(journal).reject { |l| l.strip.empty? }.map { |l| JSON.parse(l.split("\t", 2).last) }.select { |o| o["universe"] }.map { |o| o["generation"] }.uniq
+    assert_equal [first["generation"]], tags, "journalled in the first restoration's generation"
+    kept = contents(own_dir("data_a"))
+    mgr.restore!(name)
+    second = record
+    assert_equal id, second["id"]
+    refute_equal first["generation"], second["generation"], "a new generation"
+    assert_operator second["epoch"], :>, first["epoch"], "and a higher epoch, though the backup is the same"
+    err = assert_raises(YamiMUD::StorageError) { start_engine(@root, universe("data_a")) }
+    assert_match(/restored from a backup/, err.message)
+    refute File.exist?(File.join(@root, "data_a", "players", "aria.json")), "the stale transaction was not replayed"
+    assert_equal kept, contents(own_dir("data_a")), "the journal is kept as it was, for the administrator"
+    assert_match(/BLOCKS START/, cli(universe("data_a"), "--fallback-status"))
+  end
+
+  # Different backups, one after the other: each restoration its own
+  # generation, epochs only ever increasing (whatever the backups hold).
+  def test_restoring_different_backups_only_moves_forward
+    start_engine(@root, universe("data_a"))
+    stop_engine
+    older = File.basename(mgr.snapshot!("older"))
+    sleep 0.01
+    newer = File.basename(mgr.snapshot!("newer"))
+    seen = []
+    [newer, older, newer, older].each do |b|
+      mgr.restore!(b)
+      seen << record.values_at("epoch", "generation")
+    end
+    assert_equal seen.map(&:first).sort, seen.map(&:first), "epochs increase: #{seen.map(&:first)}"
+    assert_equal seen.size, seen.map(&:first).uniq.size
+    assert_equal seen.size, seen.map(&:last).uniq.size, "every generation unique"
+    assert_equal %w[restored] * 4, record["history"].last(4).map { |h| h["event"] }
+    # and an ordinary start after the last one runs (nothing pending)
+    start_engine(@root, universe("data_a"))
+    owner = JSON.parse(File.read(File.join(own_dir("data_a"), J::OWNER_FILE)))
+    assert_equal record["generation"], owner["generation"], "the journal directory follows the current generation"
+  end
+
+  # A restoration interrupted between its two renames is undone; the live
+  # data keeps its generation; the next restoration gets a generation of
+  # its own, never the interrupted attempt's.
+  def test_an_interrupted_restoration_leaves_the_live_generation
+    start_engine(@root, universe("data_a"))
+    stop_engine
+    name = File.basename(mgr.snapshot!("cut"))
+    m = mgr
+    m.restore!(name)
+    live = record
+    attempted = nil
+    m.swap_hook = lambda do
+      attempted = JSON.parse(File.read(File.join(YamiMUD::BackupManager.staging_path(File.join(@root, "data_a")), J::UNIVERSE_FILE)))
+      raise Interrupt
+    end
+    assert_raises(Interrupt, YamiMUD::StorageError) { m.restore!(name) }
+    assert_equal live, record, "undone: the live data and its generation as they were"
+    refute_equal live["generation"], attempted["generation"]
+    m.swap_hook = nil
+    m.restore!(name)
+    now = record
+    refute_includes [live["generation"], attempted["generation"]], now["generation"]
+    assert_operator now["epoch"], :>, live["epoch"]
+  end
+
+  # A backup made before universe records existed (1.0.8 and earlier) is
+  # restored into the universe it belongs to, with a new generation.
+  def test_a_backup_from_an_earlier_version_keeps_the_universe
+    start_engine(@root, universe("data_a"))
+    stop_engine
+    id = uid("data_a")
+    name = File.basename(mgr.snapshot!("old"))
+    File.delete(File.join(@root, "data_a-backups", name, J::UNIVERSE_FILE))
+    mgr.restore!(name)
+    assert_equal id, record["id"], "the live universe's identity"
+    assert_match(J::UUID, record["generation"])
+    start_engine(@root, universe("data_a"))
+  end
+
   # Missing or invalid owner records, and damaged journals: blocked, kept
   # whole for inspection; a damaged journal is adopted only partially,
   # when the administrator says so.

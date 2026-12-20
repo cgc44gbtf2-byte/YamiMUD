@@ -88,16 +88,19 @@ module YamiMUD
           end
           return ctx.reply("You have no skills#{want ? ' there' : ''} yet. 'skill tree' shows what there is to learn.") if ids.empty?
 
-          groups = ids.group_by { |id| l.defs.skill(id).category }
+          # (1.0.11) categories are shown by name: two packs' "Combat" are one heading
+          label = ->(cid) { cats[cid]&.name || cid.to_s.capitalize }
+          groups = ids.group_by { |id| label.(l.defs.skill(id).category) }
+          order = ->(name) { cats.values.select { |c| c.name == name }.map(&:order).min || 0 }
           out = [f.header("Skills")]
-          groups.sort_by { |c, _| [cats[c]&.order || 0, c.to_s] }.each do |cid, list|
+          groups.sort_by { |name, _| [order.(name), name] }.each do |name, list|
             rows = list.map do |id|
               st = l.defs.skill(id)
               lv = l.skill_level(ch, id)
               [st.name + mark(l, ch, id), lv["rank"] ? "#{roman(lv['rank_index'])} #{lv['rank']}" : "", n(lv["value"]),
                f.bar(lv["value"], lv["cap"], size: 8)]
             end
-            out << f.section(cats[cid]&.name || cid.to_s.capitalize, f.table(rows, headers: %w[Skill Rank Value Proficiency]))
+            out << f.section(name, f.table(rows, headers: %w[Skill Rank Value Proficiency]))
           end
           out << f.hint("'#{ctx.command.name.sub(/s\z/, '')} <name>' for one skill in full.")
           ctx.reply(f.lines(*out.compact))
@@ -162,14 +165,7 @@ module YamiMUD
         end
 
         def source_name(ctx, src)
-          case src
-          when "permanent" then "Learned"
-          when /\Aitem:(.+)\z/, /\Aascension:(.+)\z/
-            item = ctx.actor.items.find { |i| i.id == Regexp.last_match(1) }
-            "#{src.start_with?('ascension') ? 'ascension of ' : ''}#{item ? item.name : 'equipment'}"
-          when /\Aset:(.+)\z/ then "set #{ctx.engine.gear.defs.set(Regexp.last_match(1))&.[]('name') || Regexp.last_match(1)}"
-          else src.tr("_", " ")
-          end
+          src == "permanent" ? "Learned" : Presentation::Sources.label(ctx.engine, src, entity: ctx.actor)
         end
 
         def tree(ctx, l, word)
@@ -192,8 +188,8 @@ module YamiMUD
             lines << "#{'  ' * depth}#{depth.zero? ? '' : (f.style.unicode ? '└ ' : '- ')}#{st.name}#{tag} - #{state}"
             (kids[st.id] || []).each { |c| (s = l.defs.skill(c)) && walk.(s, depth + 1) }
           end
-          roots.group_by(&:category).each do |cid, list|
-            lines << f.subheader(l.defs.category(cid)&.name || cid.to_s) if word.to_s.strip.empty?
+          roots.group_by { |st| l.defs.category(st.category)&.name || st.category.to_s }.each do |name, list|
+            lines << f.subheader(name) if word.to_s.strip.empty?
             list.each { |st| walk.(st, 0) }
           end
           f.lines(*lines)
@@ -243,13 +239,15 @@ module YamiMUD
 
         # -- techniques -----------------------------------------------------------------
 
+        def plural(word) = word.to_s.match?(/[^aeiou]y\z/) ? "#{word.to_s[0..-2]}ies" : "#{word}s"
+
         def techniques(ctx, kind)
           l = lib(ctx)
           ch = ctx.actor
           f = fmt(ctx)
           all = ctx.arg(0)&.casecmp?("all")
           list = l.techniques_for(ch, kind: kind)
-          word = kind ? "#{kind}s" : "techniques"
+          word = kind ? plural(kind) : "techniques" # (1.0.11: "abilities", not "abilitys")
           return ctx.reply("This game has no #{word}.") if list.empty?
 
           groups = { learned: [], access: [], lent: [], available: [], locked: [] }
