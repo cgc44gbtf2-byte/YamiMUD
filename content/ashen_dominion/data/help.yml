@@ -36,7 +36,8 @@ creation:
       - a civilization: where you begin and wake after defeat, who teaches you
         first, the companions and heirlooms on offer, your standing and your
         capital's prices. It is not a class: anything can be learned later.
-      - four proficiencies (of thirty-three, all different, any civilization's):
+      - four proficiencies (of fifty-eight in seven categories, all different,
+        any civilization's):
         they start at 120 (Novice) and decide your introductory abilities.
         Choose them one at a time or all at once; 'info <one>' says what a
         proficiency is, what it leans on and what its abilities need.
@@ -83,20 +84,67 @@ progression:
   title: Progression
   summary: "Skills, abilities, Legacy, reputation: there are no character levels."
   keywords: [progression, skills, training, train, legacy, lineage, xp, experience, level]
-  syntax: ["skills", "abilities [all]", "train", "learn <technique>", "heirloom"]
-  related: [creation, equipment]
+  syntax: ["skills", "abilities [all]", "mastery [<proficiency>]", "train", "learn <technique>", "heirloom"]
+  related: [creation, equipment, mastery]
   text: |
     There are no classes and no character levels. You grow by:
-      - proficiencies: each improves with use (fighting with its weapons,
-        crafting, digging, piloting), and from trainers ('train' near one).
-        Ranks: Novice, Apprentice (200), Adept (400), Expert (650), Master
-        (900). Ranks open techniques: 'abilities all' lists them.
+      - proficiencies: fifty-eight, in seven categories (melee, ranged,
+        tactical, supernatural, technology, survival, production). Each
+        improves with use (fighting with its weapons, crafting, digging,
+        piloting) and from trainers ('train' near one). Mastery stages:
+        Novice, Apprentice (200), Adept (400), Expert (650), Master (900),
+        Grandmaster (1000). Each proficiency has twelve techniques across
+        the stages: 'mastery' shows them and how each is learned.
       - trainers in each capital teach their civilization's proficiencies;
         outsiders need standing 50 with that civilization first.
       - Legacy: earned by deeds of every kind (bosses, quests, achievements,
         extraction, crafting, trade, companions) and spent on your heirloom.
       - reputation with the civilizations (quests, killing Reavers).
       - companions, equipment, vehicles, property and achievements.
+
+mastery:
+  title: Mastery and techniques
+  summary: "A proficiency's twelve techniques by stage, and every way to learn them."
+  keywords: [mastery, technique, techniques, stage, grandmaster, codex, decipher, research, data, core, milestone, combined, combination, manual, synchronized, synchronised, together]
+  syntax: ["mastery", "mastery <proficiency>", "mastery combined", "mastery synchronized", "decipher <codex or data core>", "research [<technique>]", "learn <manual>"]
+  related: [progression, combat]
+  text: |
+    'mastery' lists your proficiencies by category with their stage;
+    'mastery <proficiency>' shows its twelve techniques, stage by stage:
+      [x] learned   [ ] you may learn it now   [~] usable through
+      equipment or a lent skill   - locked (and what it still needs)
+    Techniques are learned in different ways:
+      - your first techniques come with the proficiency;
+      - some come by themselves when you reach their stage (milestones);
+      - trainers teach many ('train' near one); some only once you are
+        Honoured (standing 400) with ANY civilization that teaches the
+        proficiency, your own or another;
+      - codices from elite enemies, regional and world bosses:
+        'decipher codex' teaches a technique of that tier you are ready
+        for (kept if none is);
+      - ancient data cores, found in ruins and at relic sites, hold Master
+        techniques: 'decipher core';
+      - research: Expert techniques worked out at a workshop for drams
+        and research notes ('research' lists what you could research).
+    Combined techniques need two proficiencies, each at its own stage
+    (Inferno Blade: Swordsmanship and Pyrokinesis, both Adept). They are
+    never a class: learn the proficiencies and earn the technique.
+    'mastery combined' lists all fifty-odd, and each proficiency's page
+    shows those it takes part in. Besides the ways above, some come from
+    skill manuals found on elites and in ruins ('learn manual'), a few
+    from finishing a story quest (or by research instead), and some are
+    used, never learned, while you carry the right equipment (Siege
+    Protocol with a heavy gun in hand; Heirloom Resonance with your
+    heirloom).
+    Synchronized techniques are a move you make together with a
+    companion (Crossfire Protocol: a rifleman and a combat drone). You
+    learn one the first time you stand beside a companion that fits,
+    trusts you enough and has practised enough, once your proficiency
+    is ready; never from a trainer. You use it only with such a
+    companion beside you and able to act; it pays from its own stamina.
+    'mastery synchronized' lists all of them and what each still needs.
+    Damage over time refreshes rather than stacks; one transformation at
+    a time; summoned allies are few and leave when their time is up.
 
 combat:
   title: Combat
@@ -185,10 +233,20 @@ sets:
 companions:
   title: Companions
   summary: "Beasts, drones, constructs and familiars."
-  keywords: [companions, companion, pet, drone, beast, familiar, construct, feed, evolve, bond]
-  syntax: ["companions", "companion status <name>", "companion buy <kind>", "feed <companion> <item>"]
-  related: [creation]
+  keywords: [companions, companion, pet, drone, beast, familiar, construct, feed, evolve, bond, passive, passives, trait, tactics, technique, ultimate, path, vanguard, skirmisher, mystic, warden, proficiency, mode, modes, aggressive, defensive, support, protective, utility, synchronized]
+  syntax: ["companions", "companion status <name>", "companion buy <kind>", "feed <companion> <item>", "passives [<companion>]", "tactics [<companion>]", "tactics <companion> <technique> [at <target>]", "companion evolve <name> [<form>]"]
+  related: [creation, mastery]
   text: |
+    Modes ('companion mode <name> <mode>'): every companion can be
+    passive, defensive, support, protective or utility, and aggressive
+    once it trusts you. Aggressive presses every attack and finishes the
+    hurt; defensive holds back unless a fight is big or you are hurt;
+    passive never attacks but still tends you; support tends you early
+    and never attacks; protective shields you early and goes for whoever
+    is attacking you; utility plays its tricks. All of them watch your
+    health and their own, keep stamina back for guarding and tending,
+    and mind the weather: in a sandstorm they shield you sooner and a
+    machine's sensors are blind; in the heat they pace themselves.
     You begin with one companion; each capital's keeper sells its own six
     (and the others' to those it trusts). They grow with you: levels, bond,
     new abilities at level 4, an evolution at level 10 with enough bond.
@@ -197,6 +255,31 @@ companions:
     scout, guard, patrol. A defeated companion recovers (creatures rest,
     familiars return to the aether, machines are rebuilt at a keeper).
     Constructs take drone plating. 'help companions' has every command.
+    Passives ('passives'): every companion has its own innate passive from
+    the start and a trait of its own; a role passive at level 4 and
+    another at bond 50; and one more when it evolves. Some strengthen the
+    companion, some lend you something while it is with you (statistics,
+    shelter from heat or fumes, a trickle of stamina or health), some heal
+    or repair it, some spot the hidden. From several companions you get
+    the best of each, never all added together. Your companions' passives
+    are theirs: they never take the place of your own two.
+    Techniques ('tactics'): beside its basic attack or aid, each companion
+    has six of its own: a strike from the start, a defence at level 3,
+    support at 5, a trick at 6, its signature at level 8 once it trusts
+    you (bond 40), and its ultimate when it evolves. They use its own
+    statistics, stamina and cooldowns, never yours. In a fight it chooses
+    for itself by its mode: it tends you first when you are hurt, guards
+    when things go badly, and saves its ultimate for elites and bosses.
+    Passive companions only tend you; manual ones wait for 'tactics <name>
+    <technique>'. Healers tend you with their basic aid too.
+    Evolving ('companion evolve <name>'): each companion can evolve its own
+    way or down a path (Vanguard, Skirmisher, Mystic or Warden). A path
+    reshapes it (stronger here, weaker there, never stronger overall) and
+    brings its own passive, proficiency, modes and ultimate. Each form has
+    its own look. Choose with 'companion evolve <name> <form>'.
+    Proficiencies ('tactics'): its own, never yours. It practises them by
+    using its techniques and rises from Novice to Master; each rank makes
+    those techniques a little better.
 
 vehicles:
   title: Vehicles

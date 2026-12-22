@@ -280,11 +280,14 @@ module YamiMUD
 
           return { loaded: true, weapon: weapon, proto: ld[0], units: per }
         end
-        src = ammo_items(a.actor, type).first or raise ValidationError, "You have no #{type}s."
-        raise ValidationError, "You have too few #{type}s." if ammo_items(a.actor, type).sum { |i| Gear::ItemData.qty(i) } < per
+        src = ammo_items(a.actor, type).first or raise ValidationError, "You have no #{ammo_words(type)}." # (1.0.13: words, not the type's id)
+        raise ValidationError, "You have too few #{ammo_words(type)}." if ammo_items(a.actor, type).sum { |i| Gear::ItemData.qty(i) } < per
 
         { loaded: false, item: src, proto: src.proto_id, units: per, ammo: gear.view(src).ammo }
       end
+
+      # An ammunition type in words: "rifle_round" is "rifle rounds".
+      def ammo_words(type) = "#{type.to_s.tr('_', ' ')}s"
 
       def consume_ammo!(a, plan)
         if plan[:loaded]
@@ -321,7 +324,7 @@ module YamiMUD
 
         src = ammo_items(actor, type)
         src = src.select { |i| i.proto_id == ld[0] } if ld && have.positive?
-        raise ValidationError, "You have no #{type}s to load." if src.empty?
+        raise ValidationError, "You have no #{ammo_words(type)} to load." if src.empty?
 
         proto = src.first.proto_id
         got = 0

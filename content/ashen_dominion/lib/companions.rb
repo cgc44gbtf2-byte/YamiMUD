@@ -20,6 +20,8 @@ FRONTIER_COMPANIONS = ADLib.load("companions_frontier").freeze
 # (data/encounters.yml `companions`), acquired the frontier way.
 RARE_COMPANIONS = ADLib.load("encounters")["companions"].freeze
 AD_ALL_COMPANIONS = (ADLib::COMPANIONS.to_a + [["frontier", FRONTIER_COMPANIONS], ["rare", RARE_COMPANIONS]]).freeze
+AD_ARTICLE = ->(name) { "#{%w[a e i o u].include?(name[0].downcase) ? 'an' : 'a'} #{name}" }
+AD_CIV_OF = AD_ALL_COMPANIONS.flat_map { |civ, list| list.keys.map { |id| [id, civ] } }.to_h.freeze
 
 # -- growth, care, bond -----------------------------------------------------------------------------------
 companion_growth :ad_brute, name: "Heavy", mode: :random, train_limit: 20 do
@@ -114,6 +116,25 @@ AD_ALL_COMPANIONS.each do |civ, list|
   end
 end
 
+# (1.0.13) Companion passives (data/companion_passives.yml): each its own
+# passive ability (slots 0, so none crowds out an active one); what they do
+# beyond the companion's own statistics runs in lib/companion_passives.rb.
+# (phase 3c) with the evolution paths' passives (data/companion_paths.yml)
+AD_COMP_PASSIVES = ADLib.load("companion_passives").then do |d|
+  d.merge("passives" => d["passives"].merge(ADLib.load("companion_paths")["passives"]) { |k, _, _| raise YamiMUD::ContentError, "ashen_dominion: passive #{k} twice" })
+end.freeze
+AD_CP_BOND_AT = 50
+AD_COMP_PASSIVES["passives"].each do |pid, p|
+  innate = AD_COMP_PASSIVES["companions"].values.any? { |(i, _)| i == pid }
+  role = AD_COMP_PASSIVES["roles"].value?(pid)
+  learn = if innate then { level: 1, auto: true }
+          elsif role then { bond: AD_CP_BOND_AT, auto: true }
+          end
+  mods = Array(p["mods"]).map { |stat, value| { stat: stat.to_s, value: value } }
+  companion_ability pid.to_sym, **{ name: p["name"], kind: :passive, description: p["description"], slots: 0,
+                                    mods: mods.empty? ? nil : mods, learn: learn }.compact
+end
+
 # How a frontier companion is obtained (companions_frontier.yml `acquire`).
 def ad_frontier_acquisition(id, c)
   a = c["acquire"]
@@ -136,6 +157,10 @@ def ad_frontier_acquisition(id, c)
   end
 end
 
+# (1.0.13) companion techniques (lib/companion_techniques.rb): the basic,
+# the role's passive and six of its own, with a slot to spare
+AD_COMP_SLOTS = 9
+
 # -- templates and evolutions -------------------------------------------------------------------------------
 AD_RECOVERY = { "beast" => :ad_rest, "construct" => :ad_rebuild, "familiar" => :ad_recall }.freeze
 AD_STORAGE = { "beast" => "stable", "construct" => "workshop", "familiar" => nil }.freeze
@@ -148,24 +173,33 @@ AD_ALL_COMPANIONS.each do |civ, list|
 
     layout = c["category"] == "construct" ? :machine : :quadruped
     companion_template :"ad_#{id}", name: c["name"], category: c["category"].to_sym, proto: "ad_catalog:companion_#{id}",
-                                    growth: c["growth"].to_sym, bond: :ad_bond, behavior: (Array(c["modes"]).include?("defensive") ? :defensive : :passive), ability_slots: 3,
+                                    growth: c["growth"].to_sym, bond: :ad_bond, behavior: (Array(c["modes"]).include?("defensive") ? :defensive : :passive), ability_slots: AD_COMP_SLOTS,
                                     recovery: AD_RECOVERY[c["category"]], layout: layout,
                                     transferable: c["category"] != "familiar", bind: c["category"] == "familiar" do
       stats(**stats)
-      abilities c["abilities"]
-      starting [c["abilities"].first]
+      innate, = AD_COMP_PASSIVES["companions"].fetch(id)
+      role_passive = AD_COMP_PASSIVES["roles"].fetch(c["role"])
+      abilities c["abilities"] + [innate, role_passive] + ADCompTech.own(id)
+      # (1.0.13) a beginner's pair: its basic and its first technique
+      starting [c["abilities"].first, innate, ADCompTech.id(id, "strike")]
       care Array(c["care"])
-      modes Array(c["modes"])
+      modes Array(c["modes"]) | ADCompanionModes::GRANTED
       personalities Array(c["personalities"]) if c["personalities"]
       props({ civilization: civ, role: c["role"], kind: c["kind"] })
     end
     evo = c["evolves"]
-    companion_template :"ad_#{id}_evolved", name: evo["to"], inherits: :"ad_#{id}" do
+    # (1.0.13) its own look as well as its own name (ad_catalog:cf_<id>_evolved)
+    companion_template :"ad_#{id}_evolved", name: evo["to"], inherits: :"ad_#{id}", proto: "ad_catalog:cf_#{id}_evolved" do
       stats(**evo["stats"].transform_keys(&:to_sym))
+      innate, = AD_COMP_PASSIVES["companions"].fetch(id)
+      # (1.0.13) its ultimate is only for what it becomes
+      abilities c["abilities"] + [innate, AD_COMP_PASSIVES["roles"].fetch(c["role"])] + ADCompTech.own(id) + [ADCompTech.id(id, "ultimate")]
       props({ civilization: civ, role: c["role"], kind: c["kind"], stage: "evolved" })
     end
-    companion_evolution :"ad_#{id}_evolution", name: "Becoming a #{evo['to']}", from: ["ad_#{id}"], to: :"ad_#{id}_evolved",
-                                               requires: { all: [{ level: 10 }, { bond: 30 }] }, description: evo["description"]
+    companion_evolution :"ad_#{id}_evolution", name: "Becoming #{AD_ARTICLE.(evo['to'])}", from: ["ad_#{id}"], to: :"ad_#{id}_evolved",
+                                               requires: { all: [{ level: 10 }, { bond: 30 }] },
+                                               description: "#{evo['description']} Its own way: its own shape, its evolution passive and ultimate.",
+                                               grants: [AD_COMP_PASSIVES["companions"].fetch(id)[1], ADCompTech.id(id, "ultimate")]
 
     if %w[frontier rare].include?(civ)
       ad_frontier_acquisition(id, c)

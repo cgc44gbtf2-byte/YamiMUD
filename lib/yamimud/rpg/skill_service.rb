@@ -261,9 +261,11 @@ module YamiMUD
       # its skills are met by what the entity has learned), :locked.
       def technique_status(e, tid)
         t = technique!(tid)
-        why = technique_problems(e, t)
         known = technique_known?(e, t.id)
-        return [:learned, why + technique_use_problems(e, t)] if known
+        # (1.0.13) learn_requires is for learning: a learned technique never asks it again
+        return [:learned, technique_problems(e, t, learning: false) + technique_use_problems(e, t)] if known
+
+        why = technique_problems(e, t)
         return [:locked, why] unless why.empty?
         return [:access, []] if t.mode == "equipment"
         return [:lent, technique_problems(e, t, learned_only: true)] unless technique_problems(e, t, learned_only: true).empty?
@@ -280,8 +282,12 @@ module YamiMUD
         learned_skill?(e, sid) ? skill_value(e, sid, :natural) : nil
       end
 
-      def technique_problems(e, t, learned_only: false)
+      def technique_problems(e, t, learned_only: false, learning: true)
         out = []
+        if learning && t.learn_requires
+          ok, why = Gear::Conditions.check(@engine, e, t.learn_requires)
+          out << why unless ok
+        end
         t.skills.each do |sid, at|
           st = @defs.skill(sid) or next
           need = skill_at(st, at)
@@ -337,7 +343,7 @@ module YamiMUD
           raise ValidationError, "#{t.name} is used, not learned: it comes with the equipment." if status == :access
           raise ValidationError, "You can use #{t.name} only while your lent skill lasts; to learn it you need #{why.join('; ')} of your own." if status == :lent
           if !%w[script admin].include?(via.to_s) && t.mode != via.to_s && !(t.mode == "auto")
-            raise ValidationError, "#{t.name} is learned #{mode_words(t.mode)}."
+            raise ValidationError, "#{t.name} is learned #{t.hint || mode_words(t.mode)}."
           end
         end
         transaction(e, by: by, reason: :technique_learned) do |tx|
@@ -382,7 +388,7 @@ module YamiMUD
           elsif !seen[t.id] && t.mode != "equipment"
             seen[t.id] = true
             @engine.events.publish(:technique_unlocked, entity: e, technique: t.id, kind: t.kind, mode: t.mode, learned: false)
-            tell(e, "{cyan}#{t.name} is open to you now (#{mode_words(t.mode)}).{x}", progress: true)
+            tell(e, "{cyan}#{t.name} is open to you now (#{t.hint || mode_words(t.mode)}).{x}", progress: true)
           end
         end
       end

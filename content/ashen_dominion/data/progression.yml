@@ -1,0 +1,134 @@
+# (1.0.13) What the progression framework adds to the world: new weapons
+# and kit for the new proficiencies, codices and ancient data cores that
+# teach techniques (lib/techniques.rb), and the allies techniques summon.
+# contrib/ashen_dominion/build_world.rb merges `items` into ad_catalog's
+# prototypes and `creatures` into its creatures; they reach running worlds
+# as the 1.0.13 world expansion.
+
+items:
+  progression_weapons:
+    scrap_scattergun: { name: a scrap scattergun, keywords: [scattergun, shotgun, scrap], value: 180, description: "Two pipes, a trigger and a lot of faith. It works.",
+                        gear: { category: weapon, subcategory: shotgun, material: steel, weight: 3.5, durability: 140, weapon: { class: shotgun } },
+                        recipe: { discipline: weaponsmithing, station: forge, inputs: [[alloy_scrap, 4], [iron_ore, 2]], seconds: 40 } }
+    shotgun_shells: { name: a shotgun shell, keywords: [shell, shells, shotgun, ammo], value: 2, description: "A fat red shell full of scrap shot.",
+                      gear: { category: ammunition, weight: 0.03, stackable: true, stack_limit: 100, ammo: { type: shotgun_shell, projectile: bullet } },
+                      recipe: { discipline: fabrication, station: fabricator, inputs: [[copper_ore, 1]], seconds: 5, count: 10 } }
+    dune_bow: { name: a dune bow, keywords: [bow, dune], value: 160, description: "A recurve of horn and spirealloy, strung with drake gut.",
+                gear: { category: weapon, subcategory: bow, material: bone, weight: 1.2, durability: 140, weapon: { class: bow } },
+                recipe: { discipline: weaponsmithing, station: forge, inputs: [[spirealloy_bar, 1], [biomatter, 2]], seconds: 40 } }
+    bone_arrows: { name: a bone arrow, keywords: [arrow, arrows, bone, ammo], value: 1, description: "A shaft of cane with a bone head and vulture fletching.",
+                   gear: { category: ammunition, weight: 0.02, stackable: true, stack_limit: 100, ammo: { type: arrow, projectile: arrow } },
+                   recipe: { discipline: weaponsmithing, station: forge, inputs: [[biomatter, 1]], seconds: 5, count: 10 } }
+    throwing_harness: { name: a throwing harness, keywords: [harness, throwing], value: 120, description: "A chest rig of sheaths, every knife ready to the hand.",
+                        gear: { category: weapon, subcategory: thrown, material: leather, weight: 0.8, durability: 160, weapon: { class: thrown } } }
+    throwing_knives: { name: a throwing knife, keywords: [knife, knives, throwing, ammo], value: 2, description: "A plain, balanced knife with no handle to speak of.",
+                       gear: { category: ammunition, weight: 0.05, stackable: true, stack_limit: 60, ammo: { type: throwing_knife, projectile: knife } },
+                       recipe: { discipline: weaponsmithing, station: forge, inputs: [[iron_ore, 1]], seconds: 5, count: 5 } }
+  progression_tools:
+    forge_tongs: { name: a pair of forge tongs, keywords: [tongs, forge], value: 30, description: "Long tongs, black from a thousand heats.",
+                   gear: { category: tool, weight: 1.0, tags: [smithing] } }
+    chemistry_kit: { name: a field chemistry kit, keywords: [kit, chemistry], value: 45, description: "Vials, a burner, and a book of things not to mix.",
+                     gear: { category: tool, weight: 1.5, tags: [chemistry] } }
+    artificer_loupe: { name: an artificer's loupe, keywords: [loupe, artificer], value: 50, description: "A glass that shows the aether threaded through things.",
+                       gear: { category: tool, weight: 0.1, tags: [artificing] } }
+  progression_codices:
+    codex_elite: { name: a combat codex, keywords: [codex, combat], value: 120,
+                   description: "A dog-eared field manual taken from an elite fighter, margins full of notes. 'decipher' it to learn an Adept technique you are ready for.",
+                   gear: { category: misc, weight: 0.3, stackable: true, tags: [codex] }, props: { ad_codex: codex_elite } }
+    codex_boss: { name: a master's codex, keywords: [codex, master], value: 400,
+                  description: "A bound volume of techniques kept by a great champion of the waste. 'decipher' it to learn a Master technique you are ready for.",
+                  gear: { category: misc, weight: 0.5, stackable: true, tags: [codex] }, props: { ad_codex: codex_boss } }
+    codex_world: { name: a grandmaster's codex, keywords: [codex, grandmaster], value: 1200,
+                   description: "An ancient codex, its pages warm to the touch, the life's work of someone who mastered everything. 'decipher' it to learn a Grandmaster technique you are ready for.",
+                   gear: { category: misc, weight: 0.5, stackable: true, tags: [codex] }, props: { ad_codex: codex_world } }
+    ancient_data_core: { name: an ancient data core, keywords: [core, data, ancient], value: 350,
+                         description: "A crystal lattice from before the fall, still humming with stored knowledge. 'decipher' it to learn a technique the old world knew.",
+                         gear: { category: misc, weight: 0.3, stackable: true, tags: [codex, ancient] }, props: { ad_codex: relic } }
+    manual_vipers_kiss: { name: a stained field manual on poisoned blades, keywords: [manual, book, viper, poison], value: 220,
+                     description: "A grubby booklet of dagger grips and recipes for what to wipe on the edge. ('learn manual' to study it: it teaches Viper's Kiss.)",
+                     gear: { category: misc, weight: 0.4, tags: [manual], teaches_skill: { technique: ad_vipers_kiss, kind: book, consume: true } } }
+    manual_phantom_veil: { name: a manual of the phantom veil, keywords: [manual, book, phantom], value: 220,
+                     description: "A slim book of illusion exercises, every page a little harder to look at directly. ('learn manual' to study it: it teaches Phantom Veil.)",
+                     gear: { category: misc, weight: 0.4, tags: [manual], teaches_skill: { technique: ad_phantom_veil, kind: book, consume: true } } }
+    manual_bastion_engine: { name: an engineer's manual of fortifications, keywords: [manual, book, bastion], value: 220,
+                     description: "Exploded diagrams of a gun emplacement that folds into a single crate. ('learn manual' to study it: it teaches Bastion Engine.)",
+                     gear: { category: misc, weight: 0.4, tags: [manual], teaches_skill: { technique: ad_bastion_engine, kind: book, consume: true } } }
+    manual_sandstorm_cloak: { name: a nomad's manual of the sand cloak, keywords: [manual, book, sandstorm], value: 220,
+                     description: "Wind-worn pages on calling the sand up around you and walking unseen inside it. ('learn manual' to study it: it teaches Sandstorm Cloak.)",
+                     gear: { category: misc, weight: 0.4, tags: [manual], teaches_skill: { technique: ad_sandstorm_cloak, kind: book, consume: true } } }
+    manual_battle_forged_edge: { name: a smith-soldier's manual, keywords: [manual, book, battle], value: 220,
+                     description: "Margins full of notes on truing an edge between one blow and the next. ('learn manual' to study it: it teaches Battle-Forged Edge.)",
+                     gear: { category: misc, weight: 0.4, tags: [manual], teaches_skill: { technique: ad_battle_forged_edge, kind: book, consume: true } } }
+    research_notes: { name: a bundle of research notes, keywords: [notes, research], value: 40,
+                      description: "Observations, sketches and half-finished formulae: the raw material of research ('research').",
+                      gear: { category: material, weight: 0.1, stackable: true, tags: [research] },
+                      recipe: { discipline: fabrication, station: fabricator, inputs: [[ancient_fragment, 1], [silicon_crystal, 1]], seconds: 20 } }
+
+# Allies a summoning technique calls (lib/techniques.rb): they fight beside
+# whoever called them, for a while, and drop nothing.
+creatures:
+  summon_scrap_bot: { name: a scrap bot, keywords: [bot, scrap], description: "A knee-high bot of scrap metal with a cutting wheel for a face.",
+                      kind: construct, tier: 1, natural: ad_cutter, anatomy: ad_machine, layout: machine, aggressive: false, summon: true }
+  summon_turret: { name: a sentry turret, keywords: [turret, sentry], description: "A tripod turret that tracks whatever its owner points at.",
+                   kind: construct, tier: 2, natural: ad_gunfire, anatomy: ad_machine, layout: machine, aggressive: false, summon: true }
+  summon_mirage: { name: a mirage warrior, keywords: [mirage, warrior], description: "A warrior of shimmering light, there and not there.",
+                   kind: spirit, tier: 2, natural: ad_light_blade, aggressive: false, summon: true }
+  summon_glass_construct: { name: a glass construct, keywords: [construct, glass], description: "A little figure of whisperglass held together by aether.",
+                            kind: construct, tier: 2, natural: ad_light_blade, aggressive: false, summon: true }
+  summon_wild_beast: { name: a wild sand-lion, keywords: [lion, sand-lion, wild], description: "A lean desert cat, answering a whistle it has known all its life.",
+                       kind: predator, tier: 3, natural: claw, anatomy: quadruped, aggressive: false, summon: true }
+  summon_hired_guard: { name: a hired guard, keywords: [guard, hired], description: "A bored mercenary with a good rifle and a better contract.",
+                        kind: humanoid, tier: 3, equip: [collective_carbine], aggressive: false, summon: true }
+  summon_war_frame: { name: a war frame, keywords: [frame, war], description: "A four-legged walking gun the height of a man.",
+                      kind: construct, tier: 3, natural: ad_gunfire, anatomy: ad_machine, layout: machine, aggressive: false, summon: true }
+  summon_heavy_turret: { name: a fortified gun emplacement, keywords: [emplacement, turret, heavy], description: "A sandbagged heavy gun on a pivot mount.",
+                         kind: construct, tier: 4, natural: ad_gunfire, anatomy: ad_machine, layout: machine, aggressive: false, summon: true }
+  summon_gunship: { name: a gunship drone, keywords: [gunship, drone], description: "A four-rotor gunship drone hanging overhead, guns turning.",
+                    kind: construct, tier: 4, natural: ad_gunfire, anatomy: ad_machine, layout: machine, aggressive: false, summon: true }
+  summon_legion: { name: a legion walker, keywords: [walker, legion], description: "The lead machine of a marching legion, its siblings close behind.",
+                   kind: construct, tier: 4, natural: ad_gunfire, anatomy: ad_machine, layout: machine, aggressive: false, summon: true }
+  summon_citadel: { name: a walking citadel, keywords: [citadel, walker, fortress], description: "Four armoured legs under a gun-studded keep, raised from crates in a minute.",
+                    kind: construct, tier: 5, natural: ad_gunfire, anatomy: ad_machine, layout: machine, aggressive: false, summon: true }
+  summon_sky_fortress: { name: a fortress gunship, keywords: [gunship, fortress, sky], description: "A heavy gunship bristling with turrets, holding station overhead.",
+                         kind: construct, tier: 5, natural: ad_gunfire, anatomy: ad_machine, layout: machine, aggressive: false, summon: true }
+  summon_great_beast: { name: a great dune-strider, keywords: [strider, dune-strider, great], description: "A towering desert beast that came when the call went out.",
+                        kind: predator, tier: 4, natural: claw, anatomy: quadruped, aggressive: false, summon: true }
+
+# Codex and data-core drops: guaranteed entries with their own chance,
+# added to existing loot tables (lib/pve.rb), so no other drop gets rarer.
+loot:
+  waste_spoils: [{ item: codex_elite, chance: 0.15 }, { item: manual_vipers_kiss, chance: 0.05 }, { item: manual_sandstorm_cloak, chance: 0.05 }]
+  ruins_spoils: [{ item: codex_elite, chance: 0.15 }, { item: ancient_data_core, chance: 0.08 }, { item: manual_phantom_veil, chance: 0.05 }]
+  capital_spoils: [{ item: codex_elite, chance: 0.15 }, { item: manual_bastion_engine, chance: 0.05 }, { item: manual_battle_forged_edge, chance: 0.05 }]
+  hunter_bones: [{ item: codex_elite, chance: 0.08 }, { item: manual_sandstorm_cloak, chance: 0.04 }]
+  boss_hoard: [{ item: codex_boss, chance: 0.6 }]
+  storm_hoard: [{ item: codex_boss, chance: 0.6 }]
+  slag_hoard: [{ item: codex_boss, chance: 0.6 }]
+  archon_hoard: [{ item: codex_boss, chance: 0.6 }, { item: ancient_data_core }]
+  void_hoard: [{ item: codex_boss, chance: 0.6 }]
+  wyvern_hoard: [{ item: codex_boss, chance: 0.6 }]
+  breaker_hoard: [{ item: codex_boss, chance: 0.6 }]
+  tyrant_hoard: [{ item: codex_boss, chance: 0.6 }]
+  vex_hoard: [{ item: codex_boss, chance: 0.6 }]
+  shardfall_hoard: [{ item: codex_boss, chance: 0.6 }]
+  hydra_hoard: [{ item: codex_boss, chance: 0.6 }]
+  meltdown_hoard: [{ item: codex_boss, chance: 0.6 }, { item: ancient_data_core, chance: 0.5 }]
+  gatewarden_hoard: [{ item: codex_boss, chance: 0.6 }, { item: ancient_data_core, chance: 0.5 }]
+  progenitor_hoard: [{ item: codex_boss, chance: 0.6 }]
+  frostbound_hoard: [{ item: codex_boss, chance: 0.6 }]
+  specimen_hoard: [{ item: codex_boss, chance: 0.6 }]
+  dynamo_hoard: [{ item: codex_boss, chance: 0.6 }, { item: ancient_data_core, chance: 0.5 }]
+  drillmother_hoard: [{ item: codex_boss, chance: 0.6 }]
+  crystal_tyrant_hoard: [{ item: codex_boss, chance: 0.6 }]
+  bridgekeeper_hoard: [{ item: codex_boss, chance: 0.6 }, { item: ancient_data_core, chance: 0.5 }]
+  prism_hoard: [{ item: codex_boss, chance: 0.6 }, { item: ancient_data_core, chance: 0.5 }]
+  leviathan_hoard: [{ item: codex_world }]
+  world_hoard: [{ item: codex_world }]
+  colossus_hoard: [{ item: codex_world }]
+  devourer_hoard: [{ item: codex_world }]
+  sovereign_hoard: [{ item: codex_world }]
+  sky_hoard: [{ item: codex_world }]
+
+# Relic sites (data/equipment_sets.yml) sometimes give an ancient data core
+# when surveyed, besides their ciphers.
+relic_core_chance: 0.25

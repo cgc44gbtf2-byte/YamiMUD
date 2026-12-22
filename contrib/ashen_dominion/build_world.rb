@@ -35,10 +35,12 @@ module AshenWorld
       enc = load("encounters")
       items = load("items").merge(enc["items"]) { |g, _, _| problem!("item group #{g} is defined twice") }
       items = items.merge(load("equipment_sets")["items"]) { |g, _, _| problem!("item group #{g} is defined twice") } # (1.0.12)
+      items = items.merge(load("progression")["items"]) { |g, _, _| problem!("item group #{g} is defined twice") } # (1.0.13)
       {
         world: merged_world, creatures: merged_creatures(enc), items: items, heirlooms: load("heirlooms"),
         companions: load("companions").merge("frontier" => load("companions_frontier"), "rare" => enc["companions"]),
-        vehicles: load("vehicles"), civs: load("civilizations"), settings: load("settings")
+        vehicles: load("vehicles"), civs: load("civilizations"), settings: load("settings"),
+        paths: load("companion_paths") # (1.0.13)
       }
     end
   end
@@ -47,6 +49,11 @@ module AshenWorld
   # the encounter fields of earlier ones (enhance), and their loot tables.
   def merged_creatures(enc = load("encounters"))
     base = load("creatures")
+    # (1.0.13) the allies techniques summon (data/progression.yml)
+    Hash(load("progression")["creatures"]).each do |id, c|
+      problem!("creature #{id} is defined twice") if base["creatures"].key?(id)
+      base["creatures"][id] = c
+    end
     enc["creatures"].each do |id, c|
       problem!("creature #{id} is defined twice") if base["creatures"].key?(id)
       base["creatures"][id] = c
@@ -204,12 +211,22 @@ module AshenWorld
                   "gear" => gear, "props" => props } }
   end
 
-  def companion_proto(id, c)
+  # (1.0.13) A companion's evolved forms, each with its own look: its own
+  # evolution ("cf_<id>_evolved") and its path's ("cf_<id>_<path>"; a key
+  # is at most 32 characters).
+  def evolved_protos(id, c)
+    pc = data[:paths]["companions"][id] or problem!("companion #{id}: no evolution path (companion_paths.yml)")
+    own = c.merge("name" => c.dig("evolves", "to"), "description" => pc["look"])
+    path = c.merge("name" => pc.dig("path", "to"), "description" => pc.dig("path", "look"))
+    [companion_proto(id, own, "#{id}_evolved", prefix: "cf"), companion_proto(id, path, "#{id}_#{pc.dig('path', 'path')}", prefix: "cf")]
+  end
+
+  def companion_proto(id, c, as = id, prefix: "companion")
     anatomy = c["category"] == "construct" ? "machine" : "quadruped"
     natural = c["category"] == "construct" ? nil : "natural:bite"
     combat = { "behavior" => "defensive", "anatomy" => anatomy }
     combat["natural"] = natural if natural
-    { "id" => cat("companion_#{id}"), "kind" => "npc",
+    { "id" => cat("#{prefix}_#{as}"), "kind" => "npc",
       "data" => { "name" => "#{%w[a e i o u].include?(c['name'][0].downcase) ? 'an' : 'a'} #{c['name'].downcase}",
                   "keywords" => c["name"].downcase.split + [id.split("_").last], "description" => c["description"],
                   "resources" => { "health" => { "max" => 60 } }, "combat" => combat,
@@ -242,15 +259,19 @@ module AshenWorld
     props["boss"] = true if %w[boss world_boss].include?(c["rank"])
     props["ad_machine"] = true if c["kind"] == "machine" || c["machine"]
     props["ad_faction"] = c["faction"] if c["faction"]
+    if c["summon"] # (1.0.13) a summoned ally: never placed, drops and rewards nothing
+      props["ad_summon"] = true
+      combat["reward"] = "ad_summon"
+    end
     enc = c.slice("env", "resist", "phases", "spawn", "lore").reject { |_, v| v.nil? || v.empty? }
     props["ad_encounter"] = enc unless enc.empty?
     health = (tier["health"] * (c["health"] || RANK_HEALTH.fetch(c["rank"].to_s, 1)).to_f).round
     data = { "name" => c["name"], "keywords" => c["keywords"], "description" => c["description"], "stats" => stats,
-             "resources" => { "health" => { "max" => health } }, "combat" => combat, "props" => props,
-             "loot" => "ad_#{c['loot']}" }
+             "resources" => { "health" => { "max" => health } }, "combat" => combat, "props" => props }
+    data["loot"] = "ad_#{c['loot']}" if c["loot"]
     data["route"] = { "rooms" => c["route"]["rooms"], "interval" => c["route"]["interval"] || 90, "mode" => "pingpong" } if c["route"]
     data["equip"] = c["equip"].map { |i| cat(i) } if c["equip"]
-    data["layout"] = c["anatomy"] if c["anatomy"]
+    data["layout"] = c["layout"] || c["anatomy"] if c["layout"] || c["anatomy"] # (1.0.13: a machine is hit as one, dressed as a construct)
     data["flags"] = ["boss"] if props["boss"]
     { "id" => cat(id), "kind" => "npc", "data" => data }
   end
@@ -400,7 +421,8 @@ module AshenWorld
     protos = []
     items.each { |id, it| protos << item_proto(id, it) }
     data[:heirlooms].each { |civ, hs| hs.each { |id, h| protos << heirloom_proto(civ, id, h) } }
-    data[:companions].each_value { |cs| cs.each { |id, c| protos << companion_proto(id, c) } }
+    data[:companions].each_value { |cs| cs.each { |id, c| protos << companion_proto(id, c) << evolved_protos(id, c) } }
+    protos.flatten!
     data[:creatures]["creatures"].each { |id, c| protos << creature_proto(id, c) }
     data[:vehicles].each { |id, v| protos << vehicle_proto(id, v) }
     STATION_NAMES.each_key { |t| protos << station_proto(t) }
@@ -426,13 +448,13 @@ module AshenWorld
   # From 1.0.10 a manifest also carries repairs: definitions an earlier
   # release seeded (seed_digests.json) that changed since; a world gets the
   # new one only where it still has one of the old ones exactly.
-  BASELINE = File.join(__dir__, "seed_1.0.11.json")
+  BASELINE = File.join(__dir__, "seed_1.0.12.json")
   DIGESTS = File.join(__dir__, "seed_digests.json")
-  EXPANSION = "1.0.12"
+  EXPANSION = "1.0.13"
   # (1.0.12) 1.0.11's manifest is as 1.0.11 shipped it: before, it was
   # regenerated, so 1.0.12's gems had been written into it, where a world
   # that had already applied 1.0.11 would never have received them.
-  FIXED_MANIFESTS = %w[1.0.9 1.0.10 1.0.11].freeze
+  FIXED_MANIFESTS = %w[1.0.9 1.0.10 1.0.11 1.0.12].freeze
 
   def digest(obj) = Digest::SHA256.hexdigest(JSON.generate(sort_deep(obj)))
 
@@ -476,9 +498,11 @@ module AshenWorld
       a["repairs"] = rep unless rep.empty?
       adds[key] = a unless a.empty?
     end
-    { "format" => 1, "pack" => "ashen_dominion", "name" => EXPANSION, "order" => 12,
-      "description" => "The equipment collection: fifteen new item sets and their materials, the civilizations' set merchants, " \
-                       "the set quests and the Wasteland Sovereign campaign; three socket gems; and, for worlds that still hold " \
+    { "format" => 1, "pack" => "ashen_dominion", "name" => EXPANSION, "order" => 13,
+      "description" => "The progression framework: weapons and kit for the new proficiencies (scattergun, bow, throwing knives " \
+                       "and their ammunition, smithing, chemistry and artificing tools), codices, skill manuals and ancient data " \
+                       "cores that teach techniques, research notes, the allies techniques summon, and every companion's two " \
+                       "evolved forms (its own and its path's), each with a look of its own; and, for worlds that still hold " \
                        "them exactly as an earlier release seeded them, that release's later definitions.",
       "new_areas" => new_areas.sort, "additions" => adds }
   end

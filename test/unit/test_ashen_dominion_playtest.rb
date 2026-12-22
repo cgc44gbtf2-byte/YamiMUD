@@ -31,11 +31,15 @@ class TestAshenDominionPlaytest < Minitest::Test
     ad_boot
     c = ad_char("Sorter", profs: %w[swordsmanship shield_mastery])
     out = act(c, "skills")
-    assert_equal 1, out.lines.count { |l| l.strip == "Combat" }, out
-    combat = out.split(/^Combat$/).last
-    %w[Swordsmanship Shield\ Mastery Weapon\ Mastery].each { |s| assert_includes combat, s }
+    assert_operator out.lines.count { |l| l.strip == "Combat" }, :<=, 1, out
+    # (1.0.13) this game's weapon proficiencies are "Melee Combat"
+    assert_equal 1, out.lines.count { |l| l.strip == "Melee Combat" }, out
+    melee = out.split(/^Melee Combat$/).last
+    %w[Swordsmanship Shield\ Mastery].each { |s| assert_includes melee, s }
+    assert_includes out, "Weapon Mastery"
     tree = act(c, "skill tree")
-    assert_operator tree.lines.count { |l| l.strip.end_with?("Combat") && !l.include?("-") }, :<=, 1, tree
+    heads = tree.lines.map(&:strip).select { |l| l.end_with?("Combat") && !l.include?("-") }
+    assert_equal heads.uniq, heads, tree
   end
 
   # The darkness report. A carried lantern lights the room (the engine

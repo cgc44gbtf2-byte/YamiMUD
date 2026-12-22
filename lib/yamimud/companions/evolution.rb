@@ -32,8 +32,19 @@ module YamiMUD
         opts = @defs.evolutions_from(cd(c)["t"])
         raise ValidationError, "#{c.name} can't evolve." if opts.empty?
 
-        e = word ? opts.find { |x| x.id == word || x.name.to_s.downcase.include?(word.to_s.downcase) || x["to"] == word } : opts.find { |x| evolution_ok?(owner, c, x)[0] }
-        e ||= opts.first
+        if word
+          w = word.to_s.strip.downcase
+          e = opts.find { |x| x.id == word || x["to"] == word || @defs.template(x["to"])&.name.to_s.downcase == w } ||
+              opts.find { |x| x.name.to_s.downcase.include?(w) || @defs.template(x["to"])&.name.to_s.downcase&.include?(w) }
+          # (1.0.13) a form it can't take is refused, never swapped for another:
+          # evolving is for good
+          unless e
+            forms = opts.map { |x| @defs.template(x["to"])&.name || x.name }
+            raise ValidationError, "#{c.name} can't become that. It could become: #{forms.join(', ')}."
+          end
+        else
+          e = opts.find { |x| evolution_ok?(owner, c, x)[0] } || opts.first
+        end
         ok, why = evolution_ok?(owner, c, e)
         raise ValidationError, "#{c.name} can't become that yet: #{why}." unless ok
 

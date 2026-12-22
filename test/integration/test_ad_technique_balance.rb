@@ -128,7 +128,9 @@ class TestAdTechniqueBalance < Minitest::Test
 
   def techniques
     p = YAML.load_file(File.join(YamiMUD::ROOT, "content", "ashen_dominion", "data", "proficiencies.yml"))
-    %w[combat supernatural technical survival].flat_map { |c| p[c].flat_map { |k, x| (x["abilities"] || []).map { |a| a.merge("prof" => k) } } }
+    # (1.0.13) the seven categories; these are the hand-balanced abilities
+    # (the generated ones are held to them by test_ad_progression's envelope)
+    p.reject { |c, _| c == "general" }.flat_map { |_, list| list.flat_map { |k, x| (x["abilities"] || []).map { |a| a.merge("prof" => k) } } }
   end
 
   def weapon_for(a)

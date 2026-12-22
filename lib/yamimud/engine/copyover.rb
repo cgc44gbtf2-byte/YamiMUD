@@ -31,7 +31,12 @@ module YamiMUD
 
       def preflight!
         Config.load(@engine.config.path, root: @engine.config.root) if @engine.config.path
-        @engine.loader.loaded.each_key { |name| @engine.loader.check(name) }
+        # (1.0.13) every pack is checked as before; between packs a sliced
+        # job (the copyover command's) hands the loop back to players
+        @engine.loader.loaded.each_key do |name|
+          @engine.loader.check(name)
+          Jobs.checkpoint
+        end
         pending = pending_expansions
         unless pending.empty?
           raise Error, "the world expansion#{pending.size == 1 ? '' : 's'} #{pending.join(', ')} is not applied: it needs maintenance " \

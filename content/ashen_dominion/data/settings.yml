@@ -43,6 +43,62 @@ passives:
     hydration_decay: -45                    # percent, water loss (before Waterbound halves it)
     xp: 40                                  # percent more experience in one skill
 
+# (1.0.13) Techniques (data/techniques.yml; lib/techniques.rb)
+techniques:
+  reputation_standing: 400                  # standing (Honoured) a "reputation" technique's trainer asks, with any
+                                            # civilization whose trainers teach that proficiency
+  research:                                 # 'research <technique>': at a workshop, for drams and materials
+    drams: [150, 300, 600, 1000, 1600, 2400]   # by stage (Novice ... Grandmaster)
+    materials: [1, 1, 2, 3, 4, 6]              # of the proficiency category's research material
+    seconds: 60                                # the experiment takes this long
+  codex_pools:                              # a codex teaches one technique of its kind you are ready for
+    codex_elite: [3]                        #   stages it can teach
+    codex_boss: [5]
+    codex_world: [6]
+  relic_stages: [5]                         # an ancient data core teaches these stages
+  summon_limit: 1                           # summoned allies per character at once
+  regen_tick_cap: 3                         # healing-over-time effects at once per target (others wait)
+  dot_cap: 3                                # damage-over-time effects at once per target, per source
+  control_immunity: { elite: 6, boss: 10, world_boss: 14 }   # seconds after a stun or hold takes before another can
+
+# (1.0.13) Companion passives (data/companion_passives.yml; lib/companion_passives.rb)
+# (1.0.13) How companions fight in each mode (lib/companion_techniques.rb,
+# the tactician). Health thresholds are fractions of full health.
+#   attack:  always | needed (only against an elite or a boss, when its owner
+#            is hurt, or when two or more are on its owner) | never
+#   ultimate: big (an attack ultimate only against an elite or a boss; an aid
+#            one when its owner is below half health either way)
+#   trick:   any | big | threat | never
+#   target:  owner (whatever its owner fights) | attacker (whoever is attacking
+#            its owner, the most dangerous first) | weakest (finish the hurt one)
+#   reserve: stamina it keeps for guarding and tending (attacks never spend it)
+companion_modes:
+  min_gap: 2                                # seconds between two techniques it picks for itself
+  profiles:
+    aggressive: { attack: always, ultimate: big, trick: big, target: weakest, mend_at: 0.6, support_at: 0.45, defend_self_at: 0.3, defend_owner_at: 0.25, reserve: 0 }
+    defensive: { attack: needed, ultimate: big, trick: big, target: owner, mend_at: 0.75, support_at: 0.6, defend_self_at: 0.5, defend_owner_at: 0.45, reserve: 14 }
+    passive: { attack: never, ultimate: big, trick: never, target: owner, mend_at: 0.75, support_at: 0.6, defend_self_at: 0.4, defend_owner_at: 0.35, reserve: 0 }
+    support: { attack: never, ultimate: big, trick: big, target: owner, mend_at: 0.9, support_at: 0.8, defend_self_at: 0.4, defend_owner_at: 0.4, reserve: 16 }
+    protective: { attack: always, ultimate: big, trick: threat, target: attacker, mend_at: 0.75, support_at: 0.45, defend_self_at: 0.35, defend_owner_at: 0.6, reserve: 14 }
+    utility: { attack: needed, ultimate: big, trick: any, target: owner, mend_at: 0.75, support_at: 0.6, defend_self_at: 0.4, defend_owner_at: 0.35, reserve: 10 }
+  # the engine's other modes fight as one of these
+  aliases: { guard: protective, scout: utility, autonomous: aggressive, patrol: defensive }
+  # every companion has these; aggressive comes with bond (its first milestone)
+  granted: [passive, defensive, support, protective, utility]
+  environment:
+    sandstorm: { defend_owner_at: 0.15, blind: [construct] }   # outdoors: it guards sooner; a machine's sensors are blind to tricks
+    heat: { reserve: 10, support_at: 0.1 }                     # a heatwave, or above the heat threshold: it paces itself and tends sooner
+
+companion_passives:
+  sweep: 5                                  # seconds between checks of who is with whom
+  owner_cap: 4                              # most any statistic of the owner gains from companions (best of them, never a sum)
+  skill_cap: 50                             # most any skill of the owner gains from companions
+  restore_cap: 3                            # most a resource is restored each sweep
+  protect_cap: 40                           # most survival protection per kind from companions
+  regen_cap: 5                              # most a companion heals itself each sweep
+  repair_every: 60                          # seconds between a machine's self-repairs
+  reveal_every: 30                          # seconds a companion waits after spotting the hidden
+
 training:
   fee: "5 + level / 10"                     # drams per training session (a formula of the student's current value)
   cross_training_standing: 50               # standing a civilization asks before its instructors teach an outsider

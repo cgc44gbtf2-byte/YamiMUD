@@ -55,6 +55,13 @@ module AdWorldVersions
     store.write_json("world/seeded.json", seeded)
     if release == "1.0.8"
       store.delete("world/expansions.json") if store.exist?("world/expansions.json")
+    elsif release == "1.0.12"
+      # (1.0.13) as a 1.0.12 server recorded it: 1.0.9 seeded, 1.0.10 to 1.0.12 applied
+      at = "2026-12-19T00:00:00Z"
+      store.write_json("world/expansions.json", { "ashen_dominion:1.0.9" => { "at" => at, "seeded" => true },
+                                                  "ashen_dominion:1.0.10" => { "state" => "applied", "at" => at, "items" => {} },
+                                                  "ashen_dominion:1.0.11" => { "state" => "applied", "at" => at, "items" => {} },
+                                                  "ashen_dominion:1.0.12" => { "state" => "applied", "at" => at, "items" => {} } })
     elsif release == "1.0.11"
       # (1.0.12) as a 1.0.11 server recorded it: 1.0.9 seeded, 1.0.10 and 1.0.11 applied
       at = "2026-12-10T00:00:00Z"

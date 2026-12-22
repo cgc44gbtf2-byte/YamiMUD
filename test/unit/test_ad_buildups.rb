@@ -8,13 +8,23 @@ require "yaml"
 class TestAdBuildups < Minitest::Test
   ROOT = File.expand_path("../../content/ashen_dominion/data", __dir__)
 
+  # (1.0.13: the seven categories, and the roster's techniques in
+  # techniques.yml, whose build-ups are in technique_buildups.yml)
   def abilities
     p = YAML.safe_load_file(File.join(ROOT, "proficiencies.yml"))
-    %w[combat supernatural technical survival].flat_map { |c| p[c].values.flat_map { |x| x["abilities"] || [] } } + p["general"]
+    t = YAML.safe_load_file(File.join(ROOT, "techniques.yml"))
+    p.reject { |k, _| k == "general" }.values.flat_map { |c| c.values.flat_map { |x| x["abilities"] || [] } } + p["general"] +
+      t.values.flat_map { |c| c.values.flat_map { |x| x["techniques"].map { |r| { "id" => r[0] } } } }
+  end
+
+  def presentation
+    pres = YAML.safe_load_file(File.join(ROOT, "combat_presentation.yml"))["abilities"]
+    more = YAML.safe_load_file(File.join(ROOT, "technique_buildups.yml")).transform_values { |l| { "activate" => l } }
+    more.merge(pres)
   end
 
   def test_every_technique_has_its_own_buildup
-    pres = YAML.safe_load_file(File.join(ROOT, "combat_presentation.yml"))["abilities"]
+    pres = presentation
     missing = abilities.map { |a| a["id"] }.reject { |id| pres.dig(id, "activate") }
     assert_empty missing, "techniques with no build-up line"
     lines = abilities.map { |a| Array(pres.dig(a["id"], "activate")).first }
@@ -33,7 +43,7 @@ class TestAdBuildups < Minitest::Test
   end
 
   def test_a_name_is_said_once
-    pres = YAML.safe_load_file(File.join(ROOT, "combat_presentation.yml"))["abilities"]
+    pres = presentation
     pres.each do |id, m|
       Array(m["activate"]).each { |l| assert_operator l.scan(/%\{attackers?\}/).size, :<=, 1, "#{id}: #{l}" }
     end

@@ -325,41 +325,56 @@ class TestAdEquipmentSets < Minitest::Test
     assert_in_delta 100.0, taken(foe, stranger), 0.01
   end
 
-  # Rebirth's and Foresight's cooldowns are saved with the character: a
-  # reload does not reset them.
-  def test_rebirth_and_foresight_cooldowns_survive_a_reload
+  # Rebirth's and Foresight's cooldowns are saved with the character: the
+  # character is saved, the server shut down and started again on the same
+  # files, the character loaded, and the cooldowns still hold.
+  def test_rebirth_and_foresight_cooldowns_survive_a_restart
     foe = ready(ad_char("Foe", civ: "veiled_covenant", profs: %w[healing telekinesis]))
     ph = ready(ad_char("Phoenix"))
     wear(ph, "phoenix_protocol")
     hp = @rpg.resource_value(ph, :health)
     left = taken(foe, ph, hp * 3)
+    assert_in_delta hp - 1, left, 0.01
     @rpg.consume(ph, :health, left)
     @engine.events.publish(:combat_damage_applied, outcome: Struct.new(:attacker).new(foe), target: ph, amount: left)
-    until_at = ad_state(ph).dig("set_cooldowns", "rebirth").to_f
-    assert_in_delta Time.now.to_f + 600, until_at, 5, "saved on the character"
-    # what a reload brings back: the saved character, and nothing kept in memory
-    ADSetsStateReset.call(@engine, ph)
-    assert_in_delta hp * 3, taken(foe, ph, hp * 3), 0.01, "still cooling down after a reload"
-    ph["ad"] = ad_state(ph).merge("set_cooldowns" => { "rebirth" => Time.now.to_f - 1 })
-    now = @rpg.resource_value(ph, :health)
-    assert_in_delta now - 1, taken(foe, ph, hp * 3), 0.01, "and ready once it has passed"
-
+    assert_in_delta Time.now.to_f + 600, ad_state(ph).dig("set_cooldowns", "rebirth").to_f, 5
     o = ready(ad_char("Oracle", civ: "veiled_covenant", profs: %w[healing telekinesis]))
     wear(o, "ascendant_oracle")
     max = @rpg.resource_max(o, :health)
     @rpg.consume(o, :health, @rpg.resource_value(o, :health) - (max * 0.2))
     @engine.events.publish(:combat_damage_applied, outcome: Struct.new(:attacker).new(foe), target: o, amount: 1)
     assert_operator @rpg.resource_value(o, :health), :>, max * 0.4, "Foresight mends"
-    assert_operator ad_state(o).dig("set_cooldowns", "foresight").to_f, :>, Time.now.to_f + 170
-    ADSetsStateReset.call(@engine, o)
-    @rpg.consume(o, :health, @rpg.resource_value(o, :health) - (max * 0.2))
+    [ph, o].each { |c| @engine.save_character(c) }
+
+    # a real restart: a new engine on the same files
+    @engine.shutdown!
+    ad_boot
+    ph = ready(ad_load("Phoenix"))
+    o = ready(ad_load("Oracle"))
+    foe = ready(ad_char("Foe2", civ: "veiled_covenant", profs: %w[healing telekinesis]))
+    assert_includes effects(ph), "ad_set_rebirth", "the set came back worn"
+    assert_includes effects(o), "ad_set_foresight"
+    hp = @rpg.resource_value(ph, :health)
+    assert_in_delta hp * 3, taken(foe, ph, hp * 3), 0.01, "Rebirth still cooling down after the restart"
+    omax = @rpg.resource_max(o, :health)
+    @rpg.consume(o, :health, @rpg.resource_value(o, :health) - (omax * 0.2))
     @engine.events.publish(:combat_damage_applied, outcome: Struct.new(:attacker).new(foe), target: o, amount: 1)
-    assert_operator @rpg.resource_value(o, :health), :<, max * 0.25, "not again within three minutes, reload or not"
+    assert_operator @rpg.resource_value(o, :health), :<, omax * 0.25, "Foresight still cooling down after the restart"
+    # and ready once the time has passed
+    ph["ad"] = ad_state(ph).merge("set_cooldowns" => { "rebirth" => Time.now.to_f - 1 })
+    assert_in_delta hp - 1, taken(foe, ph, hp * 3), 0.01
   end
 
-  # Forgets an entity's in-memory set state, as a reload or restart would.
-  ADSetsStateReset = lambda do |engine, entity|
-    engine.combat.defs.hooks.dig(:formulas, :mitigation).last.binding.eval("ADSets")::STATE[entity] = {}
+  # At 1 health (or less) Rebirth turns the whole blow aside and mends.
+  def test_rebirth_works_at_one_health
+    foe = ready(ad_char("Foe", civ: "veiled_covenant", profs: %w[healing telekinesis]))
+    ph = ready(ad_char("Phoenix"))
+    wear(ph, "phoenix_protocol")
+    @rpg.consume(ph, :health, @rpg.resource_value(ph, :health) - 1)
+    assert_in_delta 1.0, @rpg.resource_value(ph, :health), 0.01
+    assert_in_delta 0.0, taken(foe, ph, 500), 0.01, "the lethal blow does nothing"
+    assert_operator @rpg.resource_value(ph, :health), :>=, (@rpg.resource_max(ph, :health) * 0.35).floor, "and the core mends at once"
+    assert_operator ad_state(ph).dig("set_cooldowns", "rebirth").to_f, :>, Time.now.to_f + 590
   end
 
   # Panoply counts set pieces only: refined gear outside the sets adds

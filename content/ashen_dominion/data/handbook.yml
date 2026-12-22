@@ -60,8 +60,8 @@ chapters:
 
   - title: Proficiencies and Abilities
     text: |2
-      There are no classes. You grow by learning proficiencies, which are
-      skills from Novice to Master:
+      There are no classes. You grow by learning proficiencies (fifty-eight,
+      in seven categories), which are skills from Novice to Grandmaster:
 
         'skills'                  every proficiency you have, by category
         'skill <name>'            one in detail; 'skill tree' and 'skill progress'
@@ -70,10 +70,15 @@ chapters:
         'train'                   what the instructors here teach you
         'train <skill>'           a lesson (drams)
         'learn <ability>'         learn an ability that has opened to you
+        'mastery [<name>]'        a proficiency's twelve techniques by stage
+        'decipher <codex>'        learn from a codex or an ancient data core
+        'research'                work out an Expert technique at a workshop
 
       Proficiencies improve by use: fight with their weapons, craft, dig,
-      fly, heal. Ranks open abilities; some come at once, others must be
-      learned from an instructor.
+      fly, heal. Each mastery stage (Novice, Apprentice, Adept, Expert,
+      Master, Grandmaster) opens techniques. Some come at once; others are
+      taught by instructors, found in codices that elites and bosses carry,
+      stored in ancient data cores, or worked out by research.
 
       Instructors teach their own civilization's people first. Earn 50
       standing with another civilization ('reputation') and its instructors

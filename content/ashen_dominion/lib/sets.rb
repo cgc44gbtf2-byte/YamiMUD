@@ -84,7 +84,7 @@ module ADSets
 
   # Short-lived combat state (a riposte readied, a blow in flight): not
   # saved, and gone with the entity.
-  STATE = ObjectSpace::WeakMap.new
+  STATE = ObjectSpace::WeakKeyMap.new # (1.0.13: a WeakMap let the collector drop the values)
   def state(e) = (STATE[e] ||= {})
 
   # Cooldowns (Rebirth, Foresight) run on the wall clock and, for a
@@ -111,11 +111,30 @@ module ADSets
 
   # Every prototype that is a piece of one of the eighteen sets (the
   # earlier three included), for Panoply.
+  # (Built from the definitions the caller's api sees, remembered per
+  # definitions object, and never remembered half-built: during start-up a
+  # set may not be registered yet.)
   def set_proto?(api, proto)
-    @set_protos ||= (CLASSIC.keys + SETS.keys).each_with_object({}) do |sid, h|
-      Array(api.gear.defs.set(sid)&.[]("pieces")).each { |pc| pc["protos"].each { |r| h[r] = true } }
+    defs = api.gear.defs
+    unless @set_protos && @set_protos_for.equal?(defs)
+      found = (CLASSIC.keys + SETS.keys).filter_map { |sid| defs.set(sid) }
+      map = found.each_with_object({}) { |d, h| Array(d["pieces"]).each { |pc| pc["protos"].each { |r| h[r] = true } } }
+      return map.key?(proto.to_s) if found.size < CLASSIC.size + SETS.size
+
+      @set_protos = map
+      @set_protos_for = defs
     end
     @set_protos.key?(proto.to_s)
+  end
+
+  # Rebirth: the core restores its share of health and starts cooling down.
+  def rebirth!(api, e, list)
+    m = AD_SET_M["rebirth"]
+    _, max = health(api, e)
+    api.rpg.restore(e, :health, (max * num(list, "rebirth", m["heal"])).round)
+    cool!(e, "rebirth", m["cooldown"])
+    e.send_text("{byellow}Your phoenix core flares: you stay on your feet, and the fire mends you.{x}") if e.respond_to?(:send_text)
+    e.room&.broadcast("Orange fire bursts from #{e.pn}'s chest, and #{e.pn} stays standing.", except: e) if e.respond_to?(:pn)
   end
 
   # Where a catalog item can be had, in words (never ids): crafting,
@@ -271,7 +290,7 @@ end
 # other gear adds nothing however far it is refined.
 advancement_formula :ad_panoply_points do |vars, ctx|
   item = ctx[:item]
-  api = ctx[:actor] && ADHooks.api(ctx[:actor])
+  api = ctx[:api] # (the gear system's own, as it scores the item)
   api && item && ADSets.set_proto?(api, item.proto_id) ? vars[:points].to_f + 2.0 : 0.0
 end
 
@@ -406,10 +425,15 @@ combat_formula(:mitigation) do |comps, ctx, api|
     st = ADSets.state(tgt)
     hp, = ADSets.health(api, tgt)
     total = comps.sum { |c| c.is_a?(Hash) ? c["final"].to_f : 0.0 }
-    if total >= hp && hp > 1 && ADSets.ready?(tgt, "rebirth")
-      keep = (hp - 1) / total
+    if total >= hp && total.positive? && hp.positive? && ADSets.ready?(tgt, "rebirth")
+      left = (hp - 1).floor # (whole points: rounding the blow up must not make it lethal again)
+      keep = [left, 0].max / total
       comps.each { |c| c["final"] = c["final"].to_f * keep if c.is_a?(Hash) }
-      st[:rebirth_pending] = true
+      if left >= 1
+        st[:rebirth_pending] = true # (the core flares once the blow has landed)
+      else
+        ADSets.rebirth!(api, tgt, mine) # at 1 health or less: the blow is turned aside entirely, and no blow lands to flare after
+      end
     end
   end
   comps
@@ -465,14 +489,7 @@ on_combat_event(:damage_applied) do |e|
   next if tlist.empty?
 
   st = ADSets.state(tgt)
-  if st.delete(:rebirth_pending)
-    m = AD_SET_M["rebirth"]
-    _, max = ADSets.health(api, tgt)
-    api.rpg.restore(tgt, :health, (max * ADSets.num(tlist, "rebirth", m["heal"])).round)
-    ADSets.cool!(tgt, "rebirth", m["cooldown"])
-    tgt.send_text("{byellow}Your phoenix core flares: you stay on your feet, and the fire mends you.{x}") if tgt.respond_to?(:send_text)
-    tgt.room&.broadcast("Orange fire bursts from #{tgt.pn}'s chest, and #{tgt.pn} stays standing.", except: tgt) if tgt.respond_to?(:pn)
-  end
+  ADSets.rebirth!(api, tgt, tlist) if st.delete(:rebirth_pending)
   if ADSets.has?(tlist, "foresight")
     m = AD_SET_M["foresight"]
     hp, max = ADSets.health(api, tgt)
@@ -515,6 +532,14 @@ on(:actor_entered) do |e|
   c.mark_dirty! if c.respond_to?(:mark_dirty!)
   n.times { api.engine.world.spawn("ad_catalog:relic_cipher", into: c, spawned_by: "relic_site") }
   c.send_text("{yellow}You survey the old place and rub #{n == 1 ? 'a relic cipher' : "#{n} relic ciphers"} from its glyphs.{x}")
+  # (1.0.13) sometimes an ancient data core too (data/progression.yml
+  # relic_core_chance): a Master technique to 'decipher'. The roll is
+  # seeded by the character, the site and the survey, so it can be replayed.
+  chance = ADLib::PROGRESSION["relic_core_chance"].to_f
+  if chance.positive? && ADCreation.rng_for(c, "relic_core|#{room.id}|#{now}").rand < chance
+    api.engine.world.spawn("ad_catalog:ancient_data_core", into: c, spawned_by: "relic_site")
+    c.send_text("{bcyan}Under the glyphs, a sealed housing: you pry out an ancient data core. ('decipher core' to study it.){x}")
+  end
 rescue StandardError => err
   YamiMUD::Log.warn("[ashen_dominion] relic site: #{err.message}")
 end

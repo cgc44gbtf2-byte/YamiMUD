@@ -17,12 +17,14 @@ labels:
   tech: TECH
   ultimate: ULTIMATE
   ability: ABILITY
+  combined: COMBINED ART
+  synchronized: SYNCHRONIZED
   defense: DEFENSE
   elite: ELITE
   boss: REGIONAL BOSS
   world_boss: WORLD BOSS
 
-kinds: { combat: technique, supernatural: spell, technical: tech, survival: ability }
+kinds: { melee: technique, ranged: technique, tactical: technique, supernatural: spell, technology: tech, survival: ability, production: ability }
 ultimate_cooldown: 90
 
 bosses:
@@ -226,7 +228,7 @@ abilities:
   ad_stomp:
     activate: "%{attacker} lift%{s} a foot high, weight already rolling forward."
   ad_alpha_strike:
-    activate: "Every weapon %{attacker} carry%{ies} swings toward the target at once."
+    activate: "Every weapon %{attacker} carr%{ies} swings toward the target at once."
   ad_drone_strike:
     activate: "A micro-drone peels off from %{attackers} shoulder, rotors screaming."
   ad_spotter_link:

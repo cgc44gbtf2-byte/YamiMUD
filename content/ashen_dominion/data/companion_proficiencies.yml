@@ -1,0 +1,150 @@
+# (1.0.13) Companion proficiencies (lib/companion_paths.rb): a companion's
+# own, separate from its owner's. A companion practises a proficiency by
+# using the techniques it covers (once per use) and rises through five
+# ranks; each rank above the first improves those techniques a little.
+#
+# `access` says which a companion may practise, by what it is:
+#   attack, guard   always, by its category (flesh, machine or aether)
+#   aid             healers and medics; anyone else who evolves its own way
+#   trick           everyone else, by its role; a healer who evolves its own way
+#   path            a path form: that path's (a machine's may differ)
+#
+# per_rank: the improvement each rank above the first adds
+#   damage     its attacks deal more (fraction)
+#   heal       its heals restore more (fraction)
+#   cooldown   its techniques are ready sooner (fraction of the cooldown)
+#   cost       its techniques cost less stamina (fraction, given back)
+#   control    its stuns, staggers, holds and hindrances last longer (seconds)
+#   shield     its defence shields its owner more (durability, every two ranks)
+
+ranks:
+  - { name: Novice, xp: 0 }
+  - { name: Practised, xp: 20 }
+  - { name: Adept, xp: 60 }
+  - { name: Expert, xp: 140 }
+  - { name: Master, xp: 300 }
+
+access:
+  beast:     { attack: natural_weapons, guard: evasion, aid: regeneration, trick: hunting }
+  construct: { attack: ballistics, guard: shield_generation, aid: repair_systems, trick: target_acquisition }
+  familiar:  { attack: aether_manipulation, guard: evasion, aid: regeneration, trick: dreamcraft }
+  # a role's trick, where it isn't its category's
+  roles:
+    tracker: tracking
+    scavenger: tracking
+    forager and pack animal: tracking
+    scout: reconnaissance
+    scout and spotter: reconnaissance
+    hauler and medic: reconnaissance
+    bodyguard: electronic_warfare
+    support and repair: electronic_warfare
+  # one companion's own
+  companions:
+    mire_strider: venom_control
+  paths:
+    vanguard:   { any: onslaught, construct: systems_overclocking }
+    skirmisher: { any: fleetness }
+    mystic:     { any: resonance }
+    warden:     { any: aegis }
+
+proficiencies:
+  # -- attacks
+  natural_weapons:
+    name: Natural Weapons
+    description: "Tooth, claw and weight: a beast's attacks hit harder."
+    covers: [strike, signature, ultimate]
+    per_rank: { damage: 0.04 }
+  ballistics:
+    name: Ballistics
+    description: "Guns, rams and tools: a machine's attacks hit harder."
+    covers: [strike, signature, ultimate]
+    per_rank: { damage: 0.04 }
+  aether_manipulation:
+    name: Aether Manipulation
+    description: "Light, song and dream: a familiar's attacks hit harder."
+    covers: [strike, signature, ultimate]
+    per_rank: { damage: 0.04 }
+  # -- defence
+  evasion:
+    name: Evasion
+    description: "Drawing the blow and not being there: it can shield you sooner, and better."
+    covers: [defend]
+    per_rank: { cooldown: 0.04, shield: 1 }
+  shield_generation:
+    name: Shield Generation
+    description: "Barriers and fields: it can shield you sooner, and better."
+    covers: [defend]
+    per_rank: { cooldown: 0.04, shield: 1 }
+  # -- aid
+  regeneration:
+    name: Regeneration
+    description: "Living things mend: its care restores more."
+    covers: [support, mend, aid]
+    per_rank: { heal: 0.05 }
+  repair_systems:
+    name: Repair Systems
+    description: "Patches, welds and med-bays: its care restores more."
+    covers: [support, mend, aid]
+    per_rank: { heal: 0.05 }
+  # -- tricks
+  hunting:
+    name: Hunting
+    description: "Bringing prey down: what it hinders stays hindered longer."
+    covers: [utility, signature]
+    per_rank: { control: 0.25, cooldown: 0.03 }
+  tracking:
+    name: Tracking
+    description: "Never losing the trail: its trick and signature are ready sooner."
+    covers: [utility, signature]
+    per_rank: { cooldown: 0.05 }
+  venom_control:
+    name: Venom Control
+    description: "Fen poison, carefully spent: its worst blows bite deeper and hold longer."
+    covers: [utility, signature, ultimate]
+    per_rank: { control: 0.25, damage: 0.02 }
+  dreamcraft:
+    name: Dreamcraft
+    description: "Omens, glamours and dreams: what it hinders stays hindered longer."
+    covers: [utility, signature]
+    per_rank: { control: 0.25, cooldown: 0.03 }
+  target_acquisition:
+    name: Target Acquisition
+    description: "Finding the weak point: its signature hits harder and is ready sooner."
+    covers: [utility, signature]
+    per_rank: { damage: 0.02, cooldown: 0.03 }
+  reconnaissance:
+    name: Reconnaissance
+    description: "Seeing first: its trick and signature are ready sooner."
+    covers: [utility, signature]
+    per_rank: { cooldown: 0.05 }
+  electronic_warfare:
+    name: Electronic Warfare
+    description: "Jamming and overload: what it hinders stays hindered longer."
+    covers: [utility, signature]
+    per_rank: { control: 0.4 }
+  # -- the paths'
+  onslaught:
+    name: Onslaught
+    description: "The Vanguard's: its biggest blows hit harder."
+    covers: [signature, ultimate]
+    per_rank: { damage: 0.05 }
+  systems_overclocking:
+    name: Systems Overclocking
+    description: "The machine Vanguard's: its biggest blows hit harder, run past their rating."
+    covers: [signature, ultimate]
+    per_rank: { damage: 0.05 }
+  fleetness:
+    name: Fleetness
+    description: "The Skirmisher's: everything costs it less."
+    covers: [strike, defend, support, utility, signature, ultimate, aid, mend]
+    per_rank: { cost: 0.05 }
+  resonance:
+    name: Resonance
+    description: "The Mystic's: everything is ready sooner."
+    covers: [strike, defend, support, utility, signature, ultimate, aid, mend]
+    per_rank: { cooldown: 0.03 }
+  aegis:
+    name: Aegis
+    description: "The Warden's: its shields and its care go further."
+    covers: [defend, support, aid]
+    per_rank: { heal: 0.05, shield: 1 }

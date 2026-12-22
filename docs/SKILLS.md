@@ -101,9 +101,13 @@ The unlock mode says how a technique is learned once it is open:
 | `book` | Learned from a book or scroll. |
 | `quest` | Learned when its `quest` is completed. |
 | `equipment` | Never learned. It can be used while its `equipment` condition holds, for example `wielding: "sword"`. |
+| `script` | Only a pack's script teaches it. |
 
 In any other mode, `equipment` is what *using* the technique needs: Shield Bash is learned from a trainer without a shield, but used only with one in hand (learned, lent or not). `techniques` shows a learned technique whose equipment is missing as needing it now.
-| `script` | Only a pack's script teaches it. |
+
+(1.0.13) An optional `learn_requires` is a condition for learning only, such as standing with a faction whose trainers teach it. It is checked like `requires` while the technique is not yet known. Once it is learned, using it never asks the condition again, while `requires` is still asked on every use.
+
+(1.0.13) An optional `hint` says how a player learns the technique, in the game's words, up to 160 characters. Announcements and refusals use it in place of the mode's own words: "EMP Charge is open to you now (by research at a workshop)" rather than "(only as the game gives it)". It changes nothing about how the technique is learned.
 
 Having *access* (open, or usable with the equipment) is different from having *learned* it. `techniques` shows five states: learned, usable with your equipment, usable while lent skill lasts, available, and locked (with what is missing). When a technique opens, `technique_unlocked` is published, and the character is told how to learn it.
 

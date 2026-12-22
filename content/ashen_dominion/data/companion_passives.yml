@@ -1,0 +1,170 @@
+# (1.0.13) Companion passives (lib/companion_passives.rb). Every companion has:
+#   innate      its own, known from the start (and given to companions owned
+#               before 1.0.13 at their owner's next login)
+#   progression the level-4 role passive it always had (lib/companions.rb),
+#               and a role passive at bond 50 ("Loyal")
+#   evolution   its own, gained when it evolves
+#   trait       one secondary passive rolled from its category's curated
+#               pool, seeded by the companion itself (the same every time)
+# Companion passives are the companion's: they never take one of its
+# owner's passive slots, and its owner's statistics never feed them.
+#
+# A passive's effects (any of):
+#   mods: [[stat, value]]          the companion's own statistics
+#   owner: [[stat, value]]         its owner's, while the two are together
+#                                  and it is active (per statistic, the best
+#                                  of the owner's companions counts, never a
+#                                  sum; capped by settings companion_passives)
+#   regen: n                       it heals n health every few seconds
+#   repair: percent                below half health, it repairs that share
+#                                  of its health (then waits)
+#   restore: [resource, n]         its owner regains n every few seconds (best of)
+#   protect: {heat, sand, toxic, aether}   its owner's survival protection (best of)
+#   reveal: true                   it spots the hidden near its owner (then waits)
+#   bond: n                        bond grows n more an hour while together
+# kind: biological, mechanical, environmental, combat, defensive, resource,
+#   sensory, support, evolution, bond (what kind of passive it is, shown)
+
+passives:
+  # -- innate: one each ----------------------------------------------------------------------------------
+  ad_cp_plated_hide: { name: Plated Hide, kind: defensive, description: "Its armoured skin turns blows, and it stands where you would be hit.",
+                       mods: [[durability, 2]], owner: [[durability, 1]] }
+  ad_cp_targeting_uplink: { name: Targeting Uplink, kind: support, description: "It feeds firing solutions to your sights.", owner: [[perception, 2]] }
+  ad_cp_thermal_mapping: { name: Thermal Mapping, kind: sensory, description: "Riding the heat above you, it maps every warm body, hidden or not.",
+                           reveal: true, mods: [[speed, 1]] }
+  ad_cp_self_repair_routines: { name: Self-Repair Routines, kind: mechanical, description: "Nanite routines close its damage when it is badly hurt.", repair: 20 }
+  ad_cp_burrowers_hide: { name: Burrower's Hide, kind: environmental, description: "It walks you through the hottest sand in its shadow.",
+                          protect: { heat: 10, sand: 15 } }
+  ad_cp_field_forge: { name: Field Forge, kind: resource, description: "A portable forge-heart that keeps you supplied and moving.", restore: [stamina, 2] }
+  ad_cp_dust_sight: { name: Dust-Sight, kind: sensory, description: "Its dust settles on what hides and shows it to you.", reveal: true, mods: [[energy_control, 1]] }
+  ad_cp_glass_talons: { name: Glass Talons, kind: combat, description: "Whisperglass talons that cut deeper than steel.", mods: [[strength, 2]] }
+  ad_cp_grafted_regeneration: { name: Grafted Regeneration, kind: biological, description: "Grafted tissue knits its wounds as it fights.", regen: 3 }
+  ad_cp_echoing_mend: { name: Echoing Mend, kind: support, description: "Its song echoes in your wounds and slowly closes them.", restore: [health, 2] }
+  ad_cp_mire_born: { name: Mire-Born, kind: environmental, description: "Bred in the poison fens, it steers you clear of the worst fumes.", protect: { toxic: 20, heat: 10 } }
+  ad_cp_omen_reader: { name: Omen-Reader, kind: support, description: "It sees the blow before it falls, and warns you.", owner: [[reflexes, 2]] }
+  ad_cp_overclocked_rotors: { name: Overclocked Rotors, kind: combat, description: "Rotors run past their rating: faster in, faster out.", mods: [[speed, 3]] }
+  ad_cp_optic_array: { name: Optic Array, kind: sensory, description: "A ring of lenses that misses nothing moving.", reveal: true, owner: [[perception, 1]] }
+  ad_cp_load_bearer: { name: Load Bearer, kind: support, description: "It takes the weight off your back and your arms.", owner: [[strength, 2]] }
+  ad_cp_aegis_projector: { name: Aegis Projector, kind: defensive, description: "A field projector that wraps you in its shield.", owner: [[durability, 2]] }
+  ad_cp_glint_eye: { name: Glint-Eye, kind: resource, description: "It noses out every scrap worth taking.", owner: [[salvaging, 30]] }
+  ad_cp_scent_splice: { name: Scent Splice, kind: sensory, description: "A spliced nose that never loses a trail.", owner: [[tracking, 30]], reveal: true }
+  ad_cp_sand_strider: { name: Sand-Strider, kind: environmental, description: "Its broad feet and broad back shelter you from blowing sand.", protect: { sand: 20 }, owner: [[speed, 1]] }
+  ad_cp_lantern_wings: { name: Lantern-Wings, kind: sensory, description: "Its glowing wings light what hides in the dark.", reveal: true, owner: [[perception, 1]] }
+  ad_cp_ember_blood: { name: Ember Blood, kind: biological, description: "Fire in its veins heals it, and warms you through the freezing nights.", regen: 2, protect: { heat: 10 } }
+  ad_cp_ridge_pounce: { name: Ridge Pounce, kind: combat, description: "It strikes from above, faster than the eye.", mods: [[reflexes, 3]] }
+  ad_cp_salvage_rig: { name: Salvage Rig, kind: resource, description: "Cutting arms and a hopper: what you salvage, it carries.", owner: [[salvaging, 20]], restore: [stamina, 1] }
+  ad_cp_ancient_core: { name: Ancient Core, kind: mechanical, description: "An old-world core that mends its frame and hums with aether.", repair: 15, mods: [[energy_control, 2]] }
+  ad_cp_redrock_scales: { name: Redrock Scales, kind: environmental, description: "Scales that drink the heat, and a body that shades you.", protect: { heat: 25 }, mods: [[durability, 2]] }
+  ad_cp_crystal_hide: { name: Crystal Hide, kind: defensive, description: "Geode-crystal hide, and a nose for the ore it grew from.", mods: [[durability, 3]], owner: [[mining, 20]] }
+  ad_cp_siege_plating: { name: Siege Plating, kind: mechanical, description: "Siege plate that it welds back together, and holds in front of you.", repair: 15, owner: [[durability, 1]] }
+  ad_cp_prismatic_focus: { name: Prismatic Focus, kind: support, description: "It bends light through itself and focuses your power.", owner: [[ability_output, 2]] }
+
+  # -- progression at bond 50, by role ------------------------------------------------------------------
+  ad_cp_shield_instinct: { name: Shield Instinct, kind: defensive, description: "It puts itself between you and harm.", owner: [[durability, 2]] }
+  ad_cp_killer_instinct: { name: Killer Instinct, kind: combat, description: "It knows where to strike, and strikes there.", mods: [[strength, 2], [reflexes, 1]] }
+  ad_cp_keen_watch: { name: Keen Watch, kind: sensory, description: "Always watching: nothing hides from it for long.", reveal: true, mods: [[perception, 2]] }
+  ad_cp_steady_care: { name: Steady Care, kind: support, description: "It tends you without being asked.", restore: [health, 2] }
+  ad_cp_covering_fire: { name: Covering Fire, kind: support, description: "It covers you while you take aim.", owner: [[perception, 2]] }
+  ad_cp_foragers_nose: { name: Forager's Nose, kind: resource, description: "It finds water and food where there seems to be none.", restore: [stamina, 2] }
+
+  # -- evolution: one each ------------------------------------------------------------------------------
+  ad_cp_bastion_stance: { name: Bastion Stance, kind: evolution, description: "Its plates lock into a wall you can fight behind.", owner: [[durability, 3]], mods: [[durability, 3]] }
+  ad_cp_twin_barrel_sync: { name: Twin-Barrel Sync, kind: evolution, description: "Both barrels track your aim.", owner: [[perception, 3]], mods: [[perception, 2]] }
+  ad_cp_stormrider: { name: Stormrider, kind: evolution, description: "It rides the storm and sees through it.", reveal: true, protect: { sand: 25 }, mods: [[speed, 2]] }
+  ad_cp_aegis_core: { name: Aegis Core, kind: evolution, description: "A reactor-backed repair core: it is very hard to keep down.", repair: 30, mods: [[durability, 3]] }
+  ad_cp_deep_burrower: { name: Deep Burrower, kind: evolution, description: "It strikes from beneath and shelters you underground.", protect: { heat: 20, sand: 20 }, mods: [[reflexes, 3]] }
+  ad_cp_master_forge: { name: Master Forge, kind: evolution, description: "A forge-heart that never cools.", restore: [stamina, 3], owner: [[weaponsmithing, 20]] }
+  ad_cp_dreamweaver: { name: Dreamweaver, kind: evolution, description: "Its dust shows you what hides and quiets your mind.", reveal: true, owner: [[energy_control, 2]] }
+  ad_cp_prism_talons: { name: Prism Talons, kind: evolution, description: "Talons that split light into cuts.", mods: [[strength, 3], [speed, 2]] }
+  ad_cp_living_graft: { name: Living Graft, kind: evolution, description: "Its grafts heal anything short of death.", regen: 5, mods: [[durability, 2]] }
+  ad_cp_choir_of_echoes: { name: Choir of Echoes, kind: evolution, description: "A choir of echoes that heals you and calms you.", restore: [health, 3], owner: [[energy_control, 1]] }
+  ad_cp_fen_titan: { name: Fen Titan, kind: evolution, description: "A great swamp-beast that carries and shelters you.", protect: { toxic: 30, heat: 15 }, owner: [[strength, 2]] }
+  ad_cp_fate_reader: { name: Fate-Reader, kind: evolution, description: "It reads the next three moves of every foe.", owner: [[reflexes, 3]], reveal: true }
+  ad_cp_swarm_link: { name: Swarm Link, kind: evolution, description: "A swarm protocol that strikes in perfect rhythm.", mods: [[speed, 3], [reflexes, 2]] }
+  ad_cp_spotter_net: { name: Spotter Net, kind: evolution, description: "A net of lenses calling every target to you.", owner: [[perception, 3]], reveal: true }
+  ad_cp_field_hospital: { name: Field Hospital, kind: evolution, description: "A medical frame: it carries you and keeps you alive.", restore: [health, 3], owner: [[strength, 2]] }
+  ad_cp_aegis_dome: { name: Aegis Dome, kind: evolution, description: "Its field becomes a dome around you.", owner: [[durability, 3]], protect: { aether: 20 } }
+  ad_cp_hoard_sense: { name: Hoard Sense, kind: evolution, description: "It finds the very best of every wreck.", owner: [[salvaging, 50]], restore: [stamina, 1] }
+  ad_cp_trail_breaker: { name: Trail-Breaker, kind: evolution, description: "It tracks across rock and wind and leads you to the quarry.", owner: [[tracking, 50]], reveal: true }
+  ad_cp_dune_titan: { name: Dune Titan, kind: evolution, description: "A titan of the dunes that walls out the storm.", protect: { sand: 35, heat: 15 }, owner: [[speed, 1]] }
+  ad_cp_starlight_wings: { name: Starlight Wings, kind: evolution, description: "Wings like starlight: nothing hides, and your mind sharpens.", reveal: true, owner: [[intelligence, 2]] }
+  ad_cp_phoenix_blood: { name: Phoenix Blood, kind: evolution, description: "Its fire heals it fast, and keeps you warm and whole.", regen: 4, restore: [health, 1], protect: { heat: 15 } }
+  ad_cp_skyfall_pounce: { name: Skyfall Pounce, kind: evolution, description: "It drops from the sky like a stone.", mods: [[reflexes, 3], [strength, 2]] }
+  ad_cp_salvage_crane: { name: Salvage Crane, kind: evolution, description: "A crane-rig that lifts whole wrecks.", owner: [[salvaging, 40], [strength, 1]] }
+  ad_cp_awakened_core: { name: Awakened Core, kind: evolution, description: "The old core wakes fully: it mends itself and shields you.", repair: 25, owner: [[energy_control, 2]] }
+  ad_cp_volcanic_scales: { name: Volcanic Scales, kind: evolution, description: "Scales of cooled lava: fire can't touch either of you.", protect: { heat: 35 }, mods: [[durability, 3]] }
+  ad_cp_geode_heart: { name: Geode Heart, kind: evolution, description: "A heart of crystal that leads you to the richest seams.", owner: [[mining, 40]], mods: [[durability, 2]] }
+  ad_cp_siege_bastion: { name: Siege Bastion, kind: evolution, description: "A walking fortress that repairs itself and shelters you.", repair: 25, owner: [[durability, 2]] }
+  ad_cp_spectrum_lens: { name: Spectrum Lens, kind: evolution, description: "It lenses the whole spectrum into your power.", owner: [[ability_output, 3]] }
+
+  # -- traits: curated pools, one rolled per companion --------------------------------------------------
+  ad_cpt_thick_coat: { name: Thick Coat, kind: defensive, description: "A thicker hide than most of its kind.", mods: [[durability, 1]] }
+  ad_cpt_quick_paws: { name: Quick Paws, kind: combat, description: "Lighter on its feet than most.", mods: [[speed, 1]] }
+  ad_cpt_sharp_senses: { name: Sharp Senses, kind: sensory, description: "Its senses are keener than most.", mods: [[perception, 1]] }
+  ad_cpt_hardy: { name: Hardy, kind: biological, description: "It shakes off small wounds.", regen: 1 }
+  ad_cpt_fierce: { name: Fierce, kind: combat, description: "It fights harder than most.", mods: [[strength, 1]] }
+  ad_cpt_reinforced_chassis: { name: Reinforced Chassis, kind: defensive, description: "A heavier frame than standard.", mods: [[durability, 1]] }
+  ad_cpt_tuned_servos: { name: Tuned Servos, kind: combat, description: "Servos tuned for speed.", mods: [[reflexes, 1]] }
+  ad_cpt_patch_kit: { name: Patch Kit, kind: mechanical, description: "A built-in patch kit for bad days.", repair: 8 }
+  ad_cpt_sensor_upgrade: { name: Sensor Upgrade, kind: sensory, description: "Better sensors than standard.", mods: [[perception, 1]] }
+  ad_cpt_overbuilt: { name: Overbuilt, kind: combat, description: "Built stronger than it needs to be.", mods: [[strength, 1]] }
+  ad_cpt_bright_aura: { name: Bright Aura, kind: combat, description: "Its aura burns a little brighter.", mods: [[ability_output, 1]] }
+  ad_cpt_calm_mind: { name: Calm Mind, kind: support, description: "A calm presence beside you.", mods: [[energy_control, 1]] }
+  ad_cpt_flicker: { name: Flicker, kind: defensive, description: "It is never quite where a blow lands.", mods: [[reflexes, 1]] }
+  ad_cpt_deep_attunement: { name: Deep Attunement, kind: resource, description: "It shares a trickle of its aether with you.", restore: [energy, 1] }
+  ad_cpt_kindred: { name: Kindred, kind: bond, description: "It takes to you faster than most.", bond: 0.5 }
+
+pools:
+  beast: [ad_cpt_thick_coat, ad_cpt_quick_paws, ad_cpt_sharp_senses, ad_cpt_hardy, ad_cpt_fierce, ad_cpt_kindred]
+  construct: [ad_cpt_reinforced_chassis, ad_cpt_tuned_servos, ad_cpt_patch_kit, ad_cpt_sensor_upgrade, ad_cpt_overbuilt]
+  familiar: [ad_cpt_bright_aura, ad_cpt_calm_mind, ad_cpt_flicker, ad_cpt_deep_attunement, ad_cpt_kindred]
+
+# role => its bond-50 passive
+roles:
+  guardian: ad_cp_shield_instinct
+  bodyguard: ad_cp_shield_instinct
+  ambusher: ad_cp_killer_instinct
+  striker: ad_cp_killer_instinct
+  aerial striker: ad_cp_killer_instinct
+  scout: ad_cp_keen_watch
+  psychic scout: ad_cp_keen_watch
+  scout and spotter: ad_cp_keen_watch
+  tracker: ad_cp_keen_watch
+  scavenger: ad_cp_keen_watch
+  healer: ad_cp_steady_care
+  support and repair: ad_cp_steady_care
+  hauler and medic: ad_cp_steady_care
+  ranged support: ad_cp_covering_fire
+  debuffer: ad_cp_covering_fire
+  forager and pack animal: ad_cp_foragers_nose
+
+# companion => [innate, evolution]
+companions:
+  bulwark_hound: [ad_cp_plated_hide, ad_cp_bastion_stance]
+  rampart_drone: [ad_cp_targeting_uplink, ad_cp_twin_barrel_sync]
+  pathfinder_kite: [ad_cp_thermal_mapping, ad_cp_stormrider]
+  sentinel_automaton: [ad_cp_self_repair_routines, ad_cp_aegis_core]
+  ironhide_burrower: [ad_cp_burrowers_hide, ad_cp_deep_burrower]
+  forge_servitor: [ad_cp_field_forge, ad_cp_master_forge]
+  veilmoth: [ad_cp_dust_sight, ad_cp_dreamweaver]
+  glasswing_raptor: [ad_cp_glass_talons, ad_cp_prism_talons]
+  grafted_stalker: [ad_cp_grafted_regeneration, ad_cp_living_graft]
+  echo_wisp: [ad_cp_echoing_mend, ad_cp_choir_of_echoes]
+  mire_strider: [ad_cp_mire_born, ad_cp_fen_titan]
+  seer_fox: [ad_cp_omen_reader, ad_cp_fate_reader]
+  hornet_drone: [ad_cp_overclocked_rotors, ad_cp_swarm_link]
+  lens_drone: [ad_cp_optic_array, ad_cp_spotter_net]
+  porter_mech: [ad_cp_load_bearer, ad_cp_field_hospital]
+  aegis_frame: [ad_cp_aegis_projector, ad_cp_aegis_dome]
+  sand_ferret: [ad_cp_glint_eye, ad_cp_hoard_sense]
+  splice_hound: [ad_cp_scent_splice, ad_cp_trail_breaker]
+  dune_strider: [ad_cp_sand_strider, ad_cp_dune_titan]
+  glowwing: [ad_cp_lantern_wings, ad_cp_starlight_wings]
+  lantern_salamander: [ad_cp_ember_blood, ad_cp_phoenix_blood]
+  ridge_raptor: [ad_cp_ridge_pounce, ad_cp_skyfall_pounce]
+  salvage_mule: [ad_cp_salvage_rig, ad_cp_salvage_crane]
+  sentinel_core: [ad_cp_ancient_core, ad_cp_awakened_core]
+  redrock_wyvernling: [ad_cp_redrock_scales, ad_cp_volcanic_scales]
+  geode_hound: [ad_cp_crystal_hide, ad_cp_geode_heart]
+  siege_walker: [ad_cp_siege_plating, ad_cp_siege_bastion]
+  prism_wisp: [ad_cp_prismatic_focus, ad_cp_spectrum_lens]

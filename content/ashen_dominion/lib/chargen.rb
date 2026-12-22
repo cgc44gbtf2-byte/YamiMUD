@@ -202,7 +202,7 @@ chargen_step :ad_civilization, order: 10 do
 end
 
 # (1.0.12) Four proficiencies (settings `creation.starting_proficiencies`),
-# chosen from all 33 whatever the civilization: one at a time or all at
+# chosen from all of them (1.0.13: 58) whatever the civilization: one at a time or all at
 # once, with 'info' for what each is, does and needs.
 chargen_step :ad_proficiencies, order: 20 do
   prompt do |_session, char|
@@ -235,7 +235,11 @@ chargen_step :ad_proficiencies, order: 20 do
   handle do |_session, char, input|
     n = ADCreation.proficiencies
     ids = ADChargen.ids
-    find = ->(w) { ADChargen.pick(ids, w) { |pr| ADChargen.prof_name(pr) } }
+    # (1.0.13: a renamed proficiency answers to its former name too)
+    find = lambda do |w|
+      ADChargen.pick(ids, w) { |pr| ADChargen.prof_name(pr) } ||
+        ids.find { |pr| ADLib::PROFS.dig(pr, "formerly").to_s.casecmp?(w.to_s.strip) }
+    end
     picked = Array(ADChargen.choices(char)["prof_pick"])
     text = input.to_s.strip
     verb, rest = text.split(/\s+/, 2)
@@ -257,7 +261,10 @@ chargen_step :ad_proficiencies, order: 20 do
       next true
     end
     words = text.include?(",") ? text.split(",") : (text.split.all? { |w| w.match?(/\A\d+\z/) } ? text.split : text.split(/\s+and\s+|,/))
-    words = text.split if words.size == 1 && text.split.size > 1 && text.split.all? { |w| find.(w) }
+    # (1.0.13) a whole name first: "Blunt Weapons" is one proficiency, not
+    # "Blunt" and "Weapons" (several names now share words)
+    exact = ids.any? { |pr| ADChargen.prof_name(pr).casecmp?(text) || ADLib::PROFS.dig(pr, "formerly").to_s.casecmp?(text) }
+    words = text.split if !exact && words.size == 1 && text.split.size > 1 && text.split.all? { |w| find.(w) }
     got = words.map { |w| find.(w) }
     next "I didn't recognise '#{words[got.index(nil)].strip}'. ('info <one>' describes a proficiency.)" if got.include?(nil)
     next "#{got.find { |pr| got.count(pr) > 1 }.then { |pr| ADChargen.prof_name(pr) }} is named twice: choose #{n} different proficiencies." if got.uniq.size < got.size

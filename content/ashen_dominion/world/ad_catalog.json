@@ -8514,6 +8514,461 @@
       }
     },
     {
+      "id": "ad_catalog:scrap_scattergun",
+      "kind": "item",
+      "data": {
+        "name": "a scrap scattergun",
+        "keywords": [
+          "scattergun",
+          "shotgun",
+          "scrap"
+        ],
+        "description": "Two pipes, a trigger and a lot of faith. It works.",
+        "value": 180,
+        "gear": {
+          "category": "weapon",
+          "subcategory": "shotgun",
+          "material": "steel",
+          "weight": 3.5,
+          "durability": 140,
+          "weapon": {
+            "class": "shotgun"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:shotgun_shells",
+      "kind": "item",
+      "data": {
+        "name": "a shotgun shell",
+        "keywords": [
+          "shell",
+          "shells",
+          "shotgun",
+          "ammo"
+        ],
+        "description": "A fat red shell full of scrap shot.",
+        "value": 2,
+        "gear": {
+          "category": "ammunition",
+          "weight": 0.03,
+          "stackable": true,
+          "stack_limit": 100,
+          "ammo": {
+            "type": "shotgun_shell",
+            "projectile": "bullet"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:dune_bow",
+      "kind": "item",
+      "data": {
+        "name": "a dune bow",
+        "keywords": [
+          "bow",
+          "dune"
+        ],
+        "description": "A recurve of horn and spirealloy, strung with drake gut.",
+        "value": 160,
+        "gear": {
+          "category": "weapon",
+          "subcategory": "bow",
+          "material": "bone",
+          "weight": 1.2,
+          "durability": 140,
+          "weapon": {
+            "class": "bow"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:bone_arrows",
+      "kind": "item",
+      "data": {
+        "name": "a bone arrow",
+        "keywords": [
+          "arrow",
+          "arrows",
+          "bone",
+          "ammo"
+        ],
+        "description": "A shaft of cane with a bone head and vulture fletching.",
+        "value": 1,
+        "gear": {
+          "category": "ammunition",
+          "weight": 0.02,
+          "stackable": true,
+          "stack_limit": 100,
+          "ammo": {
+            "type": "arrow",
+            "projectile": "arrow"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:throwing_harness",
+      "kind": "item",
+      "data": {
+        "name": "a throwing harness",
+        "keywords": [
+          "harness",
+          "throwing"
+        ],
+        "description": "A chest rig of sheaths, every knife ready to the hand.",
+        "value": 120,
+        "gear": {
+          "category": "weapon",
+          "subcategory": "thrown",
+          "material": "leather",
+          "weight": 0.8,
+          "durability": 160,
+          "weapon": {
+            "class": "thrown"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:throwing_knives",
+      "kind": "item",
+      "data": {
+        "name": "a throwing knife",
+        "keywords": [
+          "knife",
+          "knives",
+          "throwing",
+          "ammo"
+        ],
+        "description": "A plain, balanced knife with no handle to speak of.",
+        "value": 2,
+        "gear": {
+          "category": "ammunition",
+          "weight": 0.05,
+          "stackable": true,
+          "stack_limit": 60,
+          "ammo": {
+            "type": "throwing_knife",
+            "projectile": "knife"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:forge_tongs",
+      "kind": "item",
+      "data": {
+        "name": "a pair of forge tongs",
+        "keywords": [
+          "tongs",
+          "forge"
+        ],
+        "description": "Long tongs, black from a thousand heats.",
+        "value": 30,
+        "gear": {
+          "category": "tool",
+          "weight": 1.0,
+          "tags": [
+            "smithing"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:chemistry_kit",
+      "kind": "item",
+      "data": {
+        "name": "a field chemistry kit",
+        "keywords": [
+          "kit",
+          "chemistry"
+        ],
+        "description": "Vials, a burner, and a book of things not to mix.",
+        "value": 45,
+        "gear": {
+          "category": "tool",
+          "weight": 1.5,
+          "tags": [
+            "chemistry"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:artificer_loupe",
+      "kind": "item",
+      "data": {
+        "name": "an artificer's loupe",
+        "keywords": [
+          "loupe",
+          "artificer"
+        ],
+        "description": "A glass that shows the aether threaded through things.",
+        "value": 50,
+        "gear": {
+          "category": "tool",
+          "weight": 0.1,
+          "tags": [
+            "artificing"
+          ]
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:codex_elite",
+      "kind": "item",
+      "data": {
+        "name": "a combat codex",
+        "keywords": [
+          "codex",
+          "combat"
+        ],
+        "description": "A dog-eared field manual taken from an elite fighter, margins full of notes. 'decipher' it to learn an Adept technique you are ready for.",
+        "value": 120,
+        "gear": {
+          "category": "misc",
+          "weight": 0.3,
+          "stackable": true,
+          "tags": [
+            "codex"
+          ]
+        },
+        "props": {
+          "ad_codex": "codex_elite"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:codex_boss",
+      "kind": "item",
+      "data": {
+        "name": "a master's codex",
+        "keywords": [
+          "codex",
+          "master"
+        ],
+        "description": "A bound volume of techniques kept by a great champion of the waste. 'decipher' it to learn a Master technique you are ready for.",
+        "value": 400,
+        "gear": {
+          "category": "misc",
+          "weight": 0.5,
+          "stackable": true,
+          "tags": [
+            "codex"
+          ]
+        },
+        "props": {
+          "ad_codex": "codex_boss"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:codex_world",
+      "kind": "item",
+      "data": {
+        "name": "a grandmaster's codex",
+        "keywords": [
+          "codex",
+          "grandmaster"
+        ],
+        "description": "An ancient codex, its pages warm to the touch, the life's work of someone who mastered everything. 'decipher' it to learn a Grandmaster technique you are ready for.",
+        "value": 1200,
+        "gear": {
+          "category": "misc",
+          "weight": 0.5,
+          "stackable": true,
+          "tags": [
+            "codex"
+          ]
+        },
+        "props": {
+          "ad_codex": "codex_world"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:ancient_data_core",
+      "kind": "item",
+      "data": {
+        "name": "an ancient data core",
+        "keywords": [
+          "core",
+          "data",
+          "ancient"
+        ],
+        "description": "A crystal lattice from before the fall, still humming with stored knowledge. 'decipher' it to learn a technique the old world knew.",
+        "value": 350,
+        "gear": {
+          "category": "misc",
+          "weight": 0.3,
+          "stackable": true,
+          "tags": [
+            "codex",
+            "ancient"
+          ]
+        },
+        "props": {
+          "ad_codex": "relic"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:manual_vipers_kiss",
+      "kind": "item",
+      "data": {
+        "name": "a stained field manual on poisoned blades",
+        "keywords": [
+          "manual",
+          "book",
+          "viper",
+          "poison"
+        ],
+        "description": "A grubby booklet of dagger grips and recipes for what to wipe on the edge. ('learn manual' to study it: it teaches Viper's Kiss.)",
+        "value": 220,
+        "gear": {
+          "category": "misc",
+          "weight": 0.4,
+          "tags": [
+            "manual"
+          ],
+          "teaches_skill": {
+            "technique": "ad_vipers_kiss",
+            "kind": "book",
+            "consume": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:manual_phantom_veil",
+      "kind": "item",
+      "data": {
+        "name": "a manual of the phantom veil",
+        "keywords": [
+          "manual",
+          "book",
+          "phantom"
+        ],
+        "description": "A slim book of illusion exercises, every page a little harder to look at directly. ('learn manual' to study it: it teaches Phantom Veil.)",
+        "value": 220,
+        "gear": {
+          "category": "misc",
+          "weight": 0.4,
+          "tags": [
+            "manual"
+          ],
+          "teaches_skill": {
+            "technique": "ad_phantom_veil",
+            "kind": "book",
+            "consume": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:manual_bastion_engine",
+      "kind": "item",
+      "data": {
+        "name": "an engineer's manual of fortifications",
+        "keywords": [
+          "manual",
+          "book",
+          "bastion"
+        ],
+        "description": "Exploded diagrams of a gun emplacement that folds into a single crate. ('learn manual' to study it: it teaches Bastion Engine.)",
+        "value": 220,
+        "gear": {
+          "category": "misc",
+          "weight": 0.4,
+          "tags": [
+            "manual"
+          ],
+          "teaches_skill": {
+            "technique": "ad_bastion_engine",
+            "kind": "book",
+            "consume": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:manual_sandstorm_cloak",
+      "kind": "item",
+      "data": {
+        "name": "a nomad's manual of the sand cloak",
+        "keywords": [
+          "manual",
+          "book",
+          "sandstorm"
+        ],
+        "description": "Wind-worn pages on calling the sand up around you and walking unseen inside it. ('learn manual' to study it: it teaches Sandstorm Cloak.)",
+        "value": 220,
+        "gear": {
+          "category": "misc",
+          "weight": 0.4,
+          "tags": [
+            "manual"
+          ],
+          "teaches_skill": {
+            "technique": "ad_sandstorm_cloak",
+            "kind": "book",
+            "consume": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:manual_battle_forged_edge",
+      "kind": "item",
+      "data": {
+        "name": "a smith-soldier's manual",
+        "keywords": [
+          "manual",
+          "book",
+          "battle"
+        ],
+        "description": "Margins full of notes on truing an edge between one blow and the next. ('learn manual' to study it: it teaches Battle-Forged Edge.)",
+        "value": 220,
+        "gear": {
+          "category": "misc",
+          "weight": 0.4,
+          "tags": [
+            "manual"
+          ],
+          "teaches_skill": {
+            "technique": "ad_battle_forged_edge",
+            "kind": "book",
+            "consume": true
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:research_notes",
+      "kind": "item",
+      "data": {
+        "name": "a bundle of research notes",
+        "keywords": [
+          "notes",
+          "research"
+        ],
+        "description": "Observations, sketches and half-finished formulae: the raw material of research ('research').",
+        "value": 40,
+        "gear": {
+          "category": "material",
+          "weight": 0.1,
+          "stackable": true,
+          "tags": [
+            "research"
+          ]
+        }
+      }
+    },
+    {
       "id": "ad_catalog:kharn_greatblade",
       "kind": "item",
       "data": {
@@ -9591,6 +10046,60 @@
       }
     },
     {
+      "id": "ad_catalog:cf_bulwark_hound_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a bastion hound",
+        "keywords": [
+          "bastion",
+          "hound",
+          "hound"
+        ],
+        "description": "A massive hound sheathed in fused armour plates, its jaw reinforced with riveted steel.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "bulwark_hound"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_bulwark_hound_skirmisher",
+      "kind": "npc",
+      "data": {
+        "name": "an ash courser",
+        "keywords": [
+          "ash",
+          "courser",
+          "hound"
+        ],
+        "description": "A lean, rangy hound in light scale, all legs and jaw, built to run its prey down.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "bulwark_hound"
+        }
+      }
+    },
+    {
       "id": "ad_catalog:companion_rampart_drone",
       "kind": "npc",
       "data": {
@@ -9601,6 +10110,58 @@
           "drone"
         ],
         "description": "A squat hovering gun-drone with a single stubby autocannon and an armoured skirt.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "rampart_drone"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_rampart_drone_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a bulwark gun-drone",
+        "keywords": [
+          "bulwark",
+          "gun-drone",
+          "drone"
+        ],
+        "description": "A broad gun-drone with a shield array folded across its twin barrels.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "rampart_drone"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_rampart_drone_vanguard",
+      "kind": "npc",
+      "data": {
+        "name": "a breacher drone",
+        "keywords": [
+          "breacher",
+          "drone",
+          "drone"
+        ],
+        "description": "A squat, armoured drone with a breaching ram under one heavy barrel.",
         "resources": {
           "health": {
             "max": 60
@@ -9643,6 +10204,57 @@
       }
     },
     {
+      "id": "ad_catalog:cf_pathfinder_kite_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a stormkite",
+        "keywords": [
+          "stormkite",
+          "kite"
+        ],
+        "description": "A sleek kite-drone with storm-vanes along its wings, humming with static.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "pathfinder_kite"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_pathfinder_kite_warden",
+      "kind": "npc",
+      "data": {
+        "name": "an aegis kite",
+        "keywords": [
+          "aegis",
+          "kite",
+          "kite"
+        ],
+        "description": "A broad-winged kite-drone that hovers low, one wing plated like a shield.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "pathfinder_kite"
+        }
+      }
+    },
+    {
       "id": "ad_catalog:companion_sentinel_automaton",
       "kind": "npc",
       "data": {
@@ -9653,6 +10265,58 @@
           "automaton"
         ],
         "description": "A seven-foot walking frame of riveted plate, slow and nearly unstoppable.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "sentinel_automaton"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_sentinel_automaton_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a siege automaton",
+        "keywords": [
+          "siege",
+          "automaton",
+          "automaton"
+        ],
+        "description": "A towering automaton of siege plate, its piston arms thick as pillars.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "sentinel_automaton"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_sentinel_automaton_mystic",
+      "kind": "npc",
+      "data": {
+        "name": "an arc automaton",
+        "keywords": [
+          "arc",
+          "automaton",
+          "automaton"
+        ],
+        "description": "A tall automaton laced with glowing aether-conduits, its fists crackling.",
         "resources": {
           "health": {
             "max": 60
@@ -9696,6 +10360,60 @@
       }
     },
     {
+      "id": "ad_catalog:cf_ironhide_burrower_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a deepcrust burrower",
+        "keywords": [
+          "deepcrust",
+          "burrower",
+          "burrower"
+        ],
+        "description": "A huge burrower whose hide has hardened into deep-earth crust.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "ironhide_burrower"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_ironhide_burrower_warden",
+      "kind": "npc",
+      "data": {
+        "name": "a bastion burrower",
+        "keywords": [
+          "bastion",
+          "burrower",
+          "burrower"
+        ],
+        "description": "A hulking burrower that sits like a boulder, its crusted back a wall.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "ironhide_burrower"
+        }
+      }
+    },
+    {
       "id": "ad_catalog:companion_forge_servitor",
       "kind": "npc",
       "data": {
@@ -9722,6 +10440,58 @@
       }
     },
     {
+      "id": "ad_catalog:cf_forge_servitor_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a master servitor",
+        "keywords": [
+          "master",
+          "servitor",
+          "servitor"
+        ],
+        "description": "A broad-shouldered servitor with a forge-heart that burns white behind its grille.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "forge_servitor"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_forge_servitor_vanguard",
+      "kind": "npc",
+      "data": {
+        "name": "a warforged servitor",
+        "keywords": [
+          "warforged",
+          "servitor",
+          "servitor"
+        ],
+        "description": "A servitor rebuilt for war: hammer-arms, slag-plate and a roaring furnace chest.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "forge_servitor"
+        }
+      }
+    },
+    {
       "id": "ad_catalog:companion_veilmoth",
       "kind": "npc",
       "data": {
@@ -9731,6 +10501,59 @@
           "veilmoth"
         ],
         "description": "A moth as wide as two hands whose wings carry the dim shimmer of the aether font.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "veilmoth"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_veilmoth_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a dreamwing",
+        "keywords": [
+          "dreamwing",
+          "veilmoth"
+        ],
+        "description": "A great moth whose wings show slow, shifting dreamscapes.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "veilmoth"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_veilmoth_skirmisher",
+      "kind": "npc",
+      "data": {
+        "name": "a razorwing moth",
+        "keywords": [
+          "razorwing",
+          "moth",
+          "veilmoth"
+        ],
+        "description": "A darting moth with wing-edges sharp as broken glass.",
         "resources": {
           "health": {
             "max": 60
@@ -9775,6 +10598,60 @@
       }
     },
     {
+      "id": "ad_catalog:cf_glasswing_raptor_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a prism raptor",
+        "keywords": [
+          "prism",
+          "raptor",
+          "raptor"
+        ],
+        "description": "A raptor whose glass feathers split the sun into colours.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "glasswing_raptor"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_glasswing_raptor_mystic",
+      "kind": "npc",
+      "data": {
+        "name": "an aurora raptor",
+        "keywords": [
+          "aurora",
+          "raptor",
+          "raptor"
+        ],
+        "description": "A raptor of luminous glass, colours rippling through it like an aurora.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "glasswing_raptor"
+        }
+      }
+    },
+    {
       "id": "ad_catalog:companion_grafted_stalker",
       "kind": "npc",
       "data": {
@@ -9785,6 +10662,60 @@
           "stalker"
         ],
         "description": "A lean six-legged hunter shaped by Covenant graftwork, its hide shifting to match the ground.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "grafted_stalker"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_grafted_stalker_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a phantom stalker",
+        "keywords": [
+          "phantom",
+          "stalker",
+          "stalker"
+        ],
+        "description": "A stalker whose grafts have grown seamlessly into it, barely visible until it moves.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "grafted_stalker"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_grafted_stalker_vanguard",
+      "kind": "npc",
+      "data": {
+        "name": "a grafted brute",
+        "keywords": [
+          "grafted",
+          "brute",
+          "stalker"
+        ],
+        "description": "A hunched brute of grafted muscle, scarred and enormous.",
         "resources": {
           "health": {
             "max": 60
@@ -9829,6 +10760,60 @@
       }
     },
     {
+      "id": "ad_catalog:cf_echo_wisp_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a chorus wisp",
+        "keywords": [
+          "chorus",
+          "wisp",
+          "wisp"
+        ],
+        "description": "A wisp of many voices, its light rising and falling as it sings.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "echo_wisp"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_echo_wisp_warden",
+      "kind": "npc",
+      "data": {
+        "name": "a bellwarden wisp",
+        "keywords": [
+          "bellwarden",
+          "wisp",
+          "wisp"
+        ],
+        "description": "A steady, bell-shaped light that tolls low and never wavers.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "echo_wisp"
+        }
+      }
+    },
+    {
       "id": "ad_catalog:companion_mire_strider",
       "kind": "npc",
       "data": {
@@ -9839,6 +10824,60 @@
           "strider"
         ],
         "description": "A long-legged wading beast from the Mirror Pools that can smell water through a hundred feet of sand.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "mire_strider"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_mire_strider_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a deepwell strider",
+        "keywords": [
+          "deepwell",
+          "strider",
+          "strider"
+        ],
+        "description": "A huge strider of the deep wells, slick with fen-mud and smelling of rain.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "mire_strider"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_mire_strider_mystic",
+      "kind": "npc",
+      "data": {
+        "name": "a bogseer strider",
+        "keywords": [
+          "bogseer",
+          "strider",
+          "strider"
+        ],
+        "description": "A strider wreathed in pale marsh-lights, eyes clouded and knowing.",
         "resources": {
           "health": {
             "max": 60
@@ -9883,6 +10922,60 @@
       }
     },
     {
+      "id": "ad_catalog:cf_seer_fox_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "an oracle fox",
+        "keywords": [
+          "oracle",
+          "fox",
+          "fox"
+        ],
+        "description": "A white-eyed fox with star-marks along its flanks.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "seer_fox"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_seer_fox_skirmisher",
+      "kind": "npc",
+      "data": {
+        "name": "a trickster fox",
+        "keywords": [
+          "trickster",
+          "fox",
+          "fox"
+        ],
+        "description": "A quick, many-tailed fox that never seems to be quite where it is.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "seer_fox"
+        }
+      }
+    },
+    {
       "id": "ad_catalog:companion_hornet_drone",
       "kind": "npc",
       "data": {
@@ -9893,6 +10986,58 @@
           "drone"
         ],
         "description": "A fast attack drone with a needle-laser under its nose and a distinctive whine.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "hornet_drone"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_hornet_drone_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a wasp interceptor",
+        "keywords": [
+          "wasp",
+          "interceptor",
+          "drone"
+        ],
+        "description": "A sharp, fast interceptor drone with a long barbed stinger.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "hornet_drone"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_hornet_drone_vanguard",
+      "kind": "npc",
+      "data": {
+        "name": "a hammerhead drone",
+        "keywords": [
+          "hammerhead",
+          "drone",
+          "drone"
+        ],
+        "description": "A heavy drone with a hammer-shaped prow and stubby, powerful rotors.",
         "resources": {
           "health": {
             "max": 60
@@ -9935,6 +11080,58 @@
       }
     },
     {
+      "id": "ad_catalog:cf_lens_drone_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a panopticon drone",
+        "keywords": [
+          "panopticon",
+          "drone",
+          "drone"
+        ],
+        "description": "A drone that is mostly lenses, rings of them, always turning.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "lens_drone"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_lens_drone_mystic",
+      "kind": "npc",
+      "data": {
+        "name": "a sunfocus drone",
+        "keywords": [
+          "sunfocus",
+          "drone",
+          "drone"
+        ],
+        "description": "A drone of golden lenses, a sun-bright point always at its heart.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "lens_drone"
+        }
+      }
+    },
+    {
       "id": "ad_catalog:companion_porter_mech",
       "kind": "npc",
       "data": {
@@ -9945,6 +11142,58 @@
           "mech"
         ],
         "description": "A two-legged cargo walker with a field-medicine module bolted to its back.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "porter_mech"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_porter_mech_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a caravan walker",
+        "keywords": [
+          "caravan",
+          "walker",
+          "mech"
+        ],
+        "description": "A long-legged walker with cargo frames and a red-crossed med-bay.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "porter_mech"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_porter_mech_warden",
+      "kind": "npc",
+      "data": {
+        "name": "a bulwark walker",
+        "keywords": [
+          "bulwark",
+          "walker",
+          "mech"
+        ],
+        "description": "A heavy walker plated in cargo armour, its med-bay tucked safely inside.",
         "resources": {
           "health": {
             "max": 60
@@ -9987,6 +11236,58 @@
       }
     },
     {
+      "id": "ad_catalog:cf_aegis_frame_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "an aegis prime",
+        "keywords": [
+          "aegis",
+          "prime",
+          "frame"
+        ],
+        "description": "A shining guardian frame, its shield field always faintly visible.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "aegis_frame"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_aegis_frame_skirmisher",
+      "kind": "npc",
+      "data": {
+        "name": "a vector frame",
+        "keywords": [
+          "vector",
+          "frame",
+          "frame"
+        ],
+        "description": "A light, angular frame that moves in sudden bursts of field-thrust.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "aegis_frame"
+        }
+      }
+    },
+    {
       "id": "ad_catalog:companion_sand_ferret",
       "kind": "npc",
       "data": {
@@ -9997,6 +11298,60 @@
           "ferret"
         ],
         "description": "A sleek, quick-pawed desert ferret with a hoarder's instinct for anything shiny.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "sand_ferret"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_sand_ferret_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a dune marten",
+        "keywords": [
+          "dune",
+          "marten",
+          "ferret"
+        ],
+        "description": "A long, sleek marten with a sand-gold coat and very sharp teeth.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "sand_ferret"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_sand_ferret_vanguard",
+      "kind": "npc",
+      "data": {
+        "name": "a dune wolverine",
+        "keywords": [
+          "dune",
+          "wolverine",
+          "ferret"
+        ],
+        "description": "A thick-set, furious little beast with claws like hooks.",
         "resources": {
           "health": {
             "max": 60
@@ -10041,6 +11396,60 @@
       }
     },
     {
+      "id": "ad_catalog:cf_splice_hound_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a hunter-killer hound",
+        "keywords": [
+          "hunter-killer",
+          "hound",
+          "hound"
+        ],
+        "description": "A long hunting hound, spliced and grafted for the kill.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "splice_hound"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_splice_hound_mystic",
+      "kind": "npc",
+      "data": {
+        "name": "a psi-splice hound",
+        "keywords": [
+          "psi-splice",
+          "hound",
+          "hound"
+        ],
+        "description": "A hound with a glowing graft along its skull, its eyes too bright.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "splice_hound"
+        }
+      }
+    },
+    {
       "id": "ad_catalog:companion_dune_strider",
       "kind": "npc",
       "data": {
@@ -10068,6 +11477,60 @@
       }
     },
     {
+      "id": "ad_catalog:cf_dune_strider_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a caravan strider",
+        "keywords": [
+          "caravan",
+          "strider",
+          "strider"
+        ],
+        "description": "A tall caravan strider, loaded with water and patience.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "dune_strider"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_dune_strider_skirmisher",
+      "kind": "npc",
+      "data": {
+        "name": "a racing strider",
+        "keywords": [
+          "racing",
+          "strider",
+          "strider"
+        ],
+        "description": "A lean racing strider with long legs and a streamer-tail.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "dune_strider"
+        }
+      }
+    },
+    {
       "id": "ad_catalog:companion_glowwing",
       "kind": "npc",
       "data": {
@@ -10077,6 +11540,58 @@
           "glowwing"
         ],
         "description": "A bat-winged creature of the caverns whose membranes glow with the light it has eaten.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "glowwing"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_glowwing_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a starwing",
+        "keywords": [
+          "starwing",
+          "glowwing"
+        ],
+        "description": "A starlit familiar with wings like pieces of the night sky.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "glowwing"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_glowwing_warden",
+      "kind": "npc",
+      "data": {
+        "name": "a lanternwing",
+        "keywords": [
+          "lanternwing",
+          "glowwing"
+        ],
+        "description": "A soft-glowing familiar like a lantern on wings, steady and warm.",
         "resources": {
           "health": {
             "max": 60
@@ -10121,6 +11636,60 @@
       }
     },
     {
+      "id": "ad_catalog:cf_lantern_salamander_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a hearthfire salamander",
+        "keywords": [
+          "hearthfire",
+          "salamander",
+          "salamander"
+        ],
+        "description": "A salamander whose skin glows like coals in a hearth.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "lantern_salamander"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_lantern_salamander_vanguard",
+      "kind": "npc",
+      "data": {
+        "name": "a magma salamander",
+        "keywords": [
+          "magma",
+          "salamander",
+          "salamander"
+        ],
+        "description": "A heavy salamander that drips molten stone, its back cracked and glowing.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "lantern_salamander"
+        }
+      }
+    },
+    {
       "id": "ad_catalog:companion_ridge_raptor",
       "kind": "npc",
       "data": {
@@ -10131,6 +11700,60 @@
           "raptor"
         ],
         "description": "A rock raptor raised from the egg, fierce to everyone but the one who hatched it.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "ridge_raptor"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_ridge_raptor_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a sicklequeen raptor",
+        "keywords": [
+          "sicklequeen",
+          "raptor",
+          "raptor"
+        ],
+        "description": "A tall raptor with a sickle claw and a crest of red feathers.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "ridge_raptor"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_ridge_raptor_warden",
+      "kind": "npc",
+      "data": {
+        "name": "a crag matriarch",
+        "keywords": [
+          "crag",
+          "matriarch",
+          "raptor"
+        ],
+        "description": "A massive, heavy-crested raptor that stands over its own like a mother.",
         "resources": {
           "health": {
             "max": 60
@@ -10174,6 +11797,58 @@
       }
     },
     {
+      "id": "ad_catalog:cf_salvage_mule_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a salvage ox",
+        "keywords": [
+          "salvage",
+          "ox",
+          "mule"
+        ],
+        "description": "A massive salvage ox with crane arms and a hopper full of scrap.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "salvage_mule"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_salvage_mule_mystic",
+      "kind": "npc",
+      "data": {
+        "name": "an arc mule",
+        "keywords": [
+          "arc",
+          "mule",
+          "mule"
+        ],
+        "description": "A mule-frame strung with humming coils, crackling with stored charge.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "salvage_mule"
+        }
+      }
+    },
+    {
       "id": "ad_catalog:companion_sentinel_core",
       "kind": "npc",
       "data": {
@@ -10200,6 +11875,58 @@
       }
     },
     {
+      "id": "ad_catalog:cf_sentinel_core_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "an ammari warden",
+        "keywords": [
+          "ammari",
+          "warden",
+          "core"
+        ],
+        "description": "An ancient Ammari construct, its glyphs fully awake.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "sentinel_core"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_sentinel_core_skirmisher",
+      "kind": "npc",
+      "data": {
+        "name": "a seeker core",
+        "keywords": [
+          "seeker",
+          "core",
+          "core"
+        ],
+        "description": "A small, fast core that darts on a ring of glyph-light.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "sentinel_core"
+        }
+      }
+    },
+    {
       "id": "ad_catalog:companion_redrock_wyvernling",
       "kind": "npc",
       "data": {
@@ -10210,6 +11937,60 @@
           "wyvernling"
         ],
         "description": "A wyvern hatched from the Redrock Wyvern's egg, all teeth and temper and fiercely loyal to its first face.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "redrock_wyvernling"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_redrock_wyvernling_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a redrock wyvern",
+        "keywords": [
+          "redrock",
+          "wyvern",
+          "wyvernling"
+        ],
+        "description": "A full-grown red wyvern, scaled like the canyon walls.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "redrock_wyvernling"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_redrock_wyvernling_warden",
+      "kind": "npc",
+      "data": {
+        "name": "an ironscale wyvern",
+        "keywords": [
+          "ironscale",
+          "wyvern",
+          "wyvernling"
+        ],
+        "description": "A heavy, iron-scaled wyvern that would rather shield than fly.",
         "resources": {
           "health": {
             "max": 60
@@ -10254,6 +12035,60 @@
       }
     },
     {
+      "id": "ad_catalog:cf_geode_hound_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a geode mastiff",
+        "keywords": [
+          "geode",
+          "mastiff",
+          "hound"
+        ],
+        "description": "A huge crystal-backed mastiff, its heart a slow-glowing geode.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "geode_hound"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_geode_hound_mystic",
+      "kind": "npc",
+      "data": {
+        "name": "a resonant mastiff",
+        "keywords": [
+          "resonant",
+          "mastiff",
+          "hound"
+        ],
+        "description": "A mastiff whose crystals hum and glow in chords.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "geode_hound"
+        }
+      }
+    },
+    {
       "id": "ad_catalog:companion_siege_walker",
       "kind": "npc",
       "data": {
@@ -10280,6 +12115,58 @@
       }
     },
     {
+      "id": "ad_catalog:cf_siege_walker_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a siege tower",
+        "keywords": [
+          "siege",
+          "tower",
+          "walker"
+        ],
+        "description": "A tower on legs, guns at every level.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "siege_walker"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_siege_walker_skirmisher",
+      "kind": "npc",
+      "data": {
+        "name": "a raider walker",
+        "keywords": [
+          "raider",
+          "walker",
+          "walker"
+        ],
+        "description": "A low, fast walker with one long gun and very long legs.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "machine"
+        },
+        "layout": "machine",
+        "props": {
+          "ad_companion": "siege_walker"
+        }
+      }
+    },
+    {
       "id": "ad_catalog:companion_prism_wisp",
       "kind": "npc",
       "data": {
@@ -10290,6 +12177,60 @@
           "wisp"
         ],
         "description": "A mote of the Prism Warden's light in a cage of whisperglass, which splits its colours at your enemies.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "prism_wisp"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_prism_wisp_evolved",
+      "kind": "npc",
+      "data": {
+        "name": "a prism choir",
+        "keywords": [
+          "prism",
+          "choir",
+          "wisp"
+        ],
+        "description": "A choir of prisms that hum in harmony.",
+        "resources": {
+          "health": {
+            "max": 60
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "anatomy": "quadruped",
+          "natural": "natural:bite"
+        },
+        "layout": "quadruped",
+        "props": {
+          "ad_companion": "prism_wisp"
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:cf_prism_wisp_vanguard",
+      "kind": "npc",
+      "data": {
+        "name": "a shardfire wisp",
+        "keywords": [
+          "shardfire",
+          "wisp",
+          "wisp"
+        ],
+        "description": "A wisp of jagged, burning prism-shards.",
         "resources": {
           "health": {
             "max": 60
@@ -12992,6 +14933,576 @@
           "ad_tier": 1
         },
         "loot": "ad_wild_scraps",
+        "layout": "quadruped"
+      }
+    },
+    {
+      "id": "ad_catalog:summon_scrap_bot",
+      "kind": "npc",
+      "data": {
+        "name": "a scrap bot",
+        "keywords": [
+          "bot",
+          "scrap"
+        ],
+        "description": "A knee-high bot of scrap metal with a cutting wheel for a face.",
+        "stats": {
+          "strength": 9,
+          "speed": 9,
+          "durability": 9,
+          "reflexes": 9,
+          "perception": 9,
+          "energy_control": 9,
+          "ability_output": 9,
+          "intelligence": 9
+        },
+        "resources": {
+          "health": {
+            "max": 55
+          }
+        },
+        "combat": {
+          "behavior": "aggressive",
+          "aggressive": false,
+          "reward": "ad_summon",
+          "natural": "natural:ad_cutter",
+          "anatomy": "ad_machine",
+          "actions": [
+            "ad_cutter"
+          ]
+        },
+        "props": {
+          "ad_kind": "construct",
+          "ad_rank": "normal",
+          "ad_tier": 1,
+          "ad_summon": true
+        },
+        "layout": "machine"
+      }
+    },
+    {
+      "id": "ad_catalog:summon_turret",
+      "kind": "npc",
+      "data": {
+        "name": "a sentry turret",
+        "keywords": [
+          "turret",
+          "sentry"
+        ],
+        "description": "A tripod turret that tracks whatever its owner points at.",
+        "stats": {
+          "strength": 14,
+          "speed": 14,
+          "durability": 14,
+          "reflexes": 14,
+          "perception": 14,
+          "energy_control": 14,
+          "ability_output": 14,
+          "intelligence": 14
+        },
+        "resources": {
+          "health": {
+            "max": 110
+          }
+        },
+        "combat": {
+          "behavior": "aggressive",
+          "aggressive": false,
+          "reward": "ad_summon",
+          "natural": "natural:ad_gunfire",
+          "anatomy": "ad_machine",
+          "actions": [
+            "ad_gunfire"
+          ]
+        },
+        "props": {
+          "ad_kind": "construct",
+          "ad_rank": "normal",
+          "ad_tier": 2,
+          "ad_summon": true
+        },
+        "layout": "machine"
+      }
+    },
+    {
+      "id": "ad_catalog:summon_mirage",
+      "kind": "npc",
+      "data": {
+        "name": "a mirage warrior",
+        "keywords": [
+          "mirage",
+          "warrior"
+        ],
+        "description": "A warrior of shimmering light, there and not there.",
+        "stats": {
+          "strength": 14,
+          "speed": 14,
+          "durability": 14,
+          "reflexes": 14,
+          "perception": 14,
+          "energy_control": 14,
+          "ability_output": 14,
+          "intelligence": 14
+        },
+        "resources": {
+          "health": {
+            "max": 110
+          }
+        },
+        "combat": {
+          "behavior": "aggressive",
+          "aggressive": false,
+          "reward": "ad_summon",
+          "natural": "natural:ad_light_blade",
+          "actions": [
+            "ad_light_blade"
+          ]
+        },
+        "props": {
+          "ad_kind": "spirit",
+          "ad_rank": "normal",
+          "ad_tier": 2,
+          "ad_summon": true
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:summon_glass_construct",
+      "kind": "npc",
+      "data": {
+        "name": "a glass construct",
+        "keywords": [
+          "construct",
+          "glass"
+        ],
+        "description": "A little figure of whisperglass held together by aether.",
+        "stats": {
+          "strength": 14,
+          "speed": 14,
+          "durability": 14,
+          "reflexes": 14,
+          "perception": 14,
+          "energy_control": 14,
+          "ability_output": 14,
+          "intelligence": 14
+        },
+        "resources": {
+          "health": {
+            "max": 110
+          }
+        },
+        "combat": {
+          "behavior": "aggressive",
+          "aggressive": false,
+          "reward": "ad_summon",
+          "natural": "natural:ad_light_blade",
+          "actions": [
+            "ad_light_blade"
+          ]
+        },
+        "props": {
+          "ad_kind": "construct",
+          "ad_rank": "normal",
+          "ad_tier": 2,
+          "ad_summon": true
+        }
+      }
+    },
+    {
+      "id": "ad_catalog:summon_wild_beast",
+      "kind": "npc",
+      "data": {
+        "name": "a wild sand-lion",
+        "keywords": [
+          "lion",
+          "sand-lion",
+          "wild"
+        ],
+        "description": "A lean desert cat, answering a whistle it has known all its life.",
+        "stats": {
+          "strength": 20,
+          "speed": 20,
+          "durability": 20,
+          "reflexes": 20,
+          "perception": 20,
+          "energy_control": 20,
+          "ability_output": 20,
+          "intelligence": 20
+        },
+        "resources": {
+          "health": {
+            "max": 200
+          }
+        },
+        "combat": {
+          "behavior": "aggressive",
+          "aggressive": false,
+          "reward": "ad_summon",
+          "natural": "natural:claw",
+          "anatomy": "quadruped",
+          "actions": [
+            "claw"
+          ]
+        },
+        "props": {
+          "ad_kind": "predator",
+          "ad_rank": "normal",
+          "ad_tier": 3,
+          "ad_summon": true
+        },
+        "layout": "quadruped"
+      }
+    },
+    {
+      "id": "ad_catalog:summon_hired_guard",
+      "kind": "npc",
+      "data": {
+        "name": "a hired guard",
+        "keywords": [
+          "guard",
+          "hired"
+        ],
+        "description": "A bored mercenary with a good rifle and a better contract.",
+        "stats": {
+          "strength": 20,
+          "speed": 20,
+          "durability": 20,
+          "reflexes": 20,
+          "perception": 20,
+          "energy_control": 20,
+          "ability_output": 20,
+          "intelligence": 20
+        },
+        "resources": {
+          "health": {
+            "max": 200
+          }
+        },
+        "combat": {
+          "behavior": "aggressive",
+          "aggressive": false,
+          "reward": "ad_summon"
+        },
+        "props": {
+          "ad_kind": "humanoid",
+          "ad_rank": "normal",
+          "ad_tier": 3,
+          "ad_summon": true
+        },
+        "equip": [
+          "ad_catalog:collective_carbine"
+        ]
+      }
+    },
+    {
+      "id": "ad_catalog:summon_war_frame",
+      "kind": "npc",
+      "data": {
+        "name": "a war frame",
+        "keywords": [
+          "frame",
+          "war"
+        ],
+        "description": "A four-legged walking gun the height of a man.",
+        "stats": {
+          "strength": 20,
+          "speed": 20,
+          "durability": 20,
+          "reflexes": 20,
+          "perception": 20,
+          "energy_control": 20,
+          "ability_output": 20,
+          "intelligence": 20
+        },
+        "resources": {
+          "health": {
+            "max": 200
+          }
+        },
+        "combat": {
+          "behavior": "aggressive",
+          "aggressive": false,
+          "reward": "ad_summon",
+          "natural": "natural:ad_gunfire",
+          "anatomy": "ad_machine",
+          "actions": [
+            "ad_gunfire"
+          ]
+        },
+        "props": {
+          "ad_kind": "construct",
+          "ad_rank": "normal",
+          "ad_tier": 3,
+          "ad_summon": true
+        },
+        "layout": "machine"
+      }
+    },
+    {
+      "id": "ad_catalog:summon_heavy_turret",
+      "kind": "npc",
+      "data": {
+        "name": "a fortified gun emplacement",
+        "keywords": [
+          "emplacement",
+          "turret",
+          "heavy"
+        ],
+        "description": "A sandbagged heavy gun on a pivot mount.",
+        "stats": {
+          "strength": 28,
+          "speed": 28,
+          "durability": 28,
+          "reflexes": 28,
+          "perception": 28,
+          "energy_control": 28,
+          "ability_output": 28,
+          "intelligence": 28
+        },
+        "resources": {
+          "health": {
+            "max": 380
+          }
+        },
+        "combat": {
+          "behavior": "aggressive",
+          "aggressive": false,
+          "reward": "ad_summon",
+          "natural": "natural:ad_gunfire",
+          "anatomy": "ad_machine",
+          "actions": [
+            "ad_gunfire"
+          ]
+        },
+        "props": {
+          "ad_kind": "construct",
+          "ad_rank": "normal",
+          "ad_tier": 4,
+          "ad_summon": true
+        },
+        "layout": "machine"
+      }
+    },
+    {
+      "id": "ad_catalog:summon_gunship",
+      "kind": "npc",
+      "data": {
+        "name": "a gunship drone",
+        "keywords": [
+          "gunship",
+          "drone"
+        ],
+        "description": "A four-rotor gunship drone hanging overhead, guns turning.",
+        "stats": {
+          "strength": 28,
+          "speed": 28,
+          "durability": 28,
+          "reflexes": 28,
+          "perception": 28,
+          "energy_control": 28,
+          "ability_output": 28,
+          "intelligence": 28
+        },
+        "resources": {
+          "health": {
+            "max": 380
+          }
+        },
+        "combat": {
+          "behavior": "aggressive",
+          "aggressive": false,
+          "reward": "ad_summon",
+          "natural": "natural:ad_gunfire",
+          "anatomy": "ad_machine",
+          "actions": [
+            "ad_gunfire"
+          ]
+        },
+        "props": {
+          "ad_kind": "construct",
+          "ad_rank": "normal",
+          "ad_tier": 4,
+          "ad_summon": true
+        },
+        "layout": "machine"
+      }
+    },
+    {
+      "id": "ad_catalog:summon_legion",
+      "kind": "npc",
+      "data": {
+        "name": "a legion walker",
+        "keywords": [
+          "walker",
+          "legion"
+        ],
+        "description": "The lead machine of a marching legion, its siblings close behind.",
+        "stats": {
+          "strength": 28,
+          "speed": 28,
+          "durability": 28,
+          "reflexes": 28,
+          "perception": 28,
+          "energy_control": 28,
+          "ability_output": 28,
+          "intelligence": 28
+        },
+        "resources": {
+          "health": {
+            "max": 380
+          }
+        },
+        "combat": {
+          "behavior": "aggressive",
+          "aggressive": false,
+          "reward": "ad_summon",
+          "natural": "natural:ad_gunfire",
+          "anatomy": "ad_machine",
+          "actions": [
+            "ad_gunfire"
+          ]
+        },
+        "props": {
+          "ad_kind": "construct",
+          "ad_rank": "normal",
+          "ad_tier": 4,
+          "ad_summon": true
+        },
+        "layout": "machine"
+      }
+    },
+    {
+      "id": "ad_catalog:summon_citadel",
+      "kind": "npc",
+      "data": {
+        "name": "a walking citadel",
+        "keywords": [
+          "citadel",
+          "walker",
+          "fortress"
+        ],
+        "description": "Four armoured legs under a gun-studded keep, raised from crates in a minute.",
+        "stats": {
+          "strength": 36,
+          "speed": 36,
+          "durability": 36,
+          "reflexes": 36,
+          "perception": 36,
+          "energy_control": 36,
+          "ability_output": 36,
+          "intelligence": 36
+        },
+        "resources": {
+          "health": {
+            "max": 900
+          }
+        },
+        "combat": {
+          "behavior": "aggressive",
+          "aggressive": false,
+          "reward": "ad_summon",
+          "natural": "natural:ad_gunfire",
+          "anatomy": "ad_machine",
+          "actions": [
+            "ad_gunfire"
+          ]
+        },
+        "props": {
+          "ad_kind": "construct",
+          "ad_rank": "normal",
+          "ad_tier": 5,
+          "ad_summon": true
+        },
+        "layout": "machine"
+      }
+    },
+    {
+      "id": "ad_catalog:summon_sky_fortress",
+      "kind": "npc",
+      "data": {
+        "name": "a fortress gunship",
+        "keywords": [
+          "gunship",
+          "fortress",
+          "sky"
+        ],
+        "description": "A heavy gunship bristling with turrets, holding station overhead.",
+        "stats": {
+          "strength": 36,
+          "speed": 36,
+          "durability": 36,
+          "reflexes": 36,
+          "perception": 36,
+          "energy_control": 36,
+          "ability_output": 36,
+          "intelligence": 36
+        },
+        "resources": {
+          "health": {
+            "max": 900
+          }
+        },
+        "combat": {
+          "behavior": "aggressive",
+          "aggressive": false,
+          "reward": "ad_summon",
+          "natural": "natural:ad_gunfire",
+          "anatomy": "ad_machine",
+          "actions": [
+            "ad_gunfire"
+          ]
+        },
+        "props": {
+          "ad_kind": "construct",
+          "ad_rank": "normal",
+          "ad_tier": 5,
+          "ad_summon": true
+        },
+        "layout": "machine"
+      }
+    },
+    {
+      "id": "ad_catalog:summon_great_beast",
+      "kind": "npc",
+      "data": {
+        "name": "a great dune-strider",
+        "keywords": [
+          "strider",
+          "dune-strider",
+          "great"
+        ],
+        "description": "A towering desert beast that came when the call went out.",
+        "stats": {
+          "strength": 28,
+          "speed": 28,
+          "durability": 28,
+          "reflexes": 28,
+          "perception": 28,
+          "energy_control": 28,
+          "ability_output": 28,
+          "intelligence": 28
+        },
+        "resources": {
+          "health": {
+            "max": 380
+          }
+        },
+        "combat": {
+          "behavior": "aggressive",
+          "aggressive": false,
+          "reward": "ad_summon",
+          "natural": "natural:claw",
+          "anatomy": "quadruped",
+          "actions": [
+            "claw"
+          ]
+        },
+        "props": {
+          "ad_kind": "predator",
+          "ad_rank": "normal",
+          "ad_tier": 4,
+          "ad_summon": true
+        },
         "layout": "quadruped"
       }
     },

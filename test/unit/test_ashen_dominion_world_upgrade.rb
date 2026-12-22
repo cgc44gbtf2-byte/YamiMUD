@@ -196,7 +196,7 @@ class TestAshenDominionWorldUpgrade < Minitest::Test
     out = run.call("--expand-seeds", "ashen_dominion", "--apply")
     assert_match(/A copy of the data with the expansion applied booted cleanly/, out)
     assert_match(/Backup \S+-pre-expansion made and verified/, out)
-    assert_match(/ashen_dominion:1.0.9 applied; ashen_dominion:1.0.10 applied; ashen_dominion:1.0.11 applied; ashen_dominion:1.0.12 applied: \d+ area file/, out)
+    assert_match(/ashen_dominion:1.0.9 applied; ashen_dominion:1.0.10 applied; ashen_dominion:1.0.11 applied; ashen_dominion:1.0.12 applied; ashen_dominion:1.0.13 applied: \d+ area file/, out)
     name = out[/Backup (\S+) made/, 1]
     assert File.directory?(File.join(@root, "backups", name))
     out = run.call("--expand-seeds", "ashen_dominion", "--apply")
@@ -217,6 +217,7 @@ class TestAshenDominionWorldUpgrade < Minitest::Test
     assert_equal "applied", applied["ashen_dominion:1.0.10"]["state"]
     assert_equal "applied", applied["ashen_dominion:1.0.11"]["state"]
     assert_equal "applied", applied["ashen_dominion:1.0.12"]["state"]
+    assert_equal "applied", applied["ashen_dominion:1.0.13"]["state"]
     @engine.shutdown!
     exp = YamiMUD::World::SeedExpansion.new(store: store, packs: { "ashen_dominion" => File.join(@root, "content", "ashen_dominion") })
     assert_empty exp.plan.expansions
@@ -232,7 +233,7 @@ class TestAshenDominionWorldUpgrade < Minitest::Test
     assert led["ashen_dominion:1.0.9"]
     exp = YamiMUD::World::SeedExpansion.new(store: s, packs: { "ashen_dominion" => File.join(@root, "content", "ashen_dominion") })
     plan = exp.plan
-    assert_equal ["ashen_dominion:1.0.10", "ashen_dominion:1.0.11", "ashen_dominion:1.0.12"], plan.expansions
+    assert_equal ["ashen_dominion:1.0.10", "ashen_dominion:1.0.11", "ashen_dominion:1.0.12", "ashen_dominion:1.0.13"], plan.expansions
     assert_equal 0, plan.added["rooms"], "no rooms: the 200 stay 200"
     assert_operator plan.added["records"].to_i, :>=, 104, "the campaign's quests"
     assert_empty plan.conflicts, exp.report(plan)
@@ -247,6 +248,7 @@ class TestAshenDominionWorldUpgrade < Minitest::Test
     assert_equal "applied", store.read_json("world/expansions.json")["ashen_dominion:1.0.10"]["state"]
     assert_equal "applied", store.read_json("world/expansions.json")["ashen_dominion:1.0.11"]["state"]
     assert_equal "applied", store.read_json("world/expansions.json")["ashen_dominion:1.0.12"]["state"]
+    assert_equal "applied", store.read_json("world/expansions.json")["ashen_dominion:1.0.13"]["state"]
     refute_nil @world.room(@where), "#{@where} (where the veteran was) exists"
     a = ad_load("Veteran")
     assert_equal @kit, a.items.map(&:proto_id).sort
@@ -262,7 +264,7 @@ class TestAshenDominionWorldUpgrade < Minitest::Test
     s = store
     exp = YamiMUD::World::SeedExpansion.new(store: s, packs: { "ashen_dominion" => File.join(@root, "content", "ashen_dominion") })
     plan = exp.plan
-    assert_equal ["ashen_dominion:1.0.12"], plan.expansions
+    assert_equal ["ashen_dominion:1.0.12", "ashen_dominion:1.0.13"], plan.expansions
     assert_equal 0, plan.added["rooms"]
     assert_empty plan.conflicts, exp.report(plan)
     exp.apply!(plan)
@@ -272,6 +274,30 @@ class TestAshenDominionWorldUpgrade < Minitest::Test
     assert_equal "the builders' reactor horror", @world.prototype("ad_catalog:reactor_horror").name, "a builder's edit stays"
     assert(@world.room("ad_kharn:rampart_walk").npcs.any? { |n| n.proto_id == "ad_kharn:panoply_warden" })
     refute_nil @engine.gameplay.quests.get("ad_frontier:sovereign_ashes")
+    assert_equal "Rebuilt by the staff after the siege of the third season.", @world.room("ad_kharn:gate").description
+    a = ad_load("Veteran")
+    assert_equal @kit, a.items.map(&:proto_id).sort, "their things"
+  end
+
+  # (1.0.13) A 1.0.12 world gets 1.0.13 only: the progression framework's
+  # kit, codices, data cores and summoned allies. Nothing it had changes.
+  def test_a_1_0_12_world_gets_the_progression_framework
+    play_a_1_0_8_world
+    back_to!("1.0.12")
+    exp = YamiMUD::World::SeedExpansion.new(store: store, packs: { "ashen_dominion" => File.join(@root, "content", "ashen_dominion") })
+    plan = exp.plan
+    assert_equal ["ashen_dominion:1.0.13"], plan.expansions
+    assert_equal 0, plan.added["rooms"]
+    assert_empty plan.conflicts, exp.report(plan)
+    exp.apply!(plan)
+    ad_boot
+    assert_equal 200, ad_room_count
+    %w[ad_catalog:scrap_scattergun ad_catalog:codex_world ad_catalog:ancient_data_core ad_catalog:summon_turret
+       ad_catalog:summon_citadel ad_catalog:summon_sky_fortress ad_catalog:manual_vipers_kiss
+       ad_catalog:cf_bulwark_hound_evolved ad_catalog:cf_bulwark_hound_skirmisher ad_catalog:cf_lens_drone_mystic
+       ad_catalog:leviathan_shell].each { |p| refute_nil @world.prototype(p), p }
+    assert_equal 56, @world.prototype_ids.count { |k| k.start_with?("ad_catalog:cf_") }, "every companion's two evolved forms"
+    assert_equal "the builders' reactor horror", @world.prototype("ad_catalog:reactor_horror").name, "a builder's edit stays"
     assert_equal "Rebuilt by the staff after the siege of the third season.", @world.room("ad_kharn:gate").description
     a = ad_load("Veteran")
     assert_equal @kit, a.items.map(&:proto_id).sort, "their things"

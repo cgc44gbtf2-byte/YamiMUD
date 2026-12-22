@@ -1,0 +1,444 @@
+{
+  "format": 1,
+  "pack": "ashen_dominion",
+  "name": "1.0.13",
+  "order": 13,
+  "description": "The progression framework: weapons and kit for the new proficiencies (scattergun, bow, throwing knives and their ammunition, smithing, chemistry and artificing tools), codices, skill manuals and ancient data cores that teach techniques, research notes, the allies techniques summon, and every companion's two evolved forms (its own and its path's), each with a look of its own; and, for worlds that still hold them exactly as an earlier release seeded them, that release's later definitions.",
+  "new_areas": [
+
+  ],
+  "additions": {
+    "ad_kharn": {
+      "repairs": {
+        "records": {
+          "quest": {
+            "kharn_ridge_raptors": [
+              "7da5978393f8405ccd4e058c1058c7c6f79a840c5a52daf58da439c8a33953f5"
+            ],
+            "kharn_oath_hammer": [
+              "f25723211be163f9f407f79357031ec59c64f11d8649402c0ac85d07b3d40bd4"
+            ],
+            "kharn_oath_shield": [
+              "34ec507fd9b1803c5ebab8995ffce1e915bf788a472c13d21d1568e00e34394f"
+            ]
+          }
+        }
+      }
+    },
+    "ad_hollowmere": {
+      "repairs": {
+        "records": {
+          "quest": {
+            "hollow_veil_mercy": [
+              "771e226f3d56dc54747a2dc5a594f1ae8432de4ec6432886d56b6c939a47018d"
+            ],
+            "hollow_veil_silence": [
+              "9400a03322d8f2f71fed0fa2e414c6661d9fc7cd3b8862d5dd8fe3403919833c"
+            ]
+          }
+        }
+      }
+    },
+    "ad_meridian": {
+      "repairs": {
+        "records": {
+          "quest": {
+            "meridian_heavy_haul": [
+              "930888e107c5d48f1422c7939b70e672e909f37c1305e585557a7007c93df2e4"
+            ],
+            "meridian_ledger_buyout": [
+              "1a8a48b09d950e021bd6b7bfa220ba04d9f4b2c899e02edbcbb6936b34182f5a"
+            ],
+            "meridian_ledger_seizure": [
+              "ad48bc437c4cf8dcc489ab15f9dc74762f31e11ae8704416307ccb6742f2ac6b"
+            ]
+          }
+        }
+      }
+    },
+    "ad_wastes": {
+      "repairs": {
+        "resets": {
+          "ashmaw_sinking_sands": [
+            "c08c4b9b819ef288f0d7fecf7d36d943975d31769e78b6d913e2a81324340b46"
+          ],
+          "bandit_chief_collapsed_overpass": [
+            "0234e5041af5ca3e47285f4a6b6eda4ccb098733fca3622c28a7099d95fe0911"
+          ],
+          "raptor_matriarch_raptor_eyrie": [
+            "1995c9007d8a247047ed2cecb498c90e1be4e599dab7baeb0540c94e54cbed54"
+          ],
+          "crater_hulk_scorpion_hollows": [
+            "ad2f384bb97284ae4706bd653184263852f80414df0fe358daf0f209cbe46e57"
+          ],
+          "storm_sovereign_storm_scar": [
+            "ad6c7b122b6a4e1a40842d8d984a99aa6598c3d4958c1b3ecaadde65c8acb401"
+          ],
+          "starfall_dreadnought_fallen_skyship": [
+            "1681c9363ccebc8c69ddb8ee6675de9242f2f2d2d9a12f89444254980e0363ab"
+          ]
+        }
+      }
+    },
+    "ad_fields": {
+      "repairs": {
+        "resets": {
+          "brood_matriarch_biolume_sinks": [
+            "9d6b2126ccdb6b394a5c0b0f9a5582fbc19d8e49d95d99e14090e4afdcc63a55"
+          ],
+          "resonance_wraith_resonating_chasm": [
+            "21b5b4ea2615c558ff8049cf9b19f21e9d81dee25bdccea3d86dedf1650645ac"
+          ],
+          "excavator_mind_derelict_excavator": [
+            "b875d614390f4786eec100d6488f1fd2ffd02cef172d80e1c5318b3c8d7d81c2"
+          ],
+          "slag_leviathan_slag_lakes": [
+            "4e99022366c72f8e7eb6589342243e05594f94ac9234250d95ec8116bcaf46f4"
+          ]
+        }
+      }
+    },
+    "ad_ruins": {
+      "repairs": {
+        "resets": {
+          "reactor_horror_reactor_crypt": [
+            "0ac8e0f7c55ce5270a15f32646ef30932539bca2b9bc572652277b4871e1117a"
+          ],
+          "warden_construct_wardens_gate": [
+            "de6d7020d283067aad5bc096ebd53cefe0e8f479f30ffdcbc3ed8d1ac5e55ed6"
+          ],
+          "hollow_colossus_heart_vault": [
+            "90f4f0fdb4a6a2a3d49b81de2f9f1bc54dff23b9715a900f3564b9ebd0149aa5"
+          ],
+          "escaped_specimen_specimen_cells": [
+            "2257d28790ce73af0a78f1e7ca27ab98ea8ca438195d66385660b840389b96df"
+          ],
+          "turbine_titan_turbine_hall": [
+            "df83c01540d0186519055d8cbdcdaf721973d5f35e705828dc59f178854bfefe"
+          ],
+          "archon_of_ammar_throne_of_ammar": [
+            "08d926b1965c081b5909c4eaa611eb29c709e05498c73fb1e021a818b85a982a"
+          ]
+        }
+      }
+    },
+    "ad_contested": {
+      "repairs": {
+        "resets": {
+          "reaver_warlord_thornwall_fort": [
+            "1ec9ccf60d85b404371d887a71713013efa2b0bb460d74b6ab420532f5920119"
+          ],
+          "reaver_captain_broken_bastion": [
+            "939690d7f53dd589ec2aff783fc8ce2b735e8471129479242bdb187505f05712"
+          ]
+        },
+        "records": {
+          "shop": {
+            "outpost_supply": [
+              "5da742d9774c0132f802063941db36a44418102783466d72b343838504822b9a"
+            ]
+          }
+        }
+      }
+    },
+    "ad_caverns": {
+      "repairs": {
+        "resets": {
+          "geode_golem_geode_hall": [
+            "5f5dfb10cbe06122908c4ac4a50d9fc42db336d8162fa003f6383c2fbdfaaf03"
+          ],
+          "chasm_stalker_chasm_bridge": [
+            "72dd241b076595ce216437ea81194cb9710ca0fe76068dd1ad6a57dd7cd25b8c"
+          ],
+          "lithovore_lithovore_den": [
+            "27b7410d92eb40694f401e9c8af6061d9c23a0fbc66a63303c8b0d152e17443f"
+          ]
+        }
+      }
+    },
+    "ad_frontier": {
+      "repairs": {
+        "records": {
+          "quest": {
+            "concord_bounty_vultures": [
+              "e52d2d59304b02e2956f866ebd2b685808e0e167d5b97da8ee0e6be2e91cc3da"
+            ],
+            "concord_bounty_lurkers": [
+              "49e01b8cab1cd881bb7a3e2002f6bb9cf91accbf706d630e4db12a5e63439707"
+            ],
+            "concord_bounty_captain": [
+              "11f2b8ad958ffcc44b4727f49c7464bfe803d9b5648e1ad7c6754a260a4b72ca"
+            ],
+            "concord_water_contract": [
+              "74efff0ea5d405f9ddf9806dd86752a06fe4ce25a59159888ab965a7447efab7"
+            ],
+            "concord_crystal_contract": [
+              "32386828cab4a457daeb686a229ff32c64f27688ab259c81d4841bbd754ee781"
+            ]
+          }
+        }
+      }
+    },
+    "ad_catalog": {
+      "prototypes": [
+        "ad_catalog:scrap_scattergun",
+        "ad_catalog:shotgun_shells",
+        "ad_catalog:dune_bow",
+        "ad_catalog:bone_arrows",
+        "ad_catalog:throwing_harness",
+        "ad_catalog:throwing_knives",
+        "ad_catalog:forge_tongs",
+        "ad_catalog:chemistry_kit",
+        "ad_catalog:artificer_loupe",
+        "ad_catalog:codex_elite",
+        "ad_catalog:codex_boss",
+        "ad_catalog:codex_world",
+        "ad_catalog:ancient_data_core",
+        "ad_catalog:manual_vipers_kiss",
+        "ad_catalog:manual_phantom_veil",
+        "ad_catalog:manual_bastion_engine",
+        "ad_catalog:manual_sandstorm_cloak",
+        "ad_catalog:manual_battle_forged_edge",
+        "ad_catalog:research_notes",
+        "ad_catalog:cf_bulwark_hound_evolved",
+        "ad_catalog:cf_bulwark_hound_skirmisher",
+        "ad_catalog:cf_rampart_drone_evolved",
+        "ad_catalog:cf_rampart_drone_vanguard",
+        "ad_catalog:cf_pathfinder_kite_evolved",
+        "ad_catalog:cf_pathfinder_kite_warden",
+        "ad_catalog:cf_sentinel_automaton_evolved",
+        "ad_catalog:cf_sentinel_automaton_mystic",
+        "ad_catalog:cf_ironhide_burrower_evolved",
+        "ad_catalog:cf_ironhide_burrower_warden",
+        "ad_catalog:cf_forge_servitor_evolved",
+        "ad_catalog:cf_forge_servitor_vanguard",
+        "ad_catalog:cf_veilmoth_evolved",
+        "ad_catalog:cf_veilmoth_skirmisher",
+        "ad_catalog:cf_glasswing_raptor_evolved",
+        "ad_catalog:cf_glasswing_raptor_mystic",
+        "ad_catalog:cf_grafted_stalker_evolved",
+        "ad_catalog:cf_grafted_stalker_vanguard",
+        "ad_catalog:cf_echo_wisp_evolved",
+        "ad_catalog:cf_echo_wisp_warden",
+        "ad_catalog:cf_mire_strider_evolved",
+        "ad_catalog:cf_mire_strider_mystic",
+        "ad_catalog:cf_seer_fox_evolved",
+        "ad_catalog:cf_seer_fox_skirmisher",
+        "ad_catalog:cf_hornet_drone_evolved",
+        "ad_catalog:cf_hornet_drone_vanguard",
+        "ad_catalog:cf_lens_drone_evolved",
+        "ad_catalog:cf_lens_drone_mystic",
+        "ad_catalog:cf_porter_mech_evolved",
+        "ad_catalog:cf_porter_mech_warden",
+        "ad_catalog:cf_aegis_frame_evolved",
+        "ad_catalog:cf_aegis_frame_skirmisher",
+        "ad_catalog:cf_sand_ferret_evolved",
+        "ad_catalog:cf_sand_ferret_vanguard",
+        "ad_catalog:cf_splice_hound_evolved",
+        "ad_catalog:cf_splice_hound_mystic",
+        "ad_catalog:cf_dune_strider_evolved",
+        "ad_catalog:cf_dune_strider_skirmisher",
+        "ad_catalog:cf_glowwing_evolved",
+        "ad_catalog:cf_glowwing_warden",
+        "ad_catalog:cf_lantern_salamander_evolved",
+        "ad_catalog:cf_lantern_salamander_vanguard",
+        "ad_catalog:cf_ridge_raptor_evolved",
+        "ad_catalog:cf_ridge_raptor_warden",
+        "ad_catalog:cf_salvage_mule_evolved",
+        "ad_catalog:cf_salvage_mule_mystic",
+        "ad_catalog:cf_sentinel_core_evolved",
+        "ad_catalog:cf_sentinel_core_skirmisher",
+        "ad_catalog:cf_redrock_wyvernling_evolved",
+        "ad_catalog:cf_redrock_wyvernling_warden",
+        "ad_catalog:cf_geode_hound_evolved",
+        "ad_catalog:cf_geode_hound_mystic",
+        "ad_catalog:cf_siege_walker_evolved",
+        "ad_catalog:cf_siege_walker_skirmisher",
+        "ad_catalog:cf_prism_wisp_evolved",
+        "ad_catalog:cf_prism_wisp_vanguard",
+        "ad_catalog:summon_scrap_bot",
+        "ad_catalog:summon_turret",
+        "ad_catalog:summon_mirage",
+        "ad_catalog:summon_glass_construct",
+        "ad_catalog:summon_wild_beast",
+        "ad_catalog:summon_hired_guard",
+        "ad_catalog:summon_war_frame",
+        "ad_catalog:summon_heavy_turret",
+        "ad_catalog:summon_gunship",
+        "ad_catalog:summon_legion",
+        "ad_catalog:summon_citadel",
+        "ad_catalog:summon_sky_fortress",
+        "ad_catalog:summon_great_beast"
+      ],
+      "repairs": {
+        "prototypes": {
+          "ad_catalog:sand_jackal": [
+            "4ff667ebb858486ce37b722bcf1cab46acacb9e01f84eda86c393388dafc04da"
+          ],
+          "ad_catalog:dune_scavenger": [
+            "5b33ce41ef26a614f0812c00ef829b3a0a5f6c448387bc38b5cd53ca6b84f78a"
+          ],
+          "ad_catalog:glass_scorpion": [
+            "def15545ab5006480defbf1c4ec1b4e3f50cc08a0fe0c205bf6d2f32b104e75f"
+          ],
+          "ad_catalog:dust_wraith": [
+            "c2dc9fdd1ee0ebfe3c5504ef8df2e22c69a3e95cbf740779eb5e82ddd8c96943"
+          ],
+          "ad_catalog:reaver_raider": [
+            "e9ec0ec6be16217b51e1b813f0ee19efc47b7124ef93ae2c83944809a114828b"
+          ],
+          "ad_catalog:rust_crawler": [
+            "f948fe0496b7bff505321b23f40c3f67d82b25db0a5034477caa7fb716083c12"
+          ],
+          "ad_catalog:fissure_mutant": [
+            "5517b7898ead98c95e1485ad3e4dc5eabb8faf0c7d60d13129c70e6be54fd5bf"
+          ],
+          "ad_catalog:claim_jumper": [
+            "7813fec77191025eb0344a95218580f645ead1e89354ac0a0776c01ba78bf008"
+          ],
+          "ad_catalog:brood_drone": [
+            "bb8a46f9adb502d94644969aafad9f5d9c4937d54a42430059042daef0744268"
+          ],
+          "ad_catalog:sentinel_husk": [
+            "2e4f9e599e94fa71b51005125a1311e8f09517ef10ed022e66e67cc4df6700f3"
+          ],
+          "ad_catalog:archive_wisp": [
+            "2e559bf554e7231fa8a73a9d4d6d72271955edb0f5a4c66556d1448f4e30ea52"
+          ],
+          "ad_catalog:reactor_horror": [
+            "71ec6f8ecdedfc9151807232bb57db204c5ebe85278a4d08bed89d3307b385b7"
+          ],
+          "ad_catalog:warden_construct": [
+            "3c55fefe8a088f8687c51091a5ff540a5303574a6f0fc017557eed9af034084e"
+          ],
+          "ad_catalog:reaver_sentry": [
+            "05349aa877f9e548e54e8253a2829194bcad00e46189e36535485f81e8376712"
+          ],
+          "ad_catalog:brood_matriarch": [
+            "1c746c5910b628d3d0978d8ffc3849ed2f74e6355c3d599f0d0ae7ade100f4ef"
+          ],
+          "ad_catalog:hollow_colossus": [
+            "f0158a5f93fd7e103e18153023e8fdae9e5f8a678effe1bd079c1325203d2c94"
+          ],
+          "ad_catalog:reaver_warlord": [
+            "6f0a59b62541731b9bde0ace7b1554c6637deb9a618c0c54b239bef4db6c4cab"
+          ],
+          "ad_catalog:ashmaw": [
+            "a0f7e835adf6a24e418703516da05758390dabee955dfd1cf3da02b95f05c591"
+          ],
+          "ad_catalog:scrap_vulture": [
+            "f70d8754f265236c1fc31aeeba7d2c721c4bd915f6ebe0df8669618e42d6c379"
+          ],
+          "ad_catalog:dune_viper": [
+            "e8f90a13a642f6e093cfdd36e5bf039d49acc8a008ef2aa75319457b4b3e296c"
+          ],
+          "ad_catalog:highway_bandit": [
+            "92c0f560183aad677f34cf8376f31096b10cf3d546058942675457b330b44202"
+          ],
+          "ad_catalog:derelict_drone": [
+            "e45a2e22e80cd4fe9fce70c7a6fbe30ad45ac214bc9109b917acd4a63603dd69"
+          ],
+          "ad_catalog:rock_raptor": [
+            "f047d1388cd6456fc092257dbd65983c7b166e33611ad61f6d90b5c3fac71dd3"
+          ],
+          "ad_catalog:static_shade": [
+            "3667dd5f58bd6bb47c7c9cb45dc6bf1214d00cb39a761c7edce037842f3da968"
+          ],
+          "ad_catalog:crater_ghoul": [
+            "024ed80d69b7b0f295f8ac78c6ec91285866ecaffb76254a87ed180c2db21308"
+          ],
+          "ad_catalog:crystal_mite": [
+            "e8cc6e32a1bc333f1f74785432e9b86d0bb7166ee82669bc30b72f1dcb5d8de5"
+          ],
+          "ad_catalog:rig_automaton": [
+            "99aba86dffa2719b16b5c178c64be8e3940c836128d29482b7cddbc4782639ea"
+          ],
+          "ad_catalog:slag_crawler": [
+            "e9cbce7266ed6ab55164f19ae890312c86f9cad182f6d46f9a9add93ddaefcd9"
+          ],
+          "ad_catalog:glyph_sentinel": [
+            "8b0895e3375f0fa4714acfc2d22efb4b7136d9cc5aa1c0b5759dbd72073fa29e"
+          ],
+          "ad_catalog:lab_abomination": [
+            "671285ec00b4cfff427d2acef501aedaa2d63c3e9643279b650622af5cd8f472"
+          ],
+          "ad_catalog:vat_spawn": [
+            "5357327ad5a1fb5ff2dd31df84683a9a3f643d426bae51ba8f54820ecd17e2bf"
+          ],
+          "ad_catalog:reaver_scout": [
+            "ca445d3157abb4e2495d21b53936f55207133013277b6bcd34469f2435ed3a15"
+          ],
+          "ad_catalog:reaver_sapper": [
+            "f660c8a82b9f95986fa28a367f53080cce41b2a0207659e74f89f4f0b185275b"
+          ],
+          "ad_catalog:tunnel_scuttler": [
+            "db4d09894f8caee9fbae24b08e81cc083a8623d14b9197608406c9fc1e7f4cf5"
+          ],
+          "ad_catalog:deep_angler": [
+            "f37c4230e2abd237b1c61fc92e3a8d8cb31fedbcb1e78dfaf92bed29597ba927"
+          ],
+          "ad_catalog:glowworm_swarm": [
+            "2cdb1332d1cae6826f4ab0951aa0c9337caf6267262e358014173608cd3e07d4"
+          ],
+          "ad_catalog:blind_hunter": [
+            "a860e771c502ef40177cd6982844013982b047f0af5b04e34a83334b403c9ded"
+          ],
+          "ad_catalog:cave_lurker": [
+            "85a477b8f470a7a0b8da56add43d765b9346aff7ac45ba9aa198201176bf8eeb"
+          ],
+          "ad_catalog:bandit_chief": [
+            "224cc9273920c6ee21bc527fd35227628aa19b2d92d1041a6f1769e030da9e75"
+          ],
+          "ad_catalog:raptor_matriarch": [
+            "2498773e5de1c7dc8bd98931fe4e91c7afa0b16c373ddd082ffc2c3a08b701a7"
+          ],
+          "ad_catalog:crater_hulk": [
+            "e8d83a886c3b7b30b0603ca23db70a6313b18c07d0f81e67797dffa6d4218bdb"
+          ],
+          "ad_catalog:resonance_wraith": [
+            "088571d70a135115b8067bd5500bf6cfdd2f37e889346e14f98f32544474c3be"
+          ],
+          "ad_catalog:excavator_mind": [
+            "2766155484bba1804280ac20d15788a2f0066de8e53fec10eccc699a79b9501a"
+          ],
+          "ad_catalog:escaped_specimen": [
+            "2e6b669453c0e98eecb1eea47cdc7654191ad71549c768267f80a0f6eb7cf60a"
+          ],
+          "ad_catalog:turbine_titan": [
+            "128a813fdcb79722cad94cc045a0227a3d52ada49a38b02068a48732ef9a1cab"
+          ],
+          "ad_catalog:reaver_captain": [
+            "b4ab2956d2d4d8182694afde9198916c9bba99d4dd7e00142a8360af661c90f7"
+          ],
+          "ad_catalog:geode_golem": [
+            "98c3519b2d9e59956337b1ec7d56ad0e0184486a51ef78e52994616b0b7d9bcc"
+          ],
+          "ad_catalog:chasm_stalker": [
+            "1d124ed5360cec8ff72db672257a8ad3b028f3cb37a4c7cd2c4f7c164dcc88b8"
+          ],
+          "ad_catalog:storm_sovereign": [
+            "c2aaad86ff365d5d292ad0de5e060868a1d61293c381c8357f56b4fd775eadf4"
+          ],
+          "ad_catalog:slag_leviathan": [
+            "8c2eed5edb1f0d2e5be62024c5501303bfa0f73ef893c2f5570d7320fca608a8"
+          ],
+          "ad_catalog:archon_of_ammar": [
+            "a2785628783f2b29336f96bae8a5a11f546dfdd8976a1867c01bea4ab66afeee"
+          ],
+          "ad_catalog:lithovore": [
+            "c8f380f69631f31e0018cbc09e6c41542289ddb274717a3139d0ed364ead2cfd"
+          ],
+          "ad_catalog:starfall_dreadnought": [
+            "ad14dca434b731d334be62922b0909bc355473fab5a5790debebbeb2a9d9a2f3"
+          ],
+          "ad_catalog:wild_glowwing": [
+            "2b035b1e216c5c9a2ae4620267a5393fb8d46945f30f976a23aab9a1890d5c2c"
+          ],
+          "ad_catalog:wild_salamander": [
+            "c1df40e26c853a3481a7d2bfe179dd9611951a0e1273b08a2b009d80a684fcff"
+          ]
+        }
+      }
+    }
+  }
+}

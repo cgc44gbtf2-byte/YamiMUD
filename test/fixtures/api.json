@@ -1,5 +1,5 @@
 {
-  "version": "1.0.12",
+  "version": "1.0.13",
   "schema": 10,
   "pack_dsl": [
     "achievement",
@@ -694,6 +694,8 @@
       "specializations_for",
       "specialize",
       "state",
+      "station_data",
+      "stations_near",
       "unspecialize",
       "view",
       "worn_items"
@@ -721,7 +723,9 @@
       "learn_skill",
       "learn_technique",
       "learned_skill?",
+      "now",
       "practice",
+      "rank",
       "refresh_skill_sources",
       "remove_modifiers",
       "resettle",

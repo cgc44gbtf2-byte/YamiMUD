@@ -111,13 +111,17 @@ module YamiMUD
     # calls one, that skills open (docs/SKILLS.md#techniques): what it
     # needs (skills at a value or rank, AND/OR, any condition), how it is
     # learned (auto, trainer, book, quest, equipment, script) and the
-    # combat action it is, if any.
+    # combat action it is, if any. (1.0.13) hint: how a player learns it,
+    # in the game's words, shown instead of the mode's ("from a codex").
+    # learn_requires: a condition for learning only (standing with a
+    # civilization, say); once learned, using it never asks it again.
     Technique = Struct.new(:id, :name, :kind, :description, :skills, :any_skills, :requires, :mode, :action, :quest,
-                           :equipment, :order, :origin, :effects, keyword_init: true) do
+                           :equipment, :order, :origin, :effects, :hint, :learn_requires, keyword_init: true) do
       def to_h
         { "id" => id, "name" => name, "kind" => kind, "description" => description, "skills" => skills,
           "any_skills" => any_skills, "requires" => requires, "mode" => mode, "action" => action, "quest" => quest,
-          "equipment" => equipment, "order" => order, "origin" => origin, "effects" => (effects.nil? || effects.empty? ? nil : effects) }.compact
+          "equipment" => equipment, "order" => order, "origin" => origin, "effects" => (effects.nil? || effects.empty? ? nil : effects),
+          "hint" => hint, "learn_requires" => learn_requires }.compact
       end
     end
 

@@ -261,7 +261,7 @@ Abilities come from:
 
 ## Evolution, rebirth and ascension
 
-**Evolution** (`companion evolve <name> [form]`) is branching: every evolution `from` the companion's template is listed with what it still needs. Evolving is one unit:
+**Evolution** (`companion evolve <name> [form]`) is branching: every evolution `from` the companion's template is listed with what it still needs. A form is named by the evolution's id or name or the new form's name; one it can't take is refused with the list of those it can (1.0.13: never another form in its place). Evolving is one unit:
 
 - costs are paid;
 - the template changes (and with it, if the new template names them, the prototype, name, description, layout and appearance template);

@@ -20,6 +20,7 @@ ruby -Ilib -Itest test/unit/test_ashen_dominion.rb             # the game's regr
 - [Expanding an existing world](#expanding-an-existing-world)
 - [Running it](#running-it)
 - [Character creation](#character-creation)
+- [The progression framework (1.0.13)](#the-progression-framework-1013)
 - [Proficiencies and abilities](#proficiencies-and-abilities)
 - [Passives](#passives)
 - [Heirlooms and Legacy](#heirlooms-and-legacy)
@@ -48,7 +49,10 @@ ruby -Ilib -Itest test/unit/test_ashen_dominion.rb             # the game's regr
 |---|---|
 | `data/settings.yml` | Every tunable number: creation, rarity weights, survival rates, penalties, protection, Legacy awards and tiers, training, economy, warfare. |
 | `data/civilizations.yml` | The three civilizations: capital, start and home rooms, trainers, specialties, companions, heirlooms, suit. |
-| `data/proficiencies.yml` | The 33 proficiencies (reused or new skills), their abilities, practice, trainers and starting kits; 5 general abilities. |
+| `data/proficiencies.yml` | The 58 proficiencies in seven categories (reused or new skills), their abilities, practice, trainers and starting kits; 5 general abilities. |
+| `data/techniques.yml` | (1.0.13) The techniques each proficiency adds to reach twelve over six mastery stages, compactly (stage, kind, effects); `lib/technique_gen.rb` turns them into abilities. |
+| `data/progression.yml` | (1.0.13) New weapons and ammunition, tools, codices, ancient data cores, research notes, summoned allies and loot additions. |
+| `data/technique_buildups.yml` | (1.0.13) Each new technique's own build-up line. |
 | `data/passives.yml` | 25 common, 13 rare and 7 legendary passives. |
 | `data/heirlooms.yml`, `companions.yml`, `items.yml`, `vehicles.yml`, `creatures.yml`, `construction.yml`, `achievements.yml`, `help.yml` | What their names say. |
 | `data/world.yml` | The original 75 rooms, service NPCs, shops, quests and dialogues (unchanged since 1.0.6). |
@@ -197,7 +201,7 @@ Within the same 200 rooms (no new areas or rooms):
 
 ## Expanding an existing world
 
-(1.0.12) Expansions to date: `1.0.9`, `1.0.10`, `1.0.11` (the quest branches) and `1.0.12`, the equipment collection: 91 catalog prototypes (the 79 set pieces, 9 materials and the three socket gems), five NPCs in rooms the world already has (three set merchants, the exiled warchief, the relic broker), their four shops and 21 quests. A 1.0.11 world takes `1.0.12` alone; older worlds take every expansion they lack, in order. Until it is applied, a 1.0.12 server refuses to start on that world, as before. 1.0.11's own manifest is kept exactly as 1.0.11 shipped it. During 1.0.12 development the generator had rewritten it to include the three gems, which a world that had already applied 1.0.11 would never have received. The gems are now in `1.0.12`.
+(1.0.13) `1.0.13` adds the progression framework's 88 catalogue prototypes: weapons, ammunition and tools for the new proficiencies, codices, an ancient data core, research notes, five skill manuals, thirteen summoned allies, and every companion's two evolved forms (56, its own and its path's, each with its own look). It also repairs definitions an earlier release seeded, where a world still holds them exactly as seeded. A 1.0.12 world takes it alone; no rooms change. (1.0.12) Expansions to date: `1.0.9`, `1.0.10`, `1.0.11` (the quest branches) and `1.0.12`, the equipment collection: 91 catalog prototypes (the 79 set pieces, 9 materials and the three socket gems), five NPCs in rooms the world already has (three set merchants, the exiled warchief, the relic broker), their four shops and 21 quests. A 1.0.11 world takes `1.0.12` alone; older worlds take every expansion they lack, in order. Until it is applied, a 1.0.12 server refuses to start on that world, as before. 1.0.11's own manifest is kept exactly as 1.0.11 shipped it. During 1.0.12 development the generator had rewritten it to include the three gems, which a world that had already applied 1.0.11 would never have received. The gems are now in `1.0.12`.
 
 (1.0.10) There are two expansions: `1.0.9` (the 200-room world) and `1.0.10` (the campaign and encounters: 3 prototypes in the reach, 94 in the catalog, the quests, givers and resets, and repairs of definitions 1.0.9 shipped, applied only where the world still has them as shipped). A 1.0.8 world takes both, in order; a 1.0.9 world takes `1.0.10`. Under the supervisor, deploy the release with `update apply <id> --approve-expansion` ([DEPLOYMENT.md](../DEPLOYMENT.md#world-expansions)); offline, use the commands below. A 1.0.8 or 1.0.9 server's own deployment can't do it (it has no expansion step): upgrade it offline once.
 
@@ -244,7 +248,7 @@ The machinery is the engine's (`World::SeedExpansion`), not this game's: any pac
 All characters are human. After the engine asks for a name, six `chargen_step`s ask for:
 
 1. **A civilization.** This sets the start room and home (`entity["home"]`, used by respawn), the first trainers, the companions and heirlooms on offer, starting standing (own 150, others 0) and the capital's prices. It is not a class.
-2. **Four proficiencies** (1.0.12; `creation.starting_proficiencies`), of all 33, all different, whatever the civilization. The screen shows how many are chosen (0/4 to 4/4), marks the civilization's specialties (never required), and `info <one>` gives a proficiency's description, the statistics it leans on, its introductory abilities and what they need, and what is learned later. They can be chosen one at a time or all at once; `remove` and `clear` change the choice.
+2. **Four proficiencies** (1.0.12; `creation.starting_proficiencies`), of all 58 (1.0.13; 33 before), all different, whatever the civilization. The screen shows how many are chosen (0/4 to 4/4), marks the civilization's specialties (never required), and `info <one>` gives a proficiency's description, the statistics it leans on, its introductory abilities and what they need, and what is learned later. They can be chosen one at a time or all at once; `remove` and `clear` change the choice.
 3. **20 statistic points** over the eight statistics, at most 10 on one, or `auto`: the points the four proficiencies' introductory abilities need first, then the rest by their weights. The prompt says how many introductory abilities the suggestion makes ready. Applied by `starting_stats`. There is no Luck.
 4. **One of the civilization's six companions.**
 5. **One of the civilization's six heirlooms.**
@@ -278,9 +282,144 @@ creation:
 
 **Older characters.** A server can let characters made before 1.0.12 catch up, once: set `creation.migration.enabled: true`. At their next login they are told about `origin upgrade`: they may add up to two starting proficiencies (`origin upgrade <one> [<two>]`, or `none`), and receive one more passive, rolled with the new rarities from the pool of all their proficiencies, but only up to `starting_passives` in all (a character who already has two gets none); the passive they had is kept, never rerolled or removed. The choice is recorded before anything is given, each part (proficiencies, skills, kit, passive, abilities) is recorded as done, and each kit item once it is given (one that could not be made is given at the next login), and the whole is recorded as taken: it cannot be repeated by the command, by logging in again or after a restart, and an interrupted update finishes at the next login without giving anything twice. With it off (the default) nothing is offered.
 
+## The progression framework (1.0.13)
+
+Phase 1 of the classless progression framework: proficiencies and their techniques. Phase 2 adds combined techniques (below). (Synchronized techniques and behaviour modes follow in the last phase of 1.0.13.)
+
+**Fifty-eight proficiencies in seven categories.** Melee (8), Ranged (8), Tactical (6), Supernatural (15), Technology (8), Survival (6) and Production (7). The spec's names replace older ones under the same ids, so characters keep their progress: Spearmanship (`spear_mastery`), Battlefield Medicine (`medicine`), Biomancy (`biological_manipulation`), Psionics (`psychic_manipulation`) and Scavenging (`salvaging`). Each keeps its old name as `formerly`, which character creation still accepts. Mental Manipulation is new. The three earlier proficiencies the spec doesn't list (Sensory Enhancement, Mental Resistance, Body Enhancement) stay under Supernatural, and Trading under Production.
+
+Twenty-five proficiencies are new. Twenty reuse bundled skills (Dual Wielding, Axe Mastery, Blunt Weapons from `hammer_mastery`, Dagger Mastery, Archery, Throwing Weapons, Stealth, Evasion, Assassination, Tactical Command from `tactics`, Pyrokinesis, Cryokinesis, Electrokinesis, Geokinesis, Gravity Manipulation, Illusions, Tracking, Weaponsmithing, Armorsmithing, Chemistry from `alchemy`). Five are new skills: Shotgun, Energy Weapons, Demolitions, Mental Manipulation and Artificing. Shotguns, bows and thrown weapons are new weapon classes with their own ammunition.
+
+**Six mastery stages, twelve techniques each.** Novice (0), Apprentice (200), Adept (400), Expert (650), Master (900) and Grandmaster (1000, added to the rank ladder). Every proficiency has 3/2/2/2/2/1 techniques by stage: 696 in all, 597 of them new. Each has its own name, description and build-up line. Variety comes from kinds, not damage: strikes, flurries, heavy blows, damage over time, area, multi-room reach, counters, stances, movement, healing and healing over time, restoration, control, concealment, detection, summoning, transformations, crafting, extraction, environment, vehicles, companions and trade. A test checks that no two techniques of one stage share both kind and effects. Survival and Production proficiencies are at most a third combat.
+
+**Numbers** come from `lib/technique_gen.rb`: power by stage (×1.0 to ×1.8), a statistic requirement by stage (10 to 20), cooldowns and costs by kind, damage relative to the proficiency's existing Novice abilities, scaled by cooldown. A Grandmaster technique's cooldown is at least 90 seconds.
+
+**How each is learned** (`mastery <proficiency>` shows it):
+
+| Stage | Routes |
+|---|---|
+| Novice | two starters known with the proficiency; the third from trainers |
+| Apprentice | trainers; one comes by itself on reaching the stage (milestone) |
+| Adept | trainers; a combat codex from elite enemies |
+| Expert | trainers once Honoured (standing 400) with **any** civilization that teaches it; research at a workshop |
+| Master | a master's codex from regional bosses; an ancient data core |
+| Grandmaster | a grandmaster's codex from world bosses |
+
+Civilization trainers never lock anything out for good: reputation techniques need standing with any civilization that trains the proficiency, and every other route is open to all. `decipher` picks deterministically (earliest stage, then the proficiency you're best at, then the name), so there is no randomness to farm. A codex you aren't ready for is kept. Ancient data cores drop in ruins and, a quarter of the time (`progression.relic_core_chance`), at relic sites; that roll is seeded by character, site and time. Research costs drams and research notes by stage (`settings.techniques.research`) at a forge, fabricator, aether infuser or cybernetics bench, depending on the category.
+
+**Runtime effects** (`lib/techniques.rb`) cover what the engine's technique effects can't express:
+- damage over time, as an injury of the damage type that bleeds for eight seconds; it refreshes and never stacks;
+- healing over time, capped at three running per character;
+- revealing the hidden;
+- summoned allies, one per character, which leave after their time, at logout, and give no rewards;
+- transformations, one at a time (a new form ends the others);
+- survival protection and better prices, for a set time;
+- vehicle field repairs;
+- tending a companion.
+
+A technique's own effects never trigger other techniques.
+
+**Combined techniques.** 52, in `data/combined_techniques.yml`, each needing two proficiencies at their own stages, so a hybrid build has something neither specialist has. Nearly all cross categories: Inferno Blade (Swordsmanship and Pyrokinesis), Thunder Fist, Gravitational Bastion, Foresight Shot, Phantom Veil, Arc Overdrive, Adaptive Physique, Siege Protocol, Junk Maelstrom, Caravan Network and more, including two Grandmaster ones (Starfall Blade, Singularity) and a Grandmaster healing (Phoenix Rite).
+- The first proficiency is the base (its weapon or art, statistic and numbers). The other adds its statistic requirement, its resource where different, and a second effect: a burn or poison, a stun or a hold, a buff for allies, a guard, concealment afterwards, a summon, protection, prices.
+- Hybrid numbers: ×1.05 power for ×1.15 cooldown, so a little less damage per second than a specialist's same-stage technique. The second effect is the reward. A test holds them to the same balanced envelope.
+- Routes, spread so none is most of them:
+  - trainers (anywhere either proficiency is taught);
+  - reputation with any civilization that teaches either;
+  - milestones, research;
+  - skill manuals (five, `learn manual`, from elite and ruin loot);
+  - combat, master's and grandmaster's codices, ancient data cores;
+  - four story quests (a quest finished before you are ready teaches it once you are; research is always another way in);
+  - equipment: Siege Protocol with a heavy gun, Aether-Charged Arsenal with an energy weapon, Heirloom Resonance with your heirloom. These are usable while you carry the equipment and never learned.
+- Combat headers say COMBINED ART, or ULTIMATE for the Grandmaster ones. `mastery combined` lists them all; each proficiency's page lists the ones it takes part in.
+
+**Companion passives.** `data/companion_passives.yml`, `lib/companion_passives.rb`; `passives` shows them.
+- Every one of the 28 companions has its own **innate** passive, known from the start, and its own **evolution** passive, granted when it evolves (56 unique).
+- **Progression:** the level-4 role passive it always had, and a role passive at bond 50 (six by role).
+- One **trait** rolled from its category's curated pool (beast, construct, familiar). The roll is seeded by the companion, so it is the same every time.
+- **Kinds** cover all ten in the spec: biological (regeneration), mechanical (self-repair with a wait), environmental (survival protection for the owner), combat and defensive (the companion's statistics), resource (the owner's stamina or health, or a gathering skill), sensory (spotting the hidden, with a wait), support (the owner's statistics), evolution and bond.
+- **Rules:**
+  - What a companion lends its owner applies only while it is active, alive and in the same room. It is transient, so never saved.
+  - Several companions never add up: per statistic, resource and protection kind the best one counts, capped (`settings.companion_passives`).
+  - Companion passives are abilities of the companion (no ability slots used), never one of the owner's two passive slots, and the owner's statistics never feed the companion.
+  - A sweep every five seconds does the work; nothing in it triggers anything else.
+- **Migration:** companions owned before 1.0.13 get their innate passive, a trait, their evolution's passive if they already evolved, and any role passive their bond already earned, at their owner's next login. This is idempotent.
+
+**Companion techniques.** `data/companion_techniques.yml`, `lib/companion_techniques.rb`; `tactics` shows and orders them.
+- Six for each of the 28 companions, beside its basic attack or aid: **strike** (level 1, a beginner's pair with the basic), **defence** (level 3), **support** (5), **trick** (6), **signature** (level 8 and bond 40) and **ultimate** (granted by its evolution; only the evolved template lists it, so it can't be taught). That is seven or eight actives each, in nine ability slots.
+- **Its own numbers:** each is a combat action only creatures may use. Attacks scale from the basic: ×1.25 strike, ×1.7 signature, ×2.6 ultimate; flurries are split over their hits with 10% a hit for armour. Damage uses the companion's own strength, perception or ability output, heals its own ability output, intelligence or durability. Costs come from its own stamina, and each has its own cooldown (9–24 s; ultimates 120 s).
+- **Effects:** defence guards the companion and shields its owner (+4 and +2 durability, 15 s). Support heals the owner (healers and familiars) or restores stamina. The trick depends on category: a beast staggers, a construct reveals the hidden and dims the target's perception, a familiar slows the target's reflexes. Signatures and ultimates add burns (refresh, never stack), states (bosses' control windows apply), boosts, heals for the owner or party, or guarding.
+- **Choosing:** every second, for each companion beside its owner in a fight. In order: an aid ultimate when the owner is below half health; the healer's mend below 75%; support below 60%; defence when the companion is below 40% or the owner below 35%; then the ultimate against an elite or boss; the signature; a trick against an elite or boss; a strike. Only one at a time, never mid-action, on cooldown or without stamina. It fights whatever its owner is fighting, else the most dangerous foe here.
+- **Modes:** aggressive and similar modes use all of it. Defensive, support and protective companions hold their attacks unless the foe is big or their owner is hurt. Passive companions only tend their owner. Manual companions only act on orders: `tactics <companion> <technique> [at <target>]`, subject to obedience.
+- Healers' basic aid has healed since 1.0.12 (`balance.yml` `companion_heals`), but the combat AI never chose it: the tactician now uses it when the owner is below three quarters of their health.
+- **Migration:** at the owner's next login (the passives' settle), with the ultimate for evolved companions. This is idempotent.
+
+**Evolution paths.** `data/companion_paths.yml`, `lib/companion_paths.rb`.
+- Each companion has two evolutions from level 10 and bond 30: **its own** (as before: its evolution passive and ultimate, and whichever of its aid and trick proficiencies it lacked) and **a path**: Vanguard (strength and durability for speed and perception), Skirmisher (speed and reflexes for durability and strength), Mystic (ability output and energy control for strength and durability) or Warden (durability and intelligence for speed and reflexes). Seven companions take each path.
+- A path moves 10 points (6 and 4) and never adds any; nothing is taken below 4 (the rest comes from its next weakest). It brings the path's passive, its proficiency, its modes, and an ultimate of its own instead of its own form's.
+- Every evolved form has its own catalogue prototype (`ad_catalog:cf_<companion>_evolved` and `cf_<companion>_<path>`), so its name and description change with it unless its owner renamed it.
+- `companion evolve <name>` lists both forms with their trade-off and asks for one (an engine fix: it used to show evolution ids).
+
+**Companion proficiencies.** `data/companion_proficiencies.yml`, `lib/companion_paths.rb`.
+- **Nineteen,** the spec's fourteen among them, each only for bodies built for it:
+
+  | | Beasts | Machines | Familiars |
+  |---|---|---|---|
+  | Attacks | Natural Weapons | Ballistics | Aether Manipulation |
+  | Defence | Evasion | Shield Generation | Evasion |
+  | Aid | Regeneration | Repair Systems | Regeneration |
+  | Tricks, by role | Hunting, Tracking, Venom Control | Target Acquisition, Reconnaissance, Electronic Warfare | Dreamcraft |
+  | Vanguard | Onslaught | Systems Overclocking | Onslaught |
+
+  The other paths': Fleetness (Skirmisher: everything costs less), Resonance (Mystic: everything is ready sooner) and Aegis (Warden: shields and healing go further).
+- **Access:** its attack and defence always; its aid (healers and medics) or its trick (others); the other of those at its own evolution, or its path's.
+- **Practice:** each finished use of a technique counts once in each proficiency covering it (nothing else counts). Ranks at 0, 20, 60, 140 and 300 uses: Novice, Practised, Adept, Expert, Master. Each rank above Novice adds damage +2% to +5%, healing +5%, cooldowns −3% to −5%, stamina −5% (given back), control +0.25 to +0.4 s, or shielding +1 durability every two ranks. Cooldown cuts and refunds are capped at half.
+- Kept in the companion's own data (saved with it). Its owner's statistics and proficiencies never count.
+
+**Synchronized techniques.** `data/synchronized_techniques.yml`, `lib/synchronized.rb`; `mastery synchronized` lists them.
+- **26**, for a character and a companion together. The character's half is a combined technique (the same generator, row and options), at ×0.9 power and ×1.25 cooldown. The companion's half is its own action (`ad_syncp_<name>_<b|c|f>`, creatures only) from its own statistics: **strike** (×1.4 its basic), **hold** (×1.0 and restrained 2 s), **guard** (it guards; its owner +3 durability for 15 s), **mend** (heals its owner, or everyone with a group heal, from the companion's own statistics) or **scout** (reveals the hidden; target −3 perception for 10 s).
+- **Who:** `with` (category, roles, kinds, a companion proficiency it practises at a rank) and `bond`. Path proficiencies (Onslaught, Systems Overclocking, Resonance) open the greatest few, so evolution choices matter.
+- **Learning:** script mode, taught by a 10-second sweep: proficiencies ready, and a companion that fits beside them at that bond. Never a trainer.
+- **Using:** a combat action check (`combat_action_check`) names the first problem: no companion, away or stowed, down, stunned or held, a mode that doesn't allow it (default: all but passive; aids allow passive too), too tired, already moving. When the move starts, its partner is reserved (the tactician leaves it be); when it completes (hit or miss), the partner pays its stamina and makes its half, once per use. If the partner can't by then, its owner is told and it pays nothing.
+
+**Behaviour modes.** `settings.companion_modes`, the tactician in `lib/companion_techniques.rb`.
+
+| Mode | Attacks | Tricks | Tends owner below | Shields owner below | Reserve | Targets |
+|---|---|---|---|---|---|---|
+| aggressive | always | elites and bosses | 45% | 25% | 0 | the most hurt foe |
+| defensive | when needed | elites and bosses | 60% | 45% | 14 | its owner's foe |
+| passive | never | never | 60% | 35% | 0 | — |
+| support | never | elites and bosses | 80% | 40% | 16 | its owner's foe |
+| protective | always | when pressed | 45% | 60% | 14 | whoever attacks its owner |
+| utility | when needed | always | 60% | 35% | 10 | its owner's foe |
+
+- "When needed": against an elite or boss, when its owner is below 60%, or when two or more are on its owner. A healer's mend comes before support (60–90%). An aid ultimate goes when its owner is below half; an attack ultimate only against an elite or boss.
+- Attacks never spend the reserve; aids may.
+- **Weather** (outdoors): sandstorm → shields its owner 15 points sooner, a machine's tricks are blind; heatwave or above the heat threshold → reserve +10, tends 10 points sooner.
+- **Limits:** one pick at a time, at least 2 s apart; not mid-move; not while reserved for its owner's synchronized move; manual companions only act on orders.
+
+**Found by the live replay, and fixed.**
+- **Reputation techniques** were gated on every use, so a later loss of standing would have taken them away. They now gate learning only (`learn_requires`, below).
+- **Control on bosses:** elites, bosses and world bosses shrug off a stun or hold within 6, 10 or 14 seconds of the last (`settings.techniques.control_immunity`).
+- **Burns you can see:** the attacker is told when their damage over time takes hold (a creature tells no one of its own burns).
+- **Per-entity combat memory** was kept in an `ObjectSpace::WeakMap`, which lets the garbage collector drop values while the entity lives. It is now a `WeakKeyMap`. This affected technique timers, summon tracking and the 1.0.12 sets' combat state (Riposte readiness).
+- **Summoned machines** fire and are hit on their frame or sensors (an `ad_machine` anatomy and natural gunfire, cutting-wheel and light-blade attacks), not claws and necks.
+- **ULTIMATE** heads Grandmaster techniques only; Bastion Engine (stage 4, with a long cooldown) is a combined art.
+- **Grandmaster flurries:** armour is taken from every hit, so Hundred-Blade Requiem's eight small hits did a fraction of a single great blow. A Grandmaster flurry gains 10% for each hit after the first; shorter flurries keep their own edge, many chances to land.
+- **Ultimates are their own:** a Grandmaster attack has +0.25 accuracy, since a miss wastes a ninety-second wait. Grandmaster summons have allies no lower technique summons: Masterwork Fortification raises a walking citadel, and Sky Fortress a fortress gunship.
+- **Names that read alike** were renamed: Mending Bulwark (beside Healing's Life Ward), Boulder Splitter (beside Mining's Rock Breaker) and Junk Maelstrom (beside Scavenging's Scrap Storm).
+
+**Engine additions (generic).**
+- A technique's optional `learn_requires`: a condition for learning only. Once learned, using the technique never asks it again (`requires` is still asked on every use).
+- A technique's optional `hint` gives how it is learned in the game's words, for announcements and refusals ("EMP Charge is open to you now (by research at a workshop)" instead of "only as the game gives it").
+- A bleed may carry its own tick text (`text`, `short`, `proxy`).
+- Condition failures name a faction rather than its id.
+- The `copyover` command's preflight runs as a sliced job: every check is still made, but with this content the checks take seconds, so players are served between packs.
+
+**World.** The new items and summoned allies reach existing worlds as world expansion `1.0.13`. It adds 25 catalogue prototypes and no rooms, and keeps builders' edits.
+
 ## Proficiencies and abilities
 
-All 33 are skills of the classless skill system, in four new categories (Combat, Supernatural, Technical, Survival).
+(Before 1.0.13; see [the progression framework](#the-progression-framework-1013) for the current roster.) All 33 were skills of the classless skill system, in four categories (Combat, Supernatural, Technical, Survival).
 
 **Reused bundled skills (17)**, renamed and recategorised with `configure_rpg_skill`; their own techniques, passives and trainers are untouched:
 
@@ -465,6 +604,7 @@ Eighteen sets: the three earlier civilization sets, unchanged (Bastion Warplate,
 
 **Details that matter.**
 - Rebirth and Foresight cooldowns run on the wall clock and are saved with the character, so logging out, a reload or a restart does not reset them.
+- Rebirth works at any health, 1 included: a blow that would defeat its wearer leaves them at 1 health; already at 1 health, the blow is turned aside entirely. Either way the core then restores 35%.
 - Soul Tether heals a tenth of the health the target actually lost, not the size of the blow, so overkill on a weakened enemy heals nothing extra.
 - Riposte is readied only by a full parry or dodge, not by a block or a partial defence.
 - Sovereign's Banner applies to party allies in the room even if neither they nor their target wears any set.
@@ -815,8 +955,49 @@ These were met while building the game. They are worked around in content where 
 
 ## Tests
 
+(1.0.13)
+- `test/unit/test_ad_synchronized.rb` (16): synchronized techniques with valid and invalid participants (learned only together; refused in words at no cost), unavailable companions, every behaviour mode and its choices, protective targeting, the stamina reserve and weather, no spam, every bonus and penalty named in words, `mastery synchronized`, companion cooldowns across a restart and a copyover, and a party fight against a world boss.
+- `test/unit/test_ad_interactions.rb` (2): equipment sets, transformations, character passives and companion passives and boosts adding up under their own sources and coming off on their own; companion passives apart from a character's and capped.
+- `test/unit/test_ad_companion_techniques.rb` (14) and `test/unit/test_ad_companion_paths.rb` (13): companion techniques, evolution paths and companion proficiencies.
+- `test/unit/test_ad_companion_passives.rb` (13):
+  - every companion's own innate and evolution passive; all ten kinds; curated trait pools; each a slot-free passive ability;
+  - a new companion's innate passive and trait, with the character's own two passives untouched; the trait the same every time, across a restart;
+  - the owner's gains while together and gone apart, never saved; several companions never adding up;
+  - the owner's statistics never feeding the companion;
+  - survival protection and resources; regeneration, and repair with its wait; spotting the hidden, then waiting;
+  - the bond-50 and evolution passives;
+  - migration at login, idempotent;
+  - `passives` in words;
+  - persistence across a restart.
+- `test/unit/test_ad_combined.rb` (14):
+  - about fifty, each needing two proficiencies, each a technique with a combat action, a name of its own and a build-up; the spec's eight examples; every category taking part, mostly across categories;
+  - routes spread, quests always with research as another way;
+  - the balance envelope, and resources from both;
+  - both stages needed (a milestone comes by itself once both are reached);
+  - trainers only for trainer and reputation routes, wherever either proficiency is taught; reputation through a foreign civilization;
+  - a manual waiting until you are ready; equipment usable only with it, never learned;
+  - a quest finished early teaching once ready, and research instead;
+  - codices holding combinations;
+  - `mastery` in words;
+  - Inferno Blade in combat, burning and headed COMBINED ART;
+  - combined transformations exclusive with the rest.
+- `test/unit/test_ad_progression.rb` (25):
+  - the roster: 58 proficiencies in seven categories; renamed ones keep their ids and old names; every proficiency trained somewhere;
+  - twelve techniques each, split 3/2/2/2/2/1, every one a technique with a combat action and requirements; ids and names unique; variety within a stage; noncombat proficiencies mostly utility; damage within 1.0.12's balanced envelope, no one-shot ultimates;
+  - Grandmaster reachable;
+  - starters and milestones learned by themselves; trainers teach only trainer and reputation techniques;
+  - reputation through a foreign civilization (requirements in names, not ids);
+  - codices teach deterministically and wait when too early; data cores, from a stack; relic-site cores; research needs Expert, a workshop, drams and notes;
+  - announcements in the game's words; former names in creation; existing characters keep techniques and skills across a restart;
+  - damage over time refreshes and never stacks; capped healing over time; summon limit, expiry and logout; one transformation; timed protection and discounts.
+  - the copyover preflight checks every pack in slices and still aborts on a broken one;
+  - a reputation technique staying usable after standing falls; the attacker told of their burns; bosses' control immunity; per-entity state surviving garbage collection.
+- `test/unit/test_skills.rb`: a technique's hint.
+- `test/unit/test_ashen_dominion_world_upgrade.rb` (7): also a 1.0.12 world taking `1.0.13` alone.
+- `test/integration/test_ashen_dominion_deployment.rb` (5): also a 1.0.12 universe upgraded through the supervisor.
+
 (1.0.12)
-- `test/unit/test_ad_equipment_sets.rb` (18): eighteen sets of four to six pieces with cumulative bonuses (the earlier three unchanged); requirements are statistics and proficiencies only, and another civilization's set works in full; mixing sets and Panoply; every full-set ability in combat (and only where its condition holds); an ascended set a quarter stronger; the complete set's appearance; merchants asking standing piece by piece; every acquisition route (merchant, quest, regional recipe for civilization sets; elites, regional and world bosses, crafting, campaign and exploration for universal ones) and loot that resolves; regional recipes refused elsewhere; relic surveys and their wait; `gearsets`, `inspect` and `sets` in words, never ids; the quests and merchants in the world. (Review) the banner reaching allies who wear no set; Rebirth and Foresight cooldowns surviving a reload; Panoply counting set pieces only, the earlier sets' unchanged pieces included; Soul Tether healing by health actually lost; Riposte only after a full parry or dodge.
+- `test/unit/test_ad_equipment_sets.rb` (19): eighteen sets of four to six pieces with cumulative bonuses (the earlier three unchanged); requirements are statistics and proficiencies only, and another civilization's set works in full; mixing sets and Panoply; every full-set ability in combat (and only where its condition holds); an ascended set a quarter stronger; the complete set's appearance; merchants asking standing piece by piece; every acquisition route (merchant, quest, regional recipe for civilization sets; elites, regional and world bosses, crafting, campaign and exploration for universal ones) and loot that resolves; regional recipes refused elsewhere; relic surveys and their wait; `gearsets`, `inspect` and `sets` in words, never ids; the quests and merchants in the world. (Review) the banner reaching allies who wear no set; Rebirth and Foresight cooldowns surviving a real save, server restart and reload; Rebirth at exactly 1 health; Panoply counting set pieces only, the earlier sets' unchanged pieces included; Soul Tether healing by health actually lost; Riposte only after a full parry or dodge.
 - `test/unit/test_ashen_dominion_world_upgrade.rb` (6): also a 1.0.11 world taking `1.0.12` alone, builders' edits and characters' things kept.
 - `test/integration/test_ashen_dominion_deployment.rb` (4): also a 1.0.11 universe upgraded through the supervisor.
 

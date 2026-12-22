@@ -2,6 +2,119 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.13 — Classless progression framework
+
+Design and reference: [docs/games/ASHEN_DOMINION.md](docs/games/ASHEN_DOMINION.md#the-progression-framework-1013).
+
+Ashen Dominion becomes a full classless progression framework: 58 proficiencies with six mastery stages and twelve techniques each, 52 combined techniques, and companions with passives, techniques, proficiencies, evolution paths, synchronized techniques with their owners, and behaviour modes. Nothing is a class; the eight statistics, the starting proficiencies, the two rolled passives (50/35/15) and the starting heirloom and companion are as before.
+
+**Upgrading**
+
+- Apply in maintenance with `update apply v1.0.13 --approve-expansion`. The `1.0.13` world expansion adds 88 prototypes to `ad_catalog`: kit for the new proficiencies, codices, skill manuals, data cores, research notes, the allies techniques summon, and every companion's two evolved forms. It also repairs definitions an earlier release seeded, only where a world still holds them exactly as seeded. Builders' edits are never touched. No rooms change.
+- As every expansion, it can't be hot-booted, and rolling back past it is refused; only a deliberate offline restore of the verified backup taken before it goes back.
+- Characters keep every statistic, skill and its progress, technique, passive, heirloom and companion. Renamed proficiencies keep their ids. At their next login, a companion gets what its level, bond and evolution have earned (passives, techniques, proficiency access, an evolved companion's look and ultimate), once.
+
+**Ashen Dominion**
+
+- **58 proficiencies in seven categories:** Melee, Ranged, Tactical, Supernatural, Technology, Survival and Production. 25 are new. Five keep their ids under the spec's names (Spearmanship, Battlefield Medicine, Biomancy, Psionics, Scavenging), so characters keep their progress, and creation still accepts the old names. Mental Manipulation is new.
+- **Six mastery stages** (Grandmaster at 1000 added), with **twelve techniques per proficiency** split 3/2/2/2/2/1: 696 in all, 597 new. Each has its own name, description and build-up line. They vary by kind, not just damage: damage over time, area and multi-room reach, counters, stances, movement, healing over time, control, concealment, detection, summoning, transformations, crafting, extraction, environment, vehicles, companions and trade.
+- **Every way to learn them**, shown by `mastery <proficiency>`:
+  - starters and milestones;
+  - trainers, plus reputation techniques open through standing with *any* civilization that teaches the proficiency;
+  - codices from elites, regional and world bosses (`decipher`, deterministic);
+  - ancient data cores from ruins and relic sites;
+  - research at a workshop (`research`).
+- **Limits:** damage over time refreshes and never stacks; healing over time is capped; one summoned ally, which leaves; one transformation at a time; timed protection and discounts; a technique's effects never trigger techniques.
+- New weapon classes and kit: shotguns, bows, thrown weapons, their ammunition, tools, codices, data cores and research notes. These, with eleven summoned allies, reach existing worlds as world expansion `1.0.13`: 25 catalogue prototypes, no rooms, builders' edits kept.
+- **52 combined techniques,** each needing two proficiencies at their own stages: the spec's eight and 44 more, nearly all across categories.
+  - Hybrid numbers: a little more per use for a longer cooldown, plus a second effect from the other proficiency.
+  - Routes: trainers, reputation through any civilization that teaches either proficiency, milestones, research, five skill manuals, codices, data cores, four story quests (always with research as another way), and three equipment-granted techniques (a heavy gun, an energy weapon, your heirloom).
+  - `mastery combined` lists them all, and each proficiency's page shows the ones it takes part in. Combat headers say COMBINED ART.
+- **Companion passives:**
+  - every companion has its own innate passive and its own evolution passive (56 unique), a bond-50 role passive beside its level-4 one, and a trait from its category's curated pool, seeded so it is always the same;
+  - all ten kinds in the spec;
+  - what a companion lends applies only while it is with its owner, is never saved, and several companions never add up (the best of each, capped);
+  - companions owned before 1.0.13 get theirs at their owner's next login;
+  - `passives` shows yours and your companions'.
+- **Companion techniques:**
+  - each of the 28 companions has six of its own beside its basic (168 in all): strike (from the start), defence (level 3), support (5), trick (6), signature (level 8, bond 40) and ultimate (gained by evolving, never learned otherwise);
+  - they use the companion's own statistics, stamina (companions have no energy) and cooldowns; the owner's statistics never feed them;
+  - signatures and ultimates add a burn, a stun, stagger or hold (bosses' control windows apply), a boost, a party heal or a guard;
+  - in a fight, each companion picks one technique at a time by its mode, its owner's and its own health, its target's rank, cooldowns and stamina. Passive companions only tend their owner; manual ones only act on orders;
+  - `tactics` lists them in words with costs and readiness, and `tactics <companion> <technique> [at <target>]` orders one;
+  - healers now use their basic aid when their owner is hurt (it has healed since 1.0.12, but the combat AI never chose it);
+  - existing companions catch up at their owner's next login;
+  - a companion's own regeneration is now its passives' together, capped (a Hardy trait adds to its innate), and a test that ignored the trait no longer fails by chance.
+- **Evolution paths:**
+  - every companion can evolve its own way or down one of four paths (Vanguard, Skirmisher, Mystic, Warden). A path moves its statistics without adding any, and brings the path's passive, proficiency and modes and an ultimate of its own (28 more) in place of its own form's;
+  - every evolved form has its own look (56 new catalogue prototypes in the `1.0.13` expansion), so an evolved companion is now called by its new name;
+  - `companion evolve <name>` lists both forms with what each means, and asks which. It no longer shows internal ids (an engine fix).
+- **Companion proficiencies:** nineteen, a companion's own and never its owner's, the spec's fourteen among them. Beasts practise Natural Weapons, Evasion, Regeneration and Hunting, Tracking or Venom Control; machines Ballistics, Shield Generation, Repair Systems and Target Acquisition, Reconnaissance or Electronic Warfare; familiars Aether Manipulation, Evasion, Regeneration and Dreamcraft; and each path has its own. Using a technique practises the proficiencies that cover it, once per use; five ranks (Novice to Master) improve damage, healing, cooldowns, stamina, control or shielding a little; `tactics` shows them; practice is saved.
+- **Synchronized techniques:** 26 moves a character and their companion make as one, the spec's eight among them (Coordinated Ambush, Crossfire Protocol, Aegis Formation, Neural Synchronization, Biological Overdrive, Remote Suppression, Precision Strike, Emergency Restoration).
+  - Each needs the character's proficiency at its stage and a companion that fits: its category, role or kind, a companion proficiency at a rank, and a bond. Some need a path's own proficiency (Onslaught, Systems Overclocking, Resonance), so evolution choices open different ones.
+  - Learned only together: the first time a ready character stands beside a companion that fits, at that bond. Never at creation, never from a trainer.
+  - Used only with such a companion beside you, able to act: not away, stowed, down, stunned or held, not in a mode that stays out, not too tired, not already moving with you. The refusal says which, in words, and costs nothing.
+  - Both pay: the character's own cost and cooldown, and the companion's own stamina. The character's half is a little lighter (×0.9) and slower (×1.25 cooldown) than the same row as a combined technique; the companion's half (a strike, a pinning hold, a guard, a mend or scouting) brings the rest, from its own statistics, and practises its proficiency.
+  - `mastery synchronized` lists them: ready, known (and why no partner can join now), ready to learn, or locked (and what's missing).
+- **Behaviour modes:** every companion has passive, defensive, support, protective and utility; aggressive still comes with bond. The engine's other modes fight as one of these (guard as protective, scout as utility, autonomous as aggressive, patrol as defensive).
+  - Each mode has its own profile (`settings.companion_modes`): when it attacks (always, when needed, never), when it plays its trick, when it tends or shields its owner, how much stamina it keeps back for guarding and tending, and whom it targets (its owner's foe; whoever is attacking its owner, for protective; the most hurt foe, for aggressive).
+  - It weighs its own and its owner's health, its stamina, cooldowns, how many are on its owner, its target's rank, and the weather. In a sandstorm outdoors it shields its owner sooner, and a machine's tricks are blind. In a heatwave or outdoor heat it keeps more stamina back and tends its owner sooner.
+  - No spam: at most one technique of its own every 2 seconds, one at a time, never mid-move or while it is due to move with its owner.
+- **Bonuses and penalties in words:** a statistic's breakdown (`stats <statistic>`) named some sources by internal id: a companion's passive bonus ("ad companion passive"), survival's conditions ("ad env", "ad cond parched"), and the new companion and synchronized boosts. Each now reads in words: "Plated Hide (your bulwark hound)", "sandblindness", "being parched", "Brace the Line (your bulwark hound)", "moving as one with your bulwark hound". Found in a `stats` snapshot.
+- Companions that evolved before 1.0.13 take on their evolved form's look (name, description, keywords; a name their owner gave stays) at their owner's next login.
+- **Found by the live replay, and fixed:**
+  - reputation techniques no longer stop working if standing falls (they need standing to learn only);
+  - elites and bosses shrug off control too soon after the last;
+  - attackers are told when their burns take hold;
+  - per-entity combat memory survives garbage collection (it was in a `WeakMap`, which also affected the 1.0.12 sets' Riposte readiness);
+  - summoned machines fire and are hit on their frames;
+  - Grandmaster flurries gain 10% per hit after the first, since each hit loses armour;
+  - ULTIMATE is for Grandmaster techniques only; Grandmaster attacks have +0.25 accuracy, and Grandmaster summons have allies of their own (a walking citadel, a fortress gunship);
+  - three technique names that read like others' were renamed.
+- Build-up lines: `y%{ies}` (it read "studyies") fixed in two lines.
+- Creation picks a proficiency by its whole name before splitting the words (several names now share words, like "Blunt Weapons").
+
+**Engine (generic, small)**
+
+- `companion evolve <name> <form>` refuses a form the companion can't take and lists the ones it can. It used to fall back silently to the first, and evolving can't be undone. Forms are also matched by their new name.
+
+- A technique's optional `learn_requires`: a condition for learning only; once learned, using it never asks it again ([SKILLS.md](docs/SKILLS.md#techniques-abilities-and-spells)).
+- A technique's optional `hint` says how it is learned, in the game's words, in announcements and refusals ([SKILLS.md](docs/SKILLS.md#techniques-abilities-and-spells)).
+- A bleed may carry its own tick wording: `text`, `short` and `proxy` ([COMBAT.md](docs/COMBAT.md#body-injuries-and-states)).
+- Condition failures name a faction ("standing 400 with Iron Dominion"), never its id.
+- Out of ammunition reads in words: "You have no rifle rounds", not "rifle_rounds".
+- A resource reservation refused reads like a consume refusal: "You do not have enough energy (29 of 34)", not "to set aside 34".
+- docs/SKILLS.md: the `script` row was outside the modes table; restored.
+- **Copyover preflight runs as a sliced job** ([OPERATIONS.md](docs/OPERATIONS.md#hot-reboot-copyover)). With 1.0.13's content, checking all 25 packs took 5–6 s, and more than the 10 s input limit on a loaded host, which aborted the copyover. Every check is still made and any failure still aborts. The reboot happens once they all pass, and players are served between packs. The watchdog limit is unchanged.
+
+**Tests**
+
+- `test_ad_companion_paths.rb` (13) covers the paths and companion proficiencies: data and trade-offs, choosing in words, a mistyped form refused, older evolved companions taking on their look, path forms, access, practice and ranks, cooldowns and stamina, healing and control, saving and catching up.
+- `test_ad_synchronized.rb` (16) covers every bonus and penalty named in words, `mastery synchronized`, synchronized techniques with valid and invalid participants, unavailable companions, every behaviour mode, the stamina reserve and weather, spam limits, companion cooldowns across a restart and a copyover, and companions in solo and party fights.
+- `test_ad_companion_techniques.rb` (14) covers the companion techniques: data, players kept out, learning and evolution, healing, defence, marks and boss windows, choosing, cooldowns and stamina, modes, a real boss fight, migration and `tactics`.
+- `test_ad_companion_passives.rb` (13) covers the companion passives: data, starting companions, owner gains and their limits, regeneration, repair, senses, bond, evolution, migration, `passives` and persistence.
+- `test_ad_combined.rb` (14) covers the combined techniques: requirements, every route, balance, presentation and combat.
+- `test_ad_progression.rb` (25) covers the roster, stages, the balance envelope, learning routes, cross-civilization reputation, codices, data cores, research, migration, the runtime limits, the sliced copyover preflight, standing lost after learning, burns told, boss control immunity and per-entity state surviving garbage collection.
+- A hint test in `test_skills.rb`.
+- `test_ad_interactions.rb` (2) covers the framework beside what was there: an equipment set, a transformation, a character's passives and a companion's passives and technique boosts each add their own part under their own source and come off on their own; companion passives never take a character passive's place and stay under their cap.
+- Upgrade tests for 1.0.12 worlds and universes, with the shipped 1.0.12 seed and pack as fixtures. The real maintenance upgrade from a 1.0.12 server now also checks that the character keeps every statistic, skill, proficiency, passive, heirloom and companion, and that their companion's techniques have caught up, in words; the world upgrade checks the new kit, summons, manuals and all 56 evolved forms.
+- `test_ashen_dominion_multiplayer.rb` (solo): a defeat no longer passes for a flight. Waking at home also takes a player off the road, which the test had counted as fleeing. A defeat before a single flee could be tried (a stalled host, seen only in full suite runs) gets one fresh attempt; a defeat while fleeing fails. The kit is counted just before the final fight, because fleeing may pass a relic site whose survey gives a cipher (1.0.12 behaviour).
+
+**Known limitations**
+
+- Bundled combination techniques of the reused elemental skills (Flame-Infused Blade and others) are now reachable by AD characters, as in the bundled game.
+- A summoned ally's damage doesn't add to its owner's reward share.
+- Timed protection and discounts are kept in memory: a restart ends them early.
+- Companions: the engine's combat AI still makes a companion's basic attacks; this game's tactician picks its techniques, at most one at a time and once a second, so a companion reacts within about a second rather than instantly. A companion's pick gap and the "already moving with you" reservation are in memory; a restart clears them (cooldowns, which matter, are saved).
+- What combat actions can't express (heals for an owner, shields, target states and burns, scouting) is applied by this game's hooks when an action is done or lands, once per use.
+- A synchronized technique's partner joins when the character's half is done, hit or miss. If the partner can no longer act by then (it fled, was stunned or ran out of stamina), its owner is told and it pays nothing; the character's half still counts.
+- Behaviour modes weigh the weather and outdoor heat; terrain and light don't change how a companion fights.
+- A companion's ultimate comes only with evolving. A companion that evolved before 1.0.13 gets its ultimate, evolution passive and look at its owner's next login.
+
+**Unresolved**
+
+- Three timing tests sometimes fail when the whole suite runs on a 2-core host: the game loop's 99th-percentile CPU (`test_crash`), its pause during a deployment's validation (`test_deployment_async`), and a Studio simulation job's 40-second wait (`test_combat`). Each passes alone. Measured against the build before the companion work, the loop's figures are the same, so they come from the host, not this release. Their limits are unchanged.
+
 ## 1.0.12 — Combat presentation
 
 Report: [docs/reports/1.0.12-combat-presentation.md](docs/reports/1.0.12-combat-presentation.md). Design and reference: [docs/PRESENTATION.md](docs/PRESENTATION.md#combat-presentation).
@@ -139,11 +252,14 @@ Eighteen equipment sets (was three). Data: `data/equipment_sets.yml`. Code: `lib
   - Panoply counts only pieces of the eighteen sets, by set membership, so the earlier sets' unchanged items count and other refined gear does not.
   - Soul Tether heals by health actually lost, not by overkill.
   - Riposte triggers only on a full parry or dodge.
+  - Rebirth now works when its wearer has exactly 1 health: the blow is turned aside and the core mends at once.
+  - Panoply scores with the gear system's own API from the formula context, and never caches a half-built list of set pieces during start-up.
+  - The cooldown test saves the characters, restarts the server on the same files and reloads them.
 - **`gearsets`:** the collection, each set's pieces, what each needs, and where each comes from, in words.
 - **Display (engine).** The item card lists the set's bonuses at their piece counts, active ones in colour. `sets` shows the set's description and describes ascension effects. Bonuses may carry a description.
 - **World expansion `1.0.12`.** It carries the new prototypes, merchants, quest givers and quests, and the three socket gems. Fixed: during 1.0.12 development the gems had been written into the already-shipped `1.0.11` manifest, where a world that had applied 1.0.11 would never have received them. That manifest is back exactly as 1.0.11 shipped it.
 - **Tests:**
-  - new: `test/unit/test_ad_equipment_sets.rb` (18);
+  - new: `test/unit/test_ad_equipment_sets.rb` (19);
   - a 1.0.11 world upgraded offline and through the supervisor;
   - quest-count and playability tests updated for the 21 new quests.
 

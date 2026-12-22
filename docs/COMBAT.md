@@ -314,7 +314,10 @@ slots, grips and the actions they are required for; aimed attacks pick a
 part. Injuries (`injury_type`) appear when a hit passes a threshold for
 its damage type and part: modifiers (source `injury:<id>`), bleeding,
 disabled parts, a state (a concussion stuns), worsening, healing time,
-treatment. States (`combat_state`) have priority, exclusions, duration,
+treatment. (1.0.13) A bleed may say what it is: `bleed: { rate:,
+interval:, seconds:, text: "You burn.", short: "burn", proxy: "%s burns." }`
+(`%s` is the bleeding one's name); the default is bleeding's wording.
+States (`combat_state`) have priority, exclusions, duration,
 modifiers and restrictions (`restricts: [categories]` or `all`); resource
 thresholds from the Resource System restrict actions too. Grappling: an
 opposed roll, upkeep cost every `interval`, `max_seconds`, escape and

@@ -276,6 +276,7 @@ module YamiMUD
           alt.to_h { |sid, v| reg.skills&.key?(sid.to_s) || raise(ValidationError, "any_skills: #{sid} is not a skill"); [sid.to_s, v] }
         end
         cond!(a["requires"], "requires")
+        cond!(a["learn_requires"], "learn_requires")
         mode = (a["mode"] || "auto").to_s
         raise ValidationError, "mode is one of #{MODES.join(', ')}" unless MODES.include?(mode)
 
@@ -285,7 +286,7 @@ module YamiMUD
                       kind: (a["kind"] || "technique").to_s, description: a["description"].to_s[0, 2000], skills: skills.freeze,
                       any_skills: any.freeze, requires: a["requires"], mode: mode, action: a["action"]&.to_s,
                       quest: a["quest"]&.to_s, equipment: a["equipment"], order: (a["order"] || index).to_i, origin: a["origin"],
-                      effects: effects).freeze
+                      effects: effects, hint: a["hint"]&.to_s&.[](0, 160), learn_requires: a["learn_requires"]).freeze
       end
 
       EFFECT_TO = %w[self target allies].freeze

@@ -354,6 +354,57 @@ class TestSkills < Minitest::Test
     assert_match(/Energy Control 20/, @rpg.technique_status(c, "restorative_pulse")[1].join)
   end
 
+  # (1.0.13) A technique's hint says how it is learned in the game's words,
+  # where the mode's own would say only "as the game gives it".
+  def test_a_hint_says_how_a_technique_is_learned
+    pack("hinted", <<~RUBY)
+      skill_technique :hinted_cut, name: "Hinted Cut", skills: { swordsmanship: 10 }, mode: :script, hint: "from a codex"
+      skill_technique :plain_cut, name: "Plain Cut", skills: { swordsmanship: 10 }, mode: :script
+    RUBY
+    sboot(%w[hinted])
+    assert_equal "from a codex", @rpg.defs.techniques["hinted_cut"].hint
+    assert_equal "from a codex", @rpg.defs.techniques["hinted_cut"].to_h["hint"]
+    refute @rpg.defs.techniques["plain_cut"].to_h.key?("hint")
+    a = pupil
+    raise_skill(a, "weapon_mastery", 100)
+    raise_skill(a, "swordsmanship", 20)
+    @rpg.auto_techniques(a)
+    assert_includes a.heard, "Hinted Cut is open to you now (from a codex)."
+    assert_includes a.heard, "Plain Cut is open to you now (only as the game gives it)."
+    err = assert_raises(ValidationError) { @rpg.learn_technique(a, "hinted_cut", via: "trainer") }
+    assert_match(/is learned from a codex/, err.message)
+    err = assert_raises(ValidationError) { @rpg.learn_technique(a, "plain_cut", via: "trainer") }
+    assert_match(/only as the game gives it/, err.message)
+  end
+
+  # (1.0.13) learn_requires gates learning only: once learned, a technique
+  # never asks it again (requires is asked every time it is used).
+  def test_learn_requires_is_for_learning_only
+    pack("gated", <<~RUBY)
+      skill_technique :gated_cut, name: "Gated Cut", skills: { swordsmanship: 10 }, mode: :script,
+                                  learn_requires: { flag: "gate_open" }, action: :quick_slash
+    RUBY
+    sboot(%w[gated])
+    assert_equal({ "flag" => "gate_open" }, @rpg.defs.techniques["gated_cut"].learn_requires)
+    a = pupil
+    raise_skill(a, "weapon_mastery", 100)
+    raise_skill(a, "swordsmanship", 20)
+    status, why = @rpg.technique_status(a, "gated_cut")
+    assert_equal :locked, status
+    refute_empty why
+    assert_raises(ValidationError) { @rpg.learn_technique(a, "gated_cut", via: "script") }
+    a.set_flag("gate_open")
+    assert_equal :available, @rpg.technique_status(a, "gated_cut").first
+    assert @rpg.learn_technique(a, "gated_cut", via: "script")
+    a.clear_flag("gate_open")
+    assert_equal [:learned, []], @rpg.technique_status(a, "gated_cut"), "still usable"
+    assert_nil @rpg.technique_check(a, "quick_slash")
+    # a condition of the wrong shape is refused at load (as for requires)
+    @engine.shutdown!
+    pack("badgate", %(skill_technique :bad_gate, skills: { swordsmanship: 10 }, learn_requires: "nope"\n))
+    assert_raises(ContentError) { sboot(%w[badgate]) }
+  end
+
   # -- passives ---------------------------------------------------------------------------------------
 
   def test_passives_are_modifiers_at_thresholds_and_never_doubled

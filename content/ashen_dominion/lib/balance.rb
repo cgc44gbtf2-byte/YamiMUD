@@ -53,8 +53,8 @@ AD_COMPANION_MULT = lambda do |entity|
   next 1.0 unless entity.respond_to?(:companion_data?) && entity.companion_data?
 
   t = entity.companion_data["t"].to_s.delete_prefix("ad_")
-  evolved = t.end_with?("_evolved")
-  mult, step = AD_COMPANION_DAMAGE[t.delete_suffix("_evolved")]
+  evolved = t.include?("_evolved") # (1.0.13: or a path form, "…_evolved_<path>")
+  mult, step = AD_COMPANION_DAMAGE[t.sub(/_evolved(_[a-z]+)?\z/, "")]
   next 1.0 unless mult
 
   mult * (evolved ? step : 1.0)
@@ -71,6 +71,10 @@ combat_formula(:damage) do |comps, ctx, _api|
   m = AD_COMPANION_MULT.(who)
   m *= AD_RANKS.dig(AD_RANK_OF.(who), "dealt") || 1.0
   m *= AD_RANKS.dig(AD_RANK_OF.(ctx.target), "taken") || 1.0
+  # (1.0.13) a companion's technique, by its proficiencies
+  if ctx.respond_to?(:act) && (id = ctx.act&.defn&.id) && (t = ADCompTech::TECH[id.to_s]) && (api = ADHooks.api(who))
+    m *= ADCompProf.damage_mult(api, who, t)
+  end
   next comps if m == 1.0
 
   comps.map { |c| c.merge("raw" => c["raw"].to_f * m) }
@@ -89,7 +93,8 @@ on_combat_event(:action_performed) do |e|
   next unless owner.room.equal?(comp.room)
 
   amount = spec["amount"].to_f + (spec["per_output"].to_f * (api.rpg.value(comp, "ability_output") || 0).to_f)
-  amount *= 1.2 if comp.respond_to?(:companion_data?) && comp.companion_data? && comp.companion_data["t"].to_s.end_with?("_evolved")
+  amount *= 1.2 if comp.respond_to?(:companion_data?) && comp.companion_data? && comp.companion_data["t"].to_s.include?("_evolved")
+  amount *= ADCompProf.heal_mult(api, comp, { "kind" => "mend" }) # (1.0.13: its Mending)
   before = api.rpg.resource_value(owner, :health).to_f
   api.rpg.restore(owner, :health, amount.round)
   healed = (api.rpg.resource_value(owner, :health).to_f - before).round

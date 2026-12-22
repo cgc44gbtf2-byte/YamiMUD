@@ -80,8 +80,9 @@ class TestAshenDominionDeployment < Minitest::Test
     c.cmd("secret123", "Choice:", timeout: 15)
     c.cmd("new", "Character name:", timeout: 15)
     c.cmd("Aria", /Choose 1-3/, timeout: 15)
-    c.cmd("1", /Type 2 numbers or names/, timeout: 15)
-    c.cmd("swordsmanship, mining", /Your spread/, timeout: 15)
+    # two proficiencies before 1.0.12, four since (the release installed decides)
+    got = c.cmd("1", /Type (2 )?numbers or names/, timeout: 15)
+    c.cmd(got.include?("Type 2 numbers") ? "swordsmanship, mining" : "swordsmanship, mining, engineering, trading", /Your spread/, timeout: 15)
     c.cmd("strength 6 durability 6 reflexes 4 perception 4", /Choose 1-6/, timeout: 15)
     c.cmd("1", /Choose 1-6/, timeout: 15)
     c.cmd("1", /Type 'yes'.*to begin/, timeout: 15)
@@ -172,6 +173,23 @@ class TestAshenDominionDeployment < Minitest::Test
     assert_equal Array(me["contents"]).map { |i| i["proto_id"] }.sort, Array(after["contents"]).map { |i| i["proto_id"] }.sort, "their things"
     back = back_in
     assert_equal money, wallet(back), "their money"
+    if release == "1.0.12"
+      # (1.0.13) a 1.0.12 character keeps every statistic, skill and their
+      # progress, their proficiencies, passives, heirloom and companion
+      %w[base prog].each do |part|
+        Hash(me.dig("stats", part)).each { |k, v| assert_equal v, after.dig("stats", part, k), "#{part} #{k}" }
+      end
+      %w[civ proficiencies passives heirloom companion].each do |k|
+        assert_equal me.dig("props", "ad", k), after.dig("props", "ad", k), k unless me.dig("props", "ad", k).nil?
+      end
+      # and their companion has caught up: its first techniques, in words
+      out = back.cmd("tactics", /techniques|no companions/i, timeout: 20) + back.drain(0.5)
+      assert_match(/techniques/, out)
+      assert_match(/ready/, out)
+      refute_match(/ad_ct_|ad_cp_/, out, "never an id")
+      sync = back.cmd("mastery synchronized", /Synchronized techniques/, timeout: 20) + back.drain(0.3)
+      assert_match(/0 of \d+ learned/, sync, "none at first: they are earned")
+    end
     back.cmd("update status", /expansions\s+none pending in this world/)
 
     until_true(120, "deployment verified") { history.find { |h| h["category"] == "expansion" || h.dig("target", "release_id") == "v#{NEW}" }&.dig("state") == "healthy" }
@@ -183,21 +201,26 @@ class TestAshenDominionDeployment < Minitest::Test
   end
 
   def test_a_1_0_8_universe_upgrades_through_maintenance
-    upgrade_from("1.0.8", rooms_before: 75, pending: %w[ashen_dominion:1.0.9 ashen_dominion:1.0.10 ashen_dominion:1.0.11 ashen_dominion:1.0.12])
+    upgrade_from("1.0.8", rooms_before: 75, pending: %w[ashen_dominion:1.0.9 ashen_dominion:1.0.10 ashen_dominion:1.0.11 ashen_dominion:1.0.12 ashen_dominion:1.0.13])
   end
 
   def test_a_1_0_9_universe_upgrades_through_maintenance
-    upgrade_from("1.0.9", rooms_before: 200, pending: %w[ashen_dominion:1.0.10 ashen_dominion:1.0.11 ashen_dominion:1.0.12])
+    upgrade_from("1.0.9", rooms_before: 200, pending: %w[ashen_dominion:1.0.10 ashen_dominion:1.0.11 ashen_dominion:1.0.12 ashen_dominion:1.0.13])
   end
 
   # (1.0.11) a 1.0.10 universe takes the 1.0.11 expansion (the quest branches)
   def test_a_1_0_10_universe_upgrades_through_maintenance
-    upgrade_from("1.0.10", rooms_before: 200, pending: %w[ashen_dominion:1.0.11 ashen_dominion:1.0.12])
+    upgrade_from("1.0.10", rooms_before: 200, pending: %w[ashen_dominion:1.0.11 ashen_dominion:1.0.12 ashen_dominion:1.0.13])
   end
 
   # (1.0.12) a 1.0.11 universe takes the 1.0.12 expansion (the equipment
   # collection: set pieces, materials, gems, merchants and their quests)
+  # (1.0.13) a 1.0.12 universe takes the 1.0.13 expansion (the progression framework)
+  def test_a_1_0_12_universe_upgrades_through_maintenance
+    upgrade_from("1.0.12", rooms_before: 200, pending: %w[ashen_dominion:1.0.13])
+  end
+
   def test_a_1_0_11_universe_upgrades_through_maintenance
-    upgrade_from("1.0.11", rooms_before: 200, pending: %w[ashen_dominion:1.0.12])
+    upgrade_from("1.0.11", rooms_before: 200, pending: %w[ashen_dominion:1.0.12 ashen_dominion:1.0.13])
   end
 end

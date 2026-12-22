@@ -22,12 +22,59 @@ module ADLib
   HEIRLOOMS = load("heirlooms").freeze
   COMPANIONS = load("companions").freeze
 
-  # proficiency id => definition (with "category" and "id" filled in)
+  # (1.0.13) the technique roster (data/techniques.yml; lib/technique_gen.rb)
+  TECHNIQUES = load("techniques").freeze
+  PROGRESSION = load("progression").freeze # (1.0.13) codices, data cores, new kit, summoned allies
+
+  # proficiency id => definition (with "category" and "id" filled in, and
+  # 1.0.13's techniques added to its abilities)
   PROFS = PROFICIENCIES.reject { |k, _| k == "general" }.flat_map do |cat, profs|
-    profs.map { |id, p| [id, p.merge("id" => id, "category" => cat)] }
+    profs.map do |id, p|
+      spec = TECHNIQUES.dig(cat, id)
+      more = spec ? ADTechGen.abilities(id, spec, p, cat) : []
+      [id, p.merge("id" => id, "category" => cat, "abilities" => Array(p["abilities"]) + more)]
+    end
   end.to_h.freeze
 
   GENERAL_ABILITIES = Array(PROFICIENCIES["general"]).freeze
+
+  # (1.0.13) combined techniques (data/combined_techniques.yml): id => ability,
+  # each with "combined" (proficiency => stage) and "prof" (its base)
+  Hash(load("campaigns")["quests"]).each { |k, q| ADTechGen::QUEST_NAMES[k.to_s] = q["name"].to_s }
+  COMBINED = begin
+    specs = TECHNIQUES.values.reduce({}, :merge)
+    raw = PROFICIENCIES.reject { |k, _| k == "general" }.flat_map { |cat, ps| ps.map { |id, p| [id, p.merge("category" => cat)] } }.to_h
+    Array(load("combined_techniques")["techniques"]).to_h do |row|
+      a = ADTechGen.combined(row, specs, raw)
+      [a["id"], a.merge("prof" => a["combined"].keys.first)]
+    end.freeze
+  end
+
+  # (1.0.13) synchronized techniques (data/synchronized_techniques.yml): the
+  # character's half, built as a combined technique, with "sync" (what the
+  # companion brings: with, bond, stamina, part, modes). Learned only
+  # together (lib/synchronized.rb), never from a trainer.
+  SYNC_KEYS = %w[with bond stamina part modes].freeze
+  SYNC_POWER = 0.9
+  SYNC_COOLDOWN = 1.25
+  SYNC = begin
+    specs = TECHNIQUES.values.reduce({}, :merge)
+    raw = PROFICIENCIES.reject { |k, _| k == "general" }.flat_map { |cat, ps| ps.map { |id, p| [id, p.merge("category" => cat)] } }.to_h
+    Array(load("synchronized_techniques")["techniques"]).to_h do |row|
+      id, name, req, arche, desc, opt = row
+      opt = (opt || {}).transform_keys(&:to_s)
+      sync = opt.slice(*SYNC_KEYS)
+      %w[with bond stamina part].each { |k| raise ArgumentError, "#{id}: synchronized techniques need #{k}" unless sync[k] }
+      a = ADTechGen.combined([id, name, req, arche, desc, opt.except(*SYNC_KEYS).merge("learn" => ["milestone"])], specs, raw)
+      # the companion's half brings the rest: the character's is a little
+      # lighter and slower than a combined technique's, so two acting as one
+      # pay for it in tempo, not in raw numbers
+      a["cooldown"] = (a["cooldown"].to_f * SYNC_COOLDOWN).round
+      a["mult"] = (a["mult"] * SYNC_POWER).round(2) if a["mult"].to_f.positive?
+      Array(a["damage"]).each { |d| d["base"] = d["base"].map { |x| (x * SYNC_POWER).round(1) } if d["base"].sum.to_f >= 10 }
+      [a["id"], a.merge("prof" => a["combined"].keys.first, "learn" => ["together"], "sync" => sync)]
+    end.freeze
+  end
 
   # The skill (statistic of scope skill) a proficiency is.
   def self.skill_of(prof) = (PROFS.dig(prof.to_s, "reuse") || prof).to_s

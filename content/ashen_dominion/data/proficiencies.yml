@@ -1,4 +1,4 @@
-# The 33 proficiencies. Each is a skill of the classless skill system
+# The 58 proficiencies (1.0.13; 33 before), in seven categories. Each is a skill of the classless skill system
 # (docs/SKILLS.md): either a skill the bundled `skills` pack already has
 # (`reuse`, optionally renamed for this setting with `name`), or a new one.
 # Nothing here is a class: anyone can learn any of these from a trainer who
@@ -7,6 +7,11 @@
 # quests or instructors.
 #
 # abilities: the techniques the proficiency opens.
+# name, formerly: a proficiency renamed in 1.0.13 keeps its id (and every
+#   character's progress in it); its former name is still recognised.
+# The techniques beyond each proficiency's first three are in
+# techniques.yml (1.0.13), which describes how their numbers are made.
+#
 #   starter: true   an introductory ability: a new character who starts with
 #                   the proficiency has it when their statistics meet its
 #                   `requires` (two per proficiency; settings `creation`)
@@ -24,7 +29,8 @@
 # Damage scales with the proficiency itself (skills are statistics):
 # 0.004 per point means +3.6 at Master (900), +4 at the maximum (1000).
 
-combat:
+# -- Melee combat ------------------------------------------------------------------------------------
+melee:
   swordsmanship:
     description: "Blades in close: cuts, feints and parries."
     reuse: swordsmanship
@@ -40,6 +46,13 @@ combat:
       - { id: ad_ashstorm_flurry, name: Ashstorm Flurry, type: area, rank: Adept, wielding: sword, mult: 3.9,
           costs: { stamina: 10 }, cooldown: 18, prep: 0.6, requires: { speed: 18 },
           description: "A whirl of blows that catches everyone close by." }
+  dual_wielding:
+    description: "A weapon in each hand: relentless, overlapping blows."
+    reuse: dual_wielding
+    trainers: { meridian_collective: 1000, iron_dominion: 650, veiled_covenant: 400 }
+    practice: [{ "on": combat_hit, xp: 3, when: { weapon_classes: [dagger, sword, axe] } }]
+    kit: ["ad_catalog:glass_kris*2"]
+    abilities: []
   shield_mastery:
     description: "Holding the line behind a shield, and using it as a weapon."
     reuse: shield_mastery
@@ -57,6 +70,43 @@ combat:
           effects: [{ modifier: { stat: durability, op: add, value: 6 }, duration: 22, to: allies,
                       message: "Your shield covers everyone around you." }],
           requires: { durability: 18 }, description: "Cover your companions behind your barrier." }
+  spear_mastery:
+    description: "Reach and thrust: keeping a foe at the end of a long haft."
+    name: Spearmanship
+    formerly: Spear Mastery
+    reuse: spearmanship
+    trainers: { veiled_covenant: 1000, iron_dominion: 650 }
+    kit: [ad_catalog:glassfang_spear]
+    abilities:
+      - { id: ad_long_reach, name: Long Reach, type: strike, starter: true, rank: Novice, wielding: spear, mult: 2.2,
+          accuracy: 0.1, cooldown: 5, costs: { stamina: 3 }, requires: { reflexes: 10 },
+          description: "Strike from beyond a sword's reach." }
+      - { id: ad_skewer, name: Skewer, type: strike, starter: true, rank: Novice, wielding: spear, mult: 3.59, prep: 0.5,
+          cooldown: 8, costs: { stamina: 5 }, requires: { strength: 12 }, description: "A driving thrust through armour joints." }
+      - { id: ad_dune_sweep, name: Dune Sweep, type: area, rank: Adept, wielding: spear, mult: 2.74, stagger: 0.4, cooldown: 16,
+          costs: { stamina: 8 }, requires: { strength: 16 }, description: "A wide sweep that knocks the close ones back." }
+  axe_mastery:
+    description: "Axes and cleavers: chopping through armour, shields and limbs."
+    reuse: axe_mastery
+    trainers: { iron_dominion: 1000, meridian_collective: 400 }
+    practice: [{ "on": combat_hit, xp: 4, when: { weapon_classes: [axe] } }]
+    kit: [ad_catalog:tunnel_pick]
+    abilities: []
+  blunt_weapons:
+    description: "Hammers, mauls and clubs: crushing blows that shake the bones."
+    reuse: hammer_mastery
+    name: Blunt Weapons
+    trainers: { iron_dominion: 1000, meridian_collective: 650 }
+    practice: [{ "on": combat_hit, xp: 4, when: { weapon_classes: [hammer, mace, stunner] } }]
+    kit: [ad_catalog:prospector_pick]
+    abilities: []
+  dagger_mastery:
+    description: "Short blades: fast, close and aimed at the gaps."
+    reuse: dagger_mastery
+    trainers: { veiled_covenant: 1000, meridian_collective: 1000, iron_dominion: 400 }
+    practice: [{ "on": combat_hit, xp: 4, when: { weapon_classes: [dagger] } }]
+    kit: [ad_catalog:glass_kris]
+    abilities: []
   unarmed_combat:
     description: "Fists, feet and footwork; fast, relentless blows."
     reuse: unarmed_combat
@@ -69,20 +119,9 @@ combat:
           cooldown: 5, costs: { stamina: 3 }, requires: { speed: 11 }, description: "A low, sweeping kick from a shifting stance." }
       - { id: ad_hundred_hand_rush, name: Hundred-Hand Rush, type: unarmed, rank: Adept, mult: 2.21, hits: 4, cooldown: 16,
           costs: { stamina: 10 }, requires: { speed: 18, reflexes: 16 }, description: "A storm of short blows." }
-  spear_mastery:
-    description: "Reach and thrust: keeping a foe at the end of a long haft."
-    reuse: spearmanship
-    name: Spear Mastery
-    trainers: { veiled_covenant: 1000, iron_dominion: 650 }
-    kit: [ad_catalog:glassfang_spear]
-    abilities:
-      - { id: ad_long_reach, name: Long Reach, type: strike, starter: true, rank: Novice, wielding: spear, mult: 2.2,
-          accuracy: 0.1, cooldown: 5, costs: { stamina: 3 }, requires: { reflexes: 10 },
-          description: "Strike from beyond a sword's reach." }
-      - { id: ad_skewer, name: Skewer, type: strike, starter: true, rank: Novice, wielding: spear, mult: 3.59, prep: 0.5,
-          cooldown: 8, costs: { stamina: 5 }, requires: { strength: 12 }, description: "A driving thrust through armour joints." }
-      - { id: ad_dune_sweep, name: Dune Sweep, type: area, rank: Adept, wielding: spear, mult: 2.74, stagger: 0.4, cooldown: 16,
-          costs: { stamina: 8 }, requires: { strength: 16 }, description: "A wide sweep that knocks the close ones back." }
+
+# -- Ranged combat -----------------------------------------------------------------------------------
+ranged:
   pistol_mastery:
     description: "Sidearms: quick draws and quick shots."
     new: true
@@ -117,6 +156,16 @@ combat:
           pattern: room, cooldown: 25, costs: { stamina: 8 }, requires: { strength: 14 },
           effects: [{ modifier: { stat: speed, op: percent, value: -15 }, duration: 10, to: target }],
           description: "Pin everything in a room under a hail of fire." }
+  shotgun_mastery:
+    description: "Scatterguns: a wall of shot at close range."
+    new: true
+    parent: firearms
+    stats: { strength: 8 }
+    scaling: { strength: 0.2, reflexes: 0.2, perception: 0.1 }
+    practice: [{ "on": combat_hit, xp: 4, when: { weapon_classes: [shotgun] } }]
+    trainers: { iron_dominion: 1000, meridian_collective: 650 }
+    kit: [ad_catalog:scrap_scattergun, "ad_catalog:shotgun_shells*30"]
+    abilities: []
   sniper_mastery:
     description: "Patient shots from far away that end fights."
     new: true
@@ -154,47 +203,107 @@ combat:
           stagger: 0.4, cooldown: 8, costs: { stamina: 4 }, requires: { durability: 12 }, description: "Plant your feet and let the cannon speak." }
       - { id: ad_siege_barrage, name: Siege Barrage, type: shot, rank: Adept, wielding: heavy_gun, mult: 5.75, pattern: blast,
           prep: 2.0, cooldown: 45, costs: { stamina: 12 }, requires: { strength: 20 }, description: "Shells across several rooms." }
-  powered_armor_operation:
-    description: "Fighting inside a servo frame: weight, power and plating."
+  energy_weapons:
+    description: "Beam pistols, lances and arc projectors: aether through a barrel."
     new: true
-    stats: { strength: 10, durability: 10 }
-    scaling: { durability: 0.2, strength: 0.15, intelligence: 0.1 }
-    practice: [{ "on": combat_defense, xp: 3 }]
-    trainers: { iron_dominion: 1000 }
-    kit: [ad_catalog:drill_harness]
-    abilities:
-      - { id: ad_servo_slam, name: Servo Slam, type: unarmed, starter: true, rank: Novice, mult: 5.28, prep: 0.5, stagger: 0.5,
-          cooldown: 8, costs: { stamina: 4 }, requires: { strength: 12 }, description: "Put the frame's whole weight into one blow." }
-      - { id: ad_plating_lock, name: Plating Lock, type: stance, starter: true, rank: Novice, cooldown: 25, costs: { energy: 6 },
-          requires: { durability: 12 },
-          effects: [{ modifier: { stat: durability, op: add, value: 7 }, duration: 12, message: "Your plates lock with a hiss." }],
-          description: "Lock the armour's joints against incoming fire." }
-      - { id: ad_overdrive, name: Overdrive, type: buff, rank: Adept, cooldown: 45, costs: { energy: 20 }, requires: { durability: 18 },
-          effects: [{ modifier: { stat: strength, op: percent, value: 20 }, duration: 25 },
-                    { modifier: { stat: speed, op: percent, value: 15 }, duration: 25, message: "Servos whine past their limits." }],
-          description: "Run the servos past their safe limits." }
+    stats: { energy_control: 8, perception: 8 }
+    scaling: { perception: 0.2, energy_control: 0.2, intelligence: 0.1 }
+    practice: [{ "on": combat_hit, xp: 4, when: { weapon_classes: [energy] } }]
+    trainers: { meridian_collective: 1000, veiled_covenant: 650 }
+    kit: [ad_catalog:arc_pistol]
+    abilities: []
+  archery:
+    description: "The bow: silent, patient shots from far away."
+    reuse: archery
+    trainers: { veiled_covenant: 1000, iron_dominion: 400, meridian_collective: 400 }
+    practice: [{ "on": combat_hit, xp: 4, when: { weapon_classes: [bow] } }]
+    kit: [ad_catalog:dune_bow, "ad_catalog:bone_arrows*30"]
+    abilities: []
+  throwing_weapons:
+    description: "Knives, hatchets and anything balanced enough to throw."
+    reuse: throwing_weapons
+    trainers: { meridian_collective: 1000, veiled_covenant: 650, iron_dominion: 650 }
+    practice: [{ "on": combat_hit, xp: 4, when: { weapon_classes: [thrown] } }]
+    kit: [ad_catalog:throwing_harness, "ad_catalog:throwing_knives*20"]
+    abilities: []
 
-supernatural:
-  psychic_manipulation:
-    description: "Reaching into minds: doubt, pain and control."
+# -- Tactical combat ---------------------------------------------------------------------------------
+tactical:
+  stealth:
+    description: "Unseen and unheard: moving where you should not be."
+    reuse: stealth
+    trainers: { veiled_covenant: 1000, meridian_collective: 1000, iron_dominion: 400 }
+    abilities: []
+  evasion:
+    description: "Not being where the blow lands."
+    reuse: evasion
+    trainers: { veiled_covenant: 1000, meridian_collective: 650, iron_dominion: 650 }
+    abilities: []
+  assassination:
+    description: "Killing quickly and quietly, from the shadows."
+    reuse: assassination
+    trainers: { meridian_collective: 1000, veiled_covenant: 650 }
+    kit: [ad_catalog:glass_kris]
+    abilities: []
+  demolitions:
+    description: "Charges, mines and grenades: making walls, and enemies, go away."
     new: true
-    stats: { energy_control: 10, intelligence: 10 }
-    scaling: { energy_control: 0.2, intelligence: 0.2, ability_output: 0.15 }
-    practice: [{ "on": technique, xp: 4, when: { techniques: [ad_mind_spike, ad_dread_whisper, ad_puppet_strings] } }]
-    trainers: { veiled_covenant: 1000 }
-    kit: [ad_catalog:focus_crystal]
+    stats: { intelligence: 8, reflexes: 8 }
+    scaling: { intelligence: 0.25, reflexes: 0.15, ability_output: 0.1 }
+    trainers: { iron_dominion: 1000, meridian_collective: 650 }
+    kit: ["ad_catalog:breaching_charge*2"]
+    abilities: []
+  medicine:
+    description: "Field medicine: stims, triage and purging toxins."
+    name: Battlefield Medicine
+    formerly: Medicine
+    reuse: medicine
+    trainers: { veiled_covenant: 1000, meridian_collective: 1000, iron_dominion: 650 }
+    kit: ["ad_catalog:med_injector*2"]
     abilities:
-      - { id: ad_mind_spike, name: Mind Spike, type: blast, starter: true, rank: Novice, cooldown: 5, prep: 0.5,
-          damage: [{ type: psychic, base: [21, 38], stat: { ability_output: 0.5, psychic_manipulation: 0.004 } }],
-          accuracy: { energy_control: 0.6, intelligence: 0.4 }, costs: { energy: 8 }, requires: { energy_control: 10 },
-          description: "A needle of thought driven behind the eyes." }
-      - { id: ad_dread_whisper, name: Dread Whisper, type: debuff, starter: true, rank: Novice, cooldown: 14, prep: 0.6,
-          damage: [{ type: psychic, base: [2, 4], stat: { ability_output: 0.3 } }], costs: { energy: 8 }, requires: { intelligence: 11 },
-          effects: [{ modifier: { stat: reflexes, op: percent, value: -20 }, duration: 12, to: target, message: "Doubt seeps into your foe." }],
-          description: "A voice only the target hears, telling them they will fail." }
-      - { id: ad_puppet_strings, name: Puppet Strings, type: debuff, rank: Adept, cooldown: 15, prep: 1.0,
-          damage: [{ type: psychic, base: [3, 6], stat: { ability_output: 0.4 } }], costs: { energy: 14 }, requires: { intelligence: 18 },
-          effects: [{ state: stunned, duration: 3, to: target }], description: "Seize a mind for a few heartbeats." }
+      - { id: ad_stim_shot, name: Stim Shot, type: heal, starter: true, rank: Novice, cooldown: 25, costs: { stamina: 2 },
+          requires: { intelligence: 9 },
+          effects: [{ restore: health, amount: 24, scale: { medicine: 0.02, intelligence: 0.2 }, message: "The stim burns, then numbs." }],
+          description: "A quick injection of painkiller and coagulant." }
+      - { id: ad_triage, name: Triage, type: heal, starter: true, rank: Novice, cooldown: 30, prep: 1.0, costs: { stamina: 4 },
+          requires: { perception: 9 },
+          effects: [{ restore: health, amount: 20, scale: { medicine: 0.02 }, to: allies, message: "You work down the line of the wounded." }],
+          description: "Quick care for everyone close." }
+      - { id: ad_purge_toxins, name: Purge Toxins, type: heal, rank: Adept, cooldown: 60, costs: { stamina: 6 }, requires: { intelligence: 16 },
+          effects: [{ restore: health, amount: 28, scale: { medicine: 0.02 } },
+                    { modifier: { resource: aether_exposure, target: decay, op: add, value: 0.05 }, duration: 120,
+                      message: "The purge burns aether out of your blood." }],
+          description: "Flush aether and poison from the body." }
+  tactical_command:
+    description: "Leading a fight: orders, formations and timing."
+    reuse: tactics
+    name: Tactical Command
+    trainers: { iron_dominion: 1000, meridian_collective: 650, veiled_covenant: 400 }
+    abilities: []
+
+# -- Supernatural ------------------------------------------------------------------------------------
+supernatural:
+  pyrokinesis:
+    description: "Fire from the aether: flame, heat and ash."
+    reuse: fire_manipulation
+    name: Pyrokinesis
+    trainers: { veiled_covenant: 1000, iron_dominion: 400 }
+    kit: [ad_catalog:focus_crystal]
+    abilities: []
+  cryokinesis:
+    description: "Drawing the heat out of things: frost in the desert."
+    reuse: ice_manipulation
+    name: Cryokinesis
+    trainers: { veiled_covenant: 1000, meridian_collective: 400 }
+    kit: [ad_catalog:focus_crystal]
+    abilities: []
+  electrokinesis:
+    description: "Lightning in the hands: arcs, shocks and storms."
+    reuse: lightning_manipulation
+    name: Electrokinesis
+    trainers: { veiled_covenant: 1000, meridian_collective: 650 }
+    kit: [ad_catalog:focus_crystal]
+    abilities: []
   telekinesis:
     description: "Moving things, and people, without touching them."
     new: true
@@ -214,24 +323,17 @@ supernatural:
           damage: [{ type: blunt, base: [38.5, 77], stat: { ability_output: 0.6 } }], costs: { energy: 22 }, requires: { ability_output: 18 },
           effects: [{ modifier: { stat: speed, op: percent, value: -25 }, duration: 10, to: target }],
           description: "Crush everyone nearby toward the ground." }
-  energy_manipulation:
-    description: "Raw aether, gathered and thrown, or worn as a ward."
-    reuse: energy_manipulation
-    trainers: { veiled_covenant: 1000, meridian_collective: 400 }
+  geokinesis:
+    description: "Stone and sand that move when you ask them."
+    reuse: earth_manipulation
+    name: Geokinesis
+    trainers: { veiled_covenant: 1000, iron_dominion: 650 }
     kit: [ad_catalog:focus_crystal]
-    abilities:
-      - { id: ad_aether_bolt, name: Aether Bolt, type: blast, starter: true, rank: Novice, cooldown: 4, prep: 0.6, range: 2,
-          damage: [{ type: energy, base: [23.5, 45], stat: { ability_output: 0.6, energy_manipulation: 0.004 } }], costs: { energy: 9 },
-          requires: { ability_output: 10 }, description: "Raw aether, gathered and thrown." }
-      - { id: ad_aether_ward, name: Aether Ward, type: buff, starter: true, rank: Novice, cooldown: 25, costs: { energy: 10 },
-          requires: { energy_control: 11 },
-          effects: [{ modifier: { stat: durability, op: add, value: 4 }, duration: 20, message: "A shimmer of aether settles over you." }],
-          description: "A skin of shimmering force." }
-      - { id: ad_nova_burst, name: Nova Burst, type: area, rank: Adept, cooldown: 30, prep: 1.0, mult: 0,
-          damage: [{ type: energy, base: [30, 53], stat: { ability_output: 0.8 } }], costs: { energy: 25 }, requires: { ability_output: 18 },
-          description: "Release everything at once." }
+    abilities: []
   biological_manipulation:
     description: "Bending your own body, and others', with aether."
+    name: Biomancy
+    formerly: Biological Manipulation
     new: true
     stats: { intelligence: 10, energy_control: 8 }
     scaling: { intelligence: 0.25, energy_control: 0.15, ability_output: 0.1 }
@@ -252,6 +354,50 @@ supernatural:
           effects: [{ restore: health, amount: 18, scale: { biological_manipulation: 0.02, ability_output: 0.3 }, to: allies,
                       message: "Torn flesh knits shut around you." }],
           description: "Knit wounds closed by will alone." }
+  psychic_manipulation:
+    description: "Reaching into minds: doubt, pain and control."
+    name: Psionics
+    formerly: Psychic Manipulation
+    new: true
+    stats: { energy_control: 10, intelligence: 10 }
+    scaling: { energy_control: 0.2, intelligence: 0.2, ability_output: 0.15 }
+    practice: [{ "on": technique, xp: 4, when: { techniques: [ad_mind_spike, ad_dread_whisper, ad_puppet_strings] } }]
+    trainers: { veiled_covenant: 1000 }
+    kit: [ad_catalog:focus_crystal]
+    abilities:
+      - { id: ad_mind_spike, name: Mind Spike, type: blast, starter: true, rank: Novice, cooldown: 5, prep: 0.5,
+          damage: [{ type: psychic, base: [21, 38], stat: { ability_output: 0.5, psychic_manipulation: 0.004 } }],
+          accuracy: { energy_control: 0.6, intelligence: 0.4 }, costs: { energy: 8 }, requires: { energy_control: 10 },
+          description: "A needle of thought driven behind the eyes." }
+      - { id: ad_dread_whisper, name: Dread Whisper, type: debuff, starter: true, rank: Novice, cooldown: 14, prep: 0.6,
+          damage: [{ type: psychic, base: [2, 4], stat: { ability_output: 0.3 } }], costs: { energy: 8 }, requires: { intelligence: 11 },
+          effects: [{ modifier: { stat: reflexes, op: percent, value: -20 }, duration: 12, to: target, message: "Doubt seeps into your foe." }],
+          description: "A voice only the target hears, telling them they will fail." }
+      - { id: ad_puppet_strings, name: Puppet Strings, type: debuff, rank: Adept, cooldown: 15, prep: 1.0,
+          damage: [{ type: psychic, base: [3, 6], stat: { ability_output: 0.4 } }], costs: { energy: 14 }, requires: { intelligence: 18 },
+          effects: [{ state: stunned, duration: 3, to: target }], description: "Seize a mind for a few heartbeats." }
+  energy_manipulation:
+    description: "Raw aether, gathered and thrown, or worn as a ward."
+    reuse: energy_manipulation
+    trainers: { veiled_covenant: 1000, meridian_collective: 400 }
+    kit: [ad_catalog:focus_crystal]
+    abilities:
+      - { id: ad_aether_bolt, name: Aether Bolt, type: blast, starter: true, rank: Novice, cooldown: 4, prep: 0.6, range: 2,
+          damage: [{ type: energy, base: [23.5, 45], stat: { ability_output: 0.6, energy_manipulation: 0.004 } }], costs: { energy: 9 },
+          requires: { ability_output: 10 }, description: "Raw aether, gathered and thrown." }
+      - { id: ad_aether_ward, name: Aether Ward, type: buff, starter: true, rank: Novice, cooldown: 25, costs: { energy: 10 },
+          requires: { energy_control: 11 },
+          effects: [{ modifier: { stat: durability, op: add, value: 4 }, duration: 20, message: "A shimmer of aether settles over you." }],
+          description: "A skin of shimmering force." }
+      - { id: ad_nova_burst, name: Nova Burst, type: area, rank: Adept, cooldown: 30, prep: 1.0, mult: 0,
+          damage: [{ type: energy, base: [30, 53], stat: { ability_output: 0.8 } }], costs: { energy: 25 }, requires: { ability_output: 18 },
+          description: "Release everything at once." }
+  gravity_manipulation:
+    description: "Weight, made heavier or lighter at will."
+    reuse: gravity_manipulation
+    trainers: { veiled_covenant: 1000, meridian_collective: 400 }
+    kit: [ad_catalog:focus_crystal]
+    abilities: []
   healing:
     description: "Closing wounds by will: yours and your companions'."
     reuse: restoration
@@ -272,6 +418,21 @@ supernatural:
           effects: [{ restore: health, amount: 43, scale: { restoration: 0.025, ability_output: 0.35 }, to: allies,
                       message: "Light wells up and floods your companions with life." }],
           description: "Heal everyone around you." }
+  illusions:
+    description: "Light and aether bent into things that are not there."
+    reuse: illusion
+    name: Illusions
+    trainers: { veiled_covenant: 1000, meridian_collective: 400 }
+    kit: [ad_catalog:focus_crystal]
+    abilities: []
+  mental_manipulation:
+    description: "Not pain but persuasion: fear, doubt, trust and command, pressed into a mind."
+    new: true
+    stats: { intelligence: 10, energy_control: 8 }
+    scaling: { intelligence: 0.25, energy_control: 0.2, perception: 0.1 }
+    trainers: { veiled_covenant: 1000 }
+    kit: [ad_catalog:focus_crystal]
+    abilities: []
   sensory_enhancement:
     description: "Sharpened senses: seeing weakness and danger first."
     reuse: heightened_senses
@@ -329,7 +490,8 @@ supernatural:
                     { modifier: { stat: durability, op: percent, value: 15 }, duration: 30, message: "Your body swells with borrowed power." }],
           description: "Become, for a while, something larger." }
 
-technical:
+# -- Technology --------------------------------------------------------------------------------------
+technology:
   engineering:
     description: "Building, repairing and improvising machines in the field."
     reuse: engineering
@@ -349,6 +511,47 @@ technical:
           effects: [{ state: in_cover, duration: 20 }, { modifier: { stat: durability, op: add, value: 4 }, duration: 20, to: allies,
                       message: "You snap a barricade together in seconds." }],
           description: "Throw up cover for everyone." }
+  hacking:
+    description: "Breaking into machines and turning them against their owners."
+    new: true
+    stats: { intelligence: 12 }
+    scaling: { intelligence: 0.3, reflexes: 0.1 }
+    practice: [{ "on": technique, xp: 4, when: { techniques: [ad_system_crash, ad_spoof_targeting, ad_hijack] } }]
+    trainers: { meridian_collective: 1000 }
+    kit: [ad_catalog:breach_deck]
+    abilities:
+      - { id: ad_system_crash, name: System Crash, type: debuff, starter: true, rank: Novice, cooldown: 12, prep: 0.8,
+          damage: [{ type: lightning, base: [3, 7], stat: { intelligence: 0.5, hacking: 0.004 } }], costs: { energy: 8 },
+          requires: { intelligence: 12 }, effects: [{ state: staggered, duration: 3, to: target }],
+          description: "Flood a machine's systems with garbage." }
+      - { id: ad_spoof_targeting, name: Spoof Targeting, type: debuff, starter: true, rank: Novice, cooldown: 18, prep: 0.6,
+          damage: [{ type: lightning, base: [1, 3], stat: { intelligence: 0.2 } }], costs: { energy: 8 }, requires: { reflexes: 9 },
+          effects: [{ modifier: { stat: perception, op: percent, value: -25 }, duration: 11, to: target }],
+          description: "Blind a target's sensors (or senses) with false signals." }
+      - { id: ad_hijack, name: Hijack, type: debuff, rank: Adept, cooldown: 20, prep: 1.5, costs: { energy: 14 }, requires: { intelligence: 20 },
+          damage: [{ type: lightning, base: [6, 12], stat: { intelligence: 0.6 } }], effects: [{ state: stunned, duration: 4, to: target }],
+          description: "Seize control of a machine for a moment." }
+  cybernetics:
+    description: "Implants: reflexes, plating and feedback from within."
+    new: true
+    stats: { intelligence: 10, durability: 8 }
+    scaling: { intelligence: 0.25, durability: 0.1, energy_control: 0.1 }
+    practice: [{ "on": craft, xp: 6, fail_xp: 2, when: { disciplines: [cybernetics] } },
+               { "on": technique, xp: 3, when: { techniques: [ad_reflex_booster, ad_neural_spike] } }]
+    trainers: { meridian_collective: 1000 }
+    kit: [ad_catalog:reflex_implant]
+    abilities:
+      - { id: ad_reflex_booster, name: Reflex Booster, type: buff, starter: true, rank: Novice, cooldown: 35, costs: { energy: 8 },
+          requires: { durability: 9 },
+          effects: [{ modifier: { stat: reflexes, op: add, value: 6 }, duration: 20, message: "Your implants kick in; everything slows." }],
+          description: "Push your implants to their limit." }
+      - { id: ad_neural_spike, name: Neural Spike, type: blast, starter: true, rank: Novice, cooldown: 7, prep: 0.5,
+          damage: [{ type: lightning, base: [19, 37], stat: { intelligence: 0.4, cybernetics: 0.004 } }], costs: { energy: 7 },
+          requires: { intelligence: 11 }, description: "Feedback from your implants arcs through a touch." }
+      - { id: ad_subdermal_plating, name: Subdermal Plating, type: stance, rank: Adept, cooldown: 45, costs: { energy: 12 },
+          requires: { durability: 16 },
+          effects: [{ modifier: { stat: durability, op: add, value: 8 }, duration: 28, message: "Plates slide shut under your skin." }],
+          description: "Harden your body's armour." }
   robotics:
     description: "Drones, automatons and the small machines that fight for you."
     new: true
@@ -371,81 +574,6 @@ technical:
           requires: { intelligence: 18 },
           effects: [{ modifier: { stat: durability, op: add, value: 6 }, duration: 25, to: allies }],
           description: "A cloud of hovering plates." }
-  cybernetics:
-    description: "Implants: reflexes, plating and feedback from within."
-    new: true
-    stats: { intelligence: 10, durability: 8 }
-    scaling: { intelligence: 0.25, durability: 0.1, energy_control: 0.1 }
-    practice: [{ "on": craft, xp: 6, fail_xp: 2, when: { disciplines: [cybernetics] } },
-               { "on": technique, xp: 3, when: { techniques: [ad_reflex_booster, ad_neural_spike] } }]
-    trainers: { meridian_collective: 1000 }
-    kit: [ad_catalog:reflex_implant]
-    abilities:
-      - { id: ad_reflex_booster, name: Reflex Booster, type: buff, starter: true, rank: Novice, cooldown: 35, costs: { energy: 8 },
-          requires: { durability: 9 },
-          effects: [{ modifier: { stat: reflexes, op: add, value: 6 }, duration: 20, message: "Your implants kick in; everything slows." }],
-          description: "Push your implants to their limit." }
-      - { id: ad_neural_spike, name: Neural Spike, type: blast, starter: true, rank: Novice, cooldown: 7, prep: 0.5,
-          damage: [{ type: lightning, base: [19, 37], stat: { intelligence: 0.4, cybernetics: 0.004 } }], costs: { energy: 7 },
-          requires: { intelligence: 11 }, description: "Feedback from your implants arcs through a touch." }
-      - { id: ad_subdermal_plating, name: Subdermal Plating, type: stance, rank: Adept, cooldown: 45, costs: { energy: 12 },
-          requires: { durability: 16 },
-          effects: [{ modifier: { stat: durability, op: add, value: 8 }, duration: 28, message: "Plates slide shut under your skin." }],
-          description: "Harden your body's armour." }
-  hacking:
-    description: "Breaking into machines and turning them against their owners."
-    new: true
-    stats: { intelligence: 12 }
-    scaling: { intelligence: 0.3, reflexes: 0.1 }
-    practice: [{ "on": technique, xp: 4, when: { techniques: [ad_system_crash, ad_spoof_targeting, ad_hijack] } }]
-    trainers: { meridian_collective: 1000 }
-    kit: [ad_catalog:breach_deck]
-    abilities:
-      - { id: ad_system_crash, name: System Crash, type: debuff, starter: true, rank: Novice, cooldown: 12, prep: 0.8,
-          damage: [{ type: lightning, base: [3, 7], stat: { intelligence: 0.5, hacking: 0.004 } }], costs: { energy: 8 },
-          requires: { intelligence: 12 }, effects: [{ state: staggered, duration: 3, to: target }],
-          description: "Flood a machine's systems with garbage." }
-      - { id: ad_spoof_targeting, name: Spoof Targeting, type: debuff, starter: true, rank: Novice, cooldown: 18, prep: 0.6,
-          damage: [{ type: lightning, base: [1, 3], stat: { intelligence: 0.2 } }], costs: { energy: 8 }, requires: { reflexes: 9 },
-          effects: [{ modifier: { stat: perception, op: percent, value: -25 }, duration: 11, to: target }],
-          description: "Blind a target's sensors (or senses) with false signals." }
-      - { id: ad_hijack, name: Hijack, type: debuff, rank: Adept, cooldown: 20, prep: 1.5, costs: { energy: 14 }, requires: { intelligence: 20 },
-          damage: [{ type: lightning, base: [6, 12], stat: { intelligence: 0.6 } }], effects: [{ state: stunned, duration: 4, to: target }],
-          description: "Seize control of a machine for a moment." }
-  vehicle_operation:
-    description: "Driving and riding hard: speed, evasion and ramming."
-    reuse: driving
-    name: Vehicle Operation
-    trainers: { iron_dominion: 1000, meridian_collective: 1000, veiled_covenant: 400 }
-    kit: ["ad_catalog:fuel_cell*2"]
-    abilities:
-      - { id: ad_evasive_driving, name: Evasive Manoeuvres, type: buff, starter: true, rank: Novice, cooldown: 30, costs: { stamina: 4 },
-          requires: { reflexes: 10 },
-          effects: [{ modifier: { stat: reflexes, op: add, value: 5 }, duration: 21, message: "You weave and jink." }],
-          description: "Jink and weave to throw off aim (on foot or at the controls)." }
-      - { id: ad_ram_speed, name: Ram Speed, type: unarmed, starter: true, rank: Novice, mult: 5.05, stagger: 0.5, cooldown: 10,
-          costs: { stamina: 4 }, requires: { speed: 10 }, description: "Close the distance and hit hard." }
-      - { id: ad_hard_burn, name: Hard Burn, type: buff, rank: Adept, cooldown: 60, costs: { stamina: 8 }, requires: { reflexes: 16 },
-          effects: [{ modifier: { stat: speed, op: add, value: 8 }, duration: 35 }], description: "Everything the engine has." }
-  mech_piloting:
-    description: "Walking war machines, from the cockpit."
-    new: true
-    stats: { reflexes: 10, intelligence: 8 }
-    scaling: { reflexes: 0.25, intelligence: 0.15, perception: 0.1 }
-    practice: [{ "on": custom, event: vehicle_moved, xp: 2 }]   # only mechs count (lib/skills.rb)
-    trainers: { iron_dominion: 1000, meridian_collective: 650 }
-    kit: [ad_catalog:pilot_harness]
-    abilities:
-      - { id: ad_targeting_link, name: Targeting Link, type: buff, starter: true, rank: Novice, cooldown: 30, costs: { energy: 6 },
-          requires: { perception: 10 },
-          effects: [{ modifier: { stat: perception, op: add, value: 5 }, duration: 20, message: "Targets light up in your vision." }],
-          description: "Sync your eyes with a targeting array." }
-      - { id: ad_stomp, name: Stomp, type: unarmed, starter: true, rank: Novice, mult: 4.25, stagger: 0.5, cooldown: 8,
-          costs: { stamina: 4 }, requires: { strength: 10 }, description: "A pilot's drill: weight forward, crush." }
-      - { id: ad_alpha_strike, name: Alpha Strike, type: buff, rank: Adept, cooldown: 40, costs: { energy: 20 }, requires: { reflexes: 18 },
-          effects: [{ modifier: { stat: strength, op: percent, value: 20 }, duration: 20 },
-                    { modifier: { stat: perception, op: percent, value: 20 }, duration: 20 }],
-          description: "Every system, every weapon, now." }
   drone_operation:
     description: "Strike and spotter drones flown from a distance."
     new: true
@@ -465,7 +593,61 @@ technical:
       - { id: ad_drone_swarm, name: Drone Swarm, type: area, rank: Adept, cooldown: 40, prep: 1.2, mult: 0,
           damage: [{ type: explosive, base: [41.5, 83], stat: { intelligence: 0.5 } }], costs: { energy: 22 }, requires: { intelligence: 18 },
           description: "A dozen drones dive at once." }
+  powered_armor_operation:
+    description: "Fighting inside a servo frame: weight, power and plating."
+    new: true
+    stats: { strength: 10, durability: 10 }
+    scaling: { durability: 0.2, strength: 0.15, intelligence: 0.1 }
+    practice: [{ "on": combat_defense, xp: 3 }]
+    trainers: { iron_dominion: 1000 }
+    kit: [ad_catalog:drill_harness]
+    abilities:
+      - { id: ad_servo_slam, name: Servo Slam, type: unarmed, starter: true, rank: Novice, mult: 5.28, prep: 0.5, stagger: 0.5,
+          cooldown: 8, costs: { stamina: 4 }, requires: { strength: 12 }, description: "Put the frame's whole weight into one blow." }
+      - { id: ad_plating_lock, name: Plating Lock, type: stance, starter: true, rank: Novice, cooldown: 25, costs: { energy: 6 },
+          requires: { durability: 12 },
+          effects: [{ modifier: { stat: durability, op: add, value: 7 }, duration: 12, message: "Your plates lock with a hiss." }],
+          description: "Lock the armour's joints against incoming fire." }
+      - { id: ad_overdrive, name: Overdrive, type: buff, rank: Adept, cooldown: 45, costs: { energy: 20 }, requires: { durability: 18 },
+          effects: [{ modifier: { stat: strength, op: percent, value: 20 }, duration: 25 },
+                    { modifier: { stat: speed, op: percent, value: 15 }, duration: 25, message: "Servos whine past their limits." }],
+          description: "Run the servos past their safe limits." }
+  mech_piloting:
+    description: "Walking war machines, from the cockpit."
+    new: true
+    stats: { reflexes: 10, intelligence: 8 }
+    scaling: { reflexes: 0.25, intelligence: 0.15, perception: 0.1 }
+    practice: [{ "on": custom, event: vehicle_moved, xp: 2 }]   # only mechs count (lib/skills.rb)
+    trainers: { iron_dominion: 1000, meridian_collective: 650 }
+    kit: [ad_catalog:pilot_harness]
+    abilities:
+      - { id: ad_targeting_link, name: Targeting Link, type: buff, starter: true, rank: Novice, cooldown: 30, costs: { energy: 6 },
+          requires: { perception: 10 },
+          effects: [{ modifier: { stat: perception, op: add, value: 5 }, duration: 20, message: "Targets light up in your vision." }],
+          description: "Sync your eyes with a targeting array." }
+      - { id: ad_stomp, name: Stomp, type: unarmed, starter: true, rank: Novice, mult: 4.25, stagger: 0.5, cooldown: 8,
+          costs: { stamina: 4 }, requires: { strength: 10 }, description: "A pilot's drill: weight forward, crush." }
+      - { id: ad_alpha_strike, name: Alpha Strike, type: buff, rank: Adept, cooldown: 40, costs: { energy: 20 }, requires: { reflexes: 18 },
+          effects: [{ modifier: { stat: strength, op: percent, value: 20 }, duration: 20 },
+                    { modifier: { stat: perception, op: percent, value: 20 }, duration: 20 }],
+          description: "Every system, every weapon, now." }
+  vehicle_operation:
+    description: "Driving and riding hard: speed, evasion and ramming."
+    reuse: driving
+    name: Vehicle Operation
+    trainers: { iron_dominion: 1000, meridian_collective: 1000, veiled_covenant: 400 }
+    kit: ["ad_catalog:fuel_cell*2"]
+    abilities:
+      - { id: ad_evasive_driving, name: Evasive Manoeuvres, type: buff, starter: true, rank: Novice, cooldown: 30, costs: { stamina: 4 },
+          requires: { reflexes: 10 },
+          effects: [{ modifier: { stat: reflexes, op: add, value: 5 }, duration: 21, message: "You weave and jink." }],
+          description: "Jink and weave to throw off aim (on foot or at the controls)." }
+      - { id: ad_ram_speed, name: Ram Speed, type: unarmed, starter: true, rank: Novice, mult: 5.05, stagger: 0.5, cooldown: 10,
+          costs: { stamina: 4 }, requires: { speed: 10 }, description: "Close the distance and hit hard." }
+      - { id: ad_hard_burn, name: Hard Burn, type: buff, rank: Adept, cooldown: 60, costs: { stamina: 8 }, requires: { reflexes: 16 },
+          effects: [{ modifier: { stat: speed, op: add, value: 8 }, duration: 35 }], description: "Everything the engine has." }
 
+# -- Survival ----------------------------------------------------------------------------------------
 survival:
   desert_survival:
     description: "Water, shade and the sand: lasting where others fall."
@@ -486,23 +668,33 @@ survival:
           effects: [{ modifier: { stat: durability, op: add, value: 5 }, duration: 30 },
                     { modifier: { resource: stamina, target: regen, op: percent, value: 50 }, duration: 30 }],
           description: "The desert taught you how to last." }
-  mining:
-    description: "Breaking rock and ore, and the strength that takes."
-    reuse: mining
-    trainers: { meridian_collective: 1000, iron_dominion: 650 }
-    kit: [ad_catalog:prospector_pick]
+  tracking:
+    description: "Reading the ground: who passed, when, and where they went."
+    reuse: tracking
+    trainers: { iron_dominion: 1000, veiled_covenant: 1000, meridian_collective: 650 }
+    practice: [{ "on": explore, xp: 1, when: { terrains: [dunes, salt_flat, badlands, canyon, aether_field] } }]
+    abilities: []
+  animal_handling:
+    description: "Beasts as companions: training, tending and fighting together."
+    reuse: animal_handling
+    trainers: { veiled_covenant: 1000, iron_dominion: 650 }
+    kit: ["ad_catalog:beast_treats*4"]
     abilities:
-      - { id: ad_rock_breaker, name: Rock Breaker, type: strike, starter: true, rank: Novice, mult: 2.87, stagger: 0.4, cooldown: 8,
-          costs: { stamina: 4 }, requires: { strength: 10 }, description: "A miner's swing: through stone, or bone." }
-      - { id: ad_steady_hands, name: Steady Hands, type: buff, starter: true, rank: Novice, cooldown: 60, costs: { stamina: 3 },
-          requires: { durability: 9 },
-          effects: [{ modifier: { stat: strength, op: add, value: 4 }, duration: 60, message: "You settle into a working rhythm." }],
-          description: "Settle into the rhythm of hard work." }
-      - { id: ad_seam_collapse, name: Seam Collapse, type: area, rank: Adept, cooldown: 45, mult: 0, prep: 1.5,
-          damage: [{ type: blunt, base: [57.5, 101.5], stat: { strength: 0.5, mining: 0.005 } }], costs: { stamina: 12 }, requires: { strength: 16 },
-          description: "Bring the ceiling down on everyone nearby." }
+      - { id: ad_pack_tactics, name: Pack Tactics, type: buff, starter: true, rank: Novice, cooldown: 40, costs: { stamina: 3 },
+          requires: { perception: 9 },
+          effects: [{ modifier: { stat: strength, op: add, value: 4 }, duration: 25, to: allies, message: "You and yours move as a pack." }],
+          description: "Fight alongside your beasts as one." }
+      - { id: ad_calming_hand, name: Calming Hand, type: heal, starter: true, rank: Novice, cooldown: 30, costs: { stamina: 3 },
+          requires: { energy_control: 9 },
+          effects: [{ restore: health, amount: 20, scale: { animal_handling: 0.02 }, to: allies }],
+          description: "Soothe and tend the creatures beside you." }
+      - { id: ad_alpha_call, name: Alpha Call, type: debuff, rank: Adept, cooldown: 10, costs: { stamina: 6 }, requires: { strength: 15 },
+          damage: [{ type: psychic, base: [2, 4], stat: { strength: 0.2 } }], effects: [{ state: staggered, duration: 4, to: target }],
+          description: "A roar that freezes prey." }
   salvaging:
     description: "Taking wrecks and machines apart for what is still good."
+    name: Scavenging
+    formerly: Salvaging
     new: true
     stats: { intelligence: 8 }
     scaling: { intelligence: 0.2, perception: 0.2 }
@@ -538,6 +730,46 @@ survival:
           description: "A survey charge that also blinds." }
       - { id: ad_vein_sight, name: Vein Sight, type: buff, rank: Adept, cooldown: 120, costs: { stamina: 4 }, requires: { perception: 18 },
           effects: [{ modifier: { stat: perception, op: add, value: 10 }, duration: 300 }], description: "See the earth's riches." }
+  mining:
+    description: "Breaking rock and ore, and the strength that takes."
+    reuse: mining
+    trainers: { meridian_collective: 1000, iron_dominion: 650 }
+    kit: [ad_catalog:prospector_pick]
+    abilities:
+      - { id: ad_rock_breaker, name: Rock Breaker, type: strike, starter: true, rank: Novice, mult: 2.87, stagger: 0.4, cooldown: 8,
+          costs: { stamina: 4 }, requires: { strength: 10 }, description: "A miner's swing: through stone, or bone." }
+      - { id: ad_steady_hands, name: Steady Hands, type: buff, starter: true, rank: Novice, cooldown: 60, costs: { stamina: 3 },
+          requires: { durability: 9 },
+          effects: [{ modifier: { stat: strength, op: add, value: 4 }, duration: 60, message: "You settle into a working rhythm." }],
+          description: "Settle into the rhythm of hard work." }
+      - { id: ad_seam_collapse, name: Seam Collapse, type: area, rank: Adept, cooldown: 45, mult: 0, prep: 1.5,
+          damage: [{ type: blunt, base: [57.5, 101.5], stat: { strength: 0.5, mining: 0.005 } }], costs: { stamina: 12 }, requires: { strength: 16 },
+          description: "Bring the ceiling down on everyone nearby." }
+
+# -- Production --------------------------------------------------------------------------------------
+production:
+  weaponsmithing:
+    description: "Forging and finishing weapons, from a scrap knife to an ashsteel blade."
+    reuse: weaponsmithing
+    trainers: { iron_dominion: 1000, meridian_collective: 650, veiled_covenant: 400 }
+    practice: [{ "on": craft, xp: 6, fail_xp: 2, when: { disciplines: [weaponsmithing] } }]
+    kit: [ad_catalog:forge_tongs]
+    abilities: []
+  armorsmithing:
+    description: "Plate, mail and padding: making armour that holds."
+    reuse: armorsmithing
+    trainers: { iron_dominion: 1000, meridian_collective: 650, veiled_covenant: 400 }
+    practice: [{ "on": craft, xp: 6, fail_xp: 2, when: { disciplines: [armorsmithing] } }]
+    kit: [ad_catalog:forge_tongs]
+    abilities: []
+  chemistry:
+    description: "Reagents, solvents, stims and worse: the waste's chemistry."
+    reuse: alchemy
+    name: Chemistry
+    trainers: { meridian_collective: 1000, veiled_covenant: 650, iron_dominion: 400 }
+    practice: [{ "on": craft, xp: 6, fail_xp: 2, when: { disciplines: [alchemy, medicine] } }]
+    kit: [ad_catalog:chemistry_kit]
+    abilities: []
   construction:
     description: "Raising cover, walls and homes."
     reuse: construction
@@ -572,25 +804,15 @@ survival:
       - { id: ad_turret_drop, name: Turret Drop, type: area, rank: Adept, cooldown: 60, mult: 0, prep: 1.5,
           damage: [{ type: piercing, base: [62, 114], stat: { intelligence: 0.5 } }], costs: { stamina: 10 }, requires: { intelligence: 18 },
           description: "A folding turret that sweeps the room." }
-  medicine:
-    description: "Field medicine: stims, triage and purging toxins."
-    reuse: medicine
-    trainers: { veiled_covenant: 1000, meridian_collective: 1000, iron_dominion: 650 }
-    kit: ["ad_catalog:med_injector*2"]
-    abilities:
-      - { id: ad_stim_shot, name: Stim Shot, type: heal, starter: true, rank: Novice, cooldown: 25, costs: { stamina: 2 },
-          requires: { intelligence: 9 },
-          effects: [{ restore: health, amount: 24, scale: { medicine: 0.02, intelligence: 0.2 }, message: "The stim burns, then numbs." }],
-          description: "A quick injection of painkiller and coagulant." }
-      - { id: ad_triage, name: Triage, type: heal, starter: true, rank: Novice, cooldown: 30, prep: 1.0, costs: { stamina: 4 },
-          requires: { perception: 9 },
-          effects: [{ restore: health, amount: 20, scale: { medicine: 0.02 }, to: allies, message: "You work down the line of the wounded." }],
-          description: "Quick care for everyone close." }
-      - { id: ad_purge_toxins, name: Purge Toxins, type: heal, rank: Adept, cooldown: 60, costs: { stamina: 6 }, requires: { intelligence: 16 },
-          effects: [{ restore: health, amount: 28, scale: { medicine: 0.02 } },
-                    { modifier: { resource: aether_exposure, target: decay, op: add, value: 0.05 }, duration: 120,
-                      message: "The purge burns aether out of your blood." }],
-          description: "Flush aether and poison from the body." }
+  artificing:
+    description: "Binding aether into objects: foci, charms and wondrous devices."
+    new: true
+    stats: { intelligence: 10, energy_control: 8 }
+    scaling: { intelligence: 0.2, energy_control: 0.2, perception: 0.1 }
+    practice: [{ "on": craft, xp: 6, fail_xp: 2, when: { disciplines: [artificing, aether_infusion] } }]
+    trainers: { veiled_covenant: 1000, meridian_collective: 650 }
+    kit: [ad_catalog:artificer_loupe]
+    abilities: []
   trading:
     description: "Buying low, selling high and talking your way through."
     reuse: commerce
@@ -607,23 +829,7 @@ survival:
           effects: [{ modifier: { stat: durability, op: add, value: 4 }, duration: 45 }], description: "Armour bought with good credit." }
       - { id: ad_market_insight, name: Market Insight, type: buff, rank: Adept, cooldown: 300, costs: { stamina: 2 }, requires: { intelligence: 15 },
           effects: [{ modifier: { stat: intelligence, op: add, value: 6 }, duration: 600 }], description: "Read a market like a book." }
-  animal_handling:
-    description: "Beasts as companions: training, tending and fighting together."
-    reuse: animal_handling
-    trainers: { veiled_covenant: 1000, iron_dominion: 650 }
-    kit: ["ad_catalog:beast_treats*4"]
-    abilities:
-      - { id: ad_pack_tactics, name: Pack Tactics, type: buff, starter: true, rank: Novice, cooldown: 40, costs: { stamina: 3 },
-          requires: { perception: 9 },
-          effects: [{ modifier: { stat: strength, op: add, value: 4 }, duration: 25, to: allies, message: "You and yours move as a pack." }],
-          description: "Fight alongside your beasts as one." }
-      - { id: ad_calming_hand, name: Calming Hand, type: heal, starter: true, rank: Novice, cooldown: 30, costs: { stamina: 3 },
-          requires: { energy_control: 9 },
-          effects: [{ restore: health, amount: 20, scale: { animal_handling: 0.02 }, to: allies }],
-          description: "Soothe and tend the creatures beside you." }
-      - { id: ad_alpha_call, name: Alpha Call, type: debuff, rank: Adept, cooldown: 10, costs: { stamina: 6 }, requires: { strength: 15 },
-          damage: [{ type: psychic, base: [2, 4], stat: { strength: 0.2 } }], effects: [{ state: staggered, duration: 4, to: target }],
-          description: "A roar that freezes prey." }
+
 
 # Abilities anyone can start with, when their proficiencies' introductory
 # abilities leave fewer than `character.minimum_abilities` (settings.yml)

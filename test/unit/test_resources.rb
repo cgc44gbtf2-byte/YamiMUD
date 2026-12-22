@@ -180,7 +180,8 @@ class TestResources < Minitest::Test
     @rpg.reserve(c, :energy, 60, token: "cast-1", ttl: 10)
     assert_equal 100.0, val(c, :energy), "reserved energy is still there"
     assert_raises(RPG::InsufficientResource) { @rpg.consume(c, :energy, 50) }
-    assert_raises(RPG::InsufficientResource) { @rpg.reserve(c, :energy, 50, token: "cast-2") }
+    e = assert_raises(RPG::InsufficientResource) { @rpg.reserve(c, :energy, 50, token: "cast-2") }
+    assert_match(/\AYou do not have enough energy \(\d+ of 50\)\.\z/, e.message, "(1.0.13) in the player's words, as a consume refusal says it")
     assert_raises(ValidationError) { @rpg.reserve(c, :energy, 1, token: "cast-1") }
     @rpg.consume(c, :energy, 40)
     assert_equal 60.0, @rpg.commit_reservation(c, :energy, "cast-1")

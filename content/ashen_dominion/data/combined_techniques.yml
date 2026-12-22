@@ -1,0 +1,146 @@
+# (1.0.13) Combined techniques: each needs two proficiencies, each at its
+# own mastery stage (lib/technique_gen.rb ADTechGen.combined; lib/skills.rb
+# registers them; lib/techniques.rb runs what the engine's effects can't).
+#
+#   [id, name, {proficiency: stage, ...}, kind, description, options]
+#
+#   The first proficiency is the technique's base: its weapon or art, its
+#   statistic and its numbers. The technique's stage is the highest asked
+#   for. Kinds are those of data/techniques.yml.
+#
+# Options (all optional):
+#   dot: <type>          damage over time of that type (refreshes, never stacks)
+#   state: <state>       a combat state on the target (stunned, staggered, restrained)
+#   self / allies / target: [[stat, value], ...]   timed modifiers besides the kind's own
+#   self_state: <state>  a state on the user afterwards (hidden, guarding, in_cover)
+#   allies_state: <state>
+#   heal: <amount>       health to the user (heal_to: allies for the group)
+#   restore: [resource, amount]
+#   reveal, protect: {...}, summon: <kind>, companion: {heal, bond}, discount: <percent>
+#   range: <rooms>, hits: <n>, accuracy: <bonus>, dmg: <damage type of an art>
+#   learn: [routes]      trainer, reputation, milestone, research, manual,
+#                        codex_elite, codex_boss, codex_world, relic,
+#                        equipment, quest (with quest: <quest key>)
+#   equipment: {...}     equipment route: usable while this holds, never learned
+#   line: "..."          its build-up (data/technique_buildups.yml's placeholders)
+#
+# Routes are spread so no one way of playing is needed, and every
+# technique a single civilization's story or trainers give has another
+# way in (research, or reputation with any civilization that teaches it).
+
+techniques:
+  # -- melee with the supernatural ------------------------------------------------------------------
+  - [ad_inferno_blade, Inferno Blade, { swordsmanship: 3, pyrokinesis: 3 }, hit, "Fire runs the length of the blade before it lands, and stays in the wound.",
+     { dot: fire, learn: [trainer], line: "Flame crawls up %{attackers} blade from hilt to point." }]
+  - [ad_thunder_fist, Thunder Fist, { unarmed_combat: 3, electrokinesis: 3 }, hit, "A punch that lands with a thunderclap and locks the muscles it hits.",
+     { state: stunned, learn: [trainer], line: "Lightning knots around %{attackers} fist, crackling." }]
+  - [ad_frostbite_lance, Frostbite Lance, { spear_mastery: 3, cryokinesis: 3 }, reach, "A thrust that throws a shaft of ice past the spear's point, pinning what it strikes.",
+     { state: restrained, learn: [trainer], line: "Frost races down %{attackers} spear and builds into a long, cruel point." }]
+  - [ad_quake_hammer, Quake Hammer, { blunt_weapons: 4, geokinesis: 4 }, area, "The head comes down and the ground answers, throwing everyone close off their feet.",
+     { state: staggered, learn: [codex_elite], line: "%{attacker} lift%{s} %{own} hammer high, and the sand begins to tremble." }]
+  - [ad_mindblade, Mindblade, { swordsmanship: 4, psychic_manipulation: 4 }, hit, "The cut lands in the mind as much as the body, and the target forgets how to defend.",
+     { target: [[reflexes, -4]], learn: [reputation], line: "%{attackers} eyes go distant as %{own} blade begins to hum." }]
+  - [ad_ashen_cyclone, Ashen Cyclone, { dual_wielding: 4, telekinesis: 3 }, flurry, "Both blades leave the hands and spin about the wielder, pulled back for every cut.",
+     { hits: 4, self: [[speed, 3]], learn: [research], line: "%{attackers} blades lift free of %{own} hands and begin to circle." }]
+  - [ad_shieldwall_charge, Shieldwall Charge, { spear_mastery: 4, shield_mastery: 4 }, area, "Spear over shield, a charge that breaks a line and leaves your own standing firm.",
+     { allies: [[durability, 3]], learn: [codex_elite], line: "%{attacker} lock%{s} spear over shield and lower%{s} %{own} head." }]
+  - [ad_pressure_point, Pressure Point Strike, { unarmed_combat: 4, medicine: 3 }, hit, "Two knuckles to a nerve cluster only a field medic would know: everything stops.",
+     { state: stunned, accuracy: 0.15, learn: [codex_elite], line: "%{attacker} stud%{ies} %{target} for a breath, fingers already finding the spot." }]
+  - [ad_vipers_kiss, Viper's Kiss, { dagger_mastery: 2, chemistry: 2 }, hit, "A blade wiped in your own brew: the cut is small, the poison is not.",
+     { dot: poison, learn: [manual], line: "%{attacker} draw%{s} %{own} dagger through a vial of something green." }]
+  - [ad_iron_tide, Iron Tide, { axe_mastery: 3, tactical_command: 3 }, area, "A shouted order and a wide swing together: the squad surges in behind the axe.",
+     { allies: [[strength, 3]], learn: [trainer], line: "%{attacker} bellow%{s} an order and swing%{s} %{own} axe wide." }]
+  - [ad_starfall_blade, Starfall Blade, { swordsmanship: 6, energy_manipulation: 6 }, heavy, "The blade gathers the light of a falling star and brings it down on one foe.",
+     { learn: [codex_world], line: "Light pours into %{attackers} raised blade until it is too bright to look at." }]
+
+  # -- ranged with the supernatural and the technical ---------------------------------------------
+  - [ad_foresight_shot, Foresight Shot, { sniper_mastery: 4, sensory_enhancement: 3 }, heavy, "Heightened senses read where the target will be, and the shot is already there.",
+     { accuracy: 0.25, self: [[perception, 3]], learn: [research], line: "%{attacker} close%{s} %{own} eyes, breathe%{s}, and open them already aiming." }]
+  - [ad_soulfire_volley, Soulfire Volley, { archery: 3, pyrokinesis: 3 }, flurry, "Three arrows lit in flight by the archer's own fire.",
+     { hits: 3, dot: fire, learn: [milestone], line: "%{attackers} arrowheads catch fire on the string." }]
+  - [ad_storm_rounds, Storm Rounds, { pistol_mastery: 3, electrokinesis: 3 }, flurry, "A fan of charged rounds that jolt whatever they hit.",
+     { hits: 3, state: staggered, learn: [trainer], line: "Sparks jump between %{attackers} fingers and the pistol's barrel." }]
+  - [ad_cryo_slug, Cryo Slug, { shotgun_mastery: 4, cryokinesis: 3 }, heavy, "A slug frozen around an aether core: it shatters on impact and freezes the target in place.",
+     { state: restrained, learn: [research], line: "%{attacker} chamber%{s} a single slug, and frost blooms along the barrel." }]
+  - [ad_mass_driver, Mass Driver, { rifle_mastery: 5, gravity_manipulation: 4 }, reach, "Gravity folded down the barrel throws the round further than any rifle should.",
+     { range: 3, learn: [codex_boss], line: "The air around %{attackers} rifle bends, and the barrel groans." }]
+  - [ad_hawkeye_barrage, Hawkeye Barrage, { archery: 4, sensory_enhancement: 4 }, flurry, "Four arrows, each loosed at a gap only sharpened eyes could find.",
+     { hits: 4, accuracy: 0.15, learn: [trainer], line: "%{attacker} draw%{s} four arrows at once, eyes narrowed to slits." }]
+  - [ad_siege_protocol, Siege Protocol, { heavy_weapons: 5, powered_armor_operation: 5 }, area, "The suit anchors itself and the heavy gun opens up: a fortress that fires.",
+     { self: [[durability, 5]], learn: [equipment], equipment: { wielding: heavy_gun }, line: "%{attackers} suit drives anchor spikes into the ground as the heavy gun spins up." }]
+  - [ad_aether_arsenal, Aether-Charged Arsenal, { energy_weapons: 4, artificing: 4 }, buff, "Runes etched into the weapon wake and feed it from the wielder's own aether.",
+     { mods: [[ability_output, 4]], restore: [energy, 20], learn: [equipment], equipment: { wielding: energy }, line: "Runes flare along %{attackers} weapon, one after another." }]
+
+  # -- tactical blends ----------------------------------------------------------------------------
+  - [ad_phantom_veil, Phantom Veil, { illusions: 3, stealth: 3 }, conceal, "An illusion of yourself walks on while you vanish into the space beside it.",
+     { self: [[reflexes, 3]], learn: [manual], line: "A perfect double steps out of %{attacker} and keeps walking." }]
+  - [ad_mirage_execution, Mirage Execution, { assassination: 5, illusions: 4 }, heavy, "Strike from a false shadow, then become one.",
+     { self_state: hidden, learn: [codex_boss], line: "%{attacker} flicker%{s}, and suddenly there are three of the same shadow." }]
+  - [ad_shaped_charge_volley, Shaped Charge Volley, { demolitions: 4, throwing_weapons: 3 }, area, "A spread of small shaped charges, thrown so they land together.",
+     { learn: [research], line: "%{attacker} fan%{s} a handful of charges between %{own} fingers." }]
+  - [ad_miasma_bomb, Miasma Bomb, { chemistry: 4, demolitions: 3 }, area, "A charge packed with a choking brew: the blast is the smaller part.",
+     { dot: poison, learn: [relic], line: "%{attacker} arm%{s} a canister that sloshes ominously." }]
+  - [ad_field_triage, Field Triage Doctrine, { medicine: 3, tactical_command: 3 }, group_heal, "Orders and bandages at once: everyone patched, everyone steadier.",
+     { allies: [[durability, 2]], learn: [trainer], line: "%{attacker} call%{s} out wounds in order of urgency, hands already moving." }]
+  - [ad_overwatch_protocol, Overwatch Protocol, { tactical_command: 4, sniper_mastery: 3 }, group_buff, "A spotter's calls: every ally sees what the scope sees, and nothing hides.",
+     { mods: [[perception, 4]], reveal: true, learn: [quest, research], quest: kharn_oath_crown, line: "%{attacker} raise%{s} %{own} scope and start%{s} calling angles." }]
+
+  # -- the technical ------------------------------------------------------------------------------
+  - [ad_arc_overdrive, Arc Overdrive, { electrokinesis: 4, cybernetics: 4 }, transform, "Lightning routed through your implants: faster, harder, crackling.",
+     { mods: [[speed, 4], [ability_output, 4]], restore: [energy, 15], learn: [codex_boss], line: "Current floods %{attackers} implants and arcs from every seam." }]
+  - [ad_overclocked_frame, Overclocked Frame, { powered_armor_operation: 4, engineering: 4 }, transform, "Safety limits off, the suit gives everything it has.",
+     { mods: [[strength, 4], [durability, 4]], restore: [energy, 10], learn: [milestone], line: "%{attackers} suit whines up past its red line." }]
+  - [ad_seeker_swarm, Seeker Swarm, { drone_operation: 4, hacking: 3 }, summon, "A gunship drone with its targeting hacked open, hunting on its own.",
+     { summon: gunship, learn: [research], line: "%{attacker} type%{s} a burst of commands and a drone drops out of the sky." }]
+  - [ad_ghost_protocol, Ghost Protocol, { hacking: 4, stealth: 4 }, conceal, "Every sensor here forgets you exist.",
+     { reveal: true, learn: [quest, research], quest: meridian_sealed_reliquary, line: "%{attackers} wrist display flickers through a hundred codes in a second." }]
+  - [ad_bastion_engine, Bastion Engine, { engineering: 4, construction: 4 }, summon, "A fortified emplacement raised in moments from a crate of parts.",
+     { summon: heavy_turret, protect: { heat: 20, sand: 20 }, learn: [manual], line: "%{attacker} kick%{s} open a crate and start%{s} bolting walls together." }]
+  - [ad_neural_lash, Neural Lash, { mental_manipulation: 3, cybernetics: 3 }, cc, "A thought sent down a wire into the target's nerves.",
+     { state: stunned, learn: [research], line: "A thin cable uncoils from %{attackers} wrist, glowing faintly." }]
+  - [ad_earthsplitter_landing, Earthsplitter Landing, { mech_piloting: 5, geokinesis: 4 }, area, "The mech leaps and lands, and the earth itself is the weapon.",
+     { state: staggered, learn: [codex_boss], line: "%{attackers} mech crouches, servos screaming, ready to leap." }]
+
+  # -- the supernatural together ------------------------------------------------------------------
+  - [ad_gravitational_bastion, Gravitational Bastion, { shield_mastery: 4, gravity_manipulation: 4 }, group_buff, "Gravity thickens around the shield until blows simply fall short.",
+     { mods: [[durability, 5]], allies_state: guarding, learn: [reputation], line: "The air grows heavy around %{attackers} raised shield." }]
+  - [ad_adaptive_physique, Adaptive Physique, { biological_manipulation: 4, body_enhancement: 4 }, transform, "Flesh reshapes itself to whatever the fight needs, and closes its own wounds.",
+     { mods: [[durability, 5], [strength, 3]], heal: 20, learn: [milestone], line: "%{attackers} muscles shift and thicken under %{own} skin." }]
+  - [ad_mending_bulwark, Mending Bulwark, { healing: 4, shield_mastery: 3 }, group_heal, "Healing light that hardens into a guard around everyone it touches.",
+     { allies_state: guarding, learn: [reputation], line: "Soft light spreads out from %{attackers} shield." }]
+  - [ad_marionette, Marionette, { mental_manipulation: 5, telekinesis: 5 }, cc, "Mind and force together: the target's limbs are no longer their own.",
+     { state: restrained, target: [[speed, -4]], learn: [relic], line: "%{attacker} curl%{s} %{own} fingers as if holding invisible threads." }]
+  - [ad_mind_fortress, Mind Fortress, { mental_resistance: 4, psychic_manipulation: 3 }, group_buff, "Walls raised in every mind nearby, and anything hiding behind them is found.",
+     { mods: [[energy_control, 4]], reveal: true, learn: [reputation], line: "%{attacker} press%{es} two fingers to %{own} temple, and the air goes still." }]
+  - [ad_singularity, Singularity, { gravity_manipulation: 6, energy_manipulation: 5 }, area, "A point of crushing gravity opens and drags everything near it inward.",
+     { state: restrained, learn: [codex_world], line: "A pinpoint of darkness appears above %{attackers} palm and begins to pull." }]
+  - [ad_phoenix_rite, Phoenix Rite, { healing: 6, pyrokinesis: 5 }, group_heal, "Fire that heals: every ally burns bright, and keeps healing after.",
+     { regen: true, learn: [relic], line: "Flames rise around %{attacker} in the shape of great wings." }]
+  - [ad_seers_veil, Seer's Veil, { sensory_enhancement: 5, illusions: 5 }, detect, "See everything, and be seen by nothing.",
+     { self_state: hidden, learn: [quest, research], quest: hollow_veil_first_seer, line: "%{attackers} eyes turn white, and %{own} outline blurs." }]
+
+  # -- the wastes, the trades and the land --------------------------------------------------------
+  - [ad_junk_maelstrom, Junk Maelstrom, { telekinesis: 3, salvaging: 3 }, area, "Every scrap of metal nearby lifts at once and flies.",
+     { dmg: slashing, learn: [milestone], line: "Bolts, plates and wire lift from the sand around %{attacker}." }]
+  - [ad_deep_seam_strike, Deep Seam Strike, { mining: 3, geokinesis: 3 }, heavy, "Strike where the rock is weakest and the whole seam opens to you.",
+     { self: [[mining, 40]], learn: [codex_elite], line: "%{attacker} lay%{s} a palm on the rock, feeling for the fault line." }]
+  - [ad_thundering_herd, Thundering Herd, { vehicle_operation: 3, animal_handling: 4 }, area, "Mounts and machines charge together, and your companion runs at the front.",
+     { companion: { heal: 20, bond: 1 }, learn: [quest, research], quest: kharn_bred_for_war, line: "%{attacker} whistle%{s} sharply and gun%{s} the engine at once." }]
+  - [ad_pack_hunt, Pack Hunt, { tracking: 3, animal_handling: 3 }, detect, "You and your companion read the ground together: nothing stays hidden, and it heals as it hunts.",
+     { companion: { heal: 15, bond: 0 }, learn: [trainer], line: "%{attacker} crouch%{es} low beside %{own} companion, reading the sand." }]
+  - [ad_sandstorm_cloak, Sandstorm Cloak, { desert_survival: 4, illusions: 3 }, conceal, "Wrap yourself in a storm of your own making: unseen, and sheltered from the real one.",
+     { protect: { sand: 40, heat: 20 }, learn: [manual], line: "Sand rises around %{attacker} in a slow, thickening spiral." }]
+  - [ad_lodestone_sense, Lodestone Sense, { prospecting: 3, sensory_enhancement: 3 }, extract, "You feel ore through the ground like warmth through a wall.",
+     { reveal: true, learn: [milestone], line: "%{attacker} kneel%{s} and press%{es} %{own} palms flat to the ground." }]
+  - [ad_salvage_swarm, Salvage Swarm, { salvaging: 3, drone_operation: 3 }, extract, "A cloud of little drones strips a wreck faster than any crew.",
+     { learn: [trainer], line: "A dozen palm-sized drones lift off %{attackers} belt." }]
+  - [ad_battle_forged_edge, Battle-Forged Edge, { weaponsmithing: 4, swordsmanship: 3 }, buff, "A smith's eye in the fight: you true your edge between blows.",
+     { mods: [[strength, 4]], self: [[weaponsmithing, 30]], learn: [manual], line: "%{attacker} run%{s} a whetstone down %{own} blade in three quick strokes." }]
+  - [ad_runic_plating, Runic Plating, { armorsmithing: 4, artificing: 4 }, group_buff, "Runes chalked onto everyone's armour wake and hold.",
+     { mods: [[durability, 4]], protect: { heat: 20, aether: 20 }, learn: [research], line: "%{attacker} trace%{s} glowing runes across the armour of everyone near." }]
+  - [ad_caravan_network, Caravan Network, { trading: 4, vehicle_operation: 3 }, trade, "Your contacts along the roads: better prices, and parts when your machine breaks down.",
+     { vehicle_repair: 15, learn: [reputation], line: "%{attacker} flip%{s} through a worn ledger of names and favours." }]
+  - [ad_devourers_bargain, Devourer's Bargain, { trading: 5, hacking: 4 }, debuff, "The ledgers say what they owe; the systems agree. Everything they do costs more.",
+     { mods: [[intelligence, -4]], discount: 10, learn: [quest, research], quest: meridian_ledger_devourer, line: "%{attacker} smile%{s} thinly and tap%{s} a figure into %{own} ledger." }]
+  - [ad_heirloom_resonance, Heirloom Resonance, { body_enhancement: 4, energy_manipulation: 3 }, buff, "Your family's heirloom hums in your hand and lends you the strength of everyone who held it.",
+     { mods: [[strength, 3], [durability, 3]], learn: [equipment], equipment: { wielding: heirloom }, line: "%{attackers} heirloom hums, and old voices seem to answer." }]

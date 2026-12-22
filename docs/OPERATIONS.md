@@ -69,7 +69,7 @@ Everything is in `config/yamimud.yml` (loaded with `YAML.safe_load`; every key i
 
 `copyover` (admin) restarts the server process with fresh code, config and content packs **without disconnecting players**:
 
-1. **Preflight:** the config is re-read and every content pack is evaluated. Any error aborts the copyover, and the server keeps running.
+1. **Preflight:** the config is re-read, every content pack is evaluated and validated, and pending world expansions are refused. Any error aborts the copyover, and the server keeps running. (1.0.13) The command runs these checks as a sliced background job, one pack at a time, so players are served while a large content set is checked; the reboot starts only once every check has passed. A second `copyover` while one is being checked is refused.
 2. Everything is saved, MCCP streams are ended cleanly and output is flushed.
 3. `data/copyover.json` records each listener and plain-Telnet session: socket fd, account, character and the full negotiated protocol state (GMCP, MSDP, MXP, MTTS, window size and so on).
 4. The process `exec`s the same command line plus `--copyover`, inheriting those sockets. The PID stays the same, so service managers don't notice.

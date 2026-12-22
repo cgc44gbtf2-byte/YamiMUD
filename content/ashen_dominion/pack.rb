@@ -9,8 +9,10 @@
 #   world/*.json the seven areas (generated from data/world.yml by
 #                contrib/ashen_dominion/build_world.rb)
 
+include_file "lib/technique_gen.rb"
 include_file "lib/core.rb"
 include_file "lib/skills.rb"
+include_file "lib/techniques.rb"
 include_file "lib/passives.rb"
 include_file "lib/creation.rb"
 include_file "lib/survival.rb"
@@ -19,7 +21,11 @@ include_file "lib/sets.rb"
 include_file "lib/pve.rb"
 include_file "lib/economy.rb"
 include_file "lib/vehicles.rb"
+include_file "lib/companion_techniques.rb"
 include_file "lib/companions.rb"
+include_file "lib/companion_paths.rb"
+include_file "lib/companion_passives.rb"
+include_file "lib/synchronized.rb"
 include_file "lib/extraction.rb"
 include_file "lib/factions.rb"
 include_file "lib/construction.rb"

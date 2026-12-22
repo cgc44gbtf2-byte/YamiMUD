@@ -46,7 +46,7 @@ class TestAdCreation < Minitest::Test
   def test_four_distinct_proficiencies_from_any_civilization
     ad_boot
     all = profs_data.keys
-    assert_equal 33, all.size
+    assert_equal 58, all.size # (1.0.13; 33 before)
     ad_data("civilizations").each do |civ, cdef|
       c = YamiMUD::Character.new(id: "c-#{civ}", name: civ.capitalize, account_name: civ)
       step(:ad_civilization).call(:handle, nil, c, cdef["name"])

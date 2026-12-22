@@ -41,6 +41,14 @@ module YamiMUD
 
       def met?(engine, entity, cond, room: nil) = check(engine, entity, cond, room: room)[0]
 
+      # (1.0.13) A faction by its name, never its id: the faction's own name
+      # where the engine knows it, else the id in words ("iron dominion").
+      def faction_name(engine, id)
+        f = engine&.gameplay&.factions&.get(id.to_s) rescue nil # rubocop:disable Style/RescueModifier
+        name = f.respond_to?(:name) ? f.name : (f.is_a?(Hash) ? f["name"] : nil)
+        name.to_s.empty? ? id.to_s.tr("_", " ") : name.to_s
+      end
+
       MODIFIER_KEYS = %w[min max of max_at_least state].freeze
 
       def one(engine, entity, key, val, cond, depth, room)
@@ -105,7 +113,7 @@ module YamiMUD
         when "faction", "reputation"
           s = entity.respond_to?(:standing) ? entity.standing(val) : 0
           min = (cond["min"] || 1).to_i
-          s >= min ? [true, nil] : [false, "standing #{min} with #{val}"]
+          s >= min ? [true, nil] : [false, "standing #{min} with #{faction_name(engine, val)}"]
         when "quest"
           log = entity.respond_to?(:quest_log) ? entity.quest_log : { "active" => {}, "completed" => {} }
           state = (cond["state"] || "completed").to_s
@@ -189,7 +197,7 @@ module YamiMUD
             when "stat" then "#{v} #{"#{cond['of']} " if cond['of']}#{cond['min'] ? "#{cond['min']}+" : ''}#{cond['max'] ? " at most #{cond['max']}" : ''}".strip
             when "rank" then "#{v} rank #{cond['min']}"
             when "resource" then "#{v}#{" capacity #{cond['max_at_least']}" if cond['max_at_least']}#{" #{cond['min']}" if cond['min']}"
-            when "faction", "reputation" then "standing #{cond['min'] || 1} with #{v}"
+            when "faction", "reputation" then "standing #{cond['min'] || 1} with #{faction_name(nil, v)}"
             when "quest" then "quest #{v} #{cond['state'] || 'completed'}"
             when "achievement" then "the achievement #{v}"
             when "skill" then v.is_a?(Hash) ? v.map { |a, b| "#{a} #{b}" }.join(", ") : "#{v}#{" #{cond['min']}" if cond['min']}"

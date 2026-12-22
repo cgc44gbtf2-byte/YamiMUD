@@ -246,7 +246,7 @@ class TestAshenDominion < Minitest::Test
     b = ad_char("Frail", profs: %w[sniper_mastery hacking], stats: { "durability" => 10, "strength" => 10 })
     abilities = ad_state(b)["abilities"]
     assert_equal 4, abilities.size
-    starters = ad_data("proficiencies")["combat"]["sniper_mastery"]["abilities"] + ad_data("proficiencies")["technical"]["hacking"]["abilities"]
+    starters = ad_data("proficiencies")["ranged"]["sniper_mastery"]["abilities"] + ad_data("proficiencies")["technology"]["hacking"]["abilities"]
     starters.select { |x| x["starter"] }.each do |x|
       met = Hash(x["requires"]).all? { |st, min| @rpg.value(b, st).to_f >= min }
       assert_equal met, abilities.include?(x["id"]), "#{x['id']}: learned exactly when its statistics are met"
@@ -259,8 +259,10 @@ class TestAshenDominion < Minitest::Test
 
   def test_every_proficiency_is_a_skill_with_abilities_taught_by_some_trainer
     ad_boot
+    # (1.0.13: 58 in seven categories, each with twelve techniques)
     profs = ad_data("proficiencies").reject { |k, _| k == "general" }.values.reduce({}, :merge)
-    assert_equal 33, profs.size
+    assert_equal 58, profs.size
+    lib = ADLibOf.(@engine)
     trainers = @rpg.defs.trainers.values.select { |t| t.id.to_s.end_with?("_trainers") }
     assert_equal 4, trainers.size # (the three capitals' and, 1.0.9, the Concord's)
     taught = trainers.flat_map { |t| t.skills.keys.map(&:to_s) }
@@ -268,11 +270,11 @@ class TestAshenDominion < Minitest::Test
       skill = p["reuse"] || id
       st = @rpg.defs.stat(skill)
       assert st&.skill?, "#{id} is a skill"
-      assert_includes %w[ad_combat ad_supernatural ad_technical ad_survival], st.category, id
+      assert_includes %w[ad_melee ad_ranged ad_tactical ad_supernatural ad_technology ad_survival ad_production], st.category, id
       assert_includes taught, skill, "#{id} is taught somewhere"
-      abilities = Array(p["abilities"])
+      abilities = Array(lib::PROFS.dig(id, "abilities"))
       assert_equal 2, abilities.count { |a| a["starter"] }, id
-      assert_operator abilities.size, :>=, 3, id
+      assert_equal 12, abilities.size, id
       abilities.each do |a|
         t = @rpg.defs.techniques[a["id"]]
         assert t, a["id"]
@@ -687,5 +689,11 @@ class TestAshenDominion < Minitest::Test
     assert @rpg.defs.techniques["ad_kinetic_lance"]
     assert known?(d, abilities.first)
     assert @engine.commands.lookup("survival", "player")
+  end
+
+  # The pack's own ADLib (its constants live in the pack's context).
+  ADLibOf = lambda do |engine|
+    engine.rpg.defs.techniques.values.first # (definitions loaded)
+    engine.combat.defs.hooks.dig(:formulas, :damage).first.binding.eval("ADLib")
   end
 end

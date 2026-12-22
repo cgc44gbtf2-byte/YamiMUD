@@ -1,0 +1,1008 @@
+# (1.0.13) The technique roster: twelve techniques or practical abilities
+# per proficiency over six mastery stages (lib/techniques.rb).
+#
+# Stages are mastery of ONE proficiency, never a class or a character level:
+#   1 Novice (3 introductory)   2 Apprentice (2 intermediate)   3 Adept (2 advanced)
+#   4 Expert (2 specialized)    5 Master (2 superior)           6 Grandmaster (1 ultimate)
+# A proficiency already in proficiencies.yml keeps its three techniques
+# there (two Novice, one Adept); this file adds its other nine.
+#
+# Per proficiency:
+#   style     how its attacks are made: weapon (the wielded weapon), shot
+#             (a ranged weapon), unarmed, art (an aether art: damage of its
+#             own), tool (a device: damage of its own)
+#   wielding  the weapon class its weapon techniques need in hand
+#   dmg       an art's or tool's damage type
+#   ref       the reference a technique's numbers grow from: a Novice
+#             weapon multiplier (weapon, shot, unarmed) or base damage
+#             [min, max] (art, tool), at a 6-second cooldown. Proficiencies
+#             already balanced (1.0.12) take theirs from their own Novice
+#             techniques when `ref` is not given.
+#   stat      the statistic its requirements ask for (stage 1: 10 ... 6: 20)
+#   cost      stamina or energy
+#
+# Each technique: [id, name, stage, archetype, description, {options}]
+#   archetypes: hit flurry heavy dot area reach counter stance cc move
+#               heal group_heal regen restore buff group_buff debuff
+#               conceal detect summon transform craft extract environ
+#               vehicle companion trade
+#   options: hits, dmg (type), state, mods ([[stat, value], ...]), to,
+#            res (restore: health, stamina, energy), summon (creature),
+#            prot (survival protection), skill (what craft/extract/vehicle
+#            raise), learn (how it is acquired; otherwise by its place:
+#            lib/techniques.rb ADTech.learn_for), quest, stat
+#
+# Numbers are not written here: they follow from the stage, the
+# archetype and the proficiency's reference (lib/techniques.rb), so no
+# two techniques differ only in damage and nothing is tuned by hand.
+
+melee:
+  swordsmanship:
+    style: weapon
+    wielding: sword
+    stat: strength
+    cost: stamina
+    techniques:
+      - [ad_edge_discipline, Edge Discipline, 1, stance, "Settle into the guard drilled into every Kharn blade.", { mods: [[reflexes, 3]] }]
+      - [ad_riposte_cut, Riposte Cut, 2, counter, "Turn their missed blow into your opening."]
+      - [ad_bleeding_line, Bleeding Line, 2, dot, "A shallow, deliberate cut that will not close.", { dmg: slashing }]
+      - [ad_falling_ash, Falling Ash, 3, cc, "A downward cut that drives a foe to one knee.", { state: staggered }]
+      - [ad_blade_dance, Blade Dance, 4, flurry, "Five cuts that flow into one another.", { hits: 5 }]
+      - [ad_iron_wind, Iron Wind, 4, move, "Close the distance behind a whirl of steel."]
+      - [ad_severing_arc, Severing Arc, 5, area, "One wide arc that opens everyone in front of you."]
+      - [ad_unbroken_guard, Unbroken Guard, 5, stance, "A guard nothing gets through for a while.", { mods: [[durability, 6], [reflexes, 4]] }]
+      - [ad_last_cut_of_kharn, Last Cut of Kharn, 6, heavy, "The cut every swordmaster of the Bastion trains a lifetime for."]
+  dual_wielding:
+    style: weapon
+    stat: reflexes
+    cost: stamina
+    ref: 1.9
+    techniques:
+      - [ad_twin_fang, Twin Fang, 1, flurry, "Both blades, one after the other.", { hits: 2 }]
+      - [ad_crossguard, Crossguard, 1, stance, "Cross your weapons and catch the blow between them.", { mods: [[reflexes, 3]] }]
+      - [ad_offhand_jab, Off-hand Jab, 1, hit, "A quick strike with the hand they forgot."]
+      - [ad_scissor_strike, Scissor Strike, 2, hit, "Both edges meet at one point."]
+      - [ad_mirror_step, Mirror Step, 2, move, "Slip aside and strike from the other side."]
+      - [ad_whirling_pair, Whirling Pair, 3, area, "Spin with both weapons out."]
+      - [ad_rending_flurry, Rending Flurry, 3, dot, "Cuts so close together they will not stop bleeding.", { dmg: slashing }]
+      - [ad_double_parry, Double Parry, 4, counter, "Catch with one, answer with the other."]
+      - [ad_thousand_cuts, Thousand Cuts, 4, flurry, "Six blows before they can raise a guard.", { hits: 6 }]
+      - [ad_twin_storm, Twin Storm, 5, area, "A storm of steel in every direction."]
+      - [ad_ambidextrous_trance, Ambidextrous Trance, 5, transform, "Both hands move as if they belong to two fighters.", { mods: [[speed, 6], [reflexes, 6]] }]
+      - [ad_hundred_blade_requiem, Hundred-Blade Requiem, 6, flurry, "Everything you have, with both hands, at once.", { hits: 8 }]
+  shield_mastery:
+    style: unarmed
+    stat: durability
+    cost: stamina
+    techniques:
+      - [ad_shield_wall, Shield Wall, 1, group_buff, "Lock shields with whoever stands beside you.", { mods: [[durability, 3]] }]
+      - [ad_deflecting_rim, Deflecting Rim, 2, counter, "Turn the blow on the rim and strike back with it."]
+      - [ad_stunning_boss, Stunning Boss, 2, cc, "Slam the boss of your shield into a skull.", { state: stunned }]
+      - [ad_interposing_shield, Interposing Shield, 3, buff, "Step in front of an ally and take what was meant for them.", { to: allies, mods: [[durability, 5]] }]
+      - [ad_shield_charge, Shield Charge, 4, move, "Run them down behind your shield."]
+      - [ad_aegis_of_the_line, Aegis of the Line, 4, stance, "Become the wall the line forms behind.", { mods: [[durability, 8]] }]
+      - [ad_rebounding_bash, Rebounding Bash, 5, area, "One bash that knocks them all back."]
+      - [ad_unyielding_rampart, Unyielding Rampart, 5, group_buff, "No one behind you falls while you stand.", { mods: [[durability, 6], [reflexes, 3]] }]
+      - [ad_bastion_eternal, Bastion Eternal, 6, transform, "For a time you are the wall itself.", { mods: [[durability, 14], [strength, 4], [speed, -4]] }]
+  spear_mastery:
+    style: weapon
+    wielding: spear
+    stat: reflexes
+    cost: stamina
+    techniques:
+      - [ad_haft_guard, Haft Guard, 1, stance, "Hold them off at the end of the haft.", { mods: [[reflexes, 3]] }]
+      - [ad_pinning_thrust, Pinning Thrust, 2, cc, "Pin a foot, a hand, a wing.", { state: restrained }]
+      - [ad_vaulting_strike, Vaulting Strike, 2, move, "Vault on the haft and come down point first."]
+      - [ad_serpent_tongue, Serpent Tongue, 3, flurry, "Three thrusts, each from a different angle.", { hits: 3 }]
+      - [ad_impaling_lunge, Impaling Lunge, 4, heavy, "Everything behind the point."]
+      - [ad_wheel_of_the_haft, Wheel of the Haft, 4, counter, "Spin the haft and catch them on the way round."]
+      - [ad_glassfang_tempest, Glassfang Tempest, 5, area, "Thrust after thrust into everyone within reach."]
+      - [ad_long_watch_spear, Long Watch, 5, stance, "Nothing reaches you without passing the point first.", { mods: [[reflexes, 6], [perception, 4]] }]
+      - [ad_thousand_dune_lance, Thousand-Dune Lance, 6, heavy, "One thrust that goes through whatever is there."]
+  axe_mastery:
+    style: weapon
+    wielding: axe
+    stat: strength
+    cost: stamina
+    ref: 2.6
+    techniques:
+      - [ad_cleave, Cleave, 1, hit, "A chop meant to take something off."]
+      - [ad_hooked_beard, Hooked Beard, 1, cc, "Hook a shield or a leg and pull.", { state: staggered }]
+      - [ad_chopping_rhythm, Chopping Rhythm, 1, flurry, "Chop, chop, like felling a post.", { hits: 2 }]
+      - [ad_splitting_blow, Splitting Blow, 2, heavy, "Split plate like kindling."]
+      - [ad_gash, Gash, 2, dot, "A deep, ragged wound.", { dmg: slashing }]
+      - [ad_whirl_of_iron, Whirl of Iron, 3, area, "A full turn with the axe out."]
+      - [ad_shieldbreaker, Shieldbreaker, 3, debuff, "Strike until the shield or the arm gives.", { mods: [[durability, -4]] }]
+      - [ad_berserk_swing, Berserk Swing, 4, buff, "Stop guarding. Start swinging.", { mods: [[strength, 6], [durability, -3]] }]
+      - [ad_executioners_drop, "Executioner's Drop", 4, heavy, "A blow saved for the wounded."]
+      - [ad_reaping_circle, Reaping Circle, 5, area, "Spin again, and again."]
+      - [ad_bloodied_frenzy, Bloodied Frenzy, 5, transform, "Every wound makes the next swing harder.", { mods: [[strength, 8], [speed, 4], [durability, -4]] }]
+      - [ad_worldsplitter, Worldsplitter, 6, heavy, "A chop they will tell stories about."]
+  blunt_weapons:
+    style: weapon
+    wielding: hammer
+    stat: strength
+    cost: stamina
+    ref: 2.7
+    techniques:
+      - [ad_crushing_blow, Crushing Blow, 1, hit, "No finesse, just weight."]
+      - [ad_concussive_tap, Concussive Tap, 1, cc, "Ring their head like a bell.", { state: staggered }]
+      - [ad_haft_block, Haft Block, 1, stance, "Take the blow on the haft.", { mods: [[durability, 3]] }]
+      - [ad_bone_breaker, Bone Breaker, 2, debuff, "Aim for the joint and break it.", { mods: [[speed, -4]] }]
+      - [ad_overhead_smash, Overhead Smash, 2, heavy, "Bring it all the way down."]
+      - [ad_shockwave_slam, Shockwave Slam, 3, area, "Strike the ground and knock everyone off their feet."]
+      - [ad_armour_crumple, Armour Crumple, 3, debuff, "Dent the plate until it hurts to wear.", { mods: [[durability, -5]] }]
+      - [ad_skullringer, Skullringer, 4, cc, "A blow that leaves them seeing stars.", { state: stunned }]
+      - [ad_momentum_swing, Momentum Swing, 4, flurry, "Let the weight carry you through three blows.", { hits: 3 }]
+      - [ad_earthshaker, Earthshaker, 5, area, "The floor jumps when it lands."]
+      - [ad_anvil_stance, Anvil Stance, 5, stance, "Plant yourself like the anvil, not the hammer.", { mods: [[durability, 8], [strength, 3]] }]
+      - [ad_hammer_of_the_deep_forge, Hammer of the Deep Forge, 6, heavy, "A blow from the heart of Kharn's deepest forge."]
+  dagger_mastery:
+    style: weapon
+    wielding: dagger
+    stat: reflexes
+    cost: stamina
+    ref: 2.0
+    techniques:
+      - [ad_quick_stab, Quick Stab, 1, hit, "In and out before they flinch."]
+      - [ad_hamstring, Hamstring, 1, debuff, "Cut behind the knee.", { mods: [[speed, -3]] }]
+      - [ad_knife_guard, Knife Guard, 1, stance, "Blade low, ready to catch and cut.", { mods: [[reflexes, 3]] }]
+      - [ad_open_artery, Open Artery, 2, dot, "Find the vein.", { dmg: piercing }]
+      - [ad_flicker_cuts, Flicker Cuts, 2, flurry, "Three cuts faster than the eye.", { hits: 3 }]
+      - [ad_disarming_slash, Disarming Slash, 3, cc, "Cut the hand that holds the weapon.", { state: staggered }]
+      - [ad_shadow_slip, Shadow Slip, 3, move, "Slip behind them as they turn."]
+      - [ad_vital_point, Vital Point, 4, heavy, "There is one place a blade belongs."]
+      - [ad_turning_blade, Turning Blade, 4, counter, "Let them commit, then answer."]
+      - [ad_venom_edge, Venom Edge, 5, dot, "A blade that keeps cutting after it leaves.", { dmg: poison }]
+      - [ad_dance_of_knives, Dance of Knives, 5, flurry, "Six cuts, six places.", { hits: 6 }]
+      - [ad_thousand_needles, Thousand Needles, 6, flurry, "So many cuts they never see the last.", { hits: 8 }]
+  unarmed_combat:
+    style: unarmed
+    stat: strength
+    cost: stamina
+    techniques:
+      - [ad_iron_body, Iron Body, 1, stance, "Harden every muscle against the blow.", { mods: [[durability, 3]] }]
+      - [ad_turning_palm, Turning Palm, 2, counter, "Redirect the blow and hit back with it."]
+      - [ad_sweeping_throw, Sweeping Throw, 2, cc, "Put them on the ground.", { state: staggered }]
+      - [ad_pressure_strike, Pressure Strike, 3, debuff, "A finger in the right place numbs an arm.", { mods: [[strength, -4]] }]
+      - [ad_flowing_sand_step, Flowing Sand Step, 4, move, "Move like sand moves under the wind."]
+      - [ad_dragon_tail_kick, Dragon-Tail Kick, 4, area, "A spinning kick that catches everyone close."]
+      - [ad_seven_star_strike, Seven-Star Strike, 5, flurry, "Seven points, seven blows.", { hits: 7 }]
+      - [ad_stillness_of_stone, Stillness of Stone, 5, stance, "Be the stone the storm breaks on.", { mods: [[durability, 6], [reflexes, 5]] }]
+      - [ad_fist_of_the_waste, Fist of the Waste, 6, heavy, "One blow with the whole desert behind it."]
+
+ranged:
+  pistol_mastery:
+    style: shot
+    wielding: pistol
+    stat: reflexes
+    cost: stamina
+    techniques:
+      - [ad_quickdraw_shot, Lightning Draw, 1, hit, "Clear leather and fire in one motion."]
+      - [ad_hip_shot_dodge, Hip-Shot Roll, 2, move, "Roll aside and fire from the ground."]
+      - [ad_kneecapper, Kneecapper, 2, cc, "A round to the knee ends the charge.", { state: staggered }]
+      - [ad_ricochet, Ricochet, 3, reach, "Bounce a round off the wall and round the corner."]
+      - [ad_gunslinger_poise, "Gunslinger's Poise", 4, stance, "Weight balanced, sidearm loose.", { mods: [[reflexes, 5], [perception, 3]] }]
+      - [ad_trick_shot, Trick Shot, 4, debuff, "Shoot the weapon out of their hand.", { mods: [[strength, -4]] }]
+      - [ad_bullet_ballet, Bullet Ballet, 5, area, "Turn on the spot and empty the cylinder."]
+      - [ad_counterdraw, Counterdraw, 5, counter, "They drew first. You fired first."]
+      - [ad_six_from_the_hip, Six from the Hip, 6, flurry, "Six shots in a heartbeat.", { hits: 6 }]
+  rifle_mastery:
+    style: shot
+    wielding: rifle
+    stat: perception
+    cost: stamina
+    techniques:
+      - [ad_steady_aim, Held Breath, 1, buff, "Breathe out, hold, squeeze.", { mods: [[perception, 3]] }]
+      - [ad_flanking_fire, Flanking Fire, 2, reach, "Shoot into the next room through the doorway."]
+      - [ad_incendiary_round, Incendiary Round, 2, dot, "A round that keeps burning.", { dmg: fire }]
+      - [ad_covering_fire, Covering Fire, 3, group_buff, "Keep their heads down while your side moves.", { mods: [[reflexes, 4]] }]
+      - [ad_armour_piercer, Armour Piercer, 4, heavy, "A hardened round through the plate."]
+      - [ad_bayonet_drill, Bayonet Drill, 4, counter, "Meet the charge on the point."]
+      - [ad_strafing_sweep, Strafing Sweep, 5, area, "Sweep the room left to right."]
+      - [ad_long_corridor, Long Corridor, 5, reach, "A shot three rooms long."]
+      - [ad_kill_zone, Kill Zone, 6, area, "Everything in the room is in your sights at once."]
+  shotgun_mastery:
+    style: shot
+    wielding: shotgun
+    stat: strength
+    cost: stamina
+    ref: 2.4
+    techniques:
+      - [ad_point_blank, Point Blank, 1, hit, "Put the barrel against them and pull."]
+      - [ad_scatter_blast, Scatter Blast, 1, area, "A cone of shot across the room."]
+      - [ad_butt_stroke, Butt Stroke, 1, cc, "Swing the stock into a jaw.", { state: staggered }]
+      - [ad_buckshot_burn, Dragon's Breath, 2, dot, "Incendiary shells that set them alight.", { dmg: fire }]
+      - [ad_brace_and_fire, Brace and Fire, 2, stance, "Plant your feet and let them come.", { mods: [[durability, 4], [strength, 2]] }]
+      - [ad_slug_round, Slug Round, 3, heavy, "One solid slug instead of a cloud."]
+      - [ad_door_breacher, Door Breacher, 3, debuff, "A shell made for locks and hinges, and armour.", { mods: [[durability, -5]] }]
+      - [ad_double_barrel, Double Barrel, 4, flurry, "Both barrels, one after the other.", { hits: 2 }]
+      - [ad_knockback_blast, Knockback Blast, 4, cc, "Blow them back through the doorway.", { state: stunned }]
+      - [ad_room_clearer, Room Clearer, 5, area, "Pump, fire, pump, fire."]
+      - [ad_close_quarters_frenzy, Close-Quarters Frenzy, 5, transform, "Reload by feel, fire by instinct.", { mods: [[strength, 5], [reflexes, 5]] }]
+      - [ad_thunder_of_the_breach, Thunder of the Breach, 6, area, "The loudest thing anyone in that room will ever hear."]
+  sniper_mastery:
+    style: shot
+    wielding: sniper_rifle
+    stat: perception
+    cost: stamina
+    techniques:
+      - [ad_still_breath, Still Breath, 1, buff, "Slow the heart and the crosshairs settle.", { mods: [[perception, 4]] }]
+      - [ad_distant_mark, Distant Mark, 2, reach, "A shot into the next room before they know you are there."]
+      - [ad_hide_in_the_dunes, Hide in the Dunes, 2, conceal, "Lie flat under the sand and wait."]
+      - [ad_disabling_shot, Disabling Shot, 3, cc, "Through the knee at four hundred metres.", { state: restrained }]
+      - [ad_wind_reading, Wind Reading, 4, detect, "Read the dust and know who is moving."]
+      - [ad_heart_shot, Heart Shot, 4, heavy, "One round, one heart."]
+      - [ad_three_room_shot, Three-Room Shot, 5, reach, "The longest straight line you can see."]
+      - [ad_patient_hunter, Patient Hunter, 5, stance, "Hours behind a scope, and still ready.", { mods: [[perception, 8]] }]
+      - [ad_one_bullet_war, One-Bullet War, 6, heavy, "Some wars end with a single shot."]
+  heavy_weapons:
+    style: shot
+    wielding: heavy_gun
+    stat: strength
+    cost: stamina
+    techniques:
+      - [ad_brace_the_gun, Brace the Gun, 1, stance, "Set the bipod and take the recoil.", { mods: [[durability, 3]] }]
+      - [ad_suppressive_burst, Suppressive Burst, 2, debuff, "Fire that keeps heads down.", { mods: [[reflexes, -4]] }]
+      - [ad_shredder_belt, Shredder Belt, 2, flurry, "A long burst that chews through cover.", { hits: 4 }]
+      - [ad_incendiary_belt, Incendiary Belt, 3, dot, "Tracer and fire.", { dmg: fire }]
+      - [ad_walking_fire, Walking Fire, 4, reach, "Walk the burst down the corridor."]
+      - [ad_shockwave_round, Shockwave Round, 4, cc, "A round that knocks a man flat.", { state: stunned }]
+      - [ad_saturation_fire, Saturation Fire, 5, area, "Hose the room."]
+      - [ad_iron_rain_stance, Iron Rain, 5, stance, "Dig in and keep the barrel hot.", { mods: [[durability, 6], [strength, 4]] }]
+      - [ad_apocalypse_belt, Apocalypse Belt, 6, area, "Every round in the belt, into one room."]
+  energy_weapons:
+    style: shot
+    wielding: energy
+    stat: perception
+    cost: energy
+    ref: 2.2
+    techniques:
+      - [ad_charged_bolt, Charged Bolt, 1, hit, "Let the coil charge before you fire."]
+      - [ad_beam_sweep, Beam Sweep, 1, area, "Sweep the beam across them."]
+      - [ad_overload_vent, Overload Vent, 1, restore, "Vent the heat and recover your focus.", { res: energy }]
+      - [ad_searing_beam, Searing Beam, 2, dot, "Hold the beam until the armour glows.", { dmg: energy }]
+      - [ad_arc_chain, Arc Chain, 2, reach, "A bolt that jumps from wall to wall into the next room."]
+      - [ad_disruptor_pulse, Disruptor Pulse, 3, cc, "A pulse that locks up muscles and motors.", { state: stunned }]
+      - [ad_lens_focus, Lens Focus, 3, buff, "Tighten the lens for a cleaner beam.", { mods: [[perception, 5]] }]
+      - [ad_capacitor_dump, Capacitor Dump, 4, heavy, "Everything the capacitor holds, at once."]
+      - [ad_prism_split, Prism Split, 4, flurry, "One beam split into four.", { hits: 4 }]
+      - [ad_aether_lance_volley, Aether Lance Volley, 5, area, "Lances of aether through the room."]
+      - [ad_refraction_field, Refraction Field, 5, stance, "A field that scatters incoming beams.", { mods: [[reflexes, 5], [durability, 5]] }]
+      - [ad_sunline, Sunline, 6, reach, "A beam bright enough to cross the desert."]
+  archery:
+    style: shot
+    wielding: bow
+    stat: perception
+    cost: stamina
+    ref: 2.4
+    techniques:
+      - [ad_aimed_arrow, Aimed Arrow, 1, hit, "Draw to the cheek and loose."]
+      - [ad_quick_nock, Quick Nock, 1, flurry, "Two arrows before the first lands.", { hits: 2 }]
+      - [ad_hunters_patience, "Hunter's Patience", 1, buff, "Wait for the right moment.", { mods: [[perception, 3]] }]
+      - [ad_barbed_arrow, Barbed Arrow, 2, dot, "An arrow that will not come out cleanly.", { dmg: piercing }]
+      - [ad_lofted_shot, Lofted Shot, 2, reach, "Arc an arrow over the wall into the next room."]
+      - [ad_pinning_arrow, Pinning Arrow, 3, cc, "Pin a foot to the ground.", { state: restrained }]
+      - [ad_arrow_rain, Arrow Rain, 3, area, "Fill the sky above them."]
+      - [ad_silent_string, Silent String, 4, conceal, "Shoot, and be gone before they look."]
+      - [ad_heartseeker_arrow, Heartseeker Arrow, 4, heavy, "A long draw and one perfect arrow."]
+      - [ad_horizon_shot, Horizon Shot, 5, reach, "An arrow three rooms away, still true."]
+      - [ad_windwalker, Windwalker, 5, move, "Shoot as you run, and never break stride."]
+      - [ad_storm_of_feathers, Storm of Feathers, 6, area, "The sky goes dark with arrows."]
+  throwing_weapons:
+    style: shot
+    wielding: thrown
+    stat: reflexes
+    cost: stamina
+    ref: 2.1
+    techniques:
+      - [ad_flick_throw, Flick Throw, 1, hit, "A knife from the wrist."]
+      - [ad_fan_of_knives, Fan of Knives, 1, area, "Three knives, three directions."]
+      - [ad_juggler_guard, "Juggler's Guard", 1, stance, "Knives loose in both hands, ready to fly.", { mods: [[reflexes, 3]] }]
+      - [ad_tendon_cutter, Tendon Cutter, 2, debuff, "Into the back of the leg.", { mods: [[speed, -4]] }]
+      - [ad_around_the_corner, Around the Corner, 2, reach, "Bank a blade round the doorframe."]
+      - [ad_poisoned_blade, Poisoned Blade, 3, dot, "A coated knife.", { dmg: poison }]
+      - [ad_double_toss, Double Toss, 3, flurry, "One from each hand.", { hits: 2 }]
+      - [ad_pommel_shot, Pommel Shot, 4, cc, "Throw it handle first, at the temple.", { state: stunned }]
+      - [ad_returning_edge, Returning Edge, 4, counter, "Catch their blade in the air and send it back."]
+      - [ad_blade_cyclone, Blade Cyclone, 5, area, "Knives everywhere at once."]
+      - [ad_endless_bandolier, Endless Bandolier, 5, flurry, "You always have one more.", { hits: 5 }]
+      - [ad_sky_full_of_steel, Sky Full of Steel, 6, area, "Every blade you own, in the air at once."]
+
+tactical:
+  stealth:
+    style: weapon
+    stat: speed
+    cost: stamina
+    ref: 2.2
+    techniques:
+      - [ad_fade, Fade, 1, conceal, "Step into the shadow and stop moving."]
+      - [ad_soft_step, Soft Step, 1, buff, "Footfalls nobody hears.", { mods: [[speed, 3]] }]
+      - [ad_sucker_strike, Sucker Strike, 1, hit, "Hit them before they know you are there."]
+      - [ad_dust_cover, Dust Cover, 2, conceal, "Kick up the sand and vanish into it."]
+      - [ad_listen_through_walls, Listen Through Walls, 2, detect, "Hold your breath and hear them breathe."]
+      - [ad_slip_away, Slip Away, 3, move, "Be somewhere else when they turn."]
+      - [ad_blind_spot, Blind Spot, 3, debuff, "Stay where they cannot look.", { mods: [[perception, -5]] }]
+      - [ad_shadow_ambush, Shadow Ambush, 4, heavy, "From the dark, with everything."]
+      - [ad_ghost_walk, Ghost Walk, 4, group_buff, "Lead others where no one sees.", { mods: [[speed, 4], [reflexes, 2]] }]
+      - [ad_unseen_hand, Unseen Hand, 5, cc, "A hand over the mouth from nowhere.", { state: restrained }]
+      - [ad_living_shadow, Living Shadow, 5, transform, "Become part of the dark for a while.", { mods: [[reflexes, 8], [speed, 4]] }]
+      - [ad_vanishing_point, Vanishing Point, 6, conceal, "Gone, as if you had never been there."]
+  evasion:
+    style: unarmed
+    stat: reflexes
+    cost: stamina
+    ref: 1.8
+    techniques:
+      - [ad_sidestep, Sidestep, 1, stance, "Not there when it lands.", { mods: [[reflexes, 3]] }]
+      - [ad_duck_and_roll, Duck and Roll, 1, move, "Under the swing and away."]
+      - [ad_slipping_counter, Slipping Counter, 1, counter, "Slip the blow and hit back."]
+      - [ad_feint_retreat, Feint Retreat, 2, debuff, "Draw them off balance.", { mods: [[reflexes, -3]] }]
+      - [ad_second_wind_dodge, Breath Between Blows, 2, restore, "Catch your breath in the gaps.", { res: stamina }]
+      - [ad_untouchable, Untouchable, 3, stance, "For a moment, nothing touches you.", { mods: [[reflexes, 6]] }]
+      - [ad_blur, Blur, 3, buff, "Move faster than the eye.", { mods: [[speed, 5]] }]
+      - [ad_mirror_dodge, Mirror Dodge, 4, counter, "Dodge to exactly where their next blow will not be."]
+      - [ad_desert_wind_steps, Desert Wind Steps, 4, group_buff, "Show the others how to move.", { mods: [[reflexes, 4]] }]
+      - [ad_flicker, Flicker, 5, move, "Gone and back in a blink."]
+      - [ad_wind_body, Wind Body, 5, transform, "As hard to hit as the wind.", { mods: [[reflexes, 10], [durability, -3]] }]
+      - [ad_perfect_evasion, Perfect Evasion, 6, stance, "For a few heartbeats, untouchable.", { mods: [[reflexes, 14], [speed, 6]] }]
+  assassination:
+    style: weapon
+    wielding: dagger
+    stat: reflexes
+    cost: stamina
+    ref: 2.3
+    techniques:
+      - [ad_mark_for_death, Mark for Death, 1, debuff, "Watch them until you know where to cut.", { mods: [[durability, -3]] }]
+      - [ad_backstab, Backstab, 1, heavy, "Between the shoulder blades."]
+      - [ad_silent_kill_stance, "Killer's Calm", 1, buff, "Breathe slow. Strike once.", { mods: [[perception, 3]] }]
+      - [ad_garrote, Garrote, 2, cc, "A wire round the throat.", { state: restrained }]
+      - [ad_slow_poison, Slow Poison, 2, dot, "They will not feel it until it is too late.", { dmg: poison }]
+      - [ad_vanishing_blade, Vanishing Blade, 3, conceal, "Strike, and be gone."]
+      - [ad_throat_cut, Throat Cut, 3, heavy, "Quick and quiet."]
+      - [ad_studied_target, Studied Target, 4, detect, "You have watched them for days. You know where they are."]
+      - [ad_death_blossom, Death Blossom, 4, flurry, "Five cuts, every one lethal.", { hits: 5 }]
+      - [ad_nerve_toxin, Nerve Toxin, 5, cc, "A drop and they cannot move.", { state: stunned }]
+      - [ad_shadow_executioner, Shadow Executioner, 5, transform, "For a time you are only the blade.", { mods: [[reflexes, 7], [perception, 5]] }]
+      - [ad_final_whisper, Final Whisper, 6, heavy, "The last thing they hear."]
+  demolitions:
+    style: tool
+    dmg: explosive
+    stat: intelligence
+    cost: stamina
+    ref: [24, 46]
+    techniques:
+      - [ad_frag_toss, Frag Toss, 1, area, "Pull, count, throw."]
+      - [ad_shaped_charge, Shaped Charge, 1, heavy, "All the blast in one direction."]
+      - [ad_trip_mine, Trip Mine, 1, cc, "A wire across the doorway.", { state: staggered }]
+      - [ad_smoke_charge, Smoke Charge, 2, conceal, "Smoke, and you are gone."]
+      - [ad_incendiary_charge, Incendiary Charge, 2, dot, "Burning gel everywhere.", { dmg: fire }]
+      - [ad_concussion_grenade, Concussion Grenade, 3, cc, "A bang that knocks the wind out of a room.", { state: stunned }]
+      - [ad_breach_and_clear, Breach and Clear, 3, reach, "Blow the wall into the next room."]
+      - [ad_cluster_charge, Cluster Charge, 4, area, "One charge that becomes six."]
+      - [ad_blast_shielding, Blast Shielding, 4, stance, "You know where to stand when it goes off.", { mods: [[durability, 6]] }]
+      - [ad_chain_detonation, Chain Detonation, 5, area, "One blast sets off the next."]
+      - [ad_satchel_of_ruin, Satchel of Ruin, 5, heavy, "Too much explosive for anything sensible."]
+      - [ad_extinction_charge, Extinction Charge, 6, area, "When it goes, the room goes."]
+  medicine:
+    style: tool
+    dmg: piercing
+    stat: intelligence
+    cost: stamina
+    techniques:
+      - [ad_tourniquet, Tourniquet, 1, regen, "Stop the bleeding and let them recover.", { to: allies }]
+      - [ad_adrenaline_shot, Adrenaline Shot, 2, restore, "A jolt that gets them back up.", { res: stamina, to: allies }]
+      - [ad_sedative_dart, Sedative Dart, 2, cc, "A dart that slows a fighter down.", { state: staggered }]
+      - [ad_combat_surgery, Combat Surgery, 3, heal, "Stitch the worst of it under fire."]
+      - [ad_casualty_station, Casualty Station, 4, group_heal, "Set up a station and work through the wounded."]
+      - [ad_toxin_injection, Toxin Injection, 4, dot, "Medicine in the wrong dose.", { dmg: poison }]
+      - [ad_stabilise, Stabilise, 5, regen, "Keep them alive until help comes.", { to: allies }]
+      - [ad_combat_stimulant, Combat Stimulant, 5, group_buff, "Everyone fights a little longer.", { mods: [[durability, 4], [speed, 3]] }]
+      - [ad_miracle_medic, Miracle Medic, 6, group_heal, "They were dying a moment ago."]
+  tactical_command:
+    style: tool
+    dmg: psychic
+    stat: intelligence
+    cost: stamina
+    ref: [3, 6]
+    techniques:
+      - [ad_rally, Rally, 1, group_buff, "Steady the line with a shout.", { mods: [[durability, 3]] }]
+      - [ad_focus_fire, Focus Fire, 1, debuff, "Point, and everyone shoots there.", { mods: [[durability, -3]] }]
+      - [ad_take_cover, Everyone Down, 1, group_buff, "Get down!", { mods: [[reflexes, 3]] }]
+      - [ad_flanking_order, Flanking Order, 2, group_buff, "Round the side, now.", { mods: [[speed, 3], [reflexes, 2]] }]
+      - [ad_read_the_field, Read the Field, 2, detect, "See where the danger really is."]
+      - [ad_hold_the_line, Hold the Line, 3, group_buff, "Nobody runs.", { mods: [[durability, 5]] }]
+      - [ad_demoralising_shout, Demoralising Shout, 3, debuff, "Make them doubt they can win.", { mods: [[strength, -4], [reflexes, -2]] }]
+      - [ad_second_wind_order, "Breathe, Reload", 4, restore, "Breathe. Reload. Go again.", { res: stamina, to: allies }]
+      - [ad_coordinated_strike, Coordinated Strike, 4, group_buff, "Everyone hits at once.", { mods: [[strength, 4], [perception, 3]] }]
+      - [ad_battle_plan, Battle Plan, 5, group_buff, "You planned for this.", { mods: [[reflexes, 4], [intelligence, 4]] }]
+      - [ad_shatter_morale, Shatter Morale, 5, cc, "Break their will to fight.", { state: staggered }]
+      - [ad_supreme_command, Supreme Command, 6, group_buff, "Everyone fights as one, as they never have.", { mods: [[strength, 5], [durability, 5], [reflexes, 5]] }]
+
+supernatural:
+  pyrokinesis:
+    style: art
+    dmg: fire
+    stat: energy_control
+    cost: energy
+    ref: [22, 42]
+    techniques:
+      - [ad_ember_dart, Ember Dart, 1, hit, "A dart of flame from the fingertips."]
+      - [ad_heat_shimmer, Heat Shimmer, 1, conceal, "Bend the air until they cannot see you clearly."]
+      - [ad_kindle, Kindle, 1, dot, "Set something, or someone, smouldering.", { dmg: fire }]
+      - [ad_flame_wave, Flame Wave, 2, area, "A rolling wave of fire."]
+      - [ad_cauterise, Cauterise, 2, heal, "Burn a wound closed."]
+      - [ad_fire_lance, Fire Lance, 3, reach, "A lance of flame into the next room."]
+      - [ad_ash_cloak, Ash Cloak, 3, stance, "Wrap yourself in hot ash.", { mods: [[durability, 5]] }]
+      - [ad_combustion, Combustion, 4, heavy, "Make the air itself explode."]
+      - [ad_heat_haze_ward, Heat-Haze Ward, 4, environ, "Hold back the desert heat for everyone near.", { prot: { heat: 40 } }]
+      - [ad_firestorm, Firestorm, 5, area, "Fire falls like rain."]
+      - [ad_avatar_of_embers, Avatar of Embers, 5, transform, "Become living flame for a time.", { mods: [[ability_output, 8], [energy_control, 4], [durability, -3]] }]
+      - [ad_sunfall, Sunfall, 6, area, "A piece of the sun, brought down."]
+  cryokinesis:
+    style: art
+    dmg: cold
+    stat: energy_control
+    cost: energy
+    ref: [20, 38]
+    techniques:
+      - [ad_frost_shard, Frost Shard, 1, hit, "A shard of ice pulled from the air."]
+      - [ad_chill_touch, Chill Touch, 1, debuff, "Cold that slows the blood.", { mods: [[speed, -3]] }]
+      - [ad_cooling_mist, Cooling Mist, 1, environ, "A mist that takes the edge off the heat.", { prot: { heat: 30 } }]
+      - [ad_ice_armour, Ice Armour, 2, stance, "A shell of ice over the skin.", { mods: [[durability, 4]] }]
+      - [ad_frozen_ground, Frozen Ground, 2, cc, "Freeze their feet to the floor.", { state: restrained }]
+      - [ad_hail_burst, Hail Burst, 3, area, "Hailstones in the desert."]
+      - [ad_frostbite, Frostbite, 3, dot, "Cold that keeps biting.", { dmg: cold }]
+      - [ad_glacial_spear, Glacial Spear, 4, reach, "A spear of ice across rooms."]
+      - [ad_deep_freeze, Deep Freeze, 4, cc, "Frozen solid, for a moment.", { state: stunned }]
+      - [ad_blizzard, Blizzard, 5, area, "Snow in the waste. They will not believe it."]
+      - [ad_heart_of_winter, Heart of Winter, 5, transform, "Cold runs through you instead of blood.", { mods: [[energy_control, 6], [durability, 6], [speed, -2]] }]
+      - [ad_absolute_zero, Absolute Zero, 6, heavy, "Everything stops."]
+  electrokinesis:
+    style: art
+    dmg: lightning
+    stat: energy_control
+    cost: energy
+    ref: [21, 40]
+    techniques:
+      - [ad_spark, Spark, 1, hit, "A crackling spark leaps from your hand."]
+      - [ad_static_field, Static Field, 1, stance, "A field that jolts anyone who touches you.", { mods: [[reflexes, 3]] }]
+      - [ad_jolt, Jolt, 1, cc, "A shock that locks the muscles.", { state: staggered }]
+      - [ad_chain_lightning, Chain Lightning, 2, area, "Lightning that jumps from one to the next."]
+      - [ad_recharge, Recharge, 2, restore, "Pull charge back into yourself.", { res: energy }]
+      - [ad_arc_bolt, Arc Bolt, 3, reach, "A bolt down the corridor."]
+      - [ad_overcharge_nerves, Overcharge, 3, buff, "Lightning in the nerves: faster than thought.", { mods: [[reflexes, 5], [speed, 3]] }]
+      - [ad_paralysing_current, Paralysing Current, 4, cc, "A current that holds them rigid.", { state: stunned }]
+      - [ad_short_circuit, Short Circuit, 4, debuff, "Fry their gear and their nerves.", { mods: [[reflexes, -5]] }]
+      - [ad_thunderhead, Thunderhead, 5, area, "Call the storm down on them."]
+      - [ad_living_storm, Living Storm, 5, transform, "Become the lightning.", { mods: [[ability_output, 7], [speed, 5], [durability, -3]] }]
+      - [ad_judgement_bolt, Judgement Bolt, 6, heavy, "One bolt from a clear sky."]
+  telekinesis:
+    style: art
+    dmg: blunt
+    stat: energy_control
+    cost: energy
+    techniques:
+      - [ad_kinetic_shield, Kinetic Shield, 1, stance, "Push back everything that comes close.", { mods: [[durability, 3]] }]
+      - [ad_levitate, Levitate, 2, move, "Lift yourself out of reach."]
+      - [ad_crushing_grip, Crushing Grip, 2, dot, "Squeeze, and keep squeezing.", { dmg: blunt }]
+      - [ad_hurl_debris, Hurl Debris, 3, reach, "Throw the rubble into the next room."]
+      - [ad_mind_over_matter, Mind Over Matter, 4, buff, "Hold yourself together by will.", { mods: [[durability, 6]] }]
+      - [ad_telekinetic_bind, Telekinetic Bind, 4, cc, "Hold them in the air.", { state: restrained }]
+      - [ad_shrapnel_storm, Shrapnel Storm, 5, area, "Every loose shard in the room, flying."]
+      - [ad_kinetic_overflow, Kinetic Overflow, 5, transform, "Force pours off you in waves.", { mods: [[ability_output, 7], [energy_control, 5]] }]
+      - [ad_world_lift, World Lift, 6, heavy, "Lift the building and drop it."]
+  geokinesis:
+    style: art
+    dmg: blunt
+    stat: energy_control
+    cost: energy
+    ref: [24, 44]
+    techniques:
+      - [ad_stone_fist, Stone Fist, 1, hit, "A fist of stone from the ground."]
+      - [ad_sand_shroud, Sand Shroud, 1, conceal, "Raise a curtain of sand and step inside it."]
+      - [ad_earthen_skin, Earthen Skin, 1, stance, "Skin like sandstone.", { mods: [[durability, 3]] }]
+      - [ad_quicksand, Quicksand, 2, cc, "The ground swallows their feet.", { state: restrained }]
+      - [ad_tremor, Tremor, 2, area, "Shake the ground under them."]
+      - [ad_vein_sense, Vein Sense, 3, extract, "Feel ore through the rock.", { skill: prospecting }]
+      - [ad_stone_spikes, Stone Spikes, 3, dot, "Spikes that keep rising.", { dmg: piercing }]
+      - [ad_rockslide, Rockslide, 4, reach, "Send a slide of stone down the passage."]
+      - [ad_sandstorm_call, Sandstorm Call, 4, debuff, "Fill their eyes with sand.", { mods: [[perception, -6]] }]
+      - [ad_fault_line, Fault Line, 5, area, "Open a crack in the world under them."]
+      - [ad_golem_skin, Golem Skin, 5, transform, "Become stone that walks.", { mods: [[durability, 10], [strength, 5], [speed, -4]] }]
+      - [ad_desert_rises, The Desert Rises, 6, area, "The whole desert answers your call."]
+  biological_manipulation:
+    style: art
+    dmg: poison
+    stat: energy_control
+    cost: energy
+    techniques:
+      - [ad_toxin_spit, Toxin Spit, 1, dot, "A gob of bile that burns.", { dmg: poison }]
+      - [ad_rapid_clotting, Rapid Clotting, 2, regen, "Tell the blood to close the wounds."]
+      - [ad_muscle_spasm, Muscle Spasm, 2, cc, "Every muscle cramps at once.", { state: staggered }]
+      - [ad_chitin_growth, Chitin Growth, 3, stance, "Grow plates over the skin.", { mods: [[durability, 5]] }]
+      - [ad_pathogen_cloud, Pathogen Cloud, 4, area, "Breathe out a cloud of fever."]
+      - [ad_adaptive_lungs, Adaptive Lungs, 4, environ, "Change how they breathe: sand and spores pass harmlessly.", { prot: { toxic: 40, sand: 30 } }]
+      - [ad_wither, Wither, 5, debuff, "Age the flesh in moments.", { mods: [[strength, -5], [durability, -4]] }]
+      - [ad_evolving_form, Evolving Form, 5, transform, "Reshape your body for the fight.", { mods: [[strength, 6], [speed, 4], [durability, 4]] }]
+      - [ad_genesis_bloom, Genesis Bloom, 6, group_heal, "Flesh regrows as you watch."]
+  psychic_manipulation:
+    style: art
+    dmg: psychic
+    stat: energy_control
+    cost: energy
+    techniques:
+      - [ad_mind_shield, Mind Shield, 1, stance, "Wall off your thoughts.", { mods: [[energy_control, 3]] }]
+      - [ad_psychic_lash, Psychic Lash, 2, hit, "A whip of thought."]
+      - [ad_precognition, Precognition, 2, buff, "See the blow a moment before it comes.", { mods: [[reflexes, 4]] }]
+      - [ad_migraine, Migraine, 3, dot, "A headache that will not stop.", { dmg: psychic }]
+      - [ad_psychic_scream, Psychic Scream, 4, area, "A scream inside every head in the room."]
+      - [ad_thought_seeker, Thought Seeker, 4, detect, "Find every mind in hiding."]
+      - [ad_mind_crush, Mind Crush, 5, heavy, "Crush a mind like a can."]
+      - [ad_astral_projection, Astral Projection, 5, reach, "Your mind strikes where your body cannot reach."]
+      - [ad_psionic_ascension, Psionic Ascension, 6, transform, "Your mind slips its limits.", { mods: [[energy_control, 10], [ability_output, 8], [perception, 6]] }]
+  energy_manipulation:
+    style: art
+    dmg: energy
+    stat: energy_control
+    cost: energy
+    techniques:
+      - [ad_aether_shell, Aether Shell, 1, stance, "A thin shell of aether over the skin.", { mods: [[durability, 3]] }]
+      - [ad_aether_draw, Aether Draw, 2, restore, "Pull aether from the air.", { res: energy }]
+      - [ad_burning_aether, Burning Aether, 2, dot, "Aether that clings and burns.", { dmg: energy }]
+      - [ad_aether_bolt_volley, Bolt Volley, 3, flurry, "Three bolts at once.", { hits: 3 }]
+      - [ad_aether_lance_reach, Aether Lance, 4, reach, "A lance of pure aether across rooms."]
+      - [ad_null_field, Null Field, 4, debuff, "Drain the aether from the air around them.", { mods: [[energy_control, -5]] }]
+      - [ad_aether_storm, Aether Storm, 5, area, "Raw aether, everywhere."]
+      - [ad_aether_vessel, Aether Vessel, 5, transform, "Become a vessel overflowing with aether.", { mods: [[ability_output, 8], [energy_control, 6]] }]
+      - [ad_heart_of_the_rift, Heart of the Rift, 6, heavy, "Open the rift and let it out."]
+  gravity_manipulation:
+    style: art
+    dmg: blunt
+    stat: energy_control
+    cost: energy
+    ref: [22, 42]
+    techniques:
+      - [ad_heavy_hand, Heavy Hand, 1, hit, "Double the weight of a blow."]
+      - [ad_featherfall, Featherfall, 1, move, "Lighten yourself and leap."]
+      - [ad_drag_down, Drag Down, 1, debuff, "Make them heavier.", { mods: [[speed, -3]] }]
+      - [ad_gravity_anchor, Gravity Anchor, 2, cc, "Pin them where they stand.", { state: restrained }]
+      - [ad_weightless_guard, Weightless Guard, 2, stance, "Blows slide off as if you weigh nothing.", { mods: [[reflexes, 4]] }]
+      - [ad_crushing_field, Crushing Field, 3, area, "Ten times the weight, for everyone."]
+      - [ad_slingshot, Slingshot, 3, reach, "Fling a stone around the corner."]
+      - [ad_event_horizon_grip, Collapse, 4, heavy, "Fold them in on themselves."]
+      - [ad_null_weight, Null Weight, 4, group_buff, "Lighten your friends.", { mods: [[speed, 4]] }]
+      - [ad_graviton_storm, Graviton Storm, 5, area, "Up is down, and everything falls."]
+      - [ad_singular_form, Singular Form, 5, transform, "Bend the space around your body.", { mods: [[durability, 7], [ability_output, 6]] }]
+      - [ad_black_star, Black Star, 6, area, "A star collapses in the room."]
+  healing:
+    style: art
+    dmg: energy
+    stat: energy_control
+    cost: energy
+    techniques:
+      - [ad_soothing_light, Soothing Light, 1, regen, "A warm light that keeps healing."]
+      - [ad_purify, Purify, 2, heal, "Burn sickness out of the blood.", { to: allies }]
+      - [ad_vigour, Vigour, 2, restore, "Fresh strength for tired limbs.", { res: stamina, to: allies }]
+      - [ad_life_ward, Life Ward, 3, group_buff, "A ward that turns aside the worst.", { mods: [[durability, 4]] }]
+      - [ad_renewal, Renewal, 4, regen, "Healing that lasts the whole fight.", { to: allies }]
+      - [ad_radiant_burst, Radiant Burst, 4, group_heal, "Light that heals all it touches."]
+      - [ad_sanctuary, Sanctuary, 5, group_buff, "A place where no one falls.", { mods: [[durability, 6], [energy_control, 3]] }]
+      - [ad_transference, Transference, 5, restore, "Give your strength to another.", { res: energy, to: allies }]
+      - [ad_second_dawn, Second Dawn, 6, group_heal, "Even the dying stand up."]
+  illusions:
+    style: art
+    dmg: psychic
+    stat: intelligence
+    cost: energy
+    ref: [16, 30]
+    techniques:
+      - [ad_flicker_image, Flicker Image, 1, conceal, "A false you where you were."]
+      - [ad_glamour_blade, Glamour Blade, 1, hit, "A blade that is not there, until it is."]
+      - [ad_misdirection, Misdirection, 1, debuff, "Look over there.", { mods: [[perception, -3]] }]
+      - [ad_mirror_images, Mirror Images, 2, stance, "Three of you. Which is real?", { mods: [[reflexes, 5]] }]
+      - [ad_phantasmal_wound, Phantasmal Wound, 2, dot, "A wound they believe in.", { dmg: psychic }]
+      - [ad_terror_vision, Terror Vision, 3, cc, "Show them their worst fear.", { state: stunned }]
+      - [ad_veil_of_light, Veil of Light, 3, group_buff, "Bend the light around your friends.", { mods: [[reflexes, 4]] }]
+      - [ad_mirage_army, Mirage Army, 4, summon, "An army of light and lies.", { summon: mirage }]
+      - [ad_false_room, False Room, 4, area, "They are not where they think they are."]
+      - [ad_true_sight, True Sight, 5, detect, "See through every lie of light, yours and theirs."]
+      - [ad_living_mirage, Living Mirage, 5, transform, "Become the shimmer on the horizon.", { mods: [[reflexes, 8], [intelligence, 5]] }]
+      - [ad_world_of_mirrors, World of Mirrors, 6, area, "Every surface shows them dying."]
+  mental_manipulation:
+    style: art
+    dmg: psychic
+    stat: intelligence
+    cost: energy
+    ref: [14, 26]
+    techniques:
+      - [ad_whispered_doubt, Whispered Doubt, 1, debuff, "Are you sure you can win this?", { mods: [[strength, -3]] }]
+      - [ad_compel, Compel, 1, cc, "Stop.", { state: staggered }]
+      - [ad_calm_mind, Calm Mind, 1, restore, "Quiet your own mind and gather yourself.", { res: energy }]
+      - [ad_seed_of_fear, Seed of Fear, 2, dot, "A fear that grows.", { dmg: psychic }]
+      - [ad_inspire_trust, Inspire Trust, 2, group_buff, "Make them believe in each other.", { mods: [[reflexes, 3], [durability, 2]] }]
+      - [ad_hesitation, Hesitation, 3, debuff, "They second-guess every move.", { mods: [[reflexes, -5]] }]
+      - [ad_overwhelm, Overwhelm, 3, cc, "Too many thoughts at once.", { state: stunned }]
+      - [ad_mass_suggestion, Mass Suggestion, 4, area, "Everyone in the room hears your voice inside."]
+      - [ad_read_intent, Read Intent, 4, detect, "Know what they mean to do, and where they hide."]
+      - [ad_puppeteer, Puppeteer, 5, cc, "For a moment they are yours.", { state: restrained }]
+      - [ad_shatter_will, Shatter Will, 5, heavy, "Break the will that holds them up."]
+      - [ad_dominion_of_minds, Dominion of Minds, 6, area, "Every mind in the room bows."]
+  sensory_enhancement:
+    style: art
+    dmg: psychic
+    stat: perception
+    cost: energy
+    techniques:
+      - [ad_heightened_hearing, Heightened Hearing, 1, detect, "Hear a heartbeat through a wall."]
+      - [ad_scent_trail, Scent Trail, 2, detect, "Follow them by smell."]
+      - [ad_danger_sense, Danger Sense, 2, stance, "The hair on your neck rises first.", { mods: [[reflexes, 4]] }]
+      - [ad_pinpoint, Pinpoint, 3, debuff, "Find the weak point and show it.", { mods: [[durability, -4]] }]
+      - [ad_night_eyes, Night Eyes, 4, buff, "See in the dark as in day.", { mods: [[perception, 6]] }]
+      - [ad_shared_senses, Shared Senses, 4, group_buff, "Let them see what you see.", { mods: [[perception, 4]] }]
+      - [ad_overload_senses, Sensory Overload, 5, cc, "Turn their senses against them.", { state: stunned }]
+      - [ad_omniscient_sweep, Omniscient Sweep, 5, detect, "Nothing in the room escapes you."]
+      - [ad_thousand_eyes, Thousand Eyes, 6, transform, "You see everything, everywhere, at once.", { mods: [[perception, 12], [reflexes, 6]] }]
+  mental_resistance:
+    style: art
+    dmg: psychic
+    stat: energy_control
+    cost: energy
+    techniques:
+      - [ad_iron_will_ward, Will of Iron, 1, buff, "Set your mind like iron.", { mods: [[energy_control, 3]] }]
+      - [ad_clear_head, Clear Head, 2, restore, "Shake off the fog.", { res: energy }]
+      - [ad_thought_ward, Thought Ward, 2, group_buff, "Shield your friends' minds.", { mods: [[energy_control, 3]] }]
+      - [ad_mental_backlash, Mental Backlash, 3, counter, "Throw their power back at them."]
+      - [ad_unbreakable_focus, Unbreakable Focus, 4, stance, "Nothing breaks your concentration.", { mods: [[energy_control, 6], [perception, 3]] }]
+      - [ad_psychic_feedback, Psychic Feedback, 4, debuff, "Let them feel what they tried to do to you.", { mods: [[energy_control, -5]] }]
+      - [ad_fortress_mind, Fortress of the Mind, 5, group_buff, "No mind falls while yours stands.", { mods: [[energy_control, 6], [durability, 3]] }]
+      - [ad_mind_mirror, Mind Mirror, 5, counter, "Reflect every thought back."]
+      - [ad_indomitable, Indomitable, 6, transform, "Your will is a wall the world breaks against.", { mods: [[energy_control, 10], [durability, 8]] }]
+  body_enhancement:
+    style: unarmed
+    stat: strength
+    cost: energy
+    techniques:
+      - [ad_reinforced_bones, Reinforced Bones, 1, stance, "Bones like steel.", { mods: [[durability, 3]] }]
+      - [ad_burst_of_speed, Burst of Speed, 2, move, "Faster than your body should go."]
+      - [ad_titan_grip, Titan Grip, 2, cc, "A grip nothing escapes.", { state: restrained }]
+      - [ad_regenerative_flesh, Regenerative Flesh, 3, regen, "Wounds close as they open."]
+      - [ad_shockwave_punch, Shockwave Punch, 4, area, "A punch that knocks the room down."]
+      - [ad_adrenal_overdrive, Adrenal Overdrive, 4, restore, "Flood your body with strength.", { res: stamina }]
+      - [ad_juggernaut_frame, Juggernaut Frame, 5, stance, "Nothing moves you.", { mods: [[durability, 8], [strength, 3]] }]
+      - [ad_thousand_fists, Thousand Fists, 5, flurry, "Too fast to count.", { hits: 7 }]
+      - [ad_apex_form, Apex Form, 6, transform, "The body perfected, for a time.", { mods: [[strength, 10], [speed, 6], [durability, 6]] }]
+
+technology:
+  engineering:
+    style: tool
+    dmg: lightning
+    stat: intelligence
+    cost: stamina
+    techniques:
+      - [ad_quick_fix, Quick Fix, 1, vehicle, "Patch a machine back together: your rig, your vehicle, your gear.", { skill: engineering }]
+      - [ad_barricade_fold, Fold-out Barricade, 2, group_buff, "Fold-out plating for everyone to hide behind.", { mods: [[durability, 3]] }]
+      - [ad_overclock_gear, Overclock Gear, 2, buff, "Push your gear past its rating.", { mods: [[reflexes, 3], [intelligence, 2]] }]
+      - [ad_sentry_turret, Sentry Turret, 3, summon, "A turret that shoots whatever you point at.", { summon: turret }]
+      - [ad_precision_engineering, Precision Engineering, 4, craft, "Measure twice, cut once: better work at the bench.", { skill: engineering }]
+      - [ad_emp_charge, EMP Charge, 4, cc, "A pulse that stops machines cold.", { state: stunned }]
+      - [ad_shield_projector, Shield Projector, 5, group_buff, "A dome of hard light.", { mods: [[durability, 6]] }]
+      - [ad_tesla_coil, Tesla Coil, 5, area, "A coil that arcs to everything nearby."]
+      - [ad_masterwork_fortification, Masterwork Fortification, 6, summon, "A walking citadel of guns and plate, raised in a minute.", { summon: citadel }]
+  hacking:
+    style: tool
+    dmg: lightning
+    stat: intelligence
+    cost: energy
+    techniques:
+      - [ad_signal_sniffer, Signal Sniffer, 1, detect, "Find every device that is broadcasting, and who carries it."]
+      - [ad_backdoor, Backdoor, 2, debuff, "Slip into their systems and slow them.", { mods: [[reflexes, -4]] }]
+      - [ad_data_spike, Data Spike, 2, dot, "Malware that keeps hurting.", { dmg: lightning }]
+      - [ad_ghost_signal, Ghost Signal, 3, conceal, "Erase yourself from every sensor."]
+      - [ad_turret_override, Turret Override, 4, summon, "Take over a turret and turn it round.", { summon: turret }]
+      - [ad_firewall, Firewall, 4, group_buff, "Lock down your allies' gear.", { mods: [[energy_control, 4]] }]
+      - [ad_cascade_failure, Cascade Failure, 5, area, "Every system in the room crashes."]
+      - [ad_market_exploit, Market Exploit, 5, trade, "A little edit to the price tags."]
+      - [ad_total_control, Total Control, 6, cc, "Their machine is yours now.", { state: stunned }]
+  cybernetics:
+    style: tool
+    dmg: lightning
+    stat: intelligence
+    cost: energy
+    techniques:
+      - [ad_optic_zoom, Optic Zoom, 1, detect, "Zoom, enhance, find them."]
+      - [ad_reflex_wiring, Reflex Wiring, 2, buff, "Wired reflexes.", { mods: [[reflexes, 4]] }]
+      - [ad_subdermal_lattice, Subdermal Lattice, 2, stance, "Plates under the skin lock together.", { mods: [[durability, 4]] }]
+      - [ad_nanite_repair, Nanite Repair, 3, regen, "Nanites knit the damage back together."]
+      - [ad_mantis_blades, Mantis Blades, 4, flurry, "Blades from the forearms.", { hits: 4, dmg: slashing }]
+      - [ad_neural_overclock, Neural Overclock, 4, restore, "Overclock the implant to recover faster.", { res: energy }]
+      - [ad_combat_protocol, Combat Protocol, 5, transform, "Let the implants drive.", { mods: [[reflexes, 7], [strength, 5], [intelligence, -3]] }]
+      - [ad_implant_surgery, Implant Surgery, 5, craft, "Steady hands at the cyber-bench.", { skill: cybernetics }]
+      - [ad_full_conversion, Full Conversion, 6, transform, "More machine than flesh, for a while.", { mods: [[durability, 10], [strength, 6], [reflexes, 6]] }]
+  robotics:
+    style: tool
+    dmg: slashing
+    stat: intelligence
+    cost: energy
+    techniques:
+      - [ad_scrap_bot, Scrap Bot, 1, summon, "A little bot of scrap that bites ankles.", { summon: scrap_bot }]
+      - [ad_servo_tuneup, Servo Tune-up, 2, companion, "Tune up a construct companion.", { res: health }]
+      - [ad_magnetic_grapple, Magnetic Grapple, 2, cc, "A magnetic line that pulls them in.", { state: restrained }]
+      - [ad_assembly_line, Assembly Line, 3, craft, "Build faster with a robot arm.", { skill: robotics }]
+      - [ad_war_frame, War Frame, 4, summon, "A walking gun on four legs.", { summon: war_frame }]
+      - [ad_drone_shield_link, Shield Link, 4, group_buff, "Robots project shields over the team.", { mods: [[durability, 4]] }]
+      - [ad_saw_storm, Saw Storm, 5, area, "Spinning blades fly everywhere."]
+      - [ad_protocol_override, Protocol Override, 5, debuff, "Shut down their machines.", { mods: [[reflexes, -5], [strength, -3]] }]
+      - [ad_mechanical_legion, Mechanical Legion, 6, summon, "A legion of machines, all yours.", { summon: legion }]
+  drone_operation:
+    style: tool
+    dmg: explosive
+    stat: intelligence
+    cost: energy
+    techniques:
+      - [ad_recon_sweep, Recon Sweep, 1, detect, "Send the drone up and look."]
+      - [ad_flash_drone, Flash Drone, 2, cc, "Blind them with a flash.", { state: staggered }]
+      - [ad_repair_drone, Repair Drone, 2, regen, "A drone that patches wounds.", { to: allies }]
+      - [ad_long_range_strike, Long-Range Strike, 3, reach, "A drone strike two rooms away."]
+      - [ad_decoy_drone, Decoy Drone, 4, conceal, "They shoot at the drone, not you."]
+      - [ad_napalm_run, Napalm Run, 4, dot, "A drone that drops fire.", { dmg: fire }]
+      - [ad_drone_screen, Drone Screen, 5, group_buff, "A screen of drones overhead.", { mods: [[reflexes, 5]] }]
+      - [ad_carpet_strike, Carpet Strike, 5, area, "Every drone dives at once."]
+      - [ad_sky_fortress, Sky Fortress, 6, summon, "A fortress gunship holds station overhead.", { summon: sky_fortress }]
+  powered_armor_operation:
+    style: unarmed
+    stat: strength
+    cost: energy
+    techniques:
+      - [ad_servo_step, Servo Step, 1, move, "Let the servos carry you forward."]
+      - [ad_jump_jets, Jump Jets, 2, move, "Leap over the battlefield."]
+      - [ad_armour_lock, Armour Lock, 2, stance, "Lock every joint and become a statue.", { mods: [[durability, 6], [speed, -2]] }]
+      - [ad_ground_pound, Ground Pound, 3, area, "Drop from the sky into them."]
+      - [ad_power_core_vent, Core Vent, 4, restore, "Vent the core and recover.", { res: energy }]
+      - [ad_hydraulic_grip, Hydraulic Grip, 4, cc, "A grip that crushes steel.", { state: restrained }]
+      - [ad_hazard_seals, Hazard Seals, 5, environ, "Seal the suit against everything the desert has.", { prot: { heat: 50, sand: 50, toxic: 40 } }]
+      - [ad_overdrive_mode, Overdrive Mode, 5, transform, "Push the suit past safe limits.", { mods: [[strength, 8], [speed, 4], [durability, 4]] }]
+      - [ad_walking_fortress, Walking Fortress, 6, transform, "The suit becomes a fortress.", { mods: [[durability, 14], [strength, 8], [speed, -3]] }]
+  mech_piloting:
+    style: unarmed
+    stat: reflexes
+    cost: energy
+    techniques:
+      - [ad_mech_sprint, Mech Sprint, 1, vehicle, "Push the mech's legs to a run.", { skill: mech_piloting }]
+      - [ad_mech_stomp, Crushing Stomp, 2, cc, "Step on them.", { state: stunned }]
+      - [ad_missile_pod, Missile Pod, 2, area, "Missiles from the shoulder pod."]
+      - [ad_field_repair_mech, Mech Field Repair, 3, vehicle, "Patch the mech's armour mid-fight.", { skill: mech_piloting }]
+      - [ad_autocannon_salvo, Autocannon Salvo, 4, flurry, "A long burst from the arm cannon.", { hits: 5, dmg: piercing }]
+      - [ad_mech_shield, Mech Shield, 4, stance, "Raise the mech's arm shield.", { mods: [[durability, 6]] }]
+      - [ad_artillery_mode, Artillery Mode, 5, reach, "Lock the legs and shell the next valley."]
+      - [ad_redline, Redline, 5, transform, "Run every system past red.", { mods: [[strength, 7], [reflexes, 5]] }]
+      - [ad_titan_fall, Titanfall, 6, heavy, "Drop the mech on them from the sky."]
+  vehicle_operation:
+    style: unarmed
+    stat: reflexes
+    cost: stamina
+    techniques:
+      - [ad_hot_wire, Hot-wire, 1, vehicle, "Get any vehicle running.", { skill: driving }]
+      - [ad_evasive_swerve, Evasive Swerve, 2, stance, "Weave and swerve.", { mods: [[reflexes, 4]] }]
+      - [ad_convoy_lead, Convoy Lead, 2, group_buff, "Lead the convoy at a steady pace.", { mods: [[speed, 3]] }]
+      - [ad_drive_by, Drive-by, 3, area, "Lean out and fire as you pass."]
+      - [ad_dune_jump, Dune Jump, 4, move, "Launch off a dune."]
+      - [ad_engine_tuning, Engine Tuning, 4, vehicle, "Tune the engine for speed or haul.", { skill: driving }]
+      - [ad_juggernaut_ram, Juggernaut Ram, 5, heavy, "Floor it."]
+      - [ad_long_haul, Long Haul, 5, environ, "Shelter everyone in the cab from the worst of the waste.", { prot: { heat: 40, sand: 40 } }]
+      - [ad_desert_legend, Desert Legend, 6, transform, "You and the machine are one.", { mods: [[reflexes, 10], [speed, 6]] }]
+
+survival:
+  desert_survival:
+    style: weapon
+    stat: durability
+    cost: stamina
+    techniques:
+      - [ad_find_shade, Find Shade, 1, environ, "Find shade where there is none.", { prot: { heat: 30 } }]
+      - [ad_dew_collection, Dew Collection, 2, restore, "Scrape water from the dawn.", { res: stamina }]
+      - [ad_sand_burrow, Sand Burrow, 2, conceal, "Dig in and let the sand cover you."]
+      - [ad_storm_sense, Storm Sense, 3, detect, "Feel the storm coming, and what moves in it."]
+      - [ad_desert_hardiness, Desert Hardiness, 4, stance, "Hard as the waste.", { mods: [[durability, 6]] }]
+      - [ad_lead_through_storm, Lead Through the Storm, 4, environ, "Bring everyone through the sandstorm.", { prot: { sand: 50 } }]
+      - [ad_scavengers_meal, "Scavenger's Meal", 5, regen, "Live off the land, and heal."]
+      - [ad_wasteland_ghost, Wasteland Ghost, 5, move, "Cross the open sand unseen."]
+      - [ad_child_of_the_waste, Child of the Waste, 6, transform, "The desert does not hurt you any more.", { mods: [[durability, 8], [speed, 4], [perception, 4]] }]
+  tracking:
+    style: weapon
+    stat: perception
+    cost: stamina
+    ref: 2.0
+    techniques:
+      - [ad_read_tracks, Read Tracks, 1, detect, "Who passed here, and when."]
+      - [ad_mark_quarry, Mark Quarry, 1, debuff, "Learn how your quarry moves.", { mods: [[reflexes, -3]] }]
+      - [ad_stalkers_patience, "Stalker's Patience", 1, conceal, "Wait downwind."]
+      - [ad_hunters_eye, "Hunter's Eye", 2, buff, "Spot the weakness in its stride.", { mods: [[perception, 4]] }]
+      - [ad_snare, Snare, 2, cc, "A snare on the trail.", { state: restrained }]
+      - [ad_blood_trail, Blood Trail, 3, detect, "Follow the blood."]
+      - [ad_ambush_site, Ambush Site, 3, heavy, "You knew where they would come."]
+      - [ad_pack_hunter, Pack Hunter, 4, group_buff, "Lead the hunt.", { mods: [[perception, 4], [speed, 2]] }]
+      - [ad_quarrys_end, "Quarry's End", 4, heavy, "The hunt ends now."]
+      - [ad_trackless, Trackless, 5, conceal, "Leave no trail at all."]
+      - [ad_apex_hunter, Apex Hunter, 5, transform, "Become the thing that hunts the hunters.", { mods: [[perception, 8], [speed, 5]] }]
+      - [ad_no_escape, No Escape, 6, detect, "Nothing in this world hides from you."]
+  animal_handling:
+    style: tool
+    dmg: psychic
+    stat: perception
+    cost: stamina
+    techniques:
+      - [ad_soothing_voice, Soothing Voice, 1, companion, "Calm a frightened companion.", { res: health }]
+      - [ad_beast_lore, Beast Lore, 2, detect, "Know what beasts are near, and how they will act."]
+      - [ad_feeding_ritual, Feeding Ritual, 2, companion, "Feed and tend your companion well.", { res: health }]
+      - [ad_command_attack, "Command: Attack!", 3, group_buff, "Send your beasts in.", { mods: [[strength, 4]] }]
+      - [ad_wild_whistle, Wild Whistle, 4, summon, "Whistle up a wild beast to fight beside you.", { summon: wild_beast }]
+      - [ad_beast_bond, Beast Bond, 4, companion, "Deepen the bond.", { res: health }]
+      - [ad_stampede, Stampede, 5, area, "Turn the herd on them."]
+      - [ad_herd_shelter, Herd Shelter, 5, group_buff, "The herd closes round you.", { mods: [[durability, 5]] }]
+      - [ad_lord_of_beasts, Lord of Beasts, 6, summon, "Every beast in the waste answers.", { summon: great_beast }]
+  salvaging:
+    style: tool
+    dmg: slashing
+    stat: perception
+    cost: stamina
+    techniques:
+      - [ad_strip_for_parts, Strip for Parts, 1, extract, "Know exactly which part is worth taking.", { skill: salvaging }]
+      - [ad_junk_armour, Junk Armour, 2, stance, "Strap on whatever you found.", { mods: [[durability, 4]] }]
+      - [ad_scrap_sense, Scrap Sense, 2, detect, "Smell value in a scrap heap."]
+      - [ad_improvised_weapon, Improvised Weapon, 3, hit, "A pipe, a chain, a hubcap: all weapons."]
+      - [ad_wreck_diver, Wreck Diver, 4, extract, "Get deeper into the wreck than anyone.", { skill: salvaging }]
+      - [ad_haggle_scrap, Scrap Haggling, 4, trade, "Get a fair price for scrap, for once."]
+      - [ad_tinkers_luck, "Tinker's Eye", 5, craft, "Make something useful out of nothing.", { skill: salvaging }]
+      - [ad_scrap_storm, Scrap Storm, 5, area, "Throw the whole pile at them."]
+      - [ad_king_of_the_heap, King of the Heap, 6, extract, "Every wreck gives up its treasure to you.", { skill: salvaging }]
+  prospecting:
+    style: tool
+    dmg: explosive
+    stat: perception
+    cost: stamina
+    techniques:
+      - [ad_assay, Assay, 1, extract, "Test the ore before you dig.", { skill: prospecting }]
+      - [ad_seismic_ping, Seismic Ping, 2, detect, "Thump the ground and listen."]
+      - [ad_aether_divining, Aether Divining, 2, extract, "Find aetherite by its hum.", { skill: prospecting }]
+      - [ad_blast_mining, Blast Mining, 3, area, "A small charge and a lot of rock."]
+      - [ad_rich_vein, Rich Vein, 4, extract, "You always find the best seam.", { skill: prospecting }]
+      - [ad_claim_broker, Claim Marker, 4, trade, "Sell a good claim at a good price."]
+      - [ad_deep_survey, Deep Survey, 5, detect, "See what lies deep below."]
+      - [ad_motherlode, Motherlode, 5, extract, "Strike it rich.", { skill: prospecting }]
+      - [ad_heart_of_the_mountain, Heart of the Mountain, 6, extract, "The earth hides nothing from you.", { skill: prospecting }]
+  mining:
+    style: weapon
+    stat: strength
+    cost: stamina
+    techniques:
+      - [ad_efficient_swing, Efficient Swing, 1, extract, "Swing where the rock is weakest.", { skill: mining }]
+      - [ad_tunnel_sense, Tunnel Sense, 2, detect, "Hear the rock shift before it falls."]
+      - [ad_power_strike, Power Strike, 2, extract, "Break off more with each blow.", { skill: mining }]
+      - [ad_shoring, Shoring, 3, group_buff, "Prop up the tunnel and everyone in it.", { mods: [[durability, 4]] }]
+      - [ad_rockbreaker, Boulder Splitter, 4, heavy, "A blow that splits boulders, and armour."]
+      - [ad_miners_endurance, "Miner's Endurance", 4, restore, "Shift after shift.", { res: stamina }]
+      - [ad_cave_in, Cave-In, 5, area, "Bring the ceiling down on them."]
+      - [ad_deep_delver, Deep Delver, 5, extract, "Dig where no one dares.", { skill: mining }]
+      - [ad_heart_crusher, Heart Crusher, 6, extract, "Break the heart of the mountain and take its riches.", { skill: mining }]
+
+production:
+  weaponsmithing:
+    style: tool
+    dmg: blunt
+    stat: strength
+    cost: stamina
+    ref: [12, 22]
+    techniques:
+      - [ad_temper, Temper, 1, craft, "Heat and quench: a harder blade.", { skill: weaponsmithing }]
+      - [ad_sharpen, Sharpen, 1, buff, "A whetstone and a minute.", { mods: [[strength, 2]] }]
+      - [ad_assess_weapon, Assess Weapon, 1, detect, "Know what a weapon is worth, and where its maker hid the flaw."]
+      - [ad_fold_steel, Fold Steel, 2, craft, "Fold the steel a hundred times.", { skill: weaponsmithing }]
+      - [ad_field_whetting, Field Whetting, 2, group_buff, "Sharpen everyone's blades before the fight.", { mods: [[strength, 3]] }]
+      - [ad_balance_the_blade, Balance the Blade, 3, craft, "Perfect balance in the hand.", { skill: weaponsmithing }]
+      - [ad_weapon_appraisal, Weapon Appraisal, 3, trade, "Sell a weapon for what it is worth."]
+      - [ad_masterwork_edge, Masterwork Edge, 4, craft, "A blade worth signing.", { skill: weaponsmithing }]
+      - [ad_forge_hammer_blow, Forge-Hammer Blow, 4, hit, "The smith's hammer is still a hammer."]
+      - [ad_ashsteel_secrets, Ashsteel Secrets, 5, craft, "The Bastion's secret techniques.", { skill: weaponsmithing }]
+      - [ad_battle_forge, Battle Forge, 5, group_buff, "Reforge their weapons in the field.", { mods: [[strength, 4], [perception, 2]] }]
+      - [ad_legendary_smith, Legendary Smith, 6, craft, "The weapon that will outlive you.", { skill: weaponsmithing }]
+  armorsmithing:
+    style: tool
+    dmg: blunt
+    stat: strength
+    cost: stamina
+    ref: [12, 22]
+    techniques:
+      - [ad_rivet_work, Rivet Work, 1, craft, "Tight rivets, strong armour.", { skill: armorsmithing }]
+      - [ad_adjust_straps, Adjust Straps, 1, buff, "A good fit is half the protection.", { mods: [[durability, 2]] }]
+      - [ad_inspect_armour, Inspect Armour, 1, detect, "See the weak plate in any suit."]
+      - [ad_hammer_plate, Hammer Plate, 2, craft, "Shape plate to the body.", { skill: armorsmithing }]
+      - [ad_field_patch, Field Patch, 2, group_buff, "Patch everyone's armour.", { mods: [[durability, 3]] }]
+      - [ad_layered_plates, Layered Plates, 3, craft, "Layers that turn a blade.", { skill: armorsmithing }]
+      - [ad_armour_appraisal, Armour Appraisal, 3, trade, "Sell armour for its true worth."]
+      - [ad_masterwork_plate, Masterwork Plate, 4, craft, "Plate worth signing.", { skill: armorsmithing }]
+      - [ad_shield_wall_drill, Bulwark Fitting, 4, group_buff, "Fit everyone's armour for the fight.", { mods: [[durability, 4]] }]
+      - [ad_kharn_plate_secrets, Kharn Plate Secrets, 5, craft, "The Bastion's armour secrets.", { skill: armorsmithing }]
+      - [ad_living_forge, Living Forge, 5, stance, "Armour you repair as you fight.", { mods: [[durability, 7]] }]
+      - [ad_legendary_armourer, Legendary Armourer, 6, craft, "Armour that turns a world boss.", { skill: armorsmithing }]
+  chemistry:
+    style: tool
+    dmg: poison
+    stat: intelligence
+    cost: stamina
+    ref: [16, 30]
+    techniques:
+      - [ad_mix_reagents, Mix Reagents, 1, craft, "Measure exactly.", { skill: alchemy }]
+      - [ad_acid_flask, Acid Flask, 1, dot, "Acid that eats armour and skin.", { dmg: poison }]
+      - [ad_smelling_salts, Smelling Salts, 1, restore, "Clear the head.", { res: stamina }]
+      - [ad_toxic_cloud, Toxic Cloud, 2, area, "A cloud nobody should breathe."]
+      - [ad_distillation, Distillation, 2, craft, "Pure reagents, better results.", { skill: alchemy }]
+      - [ad_flashbang_flask, Flashbang Flask, 3, cc, "A flask that blinds.", { state: stunned }]
+      - [ad_stim_cocktail, Stim Cocktail, 3, group_buff, "A cocktail that makes everyone faster.", { mods: [[speed, 3], [reflexes, 2]] }]
+      - [ad_catalyst, Catalyst, 4, craft, "A catalyst that halves the time.", { skill: alchemy }]
+      - [ad_antitoxin, Antitoxin, 4, environ, "A shot against the waste's poisons.", { prot: { toxic: 50 } }]
+      - [ad_corrosive_bomb, Corrosive Bomb, 5, area, "Corrosion everywhere."]
+      - [ad_mutagen, Mutagen, 5, transform, "A dangerous draught that changes you.", { mods: [[strength, 6], [durability, 6], [intelligence, -3]] }]
+      - [ad_philosophers_formula, "Philosopher's Formula", 6, craft, "The formula every chemist chases.", { skill: alchemy }]
+  construction:
+    style: weapon
+    stat: strength
+    cost: stamina
+    techniques:
+      - [ad_measure_and_mark, Measure and Mark, 1, craft, "Measure twice.", { skill: construction }]
+      - [ad_scaffold, Scaffold, 2, move, "Climb up out of reach."]
+      - [ad_quick_build, Quick Build, 2, craft, "Put it up fast.", { skill: construction }]
+      - [ad_sandbag_wall, Sandbag Wall, 3, group_buff, "Sandbags for everyone.", { mods: [[durability, 4]] }]
+      - [ad_structural_insight, Structural Insight, 4, detect, "See what holds the building up, and what hides in it."]
+      - [ad_masterwork_building, Masterwork Building, 4, craft, "Build like a master.", { skill: construction }]
+      - [ad_demolish, Demolish, 5, area, "Bring the wall down on them."]
+      - [ad_fortify_position, Fortify Position, 5, group_buff, "A position nobody takes.", { mods: [[durability, 6]] }]
+      - [ad_architect_of_the_waste, Architect of the Waste, 6, craft, "Raise cities from the sand.", { skill: construction }]
+  manufacturing:
+    style: tool
+    dmg: explosive
+    stat: intelligence
+    cost: stamina
+    techniques:
+      - [ad_mass_production, Mass Production, 1, craft, "Many at once.", { skill: manufacturing }]
+      - [ad_jury_rig, Jury Rig, 2, vehicle, "Patch a machine with what is in your pockets.", { skill: manufacturing }]
+      - [ad_quality_control, Quality Control, 2, craft, "Every piece the same, every piece good.", { skill: manufacturing }]
+      - [ad_ammo_press, Ammo Press, 3, restore, "Press rounds and catch your breath.", { res: stamina }]
+      - [ad_production_line, Production Line, 4, craft, "A line that never stops.", { skill: manufacturing }]
+      - [ad_flak_burst, Flak Burst, 4, area, "A burst of shrapnel from a home-made launcher."]
+      - [ad_bulk_contract, Bulk Contract, 5, trade, "Sell in bulk, at a better price."]
+      - [ad_automated_turret, Automated Turret, 5, summon, "A factory-built turret.", { summon: turret }]
+      - [ad_industrial_titan, Industrial Titan, 6, craft, "Factories bend to your plans.", { skill: manufacturing }]
+  artificing:
+    style: tool
+    dmg: energy
+    stat: intelligence
+    cost: energy
+    ref: [16, 30]
+    techniques:
+      - [ad_attune_focus, Attune Focus, 1, craft, "Tune a focus to its owner.", { skill: artificing }]
+      - [ad_aether_spark, Aether Spark, 1, hit, "A spark from a charged trinket."]
+      - [ad_read_the_weave, Read the Weave, 1, detect, "See aether in objects, and in those who carry them."]
+      - [ad_ward_charm, Ward Charm, 2, stance, "A charm that turns aside harm.", { mods: [[durability, 3], [energy_control, 2]] }]
+      - [ad_inscribe_glyph, Inscribe Glyph, 2, craft, "Glyphs that hold power.", { skill: artificing }]
+      - [ad_resonant_trinket, Resonant Trinket, 3, restore, "A trinket that gives back aether.", { res: energy, to: allies }]
+      - [ad_bound_construct, Bound Construct, 3, summon, "A little construct of glass and aether.", { summon: glass_construct }]
+      - [ad_master_artifice, Master Artifice, 4, craft, "Artifice worthy of the High Seer.", { skill: artificing }]
+      - [ad_wondrous_lantern, Wondrous Lantern, 4, environ, "A lantern whose light holds off the heat and the aether storms.", { prot: { heat: 30, aether: 40 } }]
+      - [ad_relic_appraisal, Relic Appraisal, 5, trade, "Know what a relic is worth."]
+      - [ad_aether_engine, Aether Engine, 5, group_buff, "An engine that feeds aether to everyone near.", { mods: [[energy_control, 5]] }]
+      - [ad_wonderworker, Wonderworker, 6, craft, "Wonders no one else can make.", { skill: artificing }]
+  trading:
+    style: tool
+    dmg: psychic
+    stat: intelligence
+    cost: stamina
+    techniques:
+      - [ad_haggle, Haggle, 1, trade, "Everyone has a lower price."]
+      - [ad_market_rumour, Market Rumour, 2, detect, "Know who is buying, and who is hiding."]
+      - [ad_bulk_bargain, Bulk Bargain, 2, trade, "Better prices for bigger deals."]
+      - [ad_bribe, Bribe, 3, debuff, "Money talks: fight a little less hard.", { mods: [[strength, -4]] }]
+      - [ad_trade_caravan, Trade Caravan, 4, environ, "Your caravan knows the safe road.", { prot: { heat: 30, sand: 30 } }]
+      - [ad_merchant_princely, Merchant Prince, 4, trade, "Princes pay less.", {}]
+      - [ad_hired_guards, Hired Guards, 5, summon, "Muscle, paid in advance.", { summon: hired_guard }]
+      - [ad_monopoly, Monopoly, 5, trade, "You set the prices now."]
+      - [ad_baron_of_the_exchange, Baron of the Exchange, 6, trade, "The Exchange answers to you."]

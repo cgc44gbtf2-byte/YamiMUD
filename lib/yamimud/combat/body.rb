@@ -226,8 +226,13 @@ module YamiMUD
             next # this interval's blood is already spilt
           end
           # (1.0.12) damage over time: a line players may filter (combat_ticks); the amount to those who bleed
-          tell(entity, { "standard" => "{!dot} {@hit_you}You bleed.{x} {@dmg_in}(#{amount.to_f.round}){x}", "compact" => "{!dot} {@dmg_in}bleed -#{amount.to_f.round}{x}",
-                         cat: :ticks, proxy: { "standard" => "{@hit_you}#{cap(entity.pn)} bleeds.{x}", cat: :ticks } })
+          # (1.0.13) an injury's bleed may say what it is ("text": "You burn.",
+          # "short": "burn", "proxy": "%s burns."); bleeding by default
+          you = b["text"] || "You bleed."
+          short = b["short"] || "bleed"
+          them = (b["proxy"] || "%s bleeds.").to_s.sub("%s") { cap(entity.pn) } # (a plain substitution: never a format string)
+          tell(entity, { "standard" => "{!dot} {@hit_you}#{you}{x} {@dmg_in}(#{amount.to_f.round}){x}", "compact" => "{!dot} {@dmg_in}#{short} -#{amount.to_f.round}{x}",
+                         cat: :ticks, proxy: { "standard" => "{@hit_you}#{them}{x}", cat: :ticks } })
           publish(:combat_bleed, entity: entity, injury: rec, amount: amount)
           check_defeat(entity, by: nil, act: nil)
           @timeline.after(interval, order: 7, key: skey(entity), label: "bleed") { tick.call }

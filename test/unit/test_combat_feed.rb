@@ -743,7 +743,10 @@ class TestCombatFeedAshen < Minitest::Test
     target = pay.dig("boss", "target")
     refute_nil target
     refute_match(/[\ue000\ue001]|\Ac-|\An-/, target.to_s, "a name, never an id")
-    assert_includes ["you", "Vex", "Darius", "Mira"], target
+    # (1.0.13: companions now fight with techniques of their own, so the boss
+    # may turn on one of them; it is still told by name)
+    pets = ps.flat_map { |x| @engine.companions.companions_of(x) }.map { |cp| cp.name.sub(/\A./, &:upcase) }
+    assert_includes ["you", "Vex", "Darius", "Mira", *pets], target
     # the sky
     env = @engine.environment
     assert_equal "A wall of sand roars across the sky, blotting out the stars.", env.sky_text(

@@ -1,0 +1,105 @@
+# (1.0.13) Synchronized techniques: a character and their companion acting
+# as one (lib/synchronized.rb). The character's half is built like a
+# combined technique (data/combined_techniques.yml: the same row, the same
+# numbers from its base proficiency and stage, the same options); the
+# companion's half is its own action, from its own statistics and stamina.
+#
+#   [id, name, {proficiency: stage, ...}, kind, description, options]
+#
+# Besides combined techniques' options:
+#   with:      the companion it takes (all that are given must hold):
+#                category: [beast, construct, familiar]
+#                roles: [...]           its role (data/companions.yml)
+#                kinds: [...]           what it is ("combat drone", ...)
+#                prof: <companion proficiency>, rank: <1-5>   (Novice 1 .. Master 5)
+#   bond:      the bond it needs (to learn, and to use)
+#   stamina:   the companion's own stamina for its half
+#   part:      its half: strike (an attack of its own), hold (an attack that
+#              pins), guard (it guards, and shields its owner), mend (it heals
+#              its owner, or everyone with group heals), scout (it shows
+#              the hidden and dims the target's eyes)
+#   modes:     the modes it works in (default: all but passive)
+#
+# Learned only together: once the character's proficiencies are ready, the
+# first time they stand beside a companion that fits, at that bond, the
+# two work it out (never at creation, never from a trainer). Used only
+# with such a companion beside them, able to act.
+
+techniques:
+  # -- predators and ambushers --------------------------------------------------------------------------
+  - [ad_sync_coordinated_ambush, Coordinated Ambush, { stealth: 3 }, heavy, "You strike from hiding the instant your companion bursts from the other side.",
+     { with: { category: [beast], prof: hunting, rank: 2 }, bond: 40, stamina: 18, part: hold, state: staggered,
+       line: "%{attacker} raise%{s} a hand, and somewhere behind %{target} something stops breathing." }]
+  - [ad_sync_pack_hunt, Driven Prey, { tracking: 2 }, hit, "You drive the prey; your companion closes the trap.",
+     { with: { category: [beast], prof: natural_weapons, rank: 2 }, bond: 30, stamina: 12, part: strike,
+       line: "%{attacker} whistle%{s} low, and %{own} companion peels off to circle %{target}." }]
+  - [ad_sync_shield_and_fang, Shield and Fang, { shield_mastery: 2 }, stance, "You take the blow on your shield while your hound takes the attacker's legs.",
+     { with: { roles: [guardian], prof: evasion, rank: 2 }, bond: 35, stamina: 14, part: hold, modes: [defensive, protective, aggressive, support, utility, manual, guard, autonomous] }]
+  - [ad_sync_trampling_assault, Trampling Assault, { animal_handling: 3 }, area, "On your word your beast charges through the line, and you follow in its wake.",
+     { with: { category: [beast], prof: natural_weapons, rank: 3 }, bond: 50, stamina: 22, part: strike, state: staggered,
+       line: "%{attacker} slap%{s} %{own} companion's flank and roar%{s} the charge." }]
+  - [ad_sync_burning_hunt, Burning Hunt, { pyrokinesis: 3 }, dot, "Your fire herds the prey into your companion's jaws.",
+     { with: { category: [beast], prof: hunting, rank: 2 }, bond: 40, stamina: 16, part: strike, dot: fire }]
+  - [ad_sync_biological_overdrive, Biological Overdrive, { biological_manipulation: 3 }, buff, "You push your grafted companion's body past its limits, and your own with it.",
+     { with: { kinds: [genetically modified creature, hatched rock raptor, hatched wyvern, crystal-scaled hound], prof: regeneration, rank: 2 }, bond: 45, stamina: 15, part: strike,
+       self: [[strength, 3], [speed, 2]], line: "%{attackers} hand on %{own} companion's back glows, and its grafts begin to swell." }]
+  - [ad_sync_skyfall_volley, Skyfall Volley, { archery: 3 }, flurry, "Your arrows and your flyer's dive arrive together.",
+     { with: { roles: [aerial striker, ranged support], rank: 2, prof: natural_weapons }, bond: 40, stamina: 16, part: strike, hits: 3 }]
+
+  # -- drones and machines ------------------------------------------------------------------------------
+  - [ad_sync_crossfire_protocol, Crossfire Protocol, { rifle_mastery: 3 }, flurry, "You and your drone fire from two angles: there is nowhere to hide from both.",
+     { with: { category: [construct], prof: ballistics, rank: 2 }, bond: 35, stamina: 16, part: strike, hits: 3,
+       line: "%{attacker} call%{s} a bearing, and %{own} drone swings wide." }]
+  - [ad_sync_precision_strike, Precision Strike, { sniper_mastery: 3 }, heavy, "Your drone spots, you fire: the round finds the gap it was shown.",
+     { with: { prof: reconnaissance, rank: 2 }, bond: 35, stamina: 12, part: scout, accuracy: 0.25,
+       line: "%{attackers} drone hovers over %{target}, painting a point of red." }]
+  - [ad_sync_aegis_formation, Aegis Formation, { shield_mastery: 3 }, group_buff, "You and your guardian lock shields and fields into one wall.",
+     { with: { roles: [bodyguard, guardian], prof: shield_generation, rank: 2 }, bond: 40, stamina: 18, part: guard, allies: [[durability, 3]],
+       modes: [defensive, protective, support, aggressive, utility, manual, guard, autonomous, passive] }]
+  - [ad_sync_remote_suppression, Remote Suppression, { hacking: 3 }, debuff, "Your drone jams them while you slip into their systems.",
+     { with: { prof: electronic_warfare, rank: 1 }, bond: 35, stamina: 14, part: scout, state: staggered, target: [[reflexes, -3]] }]
+  - [ad_sync_wingman_strafe, Wingman Strafe, { pistol_mastery: 3 }, flurry, "You empty your pistol on the run while your drone strafes the same line.",
+     { with: { category: [construct], prof: ballistics, rank: 2 }, bond: 35, stamina: 16, part: strike, hits: 3 }]
+  - [ad_sync_overcharged_link, Overcharged Link, { drone_operation: 3 }, heavy, "You take direct control and push your drone's weapons past their rating.",
+     { with: { category: [construct], prof: ballistics, rank: 3 }, bond: 45, stamina: 22, part: strike, self: [[perception, 3]],
+       line: "%{attacker} jack%{s} into %{own} drone's controls, and its barrels start to glow." }]
+  - [ad_sync_thunder_swarm, Thunder Swarm, { electrokinesis: 3 }, area, "You pour lightning through your drone, and it carries the arc into the crowd.",
+     { with: { category: [construct], prof: ballistics, rank: 2 }, bond: 40, stamina: 18, part: strike, state: stunned }]
+  - [ad_sync_repair_cycle, Repair Cycle, { engineering: 3 }, heal, "You and your machine work on each other's damage at once.",
+     { with: { category: [construct], prof: repair_systems, rank: 2 }, bond: 35, stamina: 14, part: mend,
+       modes: [defensive, protective, support, aggressive, utility, manual, guard, autonomous, passive] }]
+  - [ad_sync_demolition_run, Demolition Run, { demolitions: 3 }, area, "Your hauler carries the charge in; you set it off.",
+     { with: { roles: [hauler and medic, support and repair, guardian], prof: shield_generation, rank: 1 }, bond: 40, stamina: 20, part: guard, dot: fire,
+       line: "%{attacker} strap%{s} a charge to %{own} hauler and send%{s} it rolling." }]
+
+  # -- minds and light ---------------------------------------------------------------------------------
+  - [ad_sync_neural_synchronization, Neural Synchronization, { psychic_manipulation: 3 }, cc, "Your mind and your familiar's become one, and together you seize the enemy's.",
+     { with: { category: [familiar], prof: dreamcraft, rank: 2 }, bond: 45, stamina: 16, part: hold, state: stunned,
+       line: "%{attacker} and %{own} familiar go still at the same instant, eyes on %{target}." }]
+  - [ad_sync_phantom_pack, Phantom Pack, { illusions: 3 }, debuff, "Your illusions show the enemy a dozen of your companion; the real one bites.",
+     { with: { category: [beast, familiar], prof: evasion, rank: 2 }, bond: 40, stamina: 14, part: strike, target: [[perception, -4]] }]
+  - [ad_sync_seers_gambit, Seer's Gambit, { sensory_enhancement: 3 }, hit, "Your familiar sees the next moment; you are already there.",
+     { with: { category: [familiar], prof: dreamcraft, rank: 2 }, bond: 40, stamina: 12, part: scout, accuracy: 0.2, self: [[reflexes, 3]] }]
+  - [ad_sync_mind_ward, Mind Ward, { mental_resistance: 3 }, group_buff, "You lend your will to your familiar's ward, and no one here can be broken.",
+     { with: { category: [familiar], prof: evasion, rank: 2 }, bond: 40, stamina: 14, part: guard, allies: [[intelligence, 3]],
+       modes: [defensive, protective, support, aggressive, utility, manual, guard, autonomous, passive] }]
+
+  # -- healers and helpers -----------------------------------------------------------------------------
+  - [ad_sync_emergency_restoration, Emergency Restoration, { medicine: 3 }, heal, "You stop the bleeding; your companion does the rest.",
+     { with: { roles: [healer, hauler and medic, support and repair], rank: 2, prof: regeneration }, bond: 35, stamina: 16, part: mend,
+       modes: [defensive, protective, support, aggressive, utility, manual, guard, autonomous, passive],
+       line: "%{attacker} kneel%{s}, and %{own} companion is already at %{own} side." }]
+  - [ad_sync_spirit_lantern, Spirit Lantern, { healing: 4 }, group_heal, "Your healing flows through your familiar's light and reaches everyone.",
+     { with: { category: [familiar], prof: regeneration, rank: 3 }, bond: 55, stamina: 24, part: mend,
+       modes: [defensive, protective, support, aggressive, utility, manual, guard, autonomous, passive] }]
+  - [ad_sync_tactical_flank, Tactical Flank, { tactical_command: 3 }, group_buff, "On your signal your companion flanks, and the whole squad presses in behind it.",
+     { with: { prof: resonance, rank: 1 }, bond: 50, stamina: 14, part: strike, allies: [[strength, 2]] }]
+  - [ad_sync_bog_poison, Bog Poison, { chemistry: 3 }, dot, "Your brew and your strider's mire together: the poison takes and does not let go.",
+     { with: { prof: venom_control, rank: 2 }, bond: 45, stamina: 16, part: hold, dot: poison }]
+
+  # -- the greatest -------------------------------------------------------------------------------------
+  - [ad_sync_frozen_pin, Frozen Pin, { cryokinesis: 4 }, cc, "Your ice holds the target still for your companion's full weight.",
+     { with: { category: [beast, construct], prof: onslaught, rank: 2 }, bond: 60, stamina: 22, part: strike, state: restrained }]
+  - [ad_sync_gravity_crush, Gravity Crush, { gravity_manipulation: 5 }, heavy, "You make the target unbearably heavy, and your companion brings it down.",
+     { with: { prof: systems_overclocking, rank: 2 }, bond: 70, stamina: 28, part: hold, state: staggered,
+       line: "The air around %{target} thickens, and %{attackers} companion leaps." }]

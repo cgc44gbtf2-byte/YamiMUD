@@ -333,11 +333,15 @@ class TestAshenDominionMultiplayer < Minitest::Test
     rewarded = []
     @engine.events.subscribe(:combat_reward_distributed) { |e| rewarded << e if e[:victim].equal?(boss) }
     names.first(3).each { |n| cl[n].send_line("attack lithovore") }
-    breaths = 0
     fell = keep_fighting(cl, names.first(3), "lithovore", 300) do
-      if @engine.combat.engagement_of(boss) && breaths < 12 && (Time.now - (@last_breath ||= Time.at(0))) > 22
+      # (1.0.13) as a healer would: when one of the fighters is short of what
+      # Shared Breath gives, which is stamina (given to the rested it restores
+      # nothing, and rightly counts for nothing). Tried again soon if it isn't
+      # ready: a fight can be shorter than two of its cooldowns.
+      rpg = @engine.rpg
+      winded = trio.any? { |c| @engine.combat.engaged?(c) && rpg.resource_value(c, :stamina).to_f < rpg.resource_max(c, :stamina).to_f - 5 }
+      if @engine.combat.engagement_of(boss) && winded && (Time.now - (@last_breath ||= Time.at(0))) > 4
         (@breath_out ||= []) << whole(cl["Fenn"], "perform ad_shared_breath", 0.2)
-        breaths += 1
         @last_breath = Time.now
       end
       !rewarded.empty?
@@ -552,28 +556,50 @@ class TestAshenDominionMultiplayer < Minitest::Test
     elite = w.spawn("ad_catalog:reaver_captain", into: road)
     @engine.rpg.ensure_stats(elite)
     assert full_health?(elite)
-    kit = c.items.map(&:proto_id).sort
-    cl["Solo"].send_line("attack captain")
-    assert eventually(15) { @engine.combat.engaged?(c) }, "the fight starts"
+    # (1.0.13) defeats are watched from the first blow: waking at home also
+    # takes a player off the road, and must never pass for a flight
+    defeated = []
+    @engine.events.subscribe(:combat_character_defeated) { |e| defeated << e if e[:entity].equal?(c) }
     fled = false
-    20.times do
-      out = whole(cl["Solo"], "flee", 1.0)
-      fled = c.room != road || !@engine.combat.engaged?(c)
-      break if fled || !@engine.combat.send(:alive?, c)
+    2.times do |attempt|
+      cl["Solo"].send_line("attack captain")
+      assert eventually(15) { @engine.combat.engaged?(c) }, "the fight starts"
+      tries = 0
+      20.times do
+        out = whole(cl["Solo"], "flee", 1.0)
+        tries += 1
+        break unless defeated.empty?
 
-      @flee_out = out
+        fled = c.room != road || !@engine.combat.engaged?(c)
+        break if fled
+
+        @flee_out = out
+      end
+      break if fled
+      # Beaten before a single flee could be tried (a host stalled for
+      # seconds; seen in full suite runs only): one fresh attempt after waking.
+      # Beaten while fleeing, or a second time, is a failure.
+      flunk "beaten while trying to flee (#{tries} tries): #{@flee_out}" if tries > 1 || attempt == 1
+      assert eventually(40) { c.room&.id == c["home"] && @engine.combat.send(:alive?, c) }, "awake at home before trying again"
+      @engine.rpg.set_resource(c, :health, @engine.rpg.resource_max(c, :health))
+      defeated.clear
+      w.place_character(c, road)
+      wait_until(10) { @engine.combat.send(:alive?, elite) }
     end
     assert fled, "a player can break off a fight they are losing: #{@flee_out}"
+    assert_empty defeated, "fled, not beaten"
     # (1.0.12) a second 'flee' already typed may still be under way: it
     # would carry them off the road again once put back (seen 1 run in 8,
     # 1.0.11 too). Wait for it to finish first.
     f = @engine.combat.fighter(c)
     wait_until(10) { f.current.nil? && f.queue.empty? }
     sleep 0.5
-    # and the second time, they stay until they fall
+    # and the second time, they stay until they fall (what they carry is
+    # counted now: fleeing may have passed a relic site, whose survey gives
+    # a cipher)
     w.place_character(c, road)
-    defeated = []
-    @engine.events.subscribe(:combat_character_defeated) { |e| defeated << e if e[:entity].equal?(c) }
+    kit = c.items.map(&:proto_id).sort
+    defeated.clear
     # (real time: a loaded host is slower)
     keep_fighting(cl, %w[Solo], "captain", 360) { !defeated.empty? || c.room != road }
     refute_empty defeated, "beaten (captain alive: #{@engine.combat.send(:alive?, elite)}, captain health #{@engine.rpg.resource_value(elite, :health).to_f.round}, " \

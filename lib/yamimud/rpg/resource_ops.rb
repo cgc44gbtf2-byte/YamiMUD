@@ -86,7 +86,7 @@ module YamiMUD
         raise ValidationError, "at most #{MAX_RESERVATIONS} reservations per resource" if live.size >= MAX_RESERVATIONS
 
         room = v - live.sum { |_, (a, _)| a } - d.min
-        raise InsufficientResource.new("You do not have enough #{d.name.downcase} to set aside #{fmt(d, amt)}.", resource: id, needed: amt, available: [room, 0].max) if amt > room + 1e-9
+        raise InsufficientResource.new("You do not have enough #{d.name.downcase} (#{fmt(d, [room, 0].max)} of #{fmt(d, amt)}).", resource: id, needed: amt, available: [room, 0].max) if amt > room + 1e-9 # (1.0.13: as the consume refusal says it, not "to set aside")
 
         @block.change_resource!(id) { |s| s["rsv"] = live.merge(tok => [amt, ttl && now + ttl]) }
         note { "#{id} reserve #{tok} #{fmt(d, amt)}" }

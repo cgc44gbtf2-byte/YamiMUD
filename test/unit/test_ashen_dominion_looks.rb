@@ -90,7 +90,8 @@ class TestAshenDominionLooks < Minitest::Test
     cs.send(:change_form!, hound, cs.template_of(hound), cs.defs.template("ad_bulwark_hound_evolved"))
     assert_includes @a.visible_effects(hound, vex).map { |x, _| x.id }, "ad_evolved_iron_dominion"
     room = plain(act(vex, "look"))
-    assert_match(/A bulwark hound is here beside Kael, glowing ember at the seams\./, room)
+    # (1.0.13: an evolved form has its own look, name included)
+    assert_match(/A bastion hound is here beside Kael, glowing ember at the seams\./, room)
     look = plain(act(vex, "look hound"))
     assert_match(/Kael's companion · Bastion Hound · level \d+/, look)
     assert_match(/Plating along its flanks glows ember at the seams/, look)

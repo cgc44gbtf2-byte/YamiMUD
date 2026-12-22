@@ -110,6 +110,10 @@ module ADSurvival
     end
     passive = ADPassives.survival(entity)
     KINDS.each { |k| p[k] += passive[k].to_f }
+    tech = ADTech.protection(api, entity) # (1.0.13) a technique's shelter (Heat-Haze Ward, Hazard Seals...)
+    KINDS.each { |k| p[k] += tech[k].to_f }
+    comp = ADCompanionPassives.protection(entity) # (1.0.13) a companion's shelter (Burrower's Hide, Mire-Born...)
+    KINDS.each { |k| p[k] += comp[k].to_f }
     cap = SV["protection_cap"].to_f
     p.transform_values { |v| v.clamp(0, cap) / 100.0 }
   end
@@ -402,5 +406,18 @@ on(:actor_entered) do |e|
                 "or another from Kharn's caravan stalls, Hollowmere's moss terraces or Meridian's solar gardens.{x}")
   else
     c["ad_dark_hinted"] = nil
+  end
+end
+
+# (1.0.13) players see survival's penalties by the condition ("-30% from
+# sandblindness"), never "ad env" or "ad cond parched"
+AD_CONDITION_WORDS = { "parched" => "being parched", "dehydrated" => "dehydration", "tainted" => "aether taint",
+                       "saturated" => "aether saturation", "sandblind" => "sandblindness", "fumes" => "the fumes" }.freeze
+modifier_source_label(:ad_env) do |_source, mod_id, _entity, _api|
+  AD_CONDITION_WORDS[mod_id.to_s.split(".")[1].to_s] || "the conditions here"
+end
+AD_CONDITION_WORDS.each do |cond, words|
+  modifier_source_label(:"ad_cond_#{cond}") do |_source, mod_id, _entity, _api|
+    mod_id.to_s.end_with?(".aetherborn") ? "Aetherborn (#{words})" : words
   end
 end

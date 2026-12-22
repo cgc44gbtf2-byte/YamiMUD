@@ -1,0 +1,230 @@
+# (1.0.13) Companion techniques (lib/companion_techniques.rb). Beside the
+# basic attack or aid each companion already has, six of its own:
+#
+#   strike     a second attack                         level 1 (a beginner's pair with the basic)
+#   defend     guards itself and shields its owner     level 3
+#   support    tends or steadies its owner             level 5
+#   utility    a trick of its kind                     level 6
+#   signature  its own, with a second effect           level 8 and bond 40
+#   ultimate   its greatest                            gained when it evolves
+#
+# They use the companion's own statistics, stamina and cooldowns. Its
+# owner's statistics never feed them.
+#
+# A row: [name, description] or [name, description, options]. A signature
+# or an ultimate's options say what it does besides its kind's usual:
+#   dot: <type>            damage over time (refreshes, never stacks)
+#   state: <state>         on its target (stunned, staggered, restrained; elites and bosses shrug some off)
+#   self: [[stat, n]]      the companion, for a while
+#   owner: [[stat, n]]     its owner, for a while
+#   heal: n                its owner (and party, with party: true)
+#   guard: true            everyone it shields is guarding
+#   hits: n
+#   kind: support          an ultimate that is an aid, not an attack
+#   line: "..."            its build-up (%{attacker} and so on, as data/technique_buildups.yml)
+
+companions:
+  bulwark_hound:
+    strike: [Plated Charge, "It barrels into the enemy shoulder-first, plates leading."]
+    defend: [Brace the Line, "It plants itself in front of you and takes the blows meant for you."]
+    support: [Steadying Presence, "Its bulk at your side lets you catch your breath."]
+    utility: [Rallying Bay, "A deep, rolling bay that rocks the enemy back on their heels."]
+    signature: [Iron Jaw Lock, "It clamps on and does not let go.", { state: restrained, line: "%{attacker} lowers its armoured head and lunges for a grip." }]
+    ultimate: [Bastion Breaker, "It hits like a falling wall.", { state: staggered, line: "%{attacker} digs in its claws and gathers itself like a battering ram." }]
+  rampart_drone:
+    strike: [Suppressing Burst, "A long burst that keeps heads down."]
+    defend: [Deploy Barrier, "It throws a shimmering barrier between you and harm."]
+    support: [Ammo Feed, "It feeds you fresh cells and a breath of air."]
+    utility: [Target Paint, "It paints the target for you: everyone sees where to hit."]
+    signature: [Rampart Volley, "A volley from every barrel at once.", { hits: 3, line: "%{attacker} unfolds every barrel it has." }]
+    ultimate: [Overwatch Barrage, "Twin-barrel fire that walks across the target.", { hits: 5, state: staggered, line: "%{attacker} rises high and both barrels begin to spin." }]
+  pathfinder_kite:
+    strike: [Diving Rake, "It folds its wings and rakes the target from above."]
+    defend: [Evasive Climb, "It climbs out of reach and draws fire away from you."]
+    support: [Tailwind, "It rides the air ahead of you and breaks the wind."]
+    utility: [Thermal Sweep, "It sweeps the area for heat: nothing stays hidden."]
+    signature: [Sandshear Dive, "A dive that throws sand into the target's eyes.", { state: staggered, line: "%{attacker} wheels high and tucks its wings." }]
+    ultimate: [Storm Lance, "It drops through a sandstorm like a spear.", { state: stunned, line: "%{attacker} vanishes into the haze above, and the wind begins to scream." }]
+  sentinel_automaton:
+    strike: [Piston Strike, "A short, brutal piston blow."]
+    defend: [Interposition Protocol, "It steps in front of you and locks its frame."]
+    support: [Field Diagnostics, "It scans you and patches what it finds."]
+    utility: [Lockdown Pulse, "A pulse that seizes nearby servos and joints."]
+    signature: [Sentinel Override, "It overrides its own limits for one strike.", { self: [[strength, 4]], line: "%{attackers} optics flare red as its safeties disengage." }]
+    ultimate: [Aegis Protocol, "Its core shields everyone it serves.", { kind: support, guard: true, heal: 25, party: true, line: "%{attacker} plants its feet, and a field ripples out from its core." }]
+  ironhide_burrower:
+    strike: [Undercut, "It strikes from beneath the sand."]
+    defend: [Burrow Down, "It sinks into the sand, armoured back up, beside you."]
+    support: [Cool Earth, "It digs you a pocket of cool earth to breathe in."]
+    utility: [Sinkhole, "The ground gives way under the enemy."]
+    signature: [Ambush Eruption, "It erupts under the target and drags it down.", { state: restrained, line: "The sand around %{target} begins to sink and churn." }]
+    ultimate: [Collapse the Earth, "It brings the ground down on the enemy.", { state: stunned, line: "%{attacker} dives deep, and the ground begins to rumble." }]
+  forge_servitor:
+    strike: [Hammer Arm, "It swings its forging hammer."]
+    defend: [Heat Shield, "It raises a glowing plate between you and the blow."]
+    support: [Field Repairs, "It hammers your gear back into shape."]
+    utility: [Slag Spray, "A spray of molten slag that blinds and burns."]
+    signature: [White-Hot Brand, "A brand straight from its forge-heart.", { dot: fire, line: "%{attackers} forge-heart glows white as it raises its brand." }]
+    ultimate: [Forgefire, "It opens its forge-heart on the enemy.", { dot: fire, state: staggered, line: "%{attackers} chest plates slide open on a roaring furnace." }]
+  veilmoth:
+    strike: [Dust Lash, "A lash of glittering, burning dust."]
+    defend: [Dust Veil, "A curtain of dust that hides you both."]
+    support: [Soothing Dust, "Its dust settles on you and the pain eases."]
+    utility: [Dream Dust, "Dust that slows the mind."]
+    signature: [Nightmare Wing, "Its wings show the target its worst fear.", { state: stunned, line: "%{attacker} spreads its wings, and the pattern on them begins to move." }]
+    ultimate: [Endless Dream, "It drowns the enemy in dreams.", { state: stunned, dot: psychic, line: "%{attacker} beats its wings slowly, and the air fills with sleep." }]
+  glasswing_raptor:
+    strike: [Glass Rake, "Talons like whisperglass."]
+    defend: [Mirror Feint, "It flashes its glass wings and draws the attack."]
+    support: [Watchful Circle, "It circles above you, calling warnings."]
+    utility: [Blinding Glint, "It turns the sun off its wings into the enemy's eyes."]
+    signature: [Shatterdive, "A dive that leaves splinters of glass in the wound.", { dot: slashing, line: "%{attacker} climbs into the sun and folds its glass wings." }]
+    ultimate: [Prism Storm, "A storm of glass feathers.", { hits: 6, dot: slashing, line: "%{attacker} spreads its wings wide, and they begin to shed glass." }]
+  grafted_stalker:
+    strike: [Grafted Claws, "Claws that were not born with it."]
+    defend: [Harden Grafts, "Its grafts harden into plate."]
+    support: [Shared Graft, "It lends you a little of its regrowth."]
+    utility: [Paralytic Spine, "A spine that numbs the limbs."]
+    signature: [Rending Lunge, "A lunge that opens the target up.", { dot: slashing, line: "%{attacker} drops low, every graft on its back rising." }]
+    ultimate: [Apex Predator, "It becomes the thing other predators fear.", { self: [[strength, 5], [speed, 3]], state: staggered, line: "%{attackers} grafts swell and split, and it lets out a sound like tearing metal." }]
+  echo_wisp:
+    strike: [Discord Note, "A note that hurts to hear."]
+    defend: [Harmonic Ward, "A ringing ward around you both."]
+    support: [Mending Chorus, "It sings your wounds closed."]
+    utility: [Lull, "A lullaby that slows the enemy."]
+    signature: [Resonant Scream, "A scream that shakes the target apart.", { state: staggered, line: "%{attacker} draws in light and begins to hum, higher and higher." }]
+    ultimate: [Choir of Dawn, "Every echo it has ever held sings at once.", { kind: support, heal: 40, party: true, line: "%{attacker} splits into a dozen lights, each singing." }]
+  mire_strider:
+    strike: [Mire Stomp, "A stomp that throws up poisoned mud."]
+    defend: [Mudwall, "It wallows up a wall of thick mud."]
+    support: [Fen Remedy, "It finds you a bitter herb that clears the head."]
+    utility: [Bog Down, "The ground turns to mire under the enemy."]
+    signature: [Toxic Wallow, "It drags the enemy into poisoned mud.", { dot: poison, line: "%{attacker} wades in, mud boiling around its legs." }]
+    ultimate: [Fen Titan's Fury, "The whole swamp rises with it.", { dot: poison, state: restrained, line: "%{attacker} rears up, dripping, and the ground around it turns to swamp." }]
+  seer_fox:
+    strike: [Fate Bite, "It bites where the enemy will be."]
+    defend: [Foresight Dodge, "It sees the blow coming and pulls you aside."]
+    support: [Good Omen, "It tells you this fight can be won."]
+    utility: [Ill Omen, "It shows the enemy its own death."]
+    signature: [Twist of Fate, "A bite that turns the enemy's luckiest blow aside.", { state: staggered, line: "%{attackers} eyes go white, and it stares straight through %{target}." }]
+    ultimate: [Written in Stars, "It reads the fight's end and makes it so.", { state: stunned, owner: [[reflexes, 4]], line: "%{attacker} sits back on its haunches, and the stars seem to turn above it." }]
+  hornet_drone:
+    strike: [Stinger Dart, "A barbed dart at speed."]
+    defend: [Jink Pattern, "It jinks wildly and pulls fire."]
+    support: [Overclock Link, "It overclocks your gear for a moment."]
+    utility: [Swarm Buzz, "A swarm of decoys that confuses the enemy."]
+    signature: [Hornet Run, "A strafing run at full speed.", { hits: 4, line: "%{attackers} rotors scream past their rating." }]
+    ultimate: [Swarm Storm, "A hundred stings at once.", { hits: 8, line: "%{attacker} splits into a cloud of tiny drones." }]
+  lens_drone:
+    strike: [Focused Beam, "A tight beam of focused light."]
+    defend: [Flare Screen, "It blinds anything aiming at you."]
+    support: [Spotter's Call, "It calls out every target to you."]
+    utility: [Weak Point Scan, "It finds the weak point and shows it to you."]
+    signature: [Burning Focus, "It focuses until the target smokes.", { dot: fire, line: "%{attackers} lenses align, and a point of light settles on %{target}." }]
+    ultimate: [Solar Lance, "Every lens in the net fires at once.", { dot: fire, state: staggered, line: "%{attacker} opens its whole array to the sun." }]
+  porter_mech:
+    strike: [Cargo Slam, "It swings a loaded cargo arm."]
+    defend: [Cargo Wall, "It drops its load as a wall."]
+    support: [Med-Bay Patch, "It patches you up from its med-bay."]
+    utility: [Winch Snare, "It snags the enemy with its winch."]
+    signature: [Crushing Lift, "It lifts the enemy and drops it.", { state: stunned, line: "%{attackers} cargo arms reach out and close around %{target}." }]
+    ultimate: [Field Hospital Protocol, "It turns into a hospital on legs.", { kind: support, heal: 45, party: true, guard: true, line: "%{attacker} unfolds into a frame of beds and bright lights." }]
+  aegis_frame:
+    strike: [Aegis Ram, "It rams the enemy with its shield arm."]
+    defend: [Aegis Field, "It wraps you in its field."]
+    support: [Field Recharge, "It feeds your shield its spare charge."]
+    utility: [Repulse, "A field pulse that shoves the enemy back."]
+    signature: [Reflective Barrier, "A barrier that throws the blow back.", { state: staggered, owner: [[durability, 3]], line: "%{attackers} field brightens until it shines like glass." }]
+    ultimate: [Unbroken Dome, "A dome no blow gets through.", { kind: support, guard: true, owner: [[durability, 5]], heal: 15, party: true, line: "%{attacker} raises both arms, and a dome of light closes over everyone." }]
+  sand_ferret:
+    strike: [Nip and Dash, "A quick nip, then gone."]
+    defend: [Burrow Dodge, "It dives into the sand and pops up beside you."]
+    support: [Pocket Find, "It brings you something useful it found."]
+    utility: [Pickpocket, "It steals the enemy's focus, and something shiny."]
+    signature: [Frenzy Bite, "A flurry of tiny, furious bites.", { hits: 4, line: "%{attacker} bristles to twice its size." }]
+    ultimate: [Hoard Fury, "Nobody touches its hoard.", { hits: 6, state: staggered, line: "%{attacker} spits out a mouthful of trinkets and charges." }]
+  splice_hound:
+    strike: [Spliced Fangs, "Fangs from two different beasts."]
+    defend: [Pack Guard, "It guards you like its pack."]
+    support: [Calm Nose, "It nudges you and you remember to breathe."]
+    utility: [Track and Flush, "It flushes out anything hiding nearby."]
+    signature: [Hock Bite, "It goes for the legs.", { state: restrained, line: "%{attacker} circles low, eyes on %{targets} legs." }]
+    ultimate: [Hunt's End, "The hunt ends here.", { state: stunned, self: [[strength, 4]], line: "%{attacker} lets out a long, rising howl." }]
+  dune_strider:
+    strike: [Strider Kick, "A kick from long, hard legs."]
+    defend: [Sand Screen, "It kicks up a screen of sand around you both."]
+    support: [Water Share, "It shares the water it carries."]
+    utility: [Stampede Feint, "It feints a charge and the enemy flinches."]
+    signature: [Trampling Run, "It runs straight over the enemy.", { state: staggered, line: "%{attacker} paws the sand and lowers its head." }]
+    ultimate: [Dune Titan's Charge, "A charge like a sand-slide.", { state: stunned, line: "%{attacker} rears up, and the dunes behind it seem to rise with it." }]
+  glowwing:
+    strike: [Light Dart, "A dart of bright light."]
+    defend: [Glare Wings, "It spreads its wings and blinds the attacker."]
+    support: [Lantern Glow, "Its glow warms you and steadies you."]
+    utility: [Reveal Light, "Its light falls on what hides."]
+    signature: [Starburst, "A burst of light from its wings.", { state: staggered, line: "%{attackers} wings begin to glow brighter and brighter." }]
+    ultimate: [Starlight Cascade, "It pours starlight over everyone.", { kind: support, heal: 30, party: true, owner: [[intelligence, 3]], line: "%{attacker} rises, and starlight falls around it like rain." }]
+  lantern_salamander:
+    strike: [Ember Spit, "A spit of burning ember."]
+    defend: [Coal Skin, "Its skin goes to glowing coal."]
+    support: [Warm Blood, "It curls against you and warms you through."]
+    utility: [Smoke Puff, "A puff of choking smoke."]
+    signature: [Firebrand Bite, "A bite that keeps burning.", { dot: fire, line: "%{attackers} throat glows like a lantern." }]
+    ultimate: [Rebirth Flame, "It burns everything, and heals you in the same fire.", { dot: fire, heal: 25, line: "%{attacker} bursts into flame from nose to tail." }]
+  ridge_raptor:
+    strike: [Ridge Slash, "A slash from its hooked claw."]
+    defend: [Cliff Leap, "It leaps away and back, drawing the blow."]
+    support: [Hunting Cry, "Its cry sharpens your nerves."]
+    utility: [Pounce Feint, "A feint that throws the enemy off balance."]
+    signature: [Killing Pounce, "It pounces from the heights.", { state: restrained, line: "%{attacker} crouches on the rocks above %{target}." }]
+    ultimate: [Skyfall, "It drops like a stone from the sky.", { state: stunned, line: "%{attacker} climbs, and climbs, and drops." }]
+  salvage_mule:
+    strike: [Cutting Arm, "A swipe from its salvage cutter."]
+    defend: [Scrap Barricade, "It throws up a barricade of scrap."]
+    support: [Spare Parts, "It hands you what you need."]
+    utility: [Magnet Pull, "It yanks the enemy's weapon off line."]
+    signature: [Scrap Cannon, "It fires a load of scrap.", { hits: 3, line: "%{attackers} hopper groans as it loads a full charge." }]
+    ultimate: [Wreck Crane, "It lifts a whole wreck and drops it.", { state: stunned, line: "%{attackers} crane arm swings out over a hulk of scrap." }]
+  sentinel_core:
+    strike: [Glyph Pulse, "A pulse of old-world light."]
+    defend: [Ancient Ward, "Its glyphs shield you both."]
+    support: [Core Mend, "It mends you with old-world aether."]
+    utility: [Glyph Drain, "A field that drains the enemy's strength."]
+    signature: [Glyph Lance, "A lance of written light.", { state: staggered, line: "Glyphs rise from %{attackers} surface and gather into a point." }]
+    ultimate: [Glyphwake, "The old world wakes for a moment.", { kind: support, heal: 35, party: true, guard: true, line: "Every glyph on %{attacker} lights at once." }]
+  redrock_wyvernling:
+    strike: [Barbed Tail, "A lash from its barbed tail."]
+    defend: [Scale Shield, "It wraps its wings around you."]
+    support: [Shade Wing, "It shades you from the sun."]
+    utility: [Roar, "A roar that shakes the enemy."]
+    signature: [Flame Breath, "A gout of red fire.", { dot: fire, line: "%{attacker} rears back, its throat glowing red." }]
+    ultimate: [Volcanic Fury, "A storm of fire and scale.", { dot: fire, state: staggered, line: "%{attacker} spreads its wings, and the air around it ignites." }]
+  geode_hound:
+    strike: [Crystal Bite, "A bite from crystal teeth."]
+    defend: [Geode Shell, "It curls into a crystal shell beside you."]
+    support: [Steady Stone, "It leans against you, solid as rock."]
+    utility: [Shard Spray, "It shakes loose a spray of sharp shards."]
+    signature: [Crystal Rend, "It leaves crystal in the wound.", { dot: piercing, line: "%{attackers} crystals rise along its spine." }]
+    ultimate: [Geode Heart Burst, "Its heart breaks open in a blast of crystal.", { hits: 5, state: staggered, line: "%{attackers} chest splits with light, and the crystals begin to sing." }]
+  siege_walker:
+    strike: [Walker Stomp, "A crushing stomp."]
+    defend: [Siege Stance, "It locks its legs and becomes a wall."]
+    support: [Cover Fire, "It covers you while you recover."]
+    utility: [Battering Ram, "It shoulders the enemy off its feet."]
+    signature: [Siege Cannon, "Its cannon fires once.", { state: staggered, line: "%{attacker} settles low, and its cannon swings round." }]
+    ultimate: [Fortress Barrage, "Every gun on it fires.", { hits: 5, state: stunned, line: "%{attacker} anchors itself, and every hatch on it opens." }]
+  prism_wisp:
+    strike: [Prism Bolt, "A bolt of split light."]
+    defend: [Refraction, "It bends the enemy's aim away."]
+    support: [Focusing Light, "It focuses your power through itself."]
+    utility: [Dazzle, "A dazzle of colour that confuses."]
+    signature: [Spectrum Beam, "A beam of every colour at once.", { dot: energy, line: "%{attacker} spins faster and faster, splitting into colours." }]
+    ultimate: [Prismatic Nova, "It bursts into pure light.", { dot: energy, state: stunned, line: "%{attacker} goes white, and the light keeps growing." }]
+
+learn:
+  strike: { level: 1 }
+  defend: { level: 3 }
+  support: { level: 5 }
+  utility: { level: 6 }
+  signature: { level: 8, bond: 40 }
+  # ultimate: granted by its evolution

@@ -103,17 +103,26 @@ module YamiMUD
                                        "without disconnecting players (TLS players must reconnect).") do |ctx|
             co = ctx.engine.copyover
             ctx.fail!("Copyover is only available when the server was started with bin/yamimud.") unless co&.available?
-            begin
-              co.preflight!
-            rescue StandardError, ScriptError => e
-              ctx.fail!("Copyover aborted, a check failed: #{ANSI.escape(e.message)}")
-            end
-            Log.audit("COPYOVER by #{ctx.actor.name}")
-            begin
-              ctx.engine.perform_copyover(by: ctx.actor.name)
-            rescue YamiMUD::Error => e
-              ctx.fail!("Copyover aborted: #{ANSI.escape(e.message)}")
-            end
+            jobs = ctx.engine.jobs
+            ctx.fail!("A copyover is already being checked.") if jobs.names.include?("copyover preflight")
+            # (1.0.13) The checks (every pack, the configuration, pending world
+            # expansions) are unchanged, but run as a sliced job: with large
+            # content they take seconds, and players are served meanwhile.
+            # The reboot happens only if every check passes.
+            actor = ctx.actor
+            engine = ctx.engine
+            tell = ->(text) { actor.send_text(text) if actor.respond_to?(:send_text) }
+            jobs.start("copyover preflight", work: -> { co.preflight! }, done: lambda do |_ok, err|
+              next tell.("{red}Copyover aborted, a check failed: #{ANSI.escape(err.message)}{x}") if err
+
+              Log.audit("COPYOVER by #{actor.name}")
+              begin
+                engine.perform_copyover(by: actor.name)
+              rescue YamiMUD::Error => e
+                tell.("{red}Copyover aborted: #{ANSI.escape(e.message)}{x}")
+              end
+            end)
+            ctx.reply("Checking every content pack before the hot reboot...")
           end
 
           r.register("metrics", **opts, usage: "metrics [json]",

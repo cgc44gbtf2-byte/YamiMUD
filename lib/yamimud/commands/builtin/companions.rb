@@ -448,7 +448,12 @@ module YamiMUD
             return ctx.reply("#{c.name} has no further forms.") if opts.empty?
 
             lines = ["#{c.name} could become:"]
-            opts.each { |e, ok, why| lines << "  #{s.defs.template(e['to'])&.name || e['to']} (#{e.id})#{ok ? ' — ready' : " — #{why}"}#{e['costs'] ? ", costs #{s.costs_text(e['costs'])}" : ''}" }
+            # (1.0.13) its name and what it means, never an id
+            opts.each do |e, ok, why|
+              lines << "  #{s.defs.template(e['to'])&.name || e.name}#{ok ? ' — ready' : " — #{why}"}#{e['costs'] ? ", costs #{s.costs_text(e['costs'])}" : ''}"
+              lines << "      #{e['description']}" unless e["description"].to_s.empty?
+            end
+            lines << "Choose one: companion evolve #{c.name.split.last.downcase} <form>." if opts.size > 1
             return ctx.reply(lines.join("\n"))
           end
           return sub_devolve(ctx, s, me, [w[0]]) if w[1].casecmp?("revert")

@@ -31,8 +31,55 @@ weapon_class :heavy_gun, name: "Heavy weapon", category: :weapon, hands: 2, dama
 end
 
 # -- categories ---------------------------------------------------------------------
-{ ad_combat: "Combat", ad_supernatural: "Supernatural", ad_technical: "Technical", ad_survival: "Survival" }
+# (1.0.13) seven categories (was four: combat, supernatural, technical,
+# survival). Categories are definitions only: nothing a character has
+# records one.
+{ ad_melee: "Melee Combat", ad_ranged: "Ranged Combat", ad_tactical: "Tactical Combat", ad_supernatural: "Supernatural",
+  ad_technology: "Technology", ad_survival: "Survival", ad_production: "Production" }
   .each_with_index { |(id, name), i| skill_category id, name: name, order: 1 + i }
+
+# (1.0.13) Mastery has six stages: the bundled five, and Grandmaster at the
+# maximum. A stage is mastery of one proficiency, never a character level.
+configure_rank_ladder :skill_ranks do
+  rank "Novice", 0
+  rank "Apprentice", 200
+  rank "Adept", 400
+  rank "Expert", 650
+  rank "Master", 900
+  rank "Grandmaster", 1000
+end
+
+# (1.0.13) Practice by use: an aether art, a device or a utility is
+# practised by using its techniques. Each proficiency without a practice
+# rule of its own, and each whose rule is its techniques, gets all of its
+# techniques (the newer ones too).
+AD_PRACTICE = lambda do |p|
+  rules = Array(p["practice"]).map(&:dup)
+  ids = Array(p["abilities"]).map { |a| a["id"] }
+  tech = rules.find { |r| r["on"].to_s == "technique" }
+  if tech
+    tech["when"] = { "techniques" => (Array(tech.dig("when", "techniques")) + ids).uniq }
+  elsif rules.empty? || %w[weapon shot unarmed].none? { |st| ADLib::TECHNIQUES.dig(p["category"], p["id"], "style") == st }
+    rules << { "on" => "technique", "xp" => 4, "when" => { "techniques" => ids } }
+  end
+  rules
+end
+
+# (1.0.13) Weapons for the new proficiencies: the scattergun (Shotgun
+# Mastery), the bow (Archery) and thrown knives from a harness (Throwing
+# Weapons), each drawing its own ammunition, like the firearms above.
+weapon_class :shotgun, category: :weapon, hands: 2, damage: %w[piercing] do
+  profile :fire, noun: "blast", damage: [6, 12], types: %w[piercing], range: [1, 12], interval: 2.0, execution: 0.5, recovery: 0.9,
+                 ammo: { type: "shotgun_shell", per_shot: 1 }, penetration: 2
+end
+configure_weapon_class :bow do
+  profile :shoot, noun: "arrow", damage: [4, 9], types: %w[piercing], range: [3, 60], interval: 1.8, execution: 0.5, recovery: 0.7,
+                  ammo: { type: "arrow", per_shot: 1 }, penetration: 3
+end
+configure_weapon_class :thrown do
+  profile :throw, noun: "knife", damage: [3, 6], types: %w[piercing], range: [1, 15], interval: 1.2, execution: 0.3, recovery: 0.4,
+                  ammo: { type: "throwing_knife", per_shot: 1 }, penetration: 2
+end
 
 # -- the proficiencies ------------------------------------------------------------------
 # Bundled skills used under another name or category: only those fields
@@ -41,18 +88,18 @@ ADLib::PROFS.each_with_index do |(id, p), i|
   category = :"ad_#{p['category']}"
   if p["reuse"]
     name = p["name"]
-    practice = p["practice"]
+    practice = AD_PRACTICE.(p)
     configure_rpg_skill p["reuse"].to_sym, **{ name: name, category: category, order: 100 + i }.compact do
       Array(practice).each { |r| practice(**r.transform_keys(&:to_sym)) }
     end
   else
-    rpg_skill id.to_sym, name: id.split("_").map(&:capitalize).join(" "), category: category, order: 100 + i do
+    rpg_skill id.to_sym, name: p["name"] || id.split("_").map(&:capitalize).join(" "), category: category, order: 100 + i do
       parent p["parent"].to_sym if p["parent"]
       Hash(p["prereqs"]).each { |skill, min| prereq skill.to_sym, min }
       stats(**Hash(p["stats"]).transform_keys(&:to_sym)) if p["stats"]
       scaling(**Hash(p["scaling"]).transform_keys(&:to_sym)) if p["scaling"]
       methods %w[trainer practice combat crafting gathering exploration training book quest achievement instructor]
-      Array(p["practice"]).each { |r| practice(**r.transform_keys(&:to_sym)) }
+      AD_PRACTICE.(p).each { |r| practice(**r.transform_keys(&:to_sym)) }
       milestone at: "Master", name: "Master of #{id.split('_').map(&:capitalize).join(' ')}"
       mastery "Master"
     end
@@ -81,12 +128,18 @@ AD_ACTION = lambda do |a, order|
   mult = a.key?("mult") ? a["mult"] : nil
   case type
   when "strike"
-    base.merge(category: :heavy_attack, kind: :attack, uses: :weapon, mult: mult || 1.0)
+    # (1.0.13) a counter answers through the opening a parry or dodge gave
+    base.merge(category: a["counter"] ? :counter : :heavy_attack, kind: :attack, uses: :weapon, mult: mult || 1.0)
   when "unarmed"
-    damage ? base.merge(category: :unarmed_attack, kind: :attack, uses: :unarmed, damage: damage)
-           : base.merge(category: :unarmed_attack, kind: :attack, uses: :unarmed, mult: mult || 1.0)
+    cat = a["counter"] ? :counter : :unarmed_attack
+    damage ? base.merge(category: cat, kind: :attack, uses: :unarmed, damage: damage)
+           : base.merge(category: cat, kind: :attack, uses: :unarmed, mult: mult || 1.0)
   when "shot"
-    base.merge(category: :ranged_attack, kind: :attack, uses: :ranged, projectile: :bullet, mult: mult || 1.0)
+    h = base.merge(category: :ranged_attack, kind: :attack, uses: :ranged, projectile: :bullet, mult: mult || 1.0)
+    # (1.0.13) a shot into the rooms beyond (reach techniques)
+    h[:range] = { rooms: a["range"].to_i, effective: [a["range"].to_i - 1, 1].max } if a["range"].to_i.positive?
+    h[:category] = :counter if a["counter"]
+    h
   when "area"
     if damage
       base.merge(category: :special, kind: :attack, uses: :none, damage: damage, pattern: base[:pattern] || :room)
@@ -117,6 +170,31 @@ AD_REQUIRES = lambda do |req|
   end
 end
 
+# (1.0.13) How a technique is learned (data/techniques.yml; lib/techniques.rb):
+#   trainer, reputation  from a trainer (reputation: once standing with one
+#                        of the civilizations whose trainers teach the
+#                        proficiency is Honoured; any of them will do)
+#   milestone            at once, on reaching its stage
+#   research, relic, codex_*  taught by this game's scripts (lib/techniques.rb)
+AD_TECH_MODE = lambda do |a|
+  next :auto if a["starter"]
+
+  case a["learn"].to_s
+  when "", "trainer", "reputation" then :trainer
+  when "milestone" then :auto
+  else :script
+  end
+end
+# (1.0.13) Reputation techniques: standing with any civilization that teaches
+# the proficiency, to learn (learn_requires); once learned, they stay usable
+# whatever happens to that standing.
+AD_REPUTATION = lambda do |civs|
+  need = ADLib.setting(:techniques, :reputation_standing) || 400
+  rep = civs.uniq.map { |c| { faction: ADLib.civ(c)["faction"], min: need } }
+  rep.size == 1 ? rep.first : { any: rep }
+end
+AD_TECH_LEARN_REQUIRES = ->(p, a) { a["learn"].to_s == "reputation" ? AD_REPUTATION.(Hash(p["trainers"]).keys) : nil }
+
 AD_EFFECTS = lambda do |list|
   Array(list).map do |e|
     e = e.transform_keys(&:to_sym)
@@ -128,10 +206,21 @@ end
 # (1.0.12) How an ability is headed when used (data/combat_presentation.yml):
 # by its proficiency's category, an ultimate by its long cooldown, a
 # stance as a defense. Words only.
-AD_PRES = ADLib.load("combat_presentation").freeze
+AD_PRES = ADLib.load("combat_presentation").then do |pres|
+  # (1.0.13) the roster's own build-ups (data/technique_buildups.yml)
+  more = ADLib.load("technique_buildups").transform_values { |line| { "activate" => line } }
+  ADLib::COMBINED.merge(ADLib::SYNC).each_value { |a| more[a["id"]] = { "activate" => a["line"] } if a["line"] }
+  pres.merge("abilities" => more.merge(Hash(pres["abilities"])))
+end.freeze
 AD_KIND = lambda do |category, a|
   next "defense" if a["type"] == "stance"
-  next "ultimate" if a["cooldown"].to_f >= AD_PRES["ultimate_cooldown"].to_f && AD_PRES["ultimate_cooldown"].to_f.positive?
+  # (1.0.13) a staged technique is an ultimate at Grandmaster only (a long
+  # summon or fortification is not); older abilities by their cooldown
+  if a["stage"]
+    next "ultimate" if a["stage"].to_i == 6
+  elsif a["cooldown"].to_f >= AD_PRES["ultimate_cooldown"].to_f && AD_PRES["ultimate_cooldown"].to_f.positive?
+    next "ultimate"
+  end
 
   (AD_PRES.dig("kinds", category.to_s) || "ability").to_s
 end
@@ -160,12 +249,76 @@ ADLib::PROFS.each do |id, p|
       name: a["name"], description: a["description"], kind: (%w[buff heal stance].include?(a["type"]) ? :ability : :technique),
       skills: { skill.to_sym => a["rank"] || "Novice" },
       requires: AD_REQUIRES.(a["requires"]),
-      mode: starter ? :auto : :trainer,
+      learn_requires: AD_TECH_LEARN_REQUIRES.(p, a),
+      mode: AD_TECH_MODE.(a),
+      hint: %w[script trainer].include?(AD_TECH_MODE.(a).to_s) && !["", "trainer"].include?(a["learn"].to_s) ? ADTechGen.learn_words(a) : nil,
       action: a["id"].to_sym,
       equipment: equipment,
       effects: a["effects"] ? AD_EFFECTS.(a["effects"]) : nil
     }.compact
   end
+end
+
+# (1.0.13) Combined techniques: every proficiency at its stage (all of them,
+# never a class), the base proficiency's statistic and the others', and
+# the way each is learned (lib/techniques.rb teaches the script routes).
+AD_COMBINED_MODE = lambda do |a|
+  r = Array(a["learn"])
+  if r.include?("trainer") || r.include?("reputation") then :trainer
+  elsif r.include?("milestone") then :auto
+  elsif r.include?("manual") then :book
+  elsif r.include?("equipment") then :equipment
+  else :script
+  end
+end
+AD_COMBINED_LEARN_REQUIRES = lambda do |a|
+  next nil unless Array(a["learn"]).include?("reputation")
+
+  AD_REPUTATION.(a["combined"].keys.flat_map { |pid| Hash(ADLib::PROFS.dig(pid, "trainers")).keys })
+end
+ADLib::COMBINED.each_value do |a|
+  order += 1
+  cat = ADLib::PROFS.dig(a["prof"], "category")
+  pres = AD_ACTION_PRES.(cat, a)
+  pres[:presentation][:kind] = "combined" unless %w[ultimate defense].include?(pres[:presentation][:kind].to_s)
+  combat_action a["id"].to_sym, **AD_ACTION.(a, order).merge(pres)
+  mode = AD_COMBINED_MODE.(a)
+  equipment = [a["wielding"] && { wielding: a["wielding"] }, a["equipment_route"]].compact
+  equipment = equipment.size > 1 ? { all: equipment } : equipment.first
+  skill_technique a["id"].to_sym, **{
+    name: a["name"], description: a["description"], kind: (%w[buff heal stance].include?(a["type"]) ? :ability : :technique),
+    skills: a["combined"].to_h { |pid, st| [ADLib.skill_of(pid).to_sym, ADTechGen::STAGES[st - 1]] },
+    requires: AD_REQUIRES.(a["requires"]),
+    learn_requires: AD_COMBINED_LEARN_REQUIRES.(a),
+    mode: mode,
+    hint: %i[script trainer book equipment].include?(mode) ? ADTechGen.learn_words(a) : nil,
+    action: a["id"].to_sym,
+    equipment: equipment ? equipment.transform_keys(&:to_sym) : nil,
+    effects: a["effects"] ? AD_EFFECTS.(a["effects"]) : nil
+  }.compact
+end
+
+# (1.0.13) Synchronized techniques: the character's half (lib/core.rb
+# ADLib::SYNC), learned only together with a companion that fits
+# (lib/synchronized.rb teaches them; its action check keeps them for when
+# that companion is beside you and able).
+ADLib::SYNC.each_value do |a|
+  order += 1
+  cat = ADLib::PROFS.dig(a["prof"], "category")
+  pres = AD_ACTION_PRES.(cat, a)
+  pres[:presentation][:kind] = "synchronized"
+  combat_action a["id"].to_sym, **AD_ACTION.(a, order).merge(pres)
+  w = a.dig("sync", "with")
+  who = Array(w["roles"]).first || Array(w["kinds"]).first || Array(w["category"]).join(" or ")
+  skill_technique a["id"].to_sym, **{
+    name: a["name"], description: a["description"], kind: (%w[buff heal stance].include?(a["type"]) ? :ability : :technique),
+    skills: a["combined"].to_h { |pid, st| [ADLib.skill_of(pid).to_sym, ADTechGen::STAGES[st - 1]] },
+    requires: AD_REQUIRES.(a["requires"]),
+    mode: :script,
+    hint: "learned beside a #{who.to_s.empty? ? 'companion' : who} you trust (bond #{a.dig('sync', 'bond')})"[0, 160],
+    action: a["id"].to_sym,
+    effects: a["effects"] ? AD_EFFECTS.(a["effects"]) : nil
+  }.compact
 end
 
 # General abilities: no proficiency needed; a script teaches them (new
@@ -174,7 +327,7 @@ ADLib::GENERAL_ABILITIES.each do |a|
   order += 1
   combat_action a["id"].to_sym, **AD_ACTION.(a, order).merge(AD_ACTION_PRES.("survival", a))
   skill_technique a["id"].to_sym, **{
-    name: a["name"], description: a["description"], kind: :ability, mode: :script, action: a["id"].to_sym,
+    name: a["name"], description: a["description"], kind: :ability, mode: :script, action: a["id"].to_sym, hint: "from any civilization's instructors",
     requires: AD_REQUIRES.(a["requires"]), effects: a["effects"] ? AD_EFFECTS.(a["effects"]) : nil
   }.compact
 end
@@ -213,13 +366,19 @@ ADLib.civ_ids.each do |civ|
 
     fee = (ADLib.setting(:training, :fee) || "5 + level / 10").to_s
     skills[ADLib.skill_of(id).to_sym] = { max: [max.to_i, 1000].min, xp: 40, fee: { ADLib.currency.to_sym => fee } }
-    techniques.concat(Array(p["abilities"]).reject { |a| a["starter"] }.map { |a| a["id"] })
+    # (1.0.13) only what trainers teach (others: milestones, research,
+    # codices, relics; lib/techniques.rb)
+    techniques.concat(Array(p["abilities"]).reject { |a| a["starter"] || !%w[trainer reputation].include?((a["learn"] || "trainer").to_s) }
+                                           .map { |a| a["id"] })
   end
   # Prerequisite skills a proficiency needs (Weapon Mastery before Swordsmanship).
   skills[:weapon_mastery] ||= { max: 300, xp: 40, fee: { ADLib.currency.to_sym => "5 + level / 20" } } if skills.key?(:swordsmanship)
   techniques.concat(%w[quick_slash basic_thrust sweeping_cut defensive_stance blade_counter sovereign_blade]) if skills.key?(:swordsmanship)
   skills[:firearms] ||= { max: 300, xp: 40, fee: { ADLib.currency.to_sym => "5 + level / 20" } }
   techniques.concat(ADLib::GENERAL_ABILITIES.map { |a| a["id"] })
+  # (1.0.13) combined techniques, wherever any of their proficiencies is taught
+  techniques.concat(ADLib::COMBINED.values.select { |a| (Array(a["learn"]) & %w[trainer reputation]).any? && a["combined"].keys.any? { |pid| ADLib::PROFS.dig(pid, "trainers", civ) } }
+                                          .map { |a| a["id"] })
   npcs = Array(cdef["trainers"]).map { |t| "#{cdef['area']}:#{t}" }
   skill_trainer :"#{civ}_trainers", name: "#{cdef['adjective']} instructors", npcs: npcs, skills: skills,
                                     requires: { faction: cdef["faction"], min: ADLib.setting(:training, :cross_training_standing) || 50 },

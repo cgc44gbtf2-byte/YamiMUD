@@ -1,0 +1,276 @@
+# (1.0.13) Evolution paths (lib/companion_paths.rb). Every companion can
+# evolve one of two ways, chosen at its evolution ('companion evolve <name>
+# <form>'):
+#
+#   its own form   the evolution it always had: its evolution passive, its
+#                  ultimate, and the proficiency it still lacked of its
+#                  aid and its trick (data/companion_proficiencies.yml)
+#   a path form    one of four paths below: the same overall strength
+#                  shaped differently (statistics moved, never added), the
+#                  path's passive and proficiency, its modes, and an
+#                  ultimate of its own instead
+#
+# Each form has its own look: its name and description change with it.
+#
+# shift: statistics moved, from its own evolved form's ([stat, n]; what is
+# taken never leaves a statistic below 4, and is taken from the next
+# weakest instead).
+
+paths:
+  vanguard:
+    name: Vanguard
+    summary: "harder-hitting and tougher, slower and less watchful"
+    shift: { up: [[strength, 6], [durability, 4]], down: [[speed, 6], [perception, 4]] }
+    modes: [aggressive, protective]
+    passive: ad_cp_path_vanguard
+  skirmisher:
+    name: Skirmisher
+    summary: "faster and quicker to react, less armoured and less strong"
+    shift: { up: [[speed, 6], [reflexes, 4]], down: [[durability, 6], [strength, 4]] }
+    modes: [aggressive, scout]
+    passive: ad_cp_path_skirmisher
+  mystic:
+    name: Mystic
+    summary: "stronger aether and control, weaker body"
+    shift: { up: [[ability_output, 6], [energy_control, 4]], down: [[strength, 6], [durability, 4]] }
+    modes: [support, autonomous]
+    passive: ad_cp_path_mystic
+  warden:
+    name: Warden
+    summary: "tougher and cleverer, slower and slower to react"
+    shift: { up: [[durability, 6], [intelligence, 4]], down: [[speed, 6], [reflexes, 4]] }
+    modes: [protective, guard, support]
+    passive: ad_cp_path_warden
+
+# The paths' passives (data/companion_passives.yml's kinds and effects).
+passives:
+  ad_cp_path_vanguard: { name: Vanguard's Resolve, kind: evolution, description: "It goes in first and does not give ground.", mods: [[strength, 2], [durability, 2]] }
+  ad_cp_path_skirmisher: { name: Skirmisher's Footwork, kind: evolution, description: "Never where the blow lands.", mods: [[reflexes, 3]], owner: [[speed, 1]] }
+  ad_cp_path_mystic: { name: Mystic Communion, kind: evolution, description: "Its aether and yours run together.", mods: [[ability_output, 2]], restore: [energy, 1] }
+  ad_cp_path_warden: { name: Warden's Watch, kind: evolution, description: "It watches over you before itself.", owner: [[durability, 2]], regen: 1 }
+
+companions:
+  bulwark_hound:
+    look: "A massive hound sheathed in fused armour plates, its jaw reinforced with riveted steel."
+    path:
+      to: Ash Courser
+      path: skirmisher
+      change: "It sheds its heaviest plates and learns to run."
+      look: "A lean, rangy hound in light scale, all legs and jaw, built to run its prey down."
+      ultimate: [Running Ruin, "It hits at a full sprint, again and again.", { hits: 4, state: staggered, line: "%{attacker} circles once at a dead run and comes straight in." }]
+  rampart_drone:
+    look: "A broad gun-drone with a shield array folded across its twin barrels."
+    path:
+      to: Breacher Drone
+      path: vanguard
+      change: "It trades its barrier array for a ram and a heavier gun."
+      look: "A squat, armoured drone with a breaching ram under one heavy barrel."
+      ultimate: [Breach Protocol, "It rams the target and fires point-blank.", { state: stunned, line: "%{attacker} drops low and lines its ram up on %{target}." }]
+  pathfinder_kite:
+    look: "A sleek kite-drone with storm-vanes along its wings, humming with static."
+    path:
+      to: Aegis Kite
+      path: warden
+      change: "It grows a broad shield-wing and stays close."
+      look: "A broad-winged kite-drone that hovers low, one wing plated like a shield."
+      ultimate: [Sheltering Wing, "It spreads its shield-wing over everyone.", { kind: support, guard: true, heal: 20, party: true, line: "%{attacker} drops into the middle of you, wings spreading wide." }]
+  sentinel_automaton:
+    look: "A towering automaton of siege plate, its piston arms thick as pillars."
+    path:
+      to: Arc Automaton
+      path: mystic
+      change: "Its core is rebuilt to channel aether through its frame."
+      look: "A tall automaton laced with glowing aether-conduits, its fists crackling."
+      ultimate: [Arc Cascade, "Aether arcs from its fists through everything near.", { hits: 3, dot: lightning, line: "Arcs begin to crawl along %{attackers} conduits." }]
+  ironhide_burrower:
+    look: "A huge burrower whose hide has hardened into deep-earth crust."
+    path:
+      to: Bastion Burrower
+      path: warden
+      change: "It stops hunting and starts guarding the burrow."
+      look: "A hulking burrower that sits like a boulder, its crusted back a wall."
+      ultimate: [Earthen Bulwark, "It raises a wall of stone around you all.", { kind: support, guard: true, owner: [[durability, 4]], line: "%{attacker} plants itself and the ground heaves up around it." }]
+  forge_servitor:
+    look: "A broad-shouldered servitor with a forge-heart that burns white behind its grille."
+    path:
+      to: Warforged Servitor
+      path: vanguard
+      change: "It forges itself into a weapon."
+      look: "A servitor rebuilt for war: hammer-arms, slag-plate and a roaring furnace chest."
+      ultimate: [Hammerfall, "Both hammers, all its weight.", { state: stunned, dot: fire, line: "%{attacker} raises both hammer-arms, furnace roaring." }]
+  veilmoth:
+    look: "A great moth whose wings show slow, shifting dreamscapes."
+    path:
+      to: Razorwing Moth
+      path: skirmisher
+      change: "Its wing-edges harden into glassy blades."
+      look: "A darting moth with wing-edges sharp as broken glass."
+      ultimate: [Thousand Cuts, "It passes through the enemy again and again.", { hits: 6, dot: slashing, line: "%{attacker} folds its wings back like knives." }]
+  glasswing_raptor:
+    look: "A raptor whose glass feathers split the sun into colours."
+    path:
+      to: Aurora Raptor
+      path: mystic
+      change: "Its glass fills with aether-light."
+      look: "A raptor of luminous glass, colours rippling through it like an aurora."
+      ultimate: [Aurora Veil, "It wraps everyone in shifting light.", { kind: support, heal: 25, party: true, owner: [[reflexes, 3]], line: "%{attacker} circles overhead, trailing curtains of light." }]
+  grafted_stalker:
+    look: "A stalker whose grafts have grown seamlessly into it, barely visible until it moves."
+    path:
+      to: Grafted Brute
+      path: vanguard
+      change: "Its grafts swell into slabs of muscle."
+      look: "A hunched brute of grafted muscle, scarred and enormous."
+      ultimate: [Brutal Maul, "It simply tears into the enemy.", { hits: 3, state: restrained, line: "%{attacker} rears up to its full, terrible height." }]
+  echo_wisp:
+    look: "A wisp of many voices, its light rising and falling as it sings."
+    path:
+      to: Bellwarden Wisp
+      path: warden
+      change: "Its song deepens into a single, steady bell."
+      look: "A steady, bell-shaped light that tolls low and never wavers."
+      ultimate: [Tolling Ward, "A single toll, and the blows slow around you.", { kind: support, guard: true, heal: 25, party: true, line: "%{attacker} swells and tolls once, deep enough to feel." }]
+  mire_strider:
+    look: "A huge strider of the deep wells, slick with fen-mud and smelling of rain."
+    path:
+      to: Bogseer Strider
+      path: mystic
+      change: "The fen's old aether settles into it."
+      look: "A strider wreathed in pale marsh-lights, eyes clouded and knowing."
+      ultimate: [Marshlight Curse, "The marsh-lights settle on the enemy and sap it.", { dot: psychic, state: staggered, line: "Pale lights gather around %{attacker} and drift toward %{target}." }]
+  seer_fox:
+    look: "A white-eyed fox with star-marks along its flanks."
+    path:
+      to: Trickster Fox
+      path: skirmisher
+      change: "It stops reading fate and starts cheating it."
+      look: "A quick, many-tailed fox that never seems to be quite where it is."
+      ultimate: [Mirror Tails, "A dozen foxes strike from everywhere.", { hits: 5, state: staggered, line: "%{attacker} splits into a ring of grinning foxes." }]
+  hornet_drone:
+    look: "A sharp, fast interceptor drone with a long barbed stinger."
+    path:
+      to: Hammerhead Drone
+      path: vanguard
+      change: "It trades speed for a reinforced ramming prow."
+      look: "A heavy drone with a hammer-shaped prow and stubby, powerful rotors."
+      ultimate: [Hammerhead Strike, "It flies straight through the target.", { state: stunned, line: "%{attacker} backs off, rotors screaming, and lines up." }]
+  lens_drone:
+    look: "A drone that is mostly lenses, rings of them, always turning."
+    path:
+      to: Sunfocus Drone
+      path: mystic
+      change: "Its lenses learn to focus aether, not just light."
+      look: "A drone of golden lenses, a sun-bright point always at its heart."
+      ultimate: [Sunfocus, "It focuses the sun itself on the target.", { dot: fire, state: stunned, line: "%{attackers} lenses slide into one long, blazing column." }]
+  porter_mech:
+    look: "A long-legged walker with cargo frames and a red-crossed med-bay."
+    path:
+      to: Bulwark Walker
+      path: warden
+      change: "Its cargo frames become armour."
+      look: "A heavy walker plated in cargo armour, its med-bay tucked safely inside."
+      ultimate: [Armoured Convoy, "It closes ranks around everyone.", { kind: support, guard: true, heal: 30, party: true, line: "%{attacker} plants its legs and its cargo plates swing out around you." }]
+  aegis_frame:
+    look: "A shining guardian frame, its shield field always faintly visible."
+    path:
+      to: Vector Frame
+      path: skirmisher
+      change: "It turns its field into thrust."
+      look: "A light, angular frame that moves in sudden bursts of field-thrust."
+      ultimate: [Vector Assault, "It strikes from every angle at once.", { hits: 4, state: staggered, line: "%{attacker} blurs, its field flaring behind it." }]
+  sand_ferret:
+    look: "A long, sleek marten with a sand-gold coat and very sharp teeth."
+    path:
+      to: Dune Wolverine
+      path: vanguard
+      change: "It bulks up and stops running from anything."
+      look: "A thick-set, furious little beast with claws like hooks."
+      ultimate: [Berserk Frenzy, "Nothing stops it now.", { hits: 5, self: [[strength, 4]], line: "%{attacker} bristles, snarls, and does not stop snarling." }]
+  splice_hound:
+    look: "A long hunting hound, spliced and grafted for the kill."
+    path:
+      to: Psi-Splice Hound
+      path: mystic
+      change: "Its grafts reach into the aether."
+      look: "A hound with a glowing graft along its skull, its eyes too bright."
+      ultimate: [Mind Hunt, "It hunts the enemy's thoughts.", { dot: psychic, state: stunned, line: "%{attackers} skull-graft flares and it stares into %{target}." }]
+  dune_strider:
+    look: "A tall caravan strider, loaded with water and patience."
+    path:
+      to: Racing Strider
+      path: skirmisher
+      change: "It sheds its load and runs."
+      look: "A lean racing strider with long legs and a streamer-tail."
+      ultimate: [Whirlwind Run, "It runs circles around the enemy, kicking all the way.", { hits: 5, state: staggered, line: "%{attacker} kicks up a long plume of sand and begins to circle." }]
+  glowwing:
+    look: "A starlit familiar with wings like pieces of the night sky."
+    path:
+      to: Lanternwing
+      path: warden
+      change: "Its light gathers into a steady lantern."
+      look: "A soft-glowing familiar like a lantern on wings, steady and warm."
+      ultimate: [Hearth Light, "Its light settles over everyone like a fire's warmth.", { kind: support, heal: 30, party: true, owner: [[durability, 3]], line: "%{attacker} settles above you, glowing like a hearth." }]
+  lantern_salamander:
+    look: "A salamander whose skin glows like coals in a hearth."
+    path:
+      to: Magma Salamander
+      path: vanguard
+      change: "Its hearth-glow becomes molten rock."
+      look: "A heavy salamander that drips molten stone, its back cracked and glowing."
+      ultimate: [Magma Surge, "It erupts like a small volcano.", { dot: fire, state: staggered, line: "%{attackers} back splits open, molten and glowing." }]
+  ridge_raptor:
+    look: "A tall raptor with a sickle claw and a crest of red feathers."
+    path:
+      to: Crag Matriarch
+      path: warden
+      change: "It grows heavy, and protective of its own."
+      look: "A massive, heavy-crested raptor that stands over its own like a mother."
+      ultimate: [Matriarch's Stand, "It stands over everyone and dares the enemy to come.", { kind: support, guard: true, owner: [[strength, 3]], heal: 15, party: true, line: "%{attacker} spreads its crest and screams a challenge." }]
+  salvage_mule:
+    look: "A massive salvage ox with crane arms and a hopper full of scrap."
+    path:
+      to: Arc Mule
+      path: mystic
+      change: "Its scrap-coils start to hold a charge."
+      look: "A mule-frame strung with humming coils, crackling with stored charge."
+      ultimate: [Coil Discharge, "Every coil it has, at once.", { hits: 3, dot: lightning, line: "%{attackers} coils whine higher and higher." }]
+  sentinel_core:
+    look: "An ancient Ammari construct, its glyphs fully awake."
+    path:
+      to: Seeker Core
+      path: skirmisher
+      change: "Its glyphs rewrite it to hunt."
+      look: "A small, fast core that darts on a ring of glyph-light."
+      ultimate: [Glyph Barrage, "A storm of written light.", { hits: 5, dot: energy, line: "Glyphs spin off %{attacker} like sparks off a grinder." }]
+  redrock_wyvernling:
+    look: "A full-grown red wyvern, scaled like the canyon walls."
+    path:
+      to: Ironscale Wyvern
+      path: warden
+      change: "Its scales thicken into iron."
+      look: "A heavy, iron-scaled wyvern that would rather shield than fly."
+      ultimate: [Ironscale Shroud, "It wraps everyone in its wings.", { kind: support, guard: true, owner: [[durability, 4]], line: "%{attacker} lands and spreads its iron wings around you." }]
+  geode_hound:
+    look: "A huge crystal-backed mastiff, its heart a slow-glowing geode."
+    path:
+      to: Resonant Mastiff
+      path: mystic
+      change: "Its crystals start to sing."
+      look: "A mastiff whose crystals hum and glow in chords."
+      ultimate: [Crystal Chorus, "Its crystals sing the enemy apart.", { dot: psychic, state: stunned, line: "%{attackers} crystals begin to ring, higher and higher." }]
+  siege_walker:
+    look: "A tower on legs, guns at every level."
+    path:
+      to: Raider Walker
+      path: skirmisher
+      change: "It strips its tower down to a fast gun-platform."
+      look: "A low, fast walker with one long gun and very long legs."
+      ultimate: [Hit and Run, "It strikes, moves, strikes.", { hits: 4, state: staggered, line: "%{attacker} crouches, legs coiling, gun swinging round." }]
+  prism_wisp:
+    look: "A choir of prisms that hum in harmony."
+    path:
+      to: Shardfire Wisp
+      path: vanguard
+      change: "Its prisms sharpen into shards."
+      look: "A wisp of jagged, burning prism-shards."
+      ultimate: [Shardstorm, "It hurls itself at the enemy in shards.", { hits: 5, dot: piercing, line: "%{attacker} breaks apart into a storm of burning shards." }]
