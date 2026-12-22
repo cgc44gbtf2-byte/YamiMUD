@@ -5,7 +5,7 @@ Starting, configuring, restarting without disconnecting players, backups and rec
 ## Starting
 
 ```sh
-bin/yamimud                       # config/yamimud.yml: telnet :4000, TLS :4443, WebSocket :4080
+bin/yamimud                       # config/yamimud.yml (Ashen Dominion, 1.0.13): telnet :4000, TLS :4443, WebSocket :4080
 ```
 
 **Becoming owner:** on first start the server prints a one-time token (also in `data/bootstrap_token`). Log in with any account and type `bootstrap <token>`. Alternatively, with the server stopped, run `bin/yamimud --create-owner NAME`. Accounts never become owner just by being first.

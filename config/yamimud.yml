@@ -1,11 +1,18 @@
 # YamiMUD configuration. Relative paths resolve against the project root
 # (the directory containing this config/ folder) unless --root is given.
 #
+# (1.0.13) By default this runs Ashen Dominion: all 24 bundled packs, then
+# the game (content/ashen_dominion), on the standard ports and data folder.
+# config/ashen_dominion.yml is the same game in a universe of its own (its
+# own data, backups, logs and ports).
+#
 # To run a different universe, copy this file, point data_dir, backup_dir
-# and content_packs at that universe, and start with --config.
+# and content_packs at that universe, and start with --config. (The engine's
+# demo world alone: content_packs [example, worldkit, rpg, resources] and
+# start_room "sanctum:hall".)
 
 server:
-  name: "YamiMUD"
+  name: "Ashen Dominion"
   pulse: 0.1                 # max seconds the loop sleeps between wake-ups
   banner_file: null          # optional text shown before login
   motd_file: null            # optional text shown after entering the game
@@ -89,18 +96,34 @@ metrics:
     token: null                # optional bearer token
 
 game:
-  start_room: "sanctum:hall"
+  start_room: "ad_meridian:hab_ring"   # never used in play: every character starts in their civilization's capital
   content_dir: "content"
-  content_packs:
+  content_packs:             # all 24 bundled packs, in their documented order, then the game
     - example
     - worldkit               # generic terrains, calendar, climates for world building (see docs/WORLD_BUILDING.md)
-    - rpg                    # the eight default statistics (Universal RPG Library, docs/RPG.md); remove to run without
+    - rpg                    # the eight default statistics (Universal RPG Library, docs/RPG.md)
     - resources              # Health, Stamina, Energy (Universal Resource System, docs/RESOURCES.md)
-    # - equipment            # equipment, crafting, item sets (docs/EQUIPMENT.md)
-    # - combat               # combat and projectiles (docs/COMBAT.md)
-    # - vehicles             # mounts, vehicles, mechs, ships, drones (docs/VEHICLES.md); after the packs above
-    # - appearance           # looks, descriptions, introductions, disguises (docs/APPEARANCE.md); after the packs above
-    # - parties              # parties: grouping, party chat, moving, rewards and loot together (docs/PARTIES.md)
+    - equipment              # equipment, crafting, item sets (docs/EQUIPMENT.md)
+    - combat                 # combat and projectiles (docs/COMBAT.md)
+    - vehicles               # mounts, vehicles, mechs, ships, drones (docs/VEHICLES.md); after the packs above
+    - economy
+    - advancement
+    - appearance             # looks, descriptions, introductions, disguises (docs/APPEARANCE.md)
+    - effects
+    - ranks
+    - skills
+    - skill_combat
+    - ascension
+    - companions
+    - parties                # parties: grouping, party chat, moving, rewards and loot together (docs/PARTIES.md)
+    - notes
+    - extraction
+    - territory
+    - property
+    - warfare
+    - construction
+    - achievements
+    - ashen_dominion         # Ashen Dominion (content/ashen_dominion, docs/games/ASHEN_DOMINION.md), always last
   strict_content: false      # true = refuse to boot if any pack fails to load
   content_pinning: "auto"    # auto: if data/content.lock exists, refuse changed packs (bin/yamimud --pin-content)
                              # required: refuse any unpinned pack; off: never check
@@ -276,7 +299,7 @@ world:
   background_rooms: 1000     # copying/publishing areas this large runs in slices; the game never pauses
   slice_ms: 4                # loop time per iteration given to background jobs
   npc_step_seconds: 3        # default NPC walking pace; prototype "speed" overrides
-  currency: coins            # name of the money unit for shops and quest rewards
+  currency: drams            # name of the money unit for shops and quest rewards (Ashen Dominion's drams)
   gameplay: true             # engine runs shops, factions and quests from records (false: data only)
 
 tls:

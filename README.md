@@ -11,11 +11,13 @@ YamiMUD keeps the live world in memory, serves many players from a single non-bl
 ## Quick start
 
 ```sh
-bin/yamimud                    # telnet :4000, TLS :4443, WebSocket and browser client :4080
+bin/yamimud                    # Ashen Dominion: telnet :4000, TLS :4443, WebSocket and browser client :4080
 telnet localhost 4000          # or Mudlet, TinTin++, ...
 open http://localhost:4080/    # browser client
 rake test                      # the full test suite
 ```
+
+By default (`config/yamimud.yml`) the server runs Ashen Dominion: all 24 bundled packs, then the game. To run only the engine's small demo world, set `content_packs` to `[example, worldkit, rpg, resources]` and `start_room` to `sanctum:hall` in a config of your own.
 
 On first start the server prints a one-time owner token (also in `data/bootstrap_token`): log in and type `bootstrap <token>`. The World Building Studio (builders' web editor) is at `http://127.0.0.1:4100/` once `studio.enabled: true` is set. In the game, `help` lists your commands and `help newbie` is a first guide.
 

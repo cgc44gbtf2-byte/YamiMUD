@@ -10,7 +10,7 @@ Every setting of YamiMUD 1.0.13, from the annotated [config/yamimud.yml](../../c
 
 | Setting | Default | |
 |---|---|---|
-| `server.name` | `"YamiMUD"` |  |
+| `server.name` | `"Ashen Dominion"` |  |
 | `server.pulse` | `0.1` | max seconds the loop sleeps between wake-ups |
 | `server.banner_file` | `null` | optional text shown before login |
 | `server.motd_file` | `null` | optional text shown after entering the game |
@@ -103,10 +103,10 @@ Every setting of YamiMUD 1.0.13, from the annotated [config/yamimud.yml](../../c
 
 | Setting | Default | |
 |---|---|---|
-| `game.start_room` | `"sanctum:hall"` |  |
+| `game.start_room` | `"ad_meridian:hab_ring"` | never used in play: every character starts in their civilization's capital |
 | `game.content_dir` | `"content"` |  |
 | `game.content_packs` |  |  |
-| `game.strict_content` | `false` | - equipment            # equipment, crafting, item sets (docs/EQUIPMENT.md) - combat               # combat and projectiles (docs/COMBAT.md) - vehicles             # mounts, vehicles, mechs, ships, drones (docs/VEHICLES.md); after the packs above - appearance           # looks, descriptions, introductions, disguises (docs/APPEARANCE.md); after the packs above - parties              # parties: grouping, party chat, moving, rewards and loot together (docs/PARTIES.md) true = refuse to boot if any pack fails to load |
+| `game.strict_content` | `false` | true = refuse to boot if any pack fails to load |
 | `game.content_pinning` | `"auto"` | auto: if data/content.lock exists, refuse changed packs (bin/yamimud --pin-content) |
 
 ## appearance
@@ -339,7 +339,7 @@ Every setting of YamiMUD 1.0.13, from the annotated [config/yamimud.yml](../../c
 | `world.background_rooms` | `1000` | copying/publishing areas this large runs in slices; the game never pauses |
 | `world.slice_ms` | `4` | loop time per iteration given to background jobs |
 | `world.npc_step_seconds` | `3` | default NPC walking pace; prototype "speed" overrides |
-| `world.currency` | `coins` | name of the money unit for shops and quest rewards |
+| `world.currency` | `drams` | name of the money unit for shops and quest rewards (Ashen Dominion's drams) |
 | `world.gameplay` | `true` | engine runs shops, factions and quests from records (false: data only) |
 
 ## tls
