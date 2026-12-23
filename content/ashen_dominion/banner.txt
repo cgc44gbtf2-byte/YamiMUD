@@ -1,0 +1,20 @@
+
+{#8a7a66}        .     *        .            .      *       .{x}
+  {#ff7a1a}             _    ___  _  _  ___  _  _{x}
+  {#ff7a1a}            /_\  / __|| || || __|| \| |{x}
+  {#ff7a1a}           / _ \ \__ \| __ || _| | .` |{x}
+  {#ff7a1a}          /_/ \_\|___/|_||_||___||_|\_|{x}
+  {#d9c39a} ___    ___   __  __  ___  _  _  ___   ___   _  _{x}
+  {#d9c39a}|   \  / _ \ |  \/  ||_ _|| \| ||_ _| / _ \ | \| |{x}
+  {#d9c39a}| |) || (_) || |\/| | | | | .` | | | | (_) || .` |{x}
+  {#d9c39a}|___/  \___/ |_|  |_||___||_|\_||___| \___/ |_|\_|{x}
+{#8a7a66}    ~ ~ ~  the glass desert remembers everything  ~ ~ ~{x}
+
+  Three civilizations share one burning desert. There are no
+  classes here: you become what you practise.
+
+    {#c0703a}Iron Dominion{x}   {#9a7fd1}Veiled Covenant{x}   {#4fb3c9}Meridian Collective{x}
+
+  {dim}%{online}  |  %{name} on YamiMUD %{version}{x}
+
+Enter your account name, or a new name to create an account.

@@ -223,4 +223,41 @@ class TestAshenDominionDeployment < Minitest::Test
   def test_a_1_0_11_universe_upgrades_through_maintenance
     upgrade_from("1.0.11", rooms_before: 200, pending: %w[ashen_dominion:1.0.12 ashen_dominion:1.0.13])
   end
+
+  # (1.0.14) a 1.0.13 universe needs no expansion: a hot reboot brings the
+  # staff tools, the who list's columns and the tidier creation, and keeps
+  # the character exactly as it was
+  def test_a_1_0_13_universe_hot_boots_to_this_release
+    install_pack!("1.0.13")
+    seed_with_old_engine!("1.0.13")
+    start_supervisor(ad_config)
+    until_true(60, "baseline") { layout.current_release_id }
+    alice = create_owner
+    alice.cmd("save", /./)
+    sleep 1
+    me = character_doc
+    money = wallet(alice)
+    assert_match(/Huh\?/, alice.cmd("max aria", /Huh|./) + alice.drain(0.3), "1.0.13 had no 'max'")
+    alice.cmd("update status", /expansions\s+none pending in this world/)
+
+    stage_and_validate(alice, "v#{NEW}", build_release(File.join(@root, "src"), version: NEW))
+    alice.send_line("update hotboot v#{NEW}")
+    alice.expect("Hot reboot complete.", timeout: 90)
+    assert_equal "v#{NEW}", layout.current_release_id
+    who = alice.cmd("who", /online\./, timeout: 20)
+    assert_match(/Aria\s+Iron Dominion\s+\S/, YamiMUD::ANSI.strip(who), "the new columns, for a character made before them")
+    out = alice.cmd("max aria", /set, ascended and worn/, timeout: 30) + alice.drain(0.5)
+    assert_match(/proficiencies at Grandmaster/, out)
+    refute_match(/\bad_[a-z]|c-[0-9a-f]/, out, "no ids")
+    alice.cmd("save", /./)
+    sleep 1
+    after = character_doc
+    assert_equal me["id"], after["id"]
+    %w[civ proficiencies passives heirloom companion].each do |k|
+      assert_equal me.dig("props", "ad", k), after.dig("props", "ad", k), k unless me.dig("props", "ad", k).nil?
+    end
+    assert_equal money, wallet(alice), "their money"
+    alice.cmd("update status", /expansions\s+none pending in this world/)
+    assert_equal "healthy", until_true(60, "healthy") { history.find { |h| h.dig("target", "release_id") == "v#{NEW}" }&.dig("state") }
+  end
 end

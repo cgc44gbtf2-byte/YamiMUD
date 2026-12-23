@@ -35,14 +35,37 @@ module YamiMUD
               # (introductions: who is online is no way to learn names)
               next ctx.reply("#{players.size} player#{'s' unless players.size == 1} online.")
             end
-            lines = ["{bwhite}Players online:{x}"]
             ach = ctx.engine.achievements
             titled = ach.active? && ach.policy("who_titles") != false
-            players.each do |c|
+            # (1.0.14) packs add columns with `who_detail` definitions: a
+            # `text { |char, viewer, api| ... }` hook answering words (nil:
+            # nothing), an optional `heading` and `order`
+            details = ctx.engine.content.all(:who_detail).sort_by { |d| [d[:order] || 100, d.id.to_s] }
+            api = ctx.engine.api
+            rows = players.map do |c|
               role = c.session&.account&.role
               badge = role && role != "player" ? " {cyan}[#{role}]{x}" : ""
               ld = c.linkdead? ? " {dim}(link-dead){x}" : ""
-              lines << "  #{titled ? ach.decorated_name(c) : c.name}#{badge}#{ld}"
+              cols = details.map do |d|
+                YamiMUD.best_effort("who_detail #{d.id}") { d.call(:text, c, ctx.actor, api) }.to_s.strip
+              end
+              [titled ? ach.decorated_name(c) : c.name, cols, "#{badge}#{ld}"]
+            end
+            used = details.each_index.select { |i| rows.any? { |r| !r[1][i].empty? } }
+            lines = ["{bwhite}Players online:{x}"]
+            if used.empty?
+              rows.each { |name, _, tail| lines << "  #{name}#{tail}" }
+            else
+              pad = ->(t, w) { t + (" " * [w - ANSI.visible_length(t), 0].max) }
+              heads = used.map { |i| details[i][:heading].to_s }
+              nw = ([ANSI.visible_length("Name")] + rows.map { |r| ANSI.visible_length(r[0]) }).max
+              ws = used.each_with_index.map { |i, k| ([ANSI.visible_length(heads[k])] + rows.map { |r| ANSI.visible_length(r[1][i]) }).max }
+              if heads.any? { |h| !h.empty? }
+                lines << "  {dim}#{(pad.("Name", nw) + used.each_index.map { |k| "  #{pad.(heads[k], ws[k])}" }.join).rstrip}{x}"
+              end
+              rows.each do |name, cols, tail|
+                lines << "  #{(pad.(name, nw) + used.each_with_index.map { |i, k| "  #{pad.(cols[i], ws[k])}" }.join).rstrip}#{tail}"
+              end
             end
             lines << "#{players.size} player#{'s' unless players.size == 1} online."
             ctx.reply(lines.join("\n"))

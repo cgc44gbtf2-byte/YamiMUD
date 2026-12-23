@@ -9,7 +9,7 @@ module YamiMUD
     class Registry
       BUILTIN_KINDS = %i[
         race character_class trait skill ability transformation quest
-        behavior chargen_step help_topic help_category presentation_theme message_template combat_narration
+        behavior chargen_step who_detail help_topic help_category presentation_theme message_template combat_narration
         terrain climate calendar room_flag exit_condition exit_resolver movement_rule
         generator world_action record_type
         personality need activity occupation dialogue mechanism resource condition_type

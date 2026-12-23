@@ -281,7 +281,9 @@ deflected (`visibility`, `sound`), intercepted, ricochet, embed or break.
 Ammunition: taken at commit, recovered with `recover` probability where it
 lands (never more arrows than were shot), `load` for weapons that need
 reloading. Limits: `projectiles.max_active`, `per_actor`, `max_life`,
-`max_rooms`.
+`max_rooms`. (1.0.14) A fighter with only a firearm in hand and nothing to
+shoot (no rounds carried, or not loaded) attacks automatically with fists
+instead, and is told once a fight why.
 
 The `max_active` and `per_actor` limits are checked when the shot is
 validated, before anything is spent (0.15.4): a shot that couldn't fly is

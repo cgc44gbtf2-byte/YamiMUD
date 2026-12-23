@@ -79,7 +79,8 @@ module YamiMUD
           # (a rider or an owner hears it through their mount or companion: by its name)
           own = a.defn["messages"]&.[]("incoming")
           tell(t, { "standard" => "{@hit_you}#{a.actor.pn} #{own || 'swings at you!'}{x}",
-                    proxy: { "standard" => "{@hit_you}#{a.actor.pn} #{own ? "#{own.sub(/\byou\b/, t.name)}" : "swings at #{t.name}!"}{x}" } })
+                    proxy: { "standard" => "{@hit_you}#{a.actor.pn} #{own ? "#{own.sub(/\byou\b/, t.name)}" : "swings at #{t.name}!"}{x}" },
+                    cat: own ? nil : :warnings }) # (1.0.14: the plain one is a filter, off unless asked for)
         end
       end
 

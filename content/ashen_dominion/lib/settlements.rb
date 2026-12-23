@@ -556,6 +556,55 @@ module ADSettlement
     end + [chapter_15(c, api)]
   end
 
+  # -- reading it (1.0.14) ---------------------------------------------------------------------------------------
+  # Four sections on the contents page, a section's chapters on its own,
+  # and every chapter and section a link ({send:...}: clickable where the
+  # client shows links, plain words elsewhere).
+  def chapter_titles = HANDBOOK["chapters"].map { |ch| ch["title"] } + ["Directions to Your Settlement"]
+  def sections = Array(HANDBOOK["sections"])
+  def link(cmd, label) = "{send:#{cmd}}#{label}{/send}"
+  def chapter_link(n) = link("handbook #{n}", "#{n.to_s.rjust(2)}. #{chapter_titles[n - 1]}")
+
+  def contents
+    lines = ["Four sections; choose one, or a chapter by its number (1-#{chapter_titles.size}).", ""]
+    w = sections.map { |sec| sec["name"].size }.max.to_i
+    sections.each do |sec|
+      lines << "  {bold}#{link("handbook #{sec['name'].downcase}", sec['name'])}{x}#{' ' * (w - sec['name'].size)}  {dim}#{sec['about']}{x}"
+    end
+    lines << "" << "New to the waste? #{link('handbook 1', 'Start with chapter 1')}; #{link('handbook 15', 'chapter 15')} shows the way to your homestead."
+    lines << "{dim}'handbook <section or chapter>', 'handbook all' for every chapter.{x}"
+    lines.join("\n")
+  end
+
+  def section_for(word)
+    w = word.to_s.downcase.strip
+    return nil if w.empty?
+
+    sections.find { |s| s["name"].downcase == w } || sections.find { |s| s["name"].downcase.start_with?(w) } ||
+      sections.find { |s| s["name"].downcase.split.any? { |x| x.start_with?(w) && w.size >= 3 } }
+  end
+
+  def section_page(sec)
+    lines = ["{bold}{byellow}#{sec['name']}{x}  {dim}#{sec['about']}{x}"]
+    Array(sec["chapters"]).each { |n| lines << "  #{chapter_link(n)}" }
+    lines << "" << "{dim}#{link('handbook', 'Contents')}{x}"
+    lines.join("\n")
+  end
+
+  def all_chapters
+    (["{bold}{byellow}#{HANDBOOK['title']}{x}: every chapter"] + (1..chapter_titles.size).map { |n| "  #{chapter_link(n)}" } +
+      ["", "{dim}#{link('handbook', 'Contents')}{x}"]).join("\n")
+  end
+
+  # Below a chapter: back, contents, onward.
+  def chapter_nav(n)
+    parts = []
+    parts << link("handbook #{n - 1}", "< #{n - 1}. #{chapter_titles[n - 2]}") if n > 1
+    parts << link("handbook", "Contents")
+    parts << link("handbook #{n + 1}", "#{n + 1}. #{chapter_titles[n]} >") if n < chapter_titles.size
+    "{dim}#{parts.join('   ')}{x}"
+  end
+
   # -- the one copy ----------------------------------------------------------------------------------------------
   # Each issued copy carries a serial, recorded on the character. Only the
   # copy with the current serial is theirs; any other (an old copy that
@@ -591,7 +640,7 @@ module ADSettlement
   def refresh_book!(c, api, book = book_of(c, api))
     return unless book
 
-    book["doc"] = { "title" => HANDBOOK["title"], "pages" => pages_for(c, api) }
+    book["doc"] = { "title" => HANDBOOK["title"], "pages" => pages_for(c, api), "contents" => contents }
     book
   end
 
@@ -727,7 +776,7 @@ every(300, name: "ashen dominion homestead protection") do |api|
 end
 
 # -- commands ---------------------------------------------------------------------------------------------------
-command "handbook", category: "ashen dominion", usage: "handbook [<chapter> | replace]",
+command "handbook", category: "ashen dominion", usage: "handbook [<section> | <chapter> | all | replace]",
                     help: "The Frontier Survival Handbook: its chapters, one chapter, or a new copy if you lost yours." do |ctx|
   me = ctx.actor
   api = ctx.api
@@ -740,14 +789,19 @@ command "handbook", category: "ashen dominion", usage: "handbook [<chapter> | re
   book = ADSettlement.book_of(me, api)
   pages = ADSettlement.pages_for(me, api)
   ADSettlement.refresh_book!(me, api, book) if book
-  if ctx.args.empty?
-    list = HANDBOOK["chapters"].each_with_index.map { |ch, i| format("  %2d. %s", i + 1, ch["title"]) }
-    list << format("  %2d. %s", 15, "Directions to Your Settlement")
-    ctx.reply("{bold}{byellow}#{HANDBOOK['title']}{x}\n#{list.join("\n")}\n'handbook <chapter>' or 'read handbook <chapter>'.")
-  else
-    n = ctx.args.to_i
+  arg = ctx.args.to_s.strip
+  if arg.empty?
+    ctx.reply("{bold}{byellow}#{HANDBOOK['title']}{x}\n#{ADSettlement.contents}")
+  elsif arg.casecmp?("all") || arg.casecmp?("chapters")
+    ctx.reply(ADSettlement.all_chapters)
+  elsif arg.match?(/\A\d+\z/)
+    n = arg.to_i
     ctx.fail!("Chapters 1-#{pages.size}.") unless n.between?(1, pages.size)
-    ctx.reply(pages[n - 1])
+    ctx.reply("#{pages[n - 1]}\n\n#{ADSettlement.chapter_nav(n)}")
+  elsif (sec = ADSettlement.section_for(arg))
+    ctx.reply(ADSettlement.section_page(sec))
+  else
+    ctx.fail!("No section or chapter '#{arg}'. 'handbook' shows the contents.")
   end
 end
 
@@ -761,4 +815,52 @@ command "respawn", category: "ashen dominion", usage: "respawn [settlement | cap
   end
   room = ADSettlement.set_respawn!(me, api, ctx.args.downcase)
   ctx.reply("From now on you wake in #{api.engine.world.room(room)&.name} after a defeat.")
+end
+
+# -- the homestead outskirts (1.0.14) --------------------------------------------------------------------
+# Every newcomer's homestead lies a few steps into the waste, and two wild
+# things waited at each trailhead: a character walking home from creation,
+# with a companion a day old and (for many) no weapon worth the name, was
+# set on at once by two of them. On the way from each capital to its
+# trailheads, at the trailheads and on the homestead rows, wild creatures
+# no longer start a fight with a player. They are still there to hunt, and
+# anything attacked fights back as before; beyond the outskirts nothing
+# changes.
+module ADOutskirts
+  module_function
+
+  def rooms(api)
+    w = api.engine.world
+    return @cache[1] if @cache && @cache[0].equal?(w)
+
+    set = Set.new
+    ADLib.civ_ids.each do |civ|
+      start = w.room(ADLib.civ(civ)["start"].to_s) or next
+      ADSettlement.trailheads(civ).each do |th|
+        tr = w.room(th["room"].to_s) or next
+        set << tr.id
+        Array(ADSettlement.route(w, start, tr)).each { |_, r| set << r.id }
+      end
+    end
+    @cache = [w, set]
+    set
+  end
+
+  def outskirts?(api, room)
+    return false unless room
+    return true if rooms(api).include?(room.id)
+
+    st = YamiMUD.best_effort("ashen_dominion: outskirts") { api.construction.structure_at(room) }
+    !!(st && (ADSettlement.homestead?(st) || ADSettlement.row?(st)))
+  end
+end
+
+combat_restriction do |attacker, target, _info, api|
+  ADHooks.remember(api)
+  next nil if attacker.is_a?(YamiMUD::Character) || !target.is_a?(YamiMUD::Character)
+  next nil if api.engine.companions.companion?(attacker)
+  next nil if api.engine.combat.engaged?(attacker) # (attacked, it fights back)
+  next nil unless ADOutskirts.outskirts?(api, target.room)
+
+  "#{attacker.name} keeps its distance this close to the homesteads."
 end

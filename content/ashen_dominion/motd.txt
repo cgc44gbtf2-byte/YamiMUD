@@ -1,0 +1,6 @@
+
+{#ff7a1a}The wind off the glass is hot tonight.{x}
+  {bold}handbook{x}  the Frontier Survival Handbook: where to start
+  {bold}mastery{x}   your proficiencies and the techniques they open
+  {bold}who{x}       who is in the desert, and where they hail from
+  {bold}help{x}      everything else

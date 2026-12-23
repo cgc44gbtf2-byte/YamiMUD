@@ -84,7 +84,7 @@ module ADSets
 
   # Short-lived combat state (a riposte readied, a blow in flight): not
   # saved, and gone with the entity.
-  STATE = ObjectSpace::WeakKeyMap.new # (1.0.13: a WeakMap let the collector drop the values)
+  STATE = ADWeakKeyMap.new # (1.0.13: a WeakMap let the collector drop the values)
   def state(e) = (STATE[e] ||= {})
 
   # Cooldowns (Rebirth, Foresight) run on the wall clock and, for a

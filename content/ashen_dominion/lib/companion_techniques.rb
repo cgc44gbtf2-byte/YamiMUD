@@ -26,7 +26,7 @@ module ADCompanionModes
   ALIASES = Hash(SET["aliases"]).freeze
   GRANTED = Array(SET["granted"]).freeze
   ENV = Hash(SET["environment"]).freeze
-  LAST = ObjectSpace::WeakKeyMap.new # companion => when it last picked for itself
+  LAST = ADWeakKeyMap.new # companion => when it last picked for itself
 
   %w[aggressive defensive passive support protective utility].each do |m|
     raise YamiMUD::ContentError, "ashen_dominion: companion_modes needs #{m}" unless PROFILES.key?(m)

@@ -65,6 +65,10 @@ ruby bench/vehicles.rb [--active 1000]               # mounts and vehicles, self
 
 Everything is in `config/yamimud.yml` (loaded with `YAML.safe_load`; every key is documented there). Content packs are listed under `game.content_packs` in load order; see [CONTENT_PACKS.md](CONTENT_PACKS.md).
 
+The title screen is `server.banner_file` (colour tags allowed; 1.0.14: `%{name}`, `%{version}` and `%{online}`, how many players are in the game, are filled in), and `server.motd_file` is shown after entering the game. Both bundled configs use Ashen Dominion's (`content/ashen_dominion/banner.txt` and `motd.txt`); with `null` the banner is one plain line. A config of your own keeps what it says: add the two lines to use them.
+
+**Staff tools (1.0.14).** `goto` takes builders and admins to a room by id or name, a player (or the start of a name), an NPC or an object (`goto npc sentry`, `goto 2.sentry`). Rooms have no numbers: when several things match, the list is numbered and `goto #2` goes to the second. `where` shows where everyone online is, or every player, NPC and object of a name; `rooms <words | area>` searches rooms. Admins: `restore <player | here | all>` refills every resource, heals injuries and clears combat states, audited. Ashen Dominion adds `max` and `profset` (`help ashen_staff`).
+
 ## Hot reboot (copyover)
 
 `copyover` (admin) restarts the server process with fresh code, config and content packs **without disconnecting players**:

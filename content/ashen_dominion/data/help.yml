@@ -389,3 +389,31 @@ handbook:
     and a last chapter about your own homestead and the way to it. It is
     bound to you: it can't be dropped, traded or destroyed. If it is ever
     lost, 'handbook replace' (or simply logging in) gives you a new copy.
+
+staff:
+  title: Staff tools for the Ashen Dominion
+  summary: "Testing a character at the top: max and profset (admins)."
+  permission: admin
+  keywords: [max, profset, staff, testing]
+  related: [progression, companions]
+  text: |
+    Admins only; every use is audited.
+
+    'max <player>' raises a character to the top of what they have: their
+    own proficiencies to Grandmaster with every technique they open
+    (combined and synchronized ones too, where the stages are reached),
+    Exalted standing with their civilization, their companions to the
+    highest level and bond, evolved (when beside them) with every companion
+    proficiency mastered, a vehicle, their heirloom at its fullest, and
+    their civilization's set that suits them best, ascended and worn
+    (what they wore goes into their pack; any proficiency or statistic a
+    piece asks for is raised, and listed).
+
+    'max <player> all' does the same for every proficiency. Name parts to
+    do only those: proficiencies, techniques, standing, companion, mount,
+    heirloom, gear. Choose with set=<set>, form=<evolution> and
+    mount=<vehicle>: 'max Leo gear set=nexus_engineer',
+    'max Leo companion form=hearthfire', 'max Leo mount=dust_glider'.
+
+    'profset <player> <proficiency> <stage or 0-1000>' sets one
+    proficiency ('profset Leo hacking adept').

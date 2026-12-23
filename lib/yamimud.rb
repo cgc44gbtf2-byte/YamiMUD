@@ -98,7 +98,7 @@ LAYERS = {
                   content/script_api content/behavior_runner],
   "commands" => %w[commands/command commands/context commands/views commands/dispatcher commands/channels
                    commands/builtin/general commands/builtin/interface commands/builtin/movement commands/builtin/objects
-                   commands/builtin/communication commands/builtin/staff_access commands/builtin/building commands/builtin/admin
+                   commands/builtin/communication commands/builtin/staff_access commands/builtin/building commands/builtin/staff_tools commands/builtin/admin
                    commands/builtin/deployment
                    commands/builtin/world_building commands/builtin/mapping commands/builtin/gameplay
                    commands/builtin/interaction commands/builtin/statistics commands/builtin/skills

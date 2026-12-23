@@ -2,7 +2,7 @@
 
 # Configuration Reference
 
-Every setting of YamiMUD 1.0.13, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
+Every setting of YamiMUD 1.0.14, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
 
 [server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [parties](#parties) · [extraction](#extraction) · [territory](#territory) · [warfare](#warfare) · [achievements](#achievements) · [construction](#construction) · [property](#property) · [notes](#notes) · [gear](#gear) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [tls](#tls) · [websocket](#websocket) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging) · [deployment](#deployment)
 
@@ -12,8 +12,10 @@ Every setting of YamiMUD 1.0.13, from the annotated [config/yamimud.yml](../../c
 |---|---|---|
 | `server.name` | `"Ashen Dominion"` |  |
 | `server.pulse` | `0.1` | max seconds the loop sleeps between wake-ups |
-| `server.banner_file` | `null` | optional text shown before login |
-| `server.motd_file` | `null` | optional text shown after entering the game |
+| `server.prompt_quiet` | `0.8` | (1.0.14) output nobody typed for (a fight) shares one prompt, once quiet this long (0: a prompt after every line) |
+| `server.prompt_hold` | `3` | (1.0.14) ...and at least this often while it goes on |
+| `server.banner_file` | `content/ashen_dominion/banner.txt` | text shown before login (%{name}, %{version}, %{online}); null: a plain line |
+| `server.motd_file` | `content/ashen_dominion/motd.txt` | text shown after entering the game; null: none |
 
 ## network
 

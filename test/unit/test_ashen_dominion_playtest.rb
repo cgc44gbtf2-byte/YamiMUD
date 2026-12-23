@@ -56,7 +56,10 @@ class TestAshenDominionPlaytest < Minitest::Test
     env.set_time(env.calendar_for(road).id, hour: 1)
     @world.place_character(c, road)
     jackal = @world.spawn("ad_catalog:sand_jackal", into: road)
-    @c.engage(jackal, c)
+    # (1.0.14) the Caravan Way is a homestead trailhead, where wild things
+    # no longer start a fight: the newcomer starts this one
+    assert_raises(YamiMUD::ValidationError) { @c.engage(jackal, c) }
+    @c.engage(c, jackal)
     %w[clear cloudy overcast rain fog storm sandstorm aetherstorm heatwave].each do |w|
       road.define_singleton_method(:__w) { w }
       env.define_singleton_method(:weather) { |_r| w }

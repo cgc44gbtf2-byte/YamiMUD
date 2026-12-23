@@ -243,6 +243,12 @@ module YamiMUD
       def view_doc(viewer, item, title, pages, sigs, seal, page = nil)
         f = fmt_for(viewer)
         out = [f.header(shown(title), pages.size > 1 ? "#{pages.size} pages" : nil)]
+        # (1.0.14) a long read-only book a game wrote may carry a contents
+        # page of its own (doc "contents"): read without a page, it shows
+        # that rather than every page at once
+        if page.nil? && (contents = contents_of(item))
+          return (out << contents).join("\n")
+        end
         show = page ? [[pages[page - 1].to_s, page]] : pages.each_with_index.map { |p, i| [p, i + 1] }
         show.each do |text, i|
           out << f.subheader("Page #{i}") if pages.size > 1

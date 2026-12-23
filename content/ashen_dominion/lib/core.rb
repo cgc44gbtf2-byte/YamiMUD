@@ -10,6 +10,42 @@
 
 require "yaml"
 
+# (1.0.13) Per-entity state that lives exactly as long as its entity: Ruby
+# 3.3's ObjectSpace::WeakKeyMap, or on Ruby 3.1 and 3.2 (which YamiMUD
+# supports, and which have no WeakKeyMap) the same kept on the object
+# itself, so the value goes when the object does and never before. (A plain
+# ObjectSpace::WeakMap would let the collector drop a value its key still
+# needs.) Only [], []=, delete and key? are used.
+class ADWeakKeyMap
+  def self.new = defined?(ObjectSpace::WeakKeyMap) ? ObjectSpace::WeakKeyMap.new : super
+
+  def initialize
+    @ivar = :"@__ad_state_#{object_id}"
+    @frozen = {} # (a frozen key can't carry it: kept by identity, rare)
+  end
+
+  def [](key)
+    return @frozen[key.__id__] if key.frozen?
+
+    key.instance_variable_defined?(@ivar) ? key.instance_variable_get(@ivar) : nil
+  end
+
+  def []=(key, value)
+    return @frozen[key.__id__] = value if key.frozen?
+
+    key.instance_variable_set(@ivar, value)
+  end
+
+  def key?(key) = key.frozen? ? @frozen.key?(key.__id__) : key.instance_variable_defined?(@ivar)
+
+  def delete(key)
+    return @frozen.delete(key.__id__) if key.frozen?
+    return nil unless key.instance_variable_defined?(@ivar)
+
+    key.remove_instance_variable(@ivar)
+  end
+end
+
 module ADLib
   DATA_DIR = File.join(File.expand_path("..", __dir__), "data")
 

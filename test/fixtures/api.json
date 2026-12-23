@@ -1,5 +1,5 @@
 {
-  "version": "1.0.13",
+  "version": "1.0.14",
   "schema": 10,
   "pack_dsl": [
     "achievement",
@@ -682,6 +682,7 @@
       "enhancement_level",
       "equip",
       "generate_loot",
+      "inventory_changed",
       "item_ascension",
       "operations",
       "rebind",
@@ -735,6 +736,9 @@
       "resource_value",
       "restore",
       "revoke_skill_source",
+      "set_base",
+      "set_resource",
+      "skill_at",
       "skill_effects",
       "skill_level",
       "skill_mastered?",
@@ -2402,6 +2406,9 @@
     "rest": [
 
     ],
+    "restore": [
+
+    ],
     "retreat": [
       "backoff"
     ],
@@ -2412,6 +2419,9 @@
 
     ],
     "rlist": [
+
+    ],
+    "rooms": [
 
     ],
     "rpgres": [
@@ -2700,6 +2710,9 @@
       "w"
     ],
     "wevent": [
+
+    ],
+    "where": [
 
     ],
     "who": [

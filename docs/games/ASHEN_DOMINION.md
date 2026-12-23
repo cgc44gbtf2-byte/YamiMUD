@@ -20,6 +20,7 @@ ruby -Ilib -Itest test/unit/test_ashen_dominion.rb             # the game's regr
 - [Expanding an existing world](#expanding-an-existing-world)
 - [Running it](#running-it)
 - [Character creation](#character-creation)
+- [Staff tools, who and the title screen (1.0.14)](#staff-tools-who-and-the-title-screen-1014)
 - [The progression framework (1.0.13)](#the-progression-framework-1013)
 - [Proficiencies and abilities](#proficiencies-and-abilities)
 - [Passives](#passives)
@@ -281,6 +282,16 @@ creation:
 ```
 
 **Older characters.** A server can let characters made before 1.0.12 catch up, once: set `creation.migration.enabled: true`. At their next login they are told about `origin upgrade`: they may add up to two starting proficiencies (`origin upgrade <one> [<two>]`, or `none`), and receive one more passive, rolled with the new rarities from the pool of all their proficiencies, but only up to `starting_passives` in all (a character who already has two gets none); the passive they had is kept, never rerolled or removed. The choice is recorded before anything is given, each part (proficiencies, skills, kit, passive, abilities) is recorded as done, and each kit item once it is given (one that could not be made is given at the next login), and the whole is recorded as taken: it cannot be repeated by the command, by logging in again or after a restart, and an interrupted update finishes at the next login without giving anything twice. With it off (the default) nothing is offered.
+
+## Staff tools, who and the title screen (1.0.14)
+
+- **Title screen.** `content/ashen_dominion/banner.txt`: the name in ASCII letters (fits 80 columns), the three civilizations in their colours, how many are online and the version. `motd.txt` follows entering the game with the four commands to start from. Both bundled configs point at them.
+- **Creation.** Every step opens with a rule, its name and "step n of 6". The 58 proficiencies are shown in two columns once; after a pick, `info` or `remove`, a short line says what is chosen and how many are left, and `list` shows the menu again. No line ends in spaces; statistics are named in words.
+- **Who.** Two `who_detail` columns: the player's civilization, in its colour, and the proficiency they are furthest in with its stage ("Hacking (Grandmaster)"). A character with neither shows blanks.
+- **`max <player> [own|all] [parts] [set=, form=, mount=]`** (admins, audited). Own (the default): their proficiencies to Grandmaster and every technique those open, combined and synchronized ones whose stages are reached; Exalted (1000) standing with their civilization; every companion at its highest level and bond 100, evolved if beside them (`form=` picks the form), its companion proficiencies mastered, its passives and techniques settled; a vehicle (`mount=`, default the hover skiff; the driving it asks is raised; never a second of the same); their heirloom at every track's highest level; their civilization's set that asks most for what they know (`set=` names any), every piece at its highest levels and worn, what they wore moved to their pack, and any proficiency, statistic or standing a piece asks raised and listed. `all` does the same for all 58 proficiencies. Naming parts (proficiencies, techniques, standing, companion, mount, heirloom, gear) does only those. Statistics are never raised but for what gear asks.
+- **`profset <player> <proficiency> <stage | 0-1000>`** (admins, audited) sets one proficiency.
+- **The homestead outskirts.** Each trailhead had two aggressive creatures, and a newcomer walking home was set on by both at once (a Hollowmere healer died to two jackals at the Mirage Oasis in our measurements). On the way from each capital to its trailheads (the same route `handbook 15` gives), at the trailheads and on the homestead rows, wild creatures no longer start a fight with a player (a `combat_restriction`: only a creature not yet fighting is held back). They are still there to hunt, and fight back when attacked. Beyond the outskirts nothing changes.
+- **Rounds for a firearm heirloom.** The Meridian Duelist (and the Longsight rifle) came without ammunition, so a Meridian newcomer who drew it could not hurt a sand jackal. Creation now gives the rounds a proficiency's kit gives with a weapon of the same class (40 pistol rounds; 30 rifle rounds), and a character made before gets them once at their next login (setup step `heirloom_rounds`), unless they carry some already.
 
 ## The progression framework (1.0.13)
 
@@ -798,6 +809,8 @@ Every character carries a bound, read-only book (`ad_catalog:frontier_handbook`,
 | 13-15 | Parties and Cooperative Gameplay; Achievements and Character Progression; Directions to Your Settlement |
 
 Chapters 1-14 are data (`data/handbook.yml`). A test checks that every command they quote exists.
+
+(1.0.14) `handbook` and `read handbook` open on a contents page of four sections (First steps: 1-3 and 15; Staying alive: 4-7; Making a living: 8-11; The wider world: 12-14), not fifteen lines. `handbook <section>` lists a section's chapters, `handbook <chapter>` reads one with links back, to the contents and onward, and `handbook all` lists every chapter. Sections and chapters are links (`{send:...}`) where the client shows them, and plain words elsewhere. The sections are data (`sections` in `data/handbook.yml`); chapter numbers never change.
 
 **Chapter 15 is written for its reader** each time the book is read (`read handbook 15`, `handbook 15`), at login, and when their homestead changes owner, rooms or blueprint. It gives:
 - the settlement's name, region, owner, territory and protection;

@@ -191,7 +191,17 @@ module YamiMUD
           return nil
         end
         # Only a ranged weapon in hand: shoot, even at close quarters.
-        return @defs.actions_in("ranged_attack").first&.id if !melee_ready?(actor) && ranged_ready?(actor) && Array(proto_combat(actor)["actions"]).empty? && (@extensions.empty? || Array(ext_value(:extra_actions, actor)).empty?)
+        # (1.0.14) With nothing to shoot, fists: an empty gun used to stop a
+        # fighter attacking at all ("You have no pistol rounds." and nothing)
+        if !melee_ready?(actor) && ranged_ready?(actor) && Array(proto_combat(actor)["actions"]).empty? && (@extensions.empty? || Array(ext_value(:extra_actions, actor)).empty?)
+          return @defs.actions_in("ranged_attack").first&.id if (why = ammo_missing(actor)).nil?
+
+          f = actor.fighter
+          if f && Combatant.player?(controller_of(actor)) && !f.instance_variable_get(:@fists_told).equal?(f.engagement)
+            f.instance_variable_set(:@fists_told, f.engagement) # (once a fight)
+            tell(actor, "{yellow}#{why} You fight with your fists.{x}")
+          end
+        end
 
         list = Array(proto_combat(actor)["actions"])
         list += Array(ext_value(:extra_actions, actor)) unless @extensions.empty?
@@ -200,6 +210,17 @@ module YamiMUD
           return ready[(engagement_of(actor)&.rolls || 0) % ready.size] unless ready.empty?
         end
         nil
+      end
+
+      # Why the ranged weapon in hand can't shoot now (no rounds, not
+      # loaded), or nil when it can.
+      def ammo_missing(actor)
+        d = @defs.actions_in("ranged_attack").first or return nil
+        prof = ranged_profile(actor, d)
+        ammo_plan(Struct.new(:profile, :actor).new(prof, actor))
+        nil
+      rescue ValidationError => e
+        e.message
       end
 
       def ranged_ready?(actor)

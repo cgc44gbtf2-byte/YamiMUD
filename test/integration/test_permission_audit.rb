@@ -30,10 +30,10 @@ class PermissionAuditTest < Minitest::Test
   COMMANDS = {
     "build" => %w[aedit alist asave aset buildnet bulk clone combatadmin dig draft eedit envcond envinfo envset eset fedit gear
                   generate goto link mech medit mind oedit pcreate plist pset pshow purge qedit rcreate recedit reclist redit
-                  reset revision rlist rpgres rpgstat rset sedit shopstate simstat spawn stat tedit template unlink vehicleadmin
-                  wevent xedit zcreate zedit zlist],
+                  reset revision rlist rooms rpgres rpgstat rset sedit shopstate simstat spawn stat tedit template unlink vehicleadmin
+                  wevent where xedit zcreate zedit zlist], # (1.0.14: rooms and where only show places, as goto already reaches them)
     "admin" => %w[achadmin acreate adminnet announce backup ban boardadmin buildadmin companionadmin copyover depositadmin grant integrity kick ledger metrics notemod repset
-                  propertyadmin saveall setrole shutdown storage territoryadmin tls transfer unban update users waradmin zdelete],
+                  propertyadmin restore saveall setrole shutdown storage territoryadmin tls transfer unban update users waradmin zdelete],
     "owner" => %w[reload]
   }.freeze
 

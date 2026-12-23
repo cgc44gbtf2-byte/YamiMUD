@@ -31,6 +31,9 @@ module YamiMUD
       @color_setting = "auto"
       @at_prompt = false
       @needs_prompt = false
+      @asked = false # (1.0.14) input since the last prompt: the reply is prompted at once
+      @quiet_since = nil
+      @held_since = nil
       # Engine-wide set of sessions that may need a prompt this iteration,
       # so the loop does not ask every session.
       @prompt_queue = engine.respond_to?(:prompt_queue) ? engine.prompt_queue : nil
@@ -131,6 +134,7 @@ module YamiMUD
     # contained here so a broken handler only affects this session.
     def receive(line)
       @at_prompt = false
+      @asked = true
       needs_prompt!
       line = ANSI.clean_input(line)
       # Players may use colour tags but not MXP links (no clickable traps).
@@ -149,7 +153,11 @@ module YamiMUD
       text = "\n#{text}" if @at_prompt
       connection.write(ANSI.render(text, mode: color_mode, mxp: mxp?))
       @at_prompt = false
-      @output_since_prompt = true unless text.empty?
+      unless text.empty?
+        @output_since_prompt = true
+        @quiet_since = now
+        @held_since ||= now
+      end
       needs_prompt!
     end
 
@@ -166,14 +174,41 @@ module YamiMUD
 
     def needs_prompt? = @needs_prompt
 
+    # (1.0.14) Output nobody asked for (a fight, a tell, the weather) that
+    # comes in a run shares one prompt: it follows once the run has been
+    # quiet for `server.prompt_quiet` seconds (default 0.8), and at least
+    # every `server.prompt_hold` (default 3) while it goes on. Before, every
+    # blow of a fight reprinted the prompt with a blank line around it.
+    # The reply to something typed is prompted at once, as ever; 0 turns it off.
+    def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+    def prompt_wait
+      return 0 if @asked || !@quiet_since
+
+      quiet = (@engine.config["server.prompt_quiet"] || 0.8).to_f
+      return 0 unless quiet.positive?
+
+      hold = (@engine.config["server.prompt_hold"] || 3).to_f
+      t = now
+      [quiet - (t - @quiet_since), hold - (t - (@held_since || t))].min
+    end
+
     def prompt_if_needed
       return unless @needs_prompt && !closed? && handler && !@busy
 
+      if prompt_wait.positive?
+        @prompt_queue[self] = true if @prompt_queue # (asked again next time round)
+        return
+      end
+      asked = @asked
       @needs_prompt = false
+      @asked = false
+      @quiet_since = @held_since = nil
       text = handler.respond_to?(:prompt) ? handler.prompt(self) : nil
       return unless text
 
-      text = "\n#{text}" if @output_since_prompt && handler.respond_to?(:prompt_gap?) && handler.prompt_gap?(self)
+      # (1.0.14: the gap only after a reply, never inside a run of a fight's lines)
+      text = "\n#{text}" if asked && @output_since_prompt && handler.respond_to?(:prompt_gap?) && handler.prompt_gap?(self)
       @output_since_prompt = false
 
       connection.write(ANSI.render(text, mode: color_mode, mxp: mxp?))

@@ -7,6 +7,13 @@
 # every quoted command is a command the game has.
 
 title: The Frontier Survival Handbook
+# (1.0.14) The contents page shows these four sections, not fifteen lines;
+# a section lists its chapters. Chapter numbers never change.
+sections:
+  - { name: First steps, about: "getting started, statistics, proficiencies, the way home", chapters: [1, 2, 3, 15] }
+  - { name: Staying alive, about: "combat, the desert, companions, heirlooms", chapters: [4, 5, 6, 7] }
+  - { name: Making a living, about: "extraction and crafting, money, vehicles, building", chapters: [8, 9, 10, 11] }
+  - { name: The wider world, about: "factions and war, parties, achievements", chapters: [12, 13, 14] }
 chapters:
   - title: Getting Started and Basic Commands
     text: |2

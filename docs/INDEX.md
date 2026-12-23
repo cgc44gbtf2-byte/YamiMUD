@@ -752,6 +752,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Staff command](RESOURCES.md#staff-command) · Universal Resource System (0.12.0)
 - [Staff command](RPG.md#staff-command) · Universal RPG Library: statistics (0.11.0)
 - [Staff in the game](guides/SERVER_ADMINISTRATION.md#staff-in-the-game) · Server Administration
+- [Staff tools, who and the title screen (1.0.14)](games/ASHEN_DOMINION.md#staff-tools-who-and-the-title-screen-1014) · Ashen Dominion
 - [Staff: giving, reviewing, taking back](ACHIEVEMENTS.md#staff-giving-reviewing-taking-back) · Achievements, titles, records and leaderboards
 - [Start here](guides/CONTENT_PACK_DEVELOPMENT.md#start-here) · Content Pack Development
 - [Starter settlements](games/ASHEN_DOMINION.md#starter-settlements) · Ashen Dominion

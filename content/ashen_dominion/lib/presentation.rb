@@ -32,7 +32,7 @@ ADLib.load("help").each do |id, h|
   help_topic AD_HELP_ID.(id),
              title: h["title"], summary: h["summary"], category: :ashen_dominion, keywords: Array(h["keywords"]),
              aliases: Array(h["aliases"]), syntax: Array(h["syntax"]), related: Array(h["related"]).map { |r| AD_HELP_ID.(r).to_s },
-             text: h["text"].to_s
+             text: h["text"].to_s, permission: h["permission"] || "play" # (1.0.14: staff topics are staff's)
 end
 
 module ADShow

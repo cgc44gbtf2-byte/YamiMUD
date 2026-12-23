@@ -65,6 +65,13 @@ module YamiMUD
 
       def doc_of(item) = (item[DOC].is_a?(Hash) ? item[DOC] : {})
 
+      # (1.0.14) The contents page of a read-only book: only content (never a
+      # player) writes one, so it may carry links.
+      def contents_of(item)
+        c = doc_of(item)["contents"]
+        c.is_a?(String) && !c.strip.empty? && writable(item)&.[]("readonly") ? c : nil
+      end
+
       def pages_of(item)
         w = writable(item) || {}
         pages = doc_of(item)["pages"] || Array(w["text"])

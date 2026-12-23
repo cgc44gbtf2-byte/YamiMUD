@@ -84,8 +84,8 @@ module ADSync
   end
 
   # -- who can take part ---------------------------------------------------------------------------------
-  RESERVED = ObjectSpace::WeakKeyMap.new # companion => [wall time, technique id] while its half is due
-  DONE = ObjectSpace::WeakKeyMap.new     # the character's act => true once its partner has joined
+  RESERVED = ADWeakKeyMap.new # companion => [wall time, technique id] while its half is due
+  DONE = ADWeakKeyMap.new     # the character's act => true once its partner has joined
 
   def cs(api) = api.engine.companions
   def data_of(api, comp) = ADCompTech::ALL[ADCompanionPassives.base_id(cs(api).send(:cd, comp)["t"])]

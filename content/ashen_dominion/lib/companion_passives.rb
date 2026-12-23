@@ -36,7 +36,7 @@ module ADCompanionPassives
 
   # Per-entity memory (cooldowns, the owner's current bonuses): kept while
   # the entity lives, never saved.
-  MEM = ObjectSpace::WeakKeyMap.new
+  MEM = ADWeakKeyMap.new
   def mem(e) = (MEM[e] ||= {})
 
   def known(api, comp)

@@ -258,7 +258,7 @@ module YamiMUD
 
       def register_core
         [Commands::Builtin::General, Commands::Builtin::Interface, Commands::Builtin::Movement, Commands::Builtin::Objects,
-         Commands::Builtin::Communication, Commands::Builtin::Building, Commands::Builtin::Admin,
+         Commands::Builtin::Communication, Commands::Builtin::Building, Commands::Builtin::StaffTools, Commands::Builtin::Admin,
          Commands::Builtin::DeploymentCommands,
          Commands::Builtin::WorldBuilding, Commands::Builtin::Mapping].each do |mod|
           mod.register(@commands)

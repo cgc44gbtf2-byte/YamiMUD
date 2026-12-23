@@ -7,10 +7,18 @@ module YamiMUD
     module SessionManagement
       def banner
         file = config.path_for("server.banner_file")
-        return File.read(file) if file && File.file?(file)
+        return banner_fill(File.read(file)) if file && File.file?(file)
 
         "\n{bmagenta}#{config['server.name']}{x}  {dim}powered by YamiMUD #{VERSION}{x}\n" \
           "Enter your account name, or a new name to create an account.\n"
+      end
+
+      # (1.0.14) A banner file may say %{name}, %{version} and %{online}
+      # (how many players are in the game).
+      def banner_fill(text)
+        n = @world.players.size
+        online = n.zero? ? "No one is online yet" : "#{n} player#{'s' unless n == 1} online"
+        text.gsub("%{name}", config["server.name"].to_s).gsub("%{version}", VERSION).gsub("%{online}", online)
       end
 
       def motd

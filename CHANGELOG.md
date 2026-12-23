@@ -2,6 +2,44 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.14 — Staff tools and polish
+
+Staff can reach anything by name and raise a character for testing; players get a who list that says who people are, a title screen, a tidier character creation, a handbook that opens on its contents, and a safer walk home.
+
+**Upgrading**
+
+- No world expansion: a 1.0.13 server takes 1.0.14 by hot reboot (`update hotboot v1.0.14`) or a normal apply. Nothing in the world, the characters or the economy changes.
+- **Ruby 3.1 and 3.2.** Ashen Dominion used `ObjectSpace::WeakKeyMap`, which only Ruby 3.3 has, so on 3.1 and 3.2 the pack failed to load (`uninitialized constant ObjectSpace::WeakKeyMap`, then `content pack ashen_dominion skipped`) and new characters started in The Void. The pack now uses `ObjectSpace::WeakKeyMap` where it exists and an equivalent of its own elsewhere; `--check-content --strict` is clean on 3.1.6, 3.2.6 and 3.3.6, and the Ashen Dominion unit tests for staff tools, newcomers, the game, synchronized and companion techniques and the equipment sets pass on 3.1.6.
+- **Title screen and MOTD.** Both bundled configs now set `server.banner_file: content/ashen_dominion/banner.txt` and `server.motd_file: content/ashen_dominion/motd.txt`. A config of your own keeps what it says: add those two lines to use them.
+
+**Staff (engine)**
+
+- `goto` finds a room by id or by name, a player (or the start of a name), an NPC or an object, anywhere (`goto npc sentry`, `goto 2.sentry`, `goto room concourse`). Rooms have no numbers; when several things match, the list is numbered and `goto #2` goes to the second.
+- `where` shows where everyone online is, or every player, NPC and object of a name, numbered for `goto #n`; `rooms <words | area>` searches rooms by name or id.
+- `restore <me | player | here | all>` (admins, audited) refills every resource, heals injuries and clears combat states.
+
+**Staff (Ashen Dominion, admins, audited)**
+
+- `max <player> [own|all] [proficiencies techniques standing companion mount heirloom gear] [set=, form=, mount=]`. Own (the default) raises the proficiencies they have to Grandmaster, with every technique those open (combined and synchronized ones whose stages are reached). It also sets Exalted standing with their civilization; raises companions to their top level and bond 100, evolved if beside them, with companion proficiencies mastered; gives a vehicle (never a second of the same); takes the heirloom to every track's top level; and gives the set that suits them, ascended and worn. Any proficiency, statistic or standing a piece asks for is raised, and listed. `all` does the same for all 58 proficiencies; naming parts does only those.
+- `profset <player> <proficiency> <stage | 0-1000>`.
+- `help ashen_staff` (admins only).
+
+**Players**
+
+- **Who** shows each player's civilization, in its colour, and the proficiency they are furthest in with its stage ("Hacking (Grandmaster)"), in aligned columns. Packs add columns with the new `who_detail` definition; with none, the list is as before.
+- **Title screen:** the game's name in large letters, the three civilizations in their colours, how many are online and the version (`%{name}`, `%{version}` and `%{online}` in any banner file). After entering, a short MOTD names the four commands to start from.
+- **Character creation:** each step opens with a rule, its name and "step n of 6". The 58 proficiencies appear in two columns once; after a pick, `info` or `remove`, a short line says what is chosen and how many are left, and `list` shows the menu again. No line ends in spaces, and statistics are named in words.
+- **The handbook** opens on four sections (First steps, Staying alive, Making a living, The wider world) instead of fifteen lines, and `read handbook` no longer prints the whole book. `handbook <section>` lists its chapters, and each chapter ends with links back, to the contents and onward. Sections and chapters are clickable where the client shows links. A read-only book may now carry its own contents page (notes documents).
+
+- **Telnet fights read cleanly.** Before, every line of a fight reprinted the prompt with a blank line around it. Output nobody typed for now shares one prompt: it comes once the run has been quiet for 0.8 s, and at least every 3 s while it goes on, with no blank lines inside the run (`server.prompt_quiet`, `server.prompt_hold`; 0 restores the old way). The reply to a command is prompted at once, as before. The "... swings at you!" warning before every plain blow, which doubled a fight's lines, is now a combat filter, off by default (`combat filter warnings show`). A foe's own warnings (wind-ups, telegraphs) always show.
+
+**Fixes**
+
+- **The walk home was deadly.** Every homestead trailhead held two aggressive creatures, and a newcomer was set on by both at once: a Hollowmere healer died to two jackals at the Mirage Oasis, and a Meridian character to one. On the way from each capital to its trailheads, at the trailheads and on the homestead rows, wild creatures no longer start a fight with a player. They can still be hunted and fight back. Further out, nothing changes.
+- **An empty heirloom gun.** The Meridian Duelist, the Longsight rifle and the Sunder Cannon came without ammunition, so a newcomer who drew one couldn't hurt anything ("You have no pistol rounds."). Creation now gives the rounds a proficiency's kit gives with a weapon of that class. Characters made before get them once, at their next login.
+- **An empty gun stopped a fighter.** With only a firearm in hand and no rounds left, automatic attacks stopped ("You have no pistol rounds." and then nothing). They now fall back to fists, and the fighter is told once per fight ("You have no pistol rounds. You fight with your fists.").
+- A setup step added in a later release no longer repeats "The frontier office has registered a homestead to you" at login.
+
 ## 1.0.13 — Classless progression framework
 
 Design and reference: [docs/games/ASHEN_DOMINION.md](docs/games/ASHEN_DOMINION.md#the-progression-framework-1013).

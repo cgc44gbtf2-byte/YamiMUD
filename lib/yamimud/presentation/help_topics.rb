@@ -321,10 +321,12 @@ module YamiMUD
           text: <<~TEXT,
             'users' lists accounts; 'setrole' changes a role. 'saveall' saves now and 'backup' takes a backup. 'copyover' restarts with new code without disconnecting anyone; 'shutdown' stops the server.
 
+            Getting about (1.0.14): 'goto' takes you to a room by id or name, a player, an NPC or an object ('goto npc sentry', 'goto 2.sentry'); 'where' shows where everyone online is, or where anything of a name is; 'rooms <words>' searches rooms. Rooms have no numbers: a list numbers what it found, and 'goto #2' goes to the second. 'restore <player|here|all>' refills and heals; 'combatadmin peace' ends a fight. A game may add its own staff tools (Ashen Dominion: 'max' and 'profset').
+
             The operators' guide (docs/OPERATIONS.md) covers backups, restores and upgrades.
           TEXT
           examples: ["users", "backup", "copyover"],
-          related: %w[users setrole saveall backup copyover shutdown deployment_basics], keywords: %w[staff admin backup restart]
+          related: %w[users setrole saveall backup copyover shutdown goto where rooms restore deployment_basics], keywords: %w[staff admin backup restart goto teleport]
         },
         "deployment_basics" => {
           title: "Deploying updates", aliases: %w[deployment deploy updates], category: "administration", permission: "admin",

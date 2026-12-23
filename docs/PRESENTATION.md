@@ -282,6 +282,8 @@ Companions and living mounts (a tamed griffin as much as a companion warhorse): 
 
 ## Combat presentation
 
+*(1.0.14)* On Telnet, output nobody typed for (a fight, a tell) shares one prompt: it follows once the run has been quiet for `server.prompt_quiet` seconds (0.8), and at least every `server.prompt_hold` (3) while it goes on, with no blank line inside the run; the reply to a command is prompted at once, as before (`prompt_quiet: 0`: a prompt after every line). The warning before each plain attack is now a filter, off by default.
+
 *(1.0.12)* How fights read: display modes, narration, ability headers, a damage breakdown, filters and condensed party lines, boss announcements and telegraphs, effects, cooldowns, encounter summaries and a combat HUD, in any client. It is built on the combat messages above (who may learn what is unchanged) and lives in `combat/feed.rb`, `combat/summary.rb`, `presentation/combat_text.rb` and `presentation/narration.rb`.
 
 **Nothing here changes a fight.** The feed reads an outcome after the combat system has resolved it and never draws on its random numbers. `test/unit/test_combat_feed.rb` runs the same seeded fight twice (six players, companions, a healer and Ashmaw for a minute): once with every reader compact and every filter hiding, once in every mode with every option. Every strike, resource, cooldown, state, target, AI action and reward must come out the same. A deliberate change that made narration draw one combat random number made that test fail.
@@ -450,6 +452,7 @@ An opponent's statistics and protections are never shown.
 | `regen` | `show`, `hide` | resources recovering during a fight (a resource's rising thresholds) |
 | `healing` | `show`, `hide` | healing others give you |
 | `cooldowns` | `show`, `hide` | "Riving Cut is ready." |
+| `warnings` (1.0.14) | `show`, `hide` (default) | "A rock raptor swings at you!" before each plain attack. A foe's own warnings (a heavy blow's wind-up, a telegraph) always show |
 
 Filters only ever hold back routine lines. Critical hits, abilities, telegraphs, phases, victories, defeats, interruptions, blows that land on you and changes to your own states are always told. Your resources stay in the prompt and the HUD whatever you filter.
 

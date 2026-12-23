@@ -28,7 +28,10 @@ module YamiMUD
         "ticks" => { values: %w[show hide], default: "show", help: "damage over time (bleeding and the like)" },
         "regen" => { values: %w[show hide], default: "show", help: "resources restored over time" },
         "healing" => { values: %w[show hide], default: "show", help: "healing" },
-        "cooldowns" => { values: %w[show hide], default: "show", help: "abilities ready again" }
+        "cooldowns" => { values: %w[show hide], default: "show", help: "abilities ready again" },
+        # (1.0.14) "A raptor swings at you!" before every plain blow doubled a
+        # fight's lines; a foe's own warnings (heavy blows, telegraphs) still show
+        "warnings" => { values: %w[show hide], default: "hide", help: "the warning before each plain attack at you ('... swings at you!')" }
       }.freeze
 
       # The preference each filter is kept in.

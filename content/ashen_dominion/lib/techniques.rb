@@ -127,7 +127,7 @@ module ADTech
   # -- effects --------------------------------------------------------------------------------------------
   # Timed effects this file keeps (protection, discounts): entity =>
   # {key => [until, value]}, in memory (minutes long; a restart ends them).
-  TIMED = ObjectSpace::WeakKeyMap.new # (values kept while the entity lives: a WeakMap drops them)
+  TIMED = ADWeakKeyMap.new # (values kept while the entity lives: a WeakMap drops them)
   def timed(e) = (TIMED[e] ||= {})
 
   def timed_value(api, e, key)
@@ -187,7 +187,7 @@ module ADTech
   end
 
   # -- summoned allies ----------------------------------------------------------------------------------
-  SUMMONS = ObjectSpace::WeakKeyMap.new
+  SUMMONS = ADWeakKeyMap.new
   def summons(owner) = (SUMMONS[owner] ||= []).select! { |n| n.world } || SUMMONS[owner]
 
   def summon!(api, owner, spec)

@@ -14,8 +14,10 @@
 server:
   name: "Ashen Dominion"
   pulse: 0.1                 # max seconds the loop sleeps between wake-ups
-  banner_file: null          # optional text shown before login
-  motd_file: null            # optional text shown after entering the game
+  prompt_quiet: 0.8          # (1.0.14) output nobody typed for (a fight) shares one prompt, once quiet this long (0: a prompt after every line)
+  prompt_hold: 3             # (1.0.14) ...and at least this often while it goes on
+  banner_file: content/ashen_dominion/banner.txt  # text shown before login (%{name}, %{version}, %{online}); null: a plain line
+  motd_file: content/ashen_dominion/motd.txt      # text shown after entering the game; null: none
 
 network:
   host: "0.0.0.0"

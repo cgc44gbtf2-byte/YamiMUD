@@ -50,6 +50,34 @@ module ADChargen
   end
 
   def ids = ADLib::PROFS.keys
+
+  # (1.0.14) Each step opens the same way: a rule, its name and where it
+  # is in the six.
+  STEP_NAMES = %w[Civilization Proficiencies Statistics Companion Heirloom Confirm].freeze
+  def head(title, n = STEP_NAMES.index(title).to_i + 1)
+    ["", "{dim}#{'-' * 60}{x}", "{bold}{byellow}#{title}{x}  {dim}step #{n} of #{STEP_NAMES.size}{x}"]
+  end
+
+  # The proficiency menu in two columns (fits 80 columns, and a phone held
+  # sideways), marking those chosen and the civilization's specialties.
+  def prof_menu(picked, spec)
+    lines = []
+    i = 0
+    ADLib::PROFICIENCIES.each do |cat, profs|
+      next if cat == "general"
+
+      lines << "  {bwhite}#{cat.capitalize}{x}"
+      cells = profs.keys.map do |id|
+        i += 1
+        mark = picked.include?(id) ? "{bgreen}[x]{x}" : "   "
+        [mark, "#{i.to_s.rjust(2)}. #{prof_name(id)}#{spec.include?(id) ? '*' : ''}"]
+      end
+      cells.each_slice(2) do |row|
+        lines << "  #{row.map.with_index { |(m, t), k| k.zero? && row.size > 1 ? "#{m}#{t.ljust(31)}" : "#{m}#{t}" }.join}"
+      end
+    end
+    lines
+  end
   def starters(prof) = ADLib.abilities(prof).select { |a| a["starter"] }
   def ability_name(a) = a["name"] || a["id"].sub(/\Aad_/, "").split("_").map(&:capitalize).join(" ")
 
@@ -180,13 +208,14 @@ end
 
 chargen_step :ad_civilization, order: 10 do
   prompt do |_session, _char|
-    lines = ["", "{bold}{byellow}The Ashen Dominion{x}", "Three civilizations share the desert. Which raised you?", ""]
+    lines = ADChargen.head("Civilization") + ["Three civilizations share the desert. Which raised you?", ""]
     ADLib.civ_ids.each_with_index do |id, i|
       c = ADLib.civ(id)
       lines << "  #{i + 1}. {bold}#{c['name']}{x} (#{c['capital']}): #{c['summary']}"
     end
     lines << "" << "Your civilization decides where you begin, who teaches you first and what you can choose now."
-    lines << "It is not a class: anything can be learned later. Choose 1-3 (or a name): "
+    lines << "It is not a class: anything can be learned later."
+    lines << "" << "Choose 1-3 (or a name): "
     lines.join("\n")
   end
   handle do |_session, char, input|
@@ -210,26 +239,24 @@ chargen_step :ad_proficiencies, order: 20 do
     spec = Array(civ && civ["specialties"])
     n = ADCreation.proficiencies
     picked = Array(ADChargen.choices(char)["prof_pick"])
-    lines = ["", "{bold}{byellow}Proficiencies{x}  {bold}#{picked.size}/#{n}{x} chosen" \
-                 "#{picked.empty? ? '' : ": #{picked.map { |pr| ADChargen.prof_name(pr) }.join(', ')}"}",
-             "Choose #{n}, all different. They start you well on the way and decide your introductory abilities;",
-             "anything else can be learned later. Those marked * are what #{civ ? civ['name'] : 'your people'} teach best;",
-             "every one is open to you.", ""]
-    i = 0
-    ADLib::PROFICIENCIES.each do |cat, profs|
-      next if cat == "general"
-
-      lines << "  {bold}#{cat.capitalize}{x}"
-      row = profs.keys.map do |id|
-        i += 1
-        mark = picked.include?(id) ? "[x]" : "   "
-        "#{mark}#{i.to_s.rjust(2)}. #{ADChargen.prof_name(id)}#{spec.include?(id) ? '*' : ''}"
-      end
-      row.each_slice(3) { |sl| lines << "  #{sl.map { |x| x.ljust(31) }.join}" }
+    chosen = "{bold}#{picked.size}/#{n}{x} chosen#{picked.empty? ? '' : ": #{picked.map { |pr| ADChargen.prof_name(pr) }.join(', ')}"}"
+    menu = !ADChargen.choices(char)["prof_menu"]
+    if menu
+      # (1.0.14) the menu once, and again on 'list': not after every pick
+      ADChargen.set(char, "prof_menu", true)
+      lines = ADChargen.head("Proficiencies") + [chosen,
+                                                 "Choose #{n}, all different. They start you well on the way and decide your",
+                                                 "introductory abilities; anything else can be learned later. Those marked *",
+                                                 "are what #{civ ? civ['name'] : 'your people'} teach best; every one is open to you.", ""]
+      lines.concat(ADChargen.prof_menu(picked, spec))
+      lines << ""
+      lines << "Type numbers or names (e.g. '1 12 20 27'), 'info <one>' for what it is and does,"
+      lines << "'remove <one>' or 'clear' to change your mind, 'list' for this menu again."
+    else
+      lines = ["", "{bold}{byellow}Proficiencies{x}  #{chosen}"]
+      lines << "{dim}Numbers or names to choose, 'info <one>', 'remove <one>', 'clear', 'list' for the menu.{x}"
     end
-    lines << ""
-    lines << "Type numbers or names to choose (e.g. '1 12 20 27'), 'info <one>' for what it is and does,"
-    lines << "'remove <one>' or 'clear' to change your mind#{picked.size == n ? ", or 'done' to go on" : ''}: "
+    lines << (picked.size == n ? "Type 'done' to go on: " : "Choose #{n - picked.size} more: ")
     lines.join("\n")
   end
   handle do |_session, char, input|
@@ -244,6 +271,9 @@ chargen_step :ad_proficiencies, order: 20 do
     text = input.to_s.strip
     verb, rest = text.split(/\s+/, 2)
     case verb.to_s.downcase
+    when "list", "menu", "l"
+      ADChargen.set(char, "prof_menu", nil)
+      next nil # (the prompt shows it again)
     when "info", "?", "about"
       pr = find.(rest.to_s) or next "Which proficiency? 'info <number or name>'."
       next ADChargen.prof_info(pr, char)
@@ -294,13 +324,13 @@ chargen_step :ad_statistics, order: 30 do
     pts = CH["stat_points"]
     max = CH["stat_max_bonus"]
     suggestion = ADChargen.auto_stats(Array(ADChargen.choices(char)["proficiencies"]), pts, max)
-    ["", "{bold}{byellow}Statistics{x}", "Every statistic starts at 10. Spread #{pts} points, at most #{max} on one.",
-     "  #{STATS.join(', ')}",
+    [*ADChargen.head("Statistics"), "Every statistic starts at 10. Spread #{pts} points, at most #{max} on one.",
+     "  #{STATS.map { |st| st.tr('_', ' ') }.join(', ')}",
      "For example: 'strength 6 durability 4 reflexes 6 perception 4'.",
      "Or type 'auto' for this spread, suited to your proficiencies:",
-     "  #{suggestion.map { |s, n| "#{s} #{n}" }.join(', ')}",
+     "  {bold}#{suggestion.map { |s, n| "#{s.tr('_', ' ')} #{n}" }.join(', ')}{x}",
      ADChargen.readiness_line(Array(ADChargen.choices(char)["proficiencies"]), suggestion),
-     "Your spread: "].join("\n")
+     "", "Your spread (or 'auto'): "].join("\n")
   end
   handle do |_session, char, input|
     pts = CH["stat_points"]
@@ -320,7 +350,7 @@ end
 chargen_step :ad_companion, order: 40 do
   prompt do |_session, char|
     civ = ADChargen.choices(char)["civ"]
-    lines = ["", "{bold}{byellow}A companion{x}", "One of these will come with you. None is better than the others, only different.", ""]
+    lines = ADChargen.head("Companion") + ["One of these will come with you. None is better than the others, only different.", ""]
     ADLib.civ(civ)["companions"].each_with_index do |id, i|
       c = ADLib::COMPANIONS[civ][id]
       lines << "  #{i + 1}. {bold}#{c['name']}{x}, #{c['kind']} (#{c['role']}): #{c['description']}"
@@ -342,7 +372,7 @@ end
 chargen_step :ad_heirloom, order: 50 do
   prompt do |_session, char|
     civ = ADChargen.choices(char)["civ"]
-    lines = ["", "{bold}{byellow}An heirloom{x}", "Your family's legacy, bound to you for life. It cannot be traded, lost or destroyed,",
+    lines = ADChargen.head("Heirloom") + ["Your family's legacy, bound to you for life. It cannot be traded, lost or destroyed,",
              "and it grows with what you do.", ""]
     ADLib.civ(civ)["heirlooms"].each_with_index do |id, i|
       h = ADLib::HEIRLOOMS[civ][id]
@@ -367,7 +397,7 @@ chargen_step :ad_confirm, order: 90 do
     c = ADChargen.choices(char)
     civ = ADLib.civ(c["civ"])
     stats = ADChargen.stats_of(char)
-    lines = ["", "{bold}{byellow}#{char.name}{x}",
+    lines = ADChargen.head("Confirm") + ["{bold}{bwhite}#{char.name}{x}",
              "  Civilization  #{civ['name']} (you begin in #{civ['capital']}; it is where you start, not what you can become)",
              "  Statistics    #{ADChargen::STATS.map { |st| "#{st.tr('_', ' ')} #{stats[st]}" }.join(', ')}",
              "  Proficiencies #{Array(c['proficiencies']).size}/#{ADCreation.proficiencies}"]
@@ -384,7 +414,7 @@ chargen_step :ad_confirm, order: 90 do
     lines << "  Heirloom      #{ADLib::HEIRLOOMS[c['civ']][c['heirloom']]['name']}"
     lines << "  Also: a protected homestead outside #{civ['capital']}, a Frontier Survival Handbook and a starter kit."
     lines << "  #{ADCreation.passives == 1 ? 'A passive gift' : "#{ADCreation.passives} passive gifts"}, rolled for you, will be revealed when you wake."
-    lines << "Type 'yes' (or 'y') to begin, or 'cancel' to start again: "
+    lines << "" << "Type 'yes' (or 'y') to begin, or 'cancel' to start again: "
     lines.join("\n")
   end
   handle do |_session, char, input|
@@ -393,6 +423,7 @@ chargen_step :ad_confirm, order: 90 do
     # (1.0.12) the selection is final: what the steps below read is the list,
     # never the half-made choice
     ADChargen.set(char, "prof_pick", nil)
+    ADChargen.set(char, "prof_menu", nil)
     ADChargen.set(char, "created_at", Time.now.to_i) unless ADChargen.choices(char)["created_at"]
     true
   end
@@ -400,7 +431,7 @@ end
 
 # -- the first time in the world -----------------------------------------------------------------------------
 module ADSetup
-  STEPS = %w[home reputation skills passive abilities heirloom kit companion purse protection settlement handbook].freeze
+  STEPS = %w[home reputation skills passive abilities heirloom kit companion purse protection settlement handbook heirloom_rounds].freeze
 
   module_function
 
@@ -414,7 +445,8 @@ module ADSetup
 
     # (1.0.11) what the steps set off (achievements, the homestead's
     # completion) is told after the wake-up, not before it
-    held = c.respond_to?(:deferring_text) ? c.deferring_text { run_steps(c, api, rng) } : run_steps(c, api, rng).then { [] }
+    ran = []
+    held = c.respond_to?(:deferring_text) ? c.deferring_text { run_steps(c, api, rng, ran) } : run_steps(c, api, rng, ran).then { [] }
     unless STEPS.all? { |s| ADLib.step_done?(c, s) }
       held.each { |m| c.send_text(m) }
       return
@@ -422,7 +454,8 @@ module ADSetup
 
     if ADLib.step_done?(c, "complete")
       held.each { |m| c.send_text(m) }
-      c.send_text("{bgreen}The frontier office has registered a homestead to you: 'handbook 15' shows the way.{x}") if ADSettlement.of(c, api)
+      # (1.0.14: only when the homestead is what was just done, not for every later step)
+      c.send_text("{bgreen}The frontier office has registered a homestead to you: 'handbook 15' shows the way.{x}") if ran.include?("settlement") && ADSettlement.of(c, api)
       return
     end
     ADLib.mark_step!(c, "complete")
@@ -430,13 +463,14 @@ module ADSetup
     after_wake(c, held)
   end
 
-  def run_steps(c, api, rng)
+  def run_steps(c, api, rng, ran = [])
     STEPS.each do |step|
       next if ADLib.step_done?(c, step)
 
       begin
         send(:"step_#{step}", c, api, rng)
         ADLib.mark_step!(c, step)
+        ran << step
       rescue StandardError => e
         YamiMUD::Log.error("[ashen_dominion] setup #{c.name} #{step}: #{e.class}: #{e.message}")
         c.send_text("{bred}Something went wrong preparing your #{step}; it will be tried again when you next log in.{x}")
@@ -608,6 +642,37 @@ module ADSetup
     # the step is not done while an item is missing: the next login tries
     # those again (and only those)
     raise "could not give #{failed.join(', ')}" unless failed.empty?
+  end
+
+  # (1.0.14) A firearm heirloom comes with rounds for it: the Meridian
+  # Duelist was handed over empty, and a newcomer who drew it could not hurt
+  # a jackal. The rounds are those a proficiency's kit gives with a weapon
+  # of the same class (pistol rounds for a pistol). Characters made before
+  # get them once, at their next login, unless they already carry some.
+  def heirloom_rounds_spec(api, item)
+    cls = api.gear.view(item).weapon&.dig("class").to_s
+    return nil if cls.empty?
+
+    ADLib::PROFS.each_value do |p|
+      kit = Array(p["kit"])
+      weapon = kit.find { |spec| api.engine.world.prototype(ADLib.parse_item(spec).first)&.data&.dig("gear", "weapon", "class").to_s == cls }
+      next unless weapon
+
+      ammo = kit.find { |spec| api.engine.world.prototype(ADLib.parse_item(spec).first)&.data&.dig("gear", "ammo") }
+      return ammo if ammo
+    end
+    nil
+  end
+
+  def step_heirloom_rounds(c, api, _rng)
+    item = ADShow.heirloom(c, api) or return
+    spec = heirloom_rounds_spec(api, item) or return
+    proto = ADLib.parse_item(spec).first
+    return if c.items.any? { |i| i.proto_id == proto } || Array(ADLib.state(c)["kit_given"]).include?(proto)
+
+    got = ADLib.give(api, spec, c) or raise "could not give #{proto}"
+    ADLib.update_state(c) { |s| s["kit_given"] = (Array(s["kit_given"]) | [proto]) }
+    c.send_text("{bgreen}Rounds for #{item.name}: #{ADLib.parse_item(spec)[1]}, in your pack.{x}") if got && ADLib.step_done?(c, "complete")
   end
 
   # (1.0.12) One of each item, at the largest count any kit asks: two
