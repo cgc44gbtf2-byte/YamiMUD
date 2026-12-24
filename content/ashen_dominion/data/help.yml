@@ -165,6 +165,75 @@ combat:
     New characters, and those just back from defeat, cannot be attacked by
     other players (attacking one yourself ends that protection).
 
+shortcuts:
+  title: Technique shortcuts
+  aliases: [shortcuts, shortcut]
+  summary: "Short words for your techniques: 'tf bandit' for Twin Fang."
+  keywords: [alias, aliases, shortcut, shortcuts, abbreviation]
+  related: [combat, mastery]
+  text: |
+    Every technique has a short word: 'abilities aliases' lists yours with
+    theirs. Type it, then whom: 'tf bandit' throws Twin Fang at the bandit;
+    alone, at whoever you are fighting. A technique's name works the same
+    way ('twin fang bandit'), as does 'perform twin fang bandit'.
+
+    Your own: 'alias ss scissor strike' makes 'ss' yours; 'alias' lists
+    them; 'alias remove ss' (a default too, for you); 'alias reset ss' or
+    'alias reset all' brings the defaults back. They follow the technique,
+    whatever it is called, and stay with you.
+
+    Nothing ambiguous ever happens: 'twin' when you know Twin Fang and Twin
+    Storm lists both and does nothing. A command's own name always comes
+    first, so no shortcut can be 'look' or 'north'.
+
+autotech:
+  title: Automatic techniques
+  aliases: [autotech]
+  summary: "Techniques used for you in a fight, in your order, when you say."
+  keywords: [autotech, automatic, auto]
+  related: [shortcuts, rotation, combat]
+  text: |
+    'autotech add <technique>' puts a technique in your list; 'autotech on'
+    switches them on. In a fight, whenever you would swing, the first in
+    your list that is ready is used for you, exactly as if you had typed it
+    (same costs, cooldowns and checks); if none is, you swing as usual.
+    Anything you type comes first. Nothing is ever used outside a fight, or
+    against anyone not already fighting you.
+
+    'autotech' shows the list and why each is or isn't ready.
+    'autotech priority <technique> <n>' moves one; 'disable' and 'enable'
+    keep its place; 'remove' and 'clear' take them out.
+    'autotech condition rs self.hp < 40%' uses it only then. Others:
+    target.hp <= 25%, enemies >= 3, companion.hp < 50%, party.hp < 60%,
+    self lacks <state>, after parry, weapon rifle, transformed, target in
+    melee, outnumbered; join them with 'and' and 'or'.
+    'autotech target <technique> self|companion|party|opponent|threat|
+    weakest|nearest|leader' says whom.
+    'autotech reserve energy 30%' keeps 30% of your energy back;
+    'autotech reserve override <technique> on' lets a heal dip into it.
+    Grandmaster techniques, summonings and transformations are used only
+    after 'autotech ultimates on'.
+
+    Companions: 'companion autotech <companion> add <technique>' and 'on'
+    give one its own list, used with its own stamina and cooldowns; its
+    mode still decides whether it fights. A synchronized technique waits
+    until you are both there and able.
+
+rotation:
+  title: Rotations
+  aliases: [rotation, rotations]
+  summary: "Named sets of automatic techniques to switch between."
+  keywords: [rotation, rotations, profile, profiles, loadout]
+  related: [autotech, shortcuts]
+  text: |
+    'rotation create Solo' keeps your automatic techniques, reserves and
+    companions' lists as they are now, under that name. Make another for
+    boss fights or for healing, then 'rotation load <name>' to switch, even
+    in a fight: no cooldown or action is reset. 'rotation' lists them,
+    'rotation inspect <name>' shows one, 'rotation save' keeps changes to
+    the one in use, 'rotation rename <old> <new>' and 'rotation delete
+    <name>' tidy up. Up to 8.
+
 equipment:
   title: Equipment
   summary: "Weapons, armour, suits, implants, crafting, heirlooms."
@@ -406,8 +475,9 @@ staff:
     highest level and bond, evolved (when beside them) with every companion
     proficiency mastered, a vehicle, their heirloom at its fullest, and
     their civilization's set that suits them best, ascended and worn
-    (what they wore goes into their pack; any proficiency or statistic a
-    piece asks for is raised, and listed).
+    (what they wore goes into their pack). Nothing else is raised: what a
+    piece or the vehicle asks that they lack is listed, and 'meet' (as in
+    'max Leo gear meet') raises it.
 
     'max <player> all' does the same for every proficiency. Name parts to
     do only those: proficiencies, techniques, standing, companion, mount,

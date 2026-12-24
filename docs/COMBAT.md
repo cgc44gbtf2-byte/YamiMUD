@@ -601,6 +601,178 @@ how fights are told is [Presentation: combat presentation](PRESENTATION.md#comba
 `injuries`, `duel`, `spar`. Names and aliases can be changed with
 `combat.commands`.
 
+### Technique shortcuts (1.0.16)
+
+A player's and administrator's guide: [AUTOMATION.md](AUTOMATION.md).
+
+A technique can be used by a short word or by its name, with whom after it:
+`tf bandit` or `twin fang bandit` does what `perform twin fang bandit` does
+(every check, cost, cooldown and timing), at your current target when no one
+is named.
+
+- **Defaults** are content's: a combat action's `aliases`
+  (`combat_action :twin_fang, aliases: %w[tf]`, or another pack's
+  `configure_combat_action :twin_fang, aliases: %w[tf]`). When content loads,
+  an alias that is badly formed (a letter, then up to 11 letters or digits),
+  a command's name or alias, a direction, a reserved word (`alias`,
+  `autotech`, `rotation`, `perform`, `quit`, `help`, `look`, `say`, `tell`,
+  `who`, `abilities`, `combat`, `target`, `attack`, `flee`, `kill`, `stop`,
+  `yes`, `no`, `all`, `self`, `me`, `here`), or two actions' is reported
+  (an error to `--check-content`) and not used. A creature's own actions
+  (`users: npcs`) have none.
+- **A player's own**: `alias <word> <technique>`, `alias remove <word>`
+  (a default too, for them), `alias reset <word | all>`, `alias` (yours),
+  `abilities aliases` or `alias all` (every technique you know, with its
+  shortcuts). They are kept on the character by the action's id
+  (`tech_aliases`), so a renamed technique keeps them, through saves,
+  restarts and copyovers. At most `combat.aliases.max_personal` (100).
+- **Reading a line**: a command's exact name or alias; your own shortcut;
+  a default; a command's abbreviation; an exit; a technique's name (the
+  longest run of words that is one name, or that starts exactly one; a
+  single word that only starts a name must be 4 letters or more). A command
+  always wins: a technique whose name begins with a command's word ("Fire
+  Lance" with `fire`) is reached by `perform` or a shortcut. A shortcut that
+  shadows a command's abbreviation says so when made.
+- **Never the wrong technique**: a word or the start of a name that fits two
+  techniques you know (usable now or not) runs nothing and lists them;
+  `perform` does the same (before 1.0.16 it took the first). A default for a
+  technique you don't know isn't a shortcut for you; your own for one you
+  can't use now says why.
+- Settings: `combat.aliases.enabled` (true), `combat.aliases.names` (true:
+  names work as commands), `combat.aliases.max_personal` (100).
+
+### Automatic techniques (1.0.16)
+
+`autotech` lets a player choose techniques to be used for them in a fight,
+in their order, when conditions hold. When the combat system's own
+automatic attack comes round (the fighter idle, in a fight, able), it asks
+`Combat::AutoTech` first: the first entry that is ready is used through
+`Combat#act`, exactly as if typed (every validation, cost, cooldown,
+timing, refusal); with none ready, the basic attack goes on. Nothing is
+scheduled of its own, nothing computes damage, nothing runs per player
+outside the combat timeline.
+
+- **Commands**: `autotech` (the status box), `on`, `off`, `add <technique>`,
+  `remove`, `enable`, `disable` (kept in place), `priority <technique> <n>`,
+  `condition <technique> <condition | always>`, `target <technique> <who>`,
+  `reserve <resource> <n% | off>`, `reserve override <technique> on|off`,
+  `refresh <technique> on|off`, `ultimates on|off`, `announce on|off`,
+  `clear`. A technique is named as anywhere (its name, a shortcut, the start
+  of one name).
+- **Order**: entries are tried by priority; one that isn't ready is passed
+  over, never waited on. Statuses: Ready, CD (cooldown), Unavailable (a
+  technique they can't use now: a set's power, a lent ability; the entry is
+  kept), Missing equipment, Conditions not met, No valid target, Already
+  active (a state it sets that the target has: not refreshed unless
+  `refresh on`), Not enough resources, Below reserve, Can't now (the
+  action's own check refused: range, a weapon, a restriction), Failed:
+  waiting (it was refused when used: passed over for `combat.autotech.retry`
+  seconds, 4), Needs ultimates on, Not allowed, Disabled, Gone.
+- **Manual first**: a typed action is used before anything automatic (the
+  automatic attack only runs when the fighter is idle; a typed one queued
+  behind the current action goes next).
+- **Conditions** are a restricted language parsed into a small tree, never
+  code: `self.hp < 40%`, `self.stamina >= 30` (an amount), `target.hp <= 25%`,
+  `companion.hp < 50%`, `party.hp < 60%` (the lowest of you, your companions
+  and your party here), `enemies >= 3`, `self has <state>`, `self lacks
+  <state>`, `target has <state>` (a state's id or name; one that doesn't
+  exist is refused), `after block|dodge|parry|defense` (within
+  3 s), `weapon <class, category or word of its name>`, `transformed`, `not
+  transformed`, `target.distance <= 1` (rooms), `target in melee`, `target at
+  range`, `outnumbered`, `always`; joined by `and` and `or` (`and` first). Any
+  resource the game has works (`hp`, `sta`, `eng`, `mp` are short for
+  health, stamina, energy, mana). At most `combat.autotech.max_conditions` (6)
+  parts and 200 characters; a condition that no longer reads is never true.
+- **Targets**: `opponent` (your target), `self`, `companion` (the most hurt of
+  yours here), `party.lowest_hp`, `enemy.highest_threat` (the enemy most set
+  on you), `enemy.lowest_hp`, `enemy.nearest`, `leader.target` (your party
+  leader's). An enemy target is always someone already fighting you:
+  automation never starts a fight. Whom a technique is for comes from the
+  action's `auto_target` (`enemy`, `ally`, `self`, `area`; else its kind:
+  attacks at enemies, defense and utility for yourself or an ally); a target
+  that doesn't fit is refused when set. Visibility, range, safe rooms and
+  PvP are the action's own checks.
+- **Reserves**: a technique is not used if it would leave a resource below
+  the reserve (percent of its maximum), unless the entry may (`reserve
+  override`); never below what it actually costs.
+- **Ultimates**: content marks an action `automation: permission` (an
+  ultimate, a transformation, a summoning) and it is used only after
+  `autotech ultimates on`; `automation: never`, and `combat.autotech.restricted`
+  (action ids), are never used automatically.
+- **When it stops**: outside a fight (there is no automatic attack), for a
+  fighter who is down, for a player not connected (link-dead: the existing
+  policy goes on, automation doesn't).
+- **Kept** on the character (`autotech`: on, ultimates, announce, reserves,
+  entries by the action's id with priority, target, condition, refresh,
+  override); an older character gets defaults. Last use and a failure's pause
+  are in memory only.
+- **Settings**: `combat.autotech.enabled` (true), `pvp` (true: automation
+  against players' combatants is allowed where PvP is), `max_entries` (10),
+  `max_conditions` (6), `retry` (4), `restricted` ([]), `default_reserves`
+  ({}), `announce` (true: each automatic use is marked "[auto] Twin Fang"),
+  `max_profiles` (8), `gmcp` (true).
+
+#### Where automation may land (1.0.18)
+
+An automatic area technique (`auto_target: area` or a pattern) is used only
+when someone it may hit is fighting the user's side, and where it lands
+(`Combat::Area#pattern_targets`, after the usual safe-room and impact
+restrictions) `AutoTech#impact_allowed?` keeps only those already fighting
+the user or, for a companion, its owner, and none barred by
+`combat.autotech.pvp`. With PvP automation off, the player behind a
+combatant is its character, its controller, or a companion's owner, on
+both sides. A target with no straight-line route (`distance_rooms` nil) is
+neither within a room nor in melee nor at range, for `enemies`,
+`target.distance` and `target in melee|at range`.
+
+#### Saved rotations
+
+`rotation` keeps named copies of the list (entries, reserves, the
+ultimates permission, companions' lists): `rotation` (names; the one in
+use), `rotation create <name>` (the list as it is now, in use), `rotation
+save [name]` (the one in use when no name), `rotation load <name>`,
+`rotation inspect <name>`, `rotation rename <old> <new>`, `rotation delete
+<name>`. Names are matched without regard to case (the start of one
+name is enough when only one starts so; two are named back, never chosen
+between; `delete` takes the whole name), at most 24 characters,
+at most `combat.autotech.max_profiles` (8). Loading changes the list only:
+no cooldown, action, queue or state is touched, and whether automation is
+on stays as it was. The status box shows the rotation in use, or
+"(unsaved)" when the list was changed since.
+
+#### Companions
+
+`companion autotech <companion> ...` takes the same words (`on`, `off`,
+`add`, `remove`, `enable`, `disable`, `priority`, `condition`, `target`,
+`clear`) for a companion's own list, used when the companion's own
+automatic attack comes round, through `Combat#act` with the companion as
+the actor: its own resources, cooldowns and checks, with the owner's
+reserve percentages kept back from its own pools. Targets add `owner`.
+Its behavior mode still decides whether it fights at all; automation never
+makes it start a fight. Reserves and the ultimates permission are the
+owner's settings, not each companion's. Only techniques the companion
+knows (and its body allows: content's own checks) can be added. A
+synchronized or combined technique is validated by its own action, which
+checks both participants: with the partner away, down or unable it shows
+"Can't now" and is passed over.
+
+#### GMCP and the web client
+
+- `Char.Techniques` (at login, when shortcuts change, a technique is learned
+  or unlocked, a cooldown of the player's begins, or staff restore them):
+  `techniques`, a list of `{name, aliases, usable, ready, cooldown}` for
+  what the player knows (`cooldown`: seconds left when sent; clients count
+  down).
+- `Char.Autotech` (change-only, at login, after a change and while in a
+  fight): `on`, `profile`, `profiles`, `ultimates`, `reserves`, and
+  `entries` of `{name, alias, priority, enabled, condition, target, status,
+  status_text, cooldown}`.
+
+Names only: no internal identifier is sent. The web client draws a
+techniques row from them: an "Auto on/off" toggle, each entry's status, and
+up to 16 buttons that send a technique's shortcut. `combat.autotech.gmcp`
+(true) turns both packages off.
+
 ## Staff
 
 `combatadmin` (builders; `sim` admins): `engagements`, `show <id>`,

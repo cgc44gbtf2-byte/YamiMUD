@@ -17,7 +17,7 @@ module YamiMUD
 
         SUBS = %w[status active summon dismiss rename follow stay behavior mode attack defend guard scout patrol feed tend train
                   equip unequip inventory abilities learn forget statistics stats bond evolve devolve ascend rebirth synchronize sync
-                  unsync store retrieve release give accept buy offers recruit restore fuse augment breed lend].freeze
+                  unsync store retrieve release give accept buy offers recruit restore fuse augment breed lend autotech].freeze
 
         def register(r)
           r.register("companions", aliases: %w[pets], priority: 0, abbrev: false, category: "companions", usage: "companions",
@@ -219,6 +219,16 @@ module YamiMUD
         end
 
         def sub_status(ctx, s, me, w) = ctx.reply(status_text(s, pick(ctx, s, me, w.join(" ")), me))
+
+        # (1.0.16) companion autotech <companion> [on|off|add|remove|enable|disable|priority|condition|target|refresh|clear]:
+        # its own automatic techniques (Combat::AutoTech), alongside its behavior mode
+        def sub_autotech(ctx, s, me, w)
+          ctx.fail!("Usage: companion autotech <companion> [on|off|add <technique>|remove|priority <technique> <n>|condition|target|clear]") if w.empty?
+          at = ctx.engine.autotech
+          ctx.fail!("Automatic techniques aren't allowed here.") unless at.permitted?
+          c = pick(ctx, s, me, w[0], own: true)
+          AutoTechCommands.handle(ctx, at, me, w.drop(1), comp: c)
+        end
 
         def sub_active(ctx, s, me, w)
           if w.empty?

@@ -2,15 +2,15 @@
 
 # API Reference
 
-The public surface of YamiMUD 1.0.14 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
+The public surface of YamiMUD 1.0.18 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
 
 - [Pack DSL](#pack-dsl) (583)
 - [Script API](#script-api) (66)
 - [Systems through the script API](#systems-through-the-script-api)
-- [Events](#events) (492)
-- [GMCP packages](#gmcp-packages) (67)
+- [Events](#events) (493)
+- [GMCP packages](#gmcp-packages) (69)
 - [Launcher options](#launcher-options) (25)
-- [Commands](#commands) (341)
+- [Commands](#commands) (344)
 
 ## Pack DSL
 
@@ -798,28 +798,29 @@ Subscribe with `on :name do |e| ... end` in a pack (payloads: [examples/dsl_refe
 | `shop_restocked` | `shutdown` | `skill_access_granted` | `skill_access_removed` |
 | `skill_experience_gained` | `skill_learned` | `skill_mastery_achieved` | `skill_rank_advanced` |
 | `sold` | `specialization_applied` | `specialization_learned` | `specialization_removed` |
-| `stat_changed` | `stat_rank_changed` | `state_changed` | `talked` |
-| `tamed` | `technique_learned` | `technique_unlocked` | `technique_used` |
-| `territory_abandoned` | `territory_agreement_changed` | `territory_claim_failed` | `territory_contracted` |
-| `territory_entered` | `territory_exited` | `territory_expanded` | `territory_founded` |
-| `territory_influence_changed` | `territory_permission_denied` | `territory_permission_granted` | `territory_permission_revoked` |
-| `territory_policy_changed` | `territory_relation_changed` | `territory_relinquished` | `territory_restored` |
-| `territory_stat_changed` | `territory_state_changed` | `territory_suspended` | `territory_transfer_offered` |
-| `territory_treasury_changed` | `territory_upkeep_due` | `territory_upkeep_failed` | `territory_upkeep_paid` |
-| `time_phase` | `title_equipped` | `title_granted` | `title_revoked` |
-| `title_transferred` | `title_unequipped` | `told` | `towing` |
-| `training_completed` | `transferred` | `transformation_applied` | `transformation_removed` |
-| `undocked` | `vehicle_boarding` | `vehicle_departing` | `war_achievement` |
-| `war_announcement` | `war_application` | `war_consequence` | `war_contribution` |
-| `war_declared` | `war_diplomacy_cancelled` | `war_diplomacy_changed` | `war_diplomacy_expired` |
-| `war_diplomacy_proposed` | `war_diplomacy_rejected` | `war_ended` | `war_faction_created` |
-| `war_faction_dissolved` | `war_invitation` | `war_joined` | `war_leader_changed` |
-| `war_member_joined` | `war_member_left` | `war_npc_retreated` | `war_npc_spawned` |
-| `war_npc_withdrawn` | `war_objective_captured` | `war_objective_damaged` | `war_objective_fortified` |
-| `war_objective_repaired` | `war_objective_state_changed` | `war_phase_changed` | `war_rank_changed` |
-| `war_reparations_missed` | `war_reward_distributed` | `war_settlement_failed` | `war_shortage` |
-| `war_started` | `war_structure_registered` | `war_supply_changed` | `war_surrendered` |
-| `war_territory_captured` | `war_treasury_changed` | `weather_changed` | `world_event` |
+| `staff_restored` | `stat_changed` | `stat_rank_changed` | `state_changed` |
+| `talked` | `tamed` | `technique_learned` | `technique_unlocked` |
+| `technique_used` | `territory_abandoned` | `territory_agreement_changed` | `territory_claim_failed` |
+| `territory_contracted` | `territory_entered` | `territory_exited` | `territory_expanded` |
+| `territory_founded` | `territory_influence_changed` | `territory_permission_denied` | `territory_permission_granted` |
+| `territory_permission_revoked` | `territory_policy_changed` | `territory_relation_changed` | `territory_relinquished` |
+| `territory_restored` | `territory_stat_changed` | `territory_state_changed` | `territory_suspended` |
+| `territory_transfer_offered` | `territory_treasury_changed` | `territory_upkeep_due` | `territory_upkeep_failed` |
+| `territory_upkeep_paid` | `time_phase` | `title_equipped` | `title_granted` |
+| `title_revoked` | `title_transferred` | `title_unequipped` | `told` |
+| `towing` | `training_completed` | `transferred` | `transformation_applied` |
+| `transformation_removed` | `undocked` | `vehicle_boarding` | `vehicle_departing` |
+| `war_achievement` | `war_announcement` | `war_application` | `war_consequence` |
+| `war_contribution` | `war_declared` | `war_diplomacy_cancelled` | `war_diplomacy_changed` |
+| `war_diplomacy_expired` | `war_diplomacy_proposed` | `war_diplomacy_rejected` | `war_ended` |
+| `war_faction_created` | `war_faction_dissolved` | `war_invitation` | `war_joined` |
+| `war_leader_changed` | `war_member_joined` | `war_member_left` | `war_npc_retreated` |
+| `war_npc_spawned` | `war_npc_withdrawn` | `war_objective_captured` | `war_objective_damaged` |
+| `war_objective_fortified` | `war_objective_repaired` | `war_objective_state_changed` | `war_phase_changed` |
+| `war_rank_changed` | `war_reparations_missed` | `war_reward_distributed` | `war_settlement_failed` |
+| `war_shortage` | `war_started` | `war_structure_registered` | `war_supply_changed` |
+| `war_surrendered` | `war_territory_captured` | `war_treasury_changed` | `weather_changed` |
+| `world_event` |
 
 ## GMCP packages
 
@@ -828,22 +829,23 @@ Subscribe with `on :name do |e| ... end` in a pack (payloads: [examples/dsl_refe
 | | | | |
 |---|---|---|---|
 | `Achievements.Earned` | `Achievements.Progress` | `Achievements.Season` | `Achievements.Summary` |
-| `Achievements.Titles` | `Char.Appearance` | `Char.Combat` | `Char.Crafting` |
-| `Char.Equipment` | `Char.Inventory` | `Char.Login.Default` | `Char.Login.Result` |
-| `Char.Look` | `Char.Name` | `Char.Resources` | `Char.Skills` |
-| `Char.Stats` | `Char.Vehicle` | `Char.Vitals` | `Char.Wallet` |
-| `Client.GUI` | `Client.Map` | `Client.Media.Default` | `Client.Media.Load` |
-| `Client.Media.Play` | `Client.Media.Stop` | `Comm.Channel.List` | `Comm.Channel.Text` |
-| `Companion.Abilities` | `Companion.Appearance` | `Companion.Bond` | `Companion.Equipment` |
-| `Companion.List` | `Companion.Progression` | `Companion.Resources` | `Companion.Stats` |
-| `Companion.Status` | `Construction.Here` | `Construction.Projects` | `Construction.Structures` |
-| `Core.Goodbye` | `Core.Ping` | `Economy.Business` | `Economy.Market` |
-| `Economy.Notice` | `Economy.Shipment` | `Economy.Shop` | `Economy.Trade` |
-| `External.Discord.Info` | `External.Discord.Status` | `Extraction.Deposits` | `Extraction.Status` |
-| `Notes.Notify` | `Notes.Unread` | `Party.Info` | `Party.Invites` |
-| `Party.Members` | `Property.Here` | `Room.Info` | `Room.Occupants` |
-| `Territory.Here` | `War.Contribution` | `War.Faction` | `War.Objectives` |
-| `War.Status` | `War.Territory` | `Yami.Input` |
+| `Achievements.Titles` | `Char.Appearance` | `Char.Autotech` | `Char.Combat` |
+| `Char.Crafting` | `Char.Equipment` | `Char.Inventory` | `Char.Login.Default` |
+| `Char.Login.Result` | `Char.Look` | `Char.Name` | `Char.Resources` |
+| `Char.Skills` | `Char.Stats` | `Char.Techniques` | `Char.Vehicle` |
+| `Char.Vitals` | `Char.Wallet` | `Client.GUI` | `Client.Map` |
+| `Client.Media.Default` | `Client.Media.Load` | `Client.Media.Play` | `Client.Media.Stop` |
+| `Comm.Channel.List` | `Comm.Channel.Text` | `Companion.Abilities` | `Companion.Appearance` |
+| `Companion.Bond` | `Companion.Equipment` | `Companion.List` | `Companion.Progression` |
+| `Companion.Resources` | `Companion.Stats` | `Companion.Status` | `Construction.Here` |
+| `Construction.Projects` | `Construction.Structures` | `Core.Goodbye` | `Core.Ping` |
+| `Economy.Business` | `Economy.Market` | `Economy.Notice` | `Economy.Shipment` |
+| `Economy.Shop` | `Economy.Trade` | `External.Discord.Info` | `External.Discord.Status` |
+| `Extraction.Deposits` | `Extraction.Status` | `Notes.Notify` | `Notes.Unread` |
+| `Party.Info` | `Party.Invites` | `Party.Members` | `Property.Here` |
+| `Room.Info` | `Room.Occupants` | `Territory.Here` | `War.Contribution` |
+| `War.Faction` | `War.Objectives` | `War.Status` | `War.Territory` |
+| `Yami.Input` |
 
 ## Launcher options
 
@@ -893,6 +895,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `aedit` |  |
 | `affects` | buffs |
 | `aim` |  |
+| `alias` | aliases |
 | `alist` |  |
 | `announce` |  |
 | `appearance` |  |
@@ -904,6 +907,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `aset` |  |
 | `assist` |  |
 | `attack` | hit, k, kill |
+| `autotech` | autotechs |
 | `backup` |  |
 | `ban` |  |
 | `bank` |  |
@@ -1119,6 +1123,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `revision` |  |
 | `rlist` |  |
 | `rooms` |  |
+| `rotation` | rotations |
 | `rpgres` | rres |
 | `rpgstat` | rstat |
 | `rset` |  |

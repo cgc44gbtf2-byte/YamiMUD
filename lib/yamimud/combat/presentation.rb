@@ -844,6 +844,11 @@ module YamiMUD
         list.each do |c|
           s = c.session or next
           send_combat(s)
+          # (1.0.16) the automatic techniques' statuses, when they change
+          if @engine.respond_to?(:autotech) && c["autotech"].is_a?(Hash) && c["autotech"]["on"]
+            YamiMUD.best_effort("autotech protocol") { @engine.autotech.send_protocol(c) }
+          end
+          YamiMUD.best_effort("techniques protocol") { @engine.autotech.flush_techniques(c) } if @engine.respond_to?(:autotech)
           s.protocols&.msdp_update! if config("msdp", true)
         end
         # Progress bars for players with an action under way.

@@ -54,7 +54,7 @@ LAYERS = {
   "combat" => %w[presentation/combat_text presentation/narration
                  combat/schema combat/registry combat/dsl combat/formulas combat/context combat/engagement combat/engagements
                  combat/actions combat/weapons combat/resolution combat/ranged combat/projectiles combat/area combat/body
-                 combat/states combat/defeat combat/rules combat/ai combat/tactics combat/presentation combat/feed combat/summary combat/system
+                 combat/states combat/defeat combat/rules combat/ai combat/tactics combat/presentation combat/feed combat/summary combat/system combat/shortcuts combat/autotech combat/autotech_rules
                  combat/simulation],
   "vehicles" => %w[vehicles/schema vehicles/registry vehicles/dsl vehicles/occupancy vehicles/ownership vehicles/components
                    vehicles/power vehicles/movement vehicles/interiors vehicles/sensors vehicles/combat_link vehicles/mounted vehicles/behavior
@@ -102,7 +102,7 @@ LAYERS = {
                    commands/builtin/deployment
                    commands/builtin/world_building commands/builtin/mapping commands/builtin/gameplay
                    commands/builtin/interaction commands/builtin/statistics commands/builtin/skills
-                   commands/builtin/resources commands/builtin/equipment commands/builtin/advancement commands/builtin/ascension commands/builtin/effects commands/builtin/combat commands/builtin/vehicles commands/builtin/economy commands/builtin/economy_services commands/builtin/economy_logistics
+                   commands/builtin/resources commands/builtin/equipment commands/builtin/advancement commands/builtin/ascension commands/builtin/effects commands/builtin/combat commands/builtin/shortcuts commands/builtin/autotech commands/builtin/vehicles commands/builtin/economy commands/builtin/economy_services commands/builtin/economy_logistics
                    commands/builtin/appearance commands/builtin/companions commands/builtin/party commands/builtin/notes commands/builtin/extraction commands/builtin/territory commands/builtin/property commands/builtin/warfare commands/builtin/construction commands/builtin/achievements],
   "session" => %w[session/handlers session/handlers/form_editor session/handlers/conversation session/handlers/note_editor session/session],
   "studio" => %w[studio/sessions studio/history studio/preview studio/endpoints/world studio/endpoints/content

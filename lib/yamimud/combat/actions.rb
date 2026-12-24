@@ -348,6 +348,13 @@ module YamiMUD
         t = f.target
         return retarget(actor) unless t && alive?(t) && hostile?(actor, t)
 
+        # (1.0.16) a player's automatic techniques first (used exactly as
+        # typed: Combat::AutoTech); with none usable, the basic attack
+        if @engine.respond_to?(:autotech)
+          used = actor.is_a?(Character) ? guarded("autotech") { @engine.autotech.try!(actor, t) } : guarded("autotech") { @engine.autotech.try_companion!(actor, t) }
+          return if used == true
+        end
+
         id = ai_basic_action(actor, t) || policy("basic_action")
         act(actor, id, target: t, by: :auto)
       rescue ValidationError, RPG::InsufficientResource => e

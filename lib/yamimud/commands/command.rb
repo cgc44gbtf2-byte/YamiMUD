@@ -90,6 +90,16 @@ module YamiMUD
         idx[:exact][w] || idx[:alias][w] || idx[:abbrev].find { |c| c.name.start_with?(w) }
       end
 
+      # (1.0.16) Only a command's name or alias, never an abbreviation: what
+      # a technique's shortcut may not shadow.
+      def lookup_exact(word, role)
+        w = word.to_s.downcase
+        return nil if w.empty?
+
+        idx = index_for(role.to_s)
+        idx[:exact][w] || idx[:alias][w]
+      end
+
       private
 
       def index_for(role)

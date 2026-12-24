@@ -88,9 +88,17 @@ module YamiMUD
         return nil if w.empty?
 
         list = visible(role)
-        list.find { |e| e.id == w } || list.find { |e| e.names.include?(w) } ||
+        # (1.0.17) a topic before a command of the same word ('help
+        # autotech': the guide, with the command's use under it), by its
+        # own name or a declared alias; by its title only after commands
+        topics = list.reject(&:command?)
+        topics.find { |e| e.id == w } || topics.find { |e| Array(e.aliases).any? { |a| a.to_s.downcase.tr(" ", "_") == w } } ||
+          list.find { |e| e.id == w } || list.find { |e| e.names.include?(w) } ||
           ((cmd = @engine.commands.lookup(w, role.to_s)) && list.find { |e| e.command? && e.id == cmd.name })
       end
+
+      # A command's own entry, whatever topic shares its word.
+      def command_named(name, role) = visible(role).find { |e| e.command? && e.id == name.to_s }
 
       def in_category(cat, role) = visible(role).select { |e| e.category == cat.to_s }.sort_by { |e| [e.command? ? 1 : 0, e.id] }
 
@@ -125,16 +133,70 @@ module YamiMUD
 
       # -- pages ------------------------------------------------------------------------------------
 
+      # (1.0.17) Pages laid out like the handbook: a short contents page,
+      # a page per category, and every category, topic and command a link
+      # ({send:...}: clickable where the client shows links, the same words
+      # to type elsewhere).
+      def link(cmd, label) = "{send:#{cmd.to_s.delete("{}\n")[0, 200]}}#{ANSI.escape(label)}{/send}"
+      def topic_link(f, e, role) = f.command(link("help #{e.id}", label_of(e, role)))
+
+      # A topic's title as a reader sees it ("money" -> "Money"); typed
+      # after 'help', it finds the topic.
+      # Where two topics share a title, or a title finds something else,
+      # the topic's own name instead, so the words always find it.
+      def label_of(e, role)
+        t = e.title.to_s.strip
+        t = e.id.to_s.tr("_", " ") if t.empty? || !find(t, role).equal?(e)
+        t[0].upcase + t[1..]
+      end
+
+      # A link that says what to type: the same words, clickable or not.
+      def cmd_link(f, cmd) = f.command(link(cmd, cmd))
+      def command_link(f, e) = f.command(link("help command #{e.id}", e.id))
+      def category_link(f, id, label = category_title(id)) = f.command(link("help category #{id.tr('_', ' ')}", label))
+
+      # Items in columns, read down each column (as 'ls' does); a screen
+      # reader hears them as one list.
+      def grid(f, items, indent: 2)
+        return "" if items.empty?
+        return items.map { |i| ANSI.strip(i) }.join(", ") if f.sr?
+
+        w = items.map { |i| ANSI.visible_length(i) }.max + 3
+        cols = [[(f.width - indent) / w, 1].max, items.size].min
+        rows = (items.size + cols - 1) / cols
+        (0...rows).map do |r|
+          cells = (0...cols).filter_map { |c| items[(c * rows) + r] }
+          (" " * indent) + cells.each_with_index.map { |x, i| i == cells.size - 1 ? x : x + (" " * (w - ANSI.visible_length(x))) }.join
+        end.join("\n")
+      end
+
+      # A name and its summary: the summary wrapped under itself.
+      def rows(f, pairs, indent: 2)
+        return pairs.map { |a, b| "#{ANSI.strip(a)}: #{b}" }.join("\n") if f.sr?
+
+        w = [pairs.map { |a, _| ANSI.visible_length(a) }.max.to_i, f.width / 2].min
+        room = f.width - indent - w - 2
+        pairs.map do |a, b|
+          pad = " " * [w - ANSI.visible_length(a), 0].max
+          next "#{' ' * indent}#{a}\n#{f.wrap(f.c(:dim, b.to_s), indent: indent + 4)}" if room < 16 || ANSI.visible_length(a) > w
+
+          first, *more = f.wrap(f.c(:dim, b.to_s), room).split("\n")
+          ["#{' ' * indent}#{a}#{pad}  #{first}", *more.map { |m| "#{' ' * (indent + w + 2)}#{m}" }].join("\n")
+        end.join("\n")
+      end
+
+      # Ways on, wrapped where the screen is narrow (a link is never cut).
+      def nav(f, *items) = f.wrap(f.c(:dim, items.compact.join(f.sr? ? ", " : "  ·  ")))
+
       def index_page(f, role)
         counts = visible(role).group_by(&:category).transform_values(&:size)
-        rows = categories.filter_map do |id, c|
+        cats = categories.filter_map do |id, c|
           n = counts[id].to_i
-          [f.command(id.tr("_", " ")), c["title"], n.to_s] if n.positive?
+          category_link(f, id, c["title"]) if n.positive?
         end
         f.lines(f.header("Help"),
-                f.wrap("New here? Type #{f.command('help newplayer')}. Help on anything: #{f.command('help <topic>')}; " \
-                       "find it: #{f.command('help search <words>')}; every topic: #{f.command('help topics')}."),
-                "", f.subheader("Categories"), f.table(rows, headers: %w[Type Category Entries], align: %i[l l r]),
+                f.wrap("New here? Type #{cmd_link(f, 'help newplayer')}. Choose a category, or #{cmd_link(f, 'help topics')}."),
+                "", f.subheader("Categories"), grid(f, cats),
                 "", @p.messages.render("help.footer", {}, format: f))
       end
 
@@ -145,33 +207,53 @@ module YamiMUD
         cmds = list.select(&:command?)
         parts = [f.header(category_title(cat), "#{list.size} entries")]
         if also
-          syn = Array(also.syntax).first.to_s
-          parts << f.wrap("#{f.c(:label, 'Command:')} #{f.command(ANSI.escape(syn.length > 50 ? also.id : syn))} - " \
+          parts << f.wrap("#{f.c(:label, 'Command:')} #{command_link(f, also)} - " \
                           "#{also.summary.to_s.sub(/\.\z/, '')}. #{f.hint("'help command #{also.id}' for more.")}")
         end
         desc = categories.dig(cat.to_s, "description")
         parts << f.wrap(desc) if desc
-        unless topics.empty?
-          parts += ["", f.subheader("Topics"), f.table(topics.map { |e| [f.command(e.id), e.summary.to_s] })]
-        end
+        parts += ["", f.subheader("Topics"), rows(f, topics.map { |e| [topic_link(f, e, role), e.summary.to_s] })] unless topics.empty?
         unless cmds.empty?
-          parts += ["", f.subheader("Commands")]
-          parts << (f.style.compact? ? f.wrap(cmds.map { |e| f.command(e.id) }.join(", "), indent: 2) : f.table(cmds.map { |e| [f.command(e.id), e.summary.to_s] }))
+          parts += ["", f.subheader("Commands"), grid(f, cmds.map { |e| command_link(f, e) }),
+                    f.hint("'help <command>' for how to use one.")]
         end
+        parts += ["", nav(f, "Back: #{cmd_link(f, 'help')}", cmd_link(f, 'help topics'))]
         f.lines(*parts)
       end
 
-      def topics_page(f, role)
+      # 'help topics': the categories that have topics; 'help topics
+      # <category>' one of them; 'help topics all' every topic, by name.
+      def topics_page(f, role, want = nil)
         topics = visible(role).reject(&:command?)
         groups = topics.group_by(&:category)
-        w = topics.map { |e| e.id.length }.max.to_i
-        parts = [f.header("Help topics", "#{topics.size} topics")]
-        categories.each do |id, c|
-          list = groups[id] or next
-          parts += ["", f.subheader(c["title"]), f.table(list.sort_by(&:id).map { |e| [f.command(e.id), e.summary.to_s] }, min: [w])]
+        want = want.to_s.strip
+        if want.casecmp?("all")
+          parts = [f.header("Help topics", "#{topics.size} topics")]
+          categories.each do |id, c|
+            list = groups[id] or next
+            parts += ["", f.subheader(c["title"]), grid(f, list.sort_by { |e| e.title.to_s.downcase }.map { |e| topic_link(f, e, role) })]
+          end
+          parts += ["", nav(f, "Back: #{cmd_link(f, 'help topics')}", cmd_link(f, 'help'))]
+          return f.lines(*parts)
         end
-        parts += ["", f.hint("'help <topic>' to read one; 'help <category>' for a category's commands too.")]
-        f.lines(*parts)
+        unless want.empty?
+          cat = category_for(want)
+          return f.lines(f.header("Help topics"), "No category '#{ANSI.escape(want)}'.", "",
+                         nav(f, cmd_link(f, "help topics"))) unless cat
+
+          list = Array(groups[cat]).sort_by { |e| e.title.to_s.downcase }
+          return f.lines(f.header("#{category_title(cat)} topics", "#{list.size} topics"),
+                         list.empty? ? "None." : rows(f, list.map { |e| [topic_link(f, e, role), e.summary.to_s] }),
+                         "", nav(f, "Back: #{cmd_link(f, 'help topics')}", in_category(cat, role).any?(&:command?) ? "Commands: #{cmd_link(f, "help category #{cat.tr('_', ' ')}")}" : nil,
+                                 cmd_link(f, "help")))
+        end
+        cats = categories.filter_map do |id, c|
+          n = Array(groups[id]).size
+          "#{f.command(link("help topics #{id.tr('_', ' ')}", c['title']))} #{f.c(:dim, "(#{n})")}" if n.positive?
+        end
+        f.lines(f.header("Help topics", "#{topics.size} topics"),
+                f.wrap("Choose a category (#{f.command('help topics <category>')}), or #{cmd_link(f, 'help topics all')} for every topic."),
+                "", grid(f, cats), "", nav(f, "Back: #{cmd_link(f, 'help')}", "#{f.command('help search')} <words>"))
       end
 
       def search_page(f, query, role)
@@ -180,12 +262,12 @@ module YamiMUD
 
         # (the category column only where there is room for it)
         wide = f.width >= 100 || f.style.screen_reader
-        rows = hits.first(25).map { |e| [f.command(e.id), *(wide ? [category_title(e.category)] : []), e.summary.to_s] }
+        rows = hits.first(25).map { |e| [e.command? ? command_link(f, e) : topic_link(f, e, role), *(wide ? [category_title(e.category)] : []), e.summary.to_s] }
         more = hits.size > 25 ? f.hint("#{hits.size - 25} more: add words to narrow the search.") : nil
         f.lines(f.header("Search: #{query}", "#{hits.size} found"), f.table(rows, headers: wide ? %w[Entry Category Summary] : %w[Entry Summary]), more)
       end
 
-      def entry_page(f, e, role)
+      def entry_page(f, e, role, nav: true)
         parts = [f.header(e.title.to_s.upcase, category_title(e.category))]
         parts << f.wrap(e.summary.to_s) unless e.summary.to_s.empty? || e.text.to_s.strip.start_with?(e.summary.to_s.strip)
         if (syn = Array(e.syntax)).any?
@@ -200,13 +282,24 @@ module YamiMUD
         if (ex = Array(e.examples)).any? && !f.style.compact?
           parts += ["", f.subheader("Examples"), f.list(ex.map { |x| "#{f.c(:dim, '>')} #{f.command(ANSI.escape(x))}" }, bullet: false)]
         end
-        rel = Array(e.related).select { |r| find(r, role) }
+        rel = Array(e.related).filter_map { |r| (x = find(r, role)) && [r, x] }
         meta = []
         meta << ["Aliases", e.aliases.join(", ")] if Array(e.aliases).any?
-        meta << ["Related", rel.join(", ")] if rel.any?
+        meta << ["Related", rel.map { |r, x| link("help #{x.command? ? "command #{x.id}" : x.id}", x.command? ? x.id : label_of(x, role)) }.join(", ")] if rel.any?
         meta << ["Who", ROLE_NAME[e.permission.to_s]] if e.permission && e.permission.to_s != "play"
         parts += ["", f.kv(meta, indent: 0)] unless meta.empty?
+        parts += ["", entry_nav(f, e, role)] if nav
         f.lines(*parts)
+      end
+
+      # Below an entry: its category, the index. The label is what to type:
+      # 'help <category>' unless a topic has that name.
+      def entry_nav(f, e, role)
+        return nil unless categories.key?(e.category.to_s)
+
+        title = category_title(e.category).downcase
+        typed = (x = find(title, role)) && !x.command? ? "help category #{title}" : "help #{title}"
+        nav(f, "More: #{f.command(link("help category #{e.category.tr('_', ' ')}", typed))}", cmd_link(f, "help"))
       end
 
       # Usage lines, wrapped: a long list of choices breaks after its bars.
@@ -225,10 +318,15 @@ module YamiMUD
         q = query.to_s.strip
         return index_page(f, role) if q.empty?
         return topics_page(f, role) if q.casecmp?("topics")
+        return topics_page(f, role, q.sub(/\Atopics\s+/i, "")) if q.match?(/\Atopics\s+\S/i)
+        # 'help category <name>': the category, whatever topic shares its name
+        if (m = q.match(/\Acategory\s+(.+)\z/i)) && (cat = category_for(m[1]))
+          return category_page(f, cat, role, also: find(m[1], role)&.then { |x| x.command? ? x : nil })
+        end
         return search_page(f, q.sub(/\Asearch\s*/i, ""), role) if q.match?(/\Asearch(\s|\z)/i)
 
         # 'help command <name>': the command itself, whatever else shares its name
-        if (m = q.match(/\A(?:command|cmd)\s+(\S+)\z/i)) && (cmd = @engine.commands.lookup(m[1].downcase, role.to_s)) && (ce = find(cmd.name, role))
+        if (m = q.match(/\A(?:command|cmd)\s+(\S+)\z/i)) && (cmd = @engine.commands.lookup(m[1].downcase, role.to_s)) && (ce = command_named(cmd.name, role))
           return entry_page(f, ce, role)
         end
         # a topic first, then a category ('help combat': the subject), then a command
@@ -238,20 +336,20 @@ module YamiMUD
         end
 
         if e
-          page = entry_page(f, e, role)
+          page = entry_page(f, e, role, nav: false)
           # a topic whose word is also (or abbreviates) a command: that command's use too
           cmd = @engine.commands.lookup(q.downcase, role.to_s)
-          if !e.command? && cmd && !cmd.hidden? && (ce = find(cmd.name, role)) && ce.command? && !Array(e.syntax).include?(Array(ce.syntax).first)
-            page = f.lines(page, "", f.subheader("Command: #{cmd.name}"), f.list(Array(ce.syntax).map { |s| f.command(ANSI.escape(s)) }, bullet: false),
-                           f.wrap(ce.summary.to_s, indent: 2))
+          if !e.command? && cmd && !cmd.hidden? && (ce = command_named(cmd.name, role)) && !Array(e.syntax).include?(Array(ce.syntax).first)
+            page = f.lines(page, "", f.subheader("Command: #{cmd.name}"), syntax_lines(f, Array(ce.syntax)),
+                           f.wrap(ce.summary.to_s, indent: 2), f.wrap("#{cmd_link(f, "help command #{cmd.name}")} for all of it.", indent: 2))
           end
-          return page
+          return f.lines(page, "", entry_nav(f, e, role))
         end
         hits = search(q, role)
         none = @p.messages.render("help.not_found", { query: ANSI.escape(q) }, format: f).sub("No help on", "No help found on")
         return none if hits.empty?
 
-        f.lines(none, "#{f.c(:label, 'Related:')} #{hits.first(12).map { |h| f.command(h.id) }.join(', ')}")
+        f.lines(none, f.wrap("#{f.c(:label, 'Related:')} #{hits.first(12).map { |h| f.command(link("help #{h.id}", h.id)) }.join(', ')}"))
       end
 
       # The least role a capability needs (nil or "": anyone): to compare

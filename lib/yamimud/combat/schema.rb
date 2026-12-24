@@ -138,7 +138,15 @@ module YamiMUD
         # ability|defense|basic } (its header), noun: what narration calls
         # it ("Ren's Drone Strike peppers..."), never how it resolves
         "presentation" => { type: :hash },
-        "order" => { type: :int }
+        "order" => { type: :int },
+        # (1.0.16) short words players may type for it (Combat::Shortcuts)
+        "aliases" => { type: :list },
+        # (1.0.16) automatic use (Combat::AutoTech): allowed (default),
+        # permission (an ultimate: only with 'autotech ultimates on'), never
+        "automation" => { type: :choice, in: %w[allowed permission never] },
+        # whom it is for when used automatically: enemy, ally (or yourself),
+        # self (only), area (its own targeting); inferred from kind if unset
+        "auto_target" => { type: :choice, in: %w[enemy ally self area] }
       } },
       policy: { record: "combat_policy", dsl: nil, fields: {
         "default_mode" => { type: :id }, "modes" => { type: :ids }, "random" => { type: :num, min: 0, max: 1 },

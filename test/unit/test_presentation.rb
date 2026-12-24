@@ -149,9 +149,9 @@ class TestPresentation < Minitest::Test
     h = @engine.presentation.help
     f = fmt(width: 80)
     index = ANSI.strip(h.page(f, "", "player"))
-    assert_match(/combat\s+Combat\s+\d+/, index)
-    refute_match(/administration/, index, "players see no staff category")
-    assert_match(/administration\s+Administration/, ANSI.strip(h.page(f, "", "admin")))
+    assert_match(/^  .*\bCombat\b/, index, "(1.0.17) categories by name, in columns")
+    refute_match(/administration/i, index, "players see no staff category")
+    assert_match(/\bAdministration\b/, ANSI.strip(h.page(f, "", "admin")))
     assert_includes ANSI.strip(h.page(f, "newplayer", "player")), "GETTING STARTED"
     assert_includes ANSI.strip(h.page(f, "basics", "player")), "GETTING STARTED", "aliases find topics"
     combat = ANSI.strip(h.page(f, "combat", "player"))
@@ -171,6 +171,64 @@ class TestPresentation < Minitest::Test
     refute_match(/[─━]/, sr)
   end
 
+  # (1.0.17) Laid out like the handbook: short pages, links that say what
+  # to type, never a link cut by wrapping.
+  def test_help_pages_are_short_and_linked
+    boot
+    h = @engine.presentation.help
+    f = fmt(width: 80)
+    raw = h.page(f, "", "player")
+    index = ANSI.strip(raw)
+    assert_operator index.lines.size, :<=, 20, "the index fits a screen"
+    assert_includes raw, "{send:help category combat}", "categories are links"
+    assert_includes raw, "{send:help newplayer}"
+    cats = h.categories.count { |id, _| h.in_category(id, "player").any? }
+    assert_operator index.lines.count { |l| l.start_with?("  ") }, :<, cats, "in columns, not a line each"
+
+    combat = h.page(f, "combat", "player")
+    assert_includes combat, "{send:help command attack}", "commands are links"
+    cmd_lines = ANSI.strip(combat)[/Commands\n(.*?)\n'help/m, 1].lines
+    assert_operator cmd_lines.size, :<, h.in_category("combat", "player").count(&:command?), "commands in columns"
+    assert_match(/Back: help\s+·\s+help topics\z/, ANSI.strip(combat))
+
+    topics = ANSI.strip(h.page(f, "topics", "player"))
+    all = h.visible("player").reject(&:command?)
+    refute(all.any? { |e| topics.include?(e.summary.to_s) && !e.summary.to_s.empty? }, "the topics page lists categories, not every topic")
+    assert_includes topics, "help topics all"
+    every = ANSI.strip(h.page(f, "topics all", "player"))
+    all.each { |e| assert_match(/\b#{Regexp.escape(h.label_of(e, "player"))}\b/, every, e.id) }
+    one = ANSI.strip(h.page(f, "topics getting started", "player"))
+    assert_match(/Getting Started topics/, one)
+    assert_includes one, h.find("newplayer", "player").summary.to_s.split.first(4).join(" "), "with its summary"
+
+    # every label is what to type: it finds the very topic it links to
+    all.each { |e| assert_same e, h.find(h.label_of(e, "player"), "player"), "#{e.id}: '#{h.label_of(e, "player")}'" }
+    low = all.find { |e| e.title.to_s.empty? || e.title.to_s == e.title.to_s.downcase }
+    assert_match(/\A[A-Z]/, h.label_of(low, "player"), "a lowercase title, capitalized") if low
+
+    # a page ends with the way back
+    assert_match(/More: help \S.*·\s+help\z/, ANSI.strip(h.page(f, "look", "player")))
+
+    # links survive wrapping and narrow screens; MXP gets whole tags
+    [40, 60, 120].each do |w|
+      %w[combat topics look].each do |q|
+        out = h.page(fmt(width: w), q, "player")
+        out.lines.each { |l| assert_equal l.scan("{send:").size, l.scan("{/send}").size, "#{w}/#{q}: #{l}" }
+        mxp = ANSI.render(out, mode: :ansi, mxp: true)
+        refute_includes ANSI.strip(mxp), "{send", "#{w}/#{q}"
+        long = ANSI.strip(out).lines.map(&:chomp).max_by { |l| ANSI.visible_length(l) }
+        assert_operator ANSI.visible_length(long), :<=, w, "#{w}/#{q}: #{long}"
+      end
+    end
+    f2 = fmt(width: 30)
+    assert_equal ["{send:help combat}Combat basics{/send}"], f2.words("{send:help combat}Combat basics{/send}"), "a link is one word"
+    assert_equal %w[a b], f2.words("a b")
+
+    sr = h.page(fmt(width: 80, screen_reader: true), "combat", "player")
+    refute_match(/[─━·]/, sr)
+    assert_match(/affects, aim, alias/, ANSI.strip(sr), "a screen reader hears one list")
+  end
+
   def test_packs_and_records_add_and_override_help
     pack("guide", <<~RUBY)
       help_category :lore, title: "Lore", order: 5, description: "The world's history."
@@ -184,9 +242,10 @@ class TestPresentation < Minitest::Test
     f = fmt(width: 80)
     page = ANSI.strip(h.page(f, "history", "player"))
     assert_includes page, "FOUNDING"
-    assert_match(/Related:\s+look\z/, page.lines.last.strip, "related entries the reader can't see are left out")
-    assert_match(/lore\s+Lore\s+1/, ANSI.strip(h.page(f, "", "player")), "a pack's category, first by order")
-    assert_includes ANSI.strip(h.page(f, "search river", "player")), "founding"
+    assert_match(/Related:\s+look\n/, page, "related entries the reader can't see are left out")
+    refute_match(/shutdown/, page)
+    assert_match(/Categories\n  Lore\s/, ANSI.strip(h.page(f, "", "player")), "a pack's category, first by order")
+    assert_includes ANSI.strip(h.page(f, "search river", "player")), "Founding", "(1.0.17: by its title)"
     assert_includes ANSI.strip(h.page(f, "staffnotes", "player")), "No help found", "hidden from players"
     assert_includes ANSI.strip(h.page(f, "staffnotes", "admin")), "Secret."
     ember = @engine.presentation.theme("ember")

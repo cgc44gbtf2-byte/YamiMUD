@@ -2,6 +2,85 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.18 — Automatic technique fixes
+
+Six issues found in review of 1.0.16's automatic techniques, each fixed and covered by a test:
+
+- **Area attacks.** An automatic area technique could land on anyone its pattern reached, including a bystander not in the fight (starting a new one) and, with PvP automation off, another player's combatants: the PvP check looked only at a single target, and an area has none. Now where it lands only those already fighting the user's side, and none the PvP setting bars, are hit; it is used only when someone it may hit is there. Typed area techniques are unchanged.
+- **PvP and companions.** With `combat.autotech.pvp` off, another player's companion was not seen as theirs, and a companion's foes were judged as its own rather than its owner's. The player behind a combatant (its character, its controller, a companion's owner) now counts, on both sides.
+- **Companion reserves.** Companions' lists ignored reserves, though the documentation and the `companion autotech <c> reserve` reply say the owner's apply. The owner's percentages are now kept back from the companion's own pools.
+- **Unreachable opponents.** A foe with no route (no distance) counted as within a room and in melee (nil became 0) for `enemies >= N`, `target.distance` and `target in melee`. Unreachable is now none of these.
+- **Web client.** `Char.Techniques` was sent only at login and when shortcuts changed, so buttons showed stale readiness. It is now also sent when a technique is learned or unlocked, when one of the player's cooldowns begins and after a staff `restore`; it carries `usable` (only a cooldown in the way) besides `ready`, and the web client counts cooldowns down itself. Updates from actions finishing together are sent once, at the combat system's protocol flush, and nothing is built for a client that doesn't take the package (`Char.Autotech` too).
+- **Rotation names.** The start of a name picked the first rotation that began so (`rotation load bo` with Boss and Bossfight). Two that fit are now named back and nothing is chosen; a whole name still wins; `rotation delete` takes the whole name. Messages say "rotation", not "profile".
+
+Upgrading: `update hotboot v1.0.18` from 1.0.13 or later; no world or data change.
+
+## 1.0.17 — Help, laid out like the handbook
+
+- `help` is a short contents page: the categories in columns, each a link. A category's page lists its topics with their summaries and its commands as names in columns (Combat: 20 lines, from 53); every page ends with the way back.
+- `help topics` lists the categories that have topics; `help topics <category>` one of them; `help topics all` every topic by name (60 lines, from 118 with every summary). `help category <name>` reaches a category whose name a topic shares.
+- Every category, topic and command on a help page is a link (MXP), and its label is what to type: topics by their title ("Automatic techniques", not `ashen_autotech`), or by their own name where a title is shared or would find something else. Related entries and search results are links too.
+- A topic's own name or alias now comes before a command of the same word: `help autotech` and `help rotation` show Ashen Dominion's guides, with the command's syntax and a link to `help command <name>` under them. A title still comes after commands: `help combat` is the Combat category.
+- Engine: word wrap keeps a link whole (`{send:help combat}Combat basics{/send}` was cut at its space, leaving tag text on screen), so links can sit in wrapped text at any width.
+- Upgrading: `update hotboot v1.0.17` from 1.0.13 or later; no world or data change.
+
+## 1.0.16 — Combat shortcuts and automatic techniques
+
+Techniques by a short word or their name, and techniques used for a player in a fight, in their order, when they say, always through the combat system's own validation. Guide: [docs/AUTOMATION.md](docs/AUTOMATION.md); Ashen Dominion's defaults and six build examples: [docs/games/ASHEN_DOMINION.md](docs/games/ASHEN_DOMINION.md#shortcuts-and-automatic-techniques-1016).
+
+**Upgrading**
+
+- No world expansion: `update hotboot v1.0.16` from 1.0.13, 1.0.14 or 1.0.15. Characters keep everything; an older one starts with the game's default shortcuts, none of its own, and automation off. A test hot-boots a 1.0.15 universe (its pack exactly as shipped).
+
+**Release checks**
+
+- Ten players fighting at once, each with a rotation: every one served, cooldowns kept, never two actions of one fighter at once, the same sequence twice (deterministic), 60 seconds of fighting simulated in about two seconds.
+- Automation stops when the fight ends, when the fighter falls, and for a link-dead player; what they chose is kept.
+- Every line of the six build examples in the documentation is typed by a test.
+
+**Fixes found while building it**
+
+- A companion's list could take another companion's techniques (any action for creatures was offered). Only its own kind's actions and those its abilities give it now are offered or used.
+- A condition naming a state the game doesn't have (`self lacks guardd`) was accepted and could never be true; it is refused in words.
+- Ashen Dominion: every companion's ultimate needs `autotech ultimates on`; a companion's defence is for itself and its support for an ally.
+
+**Phase 3: rotations, companions, clients**
+
+- `rotation create|save|load|inspect|rename|delete <name>`: named copies of the automatic technique list (up to 8). Switching never touches a cooldown, an action or a state.
+- `companion autotech <companion> ...`: a companion's own list, used by the companion with its own resources and cooldowns. Synchronized techniques are checked by their own action, so one with the partner missing shows "Can't now" and is passed over.
+- GMCP `Char.Techniques` and `Char.Autotech` (names only, no internal ids); the web client shows a techniques row with an automation toggle, entry statuses and shortcut buttons.
+- Statuses name the reason when the action's own check refuses: "Out of range", "Missing equipment", else "Can't now". `rotation rename` reports the stored name.
+
+**Phase 2: automatic techniques**
+
+- `autotech`: techniques used for a player in a fight, in their order, when conditions hold and their reserves allow. The combat system's automatic attack asks first and uses the first ready one through `Combat#act`, exactly as if typed; with none ready, the basic attack goes on. A typed action always comes first. Never outside a fight, never against anyone not already fighting, never for a link-dead player.
+- Conditions are a restricted declarative language (health, stamina, energy or any resource as a percentage or an amount, for yourself, the target, a companion or the party; enemies nearby; states; a recent block, dodge or parry; the weapon; a transformation; distance and melee; outnumbered), joined by `and`/`or`, parsed into a tree and never evaluated as code.
+- Targets: current opponent, self, companion, lowest-health ally, highest-threat, weakest or nearest enemy, the party leader's target. Reserves per resource with a per-entry override; buffs not refreshed while active unless asked; a refused use pauses that entry, never the rest.
+- Content: a combat action's `automation` (`permission` for ultimates, transformations and summonings: only with `autotech ultimates on`; `never`) and `auto_target` (`enemy`, `ally`, `self`, `area`). Ashen Dominion marks its Grandmaster techniques, summonings and transformations as needing permission, and says whom each technique is for by its type.
+- Settings: `combat.autotech.enabled`, `pvp`, `max_entries` (10), `max_conditions` (6), `retry` (4 s), `restricted`, `default_reserves`, `announce`.
+
+**Phase 1: technique shortcuts**
+
+- A technique can be used by a short word or by its name: `tf bandit` or `twin fang bandit` does what `perform twin fang bandit` does, with every check, cost, cooldown and timing, at your current target when no one is named.
+- Default shortcuts are content's (a combat action's new `aliases` field). They are checked when content loads: a badly formed alias, a command's, a direction, a reserved word or two actions' is reported (an error to `--check-content`) and not used. Ashen Dominion gives one to each of its 779 player techniques (`data/technique_aliases.yml`, written by `contrib/ashen_dominion/gen_aliases.rb`, which keeps a shortcut once given; `--check` in the tests).
+- Players' own: `alias <word> <technique>`, `alias remove`, `alias reset <word|all>`, `alias`, `abilities aliases` (or `alias all`). Kept on the character by the action's id, so a renamed technique keeps them, through saves, restarts and copyovers.
+- A line is read as: a command's name or alias, your shortcut, a default, a command's abbreviation, an exit, a technique's name. A command's own name always wins.
+- **Nothing ambiguous runs.** A word or the start of a name that fits two techniques you know (usable now or not) lists them and does nothing. `perform` now does the same; before, it took the first action whose name started with the words.
+
+## 1.0.15 — Staff tools for fair testing
+
+Three things about 1.0.14's staff tools that got in the way of controlled tests.
+
+**Upgrading**
+
+- No world expansion: `update hotboot v1.0.15` from 1.0.13 or 1.0.14. Nothing in the world, the characters or the economy changes.
+
+**Fixes**
+
+- **`goto #0`** went to the last entry of the list (index -1); `goto #0` and any number beyond the list are now refused ("Choose #1 to #5 from your last list."), as is a number with no list.
+- **`max` raised what nobody asked for.** To wear a set or drive the vehicle it gave, it raised any proficiency or statistic the piece asked for (Pistol Mastery for a needler, Driving for a skiff), which spoiled a balance test's build. Now it raises only the parts named, and reports what a piece or vehicle asks that the character lacks ("worn, but it asks for what they lack: Pistol Mastery Apprentice; 'meet' raises it"). `max <player> ... meet` raises those and lists them, as 1.0.14 did. A test checks that a default `max` changes no statistic and no skill other than their own proficiencies.
+- **`restore` left cooldowns running**, so a repeated PvP test could start with one side's techniques still cooling. It now clears every action and technique cooldown (saved with the character, or carried over in a fight), for the player and their companions. A game's own timers are cleared through the new `staff_restored` event: Ashen Dominion's equipment-set powers (Rebirth, Foresight and the rest), a companion's habit gap between its own techniques, and its self-repair and reveal timers.
+
 ## 1.0.14 — Staff tools and polish
 
 Staff can reach anything by name and raise a character for testing; players get a who list that says who people are, a title screen, a tidier character creation, a handbook that opens on its contents, and a safer walk home.

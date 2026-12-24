@@ -105,6 +105,7 @@ module YamiMUD
             next if !ff && ally?(attacker, c)
             next if !hostile?(attacker, c) && pat["shape"] != "room" && !ff && Combatant.player?(c)
             next if restriction(a.controller, c, impact: true, act: a, combatant: attacker)
+            next if a.respond_to?(:data) && a.data.is_a?(Hash) && a.data[:autotech] && @engine.respond_to?(:autotech) && !@engine.autotech.impact_allowed?(a, c)
 
             out << [c, d]
             break if out.size >= max

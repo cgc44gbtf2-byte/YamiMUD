@@ -19,10 +19,26 @@ module YamiMUD
 
         verb, args = split(line)
         role = session.account&.role || "player"
-        cmd = @engine.commands.lookup(verb, role)
+        # (1.0.16) a command's name or alias; else a technique's shortcut
+        # (the player's own, then a default); else a command's
+        # abbreviation, an exit, a technique's name
+        cmd = @engine.commands.lookup_exact(verb, role)
+        if cmd.nil? && @engine.respond_to?(:shortcuts)
+          hit = YamiMUD.best_effort("shortcut") { @engine.shortcuts.expand(session, actor, verb, args) }
+          return if hit == true
+
+          cmd, args = hit if hit
+        end
+        cmd ||= @engine.commands.lookup(verb, role)
         if cmd.nil? && actor.room&.get_exit(Directions.normalize(verb))
           cmd = @engine.commands.find("go")
           args = verb
+        end
+        if cmd.nil? && @engine.respond_to?(:shortcuts)
+          hit = YamiMUD.best_effort("technique name") { @engine.shortcuts.by_name(session, actor, line) }
+          return if hit == true
+
+          cmd, args = hit if hit
         end
         unless cmd
           session.send_line("Huh? (Type 'help' for a list of commands.)")

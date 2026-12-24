@@ -1,5 +1,5 @@
 {
-  "version": "1.0.14",
+  "version": "1.0.18",
   "schema": 10,
   "pack_dsl": [
     "achievement",
@@ -1170,6 +1170,7 @@
     "specialization_applied",
     "specialization_learned",
     "specialization_removed",
+    "staff_restored",
     "stat_changed",
     "stat_rank_changed",
     "state_changed",
@@ -1266,6 +1267,7 @@
     "Achievements.Summary",
     "Achievements.Titles",
     "Char.Appearance",
+    "Char.Autotech",
     "Char.Combat",
     "Char.Crafting",
     "Char.Equipment",
@@ -1277,6 +1279,7 @@
     "Char.Resources",
     "Char.Skills",
     "Char.Stats",
+    "Char.Techniques",
     "Char.Vehicle",
     "Char.Vitals",
     "Char.Wallet",
@@ -1726,6 +1729,9 @@
     "aim": [
 
     ],
+    "alias": [
+      "aliases"
+    ],
     "alist": [
 
     ],
@@ -1760,6 +1766,9 @@
       "hit",
       "k",
       "kill"
+    ],
+    "autotech": [
+      "autotechs"
     ],
     "backup": [
 
@@ -2423,6 +2432,9 @@
     ],
     "rooms": [
 
+    ],
+    "rotation": [
+      "rotations"
     ],
     "rpgres": [
       "rres"

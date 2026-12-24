@@ -1005,11 +1005,12 @@ class TestVehicles < Minitest::Test
     a = vchar
     index = cmd(a, "help")
     # 1.0.0: the index lists help categories (commands: 'commands')
-    assert_match(/vehicles\s+Mounts and Vehicles\s+\d+/, index)
+    assert_match(/\bMounts and Vehicles\b/, index)
     assert_match(/Mounts and Vehicles\n.*pilot/m, cmd(a, "commands"))
     refute_match(/vehicleadmin/, cmd(a, "help vehicles"), "players never see staff commands")
     refute_match(/vehicleadmin/, index, "players never see staff commands")
-    assert_match(/vehicles\s+Piloting, driving/, cmd(a, "help topics"))
+    assert_match(/Mounts and Vehicles \(\d+\)/, cmd(a, "help topics"))
+    assert_match(/Vehicles\s+Piloting, driving/, cmd(a, "help topics vehicles"))
     both = cmd(a, "help statistics") # a topic and a command alias
     assert_match(/STATISTICS/, both)
     assert_match(/stats \[statistic/, both)

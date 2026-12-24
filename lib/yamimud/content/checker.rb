@@ -112,6 +112,8 @@ module YamiMUD
           list = defs.respond_to?(:problems) ? defs.problems : (defs.respond_to?(:to_h) ? defs.to_h["problems"] : nil)
           Array(list).each { |p| add("error", name, p) }
         end
+        # (1.0.16) technique shortcuts: badly formed, a command's or two actions'
+        Array(YamiMUD.best_effort("aliases") { engine.shortcuts.problems }).each { |p| add("error", "aliases", p) } if engine.respond_to?(:shortcuts)
         world = engine.world
         validator = Building::Validator.new(engine)
         world.areas.each_value do |area|

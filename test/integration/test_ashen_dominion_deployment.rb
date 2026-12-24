@@ -227,9 +227,18 @@ class TestAshenDominionDeployment < Minitest::Test
   # (1.0.14) a 1.0.13 universe needs no expansion: a hot reboot brings the
   # staff tools, the who list's columns and the tidier creation, and keeps
   # the character exactly as it was
-  def test_a_1_0_13_universe_hot_boots_to_this_release
-    install_pack!("1.0.13")
-    seed_with_old_engine!("1.0.13")
+  def test_a_1_0_13_universe_hot_boots_to_this_release = hot_boot_from("1.0.13")
+
+  # (1.0.15) and a 1.0.14 one, whose pack already had the staff tools
+  def test_a_1_0_14_universe_hot_boots_to_this_release = hot_boot_from("1.0.14")
+
+  # (1.0.16) and a 1.0.15 one: a character made before shortcuts and
+  # automatic techniques gets them, with nothing of theirs changed
+  def test_a_1_0_15_universe_hot_boots_to_this_release = hot_boot_from("1.0.15")
+
+  def hot_boot_from(release)
+    install_pack!(release)
+    seed_with_old_engine!(release)
     start_supervisor(ad_config)
     until_true(60, "baseline") { layout.current_release_id }
     alice = create_owner
@@ -237,7 +246,7 @@ class TestAshenDominionDeployment < Minitest::Test
     sleep 1
     me = character_doc
     money = wallet(alice)
-    assert_match(/Huh\?/, alice.cmd("max aria", /Huh|./) + alice.drain(0.3), "1.0.13 had no 'max'")
+    assert_match(/Huh\?/, alice.cmd("max aria", /Huh|./) + alice.drain(0.3), "1.0.13 had no 'max'") if release == "1.0.13"
     alice.cmd("update status", /expansions\s+none pending in this world/)
 
     stage_and_validate(alice, "v#{NEW}", build_release(File.join(@root, "src"), version: NEW))
@@ -246,6 +255,12 @@ class TestAshenDominionDeployment < Minitest::Test
     assert_equal "v#{NEW}", layout.current_release_id
     who = alice.cmd("who", /online\./, timeout: 20)
     assert_match(/Aria\s+Iron Dominion\s+\S/, YamiMUD::ANSI.strip(who), "the new columns, for a character made before them")
+    if release == "1.0.15"
+      box = YamiMUD::ANSI.strip(alice.cmd("autotech", /AUTOMATIC TECHNIQUES/, timeout: 20) + alice.drain(0.5))
+      assert_match(/Status: OFF/, box, "an older character starts with automation off")
+      al = alice.cmd("alias", /Your shortcuts/, timeout: 20) + alice.drain(0.3)
+      refute_match(/\bad_[a-z]/, al, "no ids")
+    end
     out = alice.cmd("max aria", /set, ascended and worn/, timeout: 30) + alice.drain(0.5)
     assert_match(/proficiencies at Grandmaster/, out)
     refute_match(/\bad_[a-z]|c-[0-9a-f]/, out, "no ids")
@@ -257,6 +272,12 @@ class TestAshenDominionDeployment < Minitest::Test
       assert_equal me.dig("props", "ad", k), after.dig("props", "ad", k), k unless me.dig("props", "ad", k).nil?
     end
     assert_equal money, wallet(alice), "their money"
+    if release == "1.0.15"
+      assert_match(/is now Blade Dance/, alice.cmd("alias zz blade dance", /is now|./, timeout: 20) + alice.drain(0.3))
+      alice.cmd("save", /./)
+      sleep 1
+      assert_equal "ad_blade_dance", character_doc.dig("props", "tech_aliases", "zz"), "kept by the technique, not its name"
+    end
     alice.cmd("update status", /expansions\s+none pending in this world/)
     assert_equal "healthy", until_true(60, "healthy") { history.find { |h| h.dig("target", "release_id") == "v#{NEW}" }&.dig("state") }
   end

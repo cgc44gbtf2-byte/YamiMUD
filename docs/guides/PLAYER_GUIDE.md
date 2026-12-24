@@ -29,7 +29,7 @@ Type `help newplayer`. In short: `look` (`l`) describes where you are; walk by t
 | `help <topic or command>` | one entry: what it does, how to type it, examples, related entries |
 | `help <category>` | everything in a subject: `help combat`, `help economy` |
 | `help search <words>` | find anything |
-| `help topics` | every topic |
+| `help topics` | the categories that have topics (`help topics <category>`, `help topics all`) |
 | `commands` | the commands you can use |
 
 More: [the help system](../HELP.md). Every command, by role: [COMMANDS.md](../COMMANDS.md).

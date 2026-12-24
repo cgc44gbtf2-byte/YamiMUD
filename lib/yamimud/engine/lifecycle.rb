@@ -275,6 +275,8 @@ module YamiMUD
         Commands::Builtin::AdvancementCommands.register_ranks(@commands, config["gear.advancement_commands"] || {})
         Commands::Builtin::AscensionCommands.register(@commands, config["gear.ascension_commands"] || {})
         Commands::Builtin::Combat.register(@commands, config["combat.commands"] || {})
+        Commands::Builtin::Shortcuts.register(@commands) # (1.0.16)
+        Commands::Builtin::AutoTechCommands.register(@commands) # (1.0.16)
         Commands::Builtin::Vehicles.register(@commands)
         Commands::Builtin::EconomyCommands.register(@commands)
         Commands::Builtin::EconomyServiceCommands.register(@commands)
