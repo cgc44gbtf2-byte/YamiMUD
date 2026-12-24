@@ -152,7 +152,7 @@ module YamiMUD
 
           lines = []
           line = +""
-          para.split(/ +/).flat_map { |w| visible(w) > n ? hard_break(w, n) : [w] }.each do |word|
+          words(para).flat_map { |w| visible(w) > n ? hard_break(w, n) : [w] }.each do |word|
             if line.empty?
               line = word.dup
             elsif visible(line) + 1 + visible(word) <= n
@@ -166,6 +166,12 @@ module YamiMUD
           lines
         end.map { |l| (" " * indent) + l }.join("\n")
       end
+
+      # A paragraph's words, split at spaces. (1.0.17) A link
+      # ({send:help combat}Combat basics{/send}) is one word, spaces and
+      # all: cut, its tag would show as text.
+      LINK_WORD = %r{(?:\{send:[^{}\n]*\}.*?\{/send\}|[^ ])+}
+      def words(para) = para.include?("{send:") ? para.scan(LINK_WORD) : para.split(/ +/)
 
       # A word wider than the line, cut into pieces that fit (long URLs, CJK
       # text without spaces); colour tags stay whole.

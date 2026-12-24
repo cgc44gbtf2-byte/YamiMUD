@@ -65,6 +65,9 @@ class TestAdStaff < Minitest::Test
     admin(a, "goto #1")
     refute_nil a.room
     assert_match(/Nothing called/, admin(a, "goto zzqqxx"))
+    admin(a, "rooms hall")
+    assert_match(/Choose #1 to #/, admin(a, "goto #0"), "#0 is not the last entry")
+    assert_match(/Choose #1 to #/, admin(a, "goto #99"))
     assert_match(/No #9/, admin(a, "goto #9")) if out.lines.count { |l| l =~ /#\d/ } < 9
   end
 
@@ -79,6 +82,27 @@ class TestAdStaff < Minitest::Test
     assert_equal @rpg.resource_max(b, :health), @rpg.resource_value(b, :health)
     assert_equal @rpg.resource_max(b, :stamina), @rpg.resource_value(b, :stamina)
     assert(b.heard.any? { |h| h =~ /restored/ })
+  end
+
+  def test_restore_resets_every_cooldown_for_them_and_their_companions
+    ad_boot
+    a = ad_char("Ada", civ: "iron_dominion")
+    staff = ad_char("Sela")
+    comp = @engine.companions.companions_of(a).first
+    far = Time.now.to_f + 600
+    a.combat_data["cd"] = { "ad_t_some_technique" => far }
+    comp.combat_data["cd"] = { "ad_ct_some_trick" => far } if comp
+    sets = @c.defs.hooks.dig(:formulas, :damage).first.binding.eval("ADSets")
+    sets.cool!(a, "rebirth", 600)
+    sets.cool!(comp, "guard", 600) if comp
+    refute sets.ready?(a, "rebirth")
+    admin(staff, "restore ada")
+    assert_nil a.combat_data["cd"]
+    assert sets.ready?(a, "rebirth"), "a set power's cooldown"
+    if comp
+      assert_nil comp.combat_data["cd"], "their companion's too"
+      assert sets.ready?(comp, "guard")
+    end
   end
 
   def test_who_shows_civilization_and_mastery_in_words
@@ -100,7 +124,15 @@ class TestAdStaff < Minitest::Test
     a = ad_char("Ada", civ: "meridian_collective", profs: %w[hacking animal_handling])
     staff = ad_char("Sela", civ: "veiled_covenant")
     assert_match(/Huh\?|not allowed|permission/i, act(staff, "max ada"))
+    # (balance tests) nothing they didn't name is raised: no statistic, no other skill
+    stats = %w[strength agility endurance intelligence wisdom willpower perception energy_control]
+    before = stats.to_h { |st| [st, @rpg.block(a).base(st)] }
+    others = -> { @rpg.defs.skills.keys.map(&:to_s).reject { |sk| %w[hacking animal_handling].include?(sk) }.to_h { |sk| [sk, @rpg.learned_skill?(a, sk) && @rpg.skill_value(a, sk, :natural)] } }
+    skills = others.()
     out = admin(staff, "max ada")
+    assert_equal before, stats.to_h { |st| [st, @rpg.block(a).base(st)] }, "no statistic raised"
+    assert_equal skills, others.(), "no other skill raised"
+    refute_match(/raised/, out)
     assert_match(/2 proficiencies at Grandmaster/, out)
     %w[hacking animal_handling].each do |p|
       assert_equal 1000, @rpg.skill_value(a, p, :natural).round, p
@@ -132,6 +164,21 @@ class TestAdStaff < Minitest::Test
     assert(worn.any? { |i| Array(@g.view(i).tags).include?("ad_set_piece") }, worn.map(&:name).inspect)
     refute_match(/\bad_[a-z]|c-ada|\bn-/, out, "no ids")
     assert(a.heard.any? { |h| h =~ /Staff raised you/ })
+  end
+
+  def test_max_meet_raises_what_gear_and_vehicle_ask_and_says_so
+    ad_boot
+    a = ad_char("Ada", civ: "meridian_collective", profs: %w[hacking animal_handling])
+    staff = ad_char("Sela")
+    out = admin(staff, "max ada gear mount set=ghost_circuit")
+    assert_match(/'meet' raises it/, out, "what it lacks, reported")
+    assert_match(/needs .* to drive it/, out)
+    lacking = out[/asks for what they lack: ([^;]+);/, 1]
+    assert lacking, out
+    out = admin(staff, "max ada gear mount set=ghost_circuit meet")
+    assert_match(/raised to wear it: /, out)
+    assert_match(/raised .* to drive it|raised Driving|raised .* (Apprentice|Novice)/, out)
+    refute_match(/'meet' raises it/, out)
   end
 
   def test_max_all_and_parts_and_profset

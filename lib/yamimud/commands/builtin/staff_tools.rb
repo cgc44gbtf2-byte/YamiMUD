@@ -57,7 +57,7 @@ module YamiMUD
           end
 
           r.register("restore", capability: "admin", category: "admin", usage: "restore [me | <player> | here | all]",
-                                help: "Refill health and every resource, heal injuries and clear combat states (audited).") do |ctx|
+                                help: "Refill health and every resource, heal injuries, clear combat states and every cooldown, for them and their companions (audited).") do |ctx|
             spec = ctx.args.to_s.strip.downcase
             targets = case spec
                       when "", "me", "self" then [ctx.actor]
@@ -68,7 +68,9 @@ module YamiMUD
                       end
             targets = targets.compact.select { |t| t.is_a?(Actor) }
             targets.each { |t| StaffAccess.entity!(ctx, t, t.name) }
-            targets.each { |t| restore!(ctx, t) }
+            # a player's companions too, so two fighters start a test even
+            comps = targets.select { |t| t.is_a?(Character) }.flat_map { |t| Array(YamiMUD.best_effort("restore: companions") { ctx.engine.companions.companions_of(t) }) }
+            (targets | comps).each { |t| restore!(ctx, t) }
             Log.audit("RESTORE #{spec.empty? ? 'self' : spec} (#{targets.size}) by #{ctx.account&.name || 'system'} (#{ctx.role})")
             ctx.reply(targets.size == 1 ? "#{targets.first.name} is restored." : "#{targets.size} restored.")
           end
@@ -79,7 +81,12 @@ module YamiMUD
         # [room, label] or nil (after replying with a numbered list or failing)
         def destination(ctx, text)
           if (m = text.match(/\A#\s*(\d+)\z/))
-            e = Array(PICKS[ctx.actor.id])[m[1].to_i - 1] or ctx.fail!("No ##{m[1]} in your last list ('where', 'rooms' or 'goto' make one).")
+            list = Array(PICKS[ctx.actor.id])
+            n = m[1].to_i
+            # (#0 used to wrap round to the last entry)
+            ctx.fail!("No list to choose from: 'where', 'rooms' or 'goto <name>' make one.") if list.empty?
+            ctx.fail!("Choose #1 to ##{list.size} from your last list.") unless n.between?(1, list.size)
+            e = list[n - 1]
             room = e.is_a?(Room) ? ctx.world.room(e.id) : (live?(ctx, e) ? e.room : nil)
             ctx.fail!("#{e.name} is no longer there.") unless room
             return [room, e.is_a?(Room) ? nil : "to #{e.name}"]
@@ -194,6 +201,12 @@ module YamiMUD
             cb.injuries(t).each { |i| cb.treat(t, i["id"], by: ctx.actor) } if t.respond_to?(:combat_data)
             cb.states(t).each_key { |sid| cb.clear_state(t, sid) }
           end
+          # every action's and technique's cooldown (saved with the actor,
+          # and any carried over in a fight)
+          t.combat_data.delete("cd") if t.respond_to?(:combat_data) && t.combat_data.is_a?(Hash)
+          t.fighter&.clear_inherited! if t.respond_to?(:fighter)
+          # a game's own timers (Ashen Dominion: set powers, companion habits)
+          eng.events.publish(:staff_restored, entity: t, by: ctx.actor)
           ctx.world.mark_dirty(t)
           t.send_text("{bgreen}You feel restored.{x}") unless t.equal?(ctx.actor) || !t.respond_to?(:send_text)
         end

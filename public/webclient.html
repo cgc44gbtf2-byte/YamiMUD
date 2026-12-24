@@ -50,6 +50,12 @@
   #party .mini > span { display:block; height:100%; background:#a3be8c; }
   #prefs { margin-left:8px; display:flex; gap:4px; }
   #prefs button { background:#15171d; color:var(--dim); border:1px solid #2e323d; border-radius:4px; font:inherit; font-size:12px; padding:1px 6px; cursor:pointer; }
+  /* (1.0.16) Techniques: shortcut buttons (GMCP Char.Techniques) and automatic techniques (Char.Autotech) */
+  #techs { padding:4px 12px; border-bottom:1px solid #22252e; font-size:13px; color:var(--dim); display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; }
+  #techs:empty { display:none; }
+  #techs button { background:#15171d; color:var(--fg); border:1px solid #2e323d; border-radius:10px; font:inherit; font-size:12px; padding:0 8px; cursor:pointer; }
+  #techs button.cd { color:var(--dim); } #techs button.on { border-color:#3f5f3f; color:#a3be8c; } #techs button.off { color:#ebcb8b; }
+  #techs .st-ready { color:#a3be8c; } #techs .st-wait { color:#ebcb8b; } #techs .st-off { color:var(--dim); }
   /* Vehicle line (GMCP Char.Vehicle; hidden when not aboard or operating) */
   #vehicle { padding:4px 12px; border-bottom:1px solid #22252e; font-size:13px; color:var(--dim); }
   #vehicle:empty { display:none; }
@@ -71,6 +77,7 @@
   <div id="gear" aria-label="Equipment"></div>
   <div id="combat" aria-label="Combat"></div>
   <div id="party" aria-label="Party and companions"></div>
+  <div id="techs" aria-label="Techniques"></div>
   <div id="vehicle" aria-label="Vehicle" aria-live="polite"></div>
   <div id="out" role="log" aria-live="polite"></div>
   <form id="form" autocomplete="off"><input id="in" aria-label="Command" autofocus></form>
@@ -153,6 +160,42 @@
     for (const c of partyState.companions) out.push(`<span class="m">${esc(partyState.names[c.id] || "companion")}<span class="mini" aria-hidden="true"><span style="width:${c.health}%"></span></span> ${c.health}%</span>`);
     el.innerHTML = out.join("");
   }
+  // (1.0.16) Techniques: the automatic techniques' switch and statuses
+  // (Char.Autotech) and a button per shortcut (Char.Techniques). Every button
+  // sends an ordinary command, the same a text client types.
+  const techState = { list: [], auto: null };
+  function sendLine(line) { if (ws && ws.readyState === 1) { ws.send(encoder.encode(line + "\n")); append(line + "\n"); } }
+  function drawTechs() {
+    const el = document.getElementById("techs");
+    while (el.firstChild) el.removeChild(el.firstChild);
+    const a = techState.auto;
+    if (!a && !techState.list.length) return;
+    if (a) {
+      const b = document.createElement("button");
+      b.className = a.on ? "on" : "off"; b.textContent = "Auto " + (a.on ? "on" : "off");
+      b.title = "Automatic techniques" + (a.profile ? " (" + a.profile + ")" : ""); b.onclick = () => sendLine("autotech " + (a.on ? "off" : "on"));
+      el.appendChild(b);
+      for (const e of a.entries || []) {
+        const sp = document.createElement("span");
+        sp.className = !e.enabled ? "st-off" : e.status === "ready" ? "st-ready" : "st-wait";
+        sp.textContent = `${e.priority}. ${e.name}: ${e.status_text}`;
+        el.appendChild(sp);
+      }
+    }
+    for (const t of techState.list.slice(0, 16)) {
+      if (!t.aliases || !t.aliases.length) continue;
+      const left = techLeft(t), ready = (t.usable !== undefined ? t.usable : t.ready || t.cooldown > 0) && left <= 0;
+      const b = document.createElement("button");
+      b.className = ready ? "" : "cd"; b.textContent = t.aliases[0].toUpperCase();
+      b.title = t.name + (left > 0 ? ` (${left}s)` : ""); b.setAttribute("aria-label", t.name + (left > 0 ? `, ${left} seconds` : ready ? "" : ", not usable now"));
+      b.onclick = () => sendLine(t.aliases[0]);
+      el.appendChild(b);
+    }
+  }
+  // (1.0.18) A cooldown counts down here between messages; the server sends
+  // the list again when one begins or a technique is learned.
+  function techLeft(t) { return Math.max(0, Math.ceil((t.cooldown || 0) - (Date.now() - (techState.at || 0)) / 1000)); }
+  setInterval(() => { if (techState.list.some((t) => t.cooldown > 0 && (Date.now() - techState.at) / 1000 <= t.cooldown + 1)) drawTechs(); }, 1000);
   // Text size and line spacing (1.0.12), kept in this browser.
   const outEl = document.getElementById("out");
   const store = { get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
@@ -273,6 +316,8 @@
     if (pkg === "Companion.Status" && data) { partyState.companions = data.companions || []; drawParty(); }
     if (pkg === "Companion.List" && data) { for (const c of data.companions || []) partyState.names[c.id] = c.name; drawParty(); }
     if (pkg === "Char.Vehicle" && data) drawVehicle(data);
+    if (pkg === "Char.Techniques" && data) { techState.list = data.techniques || []; techState.at = Date.now(); drawTechs(); }
+    if (pkg === "Char.Autotech" && data) { techState.auto = data; drawTechs(); }
     // Char.Vitals carries just the values (sent while they recover): update the bars in place.
     if (pkg === "Char.Vitals" && data && lastRes) {
       for (const r of lastRes) if (data[r.id] !== undefined) { r.value = data[r.id]; if (data[r.id + "_max"] !== undefined) r.max = data[r.id + "_max"]; }

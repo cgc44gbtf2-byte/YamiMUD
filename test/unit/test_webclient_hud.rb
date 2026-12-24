@@ -13,9 +13,9 @@ require "json"
 class TestWebclientHud < Minitest::Test
   NODE = ENV["NODE"] || %w[node nodejs].find { |n| system("command -v #{n} > /dev/null 2>&1") }
 
-  def run_client(messages)
+  def run_client(messages, wait = 0)
     skip "Node.js is not installed" unless NODE
-    out, err, st = Open3.capture3(NODE, File.join(YamiMUD::ROOT, "test/webclient_harness.js"), JSON.generate(messages))
+    out, err, st = Open3.capture3(NODE, File.join(YamiMUD::ROOT, "test/webclient_harness.js"), JSON.generate(messages), wait.to_s)
     assert st.success?, err
     JSON.parse(out)
   end
@@ -54,5 +54,42 @@ class TestWebclientHud < Minitest::Test
     refute_includes r["combat"], "boss"
     r = run_client([["Char.Combat", { "engaged" => true, "target" => { "name" => "a sand jackal" } }], ["Char.Combat", { "engaged" => false }]])
     assert_equal "", r["combat"]
+  end
+
+  # (1.0.16) Techniques: the automatic techniques' switch and statuses, a
+  # button per shortcut; every button sends an ordinary command.
+  def test_the_techniques_row
+    r = run_client([
+                     ["Char.Autotech", { "on" => true, "profile" => "Boss", "entries" => [
+                       { "name" => "Regenerative Surge", "priority" => 1, "enabled" => true, "status" => "conditions", "status_text" => "Conditions not met" },
+                       { "name" => "Twin Fang", "priority" => 2, "enabled" => true, "status" => "ready", "status_text" => "Ready" }
+                     ] }],
+                     ["Char.Techniques", { "techniques" => [{ "name" => "Twin Fang", "aliases" => ["tf"], "ready" => true, "cooldown" => 0 },
+                                                            { "name" => "<b>Riving</b> Cut", "aliases" => ["rc"], "ready" => false, "cooldown" => 4 }] }]
+                   ])
+    assert_empty r["errors"]
+    assert_equal "Auto on | 1. Regenerative Surge: Conditions not met | 2. Twin Fang: Ready | TF | RC", r["techs_text"]
+    assert_includes r["techs_titles"], "<b>Riving</b> Cut (4s)", "names are text, never markup"
+    assert_equal ["autotech off\n"], r["clicked"], "the switch sends the command a text client types"
+    r = run_client([])
+    assert_equal "", r["techs_text"], "nothing until the game sends techniques"
+  end
+
+  # (1.0.18) A cooldown counts down in the client between messages; a
+  # technique that can't be used for another reason stays dimmed.
+  def test_technique_buttons_count_down
+    list = [["Char.Techniques", { "techniques" => [
+      { "name" => "Riving Cut", "aliases" => ["rc"], "usable" => true, "ready" => false, "cooldown" => 4 },
+      { "name" => "Blade Dance", "aliases" => ["bd"], "usable" => false, "ready" => false, "cooldown" => 0 }
+    ] }]]
+    r = run_client(list)
+    assert_equal ["Riving Cut (4s)", "Blade Dance"], r["techs_titles"]
+    assert_equal %w[cd cd], r["techs_classes"]
+    r = run_client(list, 2)
+    assert_empty r["errors"]
+    assert_equal "Riving Cut (2s)", r["techs_titles"].first, "two seconds later"
+    r = run_client(list, 5)
+    assert_equal ["Riving Cut", "Blade Dance"], r["techs_titles"]
+    assert_equal ["", "cd"], r["techs_classes"], "ready once it is over; the other still not usable"
   end
 end

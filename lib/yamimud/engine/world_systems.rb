@@ -15,6 +15,10 @@ module YamiMUD
       def gear = (@gear ||= Gear::System.new(self))
       # Combat and projectiles (Combat::System); dormant without definitions.
       def combat = (@combat ||= Combat::System.new(self))
+      # (1.0.16) technique shortcuts (aliases, names as commands)
+      def shortcuts = (@shortcuts ||= Combat::Shortcuts.new(self))
+      # (1.0.16) automatic techniques
+      def autotech = (@autotech ||= Combat::AutoTech.new(self))
       # Mounts, vehicles and mechanical entities (Vehicles::System); dormant without definitions.
       def vehicles = (@vehicles ||= Vehicles::System.new(self))
       # Money: currencies, the ledger, banks and every payment (Economy::System).

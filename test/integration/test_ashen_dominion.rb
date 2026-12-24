@@ -49,7 +49,7 @@ class TestAshenDominionTelnet < Minitest::Test
     assert_match(/Lineage\s+not yet begun/, c.cmd("heirloom", /Legacy/))
     assert_match(/Hydration/, c.cmd("survival", /Protection/))
     assert_match(/Telekinesis/, c.cmd("skills", /Telekinesis/))
-    assert_match(/condense/, c.cmd("help ashen_survival", /Related: ashen, ashen_equipment/))
+    assert_match(/condense/, c.cmd("help ashen_survival", /Related: The Ashen Dominion, Ashen equipment/))
 
     nadia = @engine.world.character("Nadia")
     assert_equal 16, @engine.rpg.block(nadia).base(:energy_control), "10 + the 6 she spent (a rolled passive may add to the value, not the base)"

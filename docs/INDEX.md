@@ -102,6 +102,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Area attacks](COMBAT.md#area-attacks) · Universal Combat and Projectile System (0.14.0)
 - [Ascension tracks and tiers](ASCENSION.md#ascension-tracks-and-tiers) · Equipment ascension
 - [Attachment points](EFFECTS.md#attachment-points) · Appearance effects
+- [Automatic techniques (1.0.16)](COMBAT.md#automatic-techniques-1016) · Universal Combat and Projectile System (0.14.0)
 - [Autonomy and drones](VEHICLES.md#autonomy-and-drones) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 
 ## B
@@ -119,6 +120,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Bonuses: how equipment evolves](ASCENSION.md#bonuses-how-equipment-evolves) · Equipment ascension
 - [Books, scrolls, training equipment and instructors](SKILLS.md#books-scrolls-training-equipment-and-instructors) · Skills
 - [Bosses](PRESENTATION.md#bosses) · Presentation
+- [Build examples](games/ASHEN_DOMINION.md#build-examples) · Ashen Dominion
 - [Builder workflows](STUDIO.md#builder-workflows) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Builders](COMMANDS.md#builders) · Commands
 - [Builders: Building](COMMANDS.md#builders-building) · Commands
@@ -176,6 +178,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Commands](reference/API_REFERENCE.md#commands) · API Reference
 - [Communication](PARTIES.md#communication) · Parties
 - [Companion data](COMPANIONS.md#companion-data) · Companions, pets and summons
+- [Companions](AUTOMATION.md#companions) · Technique shortcuts and automatic techniques (1.0.16)
+- [Companions](COMBAT.md#companions) · Universal Combat and Projectile System (0.14.0)
 - [Companions](games/ASHEN_DOMINION.md#companions) · Ashen Dominion
 - [Companions, mounts and vehicles](PARTIES.md#companions-mounts-and-vehicles) · Parties
 - [Compatibility](guides/ENGINE_DEVELOPMENT.md#compatibility) · Engine Development
@@ -184,6 +188,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Concepts](ADVANCEMENT.md#concepts) · Equipment Advancement (0.23.0)
 - [Concepts](WARFARE.md#concepts) · Faction Warfare
 - [Concord Crossing](games/ASHEN_DOMINION.md#concord-crossing) · Ashen Dominion
+- [Conditions](AUTOMATION.md#conditions) · Technique shortcuts and automatic techniques (1.0.16)
 - [Conditions](EFFECTS.md#conditions) · Appearance effects
 - [Configuration](ACHIEVEMENTS.md#configuration) · Achievements, titles, records and leaderboards
 - [Configuration](CONSTRUCTION.md#configuration) · Player construction and base building
@@ -210,6 +215,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Content-pack DSL](RPG.md#content-pack-dsl) · Universal RPG Library: statistics (0.11.0)
 - [Content-pack DSL](VEHICLES.md#content-pack-dsl) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Contents](ACHIEVEMENTS.md#contents) · Achievements, titles, records and leaderboards
+- [Contents](AUTOMATION.md#contents) · Technique shortcuts and automatic techniques (1.0.16)
 - [Contents](COMBAT.md#contents) · Universal Combat and Projectile System (0.14.0)
 - [Contents](COMMANDS.md#contents) · Commands
 - [Contents](COMPANIONS.md#contents) · Companions, pets and summons
@@ -341,7 +347,11 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Fault isolation](ARCHITECTURE.md#fault-isolation) · Architecture
 - [Filters](PRESENTATION.md#filters) · Presentation
 - [Finding help](guides/PLAYER_GUIDE.md#finding-help) · Player Guide
+- [For administrators](AUTOMATION.md#for-administrators) · Technique shortcuts and automatic techniques (1.0.16)
+- [For builders](AUTOMATION.md#for-builders) · Technique shortcuts and automatic techniques (1.0.16)
+- [For client authors](AUTOMATION.md#for-client-authors) · Technique shortcuts and automatic techniques (1.0.16)
 - [For players](ACHIEVEMENTS.md#for-players) · Achievements, titles, records and leaderboards
+- [For players](AUTOMATION.md#for-players) · Technique shortcuts and automatic techniques (1.0.16)
 - [For players](CONSTRUCTION.md#for-players) · Player construction and base building
 - [For players](WARFARE.md#for-players) · Faction Warfare
 - [Formatting](PRESENTATION.md#formatting) · Presentation
@@ -367,6 +377,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [GMCP](SKILLS.md#gmcp) · Skills
 - [GMCP](TERRITORY.md#gmcp) · Territorial claims and sovereignty
 - [GMCP](WARFARE.md#gmcp) · Faction Warfare
+- [GMCP and the web client](COMBAT.md#gmcp-and-the-web-client) · Universal Combat and Projectile System (0.14.0)
 - [GMCP packages](reference/API_REFERENCE.md#gmcp-packages) · API Reference
 - [GMCP, MSDP, web client](COMBAT.md#gmcp-msdp-web-client) · Universal Combat and Projectile System (0.14.0)
 - [GMCP, MSDP, web client](EQUIPMENT.md#gmcp-msdp-web-client) · Equipment, Crafting and Item Sets (0.13.0)
@@ -698,6 +709,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 ## S
 
+- [Safety](AUTOMATION.md#safety) · Technique shortcuts and automatic techniques (1.0.16)
+- [Saved rotations](COMBAT.md#saved-rotations) · Universal Combat and Projectile System (0.14.0)
 - [Scale](VEHICLES.md#scale) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Schema migrations](HARDENING.md#schema-migrations) · YamiMUD Milestone 2: Engine Hardening Report
 - [Screens](PRESENTATION.md#screens) · Presentation
@@ -735,6 +748,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Sets](ASCENSION.md#sets) · Equipment ascension
 - [Settings](ASCENSION.md#settings) · Equipment ascension
 - [Settings](SKILLS.md#settings) · Skills
+- [Shortcuts and automatic techniques (1.0.16)](games/ASHEN_DOMINION.md#shortcuts-and-automatic-techniques-1016) · Ashen Dominion
 - [Siege](WARFARE.md#siege) · Faction Warfare
 - [Slots, bodies and wearing](EQUIPMENT.md#slots-bodies-and-wearing) · Equipment, Crafting and Item Sets (0.13.0)
 - [Snapshots](DEPLOYMENT.md#snapshots) · GitHub-Integrated Live Update & Deployment
@@ -793,8 +807,10 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 ## T
 
 - [Targeting](APPEARANCE.md#targeting) · Appearance and Identity
+- [Targets](AUTOMATION.md#targets) · Technique shortcuts and automatic techniques (1.0.16)
 - [Taxes](ECONOMY.md#taxes) · Economy
 - [Taxes and maintenance](PROPERTY.md#taxes-and-maintenance) · Property ownership and real estate
+- [Technique shortcuts (1.0.16)](COMBAT.md#technique-shortcuts-1016) · Universal Combat and Projectile System (0.14.0)
 - [Techniques, abilities and spells](SKILLS.md#techniques-abilities-and-spells) · Skills
 - [Templates, cloning, bulk edits](WORLD_BUILDING.md#templates-cloning-bulk-edits) · YamiMUD World Building (0.8.0)
 - [Temporary access](SKILLS.md#temporary-access) · Skills
@@ -876,6 +892,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Updates and deployment (admin)](STUDIO.md#updates-and-deployment-admin) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Upgrades](CONSTRUCTION.md#upgrades) · Player construction and base building
 - [Upgrades, backups, content and docs (0.29.0)](TESTING.md#upgrades-backups-content-and-docs-0290) · Testing
+- [Upgrading](AUTOMATION.md#upgrading) · Technique shortcuts and automatic techniques (1.0.16)
 - [Upgrading](OPERATIONS.md#upgrading) · Running a server
 - [Upkeep](TERRITORY.md#upkeep) · Territorial claims and sovereignty
 - [Using and running](README.md#using-and-running) · Documentation
@@ -916,6 +933,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [What members see of each other](PARTIES.md#what-members-see-of-each-other) · Parties
 - [When the system stops for you](RECOVERY.md#when-the-system-stops-for-you) · Deployment Recovery and Migrations
 - [Where an item's effects come from](EFFECTS.md#where-an-items-effects-come-from) · Appearance effects
+- [Where automation may land (1.0.18)](COMBAT.md#where-automation-may-land-1018) · Universal Combat and Projectile System (0.14.0)
 - [Where to build](guides/BUILDER_GUIDE.md#where-to-build) · Builder Guide
 - [Who may use an action](COMBAT.md#who-may-use-an-action) · Universal Combat and Projectile System (0.14.0)
 - [Who sees what](EFFECTS.md#who-sees-what) · Appearance effects

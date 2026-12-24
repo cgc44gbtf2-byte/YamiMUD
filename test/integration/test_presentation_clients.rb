@@ -161,7 +161,7 @@ class TestPresentationClients < Minitest::Test
     refute_match(/administration/i, pl, "players see no staff category")
     a.drain(0.3)
     a.send_line("help")
-    assert_match(/administration\s+Administration/, a.drain(0.5))
+    assert_match(/\bAdministration\b/, a.drain(0.5))
     p.cmd("help shutdown", "No help found on 'shutdown'")
     p.cmd("prefs page 10", "page is now 10")
     p.send_line("commands")

@@ -3,7 +3,8 @@
 # (1.0.14) The who list's Ashen Dominion columns, and staff tools for
 # testing: 'max' raises a character to the top of what they have (or of
 # everything), 'profset' sets one proficiency. Both are admins' and
-# audited; neither touches anyone's statistics but what equipment asks.
+# audited. Nothing beyond what was named is raised: what gear or a vehicle
+# asks is reported, and raised only with 'meet'.
 
 # -- who --------------------------------------------------------------------------------------------------
 
@@ -19,6 +20,25 @@ who_detail :ad_mastery, order: 20 do
   heading "Mastery"
   text do |char, _viewer, api|
     ADStaff.best_mastery(api, char)
+  end
+end
+
+# (1.0.14) 'restore' resets the pack's own cooldowns and timers too, so
+# repeated tests (PvP above all) start even.
+on(:staff_restored) do |e|
+  t = e[:entity]
+  next unless t
+
+  if t.is_a?(YamiMUD::Character)
+    ADLib.update_state(t) { |st| st.delete("set_cooldowns") } if ADLib.state(t)["set_cooldowns"]
+  end
+  st = ADSets::STATE[t]
+  st&.delete_if { |k, _| k.to_s.start_with?("cd_") }
+  ADCompanionModes::LAST.delete(t) if defined?(ADCompanionModes) && ADCompanionModes::LAST.key?(t)
+  # a companion's self-repair and reveal timers (its bonuses' record stays)
+  if defined?(ADCompanionPassives) && (m = ADCompanionPassives::MEM[t])
+    m.delete("repair")
+    m.delete("reveal")
   end
 end
 
@@ -167,21 +187,32 @@ module ADStaff
       keys.find { |k| k.include?(w) || Array(ADVehicleData[k]["keywords"]).include?(w) }
   end
 
-  def mount!(api, c, word, by)
+  def mount!(api, c, word, by, meet)
     key = vehicle_key(word) or return "no vehicle called #{word} (try: #{ADVehicleData.keys.map { |k| k.tr('_', ' ') }.join(', ')})"
     spec = ADVehicleData[key]
+    short = []
     Array(spec.dig("requires", "control")).each do |r|
       m = r.to_s.match(/\Askill:([a-z_]+)>=(\d+)\z/) or next
-      raise_skill!(api, c, m[1], m[2].to_i)
+      have = api.rpg.learned_skill?(c, m[1]) ? api.rpg.skill_value(c, m[1], :natural).to_f : 0.0
+      next if have + 1e-9 >= m[2].to_i
+
+      name = api.rpg.defs.find_skill(m[1])&.name || m[1]
+      if meet
+        raise_skill!(api, c, m[1], m[2].to_i)
+        short << "raised #{name} to #{stage_of(m[2].to_i)}"
+      else
+        short << "needs #{name} #{stage_of(m[2].to_i)} to drive it"
+      end
     end
+    note = short.empty? ? "" : " (#{short.join('; ')})"
     vs = api.engine.vehicles
     proto = "ad_catalog:#{key}"
     have = vs.vehicles.find { |v| v.respond_to?(:proto_id) && v.proto_id == proto && vs.owner?(c, v) }
-    return "already owns #{have.name}" if have
+    return "already owns #{have.name}#{note}" if have
 
     v = api.engine.world.spawn(proto, into: c.room, spawned_by: "staff:#{by.name}")
     vs.set_owner(v, c, by: by, force: true)
-    "#{v.name} (theirs, here)"
+    "#{v.name} (theirs, here)#{note}"
   end
 
   # Every advancement track the item can take, at its highest level.
@@ -279,7 +310,31 @@ module ADStaff
     end
   end
 
-  def gear!(api, c, word, by)
+  # What a requirement asks that they lack, in words ("Pistol Mastery
+  # Apprentice"), raising nothing.
+  def unmet(api, c, cond, out = [])
+    return out unless cond.is_a?(Hash)
+    return out if YamiMUD::Gear::Conditions.met?(api.engine, c, cond)
+
+    cond.each do |k, v|
+      case k.to_s
+      when "all" then Array(v).each { |x| unmet(api, c, x, out) }
+      when "any" then out << Array(v).map { |x| unmet(api, c, x).join(' and ') }.reject(&:empty?).join(" or ")
+      when "skill"
+        (v.is_a?(Hash) ? v : { v.to_s => cond["min"] || 0 }).each do |sid, min|
+          st = api.rpg.defs.find_skill(sid) or next
+          need = api.rpg.skill_at(st, min || 0).to_f
+          have = api.rpg.learned_skill?(c, st.id) ? api.rpg.skill_value(c, st.id, :natural).to_f : 0.0
+          out << "#{st.name} #{min}" if have + 1e-9 < need
+        end
+      when "stat" then out << "#{v.to_s.tr('_', ' ')} #{cond['min']}" if cond["min"]
+      when "faction", "reputation" then out << "standing #{cond['min'] || 1}"
+      end
+    end
+    out
+  end
+
+  def gear!(api, c, word, by, meet)
     key = set_key(api, c, word) or return "no set called #{word}"
     set = ADSets::SETS[key]
     g = api.gear
@@ -287,11 +342,16 @@ module ADStaff
     g.worn_items(c).each_key { |i| g.unequip(c, i, by: by) unless Array(g.view(i).tags).include?("heirloom") }
     problems = []
     raised = []
+    lacking = []
     set["pieces"].each do |p|
       proto = ADSets.protos(p).first
       it = c.items.find { |i| i.proto_id == proto } || api.engine.world.spawn(proto, into: c)
       max_item!(api, it)
-      satisfy!(api, c, g.view(it).requires, raised)
+      if meet
+        satisfy!(api, c, g.view(it).requires, raised)
+      else
+        lacking.concat(unmet(api, c, g.view(it).requires))
+      end
       begin
         g.equip(c, it, force: true, by: by)
       rescue YamiMUD::ValidationError => e
@@ -301,6 +361,7 @@ module ADStaff
     g.inventory_changed(c)
     text = "#{set['name']} set, ascended and worn"
     text += " (raised to wear it: #{raised.uniq.join(', ')})" unless raised.empty?
+    text += " (worn, but it asks for what they lack: #{lacking.uniq.join(', ')}; 'meet' raises it)" unless lacking.empty?
     text += " (#{problems.join('; ')})" unless problems.empty?
     text
   end
@@ -309,7 +370,7 @@ end
 ADVehicleData = ADLib.load("vehicles").freeze
 
 command "max", capability: "admin", category: "admin", abbrev: false,
-               usage: "max <player> [own|all] [proficiencies techniques standing companion mount heirloom gear] [set=<name>] [form=<name>] [mount=<name>]",
+               usage: "max <player> [own|all] [proficiencies techniques standing companion mount heirloom gear] [set=<name>] [form=<name>] [mount=<name>] [meet]",
                help: "Staff testing: raise a character to the top (audited). 'own' (the default) raises the proficiencies they have; 'all' every one." do |ctx|
   api = ctx.api
   words = ctx.args.to_s.strip.split(/\s+/)
@@ -317,6 +378,9 @@ command "max", capability: "admin", category: "admin", abbrev: false,
   YamiMUD::Commands::Builtin::StaffAccess.entity!(ctx, target, target.name)
   opts = {}
   words = words.reject { |w| (m = w.match(/\A(set|form|mount)=(.+)\z/i)) && (opts[m[1].downcase] = m[2].tr("_", " ")) }
+  # (1.0.14) nothing is raised to meet what gear or a vehicle asks unless
+  # 'meet' says so: a balance test keeps exactly the build it was given
+  meet = !words.delete("meet").nil?
   scope = words.delete("all") ? :all : (words.delete("own") && :own) || :own
   parts = words.map { |w| ADStaff::PART_WORDS[w.downcase] || ctx.fail!("I don't know '#{w}'. Parts: #{ADStaff::PARTS.join(', ')}.") }
   parts = ADStaff::PARTS if parts.empty? || parts.include?(:all)
@@ -335,13 +399,13 @@ command "max", capability: "admin", category: "admin", abbrev: false,
             when "techniques" then ADStaff.techniques!(api, target, profs)
             when "standing" then ADStaff.standing!(api, target)
             when "companion" then ADStaff.companion!(api, target, opts["form"])
-            when "mount" then ADStaff.mount!(api, target, opts["mount"], ctx.actor)
+            when "mount" then ADStaff.mount!(api, target, opts["mount"], ctx.actor, meet)
             when "heirloom" then ADStaff.heirloom!(api, target)
-            when "gear" then ADStaff.gear!(api, target, opts["set"], ctx.actor)
+            when "gear" then ADStaff.gear!(api, target, opts["set"], ctx.actor, meet)
             end
   end
   ctx.world.mark_dirty(target)
-  YamiMUD::Log.audit("MAX #{target.name} #{scope} #{parts.join(',')} #{opts.map { |k, v| "#{k}=#{v}" }.join(' ')} by #{ctx.account&.name || 'system'} (#{ctx.role})".strip)
+  YamiMUD::Log.audit("MAX #{target.name} #{scope}#{meet ? ' meet' : ''} #{parts.join(',')} #{opts.map { |k, v| "#{k}=#{v}" }.join(' ')} by #{ctx.account&.name || 'system'} (#{ctx.role})".strip)
   target.send_text("{bgreen}Staff raised you: #{parts.join(', ')}.{x}") unless target.equal?(ctx.actor)
   ctx.reply((["{bold}#{target.name}{x} (#{scope == :all ? 'every proficiency' : 'their own proficiencies'}):"] + done.map { |d| "  #{d}" }).join("\n"))
 end

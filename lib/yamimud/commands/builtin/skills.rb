@@ -27,8 +27,9 @@ module YamiMUD
           reg.("skill", "#{nm.('skill')} <name> | #{nm.('skill')} tree [<name>] | #{nm.('skill')} progress | #{nm.('skill')} requirements <name>",
                "One skill in full (rank, progress, sources, techniques, specializations, passive effects); the tree of " \
                "skills and branches; progress towards the next ranks; what learning a skill needs.") { |ctx| skill(ctx) }
-          reg.("abilities", "#{nm.('abilities')} [all]", "Your abilities: learned, available and (with 'all') locked.") { |ctx| techniques(ctx, "ability") }
-          reg.("techniques", "#{nm.('techniques')} [all]", "Your techniques of every kind: learned, available and (with 'all') locked.") { |ctx| techniques(ctx, nil) }
+          # (1.0.16) 'abilities aliases' / 'techniques aliases': with their shortcuts
+          reg.("abilities", "#{nm.('abilities')} [all | aliases]", "Your abilities: learned, available and (with 'all') locked; 'aliases': every technique with its shortcuts.") { |ctx| ctx.arg(0)&.downcase == "aliases" ? aliases(ctx) : techniques(ctx, "ability") }
+          reg.("techniques", "#{nm.('techniques')} [all | aliases]", "Your techniques of every kind: learned, available and (with 'all') locked; 'aliases': with their shortcuts.") { |ctx| ctx.arg(0)&.downcase == "aliases" ? aliases(ctx) : techniques(ctx, nil) }
           reg.("spells", "#{nm.('spells')} [all]", "Your spells: learned, available and (with 'all') locked.") { |ctx| techniques(ctx, "spell") }
           reg.("train", "#{nm.('train')} [<skill or technique>]",
                "With a trainer here: what they teach and for what, or train a skill or learn a technique from them.") { |ctx| train(ctx) }
@@ -240,6 +241,12 @@ module YamiMUD
         # -- techniques -----------------------------------------------------------------
 
         def plural(word) = word.to_s.match?(/[^aeiou]y\z/) ? "#{word.to_s[0..-2]}ies" : "#{word}s"
+
+        def aliases(ctx)
+          sc = ctx.engine.respond_to?(:shortcuts) ? ctx.engine.shortcuts : nil
+          ctx.fail!("There are no technique shortcuts here.") unless sc&.enabled? && ctx.actor.is_a?(Character)
+          ctx.reply(Shortcuts.all_list(sc, ctx.actor))
+        end
 
         def techniques(ctx, kind)
           l = lib(ctx)

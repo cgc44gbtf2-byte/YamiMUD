@@ -20,6 +20,7 @@ ruby -Ilib -Itest test/unit/test_ashen_dominion.rb             # the game's regr
 - [Expanding an existing world](#expanding-an-existing-world)
 - [Running it](#running-it)
 - [Character creation](#character-creation)
+- [Shortcuts and automatic techniques (1.0.16)](#shortcuts-and-automatic-techniques-1016)
 - [Staff tools, who and the title screen (1.0.14)](#staff-tools-who-and-the-title-screen-1014)
 - [The progression framework (1.0.13)](#the-progression-framework-1013)
 - [Proficiencies and abilities](#proficiencies-and-abilities)
@@ -283,13 +284,138 @@ creation:
 
 **Older characters.** A server can let characters made before 1.0.12 catch up, once: set `creation.migration.enabled: true`. At their next login they are told about `origin upgrade`: they may add up to two starting proficiencies (`origin upgrade <one> [<two>]`, or `none`), and receive one more passive, rolled with the new rarities from the pool of all their proficiencies, but only up to `starting_passives` in all (a character who already has two gets none); the passive they had is kept, never rerolled or removed. The choice is recorded before anything is given, each part (proficiencies, skills, kit, passive, abilities) is recorded as done, and each kit item once it is given (one that could not be made is given at the next login), and the whole is recorded as taken: it cannot be repeated by the command, by logging in again or after a restart, and an interrupted update finishes at the next login without giving anything twice. With it off (the default) nothing is offered.
 
+## Shortcuts and automatic techniques (1.0.16)
+
+The engine's shortcuts and automatic techniques ([guide](../AUTOMATION.md))
+with the game's defaults:
+
+- **Shortcuts.** Each of the 779 player techniques has one, kept in
+  `data/technique_aliases.yml`: the initials of its name, lengthened where
+  two would clash or a command starts with it (Twin Fang `tf`, Blade Dance
+  `bd`, Falling Ash `fas`). `contrib/ashen_dominion/gen_aliases.rb` writes
+  them for new techniques and never changes one already given; `--check`
+  is run by the tests. Companions' techniques have none (players don't use
+  them).
+- **Whom each is for** comes from its type: strikes, shots, blasts, areas
+  and weakenings at enemies, heals and enhancements for yourself or an
+  ally, stances for yourself. A companion's strikes and signatures go at
+  enemies, its defence is for itself, its support for an ally.
+- **Permission.** Grandmaster (stage 6) techniques, summonings (Sentry
+  Turret), transformations (Avatar of Embers) and every companion's
+  ultimate are used automatically only after `autotech ultimates on`.
+- **Help**: `help shortcuts`, `help autotech`, `help rotation`.
+
+### Build examples
+
+Each block is what a player types; the tests type every line of them.
+
+**Melee: a Kharn swordsman** (Swordsmanship). The guard first, kept up
+but never renewed while it holds; the staggering cut when it isn't on the
+target already; the flurry; the wide arc only into a crowd.
+
+```text
+autotech add edge discipline
+autotech add falling ash
+autotech condition falling ash target lacks staggered
+autotech add blade dance
+autotech add bleeding line
+autotech add severing arc
+autotech condition severing arc enemies >= 3
+autotech reserve stamina 20%
+autotech on
+rotation create Blade
+```
+
+**Ranged: a rifleman** (Rifle Mastery). Steady breath, armour-piercing
+shots at healthy targets, flanking fire at range, a sweep for a crowd.
+
+```text
+autotech add held breath
+autotech add armour piercer
+autotech condition armour piercer target.hp >= 50%
+autotech add flanking fire
+autotech condition flanking fire target at range
+autotech add strafing sweep
+autotech condition strafing sweep enemies >= 3
+autotech target armour piercer threat
+autotech on
+rotation create Rifle
+```
+
+**Supernatural: a pyrokinetic** (Pyrokinesis). A cauterising heal first
+when hurt, then fire; a quarter of energy held back except for the heal;
+the transformation only once ultimates are allowed.
+
+```text
+autotech add cauterise
+autotech condition cauterise self.hp < 45%
+autotech add flame wave
+autotech condition flame wave enemies >= 2
+autotech add kindle
+autotech add ember dart
+autotech reserve energy 25%
+autotech reserve override cauterise on
+autotech add avatar of embers
+autotech condition avatar of embers outnumbered and not transformed
+autotech on
+rotation create Embers
+```
+
+**Healing: a party medic** (Healing). The most hurt ally, at thresholds
+that rise with the size of the heal.
+
+```text
+autotech add radiant burst
+autotech condition radiant burst party.hp < 50%
+autotech add purify
+autotech target purify party
+autotech condition purify party.hp < 65%
+autotech add soothing light
+autotech target soothing light party
+autotech condition soothing light party.hp < 85%
+autotech add life ward
+autotech reserve energy 30%
+autotech reserve override radiant burst on
+autotech on
+rotation create Medic
+```
+
+**Engineering: a field engineer** (Engineering). The barricade and
+overclock once a fight, the EMP when outnumbered, the coil for a crowd.
+
+```text
+autotech add fold-out barricade
+autotech add overclock gear
+autotech add emp charge
+autotech condition emp charge outnumbered
+autotech add tesla coil
+autotech condition tesla coil enemies >= 3
+autotech on
+rotation create Engineer
+```
+
+**Companion: a bulwark hound** beside its owner. Its guard when it is
+hurt, its steadying presence for its owner, its charge otherwise. (Name
+your own companion and its techniques: `companion autotech <companion>`
+shows what it knows.)
+
+```text
+companion autotech hound add brace the line
+companion autotech hound condition brace the line self.hp < 50%
+companion autotech hound add steadying presence
+companion autotech hound target steadying presence owner
+companion autotech hound add plated charge
+companion autotech hound on
+```
+
 ## Staff tools, who and the title screen (1.0.14)
 
 - **Title screen.** `content/ashen_dominion/banner.txt`: the name in ASCII letters (fits 80 columns), the three civilizations in their colours, how many are online and the version. `motd.txt` follows entering the game with the four commands to start from. Both bundled configs point at them.
 - **Creation.** Every step opens with a rule, its name and "step n of 6". The 58 proficiencies are shown in two columns once; after a pick, `info` or `remove`, a short line says what is chosen and how many are left, and `list` shows the menu again. No line ends in spaces; statistics are named in words.
 - **Who.** Two `who_detail` columns: the player's civilization, in its colour, and the proficiency they are furthest in with its stage ("Hacking (Grandmaster)"). A character with neither shows blanks.
-- **`max <player> [own|all] [parts] [set=, form=, mount=]`** (admins, audited). Own (the default): their proficiencies to Grandmaster and every technique those open, combined and synchronized ones whose stages are reached; Exalted (1000) standing with their civilization; every companion at its highest level and bond 100, evolved if beside them (`form=` picks the form), its companion proficiencies mastered, its passives and techniques settled; a vehicle (`mount=`, default the hover skiff; the driving it asks is raised; never a second of the same); their heirloom at every track's highest level; their civilization's set that asks most for what they know (`set=` names any), every piece at its highest levels and worn, what they wore moved to their pack, and any proficiency, statistic or standing a piece asks raised and listed. `all` does the same for all 58 proficiencies. Naming parts (proficiencies, techniques, standing, companion, mount, heirloom, gear) does only those. Statistics are never raised but for what gear asks.
+- **`max <player> [own|all] [parts] [set=, form=, mount=]`** (admins, audited). Own (the default): their proficiencies to Grandmaster and every technique those open, combined and synchronized ones whose stages are reached; Exalted (1000) standing with their civilization; every companion at its highest level and bond 100, evolved if beside them (`form=` picks the form), its companion proficiencies mastered, its passives and techniques settled; a vehicle (`mount=`, default the hover skiff; the driving it asks is raised; never a second of the same); their heirloom at every track's highest level; their civilization's set that asks most for what they know (`set=` names any), every piece at its highest levels and worn, what they wore moved to their pack. (1.0.15) Nothing beyond the parts named is raised: what a piece or the vehicle asks that they lack is reported, and `meet` raises it and lists it. `all` does the same for all 58 proficiencies. Naming parts (proficiencies, techniques, standing, companion, mount, heirloom, gear) does only those. Without `meet`, no statistic and no other skill changes, so a balance test keeps its build.
 - **`profset <player> <proficiency> <stage | 0-1000>`** (admins, audited) sets one proficiency.
+- **`restore`** (engine) clears every cooldown; on its `staff_restored` event the pack clears its equipment-set power cooldowns, a companion's gap between its own techniques and its self-repair and reveal timers (1.0.15).
 - **The homestead outskirts.** Each trailhead had two aggressive creatures, and a newcomer walking home was set on by both at once (a Hollowmere healer died to two jackals at the Mirage Oasis in our measurements). On the way from each capital to its trailheads (the same route `handbook 15` gives), at the trailheads and on the homestead rows, wild creatures no longer start a fight with a player (a `combat_restriction`: only a creature not yet fighting is held back). They are still there to hunt, and fight back when attacked. Beyond the outskirts nothing changes.
 - **Rounds for a firearm heirloom.** The Meridian Duelist (and the Longsight rifle) came without ammunition, so a Meridian newcomer who drew it could not hurt a sand jackal. Creation now gives the rounds a proficiency's kit gives with a weapon of the same class (40 pistol rounds; 30 rifle rounds), and a character made before gets them once at their next login (setup step `heirloom_rounds`), unless they carry some already.
 

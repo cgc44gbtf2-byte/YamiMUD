@@ -13,17 +13,36 @@ One searchable, categorized index of everything a player can ask about (1.0.0). 
 
 | Type | Shows |
 |---|---|
-| `help` | the categories, with how many entries each has |
+| `help` | the contents: the categories, in columns |
 | `help newplayer` | the first steps (also `help basics`) |
 | `help <topic>` | a topic: title, summary, syntax, arguments, requirements, text, examples, aliases, related entries |
 | `help <command>` | a command, generated from its own metadata (and the command it abbreviates: `help inv`) |
-| `help <category>` | a category's topics and commands: `help combat`, `help companion`, `help mounts` |
+| `help <category>` | a category's topics (with their summaries) and its commands (names, in columns): `help combat`, `help companion`, `help mounts` |
+| `help category <name>` | a category when a topic shares its name: `help category getting started` |
 | `help command <name>` | a command when a topic or category shares its name: `help command combat` |
 | `help search <words>` | every entry that matches all the words, best first |
-| `help topics` | every topic, by category |
+| `help topics` | the categories that have topics, with how many |
+| `help topics <category>` | that category's topics, with their summaries |
+| `help topics all` | every topic by name, by category |
 | `commands [category]` | the commands you can use, by category |
 
-A word that is a topic, a category and a command shows the topic; one that is a category and a command shows the category with the command's syntax at the top. When a topic shares its word with a command (`help statistics`, a topic, is also an alias of `stats`), the topic's page ends with the command's syntax. Nothing found: the closest entries are suggested. Long pages follow the player's `prefs page`.
+(1.0.17) Pages are laid out like a book's contents: short, one level at a
+time, each ending with the way back (`Back: help`, `More: help combat`).
+Every category, topic and command on them is a link: clickable in clients
+that show MXP links, and otherwise the very words to type. A topic is shown
+by its title ("Automatic techniques"), and typing the title finds it; where
+two topics share a title, or a title would find something else, its own
+name is shown instead ("Ashen equipment"). A link is never cut by word
+wrap, at any width; a screen reader hears each list as one line.
+
+A word that is a topic's own name or one of its aliases shows the topic,
+even when a command has that word (`help autotech`: the game's guide; its
+page ends with the command's syntax and a link to `help command autotech`).
+A topic's title comes after commands and categories: `help combat` is the
+Combat category even where a topic is called "Combat". A word that is a
+category and a command shows the category with the command's syntax at the
+top. Nothing found: the closest entries are suggested, as links. Long
+pages follow the player's `prefs page`.
 
 ## Entries
 

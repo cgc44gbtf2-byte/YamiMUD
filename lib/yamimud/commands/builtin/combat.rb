@@ -321,9 +321,29 @@ module YamiMUD
           words.size.downto(1) do |n|
             phrase = words.first(n).join(" ").downcase
             under = phrase.tr(" ", "_")
-            d = mine.find { |x| x.name.downcase == phrase || x.id == under } ||
-                mine.find { |x| x.name.downcase.start_with?(phrase) } ||
-                (n == 1 ? s.defs.find(:action, phrase) : nil)
+            d = mine.find { |x| x.name.downcase == phrase || x.id == under }
+            unless d
+              # (1.0.16) the start of a name only when it is one action's: a
+              # partial name never runs the wrong technique
+              # (among everything they know, usable now or not: "twin" with
+              # Twin Storm cooling must not throw Twin Fang)
+              known = ctx.engine.respond_to?(:shortcuts) && me.is_a?(Character) ? (ctx.engine.shortcuts.candidates(me) | mine) : mine
+              starts = known.select { |x| x.name.downcase.start_with?(phrase) }
+              if starts.size > 1
+                if ctx.engine.respond_to?(:shortcuts)
+                  ctx.fail!(ctx.engine.shortcuts.ambiguous(phrase, starts))
+                else
+                  ctx.fail!("'#{phrase}' could be #{starts.map(&:name).first(8).join(', ')}: say more of the name.")
+                end
+              end
+              d = starts.first if starts.first && mine.include?(starts.first)
+            end
+            # a shortcut ('perform tf'), the player's own or a default
+            if !d && n == 1 && ctx.engine.respond_to?(:shortcuts) && me.is_a?(Character)
+              r = ctx.engine.shortcuts.resolve(me, phrase)
+              d = r.first if r && mine.include?(r.first)
+            end
+            d ||= (n == 1 ? s.defs.find(:action, phrase) : nil)
             return [d, words.drop(n)] if d
           end
           [nil, words.drop(1)]
