@@ -388,6 +388,9 @@ module YamiMUD
 
         def equipment_detailed(v)
           out = equipment(v)
+          # (1.0.21) config items: false leaves the worn list to 'equipment'
+          return out if (v.config || {})["items"] == false
+
           worn(v).sort_by(&:name).each do |i|
             x = v.engine.gear.view(i)
             cond = x.max_durability.to_f.positive? ? v.dim(" #{x.durability_pct.round}%") : ""
