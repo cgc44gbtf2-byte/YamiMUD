@@ -17,15 +17,15 @@
 # training NPCs and ranged weapons with ammunition.
 
 # Modifier sources combat applies (injuries, states, death penalties).
-help_topic :fighting, summary: "How fights work: attacking, defending, ranged, fleeing", text: <<~TEXT
-  'attack <who>' starts a fight; your basic attacks then happen on their
-  own. 'consider <who>' sizes someone up first. Defend with 'defend
-  dodge|block|parry', or react to an incoming blow with 'dodge', 'block',
-  'parry', then 'counter'. 'shoot', 'aim', 'throw' and 'fire' work across
-  rooms in sight. 'flee <dir>' runs; 'surrender' gives up. 'combat' shows
-  your fight, 'combat actions' every action ('perform <action>' uses one),
-  'injuries' your wounds. Safe rooms allow no fighting; players fight each
-  other only by consent ('duel', 'spar') or where the room allows it.
+help_topic :fighting, summary: "How fights work: attacking, defending, ranged, fleeing.",
+                      commands: [["attack <who>", "start a fight; your basic attacks then happen on their own"], ["consider <who>", "size them up first"],
+                                 ["defend dodge | block | parry", "how you defend"], ["dodge | block | parry", "react to an incoming blow, then 'counter'"],
+                                 ["shoot | aim | throw | fire", "across rooms in sight"], ["flee <dir>", "run"], ["surrender", "give up"],
+                                 ["combat", "your fight ('combat actions' for every action)"], ["perform <action>", "use one"], ["injuries", "your wounds"]],
+                      examples: [["defend parry", "parry what comes"], ["shoot bandit", "across the room"], ["flee north", "get out"]],
+                      text: <<~TEXT
+  Safe rooms allow no fighting. Players fight each other only by consent
+  ('duel', 'spar') or where the room allows it.
 TEXT
 
 modifier_source :injury

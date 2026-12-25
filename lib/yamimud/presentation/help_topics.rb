@@ -16,13 +16,13 @@ module YamiMUD
           text: <<~TEXT,
             Everything you do is a command: type it and press Enter. Commands can be shortened while they stay unambiguous, so 'l' is look and 'inv' is inventory.
 
-            Look around with 'look', and at something with 'look <thing>'. 'exits' lists the ways out; walk by typing a direction such as 'north' or 'n'. 'map' draws what is around you.
-
-            'inventory' shows what you carry; 'get', 'drop' and 'give' move things. 'say' talks to the room, 'tell' to one person, 'chat' to everyone.
-
-            When you want to know something, 'help search <words>' finds it, and 'help <category>' lists a whole subject, such as 'help combat' or 'help communication'.
+            Walk by typing a direction: north, south, east, west, up, down, or just n, s, e, w, u, d.
           TEXT
-          examples: ["look", "north", "help search map", "help communication"],
+          commands: [["score", "your character on one sheet"], ["look", "the room you are in"], ["look <thing>", "something or someone here"], ["exits", "the ways out"],
+                     ["map", "what is around you"], ["inventory", "what you carry"], ["say <text>", "talk to the room"],
+                     ["tell <player> <text>", "talk to one person, anywhere"], ["help search <words>", "find any help"]],
+          examples: [["look", "where am I?"], ["n", "walk north"], ["say hello", "greet the room"], ["help search map", "help about maps"],
+                     ["help communication", "every way to talk"]],
           related: %w[preferences prompt accessibility exploration communication], keywords: %w[newbie beginner start tutorial]
         },
         "character_creation" => {
@@ -31,9 +31,9 @@ module YamiMUD
           text: <<~TEXT,
             Your account holds your characters. After logging in, choose 'new' at the menu and pick a name: it must be unused, letters only, and is how others will know you.
 
-            Every game decides what else a new character chooses. Some ask nothing more, others walk you through steps such as a look, an origin or starting abilities, one question at a time. You can go back a step while you are still choosing.
+            Every game decides what else a new character chooses: some ask nothing more, others walk you through steps such as a look, an origin or starting abilities, one question at a time. You can go back a step while you are still choosing.
 
-            You can have several characters on one account. Each keeps its own belongings, progress and preferences.
+            You can have several characters on one account; each keeps its own belongings, progress and preferences.
           TEXT
           related: %w[getting_started preferences statistics appearance_basics], keywords: %w[name account character new]
         },
@@ -41,306 +41,328 @@ module YamiMUD
           title: "Preferences", aliases: %w[prefs settings options config], category: "getting_started",
           summary: "Make the game look and read the way you like.",
           syntax: ["prefs", "prefs <name> <value>", "prefs reset <name>"],
-          arguments: { "<name>" => "a preference, as listed by 'prefs'", "<value>" => "one of the values it lists" },
           text: <<~TEXT,
-            'prefs' shows every preference with its current value and the choices it has. They are saved with your character. 'display' shows the same choices with a sample, and changes them in plain words ('display theme modern_dark', 'display mode compact', 'display unicode off', 'display reset').
+            'prefs' shows every preference, its value and its choices; they are saved with your character. 'display' shows the same choices with a sample and changes them in plain words.
 
-              theme         colours and layout: classic (also called default), modern_dark, minimal, high_contrast, monochrome, muted, plain (and any this game adds)
-              width         'auto' follows your client's window; or a number of columns
+              theme         colours and layout: classic, modern_dark, minimal, high_contrast, monochrome, muted, plain (and any this game adds)
+              width         'auto' follows your window, or a number of columns
               detail        compact, standard or detailed output from commands
-              prompt        the prompt preset (see 'help prompt')
-              combat        minimal (compact), standard, detailed or technical combat messages
-              hud           off, compact (a status line above your prompt) or full (see 'hud')
+              prompt        the prompt preset ('help prompt')
+              combat        minimal, standard, detailed or technical combat messages
+              hud           off, compact (a status line above your prompt) or full
               map           a small map under the room when you look or arrive
               room          classic room lines, or sections grouped by kind
-              gap           a blank line between output and your prompt (on, or off)
+              gap           a blank line between output and your prompt
               bars          progress bars: theme, blocks, shades, dots, ascii or brackets
               slots         equipment shows filled slots, or all of them
               notices       how success, warnings and errors are marked: theme, symbols, words or brackets
               charset       unicode or ascii lines, bars and symbols (auto: what your client supports)
-              page          lines per page of long output; 0 shows everything at once
-              screenreader  output without frames and bars, read aloud well (auto: your client says)
+              page          lines per page of long output; 0 shows it all at once
+              screenreader  no frames or bars, read aloud well (auto: your client says)
               autolook      see the room when you arrive
-              brief         arriving shows a room without its description ('look' still shows it all)
+              brief         arriving shows a room without its description
           TEXT
-          examples: ["display", "display theme modern_dark", "display hud compact", "prefs width 100", "prefs combat technical", "prefs reset theme"],
+          examples: [["display", "every choice, with a sample"], ["display theme modern_dark", "a dark theme"], ["display hud compact", "a status line"],
+                     ["prefs width 100", "100 columns"], ["prefs combat technical", "every number in a fight"], ["prefs reset theme", "back to the default"]],
           related: %w[prompt accessibility color theme display hud], keywords: %w[theme width colour color compact verbose display hud map]
         },
         "prompt" => {
           title: "Your prompt", aliases: %w[prompts], category: "getting_started",
           summary: "The line before your cursor: presets, and building your own.",
           syntax: ["prompt", "prompt <preset>", "prompt custom <template>", "prompt preview <template>"],
-          arguments: { "<preset>" => "off, classic, minimal, standard, detailed or custom", "<template>" => "text with %{tokens}" },
           text: <<~TEXT,
-            The prompt shows what you choose to keep an eye on. Presets: minimal (your resources), standard (also your fight and your mount or vehicle), detailed (also your weapon, states, companions, time and weather), classic (the server's own) and off. 'prompt preview <template>' shows a template without keeping it.
+            Presets: minimal (your resources), standard (also your fight and your mount or vehicle), detailed (also your weapon, states, companions, time and weather), classic (the server's own) and off.
 
-            A custom prompt is text with tokens, each filled in for you. Resources are the ones this game defines, by their ids or abbreviations:
+            A custom prompt is text with tokens, each filled in for you. Resources are this game's own, by id or abbreviation:
 
-              %{resources}        the resources this game shows
-              %{res:ID} %{max:ID} value and maximum of one
-              %{pct:ID} %{bar:ID} its percentage, or a bar
-              %{combat} %{target} your fight, your target's state
-              %{move} %{weapon} %{effects} %{companion}
-              %{mount} %{env} %{room} %{exits} %{territory}
+              %{resources}          the resources this game shows
+              %{res:ID} %{max:ID}   value and maximum of one
+              %{pct:ID} %{bar:ID}   its percentage, or a bar
+              %{combat} %{target}   your fight, your target's state
+              %{move} %{weapon}     how you move, what you wield
+              %{effects}            states on you
+              %{companion}          your companion
+              %{mount} %{env}       your mount or vehicle, the weather
+              %{room} %{exits}      where you are and the ways out
+              %{territory}          whose land this is
 
-            A section shows only when its token has something to show: %{?combat}[%{combat} %{target}]%{/}. Colour tags such as {{red} and theme colours such as {{@warn} work here too; players without colour see plain text.
+            A section shows only when its token has something to show: %{?combat}[%{combat}]%{/}. Colour tags such as {{red} and theme colours such as {{@warn} work too; players without colour see plain text.
           TEXT
-          examples: ["prompt standard", "prompt custom %{resources} %{?combat}<%{target}>%{/} > ", "prompt preview %{bar:health} > "],
+          examples: [["prompt standard", "a sensible preset"], ["prompt preview %{bar:health} > ", "try one without keeping it"],
+                     ["prompt custom %{resources} %{?combat}<%{target}>%{/} > ", "resources, and your target in a fight"]],
           related: %w[preferences statistics], keywords: %w[status bar vitals hp]
         },
         "accessibility" => {
           title: "Accessibility", aliases: %w[screenreader screen_reader blind low_vision], category: "getting_started",
           summary: "Screen readers, contrast, text size and plain text.",
           text: <<~TEXT,
-            Screen readers: 'prefs screenreader on' (or a client that says so) turns frames, bars and symbols into words: a bar reads as "45 of 100 (45%)", tables as name: value lines, and headings as plain titles.
-
-            Contrast: 'prefs theme high_contrast' uses bold, bright colours; 'prefs theme plain' none at all. 'color off' turns colour off entirely.
-
-            Plain characters: 'prefs charset ascii' draws with -, #, + and x instead of lines and symbols.
-
-            Long output: 'prefs page 30' shows 30 lines at a time; 'more' shows the next page.
+            With a screen reader on, frames, bars and symbols become words: a bar reads as "45 of 100 (45%)", tables as name: value lines, headings as plain titles. A client that says it is a screen reader turns this on by itself.
           TEXT
-          examples: ["prefs screenreader on", "prefs theme high_contrast", "prefs charset ascii", "prefs page 30"],
+          commands: [["prefs screenreader on", "words instead of frames, bars and symbols"], ["prefs theme high_contrast", "bold, bright colours"],
+                     ["prefs theme plain", "no colours at all ('color off' turns colour off entirely)"], ["prefs charset ascii", "-, #, + and x instead of lines and symbols"],
+                     ["prefs page 30", "30 lines at a time ('more' for the next page)"]],
+          examples: [["prefs screenreader on", "for a screen reader"], ["prefs theme high_contrast", "easier to read"]],
           related: %w[preferences prompt color], keywords: %w[contrast reader blind ascii colour]
         },
         "statistics" => {
           title: "Statistics and resources", aliases: %w[stats_topic attributes vitals_topic], category: "statistics", system: :rpg,
           summary: "What your character is made of, and what you spend and recover.",
           text: <<~TEXT,
-            Statistics describe your character; this game decides which there are and what they do. Resources are what you spend and recover over time, such as health or energy: each game names its own.
-
-            'score' shows a summary of your character, 'stats' your statistics in detail and 'resources' your resources with how fast they recover. Your prompt can show resources as you play ('help prompt').
+            Statistics describe your character; this game decides which there are and what they do. Resources are what you spend and recover over time, such as health or energy: each game names its own. Your prompt can show them as you play ('help prompt').
           TEXT
-          examples: %w[score stats resources],
+          commands: [["score", "your character on one sheet ('score stats' for statistics in full)"], ["stats", "your statistics in detail"], ["resources", "your resources and how fast they recover"]],
+          examples: [["score", "who you are, at a glance"], ["resources", "how fast you recover"]],
           related: %w[score stats resources prompt], keywords: %w[health energy level attributes]
         },
         "abilities" => {
           title: "Skills and abilities", aliases: %w[skills powers], category: "abilities",
           summary: "What your character can learn and do, as this game defines it.",
           text: <<~TEXT,
-            Each game defines its own skills, abilities and how they are learned: the engine has no fixed list. Commands for them appear under 'help abilities' when the game adds some, and 'help search <ability>' finds a particular one.
-
-            Many abilities cost resources (see 'help statistics') and some only work in a fight (see 'help combat').
+            Each game defines its own skills, abilities and how they are learned: the engine has no fixed list. Many cost resources ('help statistics') and some only work in a fight ('help combat').
           TEXT
+          commands: [["skills", "your skills, rank and progress"], ["skill <name>", "one skill in full"],
+                     ["techniques", "what you can do: shortcut, cost, cooldown, ready now"], ["techniques <name>", "one technique in full"],
+                     ["train", "with a trainer: what they teach"], ["learn <technique>", "learn one open to you"]],
+          examples: [["skills", "how far along you are"], ["techniques", "what you can use now"]],
           related: %w[statistics combat], keywords: %w[spell power technique learn]
         },
         "combat_basics" => {
           title: "Fighting", aliases: %w[fighting fight], category: "combat", system: :combat,
           summary: "Starting, following and leaving a fight.",
           text: <<~TEXT,
-            'consider <someone>' tells you how a fight with them might go. 'attack <someone>' starts one. Your actions take time; you act as fast as your character allows, and the game tells you what happens as it does.
+            Your actions take time: you act as fast as your character allows, and the game tells you what happens as it does. Some places don't allow fighting at all.
 
-            'flee' tries to get away. Some places don't allow fighting at all.
-
-            Messages: your attacks, attacks on you, other fighters and your companions are told apart by colour and wording. 'prefs combat minimal' shows one short line per exchange; 'prefs combat detailed' adds your chances and the damage before armour; 'prefs combat technical' adds the body part, armour and damage by type.
+            Your attacks, attacks on you, other fighters and your companions are told apart by colour and wording. 'prefs combat' chooses how much you see: minimal (a short line per exchange), detailed (your chances, damage before armour) or technical (body part, armour, damage by type).
           TEXT
-          examples: ["consider guard", "attack guard", "flee", "prefs combat compact"],
+          commands: [["consider <someone>", "how a fight with them might go"], ["attack <someone>", "start a fight (also 'kill')"],
+                     ["flee", "try to get away"], ["prefs combat <level>", "how much of a fight you see"]],
+          examples: [["consider guard", "before you start"], ["attack guard", "start the fight"], ["flee", "when it goes badly"],
+                     ["prefs combat minimal", "short combat messages"]],
           related: %w[attack flee consider preferences], keywords: %w[kill attack battle damage]
         },
         "equipment_basics" => {
           title: "Equipment", aliases: %w[gear items], category: "equipment", system: :gear,
           summary: "Carrying, wearing and wielding things.",
           text: <<~TEXT,
-            'inventory' lists what you carry, 'equipment' what you wear and wield. 'wear <item>' puts something on (or in your hand), 'remove <item>' takes it off. 'look <item>' or 'examine <item>' tells you about it.
-
             Some things wear out and can be repaired; some belong together and are stronger as a set.
           TEXT
-          examples: ["inventory", "equipment", "wear sword", "remove helmet"],
+          commands: [["inventory", "what you carry"], ["equipment", "what you wear and wield"], ["wear <item>", "put it on, or in your hand"],
+                     ["remove <item>", "take it off"], ["examine <item>", "what it is (also 'look <item>')"]],
+          examples: [["wear sword", "wield a sword"], ["remove helmet", "take a helmet off"]],
           related: %w[inventory equipment wear remove crafting_basics], keywords: %w[wear wield armour armor weapon]
         },
         "ascension_basics" => {
           title: "Ascension", aliases: %w[ascending specializations_basics], category: "equipment", system: :gear,
           summary: "Ascending equipment, its specializations, and undoing it.",
           text: <<~TEXT,
-            Where the game allows it, a piece of equipment can ascend through tiers. 'ascension' lists what you carry and how far each has come; 'ascension <item>' its capacities (how many attributes, specializations, gems and more it can hold) and 'ascension preview <item>' what the next tier takes and gives.
-
-            'ascend <item>' shows the cost, and 'ascend <item> confirm' does it. 'specialize <item> <specialization>' gives an ascended piece a specialization (again to improve it; 'specializations <item>' lists those that suit it). 'revert <item>' undoes a tier, after showing what is kept, removed and given back.
+            Where the game allows it, a piece of equipment can ascend through tiers, each holding more attributes, specializations, gems and more. An ascended piece can take a specialization. A tier can be undone: you are shown what is kept, removed and given back first.
           TEXT
-          examples: ["ascension", "ascension preview sword", "ascend sword", "specializations sword", "revert preview sword"],
+          commands: [["ascension", "what you carry and how far each has come"], ["ascension <item>", "its capacities"],
+                     ["ascension preview <item>", "what the next tier takes and gives"], ["ascend <item>", "the cost ('ascend <item> confirm' does it)"],
+                     ["specializations <item>", "those that suit it"], ["specialize <item> <specialization>", "give it one"],
+                     ["revert <item>", "undo a tier"]],
+          examples: [["ascension preview sword", "what it would take"], ["ascend sword confirm", "do it"], ["revert preview sword", "what undoing gives back"]],
           related: %w[ascension ascend specialize revert equipment_basics], keywords: %w[ascend ascension specialize specialization revert tier]
         },
         "crafting_basics" => {
           title: "Crafting", aliases: %w[making], category: "crafting", system: :gear,
           summary: "Making things from what you gather.",
           text: <<~TEXT,
-            'recipes' lists what you know how to make, and 'recipes <name>' what one needs. 'craft <recipe>' makes it, if you have the materials and are at the right place. Crafting takes time; you can keep playing while it runs.
+            You need the materials and the right place. Crafting takes time; you can keep playing while it runs.
           TEXT
-          examples: ["recipes", "recipes rope", "craft rope"],
+          commands: [["recipes", "what you know how to make"], ["recipes <name>", "what one needs"], ["craft <recipe>", "make it"]],
+          examples: [["recipes rope", "what rope takes"], ["craft rope", "make it"]],
           related: %w[recipes craft equipment_basics], keywords: %w[make build forge brew recipe]
         },
         "economy_basics" => {
           title: "Money and trade", aliases: %w[money trading shops], category: "economy", system: :economy,
           summary: "Money, shops, banks and trading with other players.",
           text: <<~TEXT,
-            Shops list their wares with 'list'; 'buy <item>' and 'sell <item>' trade with them. 'trade <player>' offers a safe exchange with another player: nothing changes hands until both agree. 'bank' looks after your savings where there is a bank.
+            A trade with another player is safe: nothing changes hands until both agree.
           TEXT
-          examples: %w[list buy sell bank],
+          commands: [["list", "in a shop: its wares"], ["buy <item>", "buy one"], ["sell <item>", "sell one"],
+                     ["trade <player>", "offer a safe exchange"], ["bank", "your savings, where there is a bank"]],
+          examples: [["list", "what this shop sells"], ["buy rope", "buy some rope"], ["trade Aria", "swap with Aria"]],
           related: %w[list buy sell trade bank], keywords: %w[money gold coins shop bank]
         },
         "companions_basics" => {
           title: "Companions and summons", aliases: %w[pets summons], category: "companions", system: :companions,
           summary: "Creatures and allies that follow you.",
           text: <<~TEXT,
-            'companion' lists yours and how they are. They follow you, may fight beside you and can be told what to do: 'companion <name> <order>'. Some are summoned for a while and leave again; others stay with you and grow.
-
-            'help search companion' lists everything you can do with them.
+            Companions follow you, may fight beside you and can be told what to do. Some are summoned for a while and leave again; others stay with you and grow.
           TEXT
-          examples: ["companion", "help search companion"],
+          commands: [["companion", "yours, and how they are"], ["companion <name> <order>", "tell one what to do"],
+                     ["help search companion", "everything you can do with them"]],
+          examples: [["companion", "how they are"]],
           related: %w[companion], keywords: %w[pet summon familiar ally]
         },
         "vehicles_basics" => {
           title: "Mounts and vehicles", aliases: %w[riding mounts], category: "vehicles", system: :vehicles,
           summary: "Riding, boarding and driving.",
           text: <<~TEXT,
-            'mount <animal>' rides it and 'dismount' gets off. 'board <vehicle>' goes aboard and 'pilot' takes the controls. Vehicles and mounts have their own resources (fuel, stamina, hull...), which 'prompt' can show while you ride: %{mount}.
+            Vehicles and mounts have their own resources (fuel, stamina, hull...); your prompt can show them while you ride (%{mount}).
           TEXT
-          examples: ["mount horse", "board jeep", "pilot"],
+          commands: [["mount <animal>", "ride it"], ["dismount", "get off"], ["board <vehicle>", "go aboard"], ["pilot", "take the controls"]],
+          examples: [["mount horse", "ride the horse"], ["board jeep", "get in the jeep"], ["pilot", "and drive it"]],
           related: %w[mount board pilot dismount prompt], keywords: %w[ride horse car ship drive]
         },
         "appearance_basics" => {
           title: "Appearance", aliases: %w[looks], category: "appearance", system: :appearance,
           summary: "How you look, and how others see you.",
           text: <<~TEXT,
-            Others see a description of you, not your name, until you introduce yourself ('introduce'). 'appearance' shows how you look; what you wear can hide parts of it. Light, distance and disguises change what anyone can see.
+            Others see a description of you, not your name, until you introduce yourself. What you wear can hide parts of you; light, distance and disguises change what anyone can see.
           TEXT
-          examples: ["appearance", "introduce"],
+          commands: [["appearance", "how you look"], ["introduce", "tell the room your name"]],
+          examples: [["appearance", "how others see you"], ["introduce", "let them know you"]],
           related: %w[appearance introduce roleplay], keywords: %w[description disguise introduce]
         },
         "exploration" => {
           title: "Exploring the world", aliases: %w[moving movement travel], category: "exploration",
           summary: "Getting around and finding things.",
           text: <<~TEXT,
-            Walk with directions (north, south, east, west, up, down and the diagonals, or n, s, e, w, u, d, ne...). 'exits' lists the ways out; 'go <exit>' takes a named one. Doors: 'open', 'close', 'lock', 'unlock'. 'search' may reveal hidden ways.
-
-            'map' shows the area around you. 'prefs brief on' shortens rooms you walk into; 'look' always shows everything. Some ground is slow or needs something to cross.
+            Walk with directions: north, south, east, west, up, down and the diagonals, or n, s, e, w, u, d, ne and so on. Some ground is slow or needs something to cross. 'prefs brief on' shortens rooms you walk into; 'look' always shows everything.
           TEXT
-          examples: ["exits", "map", "go archway", "prefs brief on"],
+          commands: [["exits", "the ways out"], ["go <exit>", "take a named exit"], ["map", "the area around you"],
+                     ["open | close <door>", "doors (also 'lock' and 'unlock')"], ["search", "look for hidden ways"]],
+          examples: [["exits", "where can I go?"], ["go archway", "through the archway"], ["map", "where am I?"]],
           related: %w[look exits map go search], keywords: %w[walk move door map direction]
         },
         "territory_basics" => {
           title: "Territories", aliases: %w[territories land claims sovereignty], category: "exploration",
           summary: "Who holds the land, what they allow, and claiming your own.",
           text: <<~TEXT,
-            Parts of the world may be held: a region by a faction, a town inside it, a homestead inside that. The line under a room's title says which territory you are in and who holds it; 'territory' shows every territory here and what you may not do in it.
+            Parts of the world may be held: a region by a faction, a town inside it, a homestead inside that. The line under a room's title says whose territory you are in.
 
-            A territory's holder decides who may come in, pass through, take resources, hunt, build, trade, fight or use abilities there, and may charge an entry fee, royalties or a trade tax. The world's own rules always come first, and a territory inside another can only be stricter. 'territory permissions' lists what you may do here; a holder may give you a permit ('territory invite').
+            A holder decides who may come in, pass through, take resources, hunt, build, trade, fight or use abilities there, and may charge an entry fee, royalties or a trade tax. The world's own rules come first, and a territory inside another can only be stricter.
 
-            Land that is unclaimed can be claimed ('territory claim'), bought if it is for sale, or founded where a kind of territory allows it ('territory found <type> <name>'), then grown room by room ('territory expand'). Holding land costs upkeep, paid from its treasury: unpaid, it loses influence, its rules are suspended, and in the end it is abandoned.
+            Unclaimed land can be claimed, bought if for sale, or founded where a kind of territory allows it, then grown room by room. Holding land costs upkeep from its treasury: unpaid, it loses influence, its rules are suspended, and in the end it is abandoned.
           TEXT
-          examples: ["territory", "territory inspect", "territory claim", "territory found settlement Brookend", "territory permissions"],
+          commands: [["territory", "every territory here, and what you may not do in it"], ["territory permissions", "what you may do here"],
+                     ["territory claim", "claim unclaimed land"], ["territory found <type> <name>", "found one where allowed"],
+                     ["territory expand", "grow it by a room"], ["territory invite <player>", "give someone a permit"]],
+          examples: [["territory", "whose land is this?"], ["territory found settlement Brookend", "found a settlement"]],
           related: %w[territory exploration economy_basics], keywords: %w[claim land kingdom settlement faction territory]
         },
         "warfare_basics" => {
           title: "Factions and war", aliases: %w[warfare war wars factions diplomacy sieges], category: "combat",
           summary: "Joining a faction, diplomacy, and fighting wars over territory.",
           text: <<~TEXT,
-            Factions are organisations: some belong to the world and have their own soldiers, others are founded by players. 'faction list' shows them, 'faction join <name>' asks to join one (an open faction takes you at once), 'faction create <name>' founds your own. Ranks decide who may invite, recruit, promote, speak for the faction in diplomacy, declare war, or take from its treasury. Nobody can hand out a rank or a permission above their own.
+            Factions are organisations: some belong to the world and have their own soldiers, others are founded by players. Ranks decide who may invite, promote, speak in diplomacy, declare war or take from the treasury; nobody can hand out a rank above their own.
 
-            Factions stand with each other as allied, friendly, neutral, rival or hostile, or bound by a ceasefire or a non-aggression pact. Making things better takes both sides ('diplomacy propose <faction> <state>', then 'diplomacy accept'); one side alone can make things worse. Alliances open trade and passage through each other's land.
+            Factions stand as allied, friendly, neutral, rival or hostile, or bound by a ceasefire or pact. Making things better takes both sides; one side alone can make them worse. Alliances open trade and passage.
 
-            A war is declared ('war declare <faction>'), prepared for, and fought over territories. Walking into enemy land takes nothing: its objectives (capture points, watchposts, gates, strongholds, depots) must be taken and held, by being there, working them ('war capture'), breaking a structure ('war siege'), beating its garrison, or delivering supplies. Hold every objective of a territory long enough and it changes hands. Everything you do counts towards your contribution - fighting, defending, healing, repairing, delivering, scouting - and rewards go to those who took real part. Safe rooms stay safe, and new factions and absent defenders are protected.
+            Wars are fought over territories. Walking into enemy land takes nothing: its objectives (capture points, watchposts, gates, strongholds, depots) must be taken and held. Hold every objective of a territory long enough and it changes hands. Fighting, defending, healing, repairing, delivering and scouting all count towards your contribution, and rewards go to those who took real part. Safe rooms stay safe, and new factions and absent defenders are protected.
           TEXT
-          examples: ["faction", "faction join ashford league", "diplomacy", "war", "war objectives", "war capture", "war contribution"],
+          commands: [["faction list", "every faction"], ["faction join <name>", "join (an open faction takes you at once)"],
+                     ["faction create <name>", "found your own"], ["diplomacy propose <faction> <state>", "offer better relations"],
+                     ["war declare <faction>", "declare a war"], ["war objectives", "what is held, and by whom"],
+                     ["war capture", "work the objective you are at"], ["war contribution", "your part so far"]],
+          examples: [["faction join ashford league", "join a faction"], ["war objectives", "where to fight"], ["war capture", "take the point"]],
           related: %w[faction diplomacy war territory_basics combat], keywords: %w[faction war siege capture diplomacy alliance ceasefire]
         },
         "construction_basics" => {
           title: "Building", aliases: %w[construction building_things base_building structures blueprints], category: "economy",
           summary: "Planning, building and looking after structures of your own.",
           text: <<~TEXT,
-            Where the land allows it, you can build: homes, shops, workshops, stores, walls, bridges. 'build blueprints' lists what can be built, and 'build inspect <blueprint>' shows what one takes and whether you could build it where you stand. Land is zoned: a lot takes houses, a market row takes shops. On a property, its owners decide.
+            Where the land allows it you can build homes, shops, workshops, stores, walls and bridges. Land is zoned: a lot takes houses, a market row takes shops; on a property, its owners decide.
 
-            'build plan <blueprint> <direction>' plans a project there; nothing is paid until you 'build start' it. A project is built in stages. Each stage needs its materials and money ('build contribute' hands in what you carry that it needs), then its work ('build work', sometimes with a tool, or 'build hire <worker>'), then sometimes time. 'build status' shows what is still needed. Others can help once you 'build allow' them, and a cancelled project gives back what its unfinished stage holds ('build reclaim' if you were away).
+            A project is built in stages. Each stage needs its materials and money, then its work, then sometimes time. Others can help once you allow them; a cancelled project gives back what its unfinished stage holds.
 
-            What stands is yours: its rooms can be named and described, locked and given keys, and opened to guests, tenants or co-owners ('build permissions'). Structures wear, and can be repaired, reinforced, upgraded to something better without being rebuilt, or taken down for some of their materials. Some do things: a workshop is a place to craft, a storehouse stores, a garden grows. Leave one alone for too long and it is abandoned, for someone else to claim.
+            What stands is yours: name and describe its rooms, lock it, give keys, open it to guests, tenants or co-owners. Structures wear and can be repaired, reinforced, upgraded or taken down for some of their materials. Leave one too long and it is abandoned.
           TEXT
-          examples: ["build", "build blueprints", "build inspect shelter", "build plan shelter north", "build contribute", "build work", "structures"],
+          commands: [["build blueprints", "what can be built"], ["build inspect <blueprint>", "what it takes, and whether you could build it here"],
+                     ["build plan <blueprint> <direction>", "plan it (nothing is paid yet)"], ["build start", "begin"],
+                     ["build contribute", "hand in what it needs"], ["build work", "work on it (or 'build hire <worker>')"],
+                     ["build status", "what is still needed"], ["build permissions", "who may do what"], ["structures", "what stands here"]],
+          examples: [["build inspect shelter", "what a shelter takes"], ["build plan shelter north", "plan one to the north"], ["build work", "put in a shift"]],
           related: %w[build structures property_basics territory_basics], keywords: %w[build construction blueprint structure house base upgrade repair]
         },
         "achievement_basics" => {
           title: "Achievements and titles", aliases: %w[achievement_help titles_help rankings records_help leaderboard_help hall_of_fame], category: "statistics",
           summary: "Achievements, the titles they give, your records, the leaderboards and the hall of fame.",
           text: <<~TEXT,
-            The world keeps count of what you do. 'records' shows it: for all time, this week, this month and, while a season runs, this season. 'achievements' shows what there is to earn and how far along you are ('achievements progress', 'achievements completed', or a category's name); 'achievement <name>' shows what one asks and what it gives. Some keep their details back until you earn them, and a few are not listed at all until then. Rewards are given once.
+            The world keeps count of what you do: for all time, this week, this month and, while a season runs, this season. Some achievements keep their details back until you earn them, a few are hidden until then, and rewards are given once.
 
-            A title is worn with your name: 'titles' lists those you hold, 'title equip <name>' wears one and 'title unequip' takes it off. A title is a name, not a power, unless it says it has effects. Some are offices that last as long as the rank does, some run out, and some can be passed on ('title give <player> <name>').
-
-            'leaderboards' lists the standings and where you are on each; 'leaderboard <name> [page]' shows one. 'leaderboards privacy on' keeps you off them. 'halloffame' remembers who did what first, who holds a record and who held it before, each season's best, and those who are gone.
+            A title is worn with your name: a name, not a power, unless it says it has effects. Some last as long as a rank does, some run out, and some can be passed on.
           TEXT
-          examples: ["achievements", "achievements progress", "achievement first victory", "titles", "title equip proven", "records", "leaderboards", "halloffame"],
+          commands: [["records", "what you have done"], ["achievements", "what there is to earn, and how far along you are"],
+                     ["achievement <name>", "what one asks and gives"], ["titles", "those you hold"], ["title equip <name>", "wear one"],
+                     ["leaderboards", "the standings, and where you are"], ["halloffame", "firsts, records and each season's best"]],
+          examples: [["achievements progress", "what you're close to"], ["title equip proven", "wear a title"], ["leaderboards privacy on", "keep off the boards"]],
           related: %w[achievements titles records leaderboards halloffame], keywords: %w[achievement title record leaderboard ranking season hall fame trophy]
         },
         "property_basics" => {
           title: "Property", aliases: %w[properties housing homes real_estate estates], category: "economy",
           summary: "Owning, renting and keeping a house, a shop, a workshop or land.",
           text: <<~TEXT,
-            Buildings and land can be owned: alone, in shares, or by a faction, an organisation or a business. The line under a room's title says whose it is and whether it is for sale; 'property' shows what you may do where you stand.
+            Buildings and land can be owned alone, in shares, or by a faction, organisation or business. The line under a room's title says whose it is and whether it is for sale.
 
-            Buy what is for sale where it stands or through an estate agent ('property buy'), sell it ('property sell <p> for <price>'), offer it to someone ('property offer'), or put it up for auction ('property auction', 'property bid'). Owners lease it out ('property lease <p> to <who> for <rent>'); tenants accept ('property rent') and pay each period from their purse. Owners and tenants invite guests, make keys and set codes, and decide what each role may do ('property permissions').
-
-            Furnish it with what you carry ('property furnish'), remodel and extend it ('property remodel', 'property expand'), and improve it a tier at a time ('property upgrade'). Taxes and upkeep are paid from its account ('property finances <p> deposit <amount>'). If you lose a property, whatever you left there is held for you: 'property reclaim' brings it back.
+            Owners lease it out and tenants pay each period from their purse. Owners and tenants invite guests, make keys and set codes. Taxes and upkeep come from its account. If you lose a property, whatever you left there is held for you.
           TEXT
-          examples: ["property", "property list sale", "property buy", "property lease rose to Aria for 20", "property invite Aria to rose", "property furnish bed"],
+          commands: [["property", "what you may do where you stand"], ["property buy", "buy what is for sale here"],
+                     ["property sell <p> for <price>", "sell it"], ["property lease <p> to <who> for <rent>", "lease it out"],
+                     ["property furnish <item>", "furnish it with what you carry"], ["property upgrade", "improve it a tier"],
+                     ["property permissions", "what each role may do"], ["property reclaim", "get back what you left"]],
+          examples: [["property list sale", "what is for sale"], ["property lease rose to Aria for 20", "rent it to Aria"], ["property invite Aria to rose", "let Aria in"]],
           related: %w[property economy_basics territory_basics], keywords: %w[house home shop rent lease buy sell own]
         },
         "communication" => {
           title: "Talking to others", aliases: %w[talking chatting], category: "communication",
           summary: "Saying, telling and channels.",
-          text: <<~TEXT,
-            'say <text>' (or ') talks to everyone in the room. 'tell <player> <text>' talks to one person anywhere. 'chat <text>' talks on the public channel; 'channels' lists the others you can use. 'who' shows who is online.
-          TEXT
-          examples: ["say hello", "tell Aria see you soon", "chat anyone around?", "who"],
+          commands: [["say <text>", "talk to the room (or just ')"], ["tell <player> <text>", "talk to one person, anywhere"],
+                     ["chat <text>", "the public channel"], ["channels", "the others you can use"], ["who", "who is online"]],
+          examples: [["say hello", "to the room"], ["tell Aria see you soon", "to Aria"], ["chat anyone around?", "to everyone"]],
           related: %w[say tell chat channels who roleplay], keywords: %w[talk speak message channel]
         },
         "roleplay" => {
           title: "Roleplay", aliases: %w[rp], category: "roleplay",
           summary: "Acting in character.",
           text: <<~TEXT,
-            'emote <action>' (or :) shows an action: 'emote smiles' shows "Aria smiles." to the room. Speak in character with 'say'; keep out-of-character talk to the channels this game sets aside for it.
-
-            Where appearance is used, people know each other only once introduced: 'introduce' tells the room your name.
+            Speak in character with 'say'; keep out-of-character talk to the channels this game sets aside for it. Where appearance is used, people know each other only once introduced.
           TEXT
-          examples: ["emote waves", ":nods slowly"],
+          commands: [["emote <action>", "show an action (or just :)"], ["introduce", "tell the room your name"]],
+          examples: [["emote waves", "shows \"Aria waves.\""], [":nods slowly", "the same, shorter"]],
           related: %w[emote say appearance_basics], keywords: %w[emote act character]
         },
         "building_basics" => {
           title: "Building", aliases: %w[builder building_guide], category: "building", permission: "build",
           summary: "Building areas: in the game and in the Studio.",
           text: <<~TEXT,
-            Builders work in areas they are listed on. In the game: 'dig' makes rooms, 'redit' edits the room you're in, 'medit' and 'oedit' edit NPC and object prototypes, 'reset' manages what appears. Changes go to a draft first; 'draft' shows it, publishing makes it live.
-
-            The World Building Studio is a browser editor for the same work, with maps, previews and the Presentation section for help, themes and messages.
-
-            Packs can be checked without a server: bin/yamimud --check-content.
+            Builders work in areas they are listed on. Changes go to a draft first; publishing makes them live. The World Building Studio is a browser editor for the same work, with maps, previews and the Presentation section for help, themes and messages. Packs can be checked without a server: bin/yamimud --check-content.
           TEXT
-          examples: ["dig north Hall", "redit set name Old Hall", "draft"],
+          commands: [["dig <direction> <name>", "make a room"], ["redit", "edit the room you're in"], ["medit | oedit", "NPC and object prototypes"],
+                     ["reset", "what appears where"], ["draft", "your unpublished changes"]],
+          examples: [["dig north Hall", "a room to the north"], ["redit set name Old Hall", "rename this room"], ["draft", "what you've changed"]],
           related: %w[dig redit medit oedit reset draft], keywords: %w[build area room studio draft]
         },
         "administration_basics" => {
           title: "Administration", aliases: %w[admin_guide staff], category: "administration", permission: "admin",
           summary: "Running the game: players, saves, restarts.",
           text: <<~TEXT,
-            'users' lists accounts; 'setrole' changes a role. 'saveall' saves now and 'backup' takes a backup. 'copyover' restarts with new code without disconnecting anyone; 'shutdown' stops the server.
-
-            Getting about (1.0.14): 'goto' takes you to a room by id or name, a player, an NPC or an object ('goto npc sentry', 'goto 2.sentry'); 'where' shows where everyone online is, or where anything of a name is; 'rooms <words>' searches rooms. Rooms have no numbers: a list numbers what it found, and 'goto #2' goes to the second. 'restore <player|here|all>' refills and heals; 'combatadmin peace' ends a fight. A game may add its own staff tools (Ashen Dominion: 'max' and 'profset').
-
-            The operators' guide (docs/OPERATIONS.md) covers backups, restores and upgrades.
+            Rooms have no numbers: a list numbers what it found, and 'goto #2' goes to the second. A game may add its own staff tools (Ashen Dominion: 'max' and 'profset'). The operators' guide (docs/OPERATIONS.md) covers backups, restores and upgrades.
           TEXT
-          examples: ["users", "backup", "copyover"],
+          commands: [["users", "accounts"], ["setrole <user> <role>", "change a role"], ["saveall", "save now"], ["backup", "take a backup"],
+                     ["copyover", "restart with new code, nobody disconnected"], ["shutdown", "stop the server"],
+                     ["goto <where>", "a room by id or name, a player, an NPC or an object"], ["where [<name>]", "where everyone is, or anything of a name"],
+                     ["rooms <words>", "search rooms"], ["restore <player | here | all>", "refill and heal"], ["combatadmin peace", "end a fight"]],
+          examples: [["goto npc sentry", "to the sentry"], ["goto 2.sentry", "to the second one"], ["restore here", "everyone in the room"]],
           related: %w[users setrole saveall backup copyover shutdown goto where rooms restore deployment_basics], keywords: %w[staff admin backup restart goto teleport]
         },
         "deployment_basics" => {
           title: "Deploying updates", aliases: %w[deployment deploy updates], category: "administration", permission: "admin",
           summary: "Updating the server from GitHub: fetch, validate, apply, verification and rollback.",
           text: <<~TEXT,
-            'update fetch' and 'update validate' run in the background; 'update ops' shows their progress and 'update cancel-op' stops one (with every process it started). Validation tests the staged release on a verified copy of a consistent snapshot of the data, without credentials, sandboxed when the host allows ('update status' shows the isolation actually in force), and must pass before anything is applied. Skipping tests needs a recorded reason: 'update validate --skip-tests --exception <reason>'.
+            Fetching and validating run in the background. Validation tests the staged release on a verified copy of a consistent snapshot of the data, without credentials, sandboxed when the host allows, and must pass before anything is applied. Skipping tests needs a recorded reason.
 
-            'update apply' (or 'update hotboot') deploys exactly the tree that was validated; '--approve <digest>' approves that tree and no other, and content pin changes need it too ('--approve-content-pins --approve <digest>'). The tree is hashed again and a verified backup is made in the background; then the release is activated and verified for the whole window before it counts. Until then its previous content and pins are kept: a crash, a failed copyover or a failed verification puts them back. A failure rolls back when the policy allows and the data is compatible; otherwise the server waits for an administrator.
+            Applying deploys exactly the tree that was validated; an approval names that tree's digest and no other, and content pin changes need it too. A verified backup is made first; the release is then activated and verified for the whole window. Until then its previous content and pins are kept: a crash, a failed copyover or a failed verification puts them back. A failure rolls back when the policy allows and the data is compatible; otherwise the server waits for an administrator.
 
-            Migrations (a data schema change) need '--approve-migration' and the deployment supervisor: the game announces maintenance and stops, then the supervisor backs up the final data (verified), migrates offline, checks the data and starts the release before players return. Every step is recorded; an interrupted migration is resumed or stops for an administrator. Rollback never downgrades data and nothing restores a backup automatically.
-
-            Under the Landlock sandbox, deployments need the server to run under bin/yamimud-supervisor, which also watches every start (heartbeats, hangs, unresponsive loops, restart loops). 'update status' lists anything waiting for recovery or for an administrator. The full guide is docs/DEPLOYMENT.md.
+            Migrations need '--approve-migration' and the deployment supervisor: the game stops for maintenance, the supervisor backs up and migrates offline, checks the data and starts the release. Rollback never downgrades data and nothing restores a backup automatically. Under the Landlock sandbox, run the server under bin/yamimud-supervisor. The full guide is docs/DEPLOYMENT.md.
           TEXT
-          examples: ["update status", "update fetch", "update ops", "update validate", "update apply --approve <digest>", "update rollback"],
+          commands: [["update status", "what is staged, the isolation in force, anything waiting"], ["update fetch", "fetch the latest release"],
+                     ["update validate", "test it ('--skip-tests --exception <reason>' to skip)"], ["update ops", "background work in progress"],
+                     ["update cancel-op", "stop one, with every process it started"], ["update apply --approve <digest>", "deploy it (or 'update hotboot')"],
+                     ["update rollback", "go back to the previous release"]],
+          examples: [["update fetch", "first"], ["update validate", "then"], ["update apply --approve <digest>", "then, with the digest it shows"]],
           related: %w[update copyover backup], keywords: %w[deploy update release rollback github supervisor migration]
         }
       }.freeze
@@ -348,6 +370,10 @@ module YamiMUD
       # What commands' own metadata lacks: examples, related entries,
       # argument notes, requirements.
       COMMANDS = {
+        "score" => { examples: [["score", "your overview"], ["score full", "every section"], ["score survival", "one section in full"],
+                                ["score customize hide progression", "leave a section out"], ["score customize move stats 1", "put one first"],
+                                ["score reset", "back to the defaults"]],
+                     related: %w[stats resources equipment getting_started] },
         "look" => { examples: ["look", "look guard", "look in chest"], related: %w[exits map examine], arguments: { "<target>" => "something or someone here" } },
         "say" => { examples: ["say hello there"], related: %w[tell chat emote] },
         "tell" => { examples: ["tell Aria meet me at the gate"], related: %w[say reply chat] },
@@ -366,7 +392,6 @@ module YamiMUD
         "consider" => { examples: ["consider wolf"], related: %w[attack] },
         "stats" => { examples: ["stats", "stats strength"], related: %w[score resources statistics] },
         "resources" => { examples: %w[resources], related: %w[score stats prompt] },
-        "score" => { examples: %w[score], related: %w[stats resources equipment prefs] },
         "prefs" => { examples: ["prefs", "prefs theme muted", "prefs width 100", "prefs reset width"], related: %w[preferences prompt theme accessibility] },
         "prompt" => { examples: ["prompt", "prompt minimal", "prompt custom %{resources} > "], related: %w[preferences prefs] },
         "theme" => { examples: ["theme", "theme high_contrast"], related: %w[prefs color accessibility] },

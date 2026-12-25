@@ -18,14 +18,16 @@
 # pawnbroker who keeps what he buys (and lets you buy it back), and a
 # harbour with its own prices and an import duty.
 
-help_topic :money, summary: "Money, banks and paying people", text: <<~TEXT
-  'wallet' shows what you carry and your accounts. Crowns are coins:
-  a gold crown is 10 silver pennies, a penny 10 copper bits; amounts can be
-  written "3 gold 2 silver", "3g2s" or "320" (bits). 'pay <someone> <amount>'
-  or 'give <amount> to <someone>' hands money over. At a bank: 'bank open',
-  'deposit', 'withdraw', 'bank transfer <amount> from <account> to <who>'.
-  'exchange <amount> for <currency>' at a money changer. 'transactions'
-  lists what happened to your money. See also: help currencies.
+help_topic :money, summary: "Money, banks and paying people.",
+                   commands: [["wallet", "what you carry, and your accounts"], ["pay <someone> <amount>", "hand money over (or 'give <amount> to <someone>')"],
+                              ["bank open", "open an account, at a bank"], ["deposit <amount>", "put money in"], ["withdraw <amount>", "take it out"],
+                              ["bank transfer <amount> from <account> to <who>", "pay from an account"],
+                              ["exchange <amount> for <currency>", "at a money changer"], ["transactions", "what happened to your money"]],
+                   examples: [["pay Aria 3g2s", "3 gold crowns and 2 silver pennies"], ["deposit 320", "320 bits"], ["transactions", "where it went"]],
+                   text: <<~TEXT
+  Crowns are coins: a gold crown is 10 silver pennies, a penny 10 copper
+  bits. Amounts can be written "3 gold 2 silver", "3g2s" or "320" (bits).
+  See also: help currencies.
 TEXT
 
 item_category :currency, name: "Money", stackable: true, stack_limit: 100_000, order: 20

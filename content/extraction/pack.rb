@@ -118,30 +118,26 @@ extraction_machine :steam_drill, name: "Steam drill", items: %w[wilds:drill], ac
 help_topic :extraction, summary: "Mining, logging, fishing, foraging and other ways to take resources.", category: :crafting,
                         keywords: %w[extraction resources deposit mine mining chop logging fish fishing gather forage harvest
                                      salvage quarry replant survey prospect stop],
-                        syntax: ["resources here", "deposits [inspect <deposit>]", "survey", "prospect", "mine [<deposit>] [x<times>]",
-                                 "chop | quarry | fish | gather | salvage | replant [<deposit>]", "extraction", "stop"], text: <<~TEXT
+                        commands: [["deposits", "what you know of here and roughly how much (also 'resources here')"],
+                                   ["deposits inspect <deposit>", "licence, fee and more"], ["mine [<deposit>] [x<times>]", "work one, with the right tool"],
+                                   ["chop | quarry | fish | gather | salvage [<deposit>]", "the same, for other kinds"], ["survey", "judge how much is left"],
+                                   ["prospect", "search for what is hidden"], ["replant [<deposit>]", "restore one that can be"], ["stop", "stop working"]],
+                        examples: [["mine iron x5", "five turns at the iron vein"], ["survey", "is it worth it?"]],
+                        text: <<~TEXT
   The world holds deposits: veins of ore, stands of trees, fish in a
-  river, scrap in a wreck. 'deposits' (or 'resources here') lists the ones
-  you know of where you stand and roughly how much they hold.
-  Working one takes time and the right tool: 'mine', 'chop', 'quarry',
-  'fish', 'gather', 'salvage', with a deposit's name if there is more than
-  one, and 'x5' to keep going for five turns. Each turn costs effort;
-  moving, fighting or 'stop' ends it. What you take is real: a deposit
-  holds only so much, everyone shares it, and some never grow back.
-  'survey' judges how much is left (better with practice); 'prospect'
-  searches for what is hidden. Some deposits need a licence or charge a
-  fee; 'deposits inspect <deposit>' tells you.
-  'replant' tends a deposit that can be restored. Overworked land shows it.
+  river, scrap in a wreck. Each turn costs effort; moving, fighting or
+  'stop' ends it. What you take is real: a deposit holds only so much,
+  everyone shares it, and some never grow back. Overworked land shows it.
   See also: help machines.
 TEXT
 
 help_topic :machines, summary: "Extraction machines: drills, pumps, harvesters.", category: :crafting,
                       keywords: %w[machine machines drill install refuel collect],
-                      syntax: ["machine install <machine> [on <deposit>]", "machine start|stop <machine>", "machine refuel <machine>",
-                               "machine collect <machine>", "machine repair <machine>", "machine status <machine>"], text: <<~TEXT
-  A machine works a deposit for you. Set it down by the deposit, 'machine
-  install drill', give it fuel ('machine refuel drill'), and 'machine
-  start drill'. It takes what it can while it has fuel, room to store it
-  and something to take, and wears down as it goes. 'machine collect
-  drill' hands you what it has gathered; 'machine repair drill' mends it.
+                      commands: [["machine install <machine> [on <deposit>]", "set it to work a deposit"], ["machine refuel <machine>", "give it fuel"],
+                                 ["machine start | stop <machine>", "run it"], ["machine collect <machine>", "take what it gathered"],
+                                 ["machine repair <machine>", "mend it"], ["machine status <machine>", "how it's doing"]],
+                      examples: [["machine install drill", "by the deposit"], ["machine refuel drill", "then fuel it"], ["machine start drill", "and start it"]],
+                      text: <<~TEXT
+  A machine works a deposit for you while it has fuel, room to store what
+  it takes and something to take. It wears down as it goes.
 TEXT

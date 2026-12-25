@@ -90,6 +90,9 @@ class TestWebclientHud < Minitest::Test
     assert_equal "Riving Cut (2s)", r["techs_titles"].first, "two seconds later"
     r = run_client(list, 5)
     assert_equal ["Riving Cut", "Blade Dance"], r["techs_titles"]
+    # (1.0.20) a tick that comes long after the cooldown (a background tab) still clears it
+    r = run_client(list, 90)
+    assert_equal ["Riving Cut", "Blade Dance"], r["techs_titles"], "a late tick still redraws"
     assert_equal ["", "cd"], r["techs_classes"], "ready once it is over; the other still not usable"
   end
 end

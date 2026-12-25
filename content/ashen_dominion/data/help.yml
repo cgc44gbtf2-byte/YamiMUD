@@ -1,30 +1,45 @@
 # In-game help (lib/presentation.rb). Each becomes help topic ashen_<id>
 # ("ashen" for the overview), in the Ashen Dominion category.
+#
+# (1.0.19) Each topic: a summary line, a few short paragraphs, a table of
+# commands ([what to type, what it does]) and examples with a note on what
+# each does. Every command named here is checked by the tests to exist.
 
 ashen:
   title: The Ashen Dominion
   summary: "Where you are, and how to begin."
   keywords: [ashen, dominion, start, begin, newbie, guide]
-  related: [creation, survival, progression]
+  related: [creation, survival, progression, combat, handbook]
   text: |
     A desert world of burning days and freezing nights, of sandstorms, ruins
-    and crystal. Beneath the sand lies Aetherite, the blue crystal that powers
-    everything and poisons everyone. Three civilizations hold the capitals:
-    the Iron Dominion in Bastion Kharn (north), the Veiled Covenant in
-    Hollowmere (west, underground) and the Meridian Collective in Meridian
-    Spire (east). Between them lies the Ashen Waste; south of it, the
-    Aetherite fields, the ruins of Ammar-Tal and the contested reach.
+    and crystal. Beneath the sand lies Aetherite: the blue crystal that powers
+    everything and poisons everyone.
 
-    The capitals are safe: nobody fights there. The farther you go from them,
-    the more dangerous it becomes. Carry water.
+    Three civilizations hold the capitals:
 
-    First steps: 'origin' shows who you are, 'survival' how the desert treats
-    you, 'heirloom' your legacy, 'skills' and 'abilities' what you can do,
-    'companions' who travels with you. 'quest list' near the leaders in each
-    capital gives work. Help topics: help ashen_creation, ashen_survival,
-    ashen_progression, ashen_combat, ashen_equipment, ashen_companions,
-    ashen_vehicles, ashen_commerce, ashen_construction, ashen_warfare,
-    ashen_homestead, ashen_handbook.
+      Iron Dominion        Bastion Kharn, in the north
+      Veiled Covenant      Hollowmere, underground in the west
+      Meridian Collective  Meridian Spire, in the east
+
+    Between them lies the Ashen Waste; south of it, the Aetherite fields, the
+    ruins of Ammar-Tal and the contested reach. The capitals are safe: nobody
+    fights there. The farther you go from them, the more dangerous it gets.
+    Carry water.
+  commands:
+    - [score, "your character on one sheet: who you are, vitals, statistics, survival, condition, progression, gear"]
+    - [origin, "who you are: civilization, proficiencies, gifts"]
+    - [survival, "how the desert is treating you right now"]
+    - [skills, "your proficiencies and how far along they are"]
+    - [techniques, "what you can do in a fight, and what you can learn"]
+    - [companions, "who travels with you"]
+    - [heirloom, "your legacy and what it needs next"]
+    - [quest list, "work, from the leaders in each capital"]
+    - [handbook, "the Frontier Survival Handbook, chapter by chapter"]
+  examples:
+    - [score, "start here"]
+    - [score survival, "the desert and you, in full"]
+    - [handbook 1, "the handbook's first chapter"]
+    - [help ashen dominion, "every topic about this world"]
 
 creation:
   title: Character creation
@@ -32,159 +47,200 @@ creation:
   keywords: [creation, chargen, civilization, proficiency, passive, heirloom]
   related: [ashen, progression]
   text: |
-    Everyone is human. You choose:
-      - a civilization: where you begin and wake after defeat, who teaches you
-        first, the companions and heirlooms on offer, your standing and your
-        capital's prices. It is not a class: anything can be learned later.
-      - four proficiencies (of fifty-eight in seven categories, all different,
-        any civilization's):
-        they start at 120 (Novice) and decide your introductory abilities.
-        Choose them one at a time or all at once; 'info <one>' says what a
-        proficiency is, what it leans on and what its abilities need.
-      - how to spread 20 points over the eight statistics (at most 10 on
-        one), or 'auto'.
-      - one of your civilization's six companions and six heirlooms.
-    Then two passive gifts are rolled from those your four proficiencies
-    (and everyone) allow, each with its own roll: common (50%), rare (35%)
-    or legendary (15%). They are always different, and two legendaries can
-    happen. Legendary gifts change how something works, not just a number.
-    You see them when you first wake. Your abilities are the introductory
-    abilities of your proficiencies that your statistics allow (up to
-    eight), and general ones if that is fewer than four; the rest are
-    learned from trainers and in play. You also get a protected homestead,
-    the Frontier Survival Handbook and a starter kit (each item once).
-    'origin' shows all of it again; 'origin proficiencies' lists them all.
+    Everyone is human. You choose, in order:
+
+      Civilization     where you begin and wake after defeat, who teaches you first, the companions and heirlooms on offer, your standing and your capital's prices; not a class: anything can be learned later
+      Proficiencies    four of fifty-eight, in seven categories, all different, from any civilization; they start at 120 (Novice) and decide your first abilities
+      Statistics       20 points over the eight statistics, at most 10 on one (or 'auto')
+      Companion        one of your civilization's six
+      Heirloom         one of your civilization's six
+
+    While choosing, 'info <proficiency>' says what one is, what it leans on
+    and what its abilities need.
+
+    Then two passive gifts are rolled from those your proficiencies (and
+    everyone) allow: common (50%), rare (35%) or legendary (15%), each rolled
+    on its own. They are always different, and two legendaries can happen. A
+    legendary gift changes how something works, not just a number. You see
+    them when you first wake.
+
+    Your first abilities are your proficiencies' introductory abilities that
+    your statistics allow (up to eight), with general ones added if that is
+    fewer than four; the rest come from trainers and play. You also get a
+    protected homestead, the Frontier Survival Handbook and a starter kit.
+  commands:
+    - [origin, "everything you chose, again"]
+    - [origin proficiencies, "all fifty-eight proficiencies"]
+  examples:
+    - [origin, "after you wake"]
+    - [origin proficiencies, "every proficiency there is"]
 
 survival:
   title: Survival
   summary: "Water, heat, sandstorms, aether, fumes, shelter."
   keywords: [survival, water, hydration, thirst, heat, sandstorm, aether, exposure, shelter, drink, fill, eat]
-  syntax: ["survival", "drink [<container>]", "fill [<container>]", "eat <food>", "shelter"]
   related: [ashen, equipment]
   text: |
-    'survival' shows the air you feel, the weather, your water and aether,
-    and your protection.
-    Water: you lose it all the time outdoors, faster in heat and
-    sandstorms, half as fast indoors or sheltered, and not at all while you
-    are away. 'drink' from a canteen or water cell; 'fill' a canteen where
-    there is water (capitals, the oasis, camps, the aqueduct); 'condense'
-    with a field condenser draws it from cold air. Below a third you are
-    parched; below a tenth, dehydrated: weaker and slower until you drink.
-    Heat and cold: the days burn and the nights freeze. Moving costs more
-    stamina in both, and in storms.
-    Sandstorms: without goggles or a veil you can barely see.
-    Aether: near Aetherite, raw aether builds up in your blood. Above half
-    you are tainted, above 85% saturated. It leaves you slowly; glowmoss
-    tea and purge capsules clear it faster.
-    Fumes: some places sting the lungs: wear a rebreather.
-    Gear protects (a suit's heat, sand, fumes and aether ratings, up to
-    90%). 'shelter' pitches a shelter kit: shade until you move on.
+    Water. You lose it all the time outdoors: faster in heat and sandstorms,
+    half as fast indoors or sheltered, not at all while you are away. Below a
+    third you are parched; below a tenth, dehydrated: weaker and slower until
+    you drink. Water can be had in the capitals, at the oasis, in camps and at
+    the aqueduct.
+
+    Heat and cold. The days burn and the nights freeze; moving costs more
+    stamina in both, and in storms. Sandstorms. Without goggles or a veil you
+    can barely see. Fumes. Some places sting the lungs: wear a rebreather.
+
+    Aether. Near Aetherite, raw aether builds up in your blood: above half you
+    are tainted, above 85% saturated. It leaves slowly; glowmoss tea and purge
+    capsules clear it faster.
+
+    Gear protects: a suit's heat, sand, fumes and aether ratings, up to 90%.
+  commands:
+    - [survival, "the air, the weather, your water and aether, your protection"]
+    - ["drink [<container>]", "from a canteen or water cell"]
+    - ["fill [<container>]", "refill a canteen where there is water"]
+    - [condense, "draw water from cold air with a field condenser"]
+    - ["eat <food>", "eat something you carry"]
+    - [shelter, "pitch a shelter kit: shade until you move on"]
+  examples:
+    - [survival, "check before a long walk"]
+    - [fill canteen, "at a well or the oasis"]
+    - [drink, "from the first water you carry"]
 
 progression:
   title: Progression
-  summary: "Skills, abilities, Legacy, reputation: there are no character levels."
+  summary: "Skills, techniques, Legacy, reputation: there are no character levels."
   keywords: [progression, skills, training, train, legacy, lineage, xp, experience, level]
-  syntax: ["skills", "abilities [all]", "mastery [<proficiency>]", "train", "learn <technique>", "heirloom"]
   related: [creation, equipment, mastery]
   text: |
-    There are no classes and no character levels. You grow by:
-      - proficiencies: fifty-eight, in seven categories (melee, ranged,
-        tactical, supernatural, technology, survival, production). Each
-        improves with use (fighting with its weapons, crafting, digging,
-        piloting) and from trainers ('train' near one). Mastery stages:
-        Novice, Apprentice (200), Adept (400), Expert (650), Master (900),
-        Grandmaster (1000). Each proficiency has twelve techniques across
-        the stages: 'mastery' shows them and how each is learned.
-      - trainers in each capital teach their civilization's proficiencies;
-        outsiders need standing 50 with that civilization first.
-      - Legacy: earned by deeds of every kind (bosses, quests, achievements,
-        extraction, crafting, trade, companions) and spent on your heirloom.
-      - reputation with the civilizations (quests, killing Reavers).
-      - companions, equipment, vehicles, property and achievements.
+    There are no classes and no character levels. You grow through:
+
+      Proficiencies  fifty-eight in seven categories (melee, ranged, tactical, supernatural, technology, survival, production); each improves with use and from trainers
+      Trainers       each capital teaches its civilization's proficiencies; outsiders need standing 50 with that civilization first
+      Legacy         earned by deeds of every kind (bosses, quests, achievements, extraction, crafting, trade, companions), spent on your heirloom
+      Reputation     with the civilizations: quests, killing Reavers
+      And            companions, equipment, vehicles, property and achievements
+
+    A proficiency's mastery stages: Novice, Apprentice (200), Adept (400),
+    Expert (650), Master (900) and Grandmaster (1000). Each has twelve
+    techniques across the stages ('help ashen mastery').
+  commands:
+    - [skills, "your proficiencies, stage and progress"]
+    - ["skill <name>", "one proficiency in full"]
+    - ["mastery [<proficiency>]", "its twelve techniques and how each is learned"]
+    - [train, "near a trainer: what they teach and for what"]
+    - ["learn <technique>", "learn one that is open to you"]
+    - [heirloom, "your heirloom's Lineage and Legacy"]
+  examples:
+    - [skill swordsmanship, "how far to Apprentice"]
+    - [mastery swordsmanship, "what it unlocks, stage by stage"]
+    - [train, "at a trainer in your capital"]
 
 mastery:
   title: Mastery and techniques
   summary: "A proficiency's twelve techniques by stage, and every way to learn them."
   keywords: [mastery, technique, techniques, stage, grandmaster, codex, decipher, research, data, core, milestone, combined, combination, manual, synchronized, synchronised, together]
-  syntax: ["mastery", "mastery <proficiency>", "mastery combined", "mastery synchronized", "decipher <codex or data core>", "research [<technique>]", "learn <manual>"]
-  related: [progression, combat]
+  related: [progression, combat, shortcuts]
   text: |
-    'mastery' lists your proficiencies by category with their stage;
     'mastery <proficiency>' shows its twelve techniques, stage by stage:
-      [x] learned   [ ] you may learn it now   [~] usable through
-      equipment or a lent skill   - locked (and what it still needs)
-    Techniques are learned in different ways:
-      - your first techniques come with the proficiency;
-      - some come by themselves when you reach their stage (milestones);
-      - trainers teach many ('train' near one); some only once you are
-        Honoured (standing 400) with ANY civilization that teaches the
-        proficiency, your own or another;
-      - codices from elite enemies, regional and world bosses:
-        'decipher codex' teaches a technique of that tier you are ready
-        for (kept if none is);
-      - ancient data cores, found in ruins and at relic sites, hold Master
-        techniques: 'decipher core';
-      - research: Expert techniques worked out at a workshop for drams
-        and research notes ('research' lists what you could research).
+
+      [x]  learned
+      [ ]  you may learn it now
+      [~]  usable through equipment or a lent skill
+      -    locked (and what it still needs)
+
+    Ways to learn a technique:
+
+      With the proficiency   your first ones
+      Milestones             some come by themselves when you reach their stage
+      Trainers               many; some only once you are Honoured (standing 400) with any civilization that teaches it
+      Codices                from elites and bosses: 'decipher codex' teaches one of that tier you are ready for
+      Data cores             from ruins and relic sites, holding Master techniques: 'decipher core'
+      Research               Expert techniques, at a workshop, for drams and research notes
+      Manuals                found on elites and in ruins: 'learn manual'
+      Equipment              a few are used, never learned, while you carry the right thing
+
     Combined techniques need two proficiencies, each at its own stage
-    (Inferno Blade: Swordsmanship and Pyrokinesis, both Adept). They are
-    never a class: learn the proficiencies and earn the technique.
-    'mastery combined' lists all fifty-odd, and each proficiency's page
-    shows those it takes part in. Besides the ways above, some come from
-    skill manuals found on elites and in ruins ('learn manual'), a few
-    from finishing a story quest (or by research instead), and some are
-    used, never learned, while you carry the right equipment (Siege
-    Protocol with a heavy gun in hand; Heirloom Resonance with your
-    heirloom).
-    Synchronized techniques are a move you make together with a
-    companion (Crossfire Protocol: a rifleman and a combat drone). You
-    learn one the first time you stand beside a companion that fits,
-    trusts you enough and has practised enough, once your proficiency
-    is ready; never from a trainer. You use it only with such a
-    companion beside you and able to act; it pays from its own stamina.
-    'mastery synchronized' lists all of them and what each still needs.
-    Damage over time refreshes rather than stacks; one transformation at
-    a time; summoned allies are few and leave when their time is up.
+    (Inferno Blade: Swordsmanship and Pyrokinesis, both Adept). Synchronized
+    techniques are made together with a companion (Crossfire Protocol: a
+    rifleman and a combat drone): you learn one the first time you stand
+    beside a companion that fits, trusts you and has practised enough, never
+    from a trainer, and use it only with that companion beside you and able.
+
+    Damage over time refreshes rather than stacks; one transformation at a
+    time; summoned allies are few and leave when their time is up.
+  commands:
+    - [mastery, "your proficiencies by category, with their stage"]
+    - ["mastery <proficiency>", "its twelve techniques"]
+    - [mastery combined, "every combined technique and what it needs"]
+    - [mastery synchronized, "every synchronized technique and what it still needs"]
+    - ["decipher <codex or data core>", "learn what one holds"]
+    - ["research [<technique>]", "at a workshop: what you could research"]
+    - ["techniques <name>", "one technique in full: cost, cooldown, how to learn it"]
+  examples:
+    - [mastery pyrokinesis, "its techniques"]
+    - [decipher codex, "after an elite drops one"]
+    - [techniques inferno blade, "what a combined technique needs"]
 
 combat:
   title: Combat
-  summary: "Fighting, abilities, danger and defeat."
+  summary: "Fighting, techniques, danger and defeat."
   keywords: [combat, fight, attack, kill, abilities, danger, boss, defeat, pvp, protection]
-  related: [progression, warfare]
+  related: [shortcuts, autotech, progression, warfare]
   text: |
-    Combat is the engine's: 'attack <target>', then your abilities by name.
-    'abilities' lists yours. Firearms draw ammunition from your packs.
+    Start a fight with 'attack', then use your techniques by shortcut or
+    name. Firearms draw ammunition from your packs.
+
     Danger rises with distance from the capitals: the roads near them are
-    tame; the dune sea, the fields and the ruins are not; bosses lair in the
-    biolume sinks, the ruins' heart vault and Thornwall Fort, and Ashmaw, the
+    tame; the dune sea, the fields and the ruins are not. Bosses lair in the
+    biolume sinks, the ruins' heart vault and Thornwall Fort; Ashmaw, the
     world's great worm, in the sinking sands. Bosses and elites give Legacy
     to everyone who fought.
+
     Defeat sends you back to your civilization's home with half your health.
-    Players: no fighting in the capitals at all. In the fields and the
-    contested reach, players may fight; elsewhere only factions at war may.
-    New characters, and those just back from defeat, cannot be attacked by
-    other players (attacking one yourself ends that protection).
+
+    Players never fight in the capitals. In the fields and the contested
+    reach players may fight; elsewhere only factions at war may. New
+    characters, and those just back from defeat, can't be attacked by other
+    players (attacking one yourself ends that protection).
+  commands:
+    - ["attack <target>", "start fighting (also 'kill')"]
+    - ["<shortcut> [<target>]", "use a technique: 'tf bandit'"]
+    - [techniques, "yours, with shortcut, cost, cooldown, ready"]
+    - ["consider <target>", "how dangerous they look"]
+    - [flee, "try to get away"]
+  examples:
+    - [consider scavenger, "before you start"]
+    - [attack scavenger, "start the fight"]
+    - [rc, "Riving Cut at whoever you are fighting"]
 
 shortcuts:
   title: Technique shortcuts
   aliases: [shortcuts, shortcut]
   summary: "Short words for your techniques: 'tf bandit' for Twin Fang."
   keywords: [alias, aliases, shortcut, shortcuts, abbreviation]
-  related: [combat, mastery]
+  related: [combat, autotech, mastery]
   text: |
-    Every technique has a short word: 'abilities aliases' lists yours with
-    theirs. Type it, then whom: 'tf bandit' throws Twin Fang at the bandit;
-    alone, at whoever you are fighting. A technique's name works the same
-    way ('twin fang bandit'), as does 'perform twin fang bandit'.
+    Every technique has a short word. Type it, then whom: 'tf bandit' throws
+    Twin Fang at the bandit; on its own, at whoever you are fighting. A
+    technique's name works the same way ('twin fang bandit').
 
-    Your own: 'alias ss scissor strike' makes 'ss' yours; 'alias' lists
-    them; 'alias remove ss' (a default too, for you); 'alias reset ss' or
-    'alias reset all' brings the defaults back. They follow the technique,
-    whatever it is called, and stay with you.
-
-    Nothing ambiguous ever happens: 'twin' when you know Twin Fang and Twin
-    Storm lists both and does nothing. A command's own name always comes
-    first, so no shortcut can be 'look' or 'north'.
+    Your own shortcuts follow the technique whatever it is called, and stay
+    with you. Nothing ambiguous ever happens: 'twin' when you know Twin Fang
+    and Twin Storm lists both and does nothing. A command's own name always
+    comes first, so no shortcut can be 'look' or 'north'.
+  commands:
+    - [techniques, "yours, each with its shortcut"]
+    - [abilities aliases, "every technique you know with all its shortcuts"]
+    - ["alias <word> <technique>", "make one of your own"]
+    - [alias, "your own shortcuts"]
+    - ["alias remove <word>", "take one away (a default too, for you)"]
+    - ["alias reset <word>", "bring a default back ('alias reset all' for every one)"]
+  examples:
+    - [tf bandit, "Twin Fang at the bandit"]
+    - [alias ss scissor strike, "'ss' is now Scissor Strike"]
+    - [alias reset all, "back to the game's shortcuts"]
 
 autotech:
   title: Automatic techniques
@@ -193,31 +249,38 @@ autotech:
   keywords: [autotech, automatic, auto]
   related: [shortcuts, rotation, combat]
   text: |
-    'autotech add <technique>' puts a technique in your list; 'autotech on'
-    switches them on. In a fight, whenever you would swing, the first in
-    your list that is ready is used for you, exactly as if you had typed it
-    (same costs, cooldowns and checks); if none is, you swing as usual.
-    Anything you type comes first. Nothing is ever used outside a fight, or
-    against anyone not already fighting you.
+    Put techniques in a list and switch it on. In a fight, whenever you would
+    swing, the first one in your list that is ready is used for you, exactly
+    as if you had typed it: the same costs, cooldowns and checks. If none is
+    ready you swing as usual. Anything you type comes first. Nothing is ever
+    used outside a fight, or on anyone not already fighting you.
 
-    'autotech' shows the list and why each is or isn't ready.
-    'autotech priority <technique> <n>' moves one; 'disable' and 'enable'
-    keep its place; 'remove' and 'clear' take them out.
-    'autotech condition rs self.hp < 40%' uses it only then. Others:
-    target.hp <= 25%, enemies >= 3, companion.hp < 50%, party.hp < 60%,
-    self lacks <state>, after parry, weapon rifle, transformed, target in
-    melee, outnumbered; join them with 'and' and 'or'.
-    'autotech target <technique> self|companion|party|opponent|threat|
-    weakest|nearest|leader' says whom.
-    'autotech reserve energy 30%' keeps 30% of your energy back;
-    'autotech reserve override <technique> on' lets a heal dip into it.
+    Conditions ('autotech condition'): self.hp < 40%, target.hp <= 25%,
+    enemies >= 3, companion.hp < 50%, party.hp < 60%, self lacks <state>,
+    after parry, weapon rifle, transformed, target in melee, outnumbered;
+    join them with 'and' and 'or'. Targets ('autotech target'): self,
+    companion, party, opponent, threat, weakest, nearest, leader.
+
     Grandmaster techniques, summonings and transformations are used only
-    after 'autotech ultimates on'.
-
-    Companions: 'companion autotech <companion> add <technique>' and 'on'
-    give one its own list, used with its own stamina and cooldowns; its
-    mode still decides whether it fights. A synchronized technique waits
-    until you are both there and able.
+    after 'autotech ultimates on'. A companion's own list uses its stamina
+    and cooldowns; its mode still decides whether it fights.
+  commands:
+    - [autotech, "your list and why each is or isn't ready"]
+    - ["autotech on | off", "switch the list on or off"]
+    - ["autotech add <technique>", "put one at the end of the list"]
+    - ["autotech priority <technique> <n>", "move one"]
+    - ["autotech condition <technique> <condition>", "use it only when ('always' to clear)"]
+    - ["autotech target <technique> <who>", "whom it is used on"]
+    - ["autotech reserve <resource> <n%>", "keep some back for yourself"]
+    - ["autotech disable | enable <technique>", "skip one, keeping its place"]
+    - ["autotech remove <technique>", "take one out ('autotech clear' for all)"]
+    - ["companion autotech <companion> ...", "the same, for a companion's own list"]
+  examples:
+    - [autotech add riving cut, "Riving Cut first"]
+    - [autotech add mending touch, "then a heal"]
+    - [autotech condition mending touch self.hp < 40%, "only when you're hurt"]
+    - [autotech reserve stamina 20%, "always keep a fifth back"]
+    - [autotech on, "and go"]
 
 rotation:
   title: Rotations
@@ -226,34 +289,57 @@ rotation:
   keywords: [rotation, rotations, profile, profiles, loadout]
   related: [autotech, shortcuts]
   text: |
-    'rotation create Solo' keeps your automatic techniques, reserves and
-    companions' lists as they are now, under that name. Make another for
-    boss fights or for healing, then 'rotation load <name>' to switch, even
-    in a fight: no cooldown or action is reset. 'rotation' lists them,
-    'rotation inspect <name>' shows one, 'rotation save' keeps changes to
-    the one in use, 'rotation rename <old> <new>' and 'rotation delete
-    <name>' tidy up. Up to 8.
+    A rotation keeps your automatic techniques, reserves and companions'
+    lists as they are now, under a name. Keep one for solo fights, one for
+    bosses and one for healing, and switch between them even in a fight: no
+    cooldown or action is reset. You can keep up to eight.
+
+    The start of a name is enough when only one rotation starts that way.
+  commands:
+    - [rotation, "your rotations, and the one in use"]
+    - ["rotation create <name>", "keep the list as it is now"]
+    - ["rotation load <name>", "switch to one"]
+    - ["rotation save", "keep changes to the one in use"]
+    - ["rotation inspect <name>", "see one without loading it"]
+    - ["rotation rename <old> <new>", "rename one"]
+    - ["rotation delete <name>", "delete one (its whole name)"]
+  examples:
+    - [rotation create Solo, "keep what you have"]
+    - [rotation load boss, "switch for a boss fight"]
+    - [rotation save, "after tweaking it"]
 
 equipment:
   title: Equipment
   summary: "Weapons, armour, suits, implants, crafting, heirlooms."
   keywords: [equipment, weapons, armour, armor, firearm, energy, shield, suit, implant, craft, crafting, heirloom, legacy]
-  syntax: ["equipment", "wear <item>", "recipes", "craft <recipe>", "enhance <item> lineage", "heirloom"]
   related: [progression, survival, sets]
   text: |
     Melee weapons, firearms (pistol, rifle, sniper rifle, heavy guns: each
-    uses its own ammunition), energy weapons (no ammunition), shields,
+    with its own ammunition), energy weapons (no ammunition), shields,
     environment suits, light, medium, heavy and powered armour, two implant
     slots, tools and extraction gear. Requirements are statistics and
     skills: nothing is reserved to a civilization.
-    Crafting: forges, fabricators, refineries, cybernetics benches, aether
-    infusers and medical stations in the capitals (and in workshops players
-    build). Your proficiency improves what you make. 'recipes' at a station.
-    Items wear and are repaired; refinement, resonance and ascension improve
-    them. Eighteen equipment sets reward pieces worn together ('help equipment sets').
+
+    Crafting is done at forges, fabricators, refineries, cybernetics
+    benches, aether infusers and medical stations, in the capitals and in
+    workshops players build; your proficiency improves what you make. Items
+    wear and are repaired; refinement, resonance and ascension improve them.
+    Eighteen equipment sets reward pieces worn together ('help ashen sets').
+
     Your heirloom is bound to you: it can never be traded, dropped, sold or
     destroyed. It grows through Lineage, paid in Legacy; each tier also asks
-    a milestone of you ('heirloom' shows which).
+    a milestone of you.
+  commands:
+    - [equipment, "what you wear and wield"]
+    - ["wear <item>", "put something on (wield a weapon the same way)"]
+    - ["inspect <item>", "an item in full: requirements, set, condition"]
+    - [recipes, "at a station: what you can make here"]
+    - ["craft <recipe>", "make it"]
+    - [heirloom, "your heirloom, its tier and the next milestone"]
+  examples:
+    - [inspect rifle, "before you buy it"]
+    - [recipes, "at a fabricator"]
+    - [heirloom, "what Lineage needs next"]
 
 sets:
   title: Equipment sets
@@ -261,203 +347,247 @@ sets:
   summary: "The eighteen equipment sets: bonuses, full-set abilities, and where to find them."
   keywords: [sets, set, gearsets, collection, juggernaut, duelist, siegebreaker, aetherweaver, soulbinder, oracle, ghost, longshot, nexus,
              reaper, leviathan, voidforged, sovereign, phoenix, relic, panoply, quartermaster, commendation, sigil, clearance]
-  syntax: ["gearsets", "gearsets <set>", "sets [set]", "inspect <item>", "resonance"]
   related: [equipment, progression, warfare]
   text: |
-    Eighteen sets. Each civilization has four: its first set (Bastion
-    Warplate, Veilwalker, Meridian Field Kit) and three more:
+    Each civilization has four sets: its first set (Bastion Warplate,
+    Veilwalker, Meridian Field Kit) and three more. Six are found in the
+    open world.
+
       Iron Dominion        Iron Juggernaut, Ashsteel Duelist, Siegebreaker
       Veiled Covenant      Aetherweaver, Soulbinder, Ascendant Oracle
       Meridian Collective  Ghost Circuit, Longshot, Nexus Engineer
-    Six more are found in the open world: Dune Reaper, Leviathan Carapace,
-    Voidforged Regalia, Wasteland Sovereign, Phoenix Protocol, Relic Hunter.
+      Open world           Dune Reaper, Leviathan Carapace, Voidforged Regalia, Wasteland Sovereign, Phoenix Protocol, Relic Hunter
 
-    Bonuses add up as you wear more of a set, and a complete set (except
-    the first three) gives an ability of its own: Unstoppable, Riposte,
-    Breach, Resonant Weave and so on. Two ascended pieces add a bonus; a whole
-    set at Ascension II strengthens its ability by a quarter and shines.
-    Pieces of different sets mix freely: three 2-piece bonuses from three
-    sets all apply. Pieces of any of the eighteen sets worn together also
-    build Panoply, a resonance of matched gear ('resonance'); other gear
-    does not count toward it. No set is simply better than
-    another: each is built for a way of fighting, and gives something up.
+    Bonuses add up as you wear more of a set, and a complete set (except the
+    first three) gives an ability of its own: Unstoppable, Riposte, Breach,
+    Resonant Weave and so on. Two ascended pieces add a bonus; a whole set at
+    Ascension II strengthens its ability by a quarter. Pieces of different
+    sets mix freely, and pieces of any set worn together build Panoply.
+    No set is simply better than another: each suits a way of fighting.
 
-    Anyone may wear any set. Requirements are statistics and proficiencies.
-    A civilization's sets come from its quartermaster (the panoply warden in
-    Bastion Kharn, the vestment keeper in Hollowmere, the kit registrar in
-    Meridian), who sells each piece once your standing with that
-    civilization is high enough (Trusted, Citizen, Honoured, Exalted:
-    anyone can earn it); from that quartermaster's quests; and from its
-    capital's own workshops, with commendations, sigils or clearance chips
-    earned on those quests. The universal sets drop from elites, regional
-    and world bosses, are crafted from what those fights and journeys give,
-    come from the exiled warchief's campaign at Concord Crossing, or are
-    found by exploring: relic sites give relic ciphers each time you survey
-    them.
-
-    'gearsets' lists the collection; 'gearsets <set>' shows its pieces,
-    what each needs, where each comes from, its bonuses and its ability.
-    'sets' shows the sets you are wearing; 'inspect' a piece shows its set.
+    Anyone may wear any set. A civilization's sets come from its
+    quartermaster (the panoply warden in Bastion Kharn, the vestment keeper
+    in Hollowmere, the kit registrar in Meridian) once your standing is high
+    enough, from that quartermaster's quests, and from its capital's
+    workshops. The open-world sets drop from elites and bosses, are crafted
+    from what those fights give, come from the exiled warchief's campaign at
+    Concord Crossing, or are found exploring relic sites.
+  commands:
+    - [gearsets, "the whole collection"]
+    - ["gearsets <set>", "its pieces, what each needs, where each comes from, its bonuses"]
+    - [sets, "the sets you are wearing"]
+    - [resonance, "your Panoply from matched set pieces"]
+    - ["inspect <item>", "a piece and its set"]
+  examples:
+    - [gearsets longshot, "a sniper's set"]
+    - [sets, "what you have on now"]
 
 companions:
   title: Companions
   summary: "Beasts, drones, constructs and familiars."
   keywords: [companions, companion, pet, drone, beast, familiar, construct, feed, evolve, bond, passive, passives, trait, tactics, technique, ultimate, path, vanguard, skirmisher, mystic, warden, proficiency, mode, modes, aggressive, defensive, support, protective, utility, synchronized]
-  syntax: ["companions", "companion status <name>", "companion buy <kind>", "feed <companion> <item>", "passives [<companion>]", "tactics [<companion>]", "tactics <companion> <technique> [at <target>]", "companion evolve <name> [<form>]"]
-  related: [creation, mastery]
+  related: [creation, mastery, autotech]
   text: |
-    Modes ('companion mode <name> <mode>'): every companion can be
-    passive, defensive, support, protective or utility, and aggressive
-    once it trusts you. Aggressive presses every attack and finishes the
-    hurt; defensive holds back unless a fight is big or you are hurt;
-    passive never attacks but still tends you; support tends you early
-    and never attacks; protective shields you early and goes for whoever
-    is attacking you; utility plays its tricks. All of them watch your
-    health and their own, keep stamina back for guarding and tending,
-    and mind the weather: in a sandstorm they shield you sooner and a
-    machine's sensors are blind; in the heat they pace themselves.
     You begin with one companion; each capital's keeper sells its own six
-    (and the others' to those it trusts). They grow with you: levels, bond,
-    new abilities at level 4, an evolution at level 10 with enough bond.
-    Care: creatures need water, machines power cells, familiars aether dust.
-    Behaviour modes: passive, defensive, aggressive, protective, support,
-    scout, guard, patrol. A defeated companion recovers (creatures rest,
-    familiars return to the aether, machines are rebuilt at a keeper).
-    Constructs take drone plating. 'help companions' has every command.
-    Passives ('passives'): every companion has its own innate passive from
-    the start and a trait of its own; a role passive at level 4 and
-    another at bond 50; and one more when it evolves. Some strengthen the
-    companion, some lend you something while it is with you (statistics,
-    shelter from heat or fumes, a trickle of stamina or health), some heal
-    or repair it, some spot the hidden. From several companions you get
-    the best of each, never all added together. Your companions' passives
-    are theirs: they never take the place of your own two.
-    Techniques ('tactics'): beside its basic attack or aid, each companion
-    has six of its own: a strike from the start, a defence at level 3,
-    support at 5, a trick at 6, its signature at level 8 once it trusts
-    you (bond 40), and its ultimate when it evolves. They use its own
-    statistics, stamina and cooldowns, never yours. In a fight it chooses
-    for itself by its mode: it tends you first when you are hurt, guards
-    when things go badly, and saves its ultimate for elites and bosses.
-    Passive companions only tend you; manual ones wait for 'tactics <name>
-    <technique>'. Healers tend you with their basic aid too.
-    Evolving ('companion evolve <name>'): each companion can evolve its own
-    way or down a path (Vanguard, Skirmisher, Mystic or Warden). A path
-    reshapes it (stronger here, weaker there, never stronger overall) and
-    brings its own passive, proficiency, modes and ultimate. Each form has
-    its own look. Choose with 'companion evolve <name> <form>'.
-    Proficiencies ('tactics'): its own, never yours. It practises them by
-    using its techniques and rises from Novice to Master; each rank makes
-    those techniques a little better.
+    (and the others' to those it trusts). Companions grow with you: levels,
+    bond, new abilities at level 4, and an evolution at level 10 with enough
+    bond. Creatures need water, machines power cells, familiars aether dust.
+    A defeated companion recovers: creatures rest, familiars return to the
+    aether, machines are rebuilt at a keeper.
+
+    Modes decide how it fights:
+
+      aggressive  presses every attack and finishes the hurt (once it trusts you)
+      defensive   holds back unless a fight is big or you are hurt
+      protective  shields you early and goes for whoever attacks you
+      support     tends you early and never attacks
+      passive     never attacks, still tends you
+      utility     plays its tricks
+
+    Each has six techniques of its own: a strike from the start, a defence
+    at level 3, support at 5, a trick at 6, its signature at level 8 once it
+    trusts you (bond 40), and its ultimate when it evolves. They use its own
+    statistics, stamina and cooldowns. It chooses for itself by its mode;
+    'tactics' tells it what to do. Passives: an innate one and a trait from
+    the start, one at level 4, one at bond 50, one more when it evolves; from
+    several companions you get the best of each, never all added together.
+
+    Evolving: its own way or down a path (Vanguard, Skirmisher, Mystic or
+    Warden). A path reshapes it, stronger here and weaker there, never
+    stronger overall, and brings its own passive, proficiency, modes and
+    ultimate.
+  commands:
+    - [companions, "yours, at a glance"]
+    - ["companion status <name>", "one in full"]
+    - ["companion mode <name> <mode>", "how it fights"]
+    - ["feed <companion> <item>", "water, power cells or aether dust"]
+    - ["passives [<companion>]", "its passives"]
+    - ["tactics <companion> <technique> [at <target>]", "tell it what to use"]
+    - ["companion evolve <name> [<form>]", "evolve it, or see the forms"]
+    - ["companion buy <kind>", "at a keeper"]
+  examples:
+    - [companion mode hound protective, "keep it close"]
+    - [tactics hound plated charge at scavenger, "a charge, now"]
+    - [companion evolve hound, "see its forms first"]
 
 vehicles:
   title: Vehicles
   summary: "Sand bikes, transports, crawlers, skiffs, gliders and mechs."
   keywords: [vehicles, vehicle, bike, transport, crawler, skiff, glider, aircraft, mech, drive, pilot, fuel, garage]
-  syntax: ["vehicle buy <kind>", "board <vehicle>", "drive <direction>", "refuel", "park"]
   related: [commerce]
   text: |
-    Dealers: the Engine Works and Mech Gantry in Bastion Kharn, the Hangar
-    Deck in Meridian Spire. Sand bikes and skiffs are fast; transports and
-    crawlers carry crews and cargo; gliders fly (never in a storm); recon
-    and heavy mechs fight. Each has its own statistics, fuel or reactor,
-    armour, components and damage: a damaged leg slows a mech, a failing
-    engine sputters. Driving or piloting needs a little proficiency
-    (Vehicle Operation, Mech Piloting); a skilled pilot reacts faster and
-    spends less fuel, but never lends the machine their own strength.
-    Garages and hangars store vehicles; fuel stations refuel them.
+    Sand bikes and skiffs are fast; transports and crawlers carry crews and
+    cargo; gliders fly (never in a storm); recon and heavy mechs fight. Each
+    has its own statistics, fuel or reactor, armour, components and damage: a
+    damaged leg slows a mech, a failing engine sputters.
+
+    Driving or piloting needs a little proficiency (Vehicle Operation, Mech
+    Piloting); a skilled pilot reacts faster and spends less fuel. Dealers:
+    the Engine Works and Mech Gantry in Bastion Kharn, the Hangar Deck in
+    Meridian Spire. Garages and hangars store vehicles; fuel stations refuel
+    them.
+  commands:
+    - ["vehicle buy <kind>", "at a dealer"]
+    - ["board <vehicle>", "get in"]
+    - ["drive <direction>", "go (a mech or glider is piloted the same way)"]
+    - [refuel, "at a fuel station"]
+    - [park, "leave it in a garage or hangar"]
+  examples:
+    - [board bike, "your sand bike"]
+    - [drive north, "out of the gate"]
 
 commerce:
   title: Commerce
   summary: "Drams, banks, prices, the exchange, warehouses, caravans, businesses."
   keywords: [commerce, money, drams, bank, shop, buy, sell, trade, market, exchange, warehouse, caravan, business, price]
-  syntax: ["wallet", "list", "buy <item>", "sell <item>", "bank", "market", "warehouse"]
   related: [vehicles, construction]
   text: |
     The currency is the dram. Banks: the Ironbank (Kharn), the Covenant
-    Treasury (Hollowmere), the Collective Bank (Meridian Spire).
+    Treasury (Hollowmere) and the Collective Bank (Meridian Spire).
+
     Prices differ by region: each capital makes some things cheaply and
-    lacks others, the frontier is dear in everything but what is dug there.
-    Shops buy what players bring and restock from production and caravans,
-    so what you dig and make feeds the economy. Sales taxes go to each
-    civilization's treasury. The Waste Exchange (any 'market') lists
-    anything for sale or auction. Warehouses store goods; caravans pay the
-    Sunscar toll. Found a business at the Trade Authority. Aetherite is
-    valuable, but water, ore, scrap, composites and ancient fragments all
-    sell where they are scarce.
+    lacks others, and the frontier is dear in everything but what is dug
+    there. Shops buy what players bring and restock from production and
+    caravans, so what you dig and make feeds the economy. Sales taxes go to
+    each civilization's treasury.
+
+    The Waste Exchange lists anything for sale or auction. Warehouses store
+    goods; caravans pay the Sunscar toll; businesses are founded at the
+    Trade Authority. Aetherite is valuable, but water, ore, scrap,
+    composites and ancient fragments all sell where they are scarce.
+  commands:
+    - [wallet, "your drams and accounts"]
+    - [list, "in a shop: what is for sale"]
+    - ["buy <item>", "buy it"]
+    - ["sell <item>", "sell it"]
+    - [bank, "at a bank: your accounts"]
+    - [market, "the Waste Exchange"]
+    - [warehouse, "goods you have stored"]
+  examples:
+    - [list, "what this shop has"]
+    - [sell scrap, "where scrap is scarce"]
 
 construction:
   title: Construction
-  summary: "Building shelters, homes, workshops, garages, refineries, towers and outposts in the waste."
+  summary: "Shelters, homes, workshops, garages, refineries, towers and outposts in the waste."
   keywords: [construction, build, building, blueprint, shelter, house, warehouse, workshop, garage, refinery, tower, outpost, settlement]
-  syntax: ["blueprints", "build <blueprint>", "construction", "structures"]
-  related: [warfare, commerce]
+  related: [homestead, warfare, commerce]
   text: |
-    Nothing is built in the capitals. In the waste, zones take buildings:
-    the crossroads and bone flats (homes, trading posts, workshops), the
-    oasis (homes, gardens), the Sunscar line (towers, outposts, walls), the
-    extraction camp's yards (refineries, garages, depots) and the reach
-    (fortifications). Blueprints: dune shelter, sandstone house, warehouse,
-    trading post, field workshop, garage, refinery, condenser station,
-    watch tower, outpost, scrap wall. They need materials (scrap, composite,
-    ingots, components) and a multitool. Built rooms are indoors: shelter
-    from sun and storm. Structures decay in storms unless maintained.
-    Found a settlement in the waste and its holder decides who builds there
-    and collects its taxes.
+    Nothing is built in the capitals. In the waste, each zone takes its own
+    kinds of building:
+
+      Crossroads, bone flats   homes, trading posts, workshops
+      Oasis                    homes, gardens
+      Sunscar line             towers, outposts, walls
+      Extraction yards         refineries, garages, depots
+      Contested reach          fortifications
+
+    Blueprints need materials (scrap, composite, ingots, components) and a
+    multitool. Built rooms are indoors: shelter from sun and storm.
+    Structures decay in storms unless maintained. Found a settlement and its
+    holder decides who builds there and collects its taxes.
+  commands:
+    - [build blueprints, "what you can build, and what each needs"]
+    - ["construct <blueprint>", "start building it here"]
+    - [construct status, "how your building is coming along"]
+    - [structures, "what stands here"]
+    - ["build repair | reinforce <structure>", "keep it standing"]
+  examples:
+    - [build blueprints, "where to start"]
+    - [construct dune shelter, "the cheapest roof"]
 
 warfare:
   title: Warfare
   summary: "Civilizations at war over the contested reach."
   keywords: [warfare, war, faction, territory, capture, siege, objective, enlist, reavers, organization]
-  syntax: ["factions", "faction enlist <civilization>", "war", "objectives", "territories"]
   related: [combat, construction]
   text: |
-    The capitals are never at risk: they cannot be claimed or besieged.
-    War is fought over the contested reach: the Shardfall beacon (a capture
-    point), the aqueduct valves (a control point), the pumping station (a
-    supply depot) and Thornwall Fort (the Dune Reavers' stronghold). Enlist
-    with a civilization, or found a company with friends, and take
+    The capitals are never at risk: they can't be claimed or besieged. War
+    is fought over the contested reach:
+
+      Shardfall beacon   a capture point
+      Aqueduct valves    a control point
+      Pumping station    a supply depot
+      Thornwall Fort     the Dune Reavers' stronghold
+
+    Enlist with a civilization, or found a company with friends, and take
     objectives: holding them wins wars, not killing people. Water and
-    Aetherite supply the troops. Killing Reavers pleases every civilization.
-    Settlements in the waste can be claimed, taxed and defended with walls,
-    towers and outposts.
+    Aetherite supply the troops. Killing Reavers pleases every
+    civilization. Settlements in the waste can be claimed, taxed and
+    defended with walls, towers and outposts.
+  commands:
+    - [factions, "your standing with each civilization"]
+    - ["faction join <civilization>", "enlist with a side"]
+    - ["faction create <name>", "found a company with friends"]
+    - [war, "the wars being fought"]
+    - [war objectives, "what is held, and by whom"]
+    - [territory list, "claimed ground"]
+  examples:
+    - [faction join iron dominion, "enlist with the Iron Dominion"]
+    - [war objectives, "before you ride out"]
 
 homestead:
   title: Your homestead
   summary: "The settlement every settler is given outside their capital."
   keywords: [homestead, settlement, home, starter, respawn, handbook, strongbox, condenser]
-  syntax: ["handbook [<chapter> | replace]", "respawn [settlement | capital]", "build rename <structure> <name>", "build upgrade <structure>"]
   related: [construction, warfare, ashen]
   text: |
     Every settler is given a homestead on a homestead row outside their
     capital: a staked yard with a claim marker, a water condenser and a
     fabricator, a dug-out shelter with a bed and a strongbox, and open
-    ground to build on. It is yours: name it, describe its rooms, build on
-    it, upgrade it into a Homestead Hold, add annexes, lock it and invite
-    friends. The first time you stand in it, its claim is registered as a
-    territory in your name.
+    ground to build on. Name it, build on it, upgrade it into a Homestead
+    Hold, lock it and invite friends. The first time you stand in it, its
+    claim becomes a territory in your name.
 
-    For its first weeks it is protected: nobody can damage it, take it
-    apart or claim its ground. After that it must be defended like any
-    other holding ('build repair', 'build reinforce').
-
-    'handbook 15' (or 'read handbook 15') gives the way there from your
-    capital, worked out from the roads as they are today, and the registry
-    mark that the 'build' commands use for it. 'respawn settlement' makes
-    you wake in its shelter after a defeat; 'respawn capital' undoes it.
-    Each character gets one starter homestead, and each account a few.
+    For its first weeks nobody can damage it, take it apart or claim its
+    ground. After that it must be defended like any other holding. Each
+    character gets one starter homestead, and each account a few.
+  commands:
+    - [handbook 15, "the way there from your capital, and its registry mark"]
+    - [respawn settlement, "wake in its shelter after a defeat"]
+    - [respawn capital, "wake in your capital again"]
+    - ["build rename <structure> <name>", "name it"]
+    - ["build upgrade <structure>", "grow it"]
+  examples:
+    - [handbook 15, "find your way home"]
+    - [respawn settlement, "make it home"]
 
 handbook:
   title: The Frontier Survival Handbook
   summary: "The bound book every settler carries."
   keywords: [handbook, book, manual, guide, frontier]
-  syntax: ["handbook", "handbook <chapter>", "read handbook <chapter>", "handbook replace"]
   related: [homestead, ashen]
   text: |
     Fifteen chapters on everything from basic commands to territorial war,
-    and a last chapter about your own homestead and the way to it. It is
-    bound to you: it can't be dropped, traded or destroyed. If it is ever
-    lost, 'handbook replace' (or simply logging in) gives you a new copy.
+    and a last one about your own homestead and the way to it. It is bound to
+    you: it can't be dropped, traded or destroyed. If it is ever lost, a new
+    copy comes when you log in.
+  commands:
+    - [handbook, "the chapters"]
+    - ["handbook <chapter>", "read one (also 'read handbook <chapter>')"]
+    - [handbook replace, "a new copy, if yours is lost"]
+  examples:
+    - [handbook 1, "the first chapter"]
 
 staff:
   title: Staff tools for the Ashen Dominion
@@ -468,22 +598,23 @@ staff:
   text: |
     Admins only; every use is audited.
 
-    'max <player>' raises a character to the top of what they have: their
-    own proficiencies to Grandmaster with every technique they open
-    (combined and synchronized ones too, where the stages are reached),
-    Exalted standing with their civilization, their companions to the
-    highest level and bond, evolved (when beside them) with every companion
-    proficiency mastered, a vehicle, their heirloom at its fullest, and
-    their civilization's set that suits them best, ascended and worn
-    (what they wore goes into their pack). Nothing else is raised: what a
-    piece or the vehicle asks that they lack is listed, and 'meet' (as in
-    'max Leo gear meet') raises it.
+    'max' raises a character to the top of what they have: their own
+    proficiencies to Grandmaster with every technique they open, Exalted
+    standing with their civilization, their companions to the highest level
+    and bond (evolved when beside them), a vehicle, their heirloom at its
+    fullest, and their civilization's best-suited set, ascended and worn.
+    Nothing else is raised: what a piece or the vehicle asks that they lack
+    is listed, and 'meet' raises it.
 
-    'max <player> all' does the same for every proficiency. Name parts to
-    do only those: proficiencies, techniques, standing, companion, mount,
-    heirloom, gear. Choose with set=<set>, form=<evolution> and
-    mount=<vehicle>: 'max Leo gear set=nexus_engineer',
-    'max Leo companion form=hearthfire', 'max Leo mount=dust_glider'.
-
-    'profset <player> <proficiency> <stage or 0-1000>' sets one
-    proficiency ('profset Leo hacking adept').
+    Name parts to do only those: proficiencies, techniques, standing,
+    companion, mount, heirloom, gear. Choose with set=, form= and mount=.
+  commands:
+    - ["max <player>", "everything they have, to the top"]
+    - ["max <player> all", "every proficiency, not only theirs"]
+    - ["max <player> <part> [meet]", "only that part (and what it needs)"]
+    - ["profset <player> <proficiency> <stage or 0-1000>", "set one proficiency"]
+  examples:
+    - [max Leo, "a character ready for testing"]
+    - [max Leo gear meet, "gear and what it asks"]
+    - [max Leo gear set=nexus_engineer, "a chosen set"]
+    - [profset Leo hacking adept, "one proficiency"]

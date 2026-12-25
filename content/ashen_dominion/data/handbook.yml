@@ -33,6 +33,7 @@ chapters:
         'who'                     who is in the waste
 
       Yourself
+        'score'                   your character on one sheet ('score full', 'score survival')
         'origin'                  your civilization, proficiencies, passives and standing
         'stats'                   your statistics
         'inventory', 'equipment'  what you carry and wear

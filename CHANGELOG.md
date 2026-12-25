@@ -2,6 +2,58 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.21 — Ashen Dominion's score sheet: the character alone
+
+- **Seven sections.** Ashen Dominion's `score` is now about your character alone: Identity (name and title; civilization, your standing with it, other factions, your form or active transformation), Vitals (health, stamina, energy, with maximum and recovery), Statistics (the eight statistics: effective value and rank, with the natural value and the modifiers' sum when they differ), Survival, Character condition (combat status, injuries, buffs and debuffs, resource thresholds, encumbrance), Progression (mastery, techniques, passive gifts, Legacy) and Equipment summary (sets, armor and weapon rank, the bound heirloom with its lineage and tier). `score full` has the same seven.
+- **Off the sheet, still in their commands.** Companions, mounts and vehicles, money, property, territory, reputation with others and the homestead are no longer on the sheet, not even in `score full`; `companions`, `vehicle`, `party`, `wallet`, `bank`, `property`, `territory`, `reputation`, `heirloom` and `handbook 15` are unchanged. `score companion` (or `economy`, `reputation`, `property`) says which command has it now.
+- **Saved choices.** A player's score choices that name a section now gone (hidden, shown or ordered) are passed over without an error, and dropped the next time they change their choices; looking never rewrites them. A section added since an order was saved (Character condition) goes where the game puts it. Modes, customization, links and screen-reader output are as before.
+- **For packs.** A section's options may leave rows out by label (`config: { omit: %w[Load] }`). Built only with `score_section` and `remove_score_section`; no new mechanics, no GMCP package. A pack loaded after Ashen Dominion defines each score section id once: it uses its own ids, not one Ashen Dominion defines or removes.
+- Help (`help ashen`, `help score`), the handbook's first chapter and [docs/SCORE.md](docs/SCORE.md) describe the new sheet.
+
+Upgrading: `update hotboot v1.0.21` from 1.0.13 or later (or install by hand and `copyover`); no world or player data change.
+
+## 1.0.20 — Score sheet, deployment fetch and web client fixes
+
+- A section named by the start of two (`score com`: combat and companion) is named back and nothing is chosen, for `score <section>` and every `score customize` command; a whole id or title, or a start that fits one section, still works.
+- `score customize move <section> <place>` refuses a place outside 1 to the number of sections (`0`, `-1`, `99`) and moves nothing; the reply gives the place the section actually has.
+
+- **Deployment fetch under Landlock.** On Ubuntu (and anywhere `/etc/resolv.conf` is a link, as with systemd-resolved), `update fetch` failed at once: the worker inherits the server's sandbox, Landlock checks a link's target, and `/etc/resolv.conf` points into `/run`, which wasn't allowed (`Permission denied @ rb_sysopen - /etc/resolv.conf`). The resolver's and TLS's files are now allowed by name (each through its link: only that file), with the real directory behind the certificate store's links, read-only. Nothing else is opened up, and Landlock stays on.
+- **A dead worker says why.** The message kept only the last three lines of the worker's error output, its backtrace's end; it now gives the error line itself ("worker stopped unexpectedly (...: Permission denied @ rb_sysopen - /etc/resolv.conf (Errno::EACCES))").
+- **Web client.** Technique buttons kept counting only while a timer tick came within a second of the cooldown's end; a late tick (a background tab, a busy machine) left a button showing its last countdown. They are now redrawn until every countdown has reached zero.
+
+Upgrading: this release can't be fetched by the release it fixes, if your server is affected: install it by hand (unpack it over the installation, or `git pull`) and restart or `copyover`; `update fetch` works from then on. Otherwise `update hotboot v1.0.20` from 1.0.13 or later; no world or data change.
+
+## 1.0.19 — The score sheet; cleaner help, skills and techniques
+
+**The score sheet** ([docs/SCORE.md](docs/SCORE.md))
+
+- `score` (also `sheet`): your character on one sheet. Identity (location and whose territory, factions, a transformation, condition), vitals (bars, percentage, recovery, reserved, thresholds), the eight statistics (effective value, rank, how far modifiers move them), combat (opponent, weapons, states, injuries, automatic techniques and rotation), progression (best skills with rank and progress, techniques known), equipment (sets and completion, ranks, condition, load), companions, mounts and vehicles; and, in `score full`, reputation, money and property.
+- `score full`, `score compact`, `score detailed`, and `score <section>` for one in full (natural values and every modifier's source under `score stats`, every skill under `score progression`, every worn item under `score equipment`).
+- `score customize hide|show <section>`, `move <section> <place>`, `compact|standard|detailed`, and `score reset`: kept with the character through restarts and copyovers.
+- Every value is read from the system that keeps it (the same calls as `stats`, `resources`, `equipment`, `wallet`...); nothing is calculated or changed by looking, nothing runs in the background, and a system that is off or missing leaves its section out. Headings link to the section in full (MXP); a screen reader hears plain `label: value` lines. No GMCP package, no new mechanics.
+- Packs: `score_section` adds or replaces a section (title, priority, shown by default or not, visibility, compact, standard and detailed views), `extends:` adds rows to another (or under the name), options alone configure one, `remove_score_section` takes one away. A failing section is left out, never the sheet.
+- Ashen Dominion registers its civilization and standing (under your name, and `score civilization`), survival (weather, temperature, time of day, indoors or out, hydration and aether with their rates, visibility, hazards, protection, conditions), heirloom and Legacy, and homestead; adds starting proficiencies, combined and synchronized techniques, passive gifts and Legacy to progression and the heirloom to equipment; and leaves water and aether out of vitals, since survival tells them. The handbook's first chapter and `help ashen` start with `score`.
+
+**Release checks**
+
+- Two test races fixed: the 1.0.15 upgrade test waited for any output ('.') before the alias reply came; the Studio test expected a help title in capitals.
+
+
+**Help pages**
+
+- Each page reads top to bottom: the title as written (not in capitals, no category repeated beside it), the summary in a dim line, Usage one form a line, short paragraphs, a **Commands** table (what to type, what it does) and **Examples** that say what each does. Topics no longer show a line of search aliases; long command names put their text on the next line instead of pushing every row over; indented lists in a topic's text become aligned tables.
+- Every topic rewritten in that shape: the engine's 26, the packs' 27 and Ashen Dominion's 19, keeping their facts, names and titles. New field `commands` and examples with notes (docs/HELP.md); plain examples still work.
+- Fixed in the help: Ashen Dominion's construction and warfare topics named commands that don't exist (`blueprints`, `construction`, `objectives`, `territories`, `faction enlist`); they now name `build blueprints`, `construct <blueprint>`, `construct status`, `war objectives`, `territory list` and `faction join <civilization>`. A test now checks that every command a topic names exists.
+- A topic that already shows a command's usage doesn't repeat it under its own table.
+
+**Skills and techniques**
+
+- `skills`: one table, the header once, each category a heading in it, rank and a progress bar.
+- `techniques`, `abilities`, `spells`: what you know as a table by skill, with each one's shortcut, cost, cooldown and whether it is ready now; "Can learn now" lists only what can be learned (and how); the rest is counted, and `all` lists it. *(gear)* and *(lent)* mark access that isn't learned, explained under the table.
+- `techniques <name>` (and `abilities <name>`, `spells <name>`): one in full: status, skill, shortcuts, cost, cooldown, and how to use it (its shortcut, `autotech add`) or learn it (`train`). A name that fits several lists them.
+
+Upgrading: `update hotboot v1.0.19` from 1.0.13 or later; no world or data change.
+
 ## 1.0.18 — Automatic technique fixes
 
 Six issues found in review of 1.0.16's automatic techniques, each fixed and covered by a test:

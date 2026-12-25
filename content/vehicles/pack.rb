@@ -14,27 +14,26 @@
 # patrol drone.
 
 # -- terrains vehicles need ------------------------------------------------------------
-help_topic :vehicles, summary: "Piloting, driving and looking after vehicles", text: <<~TEXT
-  'pilot <vehicle>' takes the controls ('board' gets in as a passenger),
-  'start' powers it up, then a direction drives it one room ('accelerate',
-  'brake' set the throttle; 'navigate <room>' drives a whole route).
-  'vehicle' shows its state, 'crew' who is where, 'cargo' its hold,
-  'components' and 'diagnostics' what is installed and damaged, 'refuel' or
-  'recharge' at a station, 'park' in a garage, 'dismount' to get out.
-  In a fight, 'gun <target>' fires its weapons; 'eject' bails out.
-  'vehicle list' shows yours and what is for sale ('vehicle buy', 'vehicle
-  rent'). See also: help mounts.
+help_topic :vehicles, summary: "Piloting, driving and looking after vehicles.",
+                      commands: [["pilot <vehicle>", "take the controls ('board' to ride as a passenger)"], ["start", "power it up"],
+                                 ["<direction>", "drive one room"], ["navigate <room>", "drive a whole route"], ["accelerate | brake", "the throttle"],
+                                 ["vehicle", "its state ('crew', 'cargo', 'components', 'diagnostics')"], ["refuel | recharge", "at a station"],
+                                 ["park", "in a garage"], ["dismount", "get out"], ["gun <target>", "fire its weapons in a fight ('eject' to bail out)"],
+                                 ["vehicle list", "yours, and what is for sale ('vehicle buy', 'vehicle rent')"]],
+                      examples: [["pilot jeep", "take the wheel"], ["navigate market", "drive to the market"], ["park", "leave it safely"]],
+                      text: <<~TEXT
+  See also: help mounts.
 TEXT
-help_topic :mounts, summary: "Taming, riding and feeding mounts", text: <<~TEXT
-  'mount <animal>' to ride (an untamed one must be tamed first: 'tame').
+help_topic :mounts, summary: "Taming, riding and feeding mounts.",
+                    commands: [["mount <animal>", "ride it (tame it first: 'tame')"], ["feed <mount> <food>", "builds trust and keeps it fed"],
+                               ["mounted auto | rider | mount", "who fights when you ride"], ["dismount", "get off"], ["park", "in a stable, to leave it safely"]],
+                    examples: [["mount horse", "climb on"], ["mounted rider", "you always fight, armed or not"]],
+                    text: <<~TEXT
   Directions move your mount; it may balk if it doesn't trust you yet.
-  'feed <mount> <food>' builds trust and keeps it fed; tired or hungry
-  mounts refuse more often, and frightened ones may throw you.
-  'mounted' chooses who fights when you ride: auto (you, if you hold a
-  weapon when the fight starts; your mount otherwise; your spells and
-  kicks are always yours, its bites always its), rider (always you, armed
-  or not) or mount (always your mount). 'dismount' to get off, 'park' in
-  a stable to leave it safely.
+  Tired or hungry mounts refuse more often, and frightened ones may throw
+  you. With 'mounted auto' you fight if you hold a weapon when the fight
+  starts, your mount otherwise; your spells and kicks are always yours,
+  its bites always its.
 TEXT
 
 terrain(:runway) { name "Runway"; symbol "="; color "bwhite"; movement_cost 1 }

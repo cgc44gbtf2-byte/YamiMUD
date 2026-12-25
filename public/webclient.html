@@ -195,7 +195,13 @@
   // (1.0.18) A cooldown counts down here between messages; the server sends
   // the list again when one begins or a technique is learned.
   function techLeft(t) { return Math.max(0, Math.ceil((t.cooldown || 0) - (Date.now() - (techState.at || 0)) / 1000)); }
-  setInterval(() => { if (techState.list.some((t) => t.cooldown > 0 && (Date.now() - techState.at) / 1000 <= t.cooldown + 1)) drawTechs(); }, 1000);
+  // (1.0.20) redrawn until every countdown has reached zero, however late a
+  // tick comes (browsers slow timers in background tabs), then left alone
+  setInterval(() => {
+    if (techState.settled || !techState.list.some((t) => t.cooldown > 0)) return;
+    drawTechs();
+    techState.settled = techState.list.every((t) => techLeft(t) <= 0);
+  }, 1000);
   // Text size and line spacing (1.0.12), kept in this browser.
   const outEl = document.getElementById("out");
   const store = { get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
@@ -316,7 +322,7 @@
     if (pkg === "Companion.Status" && data) { partyState.companions = data.companions || []; drawParty(); }
     if (pkg === "Companion.List" && data) { for (const c of data.companions || []) partyState.names[c.id] = c.name; drawParty(); }
     if (pkg === "Char.Vehicle" && data) drawVehicle(data);
-    if (pkg === "Char.Techniques" && data) { techState.list = data.techniques || []; techState.at = Date.now(); drawTechs(); }
+    if (pkg === "Char.Techniques" && data) { techState.list = data.techniques || []; techState.at = Date.now(); techState.settled = false; drawTechs(); }
     if (pkg === "Char.Autotech" && data) { techState.auto = data; drawTechs(); }
     // Char.Vitals carries just the values (sent while they recover): update the bars in place.
     if (pkg === "Char.Vitals" && data && lastRes) {

@@ -11,18 +11,18 @@
 #   game.content_packs: [example, worldkit, rpg, resources, equipment, combat, economy, advancement,
 #                        appearance, effects, ascension]
 
-help_topic :ascension, summary: "Ascending equipment, specializations and reversion", text: <<~TEXT
+help_topic :ascension, summary: "Ascending equipment, specializations and reversion.",
+                       commands: [["ascension", "what you carry"], ["ascension <item>", "its tiers, capacities and specializations"],
+                                  ["ascension preview <item>", "what the next tier takes and gives"], ["ascend <item>", "the cost ('confirm' to do it)"],
+                                  ["specializations <item>", "what suits it"], ["specialize <item> <specialization>", "give or improve one ('specialize remove <item>')"],
+                                  ["revert <item>", "undo a tier: half its cost comes back"]],
+                       examples: [["ascension preview sword", "what it would take"], ["ascend sword confirm", "do it"]],
+                       text: <<~TEXT
   Refined weapons, armor and jewelry can ascend (Ascension I to III) at a
   master smith's: each tier makes room for more attributes and opens
-  specializations. 'ascension' lists what you carry; 'ascension <item>' its
-  tiers, capacities and specializations; 'ascension preview <item>' what
-  the next tier takes and gives. 'ascend <item>' shows the cost; add
-  'confirm' to do it. 'specializations <item>' lists what suits an item;
-  'specialize <item> <specialization>' gives (or improves) one,
-  'specialize remove <item>' takes it away. 'revert <item>' undoes a tier
-  (half of what it cost comes back; Ascension III is permanent).
-  The Shadowstalker garb awakens instead ('ascend <piece> awakening'), and
-  the set rewards ascended pieces worn together ('sets shadowstalker').
+  specializations. Ascension III is permanent. The Shadowstalker garb
+  awakens instead ('ascend <piece> awakening'), and the set rewards
+  ascended pieces worn together ('sets shadowstalker').
 TEXT
 
 # -- the advancement pack's Ascension track, given ascension tiers ------------------------------

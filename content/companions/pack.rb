@@ -14,21 +14,22 @@
 # for the warhorse as a mount; economy for prices), e.g.
 #   game.content_packs: [example, worldkit, rpg, resources, equipment, combat, appearance, vehicles, economy, companions]
 
-help_topic :companions, summary: "Pets, familiars, summons, mounts and hirelings.", text: <<~TEXT
-  'companions' lists yours. 'companion status <name>' shows one in detail.
-  Gaining one: 'tame <creature>' (bring something it likes; it takes a few
-  tries), 'capture <creature>' (weakened, with a net), 'hatch <egg>',
-  'companion offers' and 'companion buy <kind>' where they are sold or
-  built, 'companion recruit <someone>', 'companion summon <summon>'.
-  Commanding: follow, stay, behavior <mode> (passive, defensive,
-  aggressive, protective, support, autonomous, manual, guard, scout,
-  patrol), attack <target> [with <ability>], defend, guard, scout
-  <direction>, patrol. Looking after: feed, tend, train <statistic>,
-  equip, unequip, inventory, abilities (learn, forget), statistics, bond.
-  Growing: evolve, evolve <form>, evolve revert, rebirth, ascend,
-  synchronize, fuse, augment, breed. Keeping: store and retrieve at a
-  stable, dismiss, give <player> [price currency], accept, release.
-  Rebirth, ascension, fusion and release ask for 'confirm'.
+help_topic :companions, summary: "Pets, familiars, summons, mounts and hirelings.",
+                        commands: [["companions", "yours"], ["companion status <name>", "one in detail"],
+                                   ["tame <creature>", "bring something it likes; it takes a few tries"], ["capture <creature>", "weakened, with a net"],
+                                   ["companion buy <kind>", "where they are sold ('companion offers' first)"], ["companion summon <summon>", "call one"],
+                                   ["companion <name> follow | stay", "where it goes"], ["companion <name> behavior <mode>", "how it fights"],
+                                   ["companion <name> attack <target>", "send it in ('with <ability>' to choose how)"],
+                                   ["feed <companion> <food>", "keep it fed"], ["companion <name> evolve [<form>]", "evolve it"]],
+                        examples: [["tame wolf", "try to tame a wolf"], ["companion rex behavior protective", "keep Rex close"], ["companion rex attack bandit", "send Rex in"]],
+                        text: <<~TEXT
+  Behaviours: passive, defensive, aggressive, protective, support,
+  autonomous, manual, guard, scout, patrol.
+
+  Looking after one: feed, tend, train <statistic>, equip, inventory,
+  abilities, bond. Growing: evolve, rebirth, ascend, synchronize, fuse,
+  augment, breed. Keeping: store and retrieve at a stable, dismiss, give,
+  release. Rebirth, ascension, fusion and release ask for 'confirm'.
 TEXT
 
 companion_policy limbo: "companions:limbo", max_owned: 8,

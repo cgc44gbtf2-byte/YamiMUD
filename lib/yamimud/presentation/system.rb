@@ -135,6 +135,8 @@ module YamiMUD
       # -- help and prompts ------------------------------------------------------------------------------
 
       def help = (@help ||= Help.new(self))
+      # (1.0.19) the character score sheet
+      def score = (@score ||= Score.new(@engine))
       def prompt(session) = Prompt.new(self).render(session)
       def hud = (@hud ||= Hud.new(self))
 

@@ -53,75 +53,70 @@ end
 
 help_topic :boards, summary: "Bulletin boards: read, post, reply, search.", category: :communication,
                     keywords: %w[board boards bulletin note notes post reply thread subscribe unread search],
-                    syntax: ["boards", "board <board> [page]", "board read <board> <#>", "board thread <board> <#>",
-                             "board search [<board>|all] <words> [by <author>]", "board subscribe <board>",
-                             "note write <board> <subject> [= <text>]", "note reply <board> <#> [quote]", "note unread"], text: <<~TEXT
-  Boards hold notes. 'boards' lists those you can read from where you are,
-  with how many notes you haven't read. Some boards are everywhere; others
-  belong to an area, a room, or a board standing in the world, which you
-  read where it stands ('read board').
-  Reading: 'board <board>' lists its notes (newest first, pinned ones on
-  top), 'board read <board> <#>' reads one, 'board thread <board> <#>'
-  reads it with its replies. 'note unread' (or 'note next') reads the next
-  note you haven't. Notes keep their numbers for good: a deleted note
-  leaves a gap. 'board archive <board>' shows archived notes; 'board
-  search' finds notes by words, author, subject or date.
-  Writing: 'note write <board> <subject>' opens the editor (see 'help
-  writing'); add '= text' to post at once. 'note reply', 'note edit' and
-  'note delete' work on a board and number; 'note forward' passes a note
-  on; 'note report' tells the staff about one.
-  Hearing: 'board subscribe <board>' tells you of new notes wherever you
-  are; 'note prefs' sets what you hear and whether you get a summary at
-  login. Someone writing @yourname tells you too.
+                    commands: [["boards", "those you can read here, with how many are unread"], ["board <board> [page]", "its notes, newest first"],
+                               ["board read <board> <#>", "read one ('board thread' with its replies)"], ["note unread", "the next note you haven't read"],
+                               ["board search [<board> | all] <words> [by <author>]", "find notes"], ["note write <board> <subject> [= <text>]", "post one"],
+                               ["note reply <board> <#> [quote]", "answer one"], ["board subscribe <board>", "hear of new notes anywhere"],
+                               ["note prefs", "what you hear, and a summary at login"]],
+                    examples: [["board read news 12", "note 12 on the news board"], ["note write general Lost dog = Brown, answers to Rex", "post at once"],
+                               ["board search all bounty by Aria", "Aria's bounties"]],
+                    text: <<~TEXT
+  Some boards are everywhere; others belong to an area, a room or a board
+  standing in the world ('read board' where it stands). Notes keep their
+  numbers for good: a deleted note leaves a gap. 'board archive <board>'
+  shows archived notes. Someone writing @yourname tells you too.
   See also: help notes, help journal, help writing.
 TEXT
 
 help_topic :notes, summary: "Notes, drafts, bookmarks and letters.", category: :communication,
                    keywords: %w[note notes draft drafts letter letters mail bookmark forward report prefs anonymous],
-                   syntax: ["note write <board> [anon] [type <type>] <subject>", "note drafts | continue [#] | publish <#> | drop <#>",
-                            "note send <player> <subject> [= <text>]", "note letters [#]", "note bookmark <board> <#>",
-                            "note prefs [login on|off] [live all|subscribed|none]"], text: <<~TEXT
-  Everything you write is a draft until you finish it, saved as you go:
-  if you are disconnected, 'note drafts' lists it and 'note continue'
-  picks it up again ('note publish <#>' finishes it as it is, 'note drop'
-  throws it away).
-  On boards that allow it, 'anon' posts without your name (the staff can
-  still see who wrote it). 'type <type>' marks a note as a kind (a bounty,
-  a recruitment...) and 'field=value' fills its details.
-  Letters: 'note send <player>[,<player>] <subject>' writes a letter only
-  they (and you) can read; 'note letters' lists yours, 'note reply letters
-  <#>' answers one.
-  'note bookmark <board> <#> [label]' keeps a note at hand; 'note
-  bookmarks' lists them.
+                   commands: [["note drafts", "what you were writing"], ["note continue [#]", "pick a draft up again"],
+                              ["note publish <#>", "finish it as it is ('note drop <#>' throws it away)"],
+                              ["note send <player> <subject> [= <text>]", "a letter only they can read"], ["note letters [#]", "your letters"],
+                              ["note bookmark <board> <#> [label]", "keep a note at hand ('note bookmarks' lists them)"],
+                              ["note write <board> anon <subject>", "post without your name, where allowed"]],
+                   examples: [["note send Aria Meeting = Noon, at the well", "a letter to Aria"], ["note continue", "after a disconnect"]],
+                   text: <<~TEXT
+  Everything you write is a draft until you finish it, saved as you go.
+  The staff can still see who wrote an anonymous note. 'type <type>' marks
+  a note as a kind (a bounty, a recruitment...) and 'field=value' fills its
+  details.
 TEXT
 
 help_topic :journal, summary: "Your private journal.", category: :communication,
                      keywords: %w[journal diary backstory research quests folder entry],
-                     syntax: ["journal [folder]", "journal write [folder] <title> [= <text>]", "journal read <#>",
-                              "journal edit <#>", "journal search <words>", "journal folders"], text: <<~TEXT
-  Your journal is yours alone: no other player can read it. Entries are
-  kept in folders (journal, backstory, diary, research, quests, and your
-  own: 'journal folder add <name>'). 'journal write diary A long day'
-  opens the editor; 'journal read <#>', 'journal edit <#>', 'journal move
-  <#> <folder>' and 'journal delete <#>' work on an entry; 'journal search'
-  finds words in all of them.
+                     commands: [["journal [folder]", "your entries"], ["journal write [folder] <title> [= <text>]", "a new entry"],
+                                ["journal read | edit | delete <#>", "one entry"], ["journal move <#> <folder>", "file it elsewhere"],
+                                ["journal search <words>", "in all of them"], ["journal folder add <name>", "a folder of your own"]],
+                     examples: [["journal write diary A long day", "opens the editor"], ["journal search dragon", "every mention"]],
+                     text: <<~TEXT
+  Your journal is yours alone: no other player can read it. Folders:
+  journal, backstory, diary, research, quests, and your own.
 TEXT
 
 help_topic :writing, summary: "Books, letters, scrolls, signs and the editor.", category: :objects,
                      keywords: %w[read write sign seal unseal copy book letter scroll editor quill ink page],
-                     syntax: ["read <item> [page]", "write <item> [page] [title <title>] [= <text>]", "sign <item>",
-                              "seal <item>", "unseal <item>", "copy <item> to <blank item>"], text: <<~TEXT
-  Some things can be written on: books, letters, scrolls, documents. 'read
-  <item> [page]' reads one (signs and notice boards too); 'write <item>
-  [page]' opens the editor on a page of something you carry; some need a
-  quill in hand and ink to spend. 'sign' puts your name to it, 'seal'
-  closes a letter until someone breaks the seal ('unseal' - it shows).
-  'copy <item> to <blank>' copies what is written, where copying is
-  allowed. Some writing can't be changed once made, and some can't be
-  written on at all.
-  The editor: type lines to add them. '.' finishes, '.q' quits (your draft
-  stays), '.s' saves, '.p' previews, '.l' lists lines with numbers, '.i N
-  text' inserts before line N, '.r N text' replaces it, '.d N' or '.d N-M'
-  deletes, '.c' clears, '.t <subject>' changes the subject, '.h' for help.
+                     commands: [["read <item> [page]", "read it (signs and notice boards too)"], ["write <item> [page]", "open the editor on it"],
+                                ["sign <item>", "put your name to it"], ["seal <item>", "close a letter ('unseal' breaks it, and it shows)"],
+                                ["copy <item> to <blank item>", "copy what is written, where allowed"]],
+                     examples: [["write letter", "the editor opens"], ["seal letter", "before you send it"]],
+                     text: <<~TEXT
+  Some things need a quill in hand and ink to spend; some writing can't be
+  changed once made, and some things can't be written on at all.
+
+  In the editor, type lines to add them:
+
+    .         finish
+    .q        quit (your draft stays)
+    .s        save
+    .p        preview
+    .l        list lines with numbers
+    .i N txt  insert before line N
+    .r N txt  replace line N
+    .d N      delete line N (or N-M)
+    .c        clear
+    .t subj   change the subject
+    .h        help
+
   A line starting with '.' is typed as '..'.
 TEXT

@@ -102,6 +102,77 @@ class TestDeploymentAsync < Minitest::Test
     assert_empty candidate_procs(marker)
   end
 
+  # (1.0.20) A worker that dies says why: the error line, not only the end
+  # of its backtrace.
+  def test_a_dead_worker_reports_its_error
+    boot
+    ops = @dep.instance_variable_get(:@operations)
+    FileUtils.mkdir_p(ops.layout.ops_dir)
+    File.write(File.join(ops.layout.ops_dir, "op-x.err"), <<~ERR)
+      /r/lib/ruby/3.3.0/resolv.rb:970:in `initialize': Permission denied @ rb_sysopen - /etc/resolv.conf (Errno::EACCES)
+              from /r/lib/ruby/3.3.0/resolv.rb:970:in `open'
+              from /r/lib/ruby/3.3.0/net/http.rb:25:in `<top (required)>'
+              from /root/YamiMUD/bin/yamimud-deploy-worker:10:in `<main>'
+    ERR
+    tail = ops.send(:err_tail, "op-x")
+    assert_match(%r{Permission denied @ rb_sysopen - /etc/resolv.conf \(Errno::EACCES\)}, tail)
+    refute_match(/yamimud-deploy-worker:10/, tail, "not the backtrace's end")
+  end
+
+  # (1.0.20) Under the sandbox a worker can start and look names up: the
+  # resolver's and TLS's files are allowed where they really are (a link
+  # into /run or /usr/share: only that file, nothing beside it).
+  def test_landlock_lets_a_worker_resolve_names_and_load
+    skip "Landlock is not available on this kernel" unless YamiMUD::Security::Landlock.available?
+
+    cfg_file = File.join(@root, "config.yml")
+    File.write(cfg_file, YAML.dump(deployment_config(@root, "security" => { "landlock" => "on" })))
+    outside = Dir.mktmpdir("ll-outside")
+    File.write(File.join(outside, "stub-resolv.conf"), "nameserver 127.0.0.53\n")
+    File.write(File.join(outside, "secret"), "no")
+    link = File.join(@root, "resolv.conf")
+    File.symlink(File.join(outside, "stub-resolv.conf"), link)
+    probe = <<~RUBY
+      $LOAD_PATH.unshift(#{File.join(YamiMUD::ROOT, 'lib').inspect})
+      require "yamimud"
+      cfg = YamiMUD::Config.load(#{cfg_file.inspect}, root: #{@root.inspect})
+      L = YamiMUD::Security::Landlock
+      L.restrict!(L.rules_for(cfg, extra_read: [#{link.inspect}]))
+      try = lambda do |&b|
+        r = b.call
+        r.is_a?(String) ? r : "ok"
+      rescue Exception => e # rubocop:disable Lint/RescueException
+        e.class.name
+      end
+      out = {
+        "through_link" => try.() { File.read(#{link.inspect}).strip },
+        "beside_target" => try.() { File.read(#{File.join(outside, 'secret').inspect}) },
+        "resolver" => try.() { require "resolv"; Resolv::DNS::Config.default_config_hash; "ok" },
+        "net_http" => try.() { require "net/http"; "ok" },
+        "certs" => try.() { OpenSSL::X509::Store.new.tap(&:set_default_paths); "ok" },
+        # what the deployment worker does first, in a process that inherits the sandbox
+        "worker_start" => try.() do
+          o, e, st = Open3.capture3({ "PATH" => ENV["PATH"].to_s }, RbConfig.ruby, "-I", #{File.join(YamiMUD::ROOT, 'lib').inspect},
+                                    "-e", 'require "yamimud"; print "ok"', unsetenv_others: true)
+          st.success? ? o : e.lines.first.to_s.strip
+        end
+      }
+      puts JSON.generate(out)
+    RUBY
+    out, err, st = Open3.capture3(RbConfig.ruby, "-ropen3", "-e", probe)
+    assert st.success?, err
+    res = JSON.parse(out.lines.last)
+    assert_equal "nameserver 127.0.0.53", res["through_link"], "a named file is read through its link"
+    assert_equal "Errno::EACCES", res["beside_target"], "and nothing else beside its target"
+    assert_equal "ok", res["resolver"]
+    assert_equal "ok", res["net_http"]
+    assert_equal "ok", res["certs"]
+    assert_equal "ok", res["worker_start"], "a worker starts under the inherited sandbox"
+    assert_includes YamiMUD::Security::Landlock.network_files, "/etc/resolv.conf" if File.exist?("/etc/resolv.conf")
+  ensure
+    FileUtils.rm_rf(outside) if outside
+  end
+
   def test_landlock_keeps_a_sandboxed_server_out_of_releases_and_current
     skip "Landlock is not available on this kernel" unless YamiMUD::Security::Landlock.available?
 

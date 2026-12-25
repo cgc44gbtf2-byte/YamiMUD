@@ -1012,8 +1012,8 @@ class TestVehicles < Minitest::Test
     assert_match(/Mounts and Vehicles \(\d+\)/, cmd(a, "help topics"))
     assert_match(/Vehicles\s+Piloting, driving/, cmd(a, "help topics vehicles"))
     both = cmd(a, "help statistics") # a topic and a command alias
-    assert_match(/STATISTICS/, both)
-    assert_match(/stats \[statistic/, both)
+    assert_match(/── Statistics/, both)
+    assert_match(/stats <statistic>/, both, "(1.0.19) the topic's own commands table says how to use it")
     assert_match(/pilot <vehicle>/, cmd(a, "help pilot"))
     assert_match(/Related:.*refuel/, cmd(a, "help fuel"))
     assert_match(/No help found/, cmd(a, "help qwxz"))

@@ -59,6 +59,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 ## A
 
+- [A topic page (1.0.19)](HELP.md#a-topic-page-1019) · The help system
 - [Abilities](COMPANIONS.md#abilities) · Companions, pets and summons
 - [Abilities](PRESENTATION.md#abilities) · Presentation
 - [Access and security](CONSTRUCTION.md#access-and-security) · Player construction and base building
@@ -101,6 +102,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Archives and HTTP](DEPLOYMENT.md#archives-and-http) · GitHub-Integrated Live Update & Deployment
 - [Area attacks](COMBAT.md#area-attacks) · Universal Combat and Projectile System (0.14.0)
 - [Ascension tracks and tiers](ASCENSION.md#ascension-tracks-and-tiers) · Equipment ascension
+- [Ashen Dominion](SCORE.md#ashen-dominion) · The score sheet (1.0.19, Ashen Dominion's refined in 1.0.21)
 - [Attachment points](EFFECTS.md#attachment-points) · Appearance effects
 - [Automatic techniques (1.0.16)](COMBAT.md#automatic-techniques-1016) · Universal Combat and Projectile System (0.14.0)
 - [Autonomy and drones](VEHICLES.md#autonomy-and-drones) · Mounts, Vehicles and Mechanical Entities (0.15.0)
@@ -224,6 +226,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Contents](EQUIPMENT.md#contents) · Equipment, Crafting and Item Sets (0.13.0)
 - [Contents](RESOURCES.md#contents) · Universal Resource System (0.12.0)
 - [Contents](RPG.md#contents) · Universal RPG Library: statistics (0.11.0)
+- [Contents](SCORE.md#contents) · The score sheet (1.0.19, Ashen Dominion's refined in 1.0.21)
 - [Contents](STUDIO.md#contents) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Contents](VEHICLES.md#contents) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Contents](WARFARE.md#contents) · Faction Warfare
@@ -350,9 +353,11 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [For administrators](AUTOMATION.md#for-administrators) · Technique shortcuts and automatic techniques (1.0.16)
 - [For builders](AUTOMATION.md#for-builders) · Technique shortcuts and automatic techniques (1.0.16)
 - [For client authors](AUTOMATION.md#for-client-authors) · Technique shortcuts and automatic techniques (1.0.16)
+- [For content packs](SCORE.md#for-content-packs) · The score sheet (1.0.19, Ashen Dominion's refined in 1.0.21)
 - [For players](ACHIEVEMENTS.md#for-players) · Achievements, titles, records and leaderboards
 - [For players](AUTOMATION.md#for-players) · Technique shortcuts and automatic techniques (1.0.16)
 - [For players](CONSTRUCTION.md#for-players) · Player construction and base building
+- [For players](SCORE.md#for-players) · The score sheet (1.0.19, Ashen Dominion's refined in 1.0.21)
 - [For players](WARFARE.md#for-players) · Faction Warfare
 - [Formatting](PRESENTATION.md#formatting) · Presentation
 - [Formulas](ADVANCEMENT.md#formulas) · Equipment Advancement (0.23.0)
@@ -399,6 +404,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Hot reboot (copyover)](OPERATIONS.md#hot-reboot-copyover) · Running a server
 - [How a resource works](RESOURCES.md#how-a-resource-works) · Universal Resource System (0.12.0)
 - [How it is built](ASCENSION.md#how-it-is-built) · Equipment ascension
+- [How it is built](SCORE.md#how-it-is-built) · The score sheet (1.0.19, Ashen Dominion's refined in 1.0.21)
 - [How it is built](SKILLS.md#how-it-is-built) · Skills
 - [How values are calculated](RPG.md#how-values-are-calculated) · Universal RPG Library: statistics (0.11.0)
 - [HUD](PRESENTATION.md#hud) · Presentation
@@ -728,6 +734,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [scripts](reference/CONFIGURATION.md#scripts) · Configuration Reference
 - [Search](HELP.md#search) · The help system
 - [Seasons](ACHIEVEMENTS.md#seasons) · Achievements, titles, records and leaderboards
+- [Sections](SCORE.md#sections) · The score sheet (1.0.19, Ashen Dominion's refined in 1.0.21)
 - [Secure trading](ECONOMY.md#secure-trading) · Economy
 - [Security](HARDENING.md#security) · YamiMUD Milestone 2: Engine Hardening Report
 - [Security](NOTES.md#security) · Notes and boards
