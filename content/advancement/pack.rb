@@ -8,15 +8,14 @@
 # Load after equipment (and vehicles, for the augmentation track):
 #   game.content_packs: [example, worldkit, rpg, resources, equipment, combat, vehicles, economy, advancement]
 
-help_topic :advancement, summary: "Refining, ascending and attuning your equipment", text: <<~TEXT
-  'enhance inspect <item>' shows an item's advancement and what it can take;
-  'enhance requirements <item> <track>' and 'enhance preview <item> <track>'
-  what the next level needs and what it would change; 'enhance <item>
-  <track>' does it (add 'at <smith>' for a service). 'enhance transfer
-  <track> from <item> to <item>' moves progress between items.
-  'resonance' shows what your equipped items add up to; 'advancement'
-  your advanced items and essence ('advancement absorb <shard>').
-TEXT
+help_topic :advancement, summary: "Refining, ascending and attuning your equipment.",
+                         commands: [["enhance inspect <item>", "its advancement and what it can take"],
+                                    ["enhance preview <item> <track>", "what the next level would change ('requirements' for what it needs)"],
+                                    ["enhance <item> <track>", "do it ('at <smith>' for a service)"],
+                                    ["enhance transfer <track> from <item> to <item>", "move progress between items"],
+                                    ["resonance", "what your equipped items add up to"], ["advancement", "your advanced items and essence"],
+                                    ["advancement absorb <shard>", "take in a shard's essence"]],
+                         examples: [["enhance preview sword refine", "what refining would do"], ["enhance sword refine at smith", "have the smith do it"]]
 
 # -- progression resources ----------------------------------------------------------------
 

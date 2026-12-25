@@ -9,17 +9,16 @@
 # Load after the packs it describes (equipment, combat, vehicles), e.g.
 #   game.content_packs: [example, worldkit, rpg, resources, equipment, combat, appearance]
 
-help_topic :appearance, summary: "How you look, how others see you, and whom you know.", text: <<~TEXT
-  'appearance' shows how you look and what you may change; 'appearance set
-  hair_color silver' changes one thing, 'appearance options hair_color'
-  lists the choices, and 'appearance done' finishes character creation.
-  'describe' writes your own description; 'describe self' and 'visible'
-  show what others see. 'look' and 'inspect' show others as you see them.
-  Where people go by introductions, strangers are shown by their looks:
-  'introduce self', 'introduce self as <alias> to <someone>', 'remember
-  <someone> as <name>', 'forget <name>', 'recognize <someone>' and
-  'identities'. 'disguise' and 'undisguise' change how you present
-  yourself; 'appearance services' lists what people here can change.
+help_topic :appearance, summary: "How you look, how others see you, and whom you know.",
+                        commands: [["appearance", "how you look and what you may change"], ["appearance options <feature>", "the choices"],
+                                   ["appearance set <feature> <value>", "change one thing"], ["describe", "write your own description"],
+                                   ["describe self", "what others see (also 'visible')"], ["introduce self", "tell the room your name"],
+                                   ["remember <someone> as <name>", "name a stranger for yourself"], ["identities", "whom you know"],
+                                   ["disguise | undisguise", "change how you present yourself"], ["appearance services", "what people here can change"]],
+                        examples: [["appearance set hair_color silver", "silver hair"], ["introduce self as Wren to guard", "a name for the guard only"]],
+                        text: <<~TEXT
+  Where people go by introductions, strangers are shown by their looks
+  until you know them. 'appearance done' finishes character creation.
 TEXT
 
 # -- attributes --------------------------------------------------------------------------------

@@ -152,13 +152,13 @@ class TestPresentation < Minitest::Test
     assert_match(/^  .*\bCombat\b/, index, "(1.0.17) categories by name, in columns")
     refute_match(/administration/i, index, "players see no staff category")
     assert_match(/\bAdministration\b/, ANSI.strip(h.page(f, "", "admin")))
-    assert_includes ANSI.strip(h.page(f, "newplayer", "player")), "GETTING STARTED"
-    assert_includes ANSI.strip(h.page(f, "basics", "player")), "GETTING STARTED", "aliases find topics"
+    assert_includes ANSI.strip(h.page(f, "newplayer", "player")), "── Getting started", "(1.0.19) the title as written"
+    assert_includes ANSI.strip(h.page(f, "basics", "player")), "── Getting started", "aliases find topics"
     combat = ANSI.strip(h.page(f, "combat", "player"))
     assert_match(/Combat.*entries/, combat, "a category's page")
     assert_includes combat, "help command combat", "and the command of its name, pointed to"
-    assert_match(/Syntax\n\s+combat \[/, ANSI.strip(h.page(f, "command combat", "player")))
-    assert_match(/LOOK.*Syntax.*Examples.*Related/m, ANSI.strip(h.page(f, "l", "player")), "commands' pages from their metadata")
+    assert_match(/Usage\n\s+combat \[/, ANSI.strip(h.page(f, "command combat", "player")), "(1.0.19) headed Usage")
+    assert_match(/── look.*Usage.*Examples.*Related/m, ANSI.strip(h.page(f, "l", "player")), "commands' pages from their metadata")
     search = ANSI.strip(h.page(f, "search map", "player"))
     assert_match(/Search: map/, search)
     assert_match(/\bmap\b/, search)
@@ -241,7 +241,7 @@ class TestPresentation < Minitest::Test
     h = @engine.presentation.help
     f = fmt(width: 80)
     page = ANSI.strip(h.page(f, "history", "player"))
-    assert_includes page, "FOUNDING"
+    assert_includes page, "── Founding"
     assert_match(/Related:\s+look\n/, page, "related entries the reader can't see are left out")
     refute_match(/shutdown/, page)
     assert_match(/Categories\n  Lore\s/, ANSI.strip(h.page(f, "", "player")), "a pack's category, first by order")
@@ -466,7 +466,7 @@ class TestPresentation < Minitest::Test
     assert_includes r["html"], "<span style=", "rendered colour"
     r = api.presentation_preview(b, opts.merge("kind" => "entry", "record" => { "id" => "fishing", "text" => "Cast <b>.", "summary" => "Fish.", "examples" => ["fish"] }))
     assert_includes r["html"], "Cast &lt;b&gt;.", "escaped"
-    assert_includes r["plain"], "FISHING"
+    assert_includes r["plain"], "-- Fishing"
     r = api.presentation_preview(b, opts.merge("kind" => "prompt", "template" => "%{resources} %{?combat}[%{target}]%{/}>"))
     assert_match(/\d+\/\d+.*wounded/, r["plain"])
     r = api.presentation_preview(b, opts.merge("kind" => "message", "id" => "combat.hit.you"))

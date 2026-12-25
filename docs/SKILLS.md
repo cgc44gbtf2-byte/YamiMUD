@@ -109,7 +109,7 @@ In any other mode, `equipment` is what *using* the technique needs: Shield Bash 
 
 (1.0.13) An optional `hint` says how a player learns the technique, in the game's words, up to 160 characters. Announcements and refusals use it in place of the mode's own words: "EMP Charge is open to you now (by research at a workshop)" rather than "(only as the game gives it)". It changes nothing about how the technique is learned.
 
-Having *access* (open, or usable with the equipment) is different from having *learned* it. `techniques` shows five states: learned, usable with your equipment, usable while lent skill lasts, available, and locked (with what is missing). When a technique opens, `technique_unlocked` is published, and the character is told how to learn it.
+Having *access* (open, or usable with the equipment) is different from having *learned* it. `techniques` shows five states: learned, usable with your equipment *(gear)*, usable while lent skill lasts *(lent)*, available (under "Can learn now" when it can be learned by a trainer, book, quest or by itself; with `all`, "Given by the game" otherwise), and locked (with `all`, with what is missing). When a technique opens, `technique_unlocked` is published, and the character is told how to learn it.
 
 **Lent skill never teaches a technique.** Whether a technique may be *learned* (automatically, from a trainer, a book or a quest) is judged on what the character has learned: the natural values of learned skills, without what equipment, transformations, grants or other temporary modifiers add. A technique opened only by lent skill is *lent* (`technique_unlocked` with mode `lent`): it can be used while the loan lasts and is gone when it ends; nothing is recorded as learned, so nothing outlives the source.
 
@@ -250,12 +250,12 @@ Names and aliases come from `rpg.skill_commands`.
 
 | Command | What it shows or does |
 |---|---|
-| `skills [<category>]` | Skills by category, with rank, value, a proficiency bar and *(temporary)* for access that is only lent. For example, `skills combat` or `skills magic`. |
+| `skills [<category>]` | (1.0.19) One table: rank and a progress bar for each skill, each category a heading in it, *(temporary)* for access that is only lent. For example, `skills combat` or `skills magic`. |
 | `skill <name>` | The skill card. |
 | `skill tree [<name>]` | The tree, with each skill's state. |
 | `skill progress` | Progress to each skill's next rank. |
 | `skill requirements <name>` | What learning a skill needs, against what you have; how it is learned; who teaches it. |
-| `abilities`, `techniques`, `spells` `[all]` | Learned, usable with equipment, available, and (with `all`) locked, with what is missing. |
+| `abilities`, `techniques`, `spells` `[all \| <name>]` | (1.0.19) What you know as a table by skill (shortcut, cost, cooldown, ready now; *(gear)* or *(lent)* marks access that isn't learned, explained under it), then what you can learn now and how; the rest counted. `all` adds those the game gives and those locked, with what is missing. A name shows one in full: status, skill, shortcuts, cost, cooldown, how to use it or learn it. |
 | `train [<skill or technique>]` | What the trainers here teach, or a training session. |
 | `learn <technique or book>` | Learns a technique or studies a book. |
 | `practice <skill>` | Practises with training equipment here. |

@@ -88,7 +88,7 @@ LAYERS = {
                         achievements/progress achievements/settlement achievements/titles achievements/boards achievements/hall achievements/integration
                         achievements/views achievements/system],
   "presentation" => %w[presentation/theme presentation/prefs presentation/format presentation/messages
-                       presentation/help_topics presentation/help presentation/prompt presentation/hud presentation/html presentation/sample presentation/sources presentation/system],
+                       presentation/help_topics presentation/help presentation/prompt presentation/hud presentation/html presentation/sample presentation/sources presentation/score presentation/score_sections presentation/system],
   "deployment" => %w[deployment/config_helpers deployment/manifest deployment/layout deployment/classifier deployment/journal
                      deployment/content_state deployment/content_undo deployment/snapshot deployment/migration
                      deployment/notifications deployment/archive deployment/github_client deployment/sandbox
@@ -102,7 +102,7 @@ LAYERS = {
                    commands/builtin/deployment
                    commands/builtin/world_building commands/builtin/mapping commands/builtin/gameplay
                    commands/builtin/interaction commands/builtin/statistics commands/builtin/skills
-                   commands/builtin/resources commands/builtin/equipment commands/builtin/advancement commands/builtin/ascension commands/builtin/effects commands/builtin/combat commands/builtin/shortcuts commands/builtin/autotech commands/builtin/vehicles commands/builtin/economy commands/builtin/economy_services commands/builtin/economy_logistics
+                   commands/builtin/resources commands/builtin/equipment commands/builtin/advancement commands/builtin/ascension commands/builtin/effects commands/builtin/combat commands/builtin/shortcuts commands/builtin/autotech commands/builtin/score commands/builtin/vehicles commands/builtin/economy commands/builtin/economy_services commands/builtin/economy_logistics
                    commands/builtin/appearance commands/builtin/companions commands/builtin/party commands/builtin/notes commands/builtin/extraction commands/builtin/territory commands/builtin/property commands/builtin/warfare commands/builtin/construction commands/builtin/achievements],
   "session" => %w[session/handlers session/handlers/form_editor session/handlers/conversation session/handlers/note_editor session/session],
   "studio" => %w[studio/sessions studio/history studio/preview studio/endpoints/world studio/endpoints/content

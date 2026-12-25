@@ -102,7 +102,7 @@ class TestPresentationStudio < Minitest::Test
     assert_includes step(r, "messages")["view"], "combat.hit.you"
     assert_match(/\d+\/\d+.*wounded/, step(r, "prompt")["view"], "sample values fill the template")
     o = step(r, "output")
-    assert_match(/-- +GETTING STARTED +-+/, o["view"], "the chosen width and characters")
+    assert_match(/-- +Getting started +-+/, o["view"], "the chosen width and characters (1.0.19: the title as written)")
     req = o["requests"].find { |q| q["path"] == "/api/presentation/preview" }
     assert_equal({ "kind" => "command", "command" => "help newplayer", "width" => 50, "charset" => "ascii" }, req["body"].slice("kind", "command", "width", "charset"))
     sm = step(r, "sample")

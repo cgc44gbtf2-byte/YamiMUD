@@ -28,9 +28,10 @@ module YamiMUD
                "One skill in full (rank, progress, sources, techniques, specializations, passive effects); the tree of " \
                "skills and branches; progress towards the next ranks; what learning a skill needs.") { |ctx| skill(ctx) }
           # (1.0.16) 'abilities aliases' / 'techniques aliases': with their shortcuts
-          reg.("abilities", "#{nm.('abilities')} [all | aliases]", "Your abilities: learned, available and (with 'all') locked; 'aliases': every technique with its shortcuts.") { |ctx| ctx.arg(0)&.downcase == "aliases" ? aliases(ctx) : techniques(ctx, "ability") }
-          reg.("techniques", "#{nm.('techniques')} [all | aliases]", "Your techniques of every kind: learned, available and (with 'all') locked; 'aliases': with their shortcuts.") { |ctx| ctx.arg(0)&.downcase == "aliases" ? aliases(ctx) : techniques(ctx, nil) }
-          reg.("spells", "#{nm.('spells')} [all]", "Your spells: learned, available and (with 'all') locked.") { |ctx| techniques(ctx, "spell") }
+          # (1.0.19) a name after any of them: that one in full
+          reg.("abilities", "#{nm.('abilities')} [all | aliases | <name>]", "Your abilities: known (shortcut, cost, cooldown, ready), what you can learn now, and (with 'all') locked; a name shows one in full; 'aliases': every technique with its shortcuts.") { |ctx| ctx.arg(0)&.downcase == "aliases" ? aliases(ctx) : techniques(ctx, "ability") }
+          reg.("techniques", "#{nm.('techniques')} [all | aliases | <name>]", "Your techniques of every kind: known (shortcut, cost, cooldown, ready), what you can learn now, and (with 'all') locked; a name shows one in full; 'aliases': with their shortcuts.") { |ctx| ctx.arg(0)&.downcase == "aliases" ? aliases(ctx) : techniques(ctx, nil) }
+          reg.("spells", "#{nm.('spells')} [all | <name>]", "Your spells: known, what you can learn now and (with 'all') locked; a name shows one in full.") { |ctx| techniques(ctx, "spell") }
           reg.("train", "#{nm.('train')} [<skill or technique>]",
                "With a trainer here: what they teach and for what, or train a skill or learn a technique from them.") { |ctx| train(ctx) }
           reg.("learn", "#{nm.('learn')} <technique | book or scroll>", "Learn a technique open to you, or study a book or scroll you carry.") { |ctx| learn(ctx) }
@@ -93,17 +94,26 @@ module YamiMUD
           label = ->(cid) { cats[cid]&.name || cid.to_s.capitalize }
           groups = ids.group_by { |id| label.(l.defs.skill(id).category) }
           order = ->(name) { cats.values.select { |c| c.name == name }.map(&:order).min || 0 }
-          out = [f.header("Skills")]
-          groups.sort_by { |name, _| [order.(name), name] }.each do |name, list|
-            rows = list.map do |id|
+          # (1.0.19) one table: a header once, each category a heading in it,
+          # the columns lined up across them
+          tables = groups.sort_by { |name, _| [order.(name), name] }.map do |name, list|
+            rows = list.sort_by { |id| l.defs.skill(id).name }.map do |id|
               st = l.defs.skill(id)
               lv = l.skill_level(ch, id)
-              [st.name + mark(l, ch, id), lv["rank"] ? "#{roman(lv['rank_index'])} #{lv['rank']}" : "", n(lv["value"]),
-               f.bar(lv["value"], lv["cap"], size: 8)]
+              [st.name + mark(l, ch, id), lv["rank"].to_s, f.bar(lv["value"], lv["cap"], size: 10)]
             end
-            out << f.section(name, f.table(rows, headers: %w[Skill Rank Value Proficiency]))
+            [name, rows]
           end
-          out << f.hint("'#{ctx.command.name.sub(/s\z/, '')} <name>' for one skill in full.")
+          all_rows = tables.flat_map(&:last)
+          min = (0..2).map { |i| ([%w[Skill Rank Progress][i]] + all_rows.map { |r| r[i] }).map { |v| ANSI.visible_length(v) }.max }
+          out = [f.header("Skills", "#{ids.size} known")]
+          tables.each_with_index do |(name, rows), i|
+            out << "" if i.positive?
+            out << f.subheader(name)
+            out << f.table(rows, headers: i.zero? ? %w[Skill Rank Progress] : nil, min: min)
+          end
+          out << ""
+          out << f.hint("'#{ctx.command.name.sub(/s\z/, '')} <name>' for one in full  ·  'skill tree' for what there is to learn")
           ctx.reply(f.lines(*out.compact))
         end
 
@@ -248,30 +258,156 @@ module YamiMUD
           ctx.reply(Shortcuts.all_list(sc, ctx.actor))
         end
 
+        # (1.0.19) What you know as a table (shortcut, cost, cooldown, ready
+        # now), by skill; what you can go and learn now and how; the rest
+        # counted. A name: that one in full.
         def techniques(ctx, kind)
           l = lib(ctx)
           ch = ctx.actor
           f = fmt(ctx)
-          all = ctx.arg(0)&.casecmp?("all")
-          list = l.techniques_for(ch, kind: kind)
           word = kind ? plural(kind) : "techniques" # (1.0.11: "abilities", not "abilitys")
+          list = l.techniques_for(ch, kind: kind)
           return ctx.reply("This game has no #{word}.") if list.empty?
+
+          arg = ctx.args.to_s.strip
+          all = arg.casecmp?("all")
+          return technique_card(ctx, l, f, list, arg) unless arg.empty? || all
 
           groups = { learned: [], access: [], lent: [], available: [], locked: [] }
           list.each { |t, status, why| groups[status] << [t, why] }
-          line = ->(t, extra) { "#{t.name}#{kind || t.kind == 'technique' ? '' : " (#{t.kind})"}#{extra}" }
-          out = [f.header(word.capitalize)]
-          out << f.section("Learned", f.list(groups[:learned].map { |t, why| line.(t, why.empty? ? '' : " - needs #{why.join('; ')} now") }))
-          out << f.section("With your equipment", f.list(groups[:access].map { |t, _| line.(t, '') }))
-          out << f.section("While your lent skill lasts", f.list(groups[:lent].map { |t, why| line.(t, " - to learn it: #{why.join('; ')} of your own") }))
-          out << f.section("Available", f.list(groups[:available].map { |t, _| line.(t, " - #{l.mode_words(t.mode)}") }))
-          if all
-            out << f.section("Locked", f.list(groups[:locked].map { |t, why| line.(t, " - needs #{why.join('; ')}") }))
-          elsif !groups[:locked].empty?
-            out << f.hint("#{groups[:locked].size} more locked: '#{ctx.command.name} all'.")
+          known = groups[:learned] + groups[:access] + groups[:lent]
+          note = { access: "gear", lent: "lent" }
+          noted = {}
+          out = [f.header(word.capitalize, "#{known.size} known")]
+          if known.empty?
+            out << "  You know no #{word} yet."
+          else
+            by_skill = known.group_by { |t, _| skill_label(l, t) }
+            rows_of = lambda do |pairs|
+              pairs.sort_by { |t, _| [t.order.to_i, t.name] }.map do |t, why|
+                status = groups[:access].any? { |x, _| x.equal?(t) } ? :access : groups[:lent].any? { |x, _| x.equal?(t) } ? :lent : :learned
+                info = tech_info(ctx, l, t)
+                now = !why.empty? && status == :learned ? f.c(:warning, "needs #{why.join('; ')}") : info[:now]
+                if note[status]
+                  now = "#{now} #{f.c(:dim, "(#{note[status]})")}"
+                  noted[status] = true
+                end
+                [t.name, info[:key], info[:cost], info[:cd], now]
+              end
+            end
+            tables = by_skill.sort_by { |k, _| k }.map { |k, pairs| [k, rows_of.(pairs)] }
+            heads = %w[Name Key Cost Cooldown Now]
+            min = (0..3).map { |i| ([heads[i]] + tables.flat_map(&:last).map { |r| r[i] }).map { |v| ANSI.visible_length(v.to_s) }.max }
+            tables.each_with_index do |(k, rows), i|
+              out << "" if i.positive?
+              out << f.subheader(k) if tables.size > 1 || k != word.capitalize
+              out << f.table(rows, headers: i.zero? ? heads : nil, min: min)
+            end
           end
-          out << "  You know no #{word} yet." if groups.values_at(:learned, :access, :lent, :available).all?(&:empty?) && !all
+          legend = { access: "(gear): yours while you have the equipment", lent: "(lent): while your lent skill lasts" }
+          out << f.hint(noted.keys.map { |k| legend[k] }.join("  ·  ")) unless noted.empty?
+          learnable = groups[:available].select { |t, _| %w[trainer book quest auto].include?(t.mode.to_s) }
+          unless learnable.empty?
+            rows = learnable.sort_by { |t, _| [skill_label(l, t), t.order.to_i, t.name] }.first(all ? 999 : 12).map do |t, _|
+              [t.name, skill_label(l, t), f.c(:dim, t.hint || l.mode_words(t.mode).to_s)]
+            end
+            out += ["", f.subheader("Can learn now"), f.table(rows)]
+            out << f.hint("#{learnable.size - 12} more: '#{ctx.command.name} all'.") if !all && learnable.size > 12
+          end
+          given = groups[:available].reject { |t, _| learnable.any? { |x, _| x.equal?(t) } }
+          if all
+            rows = given.sort_by { |t, _| [skill_label(l, t), t.name] }.map { |t, _| [t.name, skill_label(l, t), f.c(:dim, t.hint || l.mode_words(t.mode).to_s)] }
+            out += ["", f.subheader("Given by the game"), f.table(rows)] unless rows.empty?
+            rows = groups[:locked].sort_by { |t, _| [skill_label(l, t), t.order.to_i, t.name] }.map { |t, why| [t.name, skill_label(l, t), f.c(:dim, "needs #{why.join('; ')}")] }
+            out += ["", f.subheader("Locked"), f.table(rows)] unless rows.empty?
+          end
+          rest = groups[:locked].size + given.size
+          foot = ["'#{ctx.command.name} <name>' for one in full"]
+          foot << "'#{ctx.command.name} all' for #{rest} more" if !all && rest.positive?
+          out += ["", f.hint(foot.join("  ·  "))]
           ctx.reply(f.lines(*out.compact))
+        end
+
+        def card_rows(f, pairs)
+          return pairs.map { |a, b| "#{a}: #{b}" }.join("\n") if f.sr?
+
+          w = pairs.map { |a, _| a.size }.max
+          pairs.map { |a, b| "  #{f.command(ANSI.escape(a))}#{' ' * (w - a.size)}  #{f.c(:dim, b)}" }.join("\n")
+        end
+
+        def skill_label(l, t)
+          sid = Array(t.skills&.keys).first || Array(t.any_skills).first
+          (sid && l.defs.skill(sid.to_s)&.name) || t.kind.to_s.capitalize
+        end
+
+        # Shortcut, cost, cooldown and whether it can be used now, from the
+        # combat action behind it (blank where there is none).
+        def tech_info(ctx, l, t)
+          out = { key: "", cost: "", cd: "", now: "", defn: nil, words: [] }
+          c = ctx.engine.combat
+          d = t.action && c&.enabled? ? c.defs.get(:action, t.action.to_s) : nil
+          return out.merge(now: "") unless d
+
+          out[:defn] = d
+          sc = ctx.engine.respond_to?(:shortcuts) ? ctx.engine.shortcuts : nil
+          if sc&.enabled?
+            mine = sc.own(ctx.actor)
+            out[:words] = (mine.select { |_, v| v == d.id.to_s }.keys + sc.defaults_of(d.id).reject { |w| mine.key?(w) }).uniq
+            out[:key] = out[:words].first.to_s
+          end
+          out[:cost] = (d["costs"] || {}).filter_map do |r, n|
+            res = l.defs.resources[r.to_s] if l.respond_to?(:defs) && l.defs.respond_to?(:resources)
+            "#{n.to_f == n.to_f.round ? n.to_i : n} #{(res&.name || r).to_s.downcase}" if n.to_f.positive?
+          end.join(", ")
+          cd = d["cooldown"].to_f
+          out[:cd] = cd.positive? ? "#{cd == cd.round ? cd.to_i : cd.round(1)}s" : ""
+          left = c.cooldown_left(c.combatant_of(ctx.actor), d)
+          out[:now] = left.positive? ? fmt(ctx).c(:warning, "#{left.ceil}s") : fmt(ctx).c(:success, "ready")
+          out
+        rescue StandardError
+          out
+        end
+
+        # One technique in full: what it does, how to type it, what it costs,
+        # whether you have it and how to get it.
+        def technique_card(ctx, l, f, list, phrase)
+          q = phrase.downcase
+          exact = list.select { |t, _, _| t.name.downcase == q }
+          hits = exact.empty? ? list.select { |t, _, _| t.name.downcase.start_with?(q) } : exact
+          hits = list.select { |t, _, _| t.name.downcase.include?(q) } if hits.empty? && q.size >= 3
+          ctx.fail!("There is no #{ctx.command.name.sub(/s\z/, '')} called #{phrase}.") if hits.empty?
+          if hits.size > 1
+            names = hits.map { |t, _, _| t.name }.sort.first(8)
+            ctx.fail!("'#{phrase}' could be #{names.join(', ')}#{hits.size > 8 ? ' ...' : ''}.")
+          end
+          t, status, why = hits.first
+          info = tech_info(ctx, l, t)
+          state = case status
+                  when :learned then why.empty? ? f.c(:success, "Known") : "Known, but needs #{why.join('; ')} now"
+                  when :access then "Yours while you have the equipment"
+                  when :lent then "Usable while your lent skill lasts"
+                  when :available then "You can learn it #{t.hint || l.mode_words(t.mode)}"
+                  else "Locked: needs #{why.join('; ')}"
+                  end
+          rows = [["Status", state], ["Skill", skill_label(l, t)]]
+          rows << ["Shortcut", info[:words].join(", ")] unless info[:words].empty?
+          rows << ["Cost", info[:cost]] unless info[:cost].empty?
+          rows << ["Cooldown", info[:cd]] unless info[:cd].empty?
+          rows << ["Now", info[:now]] if %i[learned access lent].include?(status) && !info[:now].empty?
+          out = [f.header(t.name, t.kind.to_s.capitalize)]
+          out += [f.wrap(t.description.to_s), ""] unless t.description.to_s.strip.empty?
+          out << f.kv(rows, indent: 2)
+          if info[:defn] && %i[learned access lent].include?(status)
+            use = info[:words].first || "perform #{t.name.downcase}"
+            pairs = [["#{use} <target>", "use it (no target: whoever you are fighting)"]]
+            pairs << ["autotech add #{t.name.downcase}", "have it used for you in a fight"] if ctx.engine.respond_to?(:autotech)
+            out += ["", f.subheader("Use"), card_rows(f, pairs)]
+          elsif status == :available && t.mode.to_s == "trainer"
+            out += ["", f.subheader("Learn"), card_rows(f, [["train #{t.name.downcase}", "with a trainer who teaches it"]])]
+          elsif status == :available && t.mode.to_s == "book"
+            out += ["", f.subheader("Learn"), card_rows(f, [["learn <book or scroll>", "study one that teaches it"]])]
+          end
+          ctx.reply(f.lines(*out))
         end
 
         # -- training ------------------------------------------------------------------

@@ -13,23 +13,19 @@
 # Load after equipment and advancement (and appearance, for the effects):
 #   game.content_packs: [..., equipment, advancement, appearance, effects, ranks]
 
-help_topic :ranks, summary: "Armor and weapon ranks", category: :equipment, keywords: %w[rank score leaderboard armor weapon],
-                   syntax: ["ranks", "ranks <companion or mount>", "ranks top [armor|weapon]"], text: <<~TEXT
-  Your equipment earns a rank. Armor rank adds up everything you wear that
-  is not a weapon (heavier pieces in the chest count for more); weapon rank
-  is your best weapon's own. Quality, rarity, refinement, ascension, gems in
-  sockets, protection or damage, and repair all count: a battered piece is
-  worth less until it is mended.
+help_topic :ranks, summary: "Armor and weapon ranks.", category: :equipment, keywords: %w[rank score leaderboard armor weapon],
+                   commands: [["ranks", "yours, and how far the next one is"], ["ranks <companion or mount>", "theirs"], ["ranks top [armor | weapon]", "the best in the game"]],
+                   examples: [["ranks", "how close the next rank is"], ["ranks top weapon", "the best weapons"]],
+                   text: <<~TEXT
+  Armor rank adds up everything you wear that is not a weapon (heavier
+  pieces in the chest count for more); weapon rank is your best weapon's
+  own. Quality, rarity, refinement, ascension, gems, protection or damage,
+  and repair all count: a battered piece is worth less until it is mended.
 
-  Ranks show in 'equipment', 'stats', when anyone looks at you, and on each
-  weapon you inspect. Others can tell your ranks, and see their marks,
-  only while they can see the equipment behind them: a cloak over your
-  armor or a concealed blade tells them nothing. The highest ranks give
-  off an aura that shows even so. Ranks are cosmetic: they give no bonus
-  and restrict nothing.
-
-  'ranks' shows yours and how far the next one is; 'ranks <name>' a
-  companion's or mount's; 'ranks top' the best scores in the game.
+  Others can tell your ranks only while they can see the equipment: a
+  cloak over your armor or a concealed blade tells them nothing, though the
+  highest ranks give off an aura even so. Ranks are cosmetic: they give no
+  bonus and restrict nothing.
 TEXT
 
 # -- the look of rank ---------------------------------------------------------------------------

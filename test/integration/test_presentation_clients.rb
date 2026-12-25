@@ -112,11 +112,11 @@ class TestPresentationClients < Minitest::Test
     assert_match(/^Preference: theme, Setting: default, About: colour theme$/, out, "tables read as header: value")
     c.send_line("help look")
     sr = c.drain(0.5)
-    assert_match(/^LOOK: Getting Started$/, sr)
-    assert_match(/^Syntax:$/, sr)
+    assert_match(/^look$/, sr, "(1.0.19) the title as written")
+    assert_match(/^Usage:$/, sr)
     c.cmd("prefs screenreader off", "screenreader is now off")
     c.send_line("help look")
-    assert_match(/-- LOOK -+ Getting Started $/, c.drain(0.5), "ASCII frames once the screen reader is off")
+    assert_match(/-- look -+\r?$/, c.drain(0.5), "ASCII frames once the screen reader is off (1.0.19: the title as written)")
   end
 
   def test_preferences_and_prompts_persist_across_logins
@@ -185,7 +185,7 @@ class TestPresentationClients < Minitest::Test
     w.cmd("new", "Character name:")
     w.cmd("Weber", "Hall of Arrival")
     assert_equal "Hall of Arrival", w.gmcp_message("Room.Info")[1]["name"], "GMCP carries data, as before"
-    w.cmd("help newplayer", "GETTING STARTED")
+    w.cmd("help newplayer", "Getting started")
     w.cmd("prefs width 70", "width is now 70")
     w.cmd("theme muted", "Theme: muted")
   end

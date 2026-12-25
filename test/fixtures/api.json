@@ -1,5 +1,5 @@
 {
-  "version": "1.0.18",
+  "version": "1.0.21",
   "schema": 10,
   "pack_dsl": [
     "achievement",
@@ -474,6 +474,7 @@
     "remove_reward_policy",
     "remove_rpg_resource",
     "remove_rpg_skill",
+    "remove_score_section",
     "remove_sensor_profile",
     "remove_sensor_type",
     "remove_skill_technique",
@@ -748,6 +749,7 @@
       "teach",
       "technique_known?",
       "technique_status",
+      "thresholds_of",
       "train",
       "transaction",
       "use_skill_item",
@@ -2459,6 +2461,9 @@
     ],
     "scan": [
 
+    ],
+    "score": [
+      "sheet"
     ],
     "seal": [
 

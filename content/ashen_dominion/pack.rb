@@ -41,3 +41,4 @@ include_file "lib/balance.rb"
 include_file "lib/staff.rb"
 include_file "lib/aliases.rb"
 include_file "lib/automation.rb"
+include_file "lib/score.rb"         # (1.0.19) its sections of the score sheet

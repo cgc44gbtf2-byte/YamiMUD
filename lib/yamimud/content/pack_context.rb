@@ -72,6 +72,9 @@ module YamiMUD
         define(:help_topic, id, text: text, **attrs, &block)
       end
 
+      # (1.0.19) Takes a score section away (one of this pack's, or the engine's).
+      def remove_score_section(id) = define(:score_section, id, remove: true)
+
       # A help category (1.0.0): help_category :crafting, title: "Crafting", order: 70
       def help_category(id, title: nil, order: nil, description: nil)
         define(:help_category, id, title: title, order: order, description: description)

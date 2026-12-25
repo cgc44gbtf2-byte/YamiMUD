@@ -154,6 +154,15 @@ module YamiMUD
           rescue StandardError
             nil
           end
+          # (1.0.20) What name lookups and TLS read, wherever it really is:
+          # /etc/resolv.conf is often a link into /run (systemd-resolved) and
+          # the certificate store links into /usr/share/ca-certificates.
+          # Landlock checks the target, so /etc alone isn't enough (a
+          # deployment fetch failed with EACCES on /etc/resolv.conf). Each is
+          # allowed by name (opened through the link: only that file), and
+          # the certificate links' real directory, read-only.
+          network_files.each(&read)
+          cert_link_dirs.each(&read)
           extra_read.each(&read)
           # (1.0.9) where earlier versions journalled: read at boot to find
           # unowned pending transactions (adoption is an offline tool)
@@ -200,6 +209,36 @@ module YamiMUD
           rules["/dev/null"] = :rw_file
           %w[/dev/urandom /dev/random].each { |d| rules[d] = :read }
           rules
+        end
+
+        NETWORK_FILES = %w[/etc/resolv.conf /etc/hosts /etc/nsswitch.conf /etc/host.conf /etc/gai.conf
+                           /etc/services /etc/protocols /etc/ssl/certs/ca-certificates.crt /etc/ssl/cert.pem].freeze
+
+        # The resolver's and TLS's files that exist here, and OpenSSL's own
+        # certificate file and directory (and SSL_CERT_FILE/DIR when set).
+        def network_files
+          cert = defined?(OpenSSL::X509) ? [OpenSSL::X509::DEFAULT_CERT_FILE, OpenSSL::X509::DEFAULT_CERT_DIR] : []
+          (NETWORK_FILES + cert + [ENV["SSL_CERT_FILE"], ENV["SSL_CERT_DIR"]].compact).select { |p| File.exist?(p) }.uniq
+        end
+
+        # Where certificate directories' links point (Debian and Ubuntu:
+        # /usr/share/ca-certificates/...), read-only.
+        def cert_link_dirs
+          dirs = ["/etc/ssl/certs", defined?(OpenSSL::X509) ? OpenSSL::X509::DEFAULT_CERT_DIR : nil, ENV["SSL_CERT_DIR"]].compact.uniq
+          dirs.flat_map do |d|
+            next [] unless File.directory?(d)
+
+            Dir.children(d).first(400).filter_map do |name|
+              path = File.join(d, name)
+              next unless File.symlink?(path)
+
+              File.dirname(File.realpath(path))
+            rescue SystemCallError
+              nil
+            end
+          end.uniq.reject { |d| d.start_with?("/etc") }
+        rescue SystemCallError
+          []
         end
 
         private

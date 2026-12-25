@@ -8,13 +8,15 @@
 # Load after appearance and advancement:
 #   game.content_packs: [example, worldkit, rpg, appearance, resources, equipment, combat, vehicles, economy, advancement, effects]
 
-help_topic :effects, summary: "The visible effects of your equipment", text: <<~TEXT
+help_topic :effects, summary: "The visible effects of your equipment.",
+                     commands: [["effects", "yours"], ["effects inspect <item>", "one explained"], ["effects mode simple | off", "how effects are shown to you"]],
+                     examples: [["effects inspect sword", "why it glows"]],
+                     text: <<~TEXT
   Advanced, rare or enchanted equipment can show it: flames along a blade,
-  runes that glow, an aura when your equipment resonates. Others see what
-  they could see anyway: nothing in the dark, nothing under a closed cloak
-  unless it shines through. 'effects' lists yours; 'effects inspect <item>'
-  explains one; 'effects mode simple' or 'effects mode off' changes how
-  effects are shown to you (they never change what the equipment does).
+  runes that glow, an aura when your equipment resonates. Others see only
+  what they could see anyway: nothing in the dark, nothing under a closed
+  cloak unless it shines through. Effects never change what the equipment
+  does.
 TEXT
 
 appearance_policy palette: { crimson: "red", gold: "byellow", azure: "bblue", violet: "bmagenta", silver: "bwhite",

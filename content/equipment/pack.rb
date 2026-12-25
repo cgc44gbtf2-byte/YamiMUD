@@ -12,19 +12,23 @@
 # the Shadowstalker set, made from these definitions.
 
 # -- slots and bodies --------------------------------------------------------------
-help_topic :equipment, summary: "Wearing, inspecting, repairing and salvaging gear", text: <<~TEXT
-  'equipment' (eq) shows what you wear; 'wear', 'wield', 'hold', 'remove'.
-  'inspect <item>' shows an item's details, 'compare <item>' against what
-  you wear, 'sets' the sets you are collecting. Items wear out: 'repair'
-  them (a smith repairs for a fee), 'salvage' what you no longer need.
-  Heavy loads slow you down. See also: help crafting.
+help_topic :equipment, summary: "Wearing, inspecting, repairing and salvaging gear.",
+                       commands: [["equipment", "what you wear (also 'eq')"], ["wear | wield | hold <item>", "put it on, or in hand"], ["remove <item>", "take it off"],
+                                  ["inspect <item>", "an item's details"], ["compare <item>", "against what you wear"], ["sets", "the sets you are collecting"],
+                                  ["repair <item>", "mend it (a smith repairs for a fee)"], ["salvage <item>", "break down what you no longer need"]],
+                       examples: [["compare helm", "is it better?"], ["repair sword", "before it breaks"]],
+                       text: <<~TEXT
+  Items wear out and can be repaired. Heavy loads slow you down.
+  See also: help crafting.
 TEXT
-help_topic :crafting, summary: "Recipes, stations and crafting jobs", text: <<~TEXT
-  'recipes' lists what you can make ('recipes learn <scroll>' to learn one),
-  'craft <recipe> [count]' starts making it (at the right station, with the
-  right tools), 'crafting' shows your jobs, 'craft cancel' stops one (the
-  materials come back). 'enhance', 'socket' and 'detach' improve items;
-  'appraise' tells you what something is worth.
+help_topic :crafting, summary: "Recipes, stations and crafting jobs.",
+                      commands: [["recipes", "what you can make"], ["recipes learn <scroll>", "learn one"], ["craft <recipe> [count]", "start making it"],
+                                 ["crafting", "your jobs"], ["craft cancel", "stop one (the materials come back)"],
+                                 ["enhance | socket | detach <item>", "improve an item"], ["appraise <item>", "what it is worth"]],
+                      examples: [["craft rope 3", "three coils of rope"], ["crafting", "how long they'll take"]],
+                      text: <<~TEXT
+  Crafting needs the right station and tools; you can keep playing while a
+  job runs.
 TEXT
 
 {

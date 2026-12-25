@@ -2,15 +2,15 @@
 
 # API Reference
 
-The public surface of YamiMUD 1.0.18 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
+The public surface of YamiMUD 1.0.21 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
 
-- [Pack DSL](#pack-dsl) (583)
+- [Pack DSL](#pack-dsl) (584)
 - [Script API](#script-api) (66)
 - [Systems through the script API](#systems-through-the-script-api)
 - [Events](#events) (493)
 - [GMCP packages](#gmcp-packages) (69)
 - [Launcher options](#launcher-options) (25)
-- [Commands](#commands) (344)
+- [Commands](#commands) (345)
 
 ## Pack DSL
 
@@ -490,6 +490,7 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `remove_reward_policy(id)` |  | `lib/yamimud/combat/dsl.rb` |
 | `remove_rpg_resource(id)` |  | `lib/yamimud/rpg/dsl.rb` |
 | `remove_rpg_skill(id)` |  | `lib/yamimud/rpg/dsl.rb` |
+| `remove_score_section(id)` | (1.0.19) Takes a score section away (one of this pack's, or the engine's). | `lib/yamimud/content/pack_context.rb` |
 | `remove_sensor_profile(id)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `remove_sensor_type(id)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `remove_skill_technique(id)` |  | `lib/yamimud/rpg/dsl.rb` |
@@ -687,7 +688,7 @@ Methods of `api.<system>` that the documentation and bundled packs use (the rest
 | `api.gear` | `ascend`, `ascendable?`, `ascension_capacity`, `ascension_level`, `ascension_summary`, `ascension_tiers`, `award_resource`, `change_item`, `defs`, `effects_for`, `enabled?`, `enhancement_level`, `equip`, `generate_loot`, `inventory_changed`, `item_ascension`, `operations`, `rebind`, `resource_balance`, `revert`, `revert_preview`, `specialization_compatible?`, `specialization_quote`, `specialization_removal_quote`, `specializations_for`, `specialize`, `state`, `station_data`, `stations_near`, `unspecialize`, `view`, `worn_items` |
 | `api.notes` | `post_system` |
 | `api.parties` | `credit`, `grant`, `member_row`, `party_of`, `same_party?` |
-| `api.rpg` | `apply_modifier`, `award_skill_xp`, `block`, `consume`, `defs`, `exert`, `explain`, `grant_skill_access`, `has_skill?`, `learn_skill`, `learn_technique`, `learned_skill?`, `now`, `practice`, `rank`, `refresh_skill_sources`, `remove_modifiers`, `resettle`, `resolve_skill_unlocks`, `resource_flag?`, `resource_max`, `resource_value`, `restore`, `revoke_skill_source`, `set_base`, `set_resource`, `skill_at`, `skill_effects`, `skill_level`, `skill_mastered?`, `skill_requirements`, `skill_sources`, `skill_value`, `teach`, `technique_known?`, `technique_status`, `train`, `transaction`, `use_skill_item`, `value` |
+| `api.rpg` | `apply_modifier`, `award_skill_xp`, `block`, `consume`, `defs`, `exert`, `explain`, `grant_skill_access`, `has_skill?`, `learn_skill`, `learn_technique`, `learned_skill?`, `now`, `practice`, `rank`, `refresh_skill_sources`, `remove_modifiers`, `resettle`, `resolve_skill_unlocks`, `resource_flag?`, `resource_max`, `resource_value`, `restore`, `revoke_skill_source`, `set_base`, `set_resource`, `skill_at`, `skill_effects`, `skill_level`, `skill_mastered?`, `skill_requirements`, `skill_sources`, `skill_value`, `teach`, `technique_known?`, `technique_status`, `thresholds_of`, `train`, `transaction`, `use_skill_item`, `value` |
 | `api.territories` | `adjust_stat!`, `change_state!`, `claim!`, `territory`, `transitions` |
 | `api.vehicles` | `current_mode`, `spec` |
 
@@ -1132,6 +1133,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `saveall` |  |
 | `say` |  |
 | `scan` |  |
+| `score` | sheet |
 | `seal` |  |
 | `search` |  |
 | `sedit` |  |

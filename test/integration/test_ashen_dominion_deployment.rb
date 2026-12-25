@@ -273,8 +273,9 @@ class TestAshenDominionDeployment < Minitest::Test
     end
     assert_equal money, wallet(alice), "their money"
     if release == "1.0.15"
-      assert_match(/is now Blade Dance/, alice.cmd("alias zz blade dance", /is now|./, timeout: 20) + alice.drain(0.3))
-      alice.cmd("save", /./)
+      # (waits for the reply itself: /./ matched what was already on the line)
+      assert_match(/is now Blade Dance/, alice.cmd("alias zz blade dance", /is now|no technique|could be|isn't/, timeout: 20) + alice.drain(0.3))
+      alice.cmd("save", /saved|Saved|./)
       sleep 1
       assert_equal "ad_blade_dance", character_doc.dig("props", "tech_aliases", "zz"), "kept by the technique, not its name"
     end

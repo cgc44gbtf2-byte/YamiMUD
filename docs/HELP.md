@@ -15,7 +15,7 @@ One searchable, categorized index of everything a player can ask about (1.0.0). 
 |---|---|
 | `help` | the contents: the categories, in columns |
 | `help newplayer` | the first steps (also `help basics`) |
-| `help <topic>` | a topic: title, summary, syntax, arguments, requirements, text, examples, aliases, related entries |
+| `help <topic>` | a topic: title, summary, usage, arguments, requirements, text, commands, examples, related entries |
 | `help <command>` | a command, generated from its own metadata (and the command it abbreviates: `help inv`) |
 | `help <category>` | a category's topics (with their summaries) and its commands (names, in columns): `help combat`, `help companion`, `help mounts` |
 | `help category <name>` | a category when a topic shares its name: `help category getting started` |
@@ -44,6 +44,21 @@ category and a command shows the category with the command's syntax at the
 top. Nothing found: the closest entries are suggested, as links. Long
 pages follow the player's `prefs page`.
 
+### A topic page (1.0.19)
+
+A page reads top to bottom: the title as written (not in capitals), the
+summary in one dim line, **Usage** with one form a line (`attack <who> |
+attack <who> <dir>` becomes two), the text, **Commands** as a table of what
+to type and what it does, **Examples** with what each does beside it, then
+**Related** and the way back. A command's page also shows its aliases; a
+topic's aliases are only for finding it. Where a topic shares a word with a
+command and doesn't already show it (in its usage or commands table), the
+command's usage follows, with a link to its full page. Long names in a
+table put their text on the next line rather than push every row over.
+
+Every command a topic names in its commands table or examples is checked
+by the tests to exist (a command, its alias, or a technique shortcut).
+
 ## Entries
 
 | Field | |
@@ -51,11 +66,12 @@ pages follow the player's `prefs page`.
 | `title`, `aliases` | what it is called; every alias finds it |
 | `category` | one of the [categories](#categories) |
 | `summary` | one line, shown in lists and search results |
-| `text` | the body |
+| `text` | the body: short paragraphs; a block of indented `name  what it is` lines (two spaces or more between) is shown as an aligned table |
 | `syntax` | usage lines |
 | `arguments` | `{"<name>" => "what it is"}` |
 | `requirements` | what is needed to use it |
-| `examples` | lines a player can type |
+| `examples` | lines a player can type, each with a note on what it does: `["autotech on", "and go"]` (a plain string works too) |
+| `commands` | (1.0.19) the commands that go with a topic: `[["autotech add <technique>", "put one in your list"], ...]`, shown as a table |
 | `related` | other entries (shown only if the reader may see them) |
 | `keywords` | extra search words |
 | `permission` | `play` (default), `build`, `admin` or `owner` |

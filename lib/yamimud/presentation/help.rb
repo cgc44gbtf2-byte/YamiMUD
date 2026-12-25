@@ -40,7 +40,7 @@ module YamiMUD
       }.freeze
 
       Entry = Struct.new(:id, :title, :aliases, :category, :summary, :text, :syntax, :arguments, :requirements,
-                         :examples, :related, :keywords, :permission, :kind, :source, keyword_init: true) do
+                         :examples, :related, :keywords, :permission, :kind, :source, :commands, keyword_init: true) do
         def command? = kind == :command
         def names = [id, title.to_s.downcase, *aliases].map { |n| n.to_s.downcase.tr(" ", "_") }.uniq
       end
@@ -115,7 +115,7 @@ module YamiMUD
 
         visible(role).filter_map do |e|
           hay = { names: e.names.join(" "), title: e.title.to_s.downcase, keywords: Array(e.keywords).join(" ").downcase,
-                  summary: e.summary.to_s.downcase, body: [e.text, Array(e.syntax).join(" "), Array(e.examples).join(" ")].join(" ").downcase }
+                  summary: e.summary.to_s.downcase, body: [e.text, Array(e.syntax).join(" "), Array(e.examples).flatten.join(" "), Array(e.commands).flatten.join(" ")].join(" ").downcase }
           score = 0
           ok = words.all? do |w|
             s = 0
@@ -174,11 +174,18 @@ module YamiMUD
       def rows(f, pairs, indent: 2)
         return pairs.map { |a, b| "#{ANSI.strip(a)}: #{b}" }.join("\n") if f.sr?
 
-        w = [pairs.map { |a, _| ANSI.visible_length(a) }.max.to_i, f.width / 2].min
+        # the column fits the names that fit 2/5 of the line; a longer one
+        # puts its text on the next line instead of pushing every row over
+        cap = [(f.width * 2 / 5), 12].max
+        lens = pairs.map { |a, _| ANSI.visible_length(a) }
+        w = lens.select { |n| n <= cap }.max || cap
         room = f.width - indent - w - 2
         pairs.map do |a, b|
           pad = " " * [w - ANSI.visible_length(a), 0].max
-          next "#{' ' * indent}#{a}\n#{f.wrap(f.c(:dim, b.to_s), indent: indent + 4)}" if room < 16 || ANSI.visible_length(a) > w
+          if room < 16 || ANSI.visible_length(a) > w
+            name = ANSI.visible_length(a) + indent > f.width ? f.wrap(a, indent: indent) : "#{' ' * indent}#{a}"
+            next b.to_s.empty? ? name : "#{name}\n#{f.wrap(f.c(:dim, b.to_s), indent: indent + 4)}"
+          end
 
           first, *more = f.wrap(f.c(:dim, b.to_s), room).split("\n")
           ["#{' ' * indent}#{a}#{pad}  #{first}", *more.map { |m| "#{' ' * (indent + w + 2)}#{m}" }].join("\n")
@@ -267,29 +274,93 @@ module YamiMUD
         f.lines(f.header("Search: #{query}", "#{hits.size} found"), f.table(rows, headers: wide ? %w[Entry Category Summary] : %w[Entry Summary]), more)
       end
 
+      # (1.0.19) A page reads top to bottom: title, what it is in a line,
+      # how to type it, a few short paragraphs, the commands that go with
+      # it in a table, examples that say what they do, where to go next.
       def entry_page(f, e, role, nav: true)
-        parts = [f.header(e.title.to_s.upcase, category_title(e.category))]
-        parts << f.wrap(e.summary.to_s) unless e.summary.to_s.empty? || e.text.to_s.strip.start_with?(e.summary.to_s.strip)
+        title = e.command? ? e.id.to_s : label_of(e, role)
+        parts = [f.header(title)]
+        parts << f.wrap(f.c(:dim, e.summary.to_s)) unless e.summary.to_s.empty? || e.text.to_s.strip.start_with?(e.summary.to_s.strip)
         if (syn = Array(e.syntax)).any?
-          parts += ["", f.subheader("Syntax"), syntax_lines(f, syn)]
+          parts += ["", f.subheader("Usage"), syntax_lines(f, syn, e.command? ? e.id : nil)]
         end
         args = e.arguments.is_a?(Hash) ? e.arguments.reject { |k, v| k.to_s.include?("|") || k.to_s.delete("<>").tr("_", " ") == v.to_s } : {}
         if args.any? && !f.style.compact?
           parts += ["", f.subheader("Arguments"), f.kv(args.map { |k, v| [ANSI.escape(k.to_s), v] })]
         end
         parts += ["", f.kv([["Requires", e.requirements]], indent: 0)] if e.requirements && !e.requirements.to_s.empty?
-        parts += ["", f.wrap(e.text.to_s.rstrip)] unless e.text.to_s.strip.empty?
-        if (ex = Array(e.examples)).any? && !f.style.compact?
-          parts += ["", f.subheader("Examples"), f.list(ex.map { |x| "#{f.c(:dim, '>')} #{f.command(ANSI.escape(x))}" }, bullet: false)]
+        parts += ["", body(f, e.text.to_s)] unless e.text.to_s.strip.empty?
+        if (cmds = command_rows(e)).any?
+          parts += ["", f.subheader("Commands"), rows(f, cmds.map { |c, d| [f.command(ANSI.escape(c)), d] })]
+        end
+        if (ex = example_rows(e)).any? && !f.style.compact?
+          parts += ["", f.subheader("Examples"), examples(f, ex)]
         end
         rel = Array(e.related).filter_map { |r| (x = find(r, role)) && [r, x] }
         meta = []
-        meta << ["Aliases", e.aliases.join(", ")] if Array(e.aliases).any?
+        meta << ["Aliases", e.aliases.join(", ")] if e.command? && Array(e.aliases).any?
         meta << ["Related", rel.map { |r, x| link("help #{x.command? ? "command #{x.id}" : x.id}", x.command? ? x.id : label_of(x, role)) }.join(", ")] if rel.any?
         meta << ["Who", ROLE_NAME[e.permission.to_s]] if e.permission && e.permission.to_s != "play"
         parts += ["", f.kv(meta, indent: 0)] unless meta.empty?
         parts += ["", entry_nav(f, e, role)] if nav
         f.lines(*parts)
+      end
+
+      # A topic's text: paragraphs wrapped; a block of indented "name  what
+      # it is" lines (two spaces or more between) an aligned table.
+      TABLE_LINE = /\A {2,}(\S(?:.*?\S)?) {2,}(\S.*)\z/
+      def body(f, text)
+        text.rstrip.split(/\n\s*\n/).map do |para|
+          lines = para.split("\n")
+          if lines.size > 1 && lines.all? { |x| x.match?(TABLE_LINE) }
+            rows(f, lines.map { |x| m = x.match(TABLE_LINE); [f.c(:label, ANSI.escape(m[1])), m[2]] })
+          else
+            f.wrap(para)
+          end
+        end.join("\n\n")
+      end
+
+      # [what to type, what it does]: from a list of pairs, a hash, or
+      # "command - what it does" strings.
+      def command_rows(e) = pairs(e.commands)
+
+      # Examples: plain commands, or with a note on what each does.
+      def example_rows(e) = pairs(e.examples, plain: true)
+
+      def pairs(list, plain: false)
+        list = list.to_a if list.is_a?(Hash)
+        Array(list).filter_map do |x|
+          case x
+          when Array then [x[0].to_s, x[1].to_s]
+          when Hash then x.first.then { |k, v| [k.to_s, v.to_s] }
+          else
+            str = x.to_s
+            next nil if str.strip.empty?
+
+            a, b = str.split(/\s+(?:#|--|—)\s+/, 2)
+            plain && b.nil? ? [str, ""] : [a.to_s, b.to_s]
+          end
+        end
+      end
+
+      # "> command" with its note beside it (under it when narrow).
+      def examples(f, ex)
+        return ex.map { |c, n| n.empty? ? c : "#{c}: #{n}" }.join("\n") if f.sr?
+
+        cap = [(f.width * 2 / 5), 12].max
+        w = (ex.map { |c, _| c.length }.select { |n| n <= cap }.max || cap) + 2
+        ex.map do |c, n|
+          cmd = c.length + 4 > f.width ? f.wrap("#{f.c(:dim, '>')} #{f.command(ANSI.escape(c))}", indent: 2) : "  #{f.c(:dim, '>')} #{f.command(ANSI.escape(c))}"
+          next cmd if n.empty?
+
+          room = f.width - w - 6
+          if c.length + 2 > w || room < 16
+            "#{cmd}\n#{f.wrap(f.c(:dim, n), indent: 6)}"
+          else
+            first, *more = f.wrap(f.c(:dim, n), room).split("\n")
+            ["#{cmd}#{' ' * (w - c.length)}#{first}", *more.map { |m| "#{' ' * (w + 4)}#{m}" }].join("\n")
+          end
+        end.join("\n")
       end
 
       # Below an entry: its category, the index. The label is what to type:
@@ -302,13 +373,35 @@ module YamiMUD
         nav(f, "More: #{f.command(link("help category #{e.category.tr('_', ' ')}", typed))}", cmd_link(f, "help"))
       end
 
-      # Usage lines, wrapped: a long list of choices breaks after its bars.
-      def syntax_lines(f, syn)
-        syn.map do |s|
-          s = s.to_s
-          s = s.gsub("|", " | ") if s.length > f.width - 4
+      # Usage, one form a line: "attack <who> | attack <who> <dir>" is two
+      # (split only where every form starts with the command, so "remove |
+      # disable <technique>" stays whole); a line too long still wraps.
+      def syntax_lines(f, syn, cmd = nil)
+        syn.flat_map { |s| s.to_s.split("\n") }.flat_map { |s| forms(s, cmd) }.map do |s|
           f.wrap(f.command(ANSI.escape(s)), indent: 2)
         end.join("\n")
+      end
+
+      def forms(s, cmd)
+        parts = []
+        depth = 0
+        cur = +""
+        s.each_char do |ch|
+          depth += 1 if "[<(".include?(ch)
+          depth -= 1 if "]>)".include?(ch)
+          if ch == "|" && depth.zero?
+            parts << cur.strip
+            cur = +""
+          else
+            cur << ch
+          end
+        end
+        parts << cur.strip
+        parts.reject!(&:empty?)
+        word = cmd || parts.first.to_s.split.first
+        return [s.strip] if parts.size < 2 || word.nil? || !parts.all? { |p| p.split.first == word }
+
+        parts
       end
 
       ROLE_NAME = { "build" => "builders and up", "admin" => "admins and the owner", "owner" => "the owner" }.freeze
@@ -339,9 +432,9 @@ module YamiMUD
           page = entry_page(f, e, role, nav: false)
           # a topic whose word is also (or abbreviates) a command: that command's use too
           cmd = @engine.commands.lookup(q.downcase, role.to_s)
-          if !e.command? && cmd && !cmd.hidden? && (ce = command_named(cmd.name, role)) && !Array(e.syntax).include?(Array(ce.syntax).first)
-            page = f.lines(page, "", f.subheader("Command: #{cmd.name}"), syntax_lines(f, Array(ce.syntax)),
-                           f.wrap(ce.summary.to_s, indent: 2), f.wrap("#{cmd_link(f, "help command #{cmd.name}")} for all of it.", indent: 2))
+          if !e.command? && cmd && !cmd.hidden? && (ce = command_named(cmd.name, role)) && Array(e.syntax).empty? && command_rows(e).none? { |c, _| c.split.first == cmd.name }
+            page = f.lines(page, "", f.subheader("Usage: #{cmd.name}"), syntax_lines(f, Array(ce.syntax), ce.id),
+                           f.wrap(f.c(:dim, "More: #{cmd_link(f, "help command #{cmd.name}")}"), indent: 2))
           end
           return f.lines(page, "", entry_nav(f, e, role))
         end
@@ -441,9 +534,9 @@ module YamiMUD
         summary = first.split(/(?<=[.!?])\s+(?=[A-Z'"(])/, 2).first.to_s
         body = summary == full ? nil : full
         Entry.new(id: c.name, title: c.name, aliases: c.aliases, category: meta[:category] || cat, summary: summary,
-                  text: [body, meta[:text]].compact.join("\n\n"), syntax: [c.usage.to_s.empty? ? c.name : c.usage.to_s], arguments: args,
+                  text: [body, meta[:text]].compact.join("\n\n"), syntax: meta[:syntax] || [c.usage.to_s.empty? ? c.name : c.usage.to_s], arguments: args,
                   requirements: meta[:requirements], examples: meta[:examples] || [], related: meta[:related] || [],
-                  keywords: meta[:keywords] || [], permission: c.capability.to_s, kind: :command, source: "command")
+                  keywords: meta[:keywords] || [], permission: c.capability.to_s, kind: :command, source: "command", commands: meta[:commands] || [])
       end
 
       def topic_entry(id, h, source)
@@ -454,7 +547,8 @@ module YamiMUD
                   category: g.(:category)&.to_s, summary: summary, text: text,
                   syntax: Array(g.(:syntax)), arguments: g.(:arguments).is_a?(Hash) ? g.(:arguments).transform_keys(&:to_s) : {},
                   requirements: g.(:requirements), examples: Array(g.(:examples)), related: Array(g.(:related)).map(&:to_s),
-                  keywords: Array(g.(:keywords)).map(&:to_s), permission: (g.(:permission) || "play").to_s, kind: :topic, source: source)
+                  keywords: Array(g.(:keywords)).map(&:to_s), permission: (g.(:permission) || "play").to_s, kind: :topic, source: source,
+                  commands: g.(:commands).is_a?(Hash) ? g.(:commands).to_a : Array(g.(:commands)))
       end
     end
   end

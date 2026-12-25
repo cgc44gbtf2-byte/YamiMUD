@@ -76,6 +76,7 @@ Each is optional; a game has the ones its builders chose. In the game, `help <ca
 
 | | |
 |---|---|
+| Your character at a glance | `score` (`score full`, `score <section>`, `score customize`: [Score sheet](../SCORE.md)) |
 | Statistics and resources | `stats`, `resources` ([RPG](../RPG.md), [Resources](../RESOURCES.md)) |
 | Equipment and crafting | `equipment`, `wear`, `craft`, `recipes` ([Equipment](../EQUIPMENT.md), [Advancement](../ADVANCEMENT.md)) |
 | Skills | `skills`, `skill`, `abilities`, `techniques`, `spells`, `train`, `learn`, `practice`, `masteries`, `teach` ([Skills](../SKILLS.md)) |
