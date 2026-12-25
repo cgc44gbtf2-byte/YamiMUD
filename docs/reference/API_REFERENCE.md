@@ -2,7 +2,7 @@
 
 # API Reference
 
-The public surface of YamiMUD 1.0.21 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
+The public surface of YamiMUD 1.0.22 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
 
 - [Pack DSL](#pack-dsl) (584)
 - [Script API](#script-api) (66)

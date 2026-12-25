@@ -2,6 +2,13 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.22 — Score sheet: two leftovers
+
+- Ashen Dominion's detailed Identity no longer lists your standing with the other civilizations; `reputation` has it.
+- Ashen Dominion's detailed Equipment summary no longer lists each worn item and its condition; `equipment` has them. Packs: the engine's `equipment` section takes `config: { items: false }`.
+
+Upgrading: `update hotboot v1.0.22` from 1.0.13 or later; no world or player data change.
+
 ## 1.0.21 — Ashen Dominion's score sheet: the character alone
 
 - **Seven sections.** Ashen Dominion's `score` is now about your character alone: Identity (name and title; civilization, your standing with it, other factions, your form or active transformation), Vitals (health, stamina, energy, with maximum and recovery), Statistics (the eight statistics: effective value and rank, with the natural value and the modifiers' sum when they differ), Survival, Character condition (combat status, injuries, buffs and debuffs, resource thresholds, encumbrance), Progression (mastery, techniques, passive gifts, Legacy) and Equipment summary (sets, armor and weapon rank, the bound heirloom with its lineage and tier). `score full` has the same seven.

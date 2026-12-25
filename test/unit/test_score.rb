@@ -130,6 +130,14 @@ class TestScore < Minitest::Test
       assert_match(/is not on the score sheet in this game/, type(c, "score customize show #{id}"), id)
     end
     assert_match(/no score section called homestead/, type(c, "score homestead"))
+    # in detail too: no standing with other civilizations, no worn items or their condition
+    %w[score\ detailed score\ identity score\ equipment score\ full].each do |q|
+      out = type(c, q)
+      refute_match(/Veiled Covenant|Meridian Collective|Dune Reavers/, out, "#{q}: standing with others is 'reputation'")
+      refute_match(/dustcloak|\d+%$/, section(out, "Equipment summary").then { |e| e.empty? ? out[/── Equipment summary.*?(?=More:|\z)/m].to_s : e },
+                   "#{q}: each item and its condition is 'equipment'")
+    end
+    assert_match(/dustcloak/, type(c, "equipment"), "still in its own command")
     assert_match(/bulwark hound/, type(c, "companions"))
     assert_match(/You have \d+ drams/, type(c, "wallet"))
     assert_match(/Iron Dominion\s+150\s+Citizen/, type(c, "reputation"))

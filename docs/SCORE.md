@@ -68,13 +68,13 @@ by default, and `score full` has the same seven:
 
 | section | what it shows |
 |---|---|
-| `identity` (Identity) | name and title at the head; civilization, standing with it (Trusted, Citizen, Honoured, Exalted), other faction memberships, the active transformation (or your own form); in full, standing with the other civilizations |
+| `identity` (Identity) | name and title at the head; civilization, standing with it (Trusted, Citizen, Honoured, Exalted), other faction memberships, the active transformation (or your own form); the same in full (standing with the other civilizations is `reputation`) |
 | `vitals` | health, stamina and energy: bar, maximum, recovery per minute |
 | `stats` (Statistics) | the eight statistics: effective value and rank, with the natural value and the modifiers' sum when they differ; in full, every modifier's source |
 | `survival` | weather and temperature, hydration and aether exposure with their rates, visibility, hazards, protection, survival penalties |
 | `condition` (Character condition) | combat status, injuries, buffs and debuffs (in full, with time left), resource thresholds, encumbrance |
 | `progression` | proficiencies and mastery, techniques known, combined and synchronized techniques, passive gifts, Legacy; in full, starting proficiencies |
-| `equipment` (Equipment summary) | sets, armor rank, weapon rank, the bound heirloom with its lineage and tier; in full, what the next tier needs |
+| `equipment` (Equipment summary) | sets, armor rank, weapon rank, the bound heirloom with its lineage and tier; in full, what the next tier needs (each item and its condition is `equipment`) |
 
 Not on Ashen Dominion's sheet, each with its own command: companions,
 mounts and vehicles (`companions`, `vehicle`), parties (`party`), money
@@ -87,7 +87,7 @@ It is built only with the interfaces above
 `companion`, `combat`, `reputation`, `economy` and `property`; its own
 `identity`, `survival` and `condition`; options for `vitals` (water and
 aether left to Survival) and `equipment` (`config: { omit: %w[Condition
-Load Weapons] }`, which Character condition and `equipment` tell); and
+Load Weapons], items: false }`: load is Character condition's, each item and its condition `equipment`'s); and
 rows added to `progression` and `equipment`.
 
 ## For content packs
@@ -120,7 +120,8 @@ line under the character's name). Options only, no views: `score_section
 :vitals, config: { skip: %w[hydration] }` keeps the section and sets its
 options (`title:`, `priority:`, `default:` work too). `remove_score_section
 :reputation` takes a section away. A section's `config` may name rows to
-leave out by label: `score_section :equipment, config: { omit: %w[Load] }`.
+leave out by label: `score_section :equipment, config: { omit: %w[Load] }`;
+the engine's `equipment` also takes `items: false` (no worn list in detail).
 Each id is defined once across packs: a pack loaded after another uses its
 own ids rather than one the earlier pack defined or removed.
 

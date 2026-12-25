@@ -71,15 +71,7 @@ score_section :identity, title: "Identity", priority: 0, command: "origin" do
     factions = ADScore::B.memberships(view).reject { |f| civ && f.start_with?(civ["name"].to_s) }
     rows << ["Factions", factions.join(", ")] unless factions.empty?
     rows << ["Form", ADScore::B.form(view) || view.dim("your own")]
-    if view.detailed?
-      ADLib::CIVS.each_value do |o|
-        next if civ && o["faction"] == civ["faction"]
-
-        s = char.standing(o["faction"])
-        rows << ["", view.dim("#{o['name']}: #{ADScore.tier(s) || s}")]
-      end
-    end
-    rows
+    rows # (standing with the other civilizations: 'reputation')
   end
   compact do |char, _api, _view|
     civ = ADScore.civ_of(char)
@@ -181,8 +173,8 @@ score_section :ad_progression, extends: "progression" do
 end
 
 # -- 7. Equipment summary: ranks, the set, the heirloom ------------------------------
-# (condition and load: 'equipment' and Condition)
-score_section :equipment, title: "Equipment summary", config: { omit: %w[Condition Load Weapons] }
+# (each item and its condition: 'equipment'; load: Character condition)
+score_section :equipment, title: "Equipment summary", config: { omit: %w[Condition Load Weapons], items: false }
 
 score_section :ad_heirloom_line, extends: "equipment" do
   standard do |char, api, view|
