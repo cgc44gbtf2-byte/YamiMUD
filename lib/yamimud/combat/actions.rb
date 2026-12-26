@@ -117,8 +117,12 @@ module YamiMUD
           raise ValidationError, "You are held fast."
         end
         # (1.0.23) a reload that can't happen is refused now, not lost later
-        if declaring && d["category"] == "reload" && (why = reload_problem(actor))
-          raise ValidationError, why
+        if declaring && d["category"] == "reload"
+          why = reload_problem(actor)
+          raise ValidationError, why if why
+
+          # the weapon this reload is for, kept for when it finishes
+          a.data[:reload_weapon] = wielded_weapons(actor).find { |i| loadable?(i) }
         end
         if d["defense"] == "counter" || d["category"] == "counter"
           raise ValidationError, "There is no opening to counter." unless fighter(actor).counter_until.to_f >= clock_now
@@ -258,7 +262,11 @@ module YamiMUD
         elsif d["grapple"]
           grapple_action(a)
         elsif d["category"] == "reload"
-          reload!(a)
+          # (1.0.23) a reload that can no longer happen is cancelled with its
+          # reason: no performed or completed events, so no practice from it
+          if (why = reload!(a))
+            return cancel(a, reason: :failed, message: why)
+          end
         elsif d["category"] == "aim"
           take_aim(a)
         elsif d["category"] == "take_cover"
