@@ -311,10 +311,15 @@ module YamiMUD
       # (1.0.23) Why a reload can't happen, said when it is asked for rather
       # than lost when it would have finished: nothing in hand that loads,
       # a weapon fed straight from what is carried (no magazine), already
-      # full, or nothing to load it with. nil when it can.
-      def reload_problem(actor)
+      # full, or nothing to load it with. nil when it can. Given the weapon a
+      # reload began on, only that one counts: one put away meanwhile is
+      # never swapped for another.
+      def reload_problem(actor, weapon = nil)
         held = wielded_weapons(actor)
-        w = held.find { |i| gear.view(i).weapon["profiles"].any? { |_, p| p["capacity"] && p["ammo"] } }
+        if weapon
+          return "You stop reloading: #{YamiMUD::ANSI.strip(weapon.name)} is no longer in your hand." unless held.include?(weapon)
+        end
+        w = weapon || held.find { |i| loadable?(i) }
         unless w
           fed = held.find { |i| gear.view(i).weapon["profiles"].any? { |_, p| ammo_type(p) } } or return "You have nothing to reload."
           type = ammo_type(gear.view(fed).weapon["profiles"].values.find { |p| ammo_type(p) })
@@ -336,26 +341,26 @@ module YamiMUD
         nil
       end
 
-      # Reload: rounds move from ammunition carried into the weapon.
+      def loadable?(i) = gear.view(i).weapon["profiles"].any? { |_, p| p["capacity"] && p["ammo"] }
+
+      # Reload: rounds move from ammunition carried into the weapon the
+      # reload began on. (1.0.23) Returns nil when done, or why it could not
+      # be (the action is then cancelled, not performed).
       def reload!(a)
         actor = a.actor
-        if (why = reload_problem(actor))
-          # (1.0.23) things changed while reloading: say so, never silently
-          return tell(actor, why)
-        end
+        w = a.data[:reload_weapon]
+        why = reload_problem(actor, w)
+        return why if why
 
-        w = wielded_weapons(actor).find { |i| gear.view(i).weapon["profiles"].any? { |_, p| p["capacity"] && p["ammo"] } }
+        w ||= wielded_weapons(actor).find { |i| loadable?(i) }
         p = gear.view(w).weapon["profiles"].values.find { |x| x["capacity"] && x["ammo"] }
         type = p["ammo"]["type"]
         cap = p["capacity"].to_i
         ld = Gear::ItemData.get(w)["ld"]
         have = ld ? ld[1].to_i : 0
         need = cap - have
-        return actor.send_text("#{w.name} is already loaded.") if need <= 0
-
         src = ammo_items(actor, type)
         src = src.select { |i| i.proto_id == ld[0] } if ld && have.positive?
-        raise ValidationError, "You have no #{ammo_words(type)} to load." if src.empty?
 
         proto = src.first.proto_id
         got = 0
@@ -369,6 +374,7 @@ module YamiMUD
         tell(actor, "You load #{got} into #{w.name} (#{have + got}/#{cap}).")
         tell_room(actor.room, "#{actor.pn} reloads #{w.name}.", except: [actor])
         publish(:combat_reloaded, actor: actor, item: w, count: got)
+        nil
       end
 
       def loaded(actor)

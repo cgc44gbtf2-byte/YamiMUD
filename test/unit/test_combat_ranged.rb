@@ -224,13 +224,44 @@ class TestCombatRanged < Minitest::Test
     c = char("Cato")
     e = assert_raises(ValidationError) { @c.act(c, "reload") }
     assert_equal "You have nothing to reload.", e.message
-    # the bolts go while it is being loaded: told when it would have finished
+    # the bolts go while it is being loaded: told when it would have
+    # finished, and the reload is cancelled, not performed or completed
     a2 = archer("Dara", bow: "arena:crossbow", arrows: 0)
     q2 = @world.spawn("arena:bolt", into: a2)
+    seen = []
+    %i[combat_action_performed combat_action_completed combat_action_cancelled].each do |ev|
+      @engine.events.subscribe(ev, owner: :reload_test) { |e| seen << [ev, e[:reason]] if e[:actor].equal?(a2) }
+    end
     @c.act(a2, "reload")
     @world.destroy(q2)
     run_for(5)
     assert(a2.heard.any? { |l| l =~ /You have no bolts to load\./ }, a2.heard.last(3).inspect)
+    assert_equal [[:combat_action_cancelled, :failed]], seen
+  end
+
+  # (1.0.23) a reload loads the weapon it began on: one swapped in meanwhile
+  # is left alone, and the reload is cancelled
+  def test_a_reload_is_for_the_weapon_it_began_on
+    boot
+    a = archer("Aria", bow: "arena:crossbow", arrows: 0)
+    first = @c.wielded_weapons(a).first
+    q = @world.spawn("arena:bolt", into: a)
+    @g.change_item(q) { |g| g["n"] = 3 }
+    other = @world.spawn("arena:crossbow", into: a)
+    @c.act(a, "reload")
+    @g.unequip(a, first)
+    @g.equip(a, other, force: true)
+    run_for(5)
+    assert(a.heard.any? { |l| l =~ /You stop reloading: a crossbow is no longer in your hand\./ }, a.heard.last(3).inspect)
+    assert_nil Gear::ItemData.get(other)["ld"], "the new one was not loaded"
+    assert_nil Gear::ItemData.get(first)["ld"], "nor the one put away"
+    assert_equal 3, a.items.select { |i| i.proto_id == "arena:bolt" }.sum { |i| Gear::ItemData.qty(i) }, "no bolts spent"
+    # put back in hand before it finishes: it loads
+    @g.unequip(a, other)
+    @g.equip(a, first, force: true)
+    @c.act(a, "reload")
+    run_for(5)
+    assert_equal ["arena:bolt", 1], Gear::ItemData.get(first)["ld"]
   end
 
   def test_recovered_arrows_are_never_more_than_were_shot
