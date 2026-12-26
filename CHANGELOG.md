@@ -2,6 +2,13 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.24 — Reloads: the right weapon, cancelled when they fail
+
+- A reload loads the weapon it began on: if that weapon is put away meanwhile, it stops ("You stop reloading: … is no longer in your hand.") rather than loading whatever is now in hand, and spends nothing.
+- A reload that can't finish (the ammunition went while loading) is cancelled with its reason, so it raises no performed or completed events and gives no practice.
+
+Upgrading: `update hotboot v1.0.24` from 1.0.13 or later; no world or player data change.
+
 ## 1.0.23 — 'load' answers
 
 - **`load` (and `reloadweapon`) no longer does nothing.** A reload that can't happen used to be accepted, then fail two seconds later inside a timer with its message lost. Now it is refused at once and says why: a gun that fires straight from the rounds you carry ("…has no magazine: it fires straight from the pistol rounds you carry (40 left). There is nothing to load."), a weapon already loaded (with its count), no ammunition for it, or nothing in hand that loads. If the rounds are gone by the time a reload would finish, you are told then.
