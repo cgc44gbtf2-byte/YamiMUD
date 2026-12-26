@@ -204,6 +204,35 @@ class TestCombatRanged < Minitest::Test
     assert(a.heard.any? { |l| l =~ /no arrows/ })
   end
 
+  # (1.0.23) a reload that can't happen says why at once, never silently later
+  def test_reloading_says_what_happens
+    boot
+    a = archer("Aria", bow: "arena:crossbow", arrows: 0)
+    e = assert_raises(ValidationError) { @c.act(a, "reload") }
+    assert_equal "You have no bolts to load.", e.message
+    q = @world.spawn("arena:bolt", into: a)
+    @g.change_item(q) { |g| g["n"] = 3 }
+    @c.act(a, "reload")
+    run_for(5)
+    assert(a.heard.any? { |l| l =~ %r{You load 1 into a crossbow \(1/1\)} }, a.heard.last(3).inspect)
+    e = assert_raises(ValidationError) { @c.act(a, "reload") }
+    assert_equal "A crossbow is already loaded (1/1).", e.message
+    # a bow draws from the quiver: nothing to load, and it says so
+    b = archer("Bryn", arrows: 7)
+    e = assert_raises(ValidationError) { @c.act(b, "reload") }
+    assert_equal "A short bow has no magazine: it fires straight from the arrows you carry (7 left). There is nothing to load.", e.message
+    c = char("Cato")
+    e = assert_raises(ValidationError) { @c.act(c, "reload") }
+    assert_equal "You have nothing to reload.", e.message
+    # the bolts go while it is being loaded: told when it would have finished
+    a2 = archer("Dara", bow: "arena:crossbow", arrows: 0)
+    q2 = @world.spawn("arena:bolt", into: a2)
+    @c.act(a2, "reload")
+    @world.destroy(q2)
+    run_for(5)
+    assert(a2.heard.any? { |l| l =~ /You have no bolts to load\./ }, a2.heard.last(3).inspect)
+  end
+
   def test_recovered_arrows_are_never_more_than_were_shot
     boot
     a = archer("Aria", arrows: 30)

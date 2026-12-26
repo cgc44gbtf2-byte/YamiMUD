@@ -374,10 +374,13 @@ logging:
   stdout: true
 
 # GitHub-integrated live update and deployment system (docs/DEPLOYMENT.md).
-# Disabled by default; never put tokens in this file (use token_env or a 0600 token_file).
+# (1.0.23) On in every release: staff can 'update check', 'update fetch' and
+# apply from this game's repository. Nothing happens on its own: auto_check and
+# automatic_deploy stay off. Never put tokens in this file (use token_env or a
+# 0600 token_file).
 deployment:
-  enabled: false
-  repository: null             # e.g. "org/YamiMUD"
+  enabled: true
+  repository: "cgc44gbtf2-byte/YamiMUD"
   branch: "main"
   channel: "stable"            # stable | development
   auto_check: false

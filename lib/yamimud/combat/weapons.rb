@@ -308,12 +308,43 @@ module YamiMUD
         @stats[:ammo_used] += plan[:units]
       end
 
+      # (1.0.23) Why a reload can't happen, said when it is asked for rather
+      # than lost when it would have finished: nothing in hand that loads,
+      # a weapon fed straight from what is carried (no magazine), already
+      # full, or nothing to load it with. nil when it can.
+      def reload_problem(actor)
+        held = wielded_weapons(actor)
+        w = held.find { |i| gear.view(i).weapon["profiles"].any? { |_, p| p["capacity"] && p["ammo"] } }
+        unless w
+          fed = held.find { |i| gear.view(i).weapon["profiles"].any? { |_, p| ammo_type(p) } } or return "You have nothing to reload."
+          type = ammo_type(gear.view(fed).weapon["profiles"].values.find { |p| ammo_type(p) })
+          n = ammo_items(actor, type).sum { |i| Gear::ItemData.qty(i) }
+          return "#{YamiMUD::ANSI.strip(fed.name).sub(/\A./, &:upcase)} has no magazine: it fires straight from the #{ammo_words(type)} you carry " \
+                 "(#{n.zero? ? 'you have none' : "#{n} left"}). There is nothing to load."
+        end
+        p = gear.view(w).weapon["profiles"].values.find { |x| x["capacity"] && x["ammo"] }
+        type = p["ammo"]["type"]
+        cap = p["capacity"].to_i
+        ld = Gear::ItemData.get(w)["ld"]
+        have = ld ? ld[1].to_i : 0
+        return "#{YamiMUD::ANSI.strip(w.name).sub(/\A./, &:upcase)} is already loaded (#{have}/#{cap})." if have >= cap
+
+        src = ammo_items(actor, type)
+        src = src.select { |i| i.proto_id == ld[0] } if ld && have.positive?
+        return "You have no #{ammo_words(type)} to load." if src.empty?
+
+        nil
+      end
+
       # Reload: rounds move from ammunition carried into the weapon.
       def reload!(a)
         actor = a.actor
-        w = wielded_weapons(actor).find { |i| gear.view(i).weapon["profiles"].any? { |_, p| p["capacity"] && p["ammo"] } }
-        raise ValidationError, "You have nothing to reload." unless w
+        if (why = reload_problem(actor))
+          # (1.0.23) things changed while reloading: say so, never silently
+          return tell(actor, why)
+        end
 
+        w = wielded_weapons(actor).find { |i| gear.view(i).weapon["profiles"].any? { |_, p| p["capacity"] && p["ammo"] } }
         p = gear.view(w).weapon["profiles"].values.find { |x| x["capacity"] && x["ammo"] }
         type = p["ammo"]["type"]
         cap = p["capacity"].to_i

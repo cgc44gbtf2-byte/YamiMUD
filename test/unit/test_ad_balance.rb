@@ -29,6 +29,54 @@ class TestAdBalance < Minitest::Test
     end
   end
 
+  # (1.0.23) firearms here have no magazine: 'load' says so at once (it
+  # used to fail silently two seconds later)
+  def test_load_explains_that_guns_fire_from_what_you_carry
+    ad_boot
+    c = ad_char("Vex", civ: "meridian_collective", profs: %w[pistol_mastery cybernetics])
+    run = lambda do |line|
+      s = FakeSession.new(c, "player")
+      @engine.dispatcher.dispatch(s, line)
+      YamiMUD::ANSI.strip(s.lines.join("\n"))
+    end
+    gun = c.items.find { |i| i.name =~ /sidearm/ }
+    @engine.gear.equip(c, gun, force: true)
+    held = @engine.combat.wielded_weapons(c).first
+    out = run.("load")
+    assert_match(/\A#{Regexp.escape(YamiMUD::ANSI.strip(held.name).sub(/\A./, &:upcase))} has no magazine: it fires straight from the pistol rounds you carry \(40 left\)\. There is nothing to load\.\z/, out)
+    assert_equal out, run.("reloadweapon")
+    assert_empty @engine.combat.engagements.to_a, "nothing started"
+  end
+
+  # (1.0.23) every character starts ready to fire: each weapon that uses
+  # ammunition (a proficiency's kit or a heirloom) comes with its own
+  RANGED = %w[pistol_mastery rifle_mastery shotgun_mastery sniper_mastery heavy_weapons energy_weapons archery throwing_weapons].freeze
+
+  def test_every_starting_weapon_comes_with_its_ammunition
+    ad_boot
+    g = @engine.gear
+    every = ->(h) { h.items.flat_map { |i| [i] + (i.container? ? every.(i) : []) } }
+    needs = lambda do |i|
+      w = g.view(i).weapon or next nil
+      w["profiles"].values.filter_map { |p| p["ammo"].is_a?(Hash) ? p["ammo"]["type"] : nil }.first
+    end
+    n = 0
+    checked = 0
+    ad_data("civilizations").each do |civ, cd|
+      starts = cd["heirlooms"].map { |h| [h, %w[swordsmanship engineering]] } + RANGED.map { |p| [cd["heirlooms"].first, ["medicine", p]] }
+      starts.each do |heir, profs|
+        c = ad_char("Recruit#{n += 1}", civ: civ, profs: profs, heirloom: heir)
+        every.(c).each do |i|
+          type = needs.(i) or next
+          have = every.(c).select { |x| (a = g.view(x).ammo) && a["type"] == type }.sum { |x| YamiMUD::Gear::ItemData.qty(x) }
+          assert_operator have, :>=, 20, "#{civ}, #{heir}, #{profs.join(' + ')}: #{YamiMUD::ANSI.strip(i.name)} starts with no #{type}"
+          checked += 1
+        end
+      end
+    end
+    assert_operator checked, :>=, 30, "starting guns, bows and throwing harnesses checked"
+  end
+
   def test_close_combat_specialists_attack_more_often_with_their_own_weapons
     ad_boot
     kael = ad_char("Kael", profs: %w[unarmed_combat engineering])

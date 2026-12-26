@@ -494,6 +494,13 @@ The GitHub token comes from `YAMIMUD_GITHUB_TOKEN` or a 0600 `token_file` under 
 
 ## Configuration
 
+Since 1.0.23 the bundled configurations (`config/yamimud.yml`,
+`config/ashen_dominion.yml`) ship with deployment on and this game's
+repository set, so installing a release by hand no longer turns it off.
+`auto_check` and `automatic_deploy` stay off: nothing is fetched or applied
+until staff ask. A fork sets its own `repository`; a server that wants it
+off sets `enabled: false` (and keeps that change when installing).
+
 ```yaml
 deployment:
   enabled: true

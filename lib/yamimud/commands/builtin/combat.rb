@@ -36,7 +36,7 @@ module YamiMUD
           "throw" => [%w[], "throw <item> [at] <who|dir>", "Throw a weapon at someone or along a direction."],
           # ("reload" is the staff command that reloads content packs; a game can
           # still name this one "reload" for players through combat.commands.)
-          "load" => [%w[reloadweapon], "load", "Load (reload) your weapon."],
+          "load" => [%w[reloadweapon], "load", "Load (reload) a weapon with a magazine. One that fires straight from the ammunition you carry needs none, and says so."],
           "takecover" => [%w[cover], "takecover", "Use cover where you are."],
           "surrender" => [%w[yield], "surrender", "Give up the fight."],
           "perform" => [%w[pf technique], "perform <action> [who] [dir]", "Use a combat action by name (heavy, quick, kick, firebolt...)."],
