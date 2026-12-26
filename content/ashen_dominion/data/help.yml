@@ -190,7 +190,8 @@ combat:
   related: [shortcuts, autotech, progression, warfare]
   text: |
     Start a fight with 'attack', then use your techniques by shortcut or
-    name. Firearms draw ammunition from your packs.
+    name. Firearms draw ammunition from your packs: no magazine, nothing
+    to load.
 
     Danger rises with distance from the capitals: the roads near them are
     tame; the dune sea, the fields and the ruins are not. Bosses lair in the

@@ -116,6 +116,10 @@ module YamiMUD
         elsif fighter(actor).grapple && fighter(actor).grapple[:role] == "held" && %w[move].include?(a.kind)
           raise ValidationError, "You are held fast."
         end
+        # (1.0.23) a reload that can't happen is refused now, not lost later
+        if declaring && d["category"] == "reload" && (why = reload_problem(actor))
+          raise ValidationError, why
+        end
         if d["defense"] == "counter" || d["category"] == "counter"
           raise ValidationError, "There is no opening to counter." unless fighter(actor).counter_until.to_f >= clock_now
         end

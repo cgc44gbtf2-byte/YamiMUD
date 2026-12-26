@@ -2,7 +2,7 @@
 
 # Configuration Reference
 
-Every setting of YamiMUD 1.0.22, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
+Every setting of YamiMUD 1.0.23, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
 
 [server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [parties](#parties) · [extraction](#extraction) · [territory](#territory) · [warfare](#warfare) · [achievements](#achievements) · [construction](#construction) · [property](#property) · [notes](#notes) · [gear](#gear) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [tls](#tls) · [websocket](#websocket) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging) · [deployment](#deployment)
 
@@ -429,12 +429,12 @@ Mudlet-specific GMCP extras.
 
 ## deployment
 
-GitHub-integrated live update and deployment system (docs/DEPLOYMENT.md). Disabled by default; never put tokens in this file (use token_env or a 0600 token_file).
+GitHub-integrated live update and deployment system (docs/DEPLOYMENT.md). (1.0.23) On in every release: staff can 'update check', 'update fetch' and apply from this game's repository. Nothing happens on its own: auto_check and automatic_deploy stay off. Never put tokens in this file (use token_env or a 0600 token_file).
 
 | Setting | Default | |
 |---|---|---|
-| `deployment.enabled` | `false` |  |
-| `deployment.repository` | `null` | e.g. "org/YamiMUD" |
+| `deployment.enabled` | `true` |  |
+| `deployment.repository` | `"cgc44gbtf2-byte/YamiMUD"` |  |
 | `deployment.branch` | `"main"` |  |
 | `deployment.channel` | `"stable"` | stable \| development |
 | `deployment.auto_check` | `false` |  |

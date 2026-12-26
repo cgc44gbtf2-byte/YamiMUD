@@ -64,7 +64,7 @@ Commands resolve by exact name, then alias, then an unambiguous prefix (by prior
 | `flee` |  | `flee [dir]` | Run from the fight through an exit. |
 | `grapple` | `grab` | `grapple <who>` | Seize someone close to you. |
 | `injuries` | `wounds` | `injuries [who]` | Your injuries (or what you can see of someone else's). |
-| `load` | `reloadweapon` | `load` | Load (reload) your weapon. |
+| `load` | `reloadweapon` | `load` | Load (reload) a weapon with a magazine. One that fires straight from the ammunition you carry needs none, and says so. |
 | `parry` |  | `parry` | Parry the attack coming at you (needs a weapon that parries). |
 | `perform` | `pf` `technique` | `perform <action> [who] [dir]` | Use a combat action by name (heavy, quick, kick, firebolt...). |
 | `retreat` | `backoff` | `retreat [who]` | Back away from your target. |

@@ -2,6 +2,16 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.23 — 'load' answers
+
+- **`load` (and `reloadweapon`) no longer does nothing.** A reload that can't happen used to be accepted, then fail two seconds later inside a timer with its message lost. Now it is refused at once and says why: a gun that fires straight from the rounds you carry ("…has no magazine: it fires straight from the pistol rounds you carry (40 left). There is nothing to load."), a weapon already loaded (with its count), no ammunition for it, or nothing in hand that loads. If the rounds are gone by the time a reload would finish, you are told then.
+- In Ashen Dominion every firearm draws from your packs, so `load` always explains that; help and the handbook say so.
+- Every new Ashen Dominion character starts ready to fire: each starting gun, bow or throwing harness (from a proficiency or a heirloom) comes with its own ammunition, now checked by a test for every civilization, heirloom and ranged proficiency.
+
+- **Deployment on in every release.** `config/yamimud.yml` and `config/ashen_dominion.yml` now ship with `deployment.enabled: true` and `repository: "cgc44gbtf2-byte/YamiMUD"`, so installing a release by hand no longer switches `update` off. `auto_check` and `automatic_deploy` stay off; the token still comes only from `YAMIMUD_GITHUB_TOKEN` or a 0600 token file. A test keeps it so for future releases. The shortcut generator (`contrib/ashen_dominion/gen_aliases.rb`), which boots a throwaway engine from the bundled configuration, keeps deployment off so it writes no deployment state into the tree, and `.gitignore` leaves out a server's per-universe deployment folders.
+
+Upgrading: `update hotboot v1.0.23` from 1.0.13 or later; no world or player data change.
+
 ## 1.0.22 — Score sheet: two leftovers
 
 - Ashen Dominion's detailed Identity no longer lists your standing with the other civilizations; `reputation` has it.

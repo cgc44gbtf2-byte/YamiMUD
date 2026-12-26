@@ -37,7 +37,9 @@ module AshenAliases
                                                 "fallback_dir" => File.join(tmp, "f"), "fsync" => false, "backup_on_shutdown" => false },
                                  "security" => { "landlock" => "off", "hash_workers" => 0 }, "logging" => { "enabled" => false },
                                  "tls" => { "enabled" => false }, "websocket" => { "enabled" => false },
-                                 "studio" => { "enabled" => false }, "metrics" => { "http" => { "enabled" => false } }
+                                 "studio" => { "enabled" => false }, "metrics" => { "http" => { "enabled" => false } },
+                                 # (1.0.23) a throwaway engine: no deployment state in the tree
+                                 "deployment" => { "enabled" => false }
                                })
     YamiMUD::Log.logger = Logger.new(File::NULL)
     [YamiMUD::Engine.new(cfg).boot!, tmp]

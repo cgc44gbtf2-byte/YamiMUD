@@ -68,7 +68,10 @@ class TestAdShortcuts < Minitest::Test
     assert_empty words & %w[n e s w u d ne nw se sw north south], "nor a direction"
     assert_equal "tf", sc.defaults_of("ad_twin_fang").first
     # the generator agrees with the file
+    stray = %w[releases_ashen_dominion shared_ashen_dominion deployment_ashen_dominion current_ashen_dominion]
+    before = stray.select { |d| File.exist?(File.join(YamiMUD::ROOT, d)) }
     out = `#{RbConfig.ruby} #{File.join(YamiMUD::ROOT, 'contrib/ashen_dominion/gen_aliases.rb')} --check 2>&1`
+    assert_equal before, stray.select { |d| File.exist?(File.join(YamiMUD::ROOT, d)) }, "(1.0.23) the check leaves no deployment state in the tree"
     assert $?.success?, out
   end
 

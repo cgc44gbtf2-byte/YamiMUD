@@ -3,3 +3,8 @@
 /log/
 /data_ashen_dominion/
 /backups_ashen_dominion/
+# (1.0.23) a running server's deployment state, per universe
+/releases*/
+/shared*/
+/deployment*/
+/current*

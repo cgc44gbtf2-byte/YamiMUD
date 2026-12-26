@@ -209,6 +209,16 @@ class TestAdStaff < Minitest::Test
     assert(ANSI.strip(banner).lines.all? { |l| l.chomp.size <= 80 }, "fits 80 columns")
     %w[config/yamimud.yml config/ashen_dominion.yml].each do |f|
       cfg = YAML.safe_load_file(File.join(YamiMUD::ROOT, f))
+      # (1.0.23) every release ships with deployment on for this game's
+      # repository, and nothing automatic, no token in the file
+      dep = cfg["deployment"]
+      assert_equal true, dep["enabled"], "#{f}: deployment on"
+      assert_equal "cgc44gbtf2-byte/YamiMUD", dep["repository"], f
+      assert_equal false, dep["auto_check"], f
+      assert_equal false, dep["automatic_deploy"], f
+      assert_nil dep["token"], f
+      assert_nil dep["token_file"], f
+      assert_equal "YAMIMUD_GITHUB_TOKEN", dep["token_env"], f
       assert_equal "content/ashen_dominion/banner.txt", cfg.dig("server", "banner_file"), f
       assert File.file?(File.join(YamiMUD::ROOT, cfg.dig("server", "motd_file"))), f
     end
