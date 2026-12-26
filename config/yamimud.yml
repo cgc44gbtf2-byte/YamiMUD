@@ -311,7 +311,7 @@ tls:
   cert_file: null            # PEM certificate (+ chain), e.g. from Let's Encrypt
   key_file: null             # PEM private key
   self_signed: true          # without cert/key files, generate a self-signed pair in data/tls
-  hostname: "localhost"      # CN/SAN for the self-signed certificate
+  hostname: "yamimud.duckdns.org, 146.190.156.182" # names for the self-signed certificate: a domain or an IP address (several: "203.0.113.25, mud.example")
   min_version: "TLS1_2"
   front: true                # TLS in a helper process, so encrypted players survive copyover
 
@@ -327,7 +327,7 @@ websocket:
   serve_client: true         # a plain GET on the port serves the built-in web client
   client_file: null          # another web client to serve instead of public/webclient.html
   trusted_proxies: []        # honour X-Forwarded-For from these addresses
-  public_url: null           # advertised to MUD listings via MSSP, e.g. wss://mud.example.org:4080/
+  public_url: "ws://yamimud.duckdns.org:4080/" # advertised to MUD listings via MSSP, e.g. wss://mud.example.org:4080/
 
 # Client protocols offered during Telnet negotiation. Disable any you don't want.
 protocols:
@@ -348,7 +348,7 @@ protocols:
 mssp:
   GENRE: "None"
   STATUS: "Alpha"
-  # HOSTNAME: "mud.example.org"
+  HOSTNAME: "yamimud.duckdns.org"
   # PORT: 4000               # public port if behind NAT/proxy
   # WEBSITE: "https://example.org"
   # DISCORD: "https://discord.gg/xxxx"

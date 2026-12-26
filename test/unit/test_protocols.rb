@@ -196,11 +196,57 @@ class TestTLSContext < Minitest::Test
     dir = tmpdir
     cert, key = YamiMUD::TLS.self_signed!(dir, hostname: "mud.example")
     mtime = File.mtime(cert)
-    assert_equal [cert, key], YamiMUD::TLS.self_signed!(dir)
+    # reused for the same names ((1.0.25) other names make a new one: below)
+    assert_equal [cert, key], YamiMUD::TLS.self_signed!(dir, hostname: "mud.example")
     assert_equal mtime, File.mtime(cert)
     assert_equal 0o600, File.stat(key).mode & 0o777
     ctx = YamiMUD::TLS.context(cert_file: cert, key_file: key)
     assert ctx.frozen?
     assert_raises(YamiMUD::ConfigError) { YamiMUD::TLS.context(cert_file: "/nope", key_file: key) }
+  end
+
+  # (1.0.25) an IP address is recorded as one, so clients connecting by
+  # address can match it; several names may be given; a certificate made
+  # for other names is made again, one for the same names kept
+  def test_self_signed_names_ip_addresses_as_addresses
+    dir = tmpdir
+    cert, = YamiMUD::TLS.self_signed!(dir, hostname: "203.0.113.25")
+    x = OpenSSL::X509::Certificate.new(File.read(cert))
+    assert_equal ["IP:203.0.113.25"], YamiMUD::TLS.names_in(cert)
+    assert_equal "/CN=203.0.113.25", x.subject.to_s
+    assert OpenSSL::SSL.verify_certificate_identity(x, "203.0.113.25")
+    refute OpenSSL::SSL.verify_certificate_identity(x, "203.0.113.26")
+
+    YamiMUD::TLS.self_signed!(dir, hostname: "mud.example, 2001:db8::1")
+    x = OpenSSL::X509::Certificate.new(File.read(cert))
+    assert OpenSSL::SSL.verify_certificate_identity(x, "mud.example")
+    assert OpenSSL::SSL.verify_certificate_identity(x, "2001:db8::1")
+    refute OpenSSL::SSL.verify_certificate_identity(x, "203.0.113.25"), "the old name is gone"
+    pem = File.read(cert)
+    YamiMUD::TLS.self_signed!(dir, hostname: "2001:DB8:0::1 mud.example")
+    assert_equal pem, File.read(cert), "the same names however written: kept"
+
+    # one made before 1.0.25 for an address (as a DNS name) is replaced
+    old = YamiMUD::TLS.names_in(cert)
+    refute_includes old, "DNS:203.0.113.25"
+    key = OpenSSL::PKey::RSA.new(2048)
+    c = OpenSSL::X509::Certificate.new
+    c.version = 2
+    c.serial = 1
+    c.subject = c.issuer = OpenSSL::X509::Name.parse("/CN=203.0.113.25")
+    c.public_key = key.public_key
+    c.not_before = Time.now - 60
+    c.not_after = Time.now + 3600
+    ef = OpenSSL::X509::ExtensionFactory.new(c, c)
+    c.add_extension(ef.create_extension("subjectAltName", "DNS:203.0.113.25"))
+    c.sign(key, OpenSSL::Digest.new("SHA256"))
+    File.write(cert, c.to_pem)
+    YamiMUD::TLS.self_signed!(dir, hostname: "203.0.113.25")
+    assert_equal ["IP:203.0.113.25"], YamiMUD::TLS.names_in(cert)
+    assert_equal 0o600, File.stat(File.join(dir, "self_signed.key")).mode & 0o777
+    # unreadable: made again
+    File.write(cert, "not a certificate")
+    YamiMUD::TLS.self_signed!(dir, hostname: "localhost")
+    assert_equal ["DNS:localhost"], YamiMUD::TLS.names_in(cert)
   end
 end

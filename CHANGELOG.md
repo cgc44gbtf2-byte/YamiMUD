@@ -2,6 +2,15 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.25 — Self-signed certificates for an IP address
+
+- **No domain needed.** `tls.hostname` may be an IP address (IPv4 or IPv6): the self-signed certificate now records it as an address, so a client connecting by IP can match it (before, it was written as a domain name and never matched). Several names may be given: `hostname: "203.0.113.25, mud.example"`.
+- **Made again when the names change.** A self-signed certificate made for other names (`tls.hostname` changed, or one made before 1.0.25 for an IP address) is replaced at the next start; one for the same names is kept. Players who accepted the old certificate are asked once more. Certificates you configure yourself (`cert_file`, `key_file`) are never touched.
+
+- **This game's address in the bundled configurations.** `config/yamimud.yml` and `config/ashen_dominion.yml` now carry `tls.hostname: "yamimud.duckdns.org, 146.190.156.182"`, `websocket.public_url: "ws://yamimud.duckdns.org:4080/"` and MSSP `HOSTNAME: "yamimud.duckdns.org"`, so installing a release keeps them; a test keeps it so.
+
+Upgrading: `update hotboot v1.0.25` and a full restart (the certificate is made when the server starts); no world or player data change.
+
 ## 1.0.24 — Reloads: the right weapon, cancelled when they fail
 
 - A reload loads the weapon it began on: if that weapon is put away meanwhile, it stops ("You stop reloading: … is no longer in your hand.") rather than loading whatever is now in hand, and spends nothing.
