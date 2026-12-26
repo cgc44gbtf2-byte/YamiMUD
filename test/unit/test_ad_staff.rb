@@ -219,6 +219,10 @@ class TestAdStaff < Minitest::Test
       assert_nil dep["token"], f
       assert_nil dep["token_file"], f
       assert_equal "YAMIMUD_GITHUB_TOKEN", dep["token_env"], f
+      # (1.0.25) the game's address, kept by every release
+      assert_equal "yamimud.duckdns.org, 146.190.156.182", cfg.dig("tls", "hostname"), f
+      assert_equal "ws://yamimud.duckdns.org:4080/", cfg.dig("websocket", "public_url"), f
+      assert_equal "yamimud.duckdns.org", cfg.dig("mssp", "HOSTNAME"), f
       assert_equal "content/ashen_dominion/banner.txt", cfg.dig("server", "banner_file"), f
       assert File.file?(File.join(YamiMUD::ROOT, cfg.dig("server", "motd_file"))), f
     end

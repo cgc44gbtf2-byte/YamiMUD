@@ -2,7 +2,7 @@
 
 # Configuration Reference
 
-Every setting of YamiMUD 1.0.24, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
+Every setting of YamiMUD 1.0.25, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
 
 [server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [parties](#parties) · [extraction](#extraction) · [territory](#territory) · [warfare](#warfare) · [achievements](#achievements) · [construction](#construction) · [property](#property) · [notes](#notes) · [gear](#gear) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [tls](#tls) · [websocket](#websocket) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging) · [deployment](#deployment)
 
@@ -354,7 +354,7 @@ Every setting of YamiMUD 1.0.24, from the annotated [config/yamimud.yml](../../c
 | `tls.cert_file` | `null` | PEM certificate (+ chain), e.g. from Let's Encrypt |
 | `tls.key_file` | `null` | PEM private key |
 | `tls.self_signed` | `true` | without cert/key files, generate a self-signed pair in data/tls |
-| `tls.hostname` | `"localhost"` | CN/SAN for the self-signed certificate |
+| `tls.hostname` | `"yamimud.duckdns.org, 146.190.156.182"` | names for the self-signed certificate: a domain or an IP address (several: "203.0.113.25, mud.example") |
 | `tls.min_version` | `"TLS1_2"` |  |
 | `tls.front` | `true` | TLS in a helper process, so encrypted players survive copyover |
 
@@ -373,7 +373,7 @@ Every setting of YamiMUD 1.0.24, from the annotated [config/yamimud.yml](../../c
 | `websocket.serve_client` | `true` | a plain GET on the port serves the built-in web client |
 | `websocket.client_file` | `null` | another web client to serve instead of public/webclient.html |
 | `websocket.trusted_proxies` | `[]` | honour X-Forwarded-For from these addresses |
-| `websocket.public_url` | `null` | advertised to MUD listings via MSSP, e.g. wss://mud.example.org:4080/ |
+| `websocket.public_url` | `"ws://yamimud.duckdns.org:4080/"` | advertised to MUD listings via MSSP, e.g. wss://mud.example.org:4080/ |
 
 ## protocols
 
@@ -401,6 +401,7 @@ Extra MSSP variables reported to directories. Required NAME/PLAYERS/UPTIME and p
 |---|---|---|
 | `mssp.GENRE` | `"None"` |  |
 | `mssp.STATUS` | `"Alpha"` |  |
+| `mssp.HOSTNAME` | `"yamimud.duckdns.org"` |  |
 
 ## mudlet
 

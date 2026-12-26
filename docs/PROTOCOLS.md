@@ -8,7 +8,7 @@ Everything is negotiated per connection. Plain Telnet clients see none of it.
 | --- | --- |
 | **WebSocket** | RFC 6455 listener (`websocket.port`, default 4080) with the mudstandards.org subprotocols `telnet.mudstandards.org`, `gmcp.mudstandards.org` and `terminal.mudstandards.org` (or plain text frames), optional `wss://`, an Origin allowlist, and a built-in browser client. Advertised through MSSP `WEBSOCKET`. |
 | **TLS front** | TLS (and `wss://`) is terminated in a helper process that survives copyover, so encrypted players stay connected through hot reboots. |
-| **TLS** | Second listener (`tls.port`, default 4443). Use your own certificate or an auto-generated self-signed one. Non-blocking handshake with a timeout. |
+| **TLS** | Second listener (`tls.port`, default 4443). Use your own certificate or an auto-generated self-signed one for `tls.hostname`: a domain or an IP address (several, comma-separated), made again if the names change. Non-blocking handshake with a timeout. |
 | **TTYPE / MTTS** | Client name, terminal type and the MTTS capability bitvector (UTF-8, 256 colours, truecolor, screen reader, TLS...). |
 | **NAWS** | Window size. |
 | **NEW-ENVIRON / MNES** | CLIENT_NAME, CLIENT_VERSION, CHARSET, MTTS, TERMINAL_TYPE. |
