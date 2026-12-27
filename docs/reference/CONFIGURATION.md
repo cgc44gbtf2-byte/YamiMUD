@@ -2,7 +2,7 @@
 
 # Configuration Reference
 
-Every setting of YamiMUD 1.0.26, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
+Every setting of YamiMUD 1.0.27, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
 
 [server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [parties](#parties) · [extraction](#extraction) · [territory](#territory) · [warfare](#warfare) · [achievements](#achievements) · [construction](#construction) · [property](#property) · [notes](#notes) · [gear](#gear) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [tls](#tls) · [websocket](#websocket) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging) · [deployment](#deployment)
 
@@ -106,7 +106,7 @@ Every setting of YamiMUD 1.0.26, from the annotated [config/yamimud.yml](../../c
 | Setting | Default | |
 |---|---|---|
 | `game.start_room` | `"ad_meridian:hab_ring"` | never used in play: every character starts in their civilization's capital |
-| `game.content_dir` | `"content"` |  |
+| `game.content_dir` | `"auto"` | auto: the current release's content under bin/yamimud-supervisor, else content/ |
 | `game.content_packs` |  |  |
 | `game.strict_content` | `false` | true = refuse to boot if any pack fails to load |
 | `game.content_pinning` | `"auto"` | auto: if data/content.lock exists, refuse changed packs (bin/yamimud --pin-content) |
@@ -512,7 +512,7 @@ GitHub-integrated live update and deployment system (docs/DEPLOYMENT.md). (1.0.2
 | `deployment.min_disk_mb` | `50` |  |
 | `deployment.http_timeout` | `20` |  |
 | `deployment.test_timeout` | `120` |  |
-| `deployment.test_files` | `[]` |  |
+| `deployment.test_files` | `[]` | empty: the release's own short list (test/deployment_tests.txt) |
 | `deployment.notify_url` | `null` |  |
 | `deployment.notify_secret_env` | `"YAMIMUD_DEPLOY_WEBHOOK_SECRET"` |  |
 | `deployment.messages` | `{}` |  |

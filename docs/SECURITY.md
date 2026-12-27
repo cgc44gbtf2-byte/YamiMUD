@@ -43,7 +43,7 @@ A summary; the full hardening report is [HARDENING.md](HARDENING.md), and the St
 - **Run the server under the supervisor** (`bin/yamimud-supervisor`), with Landlock on (`security.landlock: on`), as a dedicated non-root user that owns the installation. Use the systemd unit `contrib/yamimud-supervisor.service`: systemd restarts the *supervisor* (`Restart=on-failure`), never on its exit 3, which means an administrator must decide (`RestartPreventExitStatus=3`).
 - **Use a kernel with Landlock ABI 4 or later** (Linux 6.7+) so validation can deny candidates the network as well as the filesystem.
 - **Set `deployment.validation.isolation: required`,** so a host change that loses Landlock stops deployments instead of running unisolated candidates.
-- **Keep `game.content_dir` at `current/content`** (content follows releases; live reloads work under the sandbox). Pin content (`bin/yamimud --pin-content`) and approve changed pins per release.
+- **Keep `game.content_dir` at `auto`** (or `current/content`) (content follows releases; live reloads work under the sandbox). Pin content (`bin/yamimud --pin-content`) and approve changed pins per release.
 - **Keep `shared/` on one filesystem** with `deployment/` so snapshots are hard links (cheap), and leave room for at least two backups and two releases (`deployment.min_disk_mb`).
 - **Leave `automatic_deploy` off** unless the repository's CI is required (`deployment.ci.required_checks`), and set a maintenance window.
 - **Watch `update status`** (or the Studio's *Transactions & Recovery*) after deployments, and the supervisor log (`deployment/engine/logs/supervisor.log`).

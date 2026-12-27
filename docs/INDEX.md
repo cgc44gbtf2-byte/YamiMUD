@@ -354,6 +354,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Filters](PRESENTATION.md#filters) · Presentation
 - [Finding help](guides/PLAYER_GUIDE.md#finding-help) · Player Guide
 - [Finding the way](games/ASHEN_DOMINION.md#finding-the-way) · Ashen Dominion
+- [First update](DEPLOYMENT.md#first-update) · GitHub-Integrated Live Update & Deployment
 - [For administrators](AUTOMATION.md#for-administrators) · Technique shortcuts and automatic techniques (1.0.16)
 - [For builders](AUTOMATION.md#for-builders) · Technique shortcuts and automatic techniques (1.0.16)
 - [For client authors](AUTOMATION.md#for-client-authors) · Technique shortcuts and automatic techniques (1.0.16)

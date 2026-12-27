@@ -41,6 +41,60 @@ class TestDeploymentSupervisor < Minitest::Test
     refute File.exist?(File.join(layout.releases_dir, "v1.0.1", "pwned"))
   end
 
+  # (1.0.27) An ordinary installation: one folder, relative paths, the
+  # server first run by itself, then the supervisor started with no options
+  # at all, sandboxed. It used to open an empty world inside the release;
+  # then the update couldn't write to the content folder.
+  def test_a_plain_installation_updates_in_place_from_a_bare_supervisor
+    skip "Landlock is not available on this kernel" unless YamiMUD::Security::Landlock.available?
+
+    home = File.join(@root, "mud")
+    build_release(home, version: "1.0.1")
+    path = config_file("security" => { "landlock" => "on" })
+    cfg = YAML.safe_load(File.read(path))
+    cfg["game"]["content_dir"] = "auto"
+    cfg["storage"].merge!("data_dir" => "data", "backup_dir" => "backups", "fallback_dir" => "fallback")
+    cfg["logging"].merge!("file" => "log/yamimud.log", "audit_file" => "log/audit.log")
+    cfg["metrics"]["file"] = "log/metrics.json"
+    cfg["deployment"].merge!("base_dir" => ".", "test_files" => [])
+    FileUtils.mkdir_p(File.join(home, "config"))
+    @cfg_path = File.join(home, "config", "yamimud.yml")
+    File.write(@cfg_path, YAML.dump(cfg))
+    @sup_log = File.join(@root, "supervisor.log")
+    @root = home
+    run = ->(exe) { Process.spawn(RbConfig.ruby, "bin/#{exe}", chdir: home, out: [@sup_log, "a"], err: [@sup_log, "a"], pgroup: true) }
+
+    @sup = run.("yamimud")
+    wait_for_port
+    alice = login(first: true)
+    alice.cmd("e", "Walled Garden")
+    alice.cmd("get lantern", "You get a brass lantern.")
+    alice.cmd("save", "Saved")
+    stop_supervisor
+
+    @sup = run.("yamimud-supervisor")
+    wait_for_port
+    assert_match(/\Abaseline-/, until_true(30, "baseline") { layout.current_release_id })
+    alice = login
+    alice.cmd("i", "a brass lantern")
+    refute Dir.exist?(File.join(home, "current", "data")), "no second world inside the release"
+
+    src = build_release(File.join(@root, "src"), version: "1.0.2",
+                                                 tests: {},
+                                                 edit: { "content/example/pack.rb" => ->(s) { "#{s}\ncommand(\"newer\") { |ctx| ctx.reply(\"from the new release\") }\n" },
+                                                         "lib/yamimud/combat/schema.rb" => ->(s) { "#{s}\n# a new field\n" } })
+    # (with the tests this release really ships: what a server runs on it,
+    # inside the candidate sandbox)
+    %w[test config VERSION].each { |d| FileUtils.cp_r(File.join(YamiMUD::ROOT, d), src) }
+    stage_and_validate(alice, "v1.0.2", src)
+    alice.send_line("update hotboot v1.0.2")
+    alice.expect("Hot reboot complete.", timeout: 90)
+    until_true(30, "last known good") { lkg && lkg["release_id"] == "v1.0.2" }
+    alice.cmd("newer", "from the new release")
+    alice.cmd("i", "a brass lantern")
+    assert_empty Dir.glob(File.join(home, "content", "*.deploy-*")), "the original folder isn't touched"
+  end
+
   def test_crash_right_after_copyover_on_a_long_running_server_rolls_back
     start_supervisor
     baseline = until_true(30, "baseline") { layout.current_release_id }

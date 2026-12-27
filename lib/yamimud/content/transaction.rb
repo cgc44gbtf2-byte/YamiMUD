@@ -95,9 +95,10 @@ module YamiMUD
         end
         gone = Array(@changes["configured_removed"])
         out << "the release removes configured pack(s) #{gone.join(', ')}; remove them from game.content_packs first" unless gone.empty?
-        if @mode == "copy" && !@changed.empty? && !File.writable?(content_dir)
-          out << "the content directory #{content_dir} is not writable (sandboxed?): set game.content_dir to current/content " \
-                 "so content follows releases"
+        if @mode == "copy" && !@changed.empty? && !writable_dir?(content_dir)
+          out << "the server can't write to the content directory #{content_dir} (its sandbox keeps it read-only): set " \
+                 "game.content_dir to \"current/content\" in the configuration, so content follows releases, restart under " \
+                 "bin/yamimud-supervisor, then validate the release again"
         end
         if pins_enforced? && !@changed.empty? && !@approve_pins
           out << "content pinning is enforced: approve the new digests of #{@changed.join(', ')} for this release " \
@@ -108,6 +109,18 @@ module YamiMUD
           out << "Studio has unpublished drafts and #{seeds.join(', ')} change seed areas: publish or discard the drafts first"
         end
         out
+      end
+
+      # Really writable (1.0.27). File.writable? asks about permissions only:
+      # for root it says yes to a directory the Landlock sandbox keeps
+      # read-only, and the refusal came later, half-way into maintenance.
+      def writable_dir?(dir)
+        probe = File.join(dir, ".yamimud-write-check-#{Process.pid}")
+        Dir.mkdir(probe, 0o700)
+        Dir.rmdir(probe)
+        true
+      rescue SystemCallError
+        false
       end
 
       def new_dir(name) = File.join(@new_root, "content", name)

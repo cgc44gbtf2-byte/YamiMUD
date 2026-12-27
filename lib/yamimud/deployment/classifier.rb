@@ -13,13 +13,18 @@ module YamiMUD
     #                   content definitions, or major breaking changes.
     #                   Requires explicitly approved maintenance deployment.
     module Classifier
+      # The files that read and write saved data. A change of the data format
+      # itself is known by the schema number, whatever files changed.
+      # (1.0.27) lib/yamimud/*/schema.rb is not among them: those describe
+      # definitions in packs (a weapon's fields), not saved data, and a new
+      # field there made an ordinary update ask for a data migration. The
+      # candidate still boots on a copy of the production data first.
       MIGRATION_PATTERNS = [
         %r{\Alib/yamimud/storage/migrator\.rb\z},
         %r{\Alib/yamimud/storage/store\.rb\z},
         %r{\Alib/yamimud/storage/journal\.rb\z},
         %r{\Alib/yamimud/world/persistence\.rb\z},
-        %r{\Alib/yamimud/accounts/player_store\.rb\z},
-        %r{\Alib/yamimud/[^/]+/schema\.rb\z}
+        %r{\Alib/yamimud/accounts/player_store\.rb\z}
       ].freeze
 
       ENGINE_PATTERNS = [

@@ -95,7 +95,7 @@ metrics:
 
 game:
   start_room: "ad_meridian:hab_ring"   # never used in play: every character starts in their civilization's capital
-  content_dir: "content"
+  content_dir: "auto"        # auto: the current release's content under bin/yamimud-supervisor, else content/
   content_packs:             # all 24 bundled packs, in their documented order, then the game
     - example
     - worldkit
@@ -457,7 +457,7 @@ deployment:
   min_disk_mb: 50
   http_timeout: 20
   test_timeout: 120
-  test_files: []
+  test_files: []               # empty: the release's own short list (test/deployment_tests.txt)
   notify_url: null
   notify_secret_env: "YAMIMUD_DEPLOY_WEBHOOK_SECRET"
   messages: {}
