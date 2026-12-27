@@ -8,8 +8,8 @@
 ashen:
   title: The Ashen Dominion
   summary: "Where you are, and how to begin."
-  keywords: [ashen, dominion, start, begin, newbie, guide]
-  related: [creation, survival, progression, combat, handbook]
+  keywords: [ashen, dominion, start, begin, newbie]
+  related: [guide, creation, survival, progression, combat, handbook]
   text: |
     A desert world of burning days and freezing nights, of sandstorms, ruins
     and crystal. Beneath the sand lies Aetherite: the blue crystal that powers
@@ -26,6 +26,7 @@ ashen:
     fights there. The farther you go from them, the more dangerous it gets.
     Carry water.
   commands:
+    - [guide next, "one thing to do now, if you are new"]
     - [score, "your character on one sheet: who you are, vitals, statistics, survival, condition, progression, gear"]
     - [origin, "who you are: civilization, proficiencies, gifts"]
     - [survival, "how the desert is treating you right now"]
@@ -546,6 +547,124 @@ warfare:
   examples:
     - [faction join iron dominion, "enlist with the Iron Dominion"]
     - [war objectives, "before you ride out"]
+
+guide:
+  title: The newcomers' guide
+  summary: "What to do first, and where to find anything."
+  keywords: [newcomer, tutorial, chapters, objectives, route, directions, recommend, aftermath, recap]
+  related: [assistance, training, newcomers, ashen]
+  text: |
+    Six chapters of small things to try: looking yourself over, staying
+    alive, fighting, getting better, your homestead, and the world beyond
+    the capital. Do them in any order, or not at all: nothing waits for the
+    guide, and it notices what you do by playing. Finishing a chapter
+    brings a small gift, once.
+
+    It also knows the way. Directions cover places you have been, your own
+    capital and the road to your homestead; they say how far it is, what is
+    dangerous on the way and what is closed. You do the walking.
+
+    In each capital someone answers a newcomer's questions: 'talk guide'
+    beside them (Corporal Voss in Bastion Kharn's Muster Yard, Novice Ilyra
+    in Hollowmere's Hall of Whispers, Associate Penn on Meridian Spire's
+    Grand Concourse).
+  commands:
+    - [guide, "the chapter you are on"]
+    - [guide next, "one thing to do now"]
+    - [guide progress, "how far along each chapter is"]
+    - [guide chapters, "every objective"]
+    - ["guide <subject>", "combat, survival, equipment, homestead, aether, heirloom or permissions, explained"]
+    - ["guide route <place>", "the way to a place, a service or someone you have met"]
+    - ["guide trainer <proficiency>", "the nearest teacher"]
+    - ["guide merchant <goods>", "the nearest seller"]
+    - ["guide shelter, guide capital, guide homestead", "a roof, your city, your home"]
+    - [guide quests, "work that suits you (also 'quests recommended')"]
+    - ["guide skip, guide reset, guide off", "pass over a chapter, begin again, stop its messages"]
+    - [recommend, "techniques, proficiencies, equipment and a companion worth considering"]
+    - [aftermath, "your last defeat, explained"]
+    - [recap, "where you left off"]
+  examples:
+    - [guide next, "not sure what to do"]
+    - [guide merchant water, "thirsty, with money"]
+    - [guide route medical, "hurt"]
+    - [recommend techniques, "something new to learn"]
+
+assistance:
+  title: Assistance
+  summary: "How much help you are given without asking."
+  keywords: [assistance, hints, beginner, veteran, tips, disable]
+  related: [guide, newcomers]
+  text: |
+    Hints answer what just happened: thirst, a sandstorm, an empty gun, a
+    better sword in your pack. Each says what is wrong and names a command
+    that helps. They keep their distance: every hint waits before it comes
+    again, and there are only so many in a session.
+
+      beginner   all of them, and the guide's objectives (new characters)
+      standard   the important ones
+      veteran    only warnings that could save you
+      off        nothing unasked
+
+    Asking always works, whatever the level.
+  commands:
+    - [assistance, "the levels, and yours"]
+    - ["assistance <level>", "change it: beginner, standard, veteran or off"]
+  examples:
+    - [assistance standard, "once you know your way about"]
+    - [assistance off, "leave you to it"]
+
+training:
+  title: Training grounds
+  summary: "Practise fighting where nothing can hurt you for good."
+  keywords: [training, dummy, practice, target, sparring, demonstration]
+  related: [combat, guide, companions]
+  text: |
+    Each capital has one: the Drill Hall in Bastion Kharn, the Resonance
+    Choir in Hollowmere, the Firing Range in Meridian Spire. A practice post
+    to strike, a range target to shoot, and a sparring frame that hits back,
+    gently, so you can practise defending.
+
+    Targets never fall and nothing wears out. They give no skill, loot,
+    Legacy or achievements: they are for learning what your blows do.
+  commands:
+    - [guide route training, "the way to yours"]
+    - ["kill post, kill target, kill frame", "begin"]
+    - [training, "damage, accuracy, cost and defence so far"]
+    - ["training demo <technique>", "a technique's numbers"]
+    - [training companion, "set your companion on a target"]
+    - ["training reset, training stop", "start the count again; step back"]
+  examples:
+    - [training demo riving cut, "what it costs and does, for you"]
+
+newcomers:
+  title: Newcomers and mentors
+  summary: "Protection from other players, the newbie channel, and mentors."
+  keywords: [newcomer, newcomers, protection, mentor, mentors, channel, pvp]
+  related: [guide, assistance, warfare]
+  text: |
+    For your first hours no other player can attack you. Creatures, heat,
+    thirst and aether still can hurt you. Protection ends after six hours,
+    after eight quests, when a proficiency reaches Expert, when you finish
+    the guide's last chapter, or at once if you attack another player.
+    While it lasts you can't take or hold a war's objectives.
+
+    The newbie channel is for questions, and anyone may answer.
+
+    Mentors are experienced players who offered to help. Ask one, and they
+    can travel with you and answer questions. A mentor earns thanks and, in
+    time, a title: never money or power.
+  commands:
+    - [protection, "how long you have, and what it covers"]
+    - [protection end, "give it up"]
+    - ["newbie <question>", "ask on the newbie channel"]
+    - [channels newbie off, "leave the channel ('on' rejoins)"]
+    - [mentor, "who offers to help"]
+    - ["mentor ask <player>", "ask one"]
+    - ["mentor on, mentor off", "offer your own help, or stop"]
+    - ["mentor accept <player>, mentor end", "agree to one, or part"]
+  examples:
+    - [newbie where do I find water, "ask everyone"]
+    - [protection, "am I safe from players?"]
 
 homestead:
   title: Your homestead

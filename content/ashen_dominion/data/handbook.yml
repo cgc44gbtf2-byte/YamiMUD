@@ -27,6 +27,12 @@ chapters:
         'map'                     the map around you
         'time', 'weather'         the hour and the sky
 
+      If you are new
+        'guide next'              one thing to do now; 'guide route <place>' shows the way
+        'recommend'               what suits you: techniques, gear, work
+        'assistance <level>'      how many hints you are given (beginner to off)
+        'newbie <question>'       ask other players
+
       Talking
         'say <words>'             to everyone here
         'tell <who> <words>'      to one person anywhere

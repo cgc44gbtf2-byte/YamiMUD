@@ -16,7 +16,10 @@ module YamiMUD
         return "You can't attack yourself." if target.equal?(cb) || target.equal?(controller)
         return "#{target.pn} can't be attacked." unless Combatant.valid?(target)
         return "#{target.pn} can't be attacked." if protected?(target)
-        return "This is a safe place." if safe_room?(cb.room) || safe_room?(target.room)
+        # (1.0.26) a practice target may be struck in a safe room (and may answer)
+        unless practice_target?(target) || practice_target?(cb)
+          return "This is a safe place." if safe_room?(cb.room) || safe_room?(target.room)
+        end
         return "#{target.pn} is beyond this world's reach." if universe(cb.room) != universe(target.room)
 
         tc = controller_of(target)
@@ -46,6 +49,28 @@ module YamiMUD
           return why.to_s if why.is_a?(String)
         end
         nil
+      end
+
+      # (1.0.26) A target to train on (a prototype's combat "practice":
+      # true: a post, a range target, a sparring frame): struck in a safe
+      # room too, and worth nothing: no skill practice, no records, no
+      # rewards (docs/COMBAT.md#practice-targets-1026). An entity's own
+      # "practice" property decides before its prototype's, and may name
+      # what the target does give: npc["practice"] = ["skills"].
+      def practice_target?(e) = !!practice_of(e)
+
+      # Whether a practice target withholds a gain ("skills" or "records").
+      def practice_withholds?(e, gain)
+        p = practice_of(e)
+        p ? !Array(p).map(&:to_s).include?(gain) : false
+      end
+
+      def practice_of(e)
+        return nil unless e.is_a?(Mobile)
+
+        p = e["practice"]
+        p = proto_combat(e)["practice"] if p.nil?
+        p unless p == "false"
       end
 
       def protected?(e)

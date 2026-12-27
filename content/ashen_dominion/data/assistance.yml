@@ -1,0 +1,123 @@
+# (1.0.26) New player assistance (lib/assistance.rb and the files it names;
+# docs/games/ASHEN_DOMINION.md#new-player-assistance). Everything a player is
+# told unasked is here, with how often. Nothing here changes what anyone
+# may do.
+
+levels:
+  # which hints each level hears; a new character starts at new_characters,
+  # one made before 1.0.26 at existing_characters
+  new_characters: beginner
+  existing_characters: "off"
+  beginner: { hears: [critical, important, routine], guide: true, words: "full guidance: hints of every kind, the guide's objectives and warnings" }
+  standard: { hears: [critical, important], guide: false, words: "important reminders, chances to progress and survival warnings" }
+  veteran:  { hears: [critical], guide: false, words: "critical warnings only" }
+  "off":    { hears: [], guide: false, words: "nothing unasked" }
+
+limits:
+  gap: 6                  # seconds between two hints (critical ones come at once)
+  session: 60             # hints in one session, at most (critical ones don't count)
+
+# Hints. priority: critical, important or routine. cooldown: seconds before
+# the same hint may come again. session: times it may come in one session.
+# combat: true, may come during a fight (others wait for a better moment).
+# %{names} are filled in when it is told. Each says what is wrong and names
+# a command that helps.
+hints:
+  # -- survival
+  parched:      { priority: important, cooldown: 600, session: 4, combat: true, text: "Your water is down to %{pct}%, and thirst weakens you. %{action}" }
+  dehydrated:   { priority: critical, cooldown: 180, session: 8, combat: true, text: "Your water is down to %{pct}%. %{action}" }
+  tainted:      { priority: important, cooldown: 600, session: 4, combat: true, text: "Aether is building up in your blood (%{pct}%). Leave places that glow blue; it fades on its own, faster with glowmoss tea or a purge capsule ('eat capsule')." }
+  saturated:    { priority: critical, cooldown: 180, session: 8, combat: true, text: "You are saturated with aether (%{pct}%). Leave this place now, and 'eat' a purge capsule if you carry one." }
+  heat:         { priority: important, cooldown: 1200, session: 3, text: "It is %{temp} degrees here: heat dries you out quickly. %{action}" }
+  sandstorm:    { priority: important, cooldown: 900, session: 3, text: "A sandstorm is blowing. Without goggles or a hood you can hardly see, and it dries you out. %{action}" }
+  fumes:        { priority: important, cooldown: 600, session: 4, text: "The air here is toxic, and you have too little protection. Move on, or wear a rebreather ('survival' shows what protects you)." }
+  aether_room:  { priority: important, cooldown: 900, session: 4, text: "The air here is thick with raw aether. Every minute adds to your exposure: 'survival' shows how much, and an aether ward suit slows it." }
+  no_protection: { priority: routine, cooldown: 3600, session: 1, text: "Nothing you wear protects you from the desert. 'inventory' shows what you carry; 'wear' your civilization's cloak, veil or suit, then check 'survival'." }
+  # -- combat
+  no_ammo:      { priority: important, cooldown: 60, session: 6, combat: true, text: "You have no ammunition for that weapon. 'wield' another one, or leave with 'flee'. Later: 'guide merchant ammunition' finds a seller." }
+  tired:        { priority: routine, cooldown: 300, session: 3, combat: true, text: "You are short of what that costs. Plain attacks cost little; stamina and energy come back on their own, and faster when you 'rest'." }
+  cooling:      { priority: routine, cooldown: 900, session: 2, combat: true, text: "That technique isn't ready again yet. 'cooldowns' shows them all; use another while you wait." }
+  bad_target:   { priority: routine, cooldown: 600, session: 3, combat: true, text: "That can't be attacked. 'look' shows who is here, 'consider <target>' says how hard a fight would be, and 'kill <target>' starts one." }
+  wrong_weapon: { priority: important, cooldown: 300, session: 4, combat: true, text: "That needs another weapon in your hand. 'techniques <name>' says which; 'wield <weapon>' takes it up." }
+  injured:      { priority: important, cooldown: 600, session: 3, combat: true, text: "You have a serious injury (%{injury}). It weakens you until it is treated: 'guide route medical' finds a healer." }
+  retreat:      { priority: critical, cooldown: 90, session: 8, combat: true, text: "You are close to defeat (%{pct}% health). 'flee' to get away; losing costs you the ground, not your belongings." }
+  # -- progression
+  technique_open: { priority: important, cooldown: 60, session: 6, text: "You can learn %{technique} now (%{how}). 'recommend techniques' lists what else is within reach." }
+  trainer_here:   { priority: routine, cooldown: 1800, session: 3, text: "%{npc} can train you here. 'train' lists what is taught and what it costs." }
+  heirloom_ready: { priority: important, cooldown: 3600, session: 2, text: "You have enough Legacy for your heirloom's next level (%{have} of %{need}). 'enhance %{word} lineage' spends it; 'heirloom' tells you more." }
+  better_item:    { priority: routine, cooldown: 120, session: 5, text: "%{item} may suit you better than what you use now. 'compare %{word}' shows the difference." }
+  # -- exploration
+  leaving_city:   { priority: routine, cooldown: 86400, session: 1, text: "You are leaving the city's protection: creatures out here can attack you. Carry water, keep an eye on 'survival', and 'guide capital' always shows the way back." }
+  hazard_region:  { priority: important, cooldown: 3600, session: 3, text: "%{room} is dangerous ground (danger %{danger} of 5). 'consider <creature>' before you fight, and know your way out: 'exits'." }
+  contested:      { priority: critical, cooldown: 3600, session: 3, text: "Other players may attack you here. %{protection}" }
+  landmark:       { priority: routine, cooldown: 600, session: 6, text: "%{room} has %{what}. You can find it again from anywhere you know with 'guide route %{word}'." }
+  # -- economy and building
+  materials:      { priority: routine, cooldown: 600, session: 3, text: "You are short of materials for that. 'build info <blueprint>' lists them; salvage, extract or buy them ('guide merchant scrap')." }
+  heavy:          { priority: important, cooldown: 1200, session: 3, text: "You are carrying too much (%{load}), and it slows you. 'drop' or sell something, or store it: 'guide route storage'." }
+  storage_here:   { priority: routine, cooldown: 86400, session: 1, text: "You can keep things here: 'warehouse' shows how. Your homestead's strongbox is free ('put <item> in strongbox')." }
+  # -- help for the lost
+  stuck:          { priority: routine, cooldown: 900, session: 3, text: "Having trouble? 'guide next' suggests something to do, 'help' explains commands, and 'newbie <question>' asks other players." }
+
+defeat:
+  summary: true            # after a defeat, say what happened (levels that hear important hints); 'aftermath' shows it again
+  seconds: 60              # how far back the account goes
+
+returning:
+  days: 3                  # away this long, a player is told where they left off (levels but "off"); 'recap' any time
+
+# -- newcomer protection (settings.yml character.newcomer_hours: how long at most) ------------------
+protection:
+  ends_with:               # it also ends when any of these is reached
+    quests: 8              # different quests completed
+    stage: Expert          # a proficiency at this stage
+    guide: beyond          # this chapter of the guide completed
+  war_objectives: false    # may a protected character capture, fortify or be counted at a war's objectives
+
+# -- the newcomer channel and mentors ----------------------------------------------------------------
+mentors:
+  stage: Adept             # a mentor has a proficiency at this stage,
+  hours: 10                # has existed this many hours,
+  active: 3                # guides at most this many at once,
+  newcomer_days: 14        # and a newcomer is a character younger than this (or under protection)
+  # recognition only (a title): no money, items or power, so nothing to farm
+  credit_chapters: 3       # the newcomer finished this many chapters while mentored
+  credit_per_week: 2
+  title: waste_guide
+  title_after: 3           # newcomers, each on a different account, none on the mentor's own
+
+channel:
+  name: newbie
+  seconds: 4               # between two messages of one player
+  length: 300
+
+# -- training grounds ----------------------------------------------------------------------------------
+training:
+  rooms: { iron_dominion: "ad_kharn:drill_hall", veiled_covenant: "ad_hollowmere:resonance_choir", meridian_collective: "ad_meridian:firing_range" }
+  posts: ["ad_kharn:training_dummy", "ad_meridian:training_dummy"]   # the older practice posts, brought under the same rule
+  gains: []                # what training targets may give: skills, records (none by default: they are for learning, not for gain)
+  frame_hit: 0.03          # a sparring frame's blow: at most this share of your health,
+  frame_floor: 0.5         # and nothing once you are at this share or below
+  demo_power: true
+
+# -- finding the way -----------------------------------------------------------------------------------
+routes:
+  max: 120                 # rooms, at most
+  careful: 3               # a room this dangerous (0-5) is warned of, and a way round it looked for
+
+# -- build recommendations: fighting styles, by the category of a proficiency ----------------------------
+strategies:
+  melee: "Close the distance and stay there: strike, then 'defend' while your techniques cool."
+  ranged: "Open fire from the next room or at range, carry spare ammunition, and keep something for close quarters."
+  tactical: "Prepare before the fight: weaken, hide or mend, then strike."
+  supernatural: "Your energy is your ammunition: open with your strongest art, and keep some back to escape."
+  technology: "Let machines and gadgets share the work: a companion or a drone keeps foes off you."
+  survival: "Pick your ground: know the way out, track what hunts you, and let the desert do some of the work."
+  production: "Better gear is your edge: make and mend for yourself, sell the rest, and bring friends to fight."
+roles:                     # companion roles that cover what a style lacks
+  ranged: [guardian, bodyguard]
+  supernatural: [guardian, bodyguard]
+  technology: [guardian, support and repair]
+  melee: [healer, ranged support, hauler and medic]
+  tactical: [guardian, debuffer, scout]
+  survival: [tracker, scout, striker]
+  production: [forager and pack animal, hauler and medic, scavenger]

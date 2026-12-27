@@ -18,6 +18,15 @@ class TestAshenDominionTelnet < Minitest::Test
     FileUtils.cp_r(File.join(YamiMUD::ROOT, "content"), @root)
   end
 
+  def on_loop
+    q = Queue.new
+    @engine.completions.push(-> { q << (begin; yield; rescue StandardError => e; e; end) })
+    r = q.pop
+    raise r if r.is_a?(StandardError)
+
+    r
+  end
+
   def overrides = { "game" => { "content_packs" => PACKS, "start_room" => "ad_meridian:hab_ring", "strict_content" => true },
                     "world" => { "currency" => "drams" } }
 
@@ -74,6 +83,18 @@ class TestAshenDominionTelnet < Minitest::Test
     wait_until { nadia.room&.id == home["room_keys"]["yard"] }
     wait_until { nadia["ad"]["settlement_territory"] } # (her claim is registered when she arrives)
     assert_match(/From now on you wake in A Dug-Out Shelter/, c.cmd("respawn settlement", /From now on you wake in .*\./))
+    # (1.0.26) the newcomers' guide, over the wire
+    assert_match(/Chapter \d: .*?(?:score stats|survival)/m, c.cmd("guide", /guide chapters/))
+    assert_match(/Did you mean 'equipment'/, c.cmd("equpiment", /\?/))
+    c.cmd("equipment", /Inspect what you start with: done/)
+    assert_equal "beginner", nadia["ad_assist"]["level"]
+    c.cmd("assistance standard", /set to standard/)
+    on_loop { @engine.world.move_actor(nadia, @engine.world.room("ad_hollowmere:hall_of_whispers"), silent: true) }
+    c.cmd("talk ilyra", /type a number/)
+    assert_match(/What you attend to grows/, c.cmd("1", /type a number/))
+    c.cmd("bye", /./)
+    assert_match(/Resonance Choir/, c.cmd("guide route training", /Way:.*/))
+    done = nadia["ad_guide"]
     c.cmd("quit", /./)
     stop_engine
 
@@ -83,6 +104,8 @@ class TestAshenDominionTelnet < Minitest::Test
     nadia = @engine.world.character("Nadia")
     wait_until { nadia.room }
     assert_equal abilities, nadia["ad"]["abilities"]
+    assert_equal "standard", nadia["ad_assist"]["level"]
+    assert_empty done["done"].keys - nadia["ad_guide"]["done"].keys, "what she has done is kept"
     abilities.each { |t| assert @engine.rpg.technique_known?(nadia, t), t }
     assert_equal 150, nadia.balance("drams")
     assert_equal 1, @engine.companions.companions_of(nadia).size

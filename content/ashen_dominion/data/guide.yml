@@ -1,0 +1,187 @@
+# (1.0.26) The beginner guide (lib/guide.rb). Objectives are noticed when
+# they happen, in any order, whichever chapter is shown; none is needed for
+# anything else in the game.
+#
+#   do        what the player reads
+#   how       the command or place that does it
+#   commands  [command, pattern its arguments must match (or nothing)]
+#   event     names of things lib/guide.rb watches for (ADGuide::EVENTS)
+#   had       a fact on record that proves it was done before (ADGuide::HAD)
+#   if        only for characters this is true of
+#   reward    once per character, when the chapter's last objective is done
+#             (or on 'guide'): [item*n], drams, legacy, title
+
+chapters:
+  beginning:
+    name: A New Beginning
+    about: Who you are and what you carry.
+    word: start
+    objectives:
+      stats:      { do: "Look over your statistics", how: "score stats", commands: [[score, "^(|stats?.*|full|detailed|standard)$"], [stats, ""]] }
+      gear:       { do: "Inspect what you start with", how: "equipment", commands: [[equipment, ""], [gear, ""], [inspect, "."]] }
+      heirloom:   { do: "Look at your bound heirloom", how: "heirloom", commands: [[heirloom, ""]] }
+      profs:      { do: "Review your proficiencies", how: "mastery", commands: [[mastery, ""], [skills, ""], [origin, "^prof"]] }
+      techs:      { do: "Review the techniques you know", how: "techniques", commands: [[techniques, ""], [abilities, ""]] }
+      companion:  { do: "Call on your companion", how: "companions", if: companion, commands: [[companions, ""], [companion, "."]] }
+    reward: { items: ["ad_catalog:water_cell*2", "ad_catalog:trail_ration*2"] }
+
+  survive:
+    name: Learning to Survive
+    about: The desert kills more people than the Reavers do.
+    word: survival
+    objectives:
+      conditions: { do: "Read the conditions around you", how: "survival", commands: [[survival, ""], [weather, ""], [score, "^surv"]] }
+      water:      { do: "Get water and drink it", how: "drink", commands: [[drink, ""]] }
+      food:       { do: "Eat something", how: "eat ration", commands: [[eat, "."]] }
+      protection: { do: "Go outside in protective clothing", how: "wear it, then walk out of the city gates", event: [protected_outside] }
+      shelter:    { do: "Take shelter from the open desert", how: "shelter", commands: [[shelter, ""]], event: [came_inside] }
+      aether:     { do: "Learn what aether does to you", how: "guide aether", commands: [[guide, "^aether"], [handbook, "aether|surv"], [help, "aether|ashen surv"]], event: [aether_felt] }
+    reward: { items: ["ad_catalog:water_cell*2", "ad_catalog:purge_capsule"] }
+
+  combat:
+    name: Combat Training
+    about: Learn to fight where nothing can kill you.
+    word: combat
+    objectives:
+      grounds:    { do: "Find your capital's training ground", how: "guide route training", event: [training_ground] }
+      attack:     { do: "Land a blow", how: "kill post", event: [hit] }
+      technique:  { do: "Use one of your techniques in a fight", how: "techniques, then type its name and a target", event: [technique] }
+      defend:     { do: "Defend yourself", how: "defend dodge, then kill frame", event: [defended], commands: [[defend, "."]] }
+      cooldowns:  { do: "See what your techniques are waiting for", how: "cooldowns", commands: [[cooldowns, ""]] }
+      autotech:   { do: "Set up automatic techniques", how: "autotech", commands: [[autotech, ""]] }
+      win:        { do: "Win a real fight", how: "the creatures just outside the city are the weakest", event: [victory], had: kills }
+    reward: { items: ["ad_catalog:mending_salve*2"], ammunition: true }
+
+  growth:
+    name: Character Progression
+    about: Getting better at what you do.
+    word: progress
+    objectives:
+      trainer:    { do: "Visit someone who trains", how: "guide trainer", event: [trainer] }
+      learn:      { do: "Learn a new technique", how: "recommend techniques", event: [learned] }
+      improve:    { do: "Improve a proficiency", how: "train, at a trainer, or simply use it", event: [improved] }
+      quest:      { do: "Complete a quest", how: "guide quests", event: [quest], had: quests }
+      equip:      { do: "Improve your equipment", how: "recommend equipment", event: [new_gear] }
+      lineage:    { do: "See how your heirloom grows", how: "guide heirloom", commands: [[guide, "^heirloom"], [enhance, "."], [help, "heirloom|legacy|lineage"]], event: [heirloom_grew] }
+    reward: { drams: 40, legacy: 10 }
+
+  home:
+    name: Establishing a Home
+    about: A piece of the desert with your name on it.
+    word: homestead
+    objectives:
+      find:       { do: "Stand in your homestead", how: "guide homestead", if: homestead, event: [homestead] }
+      gather:     { do: "Gather building materials", how: "guide homestead has where to look", event: [materials], had: gathered }
+      build:      { do: "Build or upgrade something", how: "build blueprints", event: [built] }
+      store:      { do: "Store something safely", how: "put <item> in strongbox", commands: [[put, "strongbox|chest|locker|crate"], [warehouse, "."], [storage, "."]] }
+      access:     { do: "Learn who may enter and use your home", how: "guide permissions", commands: [[guide, "^perm"], [build, "^(perm|access|lock|unlock|role|invite)"]] }
+    reward: { items: ["ad_catalog:alloy_scrap*4", "ad_catalog:carbon_composite*2"] }
+
+  beyond:
+    name: Beyond the Capital
+    about: The rest of the world, and the people in it.
+    word: beyond
+    objectives:
+      explore:    { do: "Explore the open waste", how: "walk past the outskirts", event: [open_world], had: wandered }
+      extract:    { do: "Extract something from the ground", how: "help extraction", event: [extracted], had: gathered }
+      elite:      { do: "Face an elite creature", how: "'consider' tells you which are; bring friends", event: [elite] }
+      settlement: { do: "Find a settlement that isn't a capital", how: "Concord Crossing lies southwest of the Crossroads of Bone", event: [settlement], had: settled }
+      standing:   { do: "Learn how the factions see you", how: "reputation", commands: [[reputation, ""]] }
+      party:      { do: "Learn about fighting together", how: "party", commands: [[party, ""], [help, "part(y|ies)"]], event: [party] }
+    reward: { drams: 60, items: ["ad_catalog:trauma_kit"], title: seasoned }
+
+# Places people call settlements, besides the capitals (areas and rooms).
+settlements: [ad_frontier, "ad_wastes:rustpicker_camp", "ad_fields:drillers_camp", "ad_contested:redline_outpost"]
+
+# 'guide <word>': short pages, each with what to type next.
+pages:
+  combat:
+    title: Fighting
+    text: |
+      Start on the practice targets in your capital's training ground: they can't
+      kill you. 'kill <target>' begins a fight and your basic attacks go on by
+      themselves. Type a technique's name (or its shortcut) to use it.
+
+      Watch your stamina and energy, and 'flee' before your health runs out.
+      Creatures near the cities are the weakest; 'consider' one before you start.
+    commands:
+      - [guide route training, "the way to your training ground"]
+      - ["consider <target>", "how hard that fight would be"]
+      - [techniques, "what you can use, its shortcut and its cost"]
+      - [defend, "brace for the next blow"]
+      - [training, "at the training ground: how your last blows did"]
+      - [flee, "get out of a fight"]
+  survival:
+    title: Surviving the desert
+    text: |
+      Outdoors you lose water all the time: faster in heat and storms, slower in
+      shade. Drink before you are parched. Nights are freezing, days burn.
+      Clothing from your civilization takes the edge off; 'survival' shows how
+      much each thing protects you.
+    commands:
+      - [survival, "heat, water, aether and your protection, here and now"]
+      - [drink, "from what you carry, or from a spring, well or condenser"]
+      - ["fill <canteen>", "at any water source"]
+      - ["eat <food>", "rations give back stamina, salves health"]
+      - [shelter, "pitch your shelter kit in the open"]
+      - [guide shelter, "the nearest roof you know"]
+  aether:
+    title: Aether exposure
+    text: |
+      Aetherite glows blue, and so does the air around it. Each minute near it
+      adds to your exposure. At half, you are tainted and more fragile; past 85%
+      you are saturated, and badly weakened. It leaves you slowly once you walk away.
+
+      Glowmoss tea and purge capsules clear it quickly. An aether ward suit slows
+      how fast it builds.
+    commands:
+      - [survival, "your exposure and how fast it rises here"]
+      - [eat capsule, "clears a good part of it at once"]
+      - [guide merchant capsule, "who sells them"]
+  equipment:
+    title: Equipment
+    text: |
+      A higher rank isn't always better for you: a weapon you have no proficiency
+      in, or armour too heavy to carry, can be a step down. Compare first.
+    commands:
+      - [equipment, "what you wear and wield"]
+      - ["compare <item>", "it against what you use in its place"]
+      - ["inspect <item>", "everything about one thing"]
+      - [recommend equipment, "what would suit you, and where it is sold"]
+      - ["repair <item>", "with the right station or materials"]
+  heirloom:
+    title: Your heirloom
+    text: |
+      Your heirloom is bound to you for life and grows with you. Quests, great
+      foes, achievements and craft earn Legacy; Legacy buys its next level of
+      Lineage. Every few levels it reaches a new tier, which also asks for deeds.
+    commands:
+      - [heirloom, "its level, your Legacy and the next tier"]
+      - ["enhance <heirloom> lineage", "spend Legacy on the next level"]
+      - [achievements, "deeds that earn Legacy"]
+  homestead:
+    title: Your homestead
+    text: |
+      Every newcomer is given a homestead a short walk outside their capital: a
+      yard with a water condenser and a fabricator, and a dug-out shelter with a
+      strongbox. It is yours to extend.
+
+      Scrap and composites come from salvage, extraction and shops. Building also
+      takes a multitool.
+    commands:
+      - [guide route homestead, "the way there from here"]
+      - [build blueprints, "what you could build, standing in your yard"]
+      - ["put <item> in strongbox", "in the shelter below the yard"]
+      - [respawn settlement, "wake there after a defeat"]
+      - [guide permissions, "who may come in"]
+      - [handbook 15, "all of it in detail"]
+  permissions:
+    title: Who may use your property
+    text: |
+      Nobody can enter or use what you build unless you let them. You can invite
+      one person, or give someone a role with more rights.
+    commands:
+      - [build permissions, "who may do what, standing on your property"]
+      - ["build invite <structure> <player>", "let someone in"]
+      - ["build revoke <structure> <player>", "take that back"]
+      - ["build lock <structure>", "shut the door"]

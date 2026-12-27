@@ -41,9 +41,10 @@ module YamiMUD
       #   conditions            (character, faction, what, api) -> true, false or "why not" (recruitment, creation)
       #   supply_rules          (faction, objective, need, api) -> need (changed) or false to waive it
       #   structures            (objective, event, data, api) -> extension point for player construction
+      #   participants          (character, what, api) -> nil or "why not" (1.0.26: who counts at objectives)
       #   tactics               (npc, unit, api) -> a room to move to, :retreat, :hold or nil
       HOOK_KINDS = %i[capture_formulas contribution_formulas victory_conditions protections conditions supply_rules structures
-                      tactics].freeze
+                      participants tactics].freeze
 
       attr_reader :version, :problems, :overridden, :hooks, :policy
 

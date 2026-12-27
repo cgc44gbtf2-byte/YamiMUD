@@ -461,6 +461,8 @@ module YamiMUD
         return unless done.positive?
 
         target = Array(act.targets).first
+        return if Array(act.targets).any? { |x| @engine.combat.practice_withholds?(x, "skills") } # (1.0.26) training, not practice
+
         award_rules(actor, "technique", "tech:#{act.id}", true, { "techniques" => [t.id] },
                     repeat_key: target && !target.equal?(actor) ? "t:#{target.respond_to?(:id) ? target.id : target.object_id}" : "self:#{t.id}")
       end
@@ -1144,6 +1146,8 @@ module YamiMUD
         return true if b["no_practice"] || (b.respond_to?(:proto_id) && b.proto_id && world&.prototype(b.proto_id)&.[]("no_practice"))
 
         c = @engine.combat
+        return true if c.respond_to?(:practice_withholds?) && (c.practice_withholds?(b, "skills") || c.practice_withholds?(a, "skills")) # (1.0.26)
+
         c.respond_to?(:ally?) && YamiMUD.best_effort("skills: ally") { c.ally?(a, b) } == true
       end
 

@@ -4,6 +4,9 @@
 # lib/achievements.rb lists them).
 
 titles:
+  # 1.0.26: the newcomers' guide finished; and a mentor of several newcomers
+  seasoned: { name: Seasoned, text: "the Seasoned", position: suffix, kind: feat, rarity: common, description: "Has finished the newcomers' guide." }
+  waste_guide: { name: Guide of the Waste, text: "Guide of the Waste", position: standalone, kind: reputation, rarity: uncommon, description: "Has mentored newcomers until they found their feet." }
   wayfinder: { name: Wayfinder, text: "Wayfinder", position: prefix, kind: feat, rarity: common, description: "Has walked every capital." }
   dune_walker: { name: Dune Walker, text: "the Dune Walker", position: suffix, kind: feat, rarity: uncommon, description: "Has found every corner of the open waste." }
   ruin_reader: { name: Ruin Reader, text: "Ruin Reader", position: prefix, kind: feat, rarity: rare, description: "Has walked the ruins of Ammar-Tal to their heart." }

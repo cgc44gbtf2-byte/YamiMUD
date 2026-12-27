@@ -155,7 +155,7 @@ Commands resolve by exact name, then alias, then an unambiguous prefix (by prior
 | `appraise` | `value_of` | `appraise <item>` | What an item is worth. |
 | `ascend` |  | `ascend <item> [<track>] [at <who\|service>] [confirm]` | Ascend an item to its next tier (shows what it takes; add 'confirm' to do it). |
 | `ascension` |  | `ascension [<item> \| preview <item> [<track>]]` | Ascended equipment: tiers, capacities and specializations; what the next tier needs and gives. |
-| `compare` | `cmp` | `compare <item> [with <item>]` | Compare an item with what you wear in its place (or another item). |
+| `compare` | `cmp` | `compare <item> [<item>]` | Compare an item with what you use in its place, or two items with each other. |
 | `craft` | `make` `forge` `brew` | `craft <recipe> [x<count>] \| craft cancel [job]` | Make something from a recipe you know, here at a suitable station. |
 | `crafting` | `progress` `jobs` | `crafting` | What you are making and how far along it is. |
 | `detach` | `unsocket` | `detach <attachment> from <item>` | Take an attachment out of an item. |

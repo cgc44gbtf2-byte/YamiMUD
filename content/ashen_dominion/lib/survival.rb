@@ -361,7 +361,11 @@ command "eat", category: "ashen dominion", usage: "eat <food>", help: "Eat somet
   api.rpg.restore(me, :health, food["health"].to_f) if food["health"]
   api.rpg.restore(me, :stamina, food["stamina"].to_f) if food["stamina"]
   api.rpg.restore(me, :energy, food["energy"].to_f) if food["energy"] # (1.0.9: aether flasks)
-  api.rpg.restore(me, :hydration, food["hydration"].to_f) if food["hydration"]
+  # (1.0.26) dry food costs a little water: as a negative amount it was
+  # refused, after the health and stamina were given and the food kept
+  water = food["hydration"].to_f
+  api.rpg.restore(me, :hydration, water) if water.positive?
+  api.rpg.consume(me, :hydration, -water, partial: true) if water.negative?
   api.rpg.consume(me, :aether_exposure, food["purge"].to_f, partial: true) if food["purge"]
   if api.gear.view(item).qty > 1
     api.gear.change_item(item) { |g| g["n"] = api.gear.view(item).qty - 1 }

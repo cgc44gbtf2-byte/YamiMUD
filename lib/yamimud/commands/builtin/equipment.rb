@@ -15,7 +15,7 @@ module YamiMUD
           reg.("wear", %w[wield hold equip don], "wear <item> [on <slot>]", "Wear, wield or hold something you carry.") { |ctx| wear(ctx) }
           reg.("remove", %w[unequip doff unwield], "remove <item|all>", "Take off something you are wearing or wielding.") { |ctx| remove(ctx) }
           reg.("inspect", %w[identify], "inspect <item | someone>", "Look closely at an item (what it is made of, its condition, what it does and needs) or at someone (voice, bearing, what they wear layer by layer).") { |ctx| inspect_item(ctx) }
-          reg.("compare", %w[cmp], "compare <item> [with <item>]", "Compare an item with what you wear in its place (or another item).") { |ctx| compare(ctx) }
+          reg.("compare", %w[cmp], "compare <item> [<item>]", "Compare an item with what you use in its place, or two items with each other.") { |ctx| compare(ctx) }
           reg.("sets", %w[itemsets], "sets [set]", "Item sets: pieces you wear, active bonuses and the next one.") { |ctx| sets(ctx) }
           reg.("craft", %w[make forge brew], "craft <recipe> [x<count>] | craft cancel [job]", "Make something from a recipe you know, here at a suitable station.") { |ctx| craft(ctx) }
           reg.("recipes", %w[recipe], "recipes [recipe|learn <item>]", "Recipes you know, what they need, and whether you have it.") { |ctx| recipes(ctx) }
@@ -437,57 +437,121 @@ module YamiMUD
           end
         end
 
-        # Differences in properties, modifiers and set bonuses.
+        # Differences in properties, modifiers and set bonuses. (1.0.26) What
+        # is in use is on the left and the other item on the right, the
+        # change marked better or worse; with ranks, requirements (met or
+        # not), sets with the pieces worn, and what its props protect from.
+        # A second item may follow plainly: compare saber longsword.
         def compare(ctx)
           g = sys(ctx)
           ctx.require_args!
           a_spec, b_spec = ctx.args.split(/\s+(?:with|to|and|vs)\s+/i, 2)
-          a = ctx.find_target(a_spec) or ctx.fail!("You don't see #{a_spec}.")
+          a = ctx.find_target(a_spec)
+          if a.nil? && b_spec.nil? && ctx.argv.size > 1
+            (1...ctx.argv.size).each do |n|
+              x = ctx.find_target(ctx.argv.first(n).join(" ")) or next
+              y = ctx.find_target(ctx.argv.drop(n).join(" ")) or next
+              a = x
+              b_spec = ctx.argv.drop(n).join(" ")
+              break if y
+            end
+          end
+          a or ctx.fail!("You don't see #{a_spec}.")
           ctx.fail!("That is not an item.") unless a.is_a?(Item)
           va = g.view(a)
-          b = if b_spec
-                ctx.find_target(b_spec) or ctx.fail!("You don't see #{b_spec}.")
-              else
-                slots = va.slots.flatten
-                g.worn_items(ctx.actor).find { |i, ks| !i.equal?(a) && ks.any? { |k| slots.include?(k.split('.').first) } }&.first ||
-                  ctx.fail!("You wear nothing in its place; compare it with another item.")
-              end
+          if b_spec
+            b = ctx.find_target(b_spec) or ctx.fail!("You don't see #{b_spec}.")
+            ctx.fail!("That is not an item.") unless b.is_a?(Item)
+          else
+            slots = va.slots.flatten
+            worn = g.worn_items(ctx.actor).select { |i, ks| !i.equal?(a) && ks.any? { |k| slots.include?(k.split(".").first) } }.keys
+            # (a weapon against the weapon in hand, not the shield beside it)
+            b = a
+            a = worn.find { |i| !g.view(i).weapon == !va.weapon } || worn.first ||
+                ctx.fail!("You wear nothing in its place; compare it with another item.")
+          end
+          va = g.view(a)
           vb = g.view(b)
-          rows = [["", a.name, b.name]]
-          num = lambda do |label, x, y|
+          rows = comparison(ctx, g, a, va, b, vb)
+          f = fmt(ctx)
+          cols = b_spec ? [a.name, b.name] : ["Now: #{a.name}", b.name]
+          note = "Rank and price say little by themselves: what matters is what you use. 'inspect <item>' has the rest."
+          ctx.reply(f.lines("{bwhite}Comparison{x}", f.table(rows, headers: ["", *cols]), f.hint(note)))
+        end
+
+        # [[label, one, other (change)], ...]
+        def comparison(ctx, g, a, va, b, vb)
+          f = fmt(ctx)
+          rows = []
+          num = lambda do |label, x, y, better = :more|
             next if x.nil? && y.nil?
 
-            d = y.to_f - x.to_f
-            rows << [label, n(x || 0), "#{n(y || 0)}#{d.zero? ? '' : " (#{d.positive? ? '+' : ''}#{n(d)})"}"]
+            d = (y.to_f - x.to_f).round(4)
+            change = ""
+            unless d.zero?
+              good = better == :more ? d.positive? : d.negative?
+              t = "#{d.positive? ? '+' : '-'}#{n(d.abs)}"
+              change = if better == :neither then " (#{t})"
+                       elsif f.sr? then " (#{t}, #{good ? 'better' : 'worse'})"
+                       else " (#{f.c(good ? :positive : :negative, t)})"
+                       end
+            end
+            rows << [label, n(x || 0), "#{n(y || 0)}#{change}"]
           end
-          num.("weight", va.weight, vb.weight)
-          num.("value", va.value, vb.value)
-          num.("durability", va.max_durability, vb.max_durability)
-          rows << ["quality", va.quality&.name.to_s, vb.quality&.name.to_s]
-          rows << ["rarity", va.rarity&.name.to_s, vb.rarity&.name.to_s]
-          if va.ascension || vb.ascension # (1.0.0)
-            rows << ["ascension", g.ascension_label(a) || "", g.ascension_label(b) || ""]
-            sp = ->(v) { v.specializations.keys.map { |s| g.defs.specialization(s)&.name || s }.join(", ") }
-            rows << ["specialization", sp.(va), sp.(vb)] unless va.specializations.empty? && vb.specializations.empty?
-            ua = va.ascension&.dig("capacity", "attributes")
-            ub = vb.ascension&.dig("capacity", "attributes")
-            num.("attribute capacity", ua, ub) if ua || ub
-          end
+          same = ->(label, x, y) { rows << [label, x.to_s, y.to_s] unless x.to_s.empty? && y.to_s.empty? }
           (Array(va.weapon&.[]("profiles")&.keys) | Array(vb.weapon&.[]("profiles")&.keys)).each do |p|
             da = va.weapon&.dig("profiles", p, "damage")
             db = vb.weapon&.dig("profiles", p, "damage")
             num.("#{p} damage (avg)", da && (da.sum / 2.0), db && (db.sum / 2.0))
           end
           parts = ((va.armor&.[]("protection") || {}).keys | (vb.armor&.[]("protection") || {}).keys)
-          parts.each { |p| num.("protection #{p}", va.armor&.dig("protection", p), vb.armor&.dig("protection", p)) }
-          totals = ->(v) { v.mods.each_with_object(Hash.new(0.0)) { |m, h| h["#{fmt_op(m)} #{m['stat'] || "#{m['resource']} #{m['target'] || 'max'}"}"] += m["value"].to_f } }
+          parts.each { |p| num.("protection #{p.tr('_', ' ')}", va.armor&.dig("protection", p), vb.armor&.dig("protection", p)) }
+          res = ((va.armor&.[]("resist") || {}).keys | (vb.armor&.[]("resist") || {}).keys)
+          res.each { |r| num.("resists #{r.tr('_', ' ')} (%)", va.armor&.dig("resist", r).to_f * 100, vb.armor&.dig("resist", r).to_f * 100) }
+          %w[block absorb coverage].each { |k| num.("shield #{k}", va.shield&.[](k), vb.shield&.[](k)) } if va.shield || vb.shield
+          totals = ->(v) { v.mods.each_with_object(Hash.new(0.0)) { |m, h| h["#{fmt_op(m)} #{(m['stat'] || "#{m['resource']} #{m['target'] || 'max'}").tr('_', ' ')}"] += m["value"].to_f } }
           ta = totals.(va)
           tb = totals.(vb)
           (ta.keys | tb.keys).each { |k| num.(k, ta[k], tb[k]) }
-          sa = va.sets.map { |s| g.defs.set(s)&.name }.compact.join(", ")
-          sb = vb.sets.map { |s| g.defs.set(s)&.name }.compact.join(", ")
-          rows << ["sets", sa, sb] unless sa.empty? && sb.empty?
-          ctx.reply("{bwhite}Comparison{x} (difference: #{b.name} minus #{a.name})\n#{Views.table(rows.drop(1), rows.first)}")
+          # numbers a game keeps under its items' props (survival: {heat: 30})
+          pa = va.props || {}
+          pb = vb.props || {}
+          (pa.keys | pb.keys).each do |k|
+            ha = pa[k].is_a?(Hash) ? pa[k] : {}
+            hb = pb[k].is_a?(Hash) ? pb[k] : {}
+            (ha.keys | hb.keys).each { |x| num.("#{k.tr('_', ' ')}: #{x.tr('_', ' ')}", ha[x], hb[x]) if [ha[x], hb[x]].compact.all?(Numeric) }
+          end
+          num.("weight", va.weight, vb.weight, :less)
+          num.("durability", va.max_durability, vb.max_durability)
+          same.("condition", va.max_durability.to_f.positive? ? "#{va.durability_pct.round}%" : "", vb.max_durability.to_f.positive? ? "#{vb.durability_pct.round}%" : "")
+          same.("quality", va.quality&.name, vb.quality&.name)
+          same.("rarity", va.rarity&.name, vb.rarity&.name)
+          rank = ->(i) { g.item_ranks(i).filter_map { |tid, h| (t = g.defs.get(:rank, tid)) && h["rank"] ? g.rank_name(t, h["rank"]) : nil }.first }
+          same.("rank", rank.(a), rank.(b))
+          if va.ascension || vb.ascension # (1.0.0)
+            same.("ascension", g.ascension_label(a), g.ascension_label(b))
+            sp = ->(v) { v.specializations.keys.map { |s| g.defs.specialization(s)&.name || s }.join(", ") }
+            same.("specialization", sp.(va), sp.(vb))
+            num.("attribute capacity", va.ascension&.dig("capacity", "attributes"), vb.ascension&.dig("capacity", "attributes")) if va.ascension&.dig("capacity", "attributes") || vb.ascension&.dig("capacity", "attributes")
+          end
+          worn = g.worn_items(ctx.actor).keys
+          sets = lambda do |i, v|
+            v.sets.filter_map do |s|
+              d = g.defs.set(s) or next
+              have = worn.count { |w| g.view(w).sets.include?(s) } + (worn.include?(i) ? 0 : 1)
+              "#{d.name} (#{have} of #{d['max'] || d['pieces'].size})"
+            end.join(", ")
+          end
+          same.("set", sets.(a, va), sets.(b, vb))
+          need = lambda do |v|
+            next "" if v.requires.nil? || v.requires.empty?
+
+            ok, why = Gear::Conditions.check(ctx.engine, ctx.actor, v.requires)
+            ok ? "met" : f.c(:warning, "needs #{why}")
+          end
+          same.("requirements", need.(va), need.(vb))
+          num.("value", va.value, vb.value, :neither)
+          rows
         end
 
         def fmt_op(m) = { "percent" => "%", "mult" => "x", "override" => "=" }[m["op"]] || "+"

@@ -175,7 +175,9 @@ module YamiMUD
           f = s.fighter(s.combatant_of(me))
           word = ctx.arg(0)&.downcase
           if word.nil?
-            return ctx.reply("You defend by #{f.stance ? "#{f.stance}ing" : 'not defending'}#{f.guarding ? " and guard #{f.guarding.name}" : ''}.")
+            return ctx.reply("You are not defending#{f.guarding ? ", but guard #{f.guarding.name}" : ''}. 'defend dodge', 'defend block' or 'defend parry' chooses how.") unless f.stance
+
+            return ctx.reply("You defend by #{{ 'dodge' => 'dodging', 'parry' => 'parrying' }.fetch(f.stance, "#{f.stance}ing")}#{f.guarding ? " and guard #{f.guarding.name}" : ''}.")
           end
 
           case word

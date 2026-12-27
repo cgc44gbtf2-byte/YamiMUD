@@ -81,6 +81,12 @@ module YamiMUD
       end
 
       # What a role may see.
+      # (1.0.26) what a player could ask 'help' for: topics' titles and
+      # aliases (commands are named by themselves), for suggestions
+      def topic_names(role)
+        visible(role).reject(&:command?).flat_map { |e| [e.title.to_s.downcase, *Array(e.aliases).map { |a| a.to_s.downcase.tr("_", " ") }] }.uniq
+      end
+
       def visible(role) = entries.values.select { |e| Permissions.allowed?(role.to_s, e.permission.to_s.empty? ? nil : e.permission) }
 
       def find(word, role)

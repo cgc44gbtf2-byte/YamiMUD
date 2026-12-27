@@ -42,3 +42,11 @@ include_file "lib/staff.rb"
 include_file "lib/aliases.rb"
 include_file "lib/automation.rb"
 include_file "lib/score.rb"         # (1.0.19) its sections of the score sheet
+# (1.0.26) new player assistance (data/assistance.yml, guide.yml, newcomers.yml)
+include_file "lib/assistance.rb"    # levels and hints
+include_file "lib/routes.rb"        # directions
+include_file "lib/training.rb"      # training grounds
+include_file "lib/recommend.rb"     # recommendations, quests worth taking
+include_file "lib/guide.rb"         # the beginner guide
+include_file "lib/newcomers.rb"     # protection, guides, channel, mentors
+include_file "lib/aftermath.rb"     # after a defeat, after an absence

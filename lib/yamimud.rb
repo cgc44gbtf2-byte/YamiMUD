@@ -96,7 +96,7 @@ LAYERS = {
                      deployment/operations deployment/worker_main deployment/supervisor deployment/system deployment/recovery],
   "content" => %w[content/definition content/names content/registry content/pack_context content/pinning content/loader content/transaction content/checker
                   content/script_api content/behavior_runner],
-  "commands" => %w[commands/command commands/context commands/views commands/dispatcher commands/channels
+  "commands" => %w[commands/command commands/context commands/views commands/suggestions commands/dispatcher commands/channels
                    commands/builtin/general commands/builtin/interface commands/builtin/movement commands/builtin/objects
                    commands/builtin/communication commands/builtin/staff_access commands/builtin/building commands/builtin/staff_tools commands/builtin/admin
                    commands/builtin/deployment

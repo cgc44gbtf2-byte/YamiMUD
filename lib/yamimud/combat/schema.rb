@@ -277,7 +277,8 @@ module YamiMUD
       "natural" => { type: :string }, "actions" => { type: :ids }, "protected" => { type: :bool },
       "aggressive" => { type: :bool }, "hostile" => { type: :ids }, "mode" => { type: :id },
       "assist" => { type: :ids }, "allies" => { type: :ids }, "scale" => { type: :num, min: 0.01, max: 100_000 },
-      "immune" => { type: :ids }, "sensor_rooms" => { type: :int, min: 0, max: 50 }
+      "immune" => { type: :ids }, "sensor_rooms" => { type: :int, min: 0, max: 50 },
+      "practice" => { type: :bool } # (1.0.26) a target to train on
     }.freeze
 
     module_function

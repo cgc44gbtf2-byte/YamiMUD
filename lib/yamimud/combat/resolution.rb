@@ -543,6 +543,7 @@ module YamiMUD
       # the entities whose equipment took part.
       def wear!(a, o)
         return unless gear.enabled?
+        return if practice_target?(o.defender) || practice_target?(o.attacker) # (1.0.26: training wears nothing out)
 
         w = policy("wear")
         hit = o.final.to_f.positive? || %w[blocked parried].include?(o.contact)

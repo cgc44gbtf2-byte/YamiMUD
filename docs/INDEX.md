@@ -79,6 +79,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Admins: Building](COMMANDS.md#admins-building) · Commands
 - [Admins: Communication](COMMANDS.md#admins-communication) · Commands
 - [Admins: Staff](COMMANDS.md#admins-staff) · Commands
+- [After a defeat, after an absence](games/ASHEN_DOMINION.md#after-a-defeat-after-an-absence) · Ashen Dominion
 - [ai](reference/CONFIGURATION.md#ai) · Configuration Reference
 - [API reference](STUDIO.md#api-reference) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Appearance](ASCENSION.md#appearance) · Equipment ascension
@@ -144,6 +145,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Categories](HELP.md#categories) · The help system
 - [Categories and hierarchy](SKILLS.md#categories-and-hierarchy) · Skills
 - [Changing something public](STABILITY.md#changing-something-public) · Stability (1.0)
+- [Channel and mentors](games/ASHEN_DOMINION.md#channel-and-mentors) · Ashen Dominion
 - [Character creation](games/ASHEN_DOMINION.md#character-creation) · Ashen Dominion
 - [Checking a pack](guides/CONTENT_PACK_DEVELOPMENT.md#checking-a-pack) · Content Pack Development
 - [Checking packs before using them](CONTENT_PACKS.md#checking-packs-before-using-them) · Content packs and the DSL
@@ -177,6 +179,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Commands](SKILLS.md#commands) · Skills
 - [Commands](TERRITORY.md#commands) · Territorial claims and sovereignty
 - [Commands](WARFARE.md#commands) · Faction Warfare
+- [Commands](games/ASHEN_DOMINION.md#commands) · Ashen Dominion
 - [Commands](reference/API_REFERENCE.md#commands) · API Reference
 - [Communication](PARTIES.md#communication) · Parties
 - [Companion data](COMPANIONS.md#companion-data) · Companions, pets and summons
@@ -350,6 +353,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Fault isolation](ARCHITECTURE.md#fault-isolation) · Architecture
 - [Filters](PRESENTATION.md#filters) · Presentation
 - [Finding help](guides/PLAYER_GUIDE.md#finding-help) · Player Guide
+- [Finding the way](games/ASHEN_DOMINION.md#finding-the-way) · Ashen Dominion
 - [For administrators](AUTOMATION.md#for-administrators) · Technique shortcuts and automatic techniques (1.0.16)
 - [For builders](AUTOMATION.md#for-builders) · Technique shortcuts and automatic techniques (1.0.16)
 - [For client authors](AUTOMATION.md#for-client-authors) · Technique shortcuts and automatic techniques (1.0.16)
@@ -406,6 +410,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [How it is built](ASCENSION.md#how-it-is-built) · Equipment ascension
 - [How it is built](SCORE.md#how-it-is-built) · The score sheet (1.0.19, Ashen Dominion's refined in 1.0.21)
 - [How it is built](SKILLS.md#how-it-is-built) · Skills
+- [How much to run](TESTING.md#how-much-to-run) · Testing
 - [How values are calculated](RPG.md#how-values-are-calculated) · Universal RPG Library: statistics (0.11.0)
 - [HUD](PRESENTATION.md#hud) · Presentation
 
@@ -452,6 +457,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Leases](PROPERTY.md#leases) · Property ownership and real estate
 - [Legacy purses](ECONOMY.md#legacy-purses) · Economy
 - [Letters](NOTES.md#letters) · Notes and boards
+- [Levels and hints](games/ASHEN_DOMINION.md#levels-and-hints) · Ashen Dominion
 - [Lifecycle](ADVANCEMENT.md#lifecycle) · Equipment Advancement (0.23.0)
 - [Limitations](ACHIEVEMENTS.md#limitations) · Achievements, titles, records and leaderboards
 - [Limitations](ADVANCEMENT.md#limitations) · Equipment Advancement (0.23.0)
@@ -495,6 +501,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [metrics](reference/CONFIGURATION.md#metrics) · Configuration Reference
 - [Migrations](DEPLOYMENT.md#migrations) · GitHub-Integrated Live Update & Deployment
 - [Migrations](RECOVERY.md#migrations) · Deployment Recovery and Migrations
+- [Mistyped commands (1.0.26)](HELP.md#mistyped-commands-1026) · The help system
 - [Model](VEHICLES.md#model) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Moderation](NOTES.md#moderation) · Notes and boards
 - [Modes](PRESENTATION.md#modes) · Presentation
@@ -521,6 +528,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Names several packs define](CONTENT_PACKS.md#names-several-packs-define) · Content packs and the DSL
 - [Narration](PRESENTATION.md#narration) · Presentation
 - [network](reference/CONFIGURATION.md#network) · Configuration Reference
+- [New player assistance (1.0.26)](games/ASHEN_DOMINION.md#new-player-assistance-1026) · Ashen Dominion
+- [Newcomer protection](games/ASHEN_DOMINION.md#newcomer-protection) · Ashen Dominion
 - [Notes](NOTES.md#notes) · Notes and boards
 - [notes](reference/CONFIGURATION.md#notes) · Configuration Reference
 - [Notifications](NOTES.md#notifications) · Notes and boards
@@ -636,6 +645,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Positioning and range](COMBAT.md#positioning-and-range) · Universal Combat and Projectile System (0.14.0)
 - [Power, states and heat](VEHICLES.md#power-states-and-heat) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Practice](SKILLS.md#practice) · Skills
+- [Practice targets (1.0.26)](COMBAT.md#practice-targets-1026) · Universal Combat and Projectile System (0.14.0)
 - [Preferences](PRESENTATION.md#preferences) · Presentation
 - [Presentation](SKILLS.md#presentation) · Skills
 - [presentation](reference/CONFIGURATION.md#presentation) · Configuration Reference
@@ -755,6 +765,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Sets](ASCENSION.md#sets) · Equipment ascension
 - [Settings](ASCENSION.md#settings) · Equipment ascension
 - [Settings](SKILLS.md#settings) · Skills
+- [Settings (data/assistance.yml)](games/ASHEN_DOMINION.md#settings-dataassistanceyml) · Ashen Dominion
 - [Shortcuts and automatic techniques (1.0.16)](games/ASHEN_DOMINION.md#shortcuts-and-automatic-techniques-1016) · Ashen Dominion
 - [Siege](WARFARE.md#siege) · Faction Warfare
 - [Slots, bodies and wearing](EQUIPMENT.md#slots-bodies-and-wearing) · Equipment, Crafting and Item Sets (0.13.0)
@@ -864,6 +875,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [The expanded world](games/ASHEN_DOMINION.md#the-expanded-world) · Ashen Dominion
 - [The Frontier Survival Handbook](games/ASHEN_DOMINION.md#the-frontier-survival-handbook) · Ashen Dominion
 - [The GC pressure and snapshot cost found in 0.11.0](RESOURCES.md#the-gc-pressure-and-snapshot-cost-found-in-0110) · Universal Resource System (0.12.0)
+- [The guide](games/ASHEN_DOMINION.md#the-guide) · Ashen Dominion
 - [The hall of fame](ACHIEVEMENTS.md#the-hall-of-fame) · Achievements, titles, records and leaderboards
 - [The principles](RECOVERY.md#the-principles) · Deployment Recovery and Migrations
 - [The progression framework (1.0.13)](games/ASHEN_DOMINION.md#the-progression-framework-1013) · Ashen Dominion
@@ -886,6 +898,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Tracks](ADVANCEMENT.md#tracks) · Equipment Advancement (0.23.0)
 - [Trade routes and caravans](ECONOMY.md#trade-routes-and-caravans) · Economy
 - [Trainers](SKILLS.md#trainers) · Skills
+- [Training grounds](games/ASHEN_DOMINION.md#training-grounds) · Ashen Dominion
 - [Transactions](PROPERTY.md#transactions) · Property ownership and real estate
 - [Transactions and events](ADVANCEMENT.md#transactions-and-events) · Equipment Advancement (0.23.0)
 - [Transactions and events](COMPANIONS.md#transactions-and-events) · Companions, pets and summons

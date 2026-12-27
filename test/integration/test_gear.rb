@@ -139,7 +139,7 @@ class TestGearIntegration < Minitest::Test
     b.cmd("repair sword", /is repaired for \d+ coins/)
     assert_equal 150.0, on_loop { gear.view(sword).durability }
     b.cmd("value sword", /\d+/)
-    b.cmd("gear Aria", "Huh?")
+    b.cmd("gear Aria", /Huh\?|Unknown command/) # (1.0.26: may name a near one)
     a.cmd("gear Pim give armory:iron_ingot 5", "Gave Pim 5 x an iron ingot")
     a.cmd("gear Pim", /iron ingot x5/)
     a.cmd("gear Pim durability sword 10", %r{a steel sword: 10/150})

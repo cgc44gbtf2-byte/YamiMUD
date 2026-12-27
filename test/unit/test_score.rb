@@ -231,6 +231,9 @@ class TestScore < Minitest::Test
 
   def test_looking_changes_nothing
     c = kael
+    # (1.0.26) a character made before: a newcomer's guide ticks off "look
+    # over your statistics", and a hint heard is noted
+    c["ad_guide"] = c["ad_assist"] = nil
     before = JSON.generate(c.to_h)
     res = @engine.rpg.resource_sheet(c).map { |r| [r["id"], r["value"]] }
     %w[score score\ full score\ compact score\ stats score\ survival score\ condition score\ progression score\ equipment
