@@ -81,6 +81,10 @@ module YamiMUD
         end
       end
 
+      def register_gmcp
+        %w[Notes.Notify Notes.Unread].each { |n| @engine.register_gmcp_package(n, owner: :notes) { active? && policy("protocol") } }
+      end
+
       def gmcp_notify(c, kind, board, n)
         s = c.respond_to?(:session) ? c.session : nil
         return unless policy("protocol") && s.respond_to?(:gmcp)

@@ -11,6 +11,8 @@ module YamiMUD
     #   Char.Login.Default / Char.Login.Result (Mudlet GMCP authentication),
     #   Client.GUI, Client.Map, Client.Media.Default, External.Discord.Info/Status
     # Content packs send their own (e.g. Char.Vitals) with api.gmcp.
+    # What the server can send or take is registered (gmcp_packages) and,
+    # from 1.0.28, announced to the client: advertise_gmcp.
     module ProtocolSupport
       MsdpVariable = Struct.new(:name, :owner, :block)
 
@@ -114,10 +116,50 @@ module YamiMUD
         reg.("STATS") { |s| rpg.config("msdp", true) && s.character ? rpg.msdp_value(s) : {} }
       end
 
+      # -- GMCP packages (1.0.28) ---------------------------------------------
+
+      # The registry of the packages this server supports.
+      attr_reader :gmcp_packages
+
+      def register_gmcp_package(name, version: 1, owner: :core, enabled: true, requires: [], &available)
+        gmcp_packages.register(name, version: version, owner: owner, enabled: enabled, requires: requires, &available)
+      end
+
+      def unregister_gmcp_owner(owner) = gmcp_packages.unregister_owner(owner)
+
+      # The engine's own, then each system's (register_gmcp, beside the code
+      # that sends them). Core itself is not listed: it is what carries the
+      # list. Client.Media also counts when a pack that plays sounds
+      # registers it.
+      def register_core_gmcp
+        %w[Char.Name Room.Info Comm.Channel].each { |n| register_gmcp_package(n) }
+        register_gmcp_package("Char.Login", requires: "mudlet.gmcp_login")
+        register_gmcp_package("Client.GUI", requires: "mudlet.gui_url")
+        register_gmcp_package("Client.Map", requires: "mudlet.map_url")
+        register_gmcp_package("Client.Media", requires: "mudlet.media_url")
+        register_gmcp_package("External.Discord") { %w[discord_invite discord_application_id discord_status].any? { |k| config["mudlet.#{k}"] } }
+        # (masks the web client's input line: only over the GMCP WebSocket)
+        register_gmcp_package("Yami.Input") { |client| client.nil? || client.ws_mode == :gmcp }
+        [rpg, combat, gear, vehicles, economy, appearance, companions, parties, notes, extraction, territories, properties,
+         warfare, construction, achievements].each(&:register_gmcp)
+      end
+
+      # EXPERIMENTAL: tells a client that has just agreed to GMCP what the
+      # server supports, in the form clients use to tell the server. Sent
+      # straight through its Protocols::Client, so that what the client
+      # declares neither holds it back nor is touched by it.
+      def advertise_gmcp(conn)
+        return unless config["protocols.gmcp"] != false && config["protocols.gmcp_advertise_supports"] != false
+
+        list = gmcp_packages.supported(conn.protocols)
+        conn.protocols.gmcp_send("Core.Supports.Set", list) unless list.empty?
+      end
+
       # -- callbacks from Protocols::Client -----------------------------------
 
       def protocol_ready(conn, name)
         session = @sessions[conn.id] or return
+        advertise_gmcp(conn) if name == :gmcp # (before anything else over GMCP)
         send_login_default(session) if name == :gmcp && session.account.nil?
       end
 

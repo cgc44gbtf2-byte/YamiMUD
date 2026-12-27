@@ -342,6 +342,7 @@ protocols:
   mtts: true                 # TTYPE/MTTS client capability detection
   naws: true                 # window size
   new_environ: true          # NEW-ENVIRON / MNES
+  gmcp_advertise_supports: true # experimental: tell clients which GMCP packages the server supports
   gmcp_strict_supports: false
 
 # Extra MSSP variables reported to directories. Required NAME/PLAYERS/UPTIME

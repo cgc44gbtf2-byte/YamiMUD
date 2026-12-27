@@ -310,6 +310,10 @@ module YamiMUD
 
       def protocol_on? = policy("protocol") != false
 
+      def register_gmcp
+        %w[War.Status War.Objectives War.Territory War.Contribution War.Faction].each { |n| @engine.register_gmcp_package(n, owner: :warfare) { active? && protocol_on? } }
+      end
+
       def gmcp(c, pkg, data)
         return unless protocol_on? && c.respond_to?(:session) && (s = c.session) && s.respond_to?(:gmcp)
 

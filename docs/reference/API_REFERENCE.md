@@ -2,13 +2,13 @@
 
 # API Reference
 
-The public surface of YamiMUD 1.0.27 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
+The public surface of YamiMUD 1.0.28 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
 
-- [Pack DSL](#pack-dsl) (585)
+- [Pack DSL](#pack-dsl) (587)
 - [Script API](#script-api) (66)
 - [Systems through the script API](#systems-through-the-script-api)
 - [Events](#events) (493)
-- [GMCP packages](#gmcp-packages) (69)
+- [GMCP packages](#gmcp-packages) (75)
 - [Launcher options](#launcher-options) (25)
 - [Commands](#commands) (345)
 
@@ -296,6 +296,8 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `gear_hooks()` |  | `lib/yamimud/gear/dsl.rb` |
 | `gear_ops()` |  | `lib/yamimud/gear/dsl.rb` |
 | `gear_policy(**attrs)` |  | `lib/yamimud/gear/dsl.rb` |
+| `gmcp_package(name, version: …, enabled: …, requires: …, &available)` | (1.0.28) A GMCP package this pack sends (api.gmcp) or takes (on :gmcp), so that the server lists it among those it supports. requires: configuration keys that must be set; enabled: false registers it without listing it; a block is asked … | `lib/yamimud/content/pack_context.rb` |
+| `gmcp_packages()` |  | `lib/yamimud/content/pack_context.rb` |
 | `help_category(id, title: …, order: …, description: …)` | A help category (1.0.0): help_category :crafting, title: "Crafting", order: 70 | `lib/yamimud/content/pack_context.rb` |
 | `help_topic(id, text = …, **attrs, &block)` | help_topic :rules, "Be kind." or help_topic :rules, summary: "...", text: "...", (1.0.0) title:, aliases: [...], category: :roleplay, syntax: [...], arguments: { "<name>" => "..." }, requirements: "...", examples: [...], related: [...], … | `lib/yamimud/content/pack_context.rb` |
 | `hit_anatomy(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
@@ -832,22 +834,23 @@ Subscribe with `on :name do |e| ... end` in a pack (payloads: [examples/dsl_refe
 |---|---|---|---|
 | `Achievements.Earned` | `Achievements.Progress` | `Achievements.Season` | `Achievements.Summary` |
 | `Achievements.Titles` | `Char.Appearance` | `Char.Autotech` | `Char.Combat` |
-| `Char.Crafting` | `Char.Equipment` | `Char.Inventory` | `Char.Login.Default` |
-| `Char.Login.Result` | `Char.Look` | `Char.Name` | `Char.Resources` |
-| `Char.Skills` | `Char.Stats` | `Char.Techniques` | `Char.Vehicle` |
-| `Char.Vitals` | `Char.Wallet` | `Client.GUI` | `Client.Map` |
-| `Client.Media.Default` | `Client.Media.Load` | `Client.Media.Play` | `Client.Media.Stop` |
-| `Comm.Channel.List` | `Comm.Channel.Text` | `Companion.Abilities` | `Companion.Appearance` |
-| `Companion.Bond` | `Companion.Equipment` | `Companion.List` | `Companion.Progression` |
-| `Companion.Resources` | `Companion.Stats` | `Companion.Status` | `Construction.Here` |
-| `Construction.Projects` | `Construction.Structures` | `Core.Goodbye` | `Core.Ping` |
-| `Economy.Business` | `Economy.Market` | `Economy.Notice` | `Economy.Shipment` |
-| `Economy.Shop` | `Economy.Trade` | `External.Discord.Info` | `External.Discord.Status` |
-| `Extraction.Deposits` | `Extraction.Status` | `Notes.Notify` | `Notes.Unread` |
-| `Party.Info` | `Party.Invites` | `Party.Members` | `Property.Here` |
-| `Room.Info` | `Room.Occupants` | `Territory.Here` | `War.Contribution` |
-| `War.Faction` | `War.Objectives` | `War.Status` | `War.Territory` |
-| `Yami.Input` |
+| `Char.Crafting` | `Char.Equipment` | `Char.Inventory` | `Char.Login` |
+| `Char.Login.Default` | `Char.Login.Result` | `Char.Look` | `Char.Name` |
+| `Char.Resources` | `Char.Skills` | `Char.Stats` | `Char.Techniques` |
+| `Char.Vehicle` | `Char.Vitals` | `Char.Wallet` | `Client.GUI` |
+| `Client.Map` | `Client.Media` | `Client.Media.Default` | `Client.Media.Load` |
+| `Client.Media.Play` | `Client.Media.Stop` | `Comm.Channel` | `Comm.Channel.List` |
+| `Comm.Channel.Text` | `Companion.Abilities` | `Companion.Appearance` | `Companion.Bond` |
+| `Companion.Equipment` | `Companion.List` | `Companion.Progression` | `Companion.Resources` |
+| `Companion.Stats` | `Companion.Status` | `Construction.Here` | `Construction.Projects` |
+| `Construction.Structures` | `Core.Goodbye` | `Core.Hello` | `Core.Ping` |
+| `Core.Supports.Set` | `Economy.Business` | `Economy.Market` | `Economy.Notice` |
+| `Economy.Shipment` | `Economy.Shop` | `Economy.Trade` | `External.Discord` |
+| `External.Discord.Info` | `External.Discord.Status` | `Extraction.Deposits` | `Extraction.Status` |
+| `Notes.Notify` | `Notes.Unread` | `Party.Info` | `Party.Invites` |
+| `Party.Members` | `Property.Here` | `Room.Info` | `Room.Occupants` |
+| `Territory.Here` | `War.Contribution` | `War.Faction` | `War.Objectives` |
+| `War.Status` | `War.Territory` | `Yami.Input` |
 
 ## Launcher options
 

@@ -107,6 +107,10 @@ module YamiMUD
 
       # -- GMCP ---------------------------------------------------------------------------------
 
+      def register_gmcp
+        %w[Extraction.Status Extraction.Deposits].each { |n| @engine.register_gmcp_package(n, owner: :extraction) { active? && policy("protocol") } }
+      end
+
       def protocol_dirty(c)
         return unless policy("protocol") && c.respond_to?(:session) && (s = c.session) && s.respond_to?(:gmcp)
 

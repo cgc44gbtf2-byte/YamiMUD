@@ -219,6 +219,10 @@ module YamiMUD
         session.gmcp("Char.Vehicle", data) if config("gmcp", true)
       end
 
+      def register_gmcp
+        %w[Char.Vehicle].each { |n| @engine.register_gmcp_package(n, owner: :vehicles) { enabled? && config("gmcp", true) } }
+      end
+
       def register_msdp
         return unless @engine.respond_to?(:register_msdp_variable)
 

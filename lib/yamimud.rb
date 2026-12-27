@@ -38,7 +38,7 @@ LAYERS = {
                 world/attributes world/records world/geography
                 world/dirty_tracking world/persistence world/inheritance world/spatial world/movement world/publishing world/world world/seed_expansion world/expansion_runner],
   "accounts" => %w[accounts/password accounts/account accounts/account_manager accounts/player_store],
-  "net" => %w[net/telnet net/protocols/msdp net/protocols/mssp net/protocols/client net/tls net/websocket
+  "net" => %w[net/telnet net/protocols/msdp net/protocols/mssp net/protocols/gmcp_packages net/protocols/client net/tls net/websocket
               net/tls_front net/metrics_http net/selector net/activity net/connection_output net/connection net/server],
   "building" => %w[building/geography_drafts building/workspace building/validator building/forms mapping generation],
   "environment" => %w[environment world_events routines],

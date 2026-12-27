@@ -95,4 +95,14 @@ class TestWebclientHud < Minitest::Test
     assert_equal ["Riving Cut", "Blade Dance"], r["techs_titles"], "a late tick still redraws"
     assert_equal ["", "cd"], r["techs_classes"], "ready once it is over; the other still not usable"
   end
+
+  # (1.0.28) the server's list of its packages means nothing to the page:
+  # nothing is drawn, answered or broken
+  def test_the_servers_list_of_packages_is_ignored
+    combat = ["Char.Combat", { "engaged" => false }]
+    quiet = run_client([combat])
+    told = run_client([["Core.Supports.Set", ["Char.Combat 1", "Room.Info 1"]], combat])
+    assert_empty told["errors"]
+    assert_equal quiet, told
+  end
 end

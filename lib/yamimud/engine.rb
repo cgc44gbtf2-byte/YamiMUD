@@ -57,6 +57,7 @@ module YamiMUD
       @log_errors_at_start = Log.error_count # (deployment health: errors since this engine started)
       @copyover_report = nil
       @msdp_variables = {}
+      @gmcp_packages = Protocols::GmcpPackages.new(config)
       @metrics = Metrics.new
       @events = EventBus.new
       @events.metrics = @metrics

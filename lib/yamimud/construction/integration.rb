@@ -392,6 +392,10 @@ module YamiMUD
         bits.empty? ? nil : "{dim}#{bits.join(' · ')}{x}"
       end
 
+      def register_gmcp
+        %w[Construction.Here Construction.Projects Construction.Structures].each { |n| @engine.register_gmcp_package(n, owner: :construction) { active? && policy("protocol") != false } }
+      end
+
       # GMCP: Construction.Here (the structures and projects where you
       # are), Construction.Projects (yours), Construction.Structures (yours).
       def gmcp(c, pkg, data)

@@ -99,6 +99,8 @@ class TestCopyover < Minitest::Test
     alice.cmd("get lantern", "You get a brass lantern.")
     compressed_before = alice.compressed_bytes
     room_infos_before = alice.gmcp.count { |p, _| p == "Room.Info" }
+    ads = ->(c) { c.gmcp.count { |p, _| p == "Core.Supports.Set" } } # (1.0.28: the server's list of its GMCP packages)
+    assert_equal 1, ads.(alice)
 
     # New code on disk is picked up by the copyover.
     File.open(File.join(@root, "content", "example", "pack.rb"), "a") do |f|
@@ -123,6 +125,13 @@ class TestCopyover < Minitest::Test
     assert_operator alice.gmcp.count { |p, _| p == "Room.Info" }, :>, room_infos_before
     assert_operator alice.compressed_bytes, :>, compressed_before, "MCCP renegotiated after copyover"
     assert_match(/mudlet/i, alice.cmd("client", /  server .*\n.*\n/))
+
+    assert_equal 1, ads.(alice), "GMCP was agreed before the restart: not announced again"
+    late = connect(mudlet: true)
+    late.expect("Account name:")
+    assert_equal "Core.Supports.Set", late.wait_for { late.gmcp.first }.first, "a new connection is told"
+    waiting.send_raw([255, 253, 201].pack("C*"))        # offered before the restart, agreed after it
+    waiting.wait_for { ads.(waiting) == 1 }
 
     waiting.cmd("Bobby", "Password:")                   # login state survived
 

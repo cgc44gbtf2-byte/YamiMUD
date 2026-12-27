@@ -195,6 +195,7 @@ module YamiMUD
       def unload(name)
         owner = owner_for(name)
         @engine.unregister_msdp_owner(owner)
+        @engine.unregister_gmcp_owner(owner)
         @engine.content.remove_pack(name)
         @engine.commands.unregister_owner(owner)
         @engine.events.unsubscribe_owner(owner)
@@ -309,6 +310,7 @@ module YamiMUD
         ctx.commands.each { |cname, opts, block| @engine.commands.register(cname, owner: owner, **opts, &block) }
         ctx.hooks.each { |event, priority, block| @engine.events.subscribe(event, priority: priority, owner: owner, transactional: true, &block) }
         ctx.msdp_variables.each { |vname, block| @engine.register_msdp_variable(vname, owner: owner, &block) }
+        ctx.gmcp_packages.each { |gname, opts, block| @engine.register_gmcp_package(gname, owner: owner, **opts, &block) }
         ctx.timers.each do |interval, tname, block|
           @engine.scheduler.every(interval, owner: owner, name: tname || "#{name} timer") { block.call(@engine.api) }
         end

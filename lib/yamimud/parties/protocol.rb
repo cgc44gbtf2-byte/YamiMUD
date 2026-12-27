@@ -98,6 +98,10 @@ module YamiMUD
         @protocol_task = nil
       end
 
+      def register_gmcp
+        %w[Party.Info Party.Members Party.Invites].each { |n| @engine.register_gmcp_package(n, owner: :parties) { active? } }
+      end
+
       def protocol_dirty(p)
         return unless @protocol_dirty
 
