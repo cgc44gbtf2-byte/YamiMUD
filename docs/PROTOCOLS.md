@@ -100,6 +100,21 @@ Listed only when configured under `mudlet:`: `Client.GUI` (`gui_url`), `Client.M
 
 Ashen Dominion adds no packages of its own: its survival, techniques, companions and wars travel in the systems' packages above.
 
+## Watching GMCP
+
+For staff (`admin`), to find out what a client sends and takes (1.0.29). `users` lists connections with their clients and hosts; `gmcp` adds:
+
+| Command | Shows |
+|---|---|
+| `gmcp` | every connection: its client, whether it uses GMCP, how many packages it has declared |
+| `gmcp <player>` | one player's client and what it declares (a connection's number works too) |
+| `gmcp server` | the packages the server supports |
+| `gmcp watch <player>` | that player's messages as they pass, `sent` and `received` |
+| `gmcp watch new` | the same for every connection opened from now on, from its first message |
+| `gmcp stop` | ends it |
+
+It is not for reading what people write. Login credentials are hidden, as is any field that looks like a password or token, and of written text (channels, tells, notes) only the length is shown. Admins can't watch staff of their own rank or above, and a connection stops being shown when such a person logs in on it; owners can watch anyone. Starting to watch is written to the audit log. A watch ends after 10 minutes or 500 messages, shows at most 20 a second, and doesn't survive a copyover.
+
 ## Mudlet
 
 Mudlet works out of the box: GMCP, MSDP, MSSP, MTTS, NEW-ENVIRON, CHARSET, MXP, MCCP and EOR prompts. In addition:

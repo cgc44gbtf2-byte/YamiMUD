@@ -182,6 +182,111 @@ class TestGmcpAdvertise < Minitest::Test
     assert_equal 1, ads(b).size
   end
 
+  # -- staff watching (1.0.29) ---------------------------------------------------------------
+
+  def staff(account, char, role)
+    c = enter(client, account, char)
+    @engine.accounts.find(account).role = role
+    @engine.world.character(char).session.account.role = role
+    c
+  end
+
+  def test_staff_see_who_uses_gmcp_and_what_for
+    boot
+    boss = staff("Boss", "Bossy", "owner")
+    enter(client(mudlet: true, supports: ["Char 1", "Room 1"]), "Alice", "Aria")
+    out = boss.cmd("gmcp", "gmcp watch new")
+    assert_match(/Aria\W+mudlet 4\.19\.1\W+yes\W+2/i, out)
+    assert_match(/Bossy\W+\S+\W+no/, out)
+    out = boss.cmd("gmcp aria", /Everything is sent.*/)
+    assert_match(/GMCP is in use.*char 1, room 1/m, out)
+    boss.cmd("gmcp bossy", "GMCP is not in use")
+    assert_match(/supports \d+ packages, and tells clients so/, boss.cmd("gmcp server", /Room\.Info 1/))
+    boss.cmd("gmcp nobody", "No such player")
+  end
+
+  def test_watching_shows_the_messages_but_no_password_and_nothing_written
+    boot
+    boss = staff("Boss", "Bossy", "owner")
+    enter(client(mudlet: true), "Alice", "Aria").cmd("quit", "Goodbye")
+    boss.cmd("gmcp watch new", "Watching every connection")
+    c = client(mudlet: true)
+    c.gmcp_message("Char.Login.Default")
+    assert_match(/connection \d+\] connected.*sent Core\.Supports\.Set \["Char\.Login 1".*sent Char\.Login\.Default/m, boss.expect(/sent Char\.Login\.Default/))
+    boss.expect("received Core.Hello {\"client\":\"Mudlet\"")
+    c.send_gmcp("Char.Login.Credentials", { "character" => "Aria", "password" => "secret123" })
+    boss.expect("received Char.Login.Credentials (hidden)")
+    c.expect("Hall of Arrival")
+    boss.expect(/\[gmcp Aria\] sent Room\.Info \{"num"/)
+    c.send_raw([255, 250, GMCP].pack("C*") + "My.Notes {\"password\":\"hunter2\",\"kept\":7}" + [255, 240].pack("C*"))
+    boss.expect('received My.Notes {"password":"(hidden)","kept":7}')
+    c.send_raw([255, 250, GMCP].pack("C*") + "My.Broken {password hunter2" + [255, 240].pack("C*"))
+    boss.expect(/received My\.Broken \(\d+ characters, not JSON\)/)
+    c.cmd("say my dog is Rex", "You say")
+    boss.expect(/sent Comm\.Channel\.Text .*"text":"\(\d+ characters\)"/)
+    boss.cmd("gmcp stop", "You stop watching")
+    c.send_gmcp("My.After", { "a" => 1 })
+    c.send_gmcp("Core.Ping")
+    c.gmcp_message("Core.Ping")
+    boss.drain(0.3)
+    refute_match(/secret123|hunter2|My\.After/, boss.log)
+    refute_match(/\[gmcp[^\n]*Rex/, boss.log)
+    assert_nil @engine.world.character("Aria").session.protocols.gmcp_tap, "nothing is left behind"
+    boss.cmd("gmcp stop", "You are watching nothing")
+  end
+
+  def test_who_may_watch_whom
+    boot
+    boss = staff("Boss", "Bossy", "owner")
+    admin = staff("Minder", "Mindy", "admin")
+    player = enter(client(mudlet: true), "Alice", "Aria")
+    refute_match(/Watching/, player.cmd("gmcp watch bossy", /Huh|Unknown command/))
+    admin.cmd("gmcp watch bossy", "You may not watch them")
+    admin.cmd("gmcp watch aria", "Watching Aria")
+    player.cmd("east", "Walled Garden")
+    admin.expect("sent Room.Info")
+    # somebody they may not see logs in on a connection they follow
+    admin.cmd("gmcp watch new", "Watching every connection")
+    c = client(mudlet: true)
+    c.gmcp_message("Char.Login.Default")
+    admin.expect("sent Char.Login.Default")
+    c.send_gmcp("Char.Login.Credentials", { "character" => "Bossy", "password" => "secret123" })
+    admin.expect("not shown from here on")
+    c.gmcp_message("Room.Info")
+    admin.drain(0.3)
+    refute_match(/gmcp Bossy\] sent (?!Char\.Login)/, admin.log)
+    assert boss
+    # the watched player leaves; the watcher loses the role
+    admin.cmd("gmcp watch aria", "Watching Aria")
+    player.close
+    admin.expect("No longer watching: Aria disconnected")
+    admin.cmd("gmcp watch new", "Watching")
+    @engine.world.character("Mindy").session.account.role = "player"
+    admin.drain(0.2)
+    client(mudlet: true).gmcp_message("Char.Login.Default")
+    refute_match(/sent/, admin.drain(0.3))
+  end
+
+  def test_a_flood_is_cut_short
+    boot
+    boss = staff("Boss", "Bossy", "owner")
+    c = enter(client(mudlet: true), "Alice", "Aria")
+    boss.cmd("gmcp watch aria", "Watching Aria")
+    150.times { |i| c.send_gmcp("My.Flood", { "n" => i }) }
+    c.send_gmcp("Core.Ping")
+    c.gmcp_message("Core.Ping")
+    sleep 1.1
+    c.send_gmcp("My.Last", { "x" => "y" * 1000 })
+    out = boss.expect(/My\.Last .*/)
+    assert_match(/\[gmcp\] \d+ more not shown/, out)
+    assert_operator out.scan("My.Flood").size, :<=, 60
+    assert_match(/y\.\.\. \(\d+ characters\)/, out)
+    w = @engine.gmcp_watch.watching(@engine.world.character("Bossy").session)
+    w.left = 0
+    c.send_gmcp("Core.Ping")
+    boss.expect("No longer watching: 500 messages shown")
+  end
+
   def test_websocket_transports
     boot
     w = ws(protocols: ["gmcp.mudstandards.org"])

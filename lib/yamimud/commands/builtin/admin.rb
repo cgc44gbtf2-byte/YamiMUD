@@ -125,6 +125,12 @@ module YamiMUD
             ctx.reply("Checking every content pack before the hot reboot...")
           end
 
+          r.register("gmcp", **opts, abbrev: false, usage: "gmcp [<player> | server | watch <player>|new | stop]",
+                             help: "What players' clients say over GMCP: who uses it, what a client supports, what the server lists, or the " \
+                                   "messages as they pass ('watch new': every connection from now on). Passwords and written text are never shown.") do |ctx|
+            Admin.gmcp(ctx)
+          end
+
           r.register("metrics", **opts, usage: "metrics [json]",
                                 help: "Engine health: loop latency, connections, queues, storage, memory.") do |ctx|
             snap = ctx.engine.metrics_snapshot
@@ -223,6 +229,62 @@ module YamiMUD
               ctx.reply("{red}Reload failed; the previous version is still active (incident #{incident}).{x}\n#{ANSI.escape(e.message)}")
             end
           end
+        end
+
+        # -- gmcp (1.0.29): docs/PROTOCOLS.md#watching-gmcp ---------------------------------------
+
+        def gmcp(ctx)
+          e = ctx.engine
+          word, name = ctx.argv
+          case word.to_s.downcase
+          when ""
+            rows = e.sessions.values.map do |s|
+              pr = s.protocols
+              on = pr&.gmcp?
+              [s.id, s.character&.name || s.account&.name || "-", client_of(pr), on ? "yes" : "no", on ? pr.gmcp_supports.size : "-"]
+            end
+            w = e.gmcp_watch.watching(ctx.session)
+            ctx.reply([Views.table(rows, %w[id who client gmcp declares], viewer: ctx.actor),
+                       w ? "You are watching #{w.target == :new ? 'new connections' : 'a connection'} ('gmcp stop')." : nil,
+                       "'gmcp <player>' for one; 'gmcp watch <player>' or 'gmcp watch new' for the messages."].compact.join("\n"))
+          when "server"
+            l = e.gmcp_packages.supported
+            told = e.config["protocols.gmcp"] != false && e.config["protocols.gmcp_advertise_supports"] != false
+            ctx.reply("The server supports #{l.size} packages#{told ? ', and tells clients so' : ' (clients are not told: protocols.gmcp_advertise_supports)'}:\n" +
+                      Views.format_for(ctx.actor).wrap(l.join(", ")))
+          when "watch"
+            ctx.usage! unless name
+            target = name.casecmp?("new") ? :new : gmcp_session(ctx, name)
+            if target != :new && !e.gmcp_watch.allowed?(ctx.session, target)
+              ctx.fail!("You may not watch them.")
+            end
+            Log.audit("GMCP WATCH #{ctx.actor.name} watches #{target == :new ? 'new connections' : name}")
+            e.gmcp_watch.start(ctx.session, target)
+            ctx.reply("Watching #{target == :new ? 'every connection from now on' : name.capitalize}: up to #{GmcpWatch::MINUTES} minutes or " \
+                      "#{GmcpWatch::MAX_MESSAGES} messages. 'gmcp stop' ends it.")
+          when "stop" then ctx.reply(e.gmcp_watch.stop(ctx.session) ? "You stop watching." : "You are watching nothing.")
+          else ctx.reply(gmcp_client(ctx, gmcp_session(ctx, word), word))
+          end
+        end
+
+        # A player's session, or a connection by its number (see `gmcp`).
+        def gmcp_session(ctx, name)
+          s = name.match?(/\A\d+\z/) ? ctx.engine.sessions[name.to_i] : ctx.world.character(name)&.session
+          s or ctx.fail!("No such player or connection online.")
+        end
+
+        def client_of(protocols) = protocols ? ANSI.escape(protocols.info[:client]) : "-"
+
+        def gmcp_client(ctx, session, name)
+          pr = session.protocols or return "Nothing is known of that connection."
+          who = session.character&.name || session.account&.name || "Connection #{name}"
+          return "#{who}: #{client_of(pr)}, over #{pr.info[:transport]}. GMCP is not in use." unless pr.gmcp?
+
+          l = pr.gmcp_supports.sort.map { |n, v| "#{n} #{v}" }
+          strict = ctx.engine.config["protocols.gmcp_strict_supports"]
+          ["#{who}: #{client_of(pr)}, over #{pr.info[:transport]}. GMCP is in use.",
+           l.empty? ? "The client has not said what it supports#{', so it is sent everything' if strict}." : "The client says it supports:\n#{Views.format_for(ctx.actor).wrap(ANSI.escape(l.join(', ')))}",
+           strict ? "Only those are sent (protocols.gmcp_strict_supports)." : "Everything is sent, whatever it says (protocols.gmcp_strict_supports is off)."].join("\n")
         end
       end
     end

@@ -302,8 +302,13 @@ module YamiMUD
       def release_lock(f)
         return unless f && !f.closed?
 
-        f.flock(File::LOCK_UN) rescue nil
-        f.close rescue nil
+        # (unlocked, not only closed: a child process may carry the same
+        # descriptor, and the lock lasts as long as any copy is open)
+        f.flock(File::LOCK_UN)
+      rescue SystemCallError, IOError, NoMethodError => e
+        Log.error("the deployment lock could not be released: #{e.class}: #{e.message}")
+      ensure
+        f.close if f && !f.closed?
       end
 
       def locked?

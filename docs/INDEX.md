@@ -792,6 +792,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Start here](guides/CONTENT_PACK_DEVELOPMENT.md#start-here) · Content Pack Development
 - [Starter settlements](games/ASHEN_DOMINION.md#starter-settlements) · Ashen Dominion
 - [Starting](OPERATIONS.md#starting) · Running a server
+- [Starting the right copy](DEPLOYMENT.md#starting-the-right-copy) · GitHub-Integrated Live Update & Deployment
 - [States](EFFECTS.md#states) · Appearance effects
 - [States](TERRITORY.md#states) · Territorial claims and sovereignty
 - [Statistics](SKILLS.md#statistics) · Skills
@@ -943,6 +944,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Warfare](CONSTRUCTION.md#warfare) · Player construction and base building
 - [warfare](reference/CONFIGURATION.md#warfare) · Configuration Reference
 - [Wars](WARFARE.md#wars) · Faction Warfare
+- [Watching GMCP](PROTOCOLS.md#watching-gmcp) · Client protocols
 - [Weapons, armor, shields, damage types](EQUIPMENT.md#weapons-armor-shields-damage-types) · Equipment, Crafting and Item Sets (0.13.0)
 - [websocket](reference/CONFIGURATION.md#websocket) · Configuration Reference
 - [WebSocket listener](HARDENING.md#websocket-listener) · YamiMUD Milestone 2: Engine Hardening Report

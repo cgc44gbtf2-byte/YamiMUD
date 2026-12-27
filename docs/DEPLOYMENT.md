@@ -87,6 +87,16 @@ A release that changes the format of saved data, or adds to the world, says so a
 
 A configuration from before 1.0.27 has `game.content_dir: "content"`. Under the sandbox the server can't write there, so set it to `"auto"` (or, on 1.0.26 and earlier, `"current/content"`) and restart the supervisor.
 
+## Starting the right copy
+
+Updates are installed in `releases/`; the folder the game was first unpacked in keeps its first version. Started from there by hand (`ruby bin/yamimud`), that old copy would run against the current release's content, without the packs that need newer code. From 1.0.29 on `bin/yamimud` refuses to start when an installed release is as new or newer, and when it is a release's own copy started without `--config` and `--root` (it would open an empty world inside the release). It says how to start the game instead. Offline commands (`--check-content`, `--restore`, ...) aren't affected.
+
+A folder first unpacked before 1.0.29 still has a copy that doesn't know this. Replace its programs once, after installing 1.0.29 or later (the game can keep running):
+
+```
+cd /path/to/YamiMUD && cp -a bin bin.old && cp -a lib lib.old && cp -a current/bin current/lib current/VERSION .
+```
+
 ## The deployment, step by step
 
 1. **Fetch** (`update fetch [ref]`; background worker).

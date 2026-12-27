@@ -125,6 +125,9 @@ module YamiMUD
         gmcp_packages.register(name, version: version, owner: owner, enabled: enabled, requires: requires, &available)
       end
 
+      # Staff watching connections' GMCP (the gmcp command).
+      def gmcp_watch = (@gmcp_watch ||= GmcpWatch.new(self))
+
       def unregister_gmcp_owner(owner) = gmcp_packages.unregister_owner(owner)
 
       # The engine's own, then each system's (register_gmcp, beside the code

@@ -126,6 +126,7 @@ module YamiMUD
         @server.activity.input!(conn) if conn.lines_pending? # lines that arrived first
         conn.protocols = Protocols::Client.new(conn, self, enabled: enabled_protocols,
                                                            strict_supports: config["protocols.gmcp_strict_supports"])
+        gmcp_watch.connected(session)
         conn.protocols.start!
         session.push_handler(Session::Handlers::Login.new)
       end
@@ -134,6 +135,7 @@ module YamiMUD
         session = @sessions.delete(conn.id)
         return unless session
 
+        gmcp_watch.disconnected(session)
         session.handler&.leave(session) if session.handler.respond_to?(:leave)
         char = session.character
         return unless char && char.session.equal?(session)

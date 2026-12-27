@@ -89,10 +89,17 @@ class TestDeploymentSupervisor < Minitest::Test
     stage_and_validate(alice, "v1.0.2", src)
     alice.send_line("update hotboot v1.0.2")
     alice.expect("Hot reboot complete.", timeout: 90)
+    assert_match(/Deployment prepare finished/, alice.log)
+    refute_match(/\[update\][^\n]*failed/i, alice.log, "a step that went well isn't called a failure")
     until_true(30, "last known good") { lkg && lkg["release_id"] == "v1.0.2" }
     alice.cmd("newer", "from the new release")
     alice.cmd("i", "a brass lantern")
     assert_empty Dir.glob(File.join(home, "content", "*.deploy-*")), "the original folder isn't touched"
+
+    # (1.0.29) the lock the deployment carried through the copyover is let
+    # go, though the password workers were started with a copy of it
+    until_true(20, "the deployment lock is released") { !layout.locked? }
+    refute_match(/lock could not be released/, File.read(File.join(home, "log", "yamimud.log")))
   end
 
   def test_crash_right_after_copyover_on_a_long_running_server_rolls_back
