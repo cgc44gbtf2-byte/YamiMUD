@@ -246,7 +246,7 @@ class TestAshenDominionDeployment < Minitest::Test
     sleep 1
     me = character_doc
     money = wallet(alice)
-    assert_match(/Huh\?/, alice.cmd("max aria", /Huh|./) + alice.drain(0.3), "1.0.13 had no 'max'") if release == "1.0.13"
+    assert_match(/Huh\?|Unknown command/, alice.cmd("max aria", /Huh|./) + alice.drain(0.3), "1.0.13 had no 'max'") if release == "1.0.13"
     alice.cmd("update status", /expansions\s+none pending in this world/)
 
     stage_and_validate(alice, "v#{NEW}", build_release(File.join(@root, "src"), version: NEW))

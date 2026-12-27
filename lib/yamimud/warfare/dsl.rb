@@ -24,7 +24,7 @@ module YamiMUD
     module PackDSL
       HOOKS = { war_capture_formula: :capture_formulas, war_contribution_formula: :contribution_formulas,
                 war_victory_condition: :victory_conditions, war_protection: :protections, war_condition: :conditions,
-                war_supply_rule: :supply_rules, war_structure: :structures, war_tactic: :tactics }.freeze
+                war_supply_rule: :supply_rules, war_participant: :participants, war_structure: :structures, war_tactic: :tactics }.freeze
 
       def warfare_ops = (@warfare_ops ||= [])
       def warfare_hooks = (@warfare_hooks ||= Registry::HOOK_KINDS.to_h { |k| [k, {}] })

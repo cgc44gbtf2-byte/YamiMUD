@@ -10,6 +10,7 @@ module YamiMUD
 
       def initialize(engine)
         @engine = engine
+        @suggest = Suggestions.new(engine)
       end
 
       def dispatch(session, line)
@@ -41,7 +42,9 @@ module YamiMUD
           cmd, args = hit if hit
         end
         unless cmd
-          session.send_line("Huh? (Type 'help' for a list of commands.)")
+          # (1.0.26) a near spelling is named (never run)
+          hint = YamiMUD.best_effort("command suggestion") { @suggest.unknown(actor, role, line) }
+          session.send_line(hint || "Huh? (Type 'help' for a list of commands.)")
           return
         end
 
@@ -63,12 +66,16 @@ module YamiMUD
         Content::Names.with_context(pack) do
           Targeting.as(ctx.actor) { Security::Guard.section("command #{ctx.command.name}") { ctx.command.call(ctx) } }
         end
+        # (1.0.26) it did what was asked (:command comes before it runs)
+        after(:command_completed, ctx)
       rescue ScriptTimeout => e
         incident = Log.exception(e, "command '#{ctx.command.name}' timed out")
         ctx.reply("{red}That command took too long and was stopped (incident #{incident}).{x}")
       rescue CommandError, ValidationError => e
         @engine.metrics&.increment("commands.failed")
-        ctx.reply("{yellow}#{e.message}{x}")
+        hint = YamiMUD.best_effort("name suggestion") { @suggest.for_failure(ctx, e.message) }
+        ctx.reply("{yellow}#{e.message}#{hint ? "\n#{hint}" : ''}{x}")
+        after(:command_failed, ctx, message: e.message)
       rescue PermissionDenied
         ctx.reply("{yellow}You are not permitted to do that.{x}")
       rescue StandardError, ScriptError, SystemStackError, SystemExit, SecurityError => e
@@ -80,6 +87,15 @@ module YamiMUD
       end
 
       private
+
+      # (1.0.26) command_completed (actor, command, args) and command_failed
+      # (also message: the refusal the player read), for guidance and the
+      # like. A listener's error never reaches the player.
+      def after(event, ctx, **more)
+        return unless @engine.events.subscribed?(event)
+
+        @engine.events.publish(event, ctx: ctx, actor: ctx.actor, command: ctx.command.name, args: ctx.args, **more)
+      end
 
       def split(line)
         if (target = SHORTCUTS[line[0]])

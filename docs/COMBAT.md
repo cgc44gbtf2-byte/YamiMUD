@@ -37,6 +37,7 @@ they plug in through the integration points described under
 - [NPC combat AI and threat](#npc-combat-ai-and-threat)
 - [Environment](#environment)
 - [PvP, safe rooms, logging out](#pvp-safe-rooms-logging-out)
+- [Practice targets (1.0.26)](#practice-targets-1026)
 - [Events, hooks and logs](#events-hooks-and-logs)
 - [Headless simulation and balance](#headless-simulation-and-balance)
 - [Content-pack DSL](#content-pack-dsl)
@@ -419,6 +420,16 @@ attacked. `logout: block` keeps a fighter from quitting for
 `logout_seconds` after their last combat action; a link-dead fighter
 `defend`s (stays and defends) or `flee`s; packs can add rules with
 `combat_restriction`.
+
+## Practice targets (1.0.26)
+
+An NPC to train on: `combat: { practice: true }` in its prototype, or `npc["practice"] = true` on one in the world (which decides first).
+
+- It can be struck in a `safe` room, by typed and area attacks; everything else there stays safe.
+- It gives nothing: no skill or technique practice, no damage records or achievements, no bond or ability mastery to a companion set on it; weapons and armour don't wear. A game may let some through: `npc["practice"] = ["skills"]` (or `"records"`).
+- It is an ordinary combatant otherwise, so damage, armour, accuracy, costs and cooldowns are the real ones. Keep it standing by restoring its health on `combat_damage_applied`, as Ashen Dominion does.
+
+A player character is never a practice target. Ruby: `api.combat.practice_target?(entity)`, `practice_withholds?(entity, "skills")`.
 
 ## Events, hooks and logs
 

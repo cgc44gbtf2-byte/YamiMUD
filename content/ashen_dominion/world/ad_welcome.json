@@ -1,0 +1,280 @@
+{
+  "format": 2,
+  "key": "ad_welcome",
+  "name": "Newcomers' guides and training targets",
+  "builders": [
+
+  ],
+  "reset_interval": 600,
+  "flags": [
+
+  ],
+  "props": {
+  },
+  "env": {
+  },
+  "rooms": [
+
+  ],
+  "prototypes": [
+    {
+      "id": "ad_welcome:guide_kharn",
+      "kind": "npc",
+      "data": {
+        "name": "Corporal Hanne Voss",
+        "keywords": [
+          "voss",
+          "hanne",
+          "corporal",
+          "guide"
+        ],
+        "description": "A compact, sunburnt soldier with a clipboard and a voice made for parade grounds. New arrivals to the Bastion are her job, and she is good at it.",
+        "flags": [
+          "protected"
+        ],
+        "dialogue": "ad_guide_kharn",
+        "greeting": "New to the Bastion? Then you're mine for a few minutes. Ask. It's cheaper than finding out.",
+        "props": {
+          "ad_service": {
+            "guide": "iron_dominion"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_welcome:guide_hollowmere",
+      "kind": "npc",
+      "data": {
+        "name": "Novice Ilyra",
+        "keywords": [
+          "ilyra",
+          "novice",
+          "guide"
+        ],
+        "description": "A young woman in a single plain veil, who greets everyone who comes down the stair as if she had been expecting them. Perhaps she had.",
+        "flags": [
+          "protected"
+        ],
+        "dialogue": "ad_guide_hollowmere",
+        "greeting": "You came down the stair. That is the hardest part. What would you like to understand?",
+        "props": {
+          "ad_service": {
+            "guide": "veiled_covenant"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_welcome:guide_meridian",
+      "kind": "npc",
+      "data": {
+        "name": "Associate Penn",
+        "keywords": [
+          "penn",
+          "associate",
+          "guide"
+        ],
+        "description": "A cheerful man in a pressed coat with a tray of blank visitor badges. His own reads PENN, NEW ARRIVALS, ASK ME.",
+        "flags": [
+          "protected"
+        ],
+        "dialogue": "ad_guide_meridian",
+        "greeting": "Welcome to the Spire! First advice is free, and so is all the rest. What do you need?",
+        "props": {
+          "ad_service": {
+            "guide": "meridian_collective"
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_welcome:practice_post",
+      "kind": "npc",
+      "data": {
+        "name": "a steel practice post",
+        "keywords": [
+          "steel",
+          "practice",
+          "target"
+        ],
+        "description": "A post of battered steel on a heavy spring, scored by thousands of blows. It takes anything you give it and gives nothing back. 'training' shows how you did.",
+        "stats": {
+          "durability": 12,
+          "reflexes": 1,
+          "speed": 1,
+          "perception": 1
+        },
+        "resources": {
+          "health": {
+            "max": 100000
+          }
+        },
+        "combat": {
+          "behavior": "passive",
+          "aggressive": false,
+          "practice": true,
+          "anatomy": "machine"
+        },
+        "props": {
+          "ad_training": "practice_post"
+        }
+      }
+    },
+    {
+      "id": "ad_welcome:range_target",
+      "kind": "npc",
+      "data": {
+        "name": "a range target",
+        "keywords": [
+          "range",
+          "bullseye",
+          "target"
+        ],
+        "description": "A silhouette of layered composite on a swaying rail, made for guns, bows, knives and arts thrown from a distance. 'training' shows how you did.",
+        "stats": {
+          "durability": 8,
+          "reflexes": 14,
+          "speed": 10,
+          "perception": 1
+        },
+        "resources": {
+          "health": {
+            "max": 100000
+          }
+        },
+        "combat": {
+          "behavior": "passive",
+          "aggressive": false,
+          "practice": true,
+          "anatomy": "machine"
+        },
+        "props": {
+          "ad_training": "range_target"
+        }
+      }
+    },
+    {
+      "id": "ad_welcome:sparring_frame",
+      "kind": "npc",
+      "data": {
+        "name": "a sparring frame",
+        "keywords": [
+          "sparring",
+          "frame",
+          "sparrer",
+          "target"
+        ],
+        "description": "A padded machine on a turntable with two blunt arms. Hit it and it hits back, softly: use it to practise 'defend'. It stops before it could hurt you badly.",
+        "stats": {
+          "durability": 14,
+          "reflexes": 8,
+          "speed": 10,
+          "strength": 6,
+          "perception": 10
+        },
+        "resources": {
+          "health": {
+            "max": 100000
+          }
+        },
+        "combat": {
+          "behavior": "defensive",
+          "aggressive": false,
+          "practice": true,
+          "anatomy": "machine"
+        },
+        "props": {
+          "ad_training": "sparring_frame"
+        }
+      }
+    }
+  ],
+  "resets": [
+    {
+      "id": "guide_kharn_muster_yard",
+      "type": "npc",
+      "proto": "ad_welcome:guide_kharn",
+      "room": "ad_kharn:muster_yard",
+      "limit": 1
+    },
+    {
+      "id": "guide_hollowmere_hall_of_whispers",
+      "type": "npc",
+      "proto": "ad_welcome:guide_hollowmere",
+      "room": "ad_hollowmere:hall_of_whispers",
+      "limit": 1
+    },
+    {
+      "id": "guide_meridian_grand_concourse",
+      "type": "npc",
+      "proto": "ad_welcome:guide_meridian",
+      "room": "ad_meridian:grand_concourse",
+      "limit": 1
+    },
+    {
+      "id": "practice_post_drill_hall",
+      "type": "npc",
+      "proto": "ad_welcome:practice_post",
+      "room": "ad_kharn:drill_hall",
+      "limit": 1
+    },
+    {
+      "id": "practice_post_resonance_choir",
+      "type": "npc",
+      "proto": "ad_welcome:practice_post",
+      "room": "ad_hollowmere:resonance_choir",
+      "limit": 1
+    },
+    {
+      "id": "practice_post_firing_range",
+      "type": "npc",
+      "proto": "ad_welcome:practice_post",
+      "room": "ad_meridian:firing_range",
+      "limit": 1
+    },
+    {
+      "id": "range_target_drill_hall",
+      "type": "npc",
+      "proto": "ad_welcome:range_target",
+      "room": "ad_kharn:drill_hall",
+      "limit": 1
+    },
+    {
+      "id": "range_target_resonance_choir",
+      "type": "npc",
+      "proto": "ad_welcome:range_target",
+      "room": "ad_hollowmere:resonance_choir",
+      "limit": 1
+    },
+    {
+      "id": "range_target_firing_range",
+      "type": "npc",
+      "proto": "ad_welcome:range_target",
+      "room": "ad_meridian:firing_range",
+      "limit": 1
+    },
+    {
+      "id": "sparring_frame_drill_hall",
+      "type": "npc",
+      "proto": "ad_welcome:sparring_frame",
+      "room": "ad_kharn:drill_hall",
+      "limit": 1
+    },
+    {
+      "id": "sparring_frame_resonance_choir",
+      "type": "npc",
+      "proto": "ad_welcome:sparring_frame",
+      "room": "ad_hollowmere:resonance_choir",
+      "limit": 1
+    },
+    {
+      "id": "sparring_frame_firing_range",
+      "type": "npc",
+      "proto": "ad_welcome:sparring_frame",
+      "room": "ad_meridian:firing_range",
+      "limit": 1
+    }
+  ],
+  "records": {
+  }
+}

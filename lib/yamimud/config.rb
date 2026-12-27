@@ -92,7 +92,8 @@ module YamiMUD
         "content_dir" => "content",
         "content_packs" => [],
         "strict_content" => false,
-        "content_pinning" => "auto"     # auto | required | off (see Content::Pinning)
+        "content_pinning" => "auto",    # auto | required | off (see Content::Pinning)
+        "suggestions" => true           # (1.0.26) near spellings for a mistyped command or name
       },
       "studio" => {
         "enabled" => false,             # browser world-building studio (docs/STUDIO.md)

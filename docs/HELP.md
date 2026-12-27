@@ -116,3 +116,20 @@ Players see only entries their role allows: a builder's topic, a staff command a
 ## Search
 
 `help search <words>` matches every word against names and aliases (strongest), titles, keywords, summaries, then text, syntax and examples, and ranks topics above commands of equal score. The first 25 are shown.
+
+## Mistyped commands (1.0.26)
+
+A line no command, exit or technique answers gets the nearest name back instead of "Huh?":
+
+| Typed | Answer |
+|---|---|
+| `equpiment` | `Unknown command. Did you mean 'equipment'?` |
+| `wield swrod` | the command's own refusal, then `Did you mean 'sword'?` |
+| `inspect` | `Inspect what?` and the usage line |
+
+- **Words only.** Nothing suggested is ever run.
+- **Only what the player may know.** Commands their role may use (never staff commands), exits they can see, techniques they know, things they carry or can see here, people by a name they know, help they may read. Hidden and invisible things are left out.
+- **Near means near.** One slip for words up to five letters, two up to nine, three for longer; swapping two letters is one slip. Nothing near: "Huh? (Type 'help' for a list of commands.)", as before.
+- `game.suggestions: false` switches it off.
+
+`Suggestions` (`lib/yamimud/commands/suggestions.rb`) reads the tables the commands themselves use. For packs, two events follow every command run through the dispatcher: `command_completed` (`ctx`, `actor`, `command`, `args`) and `command_failed` (the same, with `message`, the refusal). They are published after the reply, can't be cancelled, and carry the command's own name, not the alias typed.

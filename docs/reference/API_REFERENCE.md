@@ -2,9 +2,9 @@
 
 # API Reference
 
-The public surface of YamiMUD 1.0.25 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
+The public surface of YamiMUD 1.0.26 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
 
-- [Pack DSL](#pack-dsl) (584)
+- [Pack DSL](#pack-dsl) (585)
 - [Script API](#script-api) (66)
 - [Systems through the script API](#systems-through-the-script-api)
 - [Events](#events) (493)
@@ -587,6 +587,7 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `war_faction(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
 | `war_faction_type(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
 | `war_objective(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
+| `war_participant(name, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
 | `war_policy(**attrs)` |  | `lib/yamimud/warfare/dsl.rb` |
 | `war_protection(name, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
 | `war_relation(id, **attrs, &block)` |  | `lib/yamimud/warfare/dsl.rb` |
@@ -683,12 +684,12 @@ Methods of `api.<system>` that the documentation and bundled packs use (the rest
 | System | Methods |
 |---|---|
 | `api.appearance` | `transform` |
-| `api.combat` | `in_combat?`, `respond_to?`, `set_state` |
+| `api.combat` | `clock_now`, `defs`, `engaged?`, `in_combat?`, `injuries_of`, `leave`, `opponents`, `practice_target?`, `pvp_allowed?`, `respond_to?`, `set_state`, `wielded_weapons` |
 | `api.extraction` | `restore`, `reveal` |
-| `api.gear` | `ascend`, `ascendable?`, `ascension_capacity`, `ascension_level`, `ascension_summary`, `ascension_tiers`, `award_resource`, `change_item`, `defs`, `effects_for`, `enabled?`, `enhancement_level`, `equip`, `generate_loot`, `inventory_changed`, `item_ascension`, `operations`, `rebind`, `resource_balance`, `revert`, `revert_preview`, `specialization_compatible?`, `specialization_quote`, `specialization_removal_quote`, `specializations_for`, `specialize`, `state`, `station_data`, `stations_near`, `unspecialize`, `view`, `worn_items` |
+| `api.gear` | `ascend`, `ascendable?`, `ascension_capacity`, `ascension_level`, `ascension_summary`, `ascension_tiers`, `award_resource`, `carried`, `carry_capacity`, `change_item`, `defs`, `effects_for`, `enabled?`, `encumbrance_state`, `enhancement_level`, `equip`, `generate_loot`, `inventory_changed`, `item_ascension`, `loose_items`, `operations`, `rebind`, `resource_balance`, `revert`, `revert_preview`, `specialization_compatible?`, `specialization_quote`, `specialization_removal_quote`, `specializations_for`, `specialize`, `state`, `station_data`, `stations_near`, `unspecialize`, `view`, `worn_items` |
 | `api.notes` | `post_system` |
 | `api.parties` | `credit`, `grant`, `member_row`, `party_of`, `same_party?` |
-| `api.rpg` | `apply_modifier`, `award_skill_xp`, `block`, `consume`, `defs`, `exert`, `explain`, `grant_skill_access`, `has_skill?`, `learn_skill`, `learn_technique`, `learned_skill?`, `now`, `practice`, `rank`, `refresh_skill_sources`, `remove_modifiers`, `resettle`, `resolve_skill_unlocks`, `resource_flag?`, `resource_max`, `resource_value`, `restore`, `revoke_skill_source`, `set_base`, `set_resource`, `skill_at`, `skill_effects`, `skill_level`, `skill_mastered?`, `skill_requirements`, `skill_sources`, `skill_value`, `teach`, `technique_known?`, `technique_status`, `thresholds_of`, `train`, `transaction`, `use_skill_item`, `value` |
+| `api.rpg` | `apply_modifier`, `award_skill_xp`, `block`, `consume`, `defs`, `exert`, `explain`, `grant_skill_access`, `has_skill?`, `learn_skill`, `learn_technique`, `learned_skill?`, `mode_words`, `now`, `practice`, `rank`, `refresh_skill_sources`, `remove_modifiers`, `resettle`, `resolve_skill_unlocks`, `resource_flag?`, `resource_max`, `resource_value`, `restore`, `revoke_skill_source`, `set_base`, `set_resource`, `skill_at`, `skill_effects`, `skill_level`, `skill_mastered?`, `skill_requirements`, `skill_sources`, `skill_value`, `teach`, `technique_known?`, `technique_status`, `technique_use_problems`, `thresholds_of`, `train`, `trainers_here`, `transaction`, `use_skill_item`, `value` |
 | `api.territories` | `adjust_stat!`, `change_state!`, `claim!`, `territory`, `transitions` |
 | `api.vehicles` | `current_mode`, `spec` |
 

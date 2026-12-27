@@ -431,7 +431,7 @@ end
 
 # -- the first time in the world -----------------------------------------------------------------------------
 module ADSetup
-  STEPS = %w[home reputation skills passive abilities heirloom kit companion purse protection settlement handbook heirloom_rounds].freeze
+  STEPS = %w[home reputation skills passive abilities heirloom kit companion purse protection settlement handbook heirloom_rounds assistance].freeze
 
   module_function
 
@@ -713,6 +713,15 @@ module ADSetup
     ADSettlement.give_book!(c, api)
   end
 
+  # (1.0.26) A new character starts with full guidance (lib/assistance.rb);
+  # one made before keeps things as they were, until they ask.
+  def step_assistance(c, api, _rng)
+    return if ADLib.step_done?(c, "complete") || ADAssist.data(c)["level"]
+
+    ADAssist.set_level!(c, ASSIST.dig("levels", "new_characters").to_s)
+    ADGuide.start!(c, api)
+  end
+
   def welcome(c, _api)
     st = ADLib.state(c)
     lines = ["", "{bold}{byellow}You wake in #{civ(c)['capital']}.{x}"]
@@ -723,6 +732,7 @@ module ADSetup
     lines << "Your abilities: #{Array(st['abilities']).map { |t| t.sub(/\Aad_/, '').tr('_', ' ') }.join(', ')}."
     lines << "Your homestead waits outside the capital: 'handbook 15' shows the way."
     lines << "Keep your glow lantern with you: carried, it lights the dark, so at night and underground you see what you fight."
+    lines << "New to this? 'guide next' says what to do first, and 'talk guide' finds someone who will explain. ('assistance' sets how much help you get.)" unless ADAssist.off?(c)
     lines << "Type 'help ashen' to begin, 'handbook' for your Frontier Survival Handbook, and 'survival' to see how the desert treats you."
     c.send_text(lines.join("\n"))
   end

@@ -57,6 +57,9 @@ module YamiMUD
       # Who an event is about, when a tracker doesn't say.
       WHO_KEYS = %w[actor character owner by entity buyer].freeze
 
+      # (1.0.26) a practice target, whose blows and hurts are no record
+      def training?(e) = !!(e && @engine.combat.respond_to?(:practice_withholds?) && @engine.combat.practice_withholds?(e, "records"))
+
       # -- time ------------------------------------------------------------------------------------
 
       def week_key(t = now) = Time.at(t).utc.strftime("%G-W%V")
@@ -479,9 +482,10 @@ module YamiMUD
         when "damage_dealt"
           o = e[:outcome]
           by = controller(o.respond_to?(:controller) && o.controller) || controller(o.respond_to?(:attacker) ? o.attacker : nil)
-          by.is_a?(Character) && !own?(by, e[:target]) ? [[by, e[:amount].to_f, {}]] : []
+          by.is_a?(Character) && !own?(by, e[:target]) && !training?(e[:target]) ? [[by, e[:amount].to_f, {}]] : []
         when "damage_taken"
-          e[:target].is_a?(Character) ? [[e[:target], e[:amount].to_f, {}]] : []
+          o = e[:outcome]
+          e[:target].is_a?(Character) && !training?(o.respond_to?(:attacker) ? o.attacker : nil) ? [[e[:target], e[:amount].to_f, {}]] : []
         when "healing_done"
           by = controller(e[:by])
           gain = e[:value].to_f - e[:was].to_f

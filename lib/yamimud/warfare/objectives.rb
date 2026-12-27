@@ -121,11 +121,22 @@ module YamiMUD
           next unless e.is_a?(Character) || e.is_a?(Mobile)
           next if e.is_a?(Character) && !e.online? && !logout_grace?(e)
           next unless combatant_alive?(e)
+          next if e.is_a?(Character) && participant_refusal(e, "objective") # (1.0.26)
 
           side = sides_of_actor(e).filter_map { |fid| side_of(w, fid) }.first
           out[side] << e if side
         end
         out
+      end
+
+      # (1.0.26) Why a character counts for nothing at objectives now (a
+      # pack's war_participant hooks: a newcomer under protection), or nil.
+      def participant_refusal(c, what)
+        (@defs.hooks[:participants] || {}).each do |id, hook|
+          v = guarded("warfare participants #{id}") { hook.call(c, what, api) }
+          return v if v.is_a?(String)
+        end
+        nil
       end
 
       def logout_grace?(c) = (t = @gone[c.id]) && now - t < protection("logout_grace").to_f
@@ -398,6 +409,10 @@ module YamiMUD
         raise ValidationError, "You need to be at #{d.name}." unless c.room&.id == d["room"]
 
         side = sides_of_actor(c).filter_map { |fid| side_of(w, fid) }.first or raise ValidationError, "You don't fight in that war."
+        if (why = participant_refusal(c, "capture"))
+          raise ValidationError, why
+        end
+
         st = objective_state(d.id)
         raise ValidationError, "#{d.name} is already yours." if st["owner"] && side_of(w, st["owner"]) == side
         raise ValidationError, "#{d.name} can't be taken." if st["state"] == "protected"
@@ -547,6 +562,10 @@ module YamiMUD
         st = objective_state(d.id)
         base = objective_def(d.id)["durability"].to_i
         raise ValidationError, "#{d.name} has no structure to fortify." unless base.positive?
+
+        if (why = participant_refusal(c, "fortify"))
+          raise ValidationError, why
+        end
 
         fid = st["owner"]
         raise ValidationError, "Only #{faction_name(fid)} may fortify #{d.name}." unless fid && member_of?(c, fid)

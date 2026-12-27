@@ -486,6 +486,7 @@ Hooks are trusted pack code; builders never run code. Each hook is named and cho
 | `war_condition(:id) { \|character, faction, what, api\| }` | recruitment, founding, `custom:` requirements | true, false or a reason |
 | `war_supply_rule(:id) { \|faction, why, cost, api\| }` | a cost about to be paid | a changed cost, or false to waive it |
 | `war_structure(:id) { \|objective, event, data, api\| }` | `damaged`, `breached`, `repaired`, `fortified`, `captured` | (ignored) |
+| `war_participant(:id) { \|character, what, api\| }` | (1.0.26) someone about to count at an objective: `presence`, `capture`, `fortify` or a contribution's kind | nil, or why not: they are not counted present, earn no contribution, and are told the reason if they asked |
 | `war_tactic(:id) { \|npc, unit, api\| }` | an NPC unit | a room id, `:hold`, `:retreat` or nil |
 
 ## Script API

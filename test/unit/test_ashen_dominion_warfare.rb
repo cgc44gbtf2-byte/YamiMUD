@@ -145,6 +145,8 @@ class TestAshenDominionWarfare < Minitest::Test
     # (the war's next round is between players: Saltborn on the Ashwalkers)
     assert_match(/You found Saltborn/, act(d, "faction create Saltborn"))
     wait(13 * 3600, step: 600) # the Reavers' cooldown, and Saltborn's own protection set aside by declaring
+    assert_match(/newcomer protection/, @ws.participant_refusal(d, :capture).to_s) # (1.0.26: not while protected)
+    d["ad_newcomer_until"] = nil # (those hours have passed: protection runs on the wall clock)
     assert_match(/War is declared/, act(d, "war declare ashwalkers rule:aetherite_war"))
     w2 = @ws.live_wars.find { |w| w["id"] != war["id"] }
     wait(31 * 60, step: 30)

@@ -47,7 +47,8 @@ module YamiMUD
 
       # Whether it obeys this time; refusals have a cooldown (no spamming
       # until it gives in).
-      def obeys!(owner, c)
+      # gain: false, the order earns no bond (1.0.26: practice targets).
+      def obeys!(owner, c, gain: true)
         raise ValidationError, "#{c.name} is in no state to obey." unless status(c) == "active"
 
         wait = cd(c)["cc"].to_f + policy("command_cooldown").to_f - wall_now
@@ -56,7 +57,7 @@ module YamiMUD
         settle_care(c)
         if rng.rand < obedience(c, owner)
           cd(c)["refused"] = nil
-          gain_bond(c, :command)
+          gain_bond(c, :command) if gain
           true
         else
           cd(c)["cc"] = wall_now.round(1)
@@ -165,7 +166,8 @@ module YamiMUD
         raise ValidationError, "#{c.name} won't attack you." if target.equal?(owner)
         raise ValidationError, "Combat is not available." unless combat.enabled?
 
-        obeys!(owner, c)
+        training = combat.practice_withholds?(target, "skills")
+        obeys!(owner, c, gain: !training)
         if (why = combat.restriction(owner, target, combatant: c))
           raise ValidationError, why
         end
@@ -176,7 +178,7 @@ module YamiMUD
 
           combat.act(c, a["action"], target: target, by: owner)
         end
-        gain_bond(c, :battle)
+        gain_bond(c, :battle) unless training
         true
       end
 

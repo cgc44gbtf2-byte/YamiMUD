@@ -1,0 +1,49 @@
+# (1.0.26) The guides and training targets of the three capitals. A seed
+# area of its own (world/ad_welcome.json, written by
+# contrib/ashen_dominion/build_world.rb): it has no rooms, only people and
+# things placed in rooms that exist, so a world seeded by any earlier
+# release gets it at its next start, with no world expansion, and nothing a
+# builder made is touched. After that it is the Studio's, like any area.
+
+area: { key: ad_welcome, name: "Newcomers' guides and training targets" }
+
+guides:
+  guide_kharn:
+    civ: iron_dominion
+    room: ad_kharn:muster_yard
+    name: Corporal Hanne Voss
+    keywords: [voss, hanne, corporal, guide]
+    description: A compact, sunburnt soldier with a clipboard and a voice made for parade grounds. New arrivals to the Bastion are her job, and she is good at it.
+    greeting: "New to the Bastion? Then you're mine for a few minutes. Ask. It's cheaper than finding out."
+  guide_hollowmere:
+    civ: veiled_covenant
+    room: ad_hollowmere:hall_of_whispers
+    name: Novice Ilyra
+    keywords: [ilyra, novice, guide]
+    description: A young woman in a single plain veil, who greets everyone who comes down the stair as if she had been expecting them. Perhaps she had.
+    greeting: "You came down the stair. That is the hardest part. What would you like to understand?"
+  guide_meridian:
+    civ: meridian_collective
+    room: ad_meridian:grand_concourse
+    name: Associate Penn
+    keywords: [penn, associate, guide]
+    description: A cheerful man in a pressed coat with a tray of blank visitor badges. His own reads PENN, NEW ARRIVALS, ASK ME.
+    greeting: "Welcome to the Spire! First advice is free, and so is all the rest. What do you need?"
+
+targets:
+  practice_post:
+    name: a steel practice post
+    keywords: [steel, practice, target]
+    description: "A post of battered steel on a heavy spring, scored by thousands of blows. It takes anything you give it and gives nothing back. 'training' shows how you did."
+    stats: { durability: 12, reflexes: 1, speed: 1, perception: 1 }
+  range_target:
+    name: a range target
+    keywords: [range, bullseye, target]
+    description: "A silhouette of layered composite on a swaying rail, made for guns, bows, knives and arts thrown from a distance. 'training' shows how you did."
+    stats: { durability: 8, reflexes: 14, speed: 10, perception: 1 }
+  sparring_frame:
+    name: a sparring frame
+    keywords: [sparring, frame, sparrer, target]
+    description: "A padded machine on a turntable with two blunt arms. Hit it and it hits back, softly: use it to practise 'defend'. It stops before it could hurt you badly."
+    stats: { durability: 14, reflexes: 8, speed: 10, strength: 6, perception: 10 }
+    strikes: true

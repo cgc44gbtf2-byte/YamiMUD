@@ -45,6 +45,8 @@ module YamiMUD
           return 0.0 if room && !battlefield?(w, room)
         end
         return 0.0 unless amount.to_f.positive?
+        return 0.0 if participant_refusal(c, kind) # (1.0.26)
+
         side = factions_of(c).filter_map { |fid| side_of(w, fid) }.first or return 0.0
         cfg = contribution_cfg(w)
         t = now

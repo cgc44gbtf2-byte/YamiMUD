@@ -409,7 +409,40 @@ module AshenWorld
       }
     end
     out[CATALOG] = catalog
+    out[NEWCOMERS] = newcomers(by_id)
     out
+  end
+
+  # (1.0.26) The newcomers' guides and training targets (data/newcomers.yml):
+  # an area with no rooms of its own, placed in the capitals' rooms by its
+  # resets. No expansion names it, so any world seeds it at its next start.
+  NEWCOMERS = "ad_welcome"
+
+  def newcomers(by_id)
+    n = load("newcomers")
+    protos = []
+    resets = []
+    place = lambda do |id, room|
+      problem!("newcomers: no room #{room}") unless by_id[room]
+      resets << { "id" => "#{id}_#{room.split(':').last}", "type" => "npc", "proto" => "#{NEWCOMERS}:#{id}", "room" => room, "limit" => 1 }
+    end
+    n["guides"].each do |id, g|
+      protos << { "id" => "#{NEWCOMERS}:#{id}", "kind" => "npc",
+                  "data" => { "name" => g["name"], "keywords" => g["keywords"], "description" => g["description"], "flags" => ["protected"],
+                              "dialogue" => "ad_#{id}", "greeting" => g["greeting"], "props" => { "ad_service" => { "guide" => g["civ"] } } } }
+      place.(id, g["room"])
+    end
+    rooms = load("assistance")["training"]["rooms"].values
+    n["targets"].each do |id, t|
+      combat = { "behavior" => t["strikes"] ? "defensive" : "passive", "aggressive" => false, "practice" => true, "anatomy" => "machine" }
+      protos << { "id" => "#{NEWCOMERS}:#{id}", "kind" => "npc",
+                  "data" => { "name" => t["name"], "keywords" => t["keywords"], "description" => t["description"], "stats" => t["stats"],
+                              "resources" => { "health" => { "max" => 100_000 } }, "combat" => combat,
+                              "props" => { "ad_training" => id } } }
+      rooms.each { |r| place.(id, r) }
+    end
+    { "format" => 2, "key" => NEWCOMERS, "name" => n.dig("area", "name"), "builders" => [], "reset_interval" => 600, "flags" => [], "props" => {},
+      "env" => {}, "rooms" => [], "prototypes" => protos, "resets" => resets, "records" => {} }
   end
 
   def npc_area_for(w, npc)
@@ -472,6 +505,8 @@ module AshenWorld
     adds = {}
     new_areas = []
     built.each do |key, area|
+      next if key == NEWCOMERS # (1.0.26: every world seeds it by itself)
+
       old = base[key]
       unless old
         new_areas << key

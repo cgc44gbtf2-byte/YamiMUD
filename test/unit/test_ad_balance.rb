@@ -111,7 +111,7 @@ class TestAdBalance < Minitest::Test
     comps.each { |id, c| assert_operator c["evolved"], :>=, 1.0, "#{id}: an evolved form is never weaker" }
     owner = ad_char("Tamer", civ: "iron_dominion", companion: "bulwark_hound")
     hound = @engine.companions.companions_of(owner).first
-    hook = @engine.combat.defs.hooks.dig(:formulas, :damage).last # (lib/balance.rb: the last of the pack's files)
+    hook = @engine.combat.defs.hooks.dig(:formulas, :damage).reverse.find { |h| h.source_location.first.end_with?("lib/balance.rb") }
     dealt = ->(who) { hook.call([{ "type" => "piercing", "raw" => 10.0 }], Struct.new(:combatant, :target).new(who, nil), @engine.api).first["raw"] }
     assert_in_delta 10.0 * comps["bulwark_hound"]["mult"], dealt.(hound), 1e-9, "a real companion's damage is scaled"
     assert_in_delta 10.0, dealt.(owner), 1e-9, "never a player's"

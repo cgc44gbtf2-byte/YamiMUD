@@ -20,6 +20,7 @@ ruby -Ilib -Itest test/unit/test_ashen_dominion.rb             # the game's regr
 - [Expanding an existing world](#expanding-an-existing-world)
 - [Running it](#running-it)
 - [Character creation](#character-creation)
+- [New player assistance (1.0.26)](#new-player-assistance-1026)
 - [Shortcuts and automatic techniques (1.0.16)](#shortcuts-and-automatic-techniques-1016)
 - [Staff tools, who and the title screen (1.0.14)](#staff-tools-who-and-the-title-screen-1014)
 - [The progression framework (1.0.13)](#the-progression-framework-1013)
@@ -283,6 +284,82 @@ creation:
 ```
 
 **Older characters.** A server can let characters made before 1.0.12 catch up, once: set `creation.migration.enabled: true`. At their next login they are told about `origin upgrade`: they may add up to two starting proficiencies (`origin upgrade <one> [<two>]`, or `none`), and receive one more passive, rolled with the new rarities from the pool of all their proficiencies, but only up to `starting_passives` in all (a character who already has two gets none); the passive they had is kept, never rerolled or removed. The choice is recorded before anything is given, each part (proficiencies, skills, kit, passive, abilities) is recorded as done, and each kit item once it is given (one that could not be made is given at the next login), and the whole is recorded as taken: it cannot be repeated by the command, by logging in again or after a restart, and an interrupted update finishes at the next login without giving anything twice. With it off (the default) nothing is offered.
+
+## New player assistance (1.0.26)
+
+For someone who has never played a MUD, and out of the way for everyone else. All of it is optional, nothing is a gate, and everything it knows comes from the systems already here. Files: `lib/assistance.rb`, `guide.rb`, `routes.rb`, `recommend.rb`, `training.rb`, `newcomers.rb`, `aftermath.rb`; settings in `data/assistance.yml`, the guide's chapters and pages in `data/guide.yml`, the guides and targets in `data/newcomers.yml` (placed by the generated seed area `ad_welcome`, which existing worlds receive at the next boot: no expansion, no maintenance).
+
+### Commands
+
+| Command | |
+|---|---|
+| `assistance [beginner\|standard\|veteran\|off]` | how much is said unasked; no argument shows the levels |
+| `guide` | the current chapter; `next`, `progress`, `chapters`, `<chapter>`, `skip`, `reset`, `off`, `on` |
+| `guide combat`, `survival`, `equipment`, `homestead`, `aether`, `heirloom`, `permissions` | one subject, with the commands for it |
+| `guide route <destination>`, `guide trainer <proficiency>`, `guide merchant <goods>`, `guide shelter`, `guide capital`, `guide homestead` | the way there |
+| `guide quests`, `quests recommended` | work that suits the character |
+| `recommend [techniques\|proficiencies\|equipment\|companion]` | what is open now, what needs more, and why |
+| `training [reset\|stop\|demo <technique>\|companion]` | at a training ground |
+| `protection [end]` | newcomer protection: how long, what it covers, giving it up |
+| `newbie <message>` | the newcomers' channel; `channels newbie off` leaves it |
+| `mentor [on\|off\|ask <player>\|accept <player>\|end [<player>]]` | mentors |
+| `aftermath` | the last defeat, explained |
+| `recap` | where you left off |
+| `newbiemod [mute <player> [minutes]\|unmute <player>\|list]` | staff (`admin`): moderate the channel; audited |
+
+`compare <item> [<item>]` (engine) now takes two items without "with" and adds rank, requirements (met or not), sets with the pieces you wear, resistances, shield values and survival protection. `consider` adds how hard a fight it would be.
+
+### Levels and hints
+
+A character made from 1.0.26 on starts at `beginner`. Everyone made before stays as they were (`off`) until they type `assistance <level>` or `guide`. Kept on the character (`ad_assist`), so a restart, copyover or reload changes nothing.
+
+Hints answer events (a resource threshold, a room entered, a command refused, an injury, an item received), never a timer. Each has a priority (`critical`, `important`, `routine`), a cooldown, a limit per session, and whether it may come during a fight; all share a gap and a session total that critical ones ignore. The level decides which priorities are heard. Hints: `parched`, `dehydrated`, `tainted`, `saturated`, `heat`, `sandstorm`, `fumes`, `aether_room`, `no_protection`; `no_ammo`, `tired`, `cooling`, `bad_target`, `wrong_weapon`, `injured`, `retreat`; `technique_open`, `trainer_here`, `heirloom_ready`, `better_item`; `leaving_city`, `hazard_region`, `contested`, `landmark`; `materials`, `heavy`, `storage_here`; `stuck`.
+
+### The guide
+
+Six chapters (A New Beginning, Learning to Survive, Combat Training, Character Progression, Establishing a Home, Beyond the Capital), 36 objectives, in any order. An objective is done by an event (a blow landed, a quest finished, a structure built) or by a command that worked; a refused command doesn't count. Someone turning to the guide later is credited with what is on record (kills, quests, gathering, places seen); a screen looked at before the guide began isn't on record.
+
+A chapter's gift (water and rations, salves and ammunition, a hundred drams, building materials, a title) comes once. What is owed is written on the character (`ad_guide.claimed`) before anything is handed over and struck off piece by piece: an interruption is made good at the next login, and `guide reset` clears objectives, never claims.
+
+### Finding the way
+
+A breadth-first search over the world's own exits, through places the character may know: rooms they have been in, their own capital, the roads to the homestead rows, their homestead. Nothing else is ever a destination or passed through; hidden and undiscovered exits are left out, and an unknown place is answered "You know no place called that" without its name. Each step is asked of the rules walking uses (doors and keys, exit conditions, terrain, private property), and what bars a way is said. The answer has the distance, directions, dangers (danger 3 or more, toxic air, raw aether, PvP ground, long open desert) and a safer way where there is one within reason. Nobody is moved.
+
+### Training grounds
+
+The Drill Hall, the Resonance Choir and the Firing Range each have a practice post, a range target and a sparring frame: the engine's [practice targets](../COMBAT.md#practice-targets-1026). The older posts there are under the same rule. A target is whole again after every blow; a post never strikes; a frame's blow is at most 3% of your health and stops at half. They give no skill, technique or ability mastery, bond, records, Legacy or loot, and nothing wears out. `training` measures damage, accuracy, what armour stopped, resources spent, defence and a companion's share.
+
+### Newcomer protection
+
+[As before](#pve-protection-and-progression): up to `character.newcomer_hours` (6) during which no player may attack them, ended at once by attacking a player. From 1.0.26 it also ends with progress (8 quests, a proficiency at Expert, the guide's last chapter) or by `protection end`, and a protected character doesn't count at a war's objectives: not present, no capture, no fortifying, no contribution (`war_participant :ad_newcomers`). Creatures, hazards and thirst never care.
+
+### Channel and mentors
+
+`newbie` allows one message in 4 seconds, 300 characters at most; a mute is kept on the character. A mentor needs a proficiency at Adept and a character 10 hours old, and guides at most three newcomers (protected, or under 14 days old). When a newcomer finishes three chapters while mentored, the mentor is credited: once per account, never their own, at most two a week, three for the title *Guide of the Waste*. Credit is a count and a title, so there is nothing to farm.
+
+### After a defeat, after an absence
+
+`aftermath` is worked out from the blows of the last minute: who, how much, which kinds, short water, aether, a storm, empty reserves, and two or three things to try. It is shown once on recovery to levels that hear important hints. Away three days or more, a player (not at `off`) is told at login what they were doing. Neither is on the score sheet.
+
+### Settings (`data/assistance.yml`)
+
+| Setting | Default | |
+|---|---|---|
+| `levels.new_characters`, `levels.existing_characters` | `beginner`, `"off"` | where each starts |
+| `levels.<level>.hears`, `.guide` | | priorities heard; whether the guide speaks unasked |
+| `limits.gap`, `limits.session` | 6, 60 | seconds between hints; hints a session |
+| `hints.<id>` | | `priority`, `cooldown`, `session`, `combat`, `text` |
+| `defeat.summary`, `defeat.seconds` | true, 60 | |
+| `returning.days` | 3 | |
+| `protection.ends_with.quests`, `.stage`, `.guide` | 8, Expert, beyond | leave one out to drop it |
+| `protection.war_objectives` | false | true lets the protected take part |
+| `mentors.*` | | `stage`, `hours`, `active`, `newcomer_days`, `credit_chapters`, `credit_per_week`, `title`, `title_after` |
+| `channel.name`, `.seconds`, `.length` | newbie, 4, 300 | |
+| `training.rooms`, `.posts`, `.gains`, `.frame_hit`, `.frame_floor` | | `gains: [skills]` would let targets give practice |
+| `routes.max`, `.careful` | 120, 3 | rooms searched; danger warned of |
+| `strategies`, `roles` | | words and companion roles for each fighting style |
+
+Engine setting: `game.suggestions` ([mistyped commands](../HELP.md#mistyped-commands-1026)). Events used: `command_completed`, `command_failed` (new), and the game's own.
 
 ## Shortcuts and automatic techniques (1.0.16)
 

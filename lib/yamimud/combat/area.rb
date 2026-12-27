@@ -88,7 +88,8 @@ module YamiMUD
             end
           end
         end
-        out.reject { |room, _| safe_room?(room) }.first(limit)
+        # (1.0.26: a training room is safe, but its practice targets may be struck)
+        out.reject { |room, _| safe_room?(room) && room.contents.none? { |e| practice_target?(e) } }.first(limit)
       end
 
       # Everyone an area attack may hit in those rooms, nearest rooms first,

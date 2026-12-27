@@ -2,6 +2,33 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.26 — Ashen Dominion: help for new players
+
+All optional, nothing a gate: [docs/games/ASHEN_DOMINION.md](docs/games/ASHEN_DOMINION.md#new-player-assistance-1026).
+
+- **`assistance`**: beginner, standard, veteran or off. New characters start at beginner; existing characters keep normal play until they ask.
+- **`guide`**: six chapters of objectives done by playing, in any order, each with one small gift; pages on combat, survival, equipment and more; `guide next` for one thing to do.
+- **Hints** about survival, combat, progress, places and building, with cooldowns and limits, each naming a command that helps.
+- **Directions**: `guide route <place>`, `guide trainer`, `guide merchant`, `guide shelter`, `guide capital`, `guide homestead`, over places you know, with dangers and closed ways.
+- **A guide in each capital** (`talk guide`), and a **training ground** with a post, a range target and a sparring frame: `training` measures, `training demo` shows a technique's numbers. No skill, loot, records or wear.
+- **`recommend`** and **`quests recommended`**: what is open now and what needs more.
+- **`protection`** shows newcomer protection and ends it; it now also ends with progress, and a protected character doesn't count at a war's objectives.
+- **`newbie`** channel (staff: `newbiemod`), **`mentor`**, **`aftermath`** after a defeat, **`recap`** after an absence.
+
+In any game:
+
+- Mistyped commands and names are answered with near ones ("Did you mean 'equipment'?"), and a command given nothing asks ("Inspect what?"). Nothing is run, and nothing hidden or for staff is named. `game.suggestions: false` switches it off.
+- `compare <item> <item>` works without "with"; what you use now is on the left and the other item on the right (without a second item the columns used to be the other way round); it adds rank, requirements, sets, resistances, shield and survival protection.
+- For packs: practice targets (`combat: { practice: true }`), `war_participant`, and the events `command_completed` and `command_failed`.
+
+Fixed:
+
+- **Rations could not be eaten.** Eating dry food gave its stamina and then failed ("Hydration amount cannot be negative"), leaving the food in your pack to be used again. It is now eaten, and costs a little water.
+- `defend` with no stance said "You defend by not defending"; dodging was spelt "dodgeing".
+- `consider` in Ashen Dominion says how hard a fight would be, as help and the handbook promised.
+
+Upgrading: `update hotboot v1.0.26` from 1.0.13 or later. The guides and training targets appear in an existing world by themselves: no expansion and no player data change.
+
 ## 1.0.25 — Self-signed certificates for an IP address
 
 - **No domain needed.** `tls.hostname` may be an IP address (IPv4 or IPv6): the self-signed certificate now records it as an address, so a client connecting by IP can match it (before, it was written as a domain name and never matched). Several names may be given: `hostname: "203.0.113.25, mud.example"`.

@@ -205,6 +205,7 @@ module YamiMUD
       # Using an ability counts toward its mastery.
       def practiced(actor, act)
         return unless companion?(actor)
+        return if act.respond_to?(:targets) && Array(act.targets).any? { |t| combat.practice_withholds?(t, "skills") } # (1.0.26)
 
         action = act.respond_to?(:action) ? act.action : act
         aid = action.respond_to?(:id) ? action.id : action.to_s
