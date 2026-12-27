@@ -2,6 +2,14 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.28 — The server lists its GMCP packages (experimental)
+
+- As soon as a client agrees to GMCP, the server sends its own `Core.Supports.Set` with the packages it supports, before any other GMCP message: [docs/PROTOCOLS.md](docs/PROTOCOLS.md#what-the-server-supports). Once for each agreement, over Telnet, TLS and WebSocket; not again after a copyover. A YamiMUD extension, not a GMCP standard. `protocols.gmcp_advertise_supports: false` switches it off.
+- A registry of GMCP packages (`engine.gmcp_packages`): each system registers its own, and is left out while switched off, without content or not configured. For packs: `gmcp_package "Desert.Weather", version: 1, requires: "...", enabled: true`.
+- What a client declares is kept apart, as before, and strict filtering doesn't hold the server's list back.
+
+Upgrading from 1.0.27: `update fetch v1.0.28`, `update validate v1.0.28`, `update hotboot v1.0.28`. Players connected during the hot reboot get the list when they next connect. No world, player or configuration change is needed.
+
 ## 1.0.27 — Updating from GitHub without workarounds
 
 Fixes for what an ordinary installation (one folder, started by hand) ran into on its first in-place update: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#first-update).

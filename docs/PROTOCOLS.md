@@ -15,13 +15,90 @@ Everything is negotiated per connection. Plain Telnet clients see none of it.
 | **CHARSET** | Negotiates UTF-8; falls back to ASCII if the client rejects it. |
 | **EOR / GA** | Every prompt ends with IAC EOR (or IAC GA), so Mudlet can detect prompts. |
 | **MCCP2** | zlib-compressed output. |
-| **GMCP** | `Core.Hello/Supports/Ping`, `Char.Name`, `Room.Info` (num, id, name, area, exits; works with Mudlet's mapper), `Comm.Channel.List/Text`, `Core.Goodbye`. Content packs can send anything (`api.gmcp`) and receive anything (`on :gmcp`). |
+| **GMCP** | `Core.Hello/Supports/Ping`, `Char.Name`, `Room.Info` (num, id, name, area, exits; works with Mudlet's mapper), `Comm.Channel.List/Text`, `Core.Goodbye`. Content packs can send anything (`api.gmcp`) and receive anything (`on :gmcp`). The server lists what it supports: [below](#what-the-server-supports). |
 | **MSDP** | LIST / REPORT / UNREPORT / SEND / RESET, with built-in room and character variables and `msdp_variable` in the DSL. |
 | **MSSP** | Server status for crawlers and directories (MudVault, TMC, Grapevine, MudStats), over Telnet and the plain-text `MSSP-REQUEST`. |
 | **MXP** | Exits are clickable. Locked mode by default; only lines with links use secure mode, and players can't inject links. |
 | **256 / truecolor** | `{c208}` and `{#ff8800}` markup, downgraded automatically to what the client supports (`color auto|16|256|truecolor|off`). |
 
 Each protocol can be switched off under `protocols:` in the config. Players can type `client` to see what was detected.
+
+## What the server supports
+
+**Experimental (1.0.28).** In GMCP, a client tells the server which packages it handles (`Core.Supports.Set`). YamiMUD also says it the other way round: as soon as a client agrees to GMCP, the server sends its own `Core.Supports.Set`, listing the packages it can send or take. This is a YamiMUD extension, not part of any GMCP standard: a client may use it, and one that doesn't know it ignores it.
+
+```
+server  IAC WILL GMCP
+client  IAC DO GMCP
+server  Core.Supports.Set ["Achievements.Earned 1","Char.Login 1","Char.Vitals 1","Room.Info 1", ...]
+server  Char.Login.Default {"type":["password-credentials"]}
+client  Core.Hello {"client":"Mudlet","version":"4.19"}
+client  Core.Supports.Set ["Char 1","Room 1"]
+```
+
+- **When.** Before any other GMCP message, without waiting for `Core.Hello`. Once for each agreement: a client that withdraws (`IAC DONT GMCP`) and agrees again is told again. A copyover keeps what was agreed, so nothing is sent again; a new connection is told. The list is not sent again if packages change while someone is connected.
+- **Transports.** Telnet, TLS, and Telnet inside a WebSocket (`telnet.mudstandards.org`) as above. With the `gmcp.mudstandards.org` subprotocol choosing it is the agreement, and the list is the first TEXT frame. Clients without GMCP, and other WebSockets, get nothing.
+- **Two lists.** The server's list is its registry (`engine.gmcp_packages`). The client's (`session.protocols.gmcp_supports`) comes only from the client's own `Core.Supports.Set/Add/Remove`. Neither changes the other, and `protocols.gmcp_strict_supports` filters by the client's list only: it never holds back the server's.
+
+```yaml
+protocols:
+  gmcp: true
+  gmcp_advertise_supports: true   # false: GMCP exactly as before 1.0.28
+```
+
+**Compatibility.** `Core.Supports.Set` from a server is unusual. A client should store or ignore it. If one misbehaves, switch it off. A client that sends the list back is taken at its word (those become the packages it supports) and is not answered.
+
+### Versions
+
+A package's version is a whole number from 1, and is raised only when its messages change so that an older client would misread them. New fields don't raise it. Every package is at version 1.
+
+### Registering packages
+
+A content pack registers what it sends with `api.gmcp` or takes with `on :gmcp`:
+
+```ruby
+gmcp_package "Desert.Weather"                               # version 1
+gmcp_package "Desert.Map", version: 2, requires: "mudlet.map_url"
+gmcp_package "Desert.Beta", enabled: false                  # registered, not listed
+gmcp_package("Desert.Web") { |client| client.nil? || !client.telnet? }
+```
+
+| | |
+|---|---|
+| `version:` | 1 to 999; 1 if left out |
+| `requires:` | one configuration key or several, which must all be set (not false, null or empty) |
+| `enabled:` | false registers it without listing it |
+| block | asked for each client, with its `Protocols::Client` (nil: the server in general); a block that fails leaves the package out |
+
+A pack's packages go when it is unloaded and are replaced when it is reloaded. Two owners may register the same package: it is listed once, with the highest version. Listing a package changes nothing about sending it. Engine code uses `engine.register_gmcp_package(name, owner:, ...)`, `engine.unregister_gmcp_owner(owner)`, and `engine.gmcp_packages.enable(name, on, owner:)`; each system registers its own beside the code that sends them (`register_gmcp`). `engine.gmcp_packages.supported` is the list.
+
+### Packages listed
+
+Names cover the messages under them: `Char.Login` is `Char.Login.Default`, `.Credentials` and `.Result`. `Core` (`Hello`, `Supports`, `Ping`, `Goodbye`) is always there and isn't listed.
+
+With the bundled configurations (both run the stock packs and Ashen Dominion), 57:
+
+| From | Packages (all version 1) |
+|---|---|
+| Engine | `Char.Name`, `Char.Login`, `Room.Info`, `Comm.Channel`, `Yami.Input` (GMCP WebSocket only, so 56 over Telnet) |
+| Statistics, resources, skills | `Char.Stats`, `Char.Vitals`, `Char.Resources`, `Char.Skills` |
+| Combat | `Char.Combat`, `Char.Techniques`, `Char.Autotech` |
+| Equipment | `Char.Equipment`, `Char.Inventory`, `Char.Crafting` |
+| Vehicles | `Char.Vehicle` |
+| Economy | `Char.Wallet`, `Economy.Notice`, `Economy.Shop`, `Economy.Market`, `Economy.Business`, `Economy.Trade`, `Economy.Shipment` |
+| Appearance | `Room.Occupants`, `Char.Appearance`, `Char.Look` |
+| Companions | `Companion.List`, `Companion.Status`, `Companion.Stats`, `Companion.Resources`, `Companion.Abilities`, `Companion.Equipment`, `Companion.Bond`, `Companion.Progression`, `Companion.Appearance` |
+| Parties | `Party.Info`, `Party.Members`, `Party.Invites` |
+| Notes | `Notes.Notify`, `Notes.Unread` |
+| Extraction | `Extraction.Status`, `Extraction.Deposits` |
+| Territory, property | `Territory.Here`, `Property.Here` |
+| Warfare | `War.Status`, `War.Objectives`, `War.Territory`, `War.Contribution`, `War.Faction` |
+| Construction | `Construction.Here`, `Construction.Projects`, `Construction.Structures` |
+| Achievements | `Achievements.Summary`, `Achievements.Earned`, `Achievements.Progress`, `Achievements.Titles`, `Achievements.Season` |
+
+Listed only when configured under `mudlet:`: `Client.GUI` (`gui_url`), `Client.Map` (`map_url`), `Client.Media` (`media_url`), `External.Discord` (`discord_invite`, `discord_application_id` or `discord_status`). A pack that plays sounds without `media_url` registers `Client.Media` itself. A system switched off, without content, or with its `gmcp`/`protocol` setting off is left out.
+
+Ashen Dominion adds no packages of its own: its survival, techniques, companions and wars travel in the systems' packages above.
 
 ## Mudlet
 

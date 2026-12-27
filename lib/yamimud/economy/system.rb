@@ -302,6 +302,10 @@ module YamiMUD
         end
       end
 
+      def register_gmcp
+        %w[Char.Wallet Economy.Notice Economy.Shop Economy.Market Economy.Business Economy.Trade Economy.Shipment].each { |n| @engine.register_gmcp_package(n, owner: :economy) { @defs.currencies.any? } }
+      end
+
       def register_msdp
         return unless @engine.respond_to?(:register_msdp_variable)
 

@@ -855,6 +855,12 @@ module YamiMUD
         @active.each_key { |a| (f = a.fighter) && f.current && mark_protocol(a) }
       end
 
+      def register_gmcp
+        on = -> { enabled? && config("gmcp", true) }
+        %w[Char.Combat Char.Autotech].each { |n| @engine.register_gmcp_package(n, owner: :combat) { on.call } }
+        @engine.register_gmcp_package("Char.Techniques", owner: :combat) { on.call && @engine.shortcuts.enabled? }
+      end
+
       def register_msdp
         return unless @engine.respond_to?(:register_msdp_variable)
 

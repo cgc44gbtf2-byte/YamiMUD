@@ -25,6 +25,10 @@ module YamiMUD
         @protocol_task = nil
       end
 
+      def register_gmcp
+        PACKAGES.each { |n| @engine.register_gmcp_package("Companion.#{n}", owner: :companions) { active? } }
+      end
+
       def protocol_dirty(owner)
         return unless owner && @protocol_dirty && owner.respond_to?(:session) && owner.session
 

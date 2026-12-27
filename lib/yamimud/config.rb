@@ -274,6 +274,7 @@ module YamiMUD
       "protocols" => {
         "gmcp" => true, "msdp" => true, "mssp" => true, "mccp" => true, "mxp" => true,
         "charset" => true, "eor" => true, "mtts" => true, "naws" => true, "new_environ" => true,
+        "gmcp_advertise_supports" => true, # EXPERIMENTAL: tell the client which GMCP packages the server supports
         "gmcp_strict_supports" => false # only send GMCP modules the client declared in Core.Supports
       },
       # Extra/override MSSP variables, e.g. GENRE, STATUS, WEBSITE, DISCORD,

@@ -357,6 +357,10 @@ module YamiMUD
         "{dim}#{bits.join(' · ')}{x}"
       end
 
+      def register_gmcp
+        %w[Property.Here].each { |n| @engine.register_gmcp_package(n, owner: :property) { active? && policy("protocol") } }
+      end
+
       def protocol(c)
         return unless policy("protocol") && c.respond_to?(:session) && (s = c.session) && s.respond_to?(:gmcp)
 

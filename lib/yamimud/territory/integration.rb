@@ -400,6 +400,10 @@ module YamiMUD
         h.name
       end
 
+      def register_gmcp
+        %w[Territory.Here].each { |n| @engine.register_gmcp_package(n, owner: :territory) { active? && policy("protocol") } }
+      end
+
       def protocol(c)
         return unless policy("protocol") && c.respond_to?(:session) && (s = c.session) && s.respond_to?(:gmcp)
 

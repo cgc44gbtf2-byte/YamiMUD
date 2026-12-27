@@ -172,6 +172,10 @@ module YamiMUD
         @job_index.each_value { |(a, _)| @changed_craft[a] = true if a.is_a?(Character) && a.session }
       end
 
+      def register_gmcp
+        %w[Char.Equipment Char.Inventory Char.Crafting].each { |n| @engine.register_gmcp_package(n, owner: :gear) { enabled? && config("gmcp", true) } }
+      end
+
       def register_msdp
         return unless @engine.respond_to?(:register_msdp_variable)
 

@@ -26,7 +26,7 @@ module YamiMUD
       include Achievements::PackDSL
       include Property::PackDSL
 
-      attr_reader :pack_name, :root, :definitions, :commands, :hooks, :channels, :kinds, :timers, :msdp_variables
+      attr_reader :pack_name, :root, :definitions, :commands, :hooks, :channels, :kinds, :timers, :msdp_variables, :gmcp_packages
 
       def initialize(pack_name, root)
         @pack_name = pack_name
@@ -38,6 +38,7 @@ module YamiMUD
         @kinds = []
         @timers = []
         @msdp_variables = []
+        @gmcp_packages = []
         @included = Set.new
         (Registry::BUILTIN_KINDS - %i[help_topic help_category presentation_theme message_template combat_narration]).each { |k| add_kind_method(k) }
       end
@@ -129,6 +130,21 @@ module YamiMUD
         raise ContentError, "msdp_variable #{name} needs a block" unless block
 
         @msdp_variables << [name.to_s.upcase, block]
+      end
+
+      # (1.0.28) A GMCP package this pack sends (api.gmcp) or takes
+      # (on :gmcp), so that the server lists it among those it supports.
+      # requires: configuration keys that must be set; enabled: false
+      # registers it without listing it; a block is asked for each client
+      # (it receives its Protocols::Client, or nil):
+      #   gmcp_package "Desert.Weather", version: 2, requires: "world.weather"
+      def gmcp_package(name, version: 1, enabled: true, requires: [], &available)
+        begin
+          Protocols::GmcpPackages.check!(name, version)
+        rescue ContentError => e
+          raise ContentError, "#{pack_name}: #{e.message}"
+        end
+        @gmcp_packages << [name.to_s, { version: version, enabled: enabled, requires: requires }, available]
       end
 
       def every(interval, name: nil, &block)

@@ -80,6 +80,10 @@ module YamiMUD
 
       # -- protocol --------------------------------------------------------------------------------
 
+      def register_gmcp
+        %w[Achievements.Summary Achievements.Earned Achievements.Progress Achievements.Titles Achievements.Season].each { |n| @engine.register_gmcp_package(n, owner: :achievements) { active? && policy("protocol") != false } }
+      end
+
       def gmcp(c, pkg, data)
         return unless c && policy("protocol") != false && c.respond_to?(:session) && (s = c.session) && s.respond_to?(:gmcp)
 

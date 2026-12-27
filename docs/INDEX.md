@@ -564,6 +564,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Pack DSL](reference/API_REFERENCE.md#pack-dsl) · API Reference
 - [Pack DSL and script API](ASCENSION.md#pack-dsl-and-script-api) · Equipment ascension
 - [Pack DSL and script API](SKILLS.md#pack-dsl-and-script-api) · Skills
+- [Packages listed](PROTOCOLS.md#packages-listed) · Client protocols
 - [Packs](PRESENTATION.md#packs) · Presentation
 - [Packs and builders](PRESENTATION.md#packs-and-builders) · Presentation
 - [parties](reference/CONFIGURATION.md#parties) · Configuration Reference
@@ -689,6 +690,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [References](README.md#references) · Documentation
 - [Regeneration](EXTRACTION.md#regeneration) · Resource extraction and regeneration
 - [Regions](ECONOMY.md#regions) · Economy
+- [Registering packages](PROTOCOLS.md#registering-packages) · Client protocols
 - [Relationships: owner, controller, combatant, crew](VEHICLES.md#relationships-owner-controller-combatant-crew) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Remaining concerns addressed in 0.5.0](HARDENING.md#remaining-concerns-addressed-in-050) · YamiMUD Milestone 2: Engine Hardening Report
 - [Remodelling](PROPERTY.md#remodelling) · Property ownership and real estate
@@ -931,6 +933,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Vehicles and mechs](games/ASHEN_DOMINION.md#vehicles-and-mechs) · Ashen Dominion
 - [Vehicles, mechs and companions](PRESENTATION.md#vehicles-mechs-and-companions) · Presentation
 - [Vehicles, mechs and mounts](ADVANCEMENT.md#vehicles-mechs-and-mounts) · Equipment Advancement (0.23.0)
+- [Versions](PROTOCOLS.md#versions) · Client protocols
 - [Visibility and senses](APPEARANCE.md#visibility-and-senses) · Appearance and Identity
 - [visible_condition (record visible_condition)](APPEARANCE.md#visible_condition-record-visible_condition) · Appearance and Identity
 
@@ -952,6 +955,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [What is recovered automatically](RECOVERY.md#what-is-recovered-automatically) · Deployment Recovery and Migrations
 - [What it does](STUDIO.md#what-it-does) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [What members see of each other](PARTIES.md#what-members-see-of-each-other) · Parties
+- [What the server supports](PROTOCOLS.md#what-the-server-supports) · Client protocols
 - [When the system stops for you](RECOVERY.md#when-the-system-stops-for-you) · Deployment Recovery and Migrations
 - [Where an item's effects come from](EFFECTS.md#where-an-items-effects-come-from) · Appearance effects
 - [Where automation may land (1.0.18)](COMBAT.md#where-automation-may-land-1018) · Universal Combat and Projectile System (0.14.0)

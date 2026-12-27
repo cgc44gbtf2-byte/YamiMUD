@@ -98,6 +98,10 @@ module YamiMUD
       # and the interval grows with the room past 20 occupants (a list of
       # 400 every 10 s, not every 0.5 s): a list's size times how often it
       # goes stays constant per player, however big the crowd.
+      def register_gmcp
+        %w[Room.Occupants Char.Appearance Char.Look].each { |n| @engine.register_gmcp_package(n, owner: :appearance) { active? } }
+      end
+
       def send_occupants(char, now: false)
         s = char.respond_to?(:session) && char.session or return
         return unless active? && Session.wants_gmcp?(s, "Room.Occupants")

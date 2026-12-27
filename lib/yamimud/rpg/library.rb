@@ -562,6 +562,14 @@ module YamiMUD
         end, "categories" => @defs.categories.values.reject(&:skill).map { |c| { "id" => c.id, "name" => c.name } } }
       end
 
+      # (Char.Vitals and Char.Resources: ResourceService; Char.Skills: SkillService)
+      def register_gmcp
+        { "Char.Stats" => -> { enabled? }, "Char.Vitals" => -> { resources? }, "Char.Resources" => -> { resources? },
+          "Char.Skills" => -> { skills? } }.each do |n, on|
+          @engine.register_gmcp_package(n, owner: :rpg) { config("gmcp", true) && on.call }
+        end
+      end
+
       def send_gmcp(session, force: false)
         return unless session && config("gmcp", true) && session.character
 

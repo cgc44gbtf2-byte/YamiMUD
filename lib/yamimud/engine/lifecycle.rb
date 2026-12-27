@@ -72,6 +72,7 @@ module YamiMUD
 
         register_core
         register_core_msdp
+        register_core_gmcp
         install_protocol_hooks
         @loader = Content::Loader.new(self)
         @loader.load_all(config["game.content_packs"], strict: config["game.strict_content"])
