@@ -1,0 +1,17 @@
+# What a server runs on a release it is about to install (deployment.test_files
+# empty): one file a line. It has to finish well inside
+# deployment.test_timeout (120 s) on a small server, without network and
+# without reading /proc (the candidate sandbox allows neither). The
+# full suite is run before a release is made (docs/TESTING.md).
+test/unit/test_release_smoke.rb
+test/unit/test_core.rb
+test/unit/test_storage.rb
+test/unit/test_hardening_storage.rb
+test/unit/test_accounts.rb
+test/unit/test_autosave_cache.rb
+test/unit/test_world.rb
+test/unit/test_hardening_world.rb
+test/unit/test_commands.rb
+test/unit/test_protocols.rb
+test/unit/test_content.rb
+test/unit/test_rpg.rb

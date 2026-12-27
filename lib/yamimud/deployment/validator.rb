@@ -549,9 +549,19 @@ module YamiMUD
         res
       end
 
+      TEST_LIST = "test/deployment_tests.txt"
+
       def run_staged_tests(staged_dir, cancel: nil)
         timeout = (@config["deployment.test_timeout"] || 120).to_i.clamp(5, 3600)
         selector = Array(@config["deployment.test_files"]).map(&:to_s).reject(&:empty?)
+        # (1.0.27) none configured: the release's own short list. Its whole
+        # unit suite takes far longer than any sensible time limit here; it
+        # is run before a release is made (docs/TESTING.md).
+        list = File.join(staged_dir, TEST_LIST)
+        if selector.empty? && File.file?(list)
+          selector = File.readlines(list, encoding: "utf-8").map { |l| l.sub(/#.*/, "").strip }.reject(&:empty?)
+          return { "ok" => false, "summary" => "#{TEST_LIST} names no tests; missing tests fail validation" } if selector.empty?
+        end
         files = if selector.empty?
                   Dir.glob("test/unit/test_*.rb", base: staged_dir).sort
                 else
@@ -574,7 +584,7 @@ module YamiMUD
         out = r.output
         m = out.scan(SUMMARY).last
         if r.timed_out
-          return { "ok" => false, "summary" => "tests timed out after #{timeout}s (killed with their process group)", "output" => out[-4000..] || out }
+          return { "ok" => false, "summary" => "tests timed out after #{timeout}s (killed with their process group); deployment.test_timeout is the limit", "output" => out[-4000..] || out }
         end
         return { "ok" => false, "summary" => "tests cancelled" } if r.cancelled
         if r.leftovers

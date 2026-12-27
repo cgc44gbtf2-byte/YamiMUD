@@ -59,6 +59,7 @@ module YamiMUD
         @out = out
         @poll = poll
         @layout = Layout.new(config)
+        config.managed_content = managed_content
         @activator = Activator.new(config, @layout)
         @journal = Journal.new(@layout)
         @stop = false
@@ -216,8 +217,11 @@ module YamiMUD
         File.file?(exe) ? exe : File.join(@launcher_root, "bin", "yamimud")
       end
 
+      # The packs follow the release link (game.content_dir: auto).
+      def managed_content = File.join(File.expand_path(@layout.current_link), "content")
+
       def child_env(extra = {})
-        { "YAMIMUD_SUPERVISOR_PID" => Process.pid.to_s }.merge(extra)
+        { "YAMIMUD_SUPERVISOR_PID" => Process.pid.to_s, Config::MANAGED_CONTENT_ENV => managed_content }.merge(extra)
       end
 
       def proc_starttime(pid)
@@ -840,7 +844,8 @@ module YamiMUD
         end
         Sandbox.run([RbConfig.ruby, exe, *@argv, *flags], chdir: File.dirname(File.dirname(exe)),
                                                         timeout: (@config["deployment.maintenance_timeout"] || 1800).to_i,
-                                                        env: { "HOME" => ENV.fetch("HOME", "/"), "YAMIMUD_MIGRATION_ID" => doc["id"] })
+                                                        env: { "HOME" => ENV.fetch("HOME", "/"), "YAMIMUD_MIGRATION_ID" => doc["id"],
+                                                               Config::MANAGED_CONTENT_ENV => managed_content })
       ensure
         Sandbox.on_spawn = nil
         @state.delete("migration_step")

@@ -364,7 +364,7 @@ module YamiMUD
         "min_disk_mb" => 50,
         "http_timeout" => 20,
         "test_timeout" => 120,
-        "test_files" => [],               # empty = staged unit suite; or list of relative test paths
+        "test_files" => [],               # empty = the release's test/deployment_tests.txt (without one, its unit suite)
         "notify_url" => nil,              # optional HTTPS webhook for deployment notifications
         "notify_secret_env" => "YAMIMUD_DEPLOY_WEBHOOK_SECRET",
         "messages" => {}                  # optional custom player announcement templates
@@ -441,9 +441,24 @@ module YamiMUD
       v.nil? ? default : v
     end
 
+    # (1.0.27) Where the current release's content is, when a deployment
+    # supervisor manages this installation: set by it, and passed on to the
+    # servers and offline steps it starts.
+    MANAGED_CONTENT_ENV = "YAMIMUD_MANAGED_CONTENT"
+    attr_writer :managed_content
+
     # Resolves a configured path relative to the configuration root.
+    # game.content_dir "auto" is the current release's content under a
+    # supervisor, and content/ otherwise.
     def path_for(dotted)
       value = self[dotted]
+      if dotted == "game.content_dir" && value == "auto"
+        managed = @managed_content || ENV.fetch(MANAGED_CONTENT_ENV, nil)
+        inside = managed && File.expand_path(managed).start_with?("#{File.expand_path(@root)}/")
+        return File.expand_path(managed) if inside && File.directory?(managed)
+
+        value = "content"
+      end
       value && File.expand_path(value.to_s, @root)
     end
 

@@ -73,6 +73,20 @@ bin/yamimud-supervisor --config ... --status               # state, watchdog, po
 bin/yamimud-supervisor --config ... --clear-intervention   # after an administrator has fixed things
 ```
 
+Without options it uses this folder's `config/yamimud.yml` and data, as `bin/yamimud` does (1.0.27; before, it opened an empty world inside the release).
+
+## First update
+
+For a server unpacked into one folder and started by hand:
+
+1. In the game: `save`, `shutdown`.
+2. In the folder, inside `tmux` or from `contrib/yamimud-supervisor.service`: `ruby bin/yamimud-supervisor`. From now on start only this; it starts the server.
+3. In the game, one after the other, waiting for each to finish: `update fetch vX.Y.Z`, `update validate vX.Y.Z`, `update hotboot vX.Y.Z`.
+
+A release that changes the format of saved data, or adds to the world, says so and is installed with `update apply` and the approval it names.
+
+A configuration from before 1.0.27 has `game.content_dir: "content"`. Under the sandbox the server can't write there, so set it to `"auto"` (or, on 1.0.26 and earlier, `"current/content"`) and restart the supervisor.
+
 ## The deployment, step by step
 
 1. **Fetch** (`update fetch [ref]`; background worker).
@@ -170,7 +184,7 @@ All checks run against the staged tree, never the running one:
 | `content_packs` | `--check-content --strict` on the production packs overlaid with the candidate's. |
 | `world_data` | `--fsck`, migrating the copy if needed. |
 | `candidate_boot` | `--boot-check` on the data copy: world loaded, packs registered, persistence. |
-| `automated_tests` | The candidate's tests (`test_files`, or its unit suite). |
+| `automated_tests` | The candidate's tests: `test_files`; when empty, the release's own short list, `test/deployment_tests.txt` (1.0.27); without one, its unit suite. They must finish within `test_timeout` (120 s). |
 
 **Test results.**
 
@@ -251,7 +265,7 @@ A content update is one durable transaction across every changed pack (`Content:
 
 **Content modes:**
 
-- **release:** `game.content_dir` is inside `current` (e.g. `current/content`), so the packs follow the link.
+- **release:** `game.content_dir` is inside `current` (`auto` under the supervisor, or `current/content`), so the packs follow the link.
 - **copy:** an external directory. The changed packs are staged in the background as `<pack>.deploy-next`, then swapped in together. The previous files stay as `<pack>.deploy-prev`.
 
 **Pins.** The new digests of the changed packs are written to content.lock with the content, each marked `approved_for: "<release>@<digest>"`. Pinning is never switched off to get a deployment through. Changed packs need `--approve-content-pins` **with** `--approve <validated digest>`.
@@ -515,7 +529,7 @@ deployment:
   ci:
     required_checks: ["Unit tests (Ruby 3.3, ubuntu-24.04)", "Deployment regression (Linux ubuntu-24.04)"]
 game:
-  content_dir: "current/content"      # live content reloads under Landlock
+  content_dir: "auto"                 # the current release's content under the supervisor
 storage:
   data_dir: "shared/data"
   backup_dir: "shared/backups"
@@ -527,7 +541,7 @@ Every key, with its default and limits, is in `config/yamimud.yml` and [referenc
 
 - **Candidate versions.** Validation needs candidates that include the deployment hardening.
 - **Isolation needs Landlock.** On kernels without it, candidates can't be isolated (`automatic` runs them and says so; `required` refuses them). Network isolation needs Landlock ABI 4. Candidate tests that open TCP connections fail under `network: deny`.
-- **Live reload coverage.** Live content reloads only cover packs in `game.content_dir`. Under Landlock that must be `current/content` (copy mode needs a writable directory).
+- **Live reload coverage.** Live content reloads only cover packs in `game.content_dir`. Under Landlock that must be `auto` or `current/content` (copy mode needs a writable directory). Packs of your own that no release contains need a content directory of their own, which the sandbox keeps read-only: such a server is updated with the server stopped.
 - **Crash rollbacks** are cold restarts (connections drop; saved progress is kept).
 - **In-process mode** has no automatic restart. A controlled restart (exit 75) there needs someone to start the server again.
 - **Adopted servers** (after a supervisor restart) report no exit status. A clean stop and a crash are told apart by the data directory's crash marker.

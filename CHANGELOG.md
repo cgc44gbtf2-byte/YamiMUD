@@ -2,6 +2,17 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.27 — Updating from GitHub without workarounds
+
+Fixes for what an ordinary installation (one folder, started by hand) ran into on its first in-place update: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#first-update).
+
+- **`bin/yamimud-supervisor` without options opened an empty world.** The server it starts took the release's folder for its own. It is now always told the configuration and root, so it uses the same data as `bin/yamimud`.
+- **Updates failed with "Permission denied … .deploy-next".** The bundled `game.content_dir` pointed at a folder the sandbox keeps read-only. It is now `auto`: the current release's content under the supervisor, `content/` otherwise. Where the folder still can't be written, the update is refused before maintenance starts, with what to change (as root, the check used to pass).
+- **Validation always ended in "tests timed out after 120s".** It ran the whole unit suite. A release now brings a short list, `test/deployment_tests.txt`, used when `deployment.test_files` is empty. Missing, failing and skipped tests still fail validation.
+- **Ordinary updates asked for `--approve-migration`.** Any change to a `lib/yamimud/*/schema.rb` counted as a data migration; those files describe pack definitions, not saved data. Changes to the files that read and write saved data, and any change of the data format, still need approval and maintenance.
+
+Upgrading from 1.0.26: `update fetch v1.0.27`, `update validate v1.0.27 --skip-tests --exception <reason>` (this once: validation is done by the version you are leaving), `update hotboot v1.0.27`, then restart the supervisor when convenient. An existing configuration with `content_dir: "current/content"` can stay as it is. No world or player data change.
+
 ## 1.0.26 — Ashen Dominion: help for new players
 
 All optional, nothing a gate: [docs/games/ASHEN_DOMINION.md](docs/games/ASHEN_DOMINION.md#new-player-assistance-1026).
