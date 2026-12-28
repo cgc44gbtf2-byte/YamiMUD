@@ -102,9 +102,8 @@ module YamiMUD
           arrived = room
         end
         char.last_login = Time.now.utc.iso8601
-        if (m = motd)
-          session.send_line(m)
-        end
+        skip = session.take_motd_skip
+        session.send_line(motd) if !skip && motd
         session.replace_handler(Session::Handlers::Playing.new)
         # (1.0.16) GMCP Char.Techniques and Char.Autotech for clients that take them
         YamiMUD.best_effort("techniques protocol") { autotech.send_techniques(char) && nil; autotech.send_protocol(char, force: true) } if combat.enabled?

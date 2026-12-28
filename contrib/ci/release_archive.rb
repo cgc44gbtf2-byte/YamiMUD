@@ -23,7 +23,9 @@ files = if File.directory?(File.join(root, ".git"))
         else
           Dir.glob("**/*", File::FNM_DOTMATCH, base: root).reject { |f| f.match?(%r{\A(\.git|tmp|data|log)(/|\z)}) || File.directory?(File.join(root, f)) }
         end
-files = files.select { |f| File.file?(File.join(root, f)) && !File.symlink?(File.join(root, f)) }.sort
+# (1.0.30) what GitHub leaves out of its own archives stays out of this one
+ignored = File.file?(File.join(root, ".gitattributes")) ? File.read(File.join(root, ".gitattributes")).scan(%r{^/(\S+) export-ignore$}).flatten : []
+files = files.reject { |f| ignored.include?(f) }.select { |f| File.file?(File.join(root, f)) && !File.symlink?(File.join(root, f)) }.sort
 tarball = File.join(out, "#{name}.tar.gz")
 File.open(tarball, "wb") do |io|
   Zlib::GzipWriter.wrap(io) do |gz|

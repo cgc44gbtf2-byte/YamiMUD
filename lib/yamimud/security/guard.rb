@@ -295,7 +295,10 @@ module YamiMUD
       def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
       def discard_stale_interrupt
-        return unless Thread.pending_interrupt?(ScriptTimeout)
+        # (1.0.30) asked without a class: Ruby 3.1 crashes (segmentation fault)
+        # when one is given and what waits is an exception object, as the
+        # watchdog's is. Anything else pending is left as it was.
+        return unless Thread.pending_interrupt?
 
         begin
           Thread.handle_interrupt(ScriptTimeout => :immediate) { nil }

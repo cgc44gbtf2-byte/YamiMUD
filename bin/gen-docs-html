@@ -1,0 +1,77 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# The guides, references, handbook-style documents and the changelog as a
+# small web site (1.0.30): docs/generated/site/index.html. Pages are plain
+# files: open them, or copy the folder to any web server.
+#
+#   bin/gen-docs-html [OUT_DIR]     # or: rake docs:html
+#
+# Needs kramdown (and rouge, for coloured code): docs/DEVELOPMENT.md. The
+# game's own document (docs/games) and past reports are left out; PRIVATE=1
+# puts them in, for yourself.
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "fileutils"
+require "yamimud"
+require "yamimud/presentation/markdown"
+
+MD = YamiMUD::Presentation::Markdown
+ROOT = File.expand_path("..", __dir__)
+OUT = File.expand_path(ARGV[0] || File.join(ROOT, "docs", "generated", "site"))
+begin
+  YamiMUD::OptionalGem.require!("kramdown", "bin/gen-docs-html")
+rescue LoadError => e
+  abort e.message
+end
+
+files = Dir[File.join(ROOT, "docs", "**", "*.md"), File.join(ROOT, "{README,CHANGELOG}.md")].map { |f| f.delete_prefix("#{ROOT}/") }.sort
+files.reject! { |f| f.start_with?("docs/generated/") || (!ENV["PRIVATE"] && f.start_with?("docs/games/", "docs/reports/")) }
+page = files.to_h { |f| [f, f == "docs/README.md" ? "index.html" : f.delete_prefix("docs/").sub(/\.md\z/, ".html").sub("README", "about")] }
+
+STYLE = <<~CSS
+  :root { color-scheme: light dark; --edge: #8886; }
+  body { font: 1rem/1.6 system-ui, sans-serif; max-width: 52rem; margin: 0 auto; padding: 1rem; }
+  nav { border-bottom: 1px solid var(--edge); padding-bottom: .5rem; } nav a { margin-right: 1rem; }
+  pre { overflow-x: auto; padding: .75rem; border: 1px solid var(--edge); border-radius: 6px; background: #f6f8fa; color: #24292f; }
+  code { font-family: ui-monospace, monospace; font-size: .9em; overflow-wrap: anywhere; } pre code { overflow-wrap: normal; }
+  .scroll { overflow-x: auto; } table { border-collapse: collapse; } td, th { border: 1px solid var(--edge); padding: .3rem .6rem; text-align: left; vertical-align: top; }
+CSS
+
+FileUtils.rm_rf(OUT)
+FileUtils.mkdir_p(OUT)
+File.write(File.join(OUT, "style.css"), STYLE + MD.stylesheet)
+files.each do |f|
+  to = page[f]
+  up = "../" * to.count("/")
+  links = lambda do |url|
+    path, anchor = url.split("#", 2)
+    next url if path.to_s.empty?
+
+    target = page[File.join(File.dirname(f), path).then { |p| File.expand_path(p, "/").delete_prefix("/") }]
+    # (a link to source code, or to a page that is left out, goes nowhere from here)
+    target ? "#{up}#{target}#{"##{anchor}" if anchor}" : "#"
+  end
+  text = File.read(File.join(ROOT, f), encoding: "UTF-8")
+  title = text[/^#\s+(.+)$/, 1].to_s.gsub(/[`*]/, "")
+  # Headings get GitHub's anchors, which the documents' links use.
+  seen = Hash.new(-1)
+  html = MD.html(text, links: links)
+  abort "#{f}: could not be read as Markdown" if html.start_with?("<pre>") && html.count("<") == 2
+  body = html.gsub(%r{<h([1-6])[^>]*>(.*?)</h\1>}m) do
+    level = Regexp.last_match(1)
+    inner = Regexp.last_match(2)
+    id = CGI.unescapeHTML(inner.gsub(/<[^>]+>/, "")).strip.downcase.gsub(/[^\p{Word}\- ]/u, "").tr(" ", "-")
+    n = seen[id] += 1
+    %(<h#{level} id="#{CGI.escapeHTML(n.zero? ? id : "#{id}-#{n}")}">#{inner}</h#{level}>)
+  end
+  body = body.gsub("<table", %(<div class="scroll"><table)).gsub("</table>", "</table></div>")
+  FileUtils.mkdir_p(File.dirname(File.join(OUT, to)))
+  File.write(File.join(OUT, to), <<~HTML)
+    <!DOCTYPE html>
+    <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>#{CGI.escapeHTML(title)} - YamiMUD</title><link rel="stylesheet" href="#{up}style.css"></head><body>
+    <nav><a href="#{up}index.html">Documentation</a><a href="#{up}INDEX.html">A to Z</a><a href="#{up}CHANGELOG.html">Changes</a></nav>
+    <main>#{body}</main></body></html>
+  HTML
+end
+puts "#{OUT.delete_prefix("#{ROOT}/")}/index.html (#{files.size} pages#{', code not coloured: rouge is not installed' if MD.stylesheet.empty?})"

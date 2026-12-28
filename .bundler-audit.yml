@@ -1,0 +1,11 @@
+# Advisories passed over, each with why it doesn't matter here and when to
+# look again (docs/DEVELOPMENT.md#auditing-gems). Development tools only:
+# no server ever has these gems.
+ignore:
+  # simplecov 0.22: file names in a result file may point outside the project.
+  # Ours are written by our own test run just before. The fix (1.3.3) needs
+  # Ruby 3.3; YamiMUD supports 3.1. Look again when 3.1 is dropped, or by 2027-06.
+  - GHSA-v34c-wjr3-v6v9
+  # rdoc 6: path traversal in `ri --server` on Windows. We write pages with it
+  # and never run that server. Look again by 2027-06.
+  - GHSA-r7hm-9qmr-qfh4

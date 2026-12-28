@@ -8,3 +8,9 @@
 /shared*/
 /deployment*/
 /current*
+# (1.0.30) development tools' output
+/.bundle/
+/vendor/bundle/
+/coverage/
+/docs/generated/
+/tmp/

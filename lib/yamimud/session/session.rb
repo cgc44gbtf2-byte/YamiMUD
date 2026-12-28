@@ -19,6 +19,11 @@ module YamiMUD
     # queued instead of racing the pending result.
     attr_reader :busy
 
+    # (1.0.30) A pack that greets a new character itself says so, and this
+    # login goes without the message of the day (Engine#enter_game).
+    def skip_motd! = @skip_motd = true
+    def take_motd_skip = @skip_motd.tap { @skip_motd = false }
+
     def busy=(value)
       @busy = value
       needs_prompt! unless value
@@ -29,6 +34,7 @@ module YamiMUD
       @connection = connection
       @handlers = []
       @color_setting = "auto"
+      @skip_motd = false
       @at_prompt = false
       @needs_prompt = false
       @asked = false # (1.0.14) input since the last prompt: the reply is prompted at once

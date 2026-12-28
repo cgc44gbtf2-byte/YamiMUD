@@ -35,8 +35,48 @@ task "docs:reference" do
   ruby "bin/gen-reference"
 end
 
-desc "Regenerate every generated document"
+desc "Regenerate every generated document the repository keeps"
 task docs: %w[docs:commands docs:reference]
+
+# -- documentation as HTML (1.0.30, docs/DEVELOPMENT.md) -------------------------------------------
+# Under docs/generated/, which is not kept in the repository and not in a
+# release. No server is started, and no configuration or data is read.
+
+# The Markdown documents that go with the public API pages: everything but
+# the game's own (docs/games) and past reports.
+PUBLIC_DOCS = FileList["README.md", "CHANGELOG.md", "docs/*.md", "docs/guides/*.md", "docs/reference/*.md"].exclude("docs/README.md", "docs/INDEX.md")
+
+def rdoc!(out, title, main, files)
+  require "rdoc"
+  rm_rf out
+  RDoc::RDoc.new.document(["--quiet", "--op", out, "--title", title, "--main", main, *files])
+  abort "RDoc made no index" unless File.file?(File.join(out, "index.html"))
+  puts "#{out}/index.html"
+end
+
+desc "The engine's classes, methods and guides as HTML, in docs/generated/api"
+task "docs:api" do
+  rdoc!("docs/generated/api", "YamiMUD API", "docs/ENGINE_API.md", ["lib", *PUBLIC_DOCS])
+end
+
+desc "The Ashen Dominion's own code as HTML, in docs/generated/private (not for publishing)"
+task "docs:private" do
+  rdoc!("docs/generated/private", "Ashen Dominion (private)", "docs/games/ASHEN_DOMINION.md", ["--exclude=\\.yml$", "content/ashen_dominion/lib", "docs/games/ASHEN_DOMINION.md"])
+end
+
+desc "The guides and references as a web site, in docs/generated/site (needs kramdown; rouge colours the code)"
+task "docs:html" do
+  ruby "bin/gen-docs-html"
+end
+
+desc "Every document: those the repository keeps, the API pages, and the site when kramdown is installed"
+task "docs:all" => %w[docs docs:api] do
+  if system(RbConfig.ruby, "-e", "require 'kramdown'", err: File::NULL)
+    Rake::Task["docs:html"].invoke
+  else
+    puts "docs/generated/site: left out (kramdown is not installed: docs/DEVELOPMENT.md)"
+  end
+end
 
 # The same suite in several processes (0.28.0), one per CPU unless given:
 # `rake test:parallel` or `rake test:parallel[4]`. Files are dealt out
@@ -58,7 +98,7 @@ task "test:parallel", [:workers] do |_t, args|
   require "etc"
   require "json"
   require "fileutils"
-  files = FileList["test/unit/test_*.rb", "test/integration/test_*.rb"].to_a
+  files = FileList[*(ENV["FILES"] ? ENV["FILES"].split : ["test/unit/test_*.rb", "test/integration/test_*.rb"])].to_a
   n = (args[:workers] || ENV["TEST_WORKERS"] || Etc.nprocessors).to_i.clamp(1, 32)
   known = File.exist?("test/timings.json") ? JSON.parse(File.read("test/timings.json")) : {}
   per_byte = known.empty? ? 1e-4 : known.sum { |f, s| s / [File.size?(f) || 1, 1].max } / known.size
@@ -72,10 +112,13 @@ task "test:parallel", [:workers] do |_t, args|
   end
   FileUtils.mkdir_p("tmp")
   t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  if ENV["COVERAGE"]
+    rm_rf "coverage"
+  end
   pids = bins.each_with_index.reject { |b, _| b.empty? }.map do |b, i|
     log = "tmp/test-worker-#{i + 1}.log"
     script = WORKER_SCRIPT
-    [i, log, Process.spawn(RbConfig.ruby, "-Ilib", "-Itest", "-e", script, *b, out: log, err: [:child, :out])]
+    [i, log, Process.spawn({ "COVERAGE_WORKER" => (ENV["COVERAGE"] ? "worker #{i + 1}" : nil) }, RbConfig.ruby, "-Ilib", "-Itest", "-e", script, *b, out: log, err: [:child, :out])]
   end
   failed = []
   pids.each do |i, log, pid|
@@ -122,3 +165,39 @@ task "api:manifest" do
   ruby "bin/gen-api-manifest"
 end
 
+# -- development tools (1.0.30, docs/DEVELOPMENT.md) -----------------------------------------------
+
+# FILES="test/unit/test_combat*.rb" narrows it. The report is made whether or
+# not every test passed; a failure still fails the task. There is no minimum:
+# the list at the end says where tests are thin.
+desc "Test coverage of the suite (or FILES=...), in coverage/ (needs simplecov)"
+task "test:coverage", [:workers] do |_t, args|
+  require "json"
+  env = { "COVERAGE" => "1", "FILES" => ENV["FILES"] }
+  ok = system(env, RbConfig.ruby, "-S", "rake", "test:parallel[#{args[:workers] || ENV['TEST_WORKERS']}]")
+  sh({ "COVERAGE" => "1", "COVERAGE_COLLATE" => "1" }, RbConfig.ruby, "bin/coverage-report")
+  abort "some tests failed (the coverage above counts what ran)" unless ok
+end
+
+desc "Speed of the engine's hot paths, all or some: rake \"bench:ips[combat gmcp]\" (SAVE=file, COMPARE=file)"
+task "bench:ips", [:scenarios] do |_t, args|
+  extra = []
+  extra += ["--save", ENV["SAVE"]] if ENV["SAVE"]
+  extra += ["--compare", ENV["COMPARE"]] if ENV["COMPARE"]
+  ruby "bench/ips.rb", *args[:scenarios].to_s.split, *extra
+end
+
+desc "Objects the hot paths make and keep, all or some: rake \"bench:memory[npc_spawning]\" (SOAK=20000 for a long run)"
+task "bench:memory", [:scenarios] do |_t, args|
+  ruby "bench/memory.rb", *args[:scenarios].to_s.split, *(ENV["SOAK"] ? ["--soak", ENV["SOAK"]] : [])
+end
+
+desc "Known vulnerabilities in the locked gems (needs bundler-audit and the internet; UPDATE=0 uses the list already here)"
+task :audit do
+  abort "no Gemfile.lock here (a release has none: docs/DEVELOPMENT.md)" unless File.file?("Gemfile.lock")
+  cmd = %w[bundle-audit check]
+  cmd << "--update" unless ENV["UPDATE"] == "0"
+  sh "bundle", "exec", *cmd do |ok, status|
+    abort(status.exitstatus == 127 ? "bundler-audit is not installed: bundle install" : "see docs/DEVELOPMENT.md#auditing-gems for what to do") unless ok
+  end
+end

@@ -98,6 +98,9 @@ module YamiMUD
                                    "logging" => { "enabled" => false },
                                    "tls" => { "enabled" => false }, "websocket" => { "enabled" => false },
                                    "studio" => { "enabled" => false },
+                                   # (1.0.30) no release copied into the throwaway directory: it is
+                                   # read-only there, and only root could remove it afterwards
+                                   "deployment" => { "enabled" => false },
                                    "metrics" => { "http" => { "enabled" => false } }
                                  })
         Config.load(nil, root: tmp, overrides: data)

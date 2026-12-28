@@ -1,0 +1,13 @@
+# The engine's own translatable text (docs/LOCALIZATION.md). English is
+# written in the code; this file is the list to translate from. Copy it to
+# es.yml (or another language's code), change the first line to match, and
+# translate the text. Leave %{name} as it is.
+en:
+  yamimud:
+    creation:
+      start: "Creating a new character. Type 'cancel' at any time to stop."
+      name: "Character name: "
+      invalid_name: "Names are 3-16 letters with no spaces or digits."
+      taken: "That name is already taken."
+      saving: "Creating %{name}..."
+      not_saved: "{red}Your character could not be saved, so it was not created. Please try again later.{x}"

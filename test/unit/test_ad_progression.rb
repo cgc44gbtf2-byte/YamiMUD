@@ -435,7 +435,7 @@ class TestAdProgression < Minitest::Test
     3.times { GC.start(full_mark: true, immediate_sweep: true) && Array.new(200_000) { {} } }
     refute_empty tech_mod.protection(@api, c), "timed protection"
     assert_equal 1, sets.state(c)["probe"], "the sets' combat state"
-    [tech_mod::TIMED, tech_mod::SUMMONS, sets::STATE].each { |m| assert_kind_of ObjectSpace::WeakKeyMap, m }
+    [tech_mod::TIMED, tech_mod::SUMMONS, sets::STATE].each { |m| assert_match(/WeakKeyMap\z/, m.class.name, "Ruby 3.3's own, or the pack's before it") }
   end
 
   # Out of ammunition, in words: "rifle rounds", never "rifle_rounds"

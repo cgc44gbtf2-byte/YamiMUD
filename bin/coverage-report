@@ -1,0 +1,24 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Puts the test workers' coverage together (rake test:coverage): the HTML
+# report in coverage/, a summary by system, and the files of the critical
+# systems with the least coverage. It judges nothing: no percentage fails.
+ENV["COVERAGE_COLLATE"] = "1"
+require_relative "../test/coverage_setup"
+require "json"
+
+CRITICAL = ["Persistence", "Networking", "Permissions and security", "Economy", "Deployment", "Content-pack APIs"].freeze
+res = CoverageSetup.collate!
+puts format("%-28s %8s %9s", "System", "covered", "lines")
+summary = res.groups.to_h do |name, files|
+  puts format("%-28s %7.1f%% %9d", name, files.covered_percent, files.lines_of_code) unless files.empty?
+  [name, files.empty? ? nil : files.covered_percent.round(1)]
+end
+puts format("%-28s %7.1f%% %9d", "Everything", res.covered_percent, res.files.lines_of_code)
+puts "", "Least covered files of the critical systems (20 lines or more):"
+weak = CRITICAL.flat_map { |g| res.groups[g].to_a.map { |f| [g, f] } }.select { |_, f| f.lines_of_code >= 20 }.min_by(12) { |_, f| f.covered_percent }
+weak.each { |g, f| puts format("  %5.1f%%  %-26s %s", f.covered_percent, g, f.project_filename.delete_prefix("/")) }
+File.write(File.join(CoverageSetup::ROOT, "coverage", "summary.json"),
+           "#{JSON.pretty_generate('covered' => res.covered_percent.round(2), 'groups' => summary)}\n")
+puts "", "coverage/index.html"

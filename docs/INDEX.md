@@ -59,6 +59,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 ## A
 
+- [A system through a pack](ENGINE_API.md#a-system-through-a-pack) · Engine API
 - [A topic page (1.0.19)](HELP.md#a-topic-page-1019) · The help system
 - [Abilities](COMPANIONS.md#abilities) · Companions, pets and summons
 - [Abilities](PRESENTATION.md#abilities) · Presentation
@@ -105,6 +106,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Ascension tracks and tiers](ASCENSION.md#ascension-tracks-and-tiers) · Equipment ascension
 - [Ashen Dominion](SCORE.md#ashen-dominion) · The score sheet (1.0.19, Ashen Dominion's refined in 1.0.21)
 - [Attachment points](EFFECTS.md#attachment-points) · Appearance effects
+- [Auditing gems](DEVELOPMENT.md#auditing-gems) · Development tools
 - [Automatic techniques (1.0.16)](COMBAT.md#automatic-techniques-1016) · Universal Combat and Projectile System (0.14.0)
 - [Autonomy and drones](VEHICLES.md#autonomy-and-drones) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 
@@ -149,6 +151,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Character creation](games/ASHEN_DOMINION.md#character-creation) · Ashen Dominion
 - [Checking a pack](guides/CONTENT_PACK_DEVELOPMENT.md#checking-a-pack) · Content Pack Development
 - [Checking packs before using them](CONTENT_PACKS.md#checking-packs-before-using-them) · Content packs and the DSL
+- [Choosing a language](LOCALIZATION.md#choosing-a-language) · Translations
 - [Claiming](TERRITORY.md#claiming) · Territorial claims and sovereignty
 - [Clients](guides/SERVER_ADMINISTRATION.md#clients) · Server Administration
 - [Clients and accessibility](PRESENTATION.md#clients-and-accessibility) · Presentation
@@ -240,6 +243,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Controller, combatant, target](COMBAT.md#controller-combatant-target) · Universal Combat and Projectile System (0.14.0)
 - [Controllers](TERRITORY.md#controllers) · Territorial claims and sovereignty
 - [Copyover: what is preserved](DEPLOYMENT.md#copyover-what-is-preserved) · GitHub-Integrated Live Update & Deployment
+- [Coverage](DEVELOPMENT.md#coverage) · Development tools
 - [Crafting](EQUIPMENT.md#crafting) · Equipment, Crafting and Item Sets (0.13.0)
 - [Creation settings and older characters (1.0.12)](games/ASHEN_DOMINION.md#creation-settings-and-older-characters-1012) · Ashen Dominion
 - [Credentials](DEPLOYMENT.md#credentials) · GitHub-Integrated Live Update & Deployment
@@ -279,6 +283,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Discovery](EXTRACTION.md#discovery) · Resource extraction and regeneration
 - [disguise_template (record disguise_template)](APPEARANCE.md#disguise_template-record-disguise_template) · Appearance and Identity
 - [Disguises and detection](APPEARANCE.md#disguises-and-detection) · Appearance and Identity
+- [Documentation](DEVELOPMENT.md#documentation) · Development tools
 - [Drafts and revisions](STUDIO.md#drafts-and-revisions) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Drafts and the editor](NOTES.md#drafts-and-the-editor) · Notes and boards
 - [Drafts, publishing and rollback](guides/BUILDER_GUIDE.md#drafts-publishing-and-rollback) · Builder Guide
@@ -335,6 +340,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Events](reference/API_REFERENCE.md#events) · API Reference
 - [Events and transactions](EFFECTS.md#events-and-transactions) · Appearance effects
 - [Events, hooks and logs](COMBAT.md#events-hooks-and-logs) · Universal Combat and Projectile System (0.14.0)
+- [Every day](DEVELOPMENT.md#every-day) · Development tools
 - [Evolution, rebirth and ascension](COMPANIONS.md#evolution-rebirth-and-ascension) · Companions, pets and summons
 - [Execution](EQUIPMENT.md#execution) · Equipment, Crafting and Item Sets (0.13.0)
 - [Exit codes](RECOVERY.md#exit-codes) · Deployment Recovery and Migrations
@@ -375,6 +381,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [game](reference/CONFIGURATION.md#game) · Configuration Reference
 - [Game systems](guides/BUILDER_GUIDE.md#game-systems) · Builder Guide
 - [gear](reference/CONFIGURATION.md#gear) · Configuration Reference
+- [Gems and servers](DEVELOPMENT.md#gems-and-servers) · Development tools
 - [GMCP](ACHIEVEMENTS.md#gmcp) · Achievements, titles, records and leaderboards
 - [GMCP](APPEARANCE.md#gmcp) · Appearance and Identity
 - [GMCP](COMPANIONS.md#gmcp) · Companions, pets and summons
@@ -418,6 +425,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 ## I
 
 - [Identity and recognition](APPEARANCE.md#identity-and-recognition) · Appearance and Identity
+- [In a pack](LOCALIZATION.md#in-a-pack) · Translations
 - [In-game help](CONTENT_PACKS.md#in-game-help) · Content packs and the DSL
 - [Inheritance](WORLD_BUILDING.md#inheritance) · YamiMUD World Building (0.8.0)
 - [Instances](PARTIES.md#instances) · Parties
@@ -479,6 +487,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Live world](STUDIO.md#live-world) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Live: the bench world with fights (bench/combat.rb)](COMBAT.md#live-the-bench-world-with-fights-benchcombatrb) · Universal Combat and Projectile System (0.14.0)
 - [Living worlds](guides/BUILDER_GUIDE.md#living-worlds) · Builder Guide
+- [localization](reference/CONFIGURATION.md#localization) · Configuration Reference
 - [logging](reference/CONFIGURATION.md#logging) · Configuration Reference
 - [Logistics](WARFARE.md#logistics) · Faction Warfare
 - [Loot](PARTIES.md#loot) · Parties
@@ -490,6 +499,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Main loop](ARCHITECTURE.md#main-loop) · Architecture
 - [Maintenance and abandonment](CONSTRUCTION.md#maintenance-and-abandonment) · Player construction and base building
 - [Making it yours](guides/PLAYER_GUIDE.md#making-it-yours) · Player Guide
+- [Map](ENGINE_API.md#map) · Engine API
 - [Marketplaces and auctions](ECONOMY.md#marketplaces-and-auctions) · Economy
 - [Mastery and specialization](SKILLS.md#mastery-and-specialization) · Skills
 - [Materials, quality, rarity, condition](EQUIPMENT.md#materials-quality-rarity-condition) · Equipment, Crafting and Item Sets (0.13.0)
@@ -722,6 +732,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Ruby API](RPG.md#ruby-api) · Universal RPG Library: statistics (0.11.0)
 - [Ruby API and events](EQUIPMENT.md#ruby-api-and-events) · Equipment, Crafting and Item Sets (0.13.0)
 - [Ruby API and events](VEHICLES.md#ruby-api-and-events) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [Rules that hold everywhere](ENGINE_API.md#rules-that-hold-everywhere) · Engine API
 - [Running](guides/SERVER_ADMINISTRATION.md#running) · Server Administration
 - [Running it](CAPACITY.md#running-it) · YamiMUD Capacity
 - [Running it](games/ASHEN_DOMINION.md#running-it) · Ashen Dominion
@@ -777,6 +788,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Sources](EFFECTS.md#sources) · Appearance effects
 - [Sources and sinks](ECONOMY.md#sources-and-sinks) · Economy
 - [Specializations](ASCENSION.md#specializations) · Equipment ascension
+- [Speed and memory](DEVELOPMENT.md#speed-and-memory) · Development tools
 - [Stability](guides/CONTENT_PACK_DEVELOPMENT.md#stability) · Content Pack Development
 - [Stability (1.0.0)](TESTING.md#stability-100) · Testing
 - [Stacking and priority](EFFECTS.md#stacking-and-priority) · Appearance effects
@@ -865,6 +877,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Tests](VEHICLES.md#tests) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Tests](games/ASHEN_DOMINION.md#tests) · Ashen Dominion
 - [Tests](guides/ENGINE_DEVELOPMENT.md#tests) · Engine Development
+- [Tests and the internet](DEVELOPMENT.md#tests-and-the-internet) · Development tools
 - [Text, display modes and accessibility](EFFECTS.md#text-display-modes-and-accessibility) · Appearance effects
 - [The campaign and encounters (1.0.10)](games/ASHEN_DOMINION.md#the-campaign-and-encounters-1010) · Ashen Dominion
 - [The default resources](RESOURCES.md#the-default-resources) · Universal Resource System (0.12.0)
@@ -879,6 +892,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [The expanded world](games/ASHEN_DOMINION.md#the-expanded-world) · Ashen Dominion
 - [The Frontier Survival Handbook](games/ASHEN_DOMINION.md#the-frontier-survival-handbook) · Ashen Dominion
 - [The GC pressure and snapshot cost found in 0.11.0](RESOURCES.md#the-gc-pressure-and-snapshot-cost-found-in-0110) · Universal Resource System (0.12.0)
+- [The gems](DEVELOPMENT.md#the-gems) · Development tools
 - [The guide](games/ASHEN_DOMINION.md#the-guide) · Ashen Dominion
 - [The hall of fame](ACHIEVEMENTS.md#the-hall-of-fame) · Achievements, titles, records and leaderboards
 - [The principles](RECOVERY.md#the-principles) · Deployment Recovery and Migrations
@@ -908,6 +922,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Transactions and events](COMPANIONS.md#transactions-and-events) · Companions, pets and summons
 - [Transfer](ADVANCEMENT.md#transfer) · Equipment Advancement (0.23.0)
 - [Transformations](APPEARANCE.md#transformations) · Appearance and Identity
+- [Translating](LOCALIZATION.md#translating) · Translations
 - [Turning it on](APPEARANCE.md#turning-it-on) · Appearance and Identity
 - [Typical players: one command every 10 s](CAPACITY.md#typical-players-one-command-every-10-s) · YamiMUD Capacity
 
@@ -953,6 +968,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [What is not done yet](ECONOMY.md#what-is-not-done-yet) · Economy
 - [What is not public](STABILITY.md#what-is-not-public) · Stability (1.0)
 - [What is promised](STABILITY.md#what-is-promised) · Stability (1.0)
+- [What is public](ENGINE_API.md#what-is-public) · Engine API
 - [What is public](STABILITY.md#what-is-public) · Stability (1.0)
 - [What is recovered automatically](RECOVERY.md#what-is-recovered-automatically) · Deployment Recovery and Migrations
 - [What it does](STUDIO.md#what-it-does) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)

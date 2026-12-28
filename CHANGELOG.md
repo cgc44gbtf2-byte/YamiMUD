@@ -2,6 +2,29 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.30 — A shorter welcome, and tools for developers
+
+**New characters (Ashen Dominion)**
+
+- The welcome after character creation is one short screen: your gifts, your skills and techniques, what you own, and what to do first (`guide next`). What the setup itself set off (achievements, the homestead's completion, an armor rank), the second list of abilities and the message of the day are no longer shown at that moment. They are all still in `achievements`, `abilities`, `ranks` and `handbook`.
+- **Whole words on narrow screens.** Room descriptions and the character creation screens wrap at the width your client reports, for clients that cut long lines in the middle of a word. If yours doesn't report a width: `prefs width 60`.
+
+**Fixed**
+
+- **Ruby 3.1 could crash** (a segmentation fault of Ruby's own) when a runaway script was stopped. Ruby 3.2 and 3.3 were not affected.
+- `--check-content` failed at the end for anyone but root when deployment was on.
+- Tests that assumed Ruby 3.3, or a fast network buffer.
+
+**For developers** ([docs/DEVELOPMENT.md](docs/DEVELOPMENT.md))
+
+- The server still needs no gems. A `Gemfile` for working on the engine; servers never receive it.
+- `rake docs:api` (the engine as HTML), `docs:html` (the guides as a web site), `docs:private`, `docs:all`; `test:coverage`; `bench:ips` and `bench:memory` over sixteen scenarios; `audit`.
+- [ENGINE_API.md](docs/ENGINE_API.md), a map of the engine; every method of the script API and the core of the pack DSL now says what it takes, returns and raises.
+- [Translations](docs/LOCALIZATION.md): `localization.locale`, a pack's `locales/*.yml` and `api.t`, English wherever one is missing. Character creation uses it so far.
+- No test can reach the internet, and GitHub's and webhooks' bad days are tested.
+
+Upgrading from 1.0.29: `update fetch v1.0.30`, `update validate v1.0.30`, `update hotboot v1.0.30`. No world, player or configuration change is needed.
+
 ## 1.0.29 — The update lock, the right copy, and watching GMCP
 
 - **Fixed: "another deployment is already in progress" after a hot-booted update.** The lock was carried through the copyover but never unlocked (the error was swallowed), and the password workers kept it. It is released when verification ends; a failure to release it is now logged.

@@ -56,3 +56,6 @@ run one after another on the same machine with the same `bench/economy.rb`:
     ruby bench/economy.rb --size large --seconds 20 [--economy] --out bench/results/<file>
 
 docs/ECONOMY.md#performance tabulates them.
+
+`ips-1.0.30.json` *(1.0.30)*: the sixteen scenarios of `bench/ips.rb`, measured by GitHub's machine in the Tooling workflow
+([docs/DEVELOPMENT.md](../../docs/DEVELOPMENT.md#speed-and-memory)). Compare with it only on the same kind of machine.

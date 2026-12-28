@@ -2,10 +2,10 @@
 
 # API Reference
 
-The public surface of YamiMUD 1.0.29 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
+The public surface of YamiMUD 1.0.30 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
 
 - [Pack DSL](#pack-dsl) (587)
-- [Script API](#script-api) (66)
+- [Script API](#script-api) (67)
 - [Systems through the script API](#systems-through-the-script-api)
 - [Events](#events) (493)
 - [GMCP packages](#gmcp-packages) (75)
@@ -51,8 +51,8 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `body_layout(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `capacity_rule(&block)` | Optional links between statistics and resources. Nothing is derived unless a pack says so here. | `lib/yamimud/rpg/dsl.rb` |
 | `carry_capacity_rule(&block)` |  | `lib/yamimud/gear/dsl.rb` |
-| `channel(name, **opts)` |  | `lib/yamimud/content/pack_context.rb` |
-| `channels()` |  | `lib/yamimud/content/pack_context.rb` |
+| `channel(name, **opts)` | A chat channel, with its command. | `lib/yamimud/content/pack_context.rb` |
+| `channels()` | What the pack has declared so far (the loader reads these). | `lib/yamimud/content/pack_context.rb` |
 | `combat_action(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
 | `combat_action_check(action, &block)` |  | `lib/yamimud/combat/dsl.rb` |
 | `combat_behavior(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
@@ -69,8 +69,8 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `combat_restriction(&block)` |  | `lib/yamimud/combat/dsl.rb` |
 | `combat_scenario(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
 | `combat_state(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
-| `command(name, **opts, &block)` |  | `lib/yamimud/content/pack_context.rb` |
-| `commands()` |  | `lib/yamimud/content/pack_context.rb` |
+| `command(name, **opts, &block)` | A command players can type. The block receives a Commands::Context and runs on the game loop. opts:: help:, usage:, aliases:, category:, capability: (who may use it; "play", everyone, unless given; docs/COMMANDS.md lists them), hidden: R… | `lib/yamimud/content/pack_context.rb` |
+| `commands()` | What the pack has declared so far (the loader reads these). | `lib/yamimud/content/pack_context.rb` |
 | `companion_ability(id, **attrs, &block)` |  | `lib/yamimud/companions/dsl.rb` |
 | `companion_acquisition(id, **attrs, &block)` |  | `lib/yamimud/companions/dsl.rb` |
 | `companion_bond(id, **attrs, &block)` |  | `lib/yamimud/companions/dsl.rb` |
@@ -258,9 +258,9 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `damage_policy(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `damage_type(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `death_policy(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
-| `define(kind, id, **attrs, &block)` |  | `lib/yamimud/content/pack_context.rb` |
+| `define(kind, id, **attrs, &block)` | Declares one definition of a kind; +item_template :sword do ... end+ and the like are this with the kind filled in. The block's setters become attributes, its procs hooks. Returns the Definition. | `lib/yamimud/content/pack_context.rb` |
 | `define_kind(kind)` | Declares a new content kind and a DSL method of the same name, e.g. define_kind :spell spell :fireball do ... end | `lib/yamimud/content/pack_context.rb` |
-| `definitions()` |  | `lib/yamimud/content/pack_context.rb` |
+| `definitions()` | What the pack has declared so far (the loader reads these). | `lib/yamimud/content/pack_context.rb` |
 | `deposit(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
 | `deposit_type(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
 | `detection_rule(&block)` |  | `lib/yamimud/appearance/dsl.rb` |
@@ -280,7 +280,7 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `enhancement(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `equip_slot(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `equipment_rank(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
-| `every(interval, name: …, &block)` |  | `lib/yamimud/content/pack_context.rb` |
+| `every(interval, name: …, &block)` | Runs the block every so many seconds (at least 0.1) while the pack is loaded; it receives the ScriptAPI. | `lib/yamimud/content/pack_context.rb` |
 | `extraction_access_rule(name, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
 | `extraction_activity(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
 | `extraction_category(id, **attrs, &block)` |  | `lib/yamimud/extraction/dsl.rb` |
@@ -297,11 +297,11 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `gear_ops()` |  | `lib/yamimud/gear/dsl.rb` |
 | `gear_policy(**attrs)` |  | `lib/yamimud/gear/dsl.rb` |
 | `gmcp_package(name, version: …, enabled: …, requires: …, &available)` | (1.0.28) A GMCP package this pack sends (api.gmcp) or takes (on :gmcp), so that the server lists it among those it supports. requires: configuration keys that must be set; enabled: false registers it without listing it; a block is asked … | `lib/yamimud/content/pack_context.rb` |
-| `gmcp_packages()` |  | `lib/yamimud/content/pack_context.rb` |
+| `gmcp_packages()` | What the pack has declared so far (the loader reads these). | `lib/yamimud/content/pack_context.rb` |
 | `help_category(id, title: …, order: …, description: …)` | A help category (1.0.0): help_category :crafting, title: "Crafting", order: 70 | `lib/yamimud/content/pack_context.rb` |
 | `help_topic(id, text = …, **attrs, &block)` | help_topic :rules, "Be kind." or help_topic :rules, summary: "...", text: "...", (1.0.0) title:, aliases: [...], category: :roleplay, syntax: [...], arguments: { "<name>" => "..." }, requirements: "...", examples: [...], related: [...], … | `lib/yamimud/content/pack_context.rb` |
 | `hit_anatomy(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
-| `hooks()` |  | `lib/yamimud/content/pack_context.rb` |
+| `hooks()` | What the pack has declared so far (the loader reads these). | `lib/yamimud/content/pack_context.rb` |
 | `include_file(relative)` | Evaluates another Ruby file from inside this pack's directory. | `lib/yamimud/content/pack_context.rb` |
 | `injury_type(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
 | `item_affix(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
@@ -309,11 +309,11 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `item_property_rule(&block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `item_set(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `journal_folder(id, **attrs, &block)` |  | `lib/yamimud/notes/dsl.rb` |
-| `kinds()` |  | `lib/yamimud/content/pack_context.rb` |
+| `kinds()` | What the pack has declared so far (the loader reads these). | `lib/yamimud/content/pack_context.rb` |
 | `leaderboard(id, **attrs)` |  | `lib/yamimud/achievements/dsl.rb` |
 | `leaderboard_source(name, &block)` |  | `lib/yamimud/achievements/dsl.rb` |
 | `lease_template(id, **attrs, &block)` |  | `lib/yamimud/property/dsl.rb` |
-| `log(message)` |  | `lib/yamimud/content/pack_context.rb` |
+| `log(message)` | Writes a line to the server log under the pack's name. | `lib/yamimud/content/pack_context.rb` |
 | `loot_table(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `marketplace(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
 | `material(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
@@ -325,7 +325,7 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `movement_mode(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `movement_profile(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `msdp_variable(name, &block)` | An MSDP variable clients can REPORT/SEND. The block receives the session and returns a string, number, array or hash: msdp_variable "HEALTH" do \|session\| session.character&.[] (:hp) end | `lib/yamimud/content/pack_context.rb` |
-| `msdp_variables()` |  | `lib/yamimud/content/pack_context.rb` |
+| `msdp_variables()` | What the pack has declared so far (the loader reads these). | `lib/yamimud/content/pack_context.rb` |
 | `note_board(id, **attrs, &block)` |  | `lib/yamimud/notes/dsl.rb` |
 | `note_category(id, **attrs, &block)` |  | `lib/yamimud/notes/dsl.rb` |
 | `note_filter(name, &block)` |  | `lib/yamimud/notes/dsl.rb` |
@@ -334,7 +334,7 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `notes_hooks()` |  | `lib/yamimud/notes/dsl.rb` |
 | `notes_ops()` |  | `lib/yamimud/notes/dsl.rb` |
 | `notes_policy(**attrs)` |  | `lib/yamimud/notes/dsl.rb` |
-| `on(event, priority: …, &block)` |  | `lib/yamimud/content/pack_context.rb` |
+| `on(event, priority: …, &block)` | Runs the block when the engine publishes an event: docs/reference/ API_REFERENCE.md lists them, examples/dsl_reference.rb shows what each carries. The block receives the event (event[:character], ...). For a before_ event, event.cancel!(… | `lib/yamimud/content/pack_context.rb` |
 | `on_combat_event(name, priority: …, &block)` |  | `lib/yamimud/combat/dsl.rb` |
 | `on_crafted(priority: …, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `on_economy_event(name, priority: …, &block)` |  | `lib/yamimud/economy/dsl.rb` |
@@ -346,7 +346,7 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `on_stat_change(priority: …, &block)` |  | `lib/yamimud/rpg/dsl.rb` |
 | `on_unequip(priority: …, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `on_vehicle_event(name, priority: …, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
-| `pack_name()` |  | `lib/yamimud/content/pack_context.rb` |
+| `pack_name()` | What the pack has declared so far (the loader reads these). | `lib/yamimud/content/pack_context.rb` |
 | `party_comm_rule(name, &block)` |  | `lib/yamimud/parties/dsl.rb` |
 | `party_distribution(name, &block)` |  | `lib/yamimud/parties/dsl.rb` |
 | `party_formula(name, &block)` |  | `lib/yamimud/parties/dsl.rb` |
@@ -534,7 +534,7 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `requirement_type(name, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `resonance_category(id, **attrs, &block)` |  | `lib/yamimud/gear/dsl.rb` |
 | `reward_policy(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |
-| `root()` |  | `lib/yamimud/content/pack_context.rb` |
+| `root()` | What the pack has declared so far (the loader reads these). | `lib/yamimud/content/pack_context.rb` |
 | `rpg_hooks()` |  | `lib/yamimud/rpg/dsl.rb` |
 | `rpg_ops()` |  | `lib/yamimud/rpg/dsl.rb` |
 | `rpg_resource(id, **attrs, &block)` |  | `lib/yamimud/rpg/dsl.rb` |
@@ -567,7 +567,7 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `territory_rule(name, &block)` |  | `lib/yamimud/territory/dsl.rb` |
 | `territory_type(id, **attrs, &block)` |  | `lib/yamimud/territory/dsl.rb` |
 | `territory_upkeep_rule(name, &block)` |  | `lib/yamimud/territory/dsl.rb` |
-| `timers()` |  | `lib/yamimud/content/pack_context.rb` |
+| `timers()` | What the pack has declared so far (the loader reads these). | `lib/yamimud/content/pack_context.rb` |
 | `title(id, **attrs)` |  | `lib/yamimud/achievements/dsl.rb` |
 | `toll(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
 | `trade_route(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
@@ -613,71 +613,72 @@ The `api` a hook receives (`YamiMUD::Content::ScriptAPI`).
 | Method | | Defined in |
 |---|---|---|
 | `achievements()` |  | `lib/yamimud/content/script_api.rb` |
-| `adjust_affinity(npc, actor, amount)` |  | `lib/yamimud/content/script_api.rb` |
+| `adjust_affinity(npc, actor, amount)` | Changes how much an NPC likes someone, within the engine's limits. Returns the new value (nil for an NPC without a mind). | `lib/yamimud/content/script_api.rb` |
 | `adjust_standing(character, faction, amount, reason: …)` | Changes standing (allies and rivals follow when gameplay is on). | `lib/yamimud/content/script_api.rb` |
-| `affinity(npc, actor)` |  | `lib/yamimud/content/script_api.rb` |
-| `after(seconds, owner: …, &block)` |  | `lib/yamimud/content/script_api.rb` |
-| `announce(message)` |  | `lib/yamimud/content/script_api.rb` |
+| `affinity(npc, actor)` | How much an NPC likes someone: an Integer, 0 for a stranger, negative for dislike. | `lib/yamimud/content/script_api.rb` |
+| `after(seconds, owner: …, &block)` | Runs the block once, after so many seconds. Not saved: a restart forgets it, a hot reboot too. Returns the task; engine.scheduler.cancel(task) stops it. owner:: a name, so that a whole group can be cancelled together. | `lib/yamimud/content/script_api.rb` |
+| `announce(message)` | Tells every player in the game, marked as an announcement. | `lib/yamimud/content/script_api.rb` |
 | `appearance()` |  | `lib/yamimud/content/script_api.rb` |
-| `balance(character, cur = …)` |  | `lib/yamimud/content/script_api.rb` |
-| `broadcast(room, message, except: …)` |  | `lib/yamimud/content/script_api.rb` |
-| `client_info(character)` |  | `lib/yamimud/content/script_api.rb` |
+| `balance(character, cur = …)` | How much money a character has, in a currency (the default one). | `lib/yamimud/content/script_api.rb` |
+| `broadcast(room, message, except: …)` | Sends text to everyone in a room. except:: one character, or several, who don't get it. | `lib/yamimud/content/script_api.rb` |
+| `client_info(character)` | What is known of a character's client: a Hash with :client, :transport, :terminal, :size, :charset, :color, :tls and the protocols in use. nil without a connection. For staff and diagnosis: don't show it to others. | `lib/yamimud/content/script_api.rb` |
 | `combat()` |  | `lib/yamimud/content/script_api.rb` |
-| `condition_intensity(scope, name)` |  | `lib/yamimud/content/script_api.rb` |
-| `config(key)` |  | `lib/yamimud/content/script_api.rb` |
+| `condition_intensity(scope, name)` | How strong a condition is in a place; 0 when it isn't there. | `lib/yamimud/content/script_api.rb` |
+| `config(key)` | A server setting by its dotted name, e.g. api.config("server.name"); nil when there is none. Read-only. | `lib/yamimud/content/script_api.rb` |
 | `construction()` |  | `lib/yamimud/content/script_api.rb` |
-| `content()` |  | `lib/yamimud/content/script_api.rb` |
-| `currency()` |  | `lib/yamimud/content/script_api.rb` |
-| `damage(item, amount, actor: …)` |  | `lib/yamimud/content/script_api.rb` |
+| `content()` | The Content::Registry of everything packs defined. | `lib/yamimud/content/script_api.rb` |
+| `currency()` | The name of the game's default currency. | `lib/yamimud/content/script_api.rb` |
+| `damage(item, amount, actor: …)` | Damages a thing that has durability; at none left it breaks. Returns its state. (Creatures are hurt through #combat.) Raises ValidationError for a thing that can't be damaged. | `lib/yamimud/content/script_api.rb` |
 | `danger(room, level: …, seconds: …)` | Marks a room dangerous for some seconds: NPCs there and next door notice, and decide whether to flee or investigate. | `lib/yamimud/content/script_api.rb` |
-| `destroy(entity)` |  | `lib/yamimud/content/script_api.rb` |
+| `destroy(entity)` | Removes an entity from the world for good. Raises ValidationError for a player's character. | `lib/yamimud/content/script_api.rb` |
 | `discord_status(character, **fields)` | Updates Discord rich presence for Mudlet users (External.Discord.Status). | `lib/yamimud/content/script_api.rb` |
-| `emote(actor, message)` |  | `lib/yamimud/content/script_api.rb` |
-| `engine()` |  | `lib/yamimud/content/script_api.rb` |
-| `events()` |  | `lib/yamimud/content/script_api.rb` |
-| `every(seconds, owner: …, &block)` |  | `lib/yamimud/content/script_api.rb` |
+| `emote(actor, message)` | An actor does something ("nods."): the room sees their name and the message, and :emoted is published. | `lib/yamimud/content/script_api.rb` |
+| `engine()` | The running Engine. Reaching through it is allowed and not promised to stay the same: prefer the methods here. | `lib/yamimud/content/script_api.rb` |
+| `events()` | The EventBus. In a pack, +on+ is the usual way to subscribe: it is undone when the pack reloads. | `lib/yamimud/content/script_api.rb` |
+| `every(seconds, owner: …, &block)` | Runs the block again and again. In a pack's own file use the DSL's +every+ instead: it stops when the pack reloads. Not saved. Returns the task. Raises ArgumentError for an interval that isn't positive. | `lib/yamimud/content/script_api.rb` |
 | `extraction()` |  | `lib/yamimud/content/script_api.rb` |
-| `find_player(name)` |  | `lib/yamimud/content/script_api.rb` |
+| `find_player(name)` | A character in the game now, by name in any case; nil when they are not. | `lib/yamimud/content/script_api.rb` |
 | `format(viewer = …)` | (1.0.0) Output laid out for one viewer (docs/PRESENTATION.md#formatting): api.format(player).header("Bounty board"), .table(rows, headers: [...]), .kv(pairs), .bar(v, max), .section(title, lines), .notice(:warning, text)... In the viewer… | `lib/yamimud/content/script_api.rb` |
 | `gear()` |  | `lib/yamimud/content/script_api.rb` |
-| `gmcp(character, package, data = …)` |  | `lib/yamimud/content/script_api.rb` |
-| `harvest(actor, node)` |  | `lib/yamimud/content/script_api.rb` |
-| `log(message)` |  | `lib/yamimud/content/script_api.rb` |
-| `mechanism_state(item)` |  | `lib/yamimud/content/script_api.rb` |
-| `media_load(character, name:, url: …)` |  | `lib/yamimud/content/script_api.rb` |
+| `gmcp(character, package, data = …)` | Sends a GMCP message to a character's client, e.g. api.gmcp(char, "Char.Vitals", { "hp" => 10, "maxhp" => 20 }) Nothing is sent to a client that didn't ask for the package. Declare a package of your own with the DSL's +gmcp_package+ (doc… | `lib/yamimud/content/script_api.rb` |
+| `harvest(actor, node)` | Gathers from a resource node: checks what it asks and the season, gives the actor the yield and starts regrowth. Returns the items. Raises ValidationError when the actor can't or nothing is left. | `lib/yamimud/content/script_api.rb` |
+| `log(message)` | Writes a line to the server log, marked as content's. Never log secrets. | `lib/yamimud/content/script_api.rb` |
+| `mechanism_state(item)` | The state of a mechanism (a lever, a door's lock, a machine). | `lib/yamimud/content/script_api.rb` |
+| `media_load(character, name:, url: …)` | Has the client fetch a sound or piece of music before it is needed. | `lib/yamimud/content/script_api.rb` |
 | `media_play(character, name:, **opts)` | Mudlet sound/music via GMCP Client.Media (MSP over GMCP). Options per Mudlet: name (required), url, type ("sound"\|"music"), tag, volume, fadein, fadeout, start, finish, loops, priority, continue, key. | `lib/yamimud/content/script_api.rb` |
-| `media_stop(character, **opts)` |  | `lib/yamimud/content/script_api.rb` |
-| `mind(npc)` |  | `lib/yamimud/content/script_api.rb` |
+| `media_stop(character, **opts)` | Stops media started with #media_play (all of it, or what matches a tag or name). | `lib/yamimud/content/script_api.rb` |
+| `mind(npc)` | An autonomous NPC's AI::Mind (needs, memories, relationships); nil for one without a mind. | `lib/yamimud/content/script_api.rb` |
 | `move(actor, direction)` | Moves an actor through an exit, honouring closed doors and :before_move vetoes. Returns true on success. | `lib/yamimud/content/script_api.rb` |
 | `msdp_update(character)` | Pushes changed MSDP values to the character's client now. | `lib/yamimud/content/script_api.rb` |
 | `notes()` |  | `lib/yamimud/content/script_api.rb` |
-| `notice(room, subject, salience: …)` |  | `lib/yamimud/content/script_api.rb` |
+| `notice(room, subject, salience: …)` | Has the minds in a room notice something; a striking event (a high salience) makes them reconsider soon. | `lib/yamimud/content/script_api.rb` |
 | `parties()` |  | `lib/yamimud/content/script_api.rb` |
 | `pay(character, amount, cur = …)` | Gives (negative: takes) money; returns false if they cannot pay. | `lib/yamimud/content/script_api.rb` |
-| `players_in(room)` |  | `lib/yamimud/content/script_api.rb` |
+| `players_in(room)` | The player characters in a room ([] for nil), as an Array. | `lib/yamimud/content/script_api.rb` |
 | `properties()` |  | `lib/yamimud/content/script_api.rb` |
-| `quest_active?(character, key)` |  | `lib/yamimud/content/script_api.rb` |
-| `quest_completions(character, key)` |  | `lib/yamimud/content/script_api.rb` |
-| `record(type, key)` |  | `lib/yamimud/content/script_api.rb` |
+| `quest_active?(character, key)` | Whether a character is on a quest now. | `lib/yamimud/content/script_api.rb` |
+| `quest_completions(character, key)` | How often a character has finished a quest. | `lib/yamimud/content/script_api.rb` |
+| `record(type, key)` | One builder record of a type, by its key: {key, id, where, data}, or nil. The data is a copy; changing it changes nothing. | `lib/yamimud/content/script_api.rb` |
 | `records(type)` | Copies of builder records of a type (shops, quests, factions, events, templates, or a pack's own record types): [{key, id, where, data}]. | `lib/yamimud/content/script_api.rb` |
-| `relation_id(actor)` |  | `lib/yamimud/content/script_api.rb` |
-| `remember(npc, kind, subject, salience: …)` |  | `lib/yamimud/content/script_api.rb` |
-| `resource_left(node)` |  | `lib/yamimud/content/script_api.rb` |
-| `room(ref)` |  | `lib/yamimud/content/script_api.rb` |
-| `rpg()` | Sends a GMCP message to a character's client, e.g. api.gmcp(char, "Char.Vitals", { "hp" => 10, "maxhp" => 20 }) The statistics library (RPG::Library): api.rpg.value(npc, :strength), api.rpg.apply_modifier(char, stat: :speed, op: "percent… | `lib/yamimud/content/script_api.rb` |
-| `say(actor, message)` |  | `lib/yamimud/content/script_api.rb` |
-| `set_condition(scope, name, intensity = …, seconds: …)` |  | `lib/yamimud/content/script_api.rb` |
-| `set_mechanism(item, state, actor: …)` |  | `lib/yamimud/content/script_api.rb` |
-| `spawn(proto_ref, into:)` |  | `lib/yamimud/content/script_api.rb` |
-| `standing(character, faction)` |  | `lib/yamimud/content/script_api.rb` |
-| `tell(character, message)` |  | `lib/yamimud/content/script_api.rb` |
+| `relation_id(actor)` | How NPCs' memories name someone: characters by name, others by id. | `lib/yamimud/content/script_api.rb` |
+| `remember(npc, kind, subject, salience: …)` | Gives an NPC a memory. kind:: what sort, e.g. "seen" or "helped". subject:: whom or what (see #relation_id). salience:: how much it matters; higher is kept longer. Does nothing for an NPC without a mind. | `lib/yamimud/content/script_api.rb` |
+| `resource_left(node)` | How much is left in a resource node (0 for anything else). | `lib/yamimud/content/script_api.rb` |
+| `room(ref)` | A Room by its reference ("area:room"); nil when there is none. | `lib/yamimud/content/script_api.rb` |
+| `rpg()` | The statistics library (RPG::Library): api.rpg.value(npc, :strength), api.rpg.apply_modifier(char, stat: :speed, op: "percent", value: 10, source: "spell:haste", duration: 60) | `lib/yamimud/content/script_api.rb` |
+| `say(actor, message)` | An actor says something aloud: the room sees it and :said is published. Does nothing for an actor who is nowhere. | `lib/yamimud/content/script_api.rb` |
+| `set_condition(scope, name, intensity = …, seconds: …)` | Marks a place with a named condition (flooded, burning, ...). Saved, and still there after a restart. scope:: "room:<id>", "area:<key>" or "zone:<key>". intensity:: true, or a number. seconds:: how long, in real time; nil for good. Raise… | `lib/yamimud/content/script_api.rb` |
+| `set_mechanism(item, state, actor: …)` | Puts a mechanism in one of its states and runs what follows, linked mechanisms included. Does nothing for a state it doesn't have. | `lib/yamimud/content/script_api.rb` |
+| `spawn(proto_ref, into:)` | Makes an entity from a prototype and puts it in a room, a container or an actor. Returns the entity. api.spawn("ad_catalog:glow_lantern", into: character) Raises ValidationError when there is no such prototype. Saved with the world. | `lib/yamimud/content/script_api.rb` |
+| `standing(character, faction)` | A character's standing with a faction: an Integer, 0 when they never met. | `lib/yamimud/content/script_api.rb` |
+| `t(key, english = …, **vars)` | (1.0.30) A text in the game's language, by its key; the English given here when there is no translation (docs/LOCALIZATION.md). api.t("my_pack.shop.sold", "You sell %{item}.", item: item.name) Returns a String. Never raises for a transla… | `lib/yamimud/content/script_api.rb` |
+| `tell(character, message)` | Sends text to one character (colour tags allowed). Does nothing for nil or for someone without a connection. | `lib/yamimud/content/script_api.rb` |
 | `territories()` |  | `lib/yamimud/content/script_api.rb` |
-| `think(npc, delay = …)` |  | `lib/yamimud/content/script_api.rb` |
+| `think(npc, delay = …)` | Has an NPC decide again soon, after +delay+ seconds (never later than it would have). | `lib/yamimud/content/script_api.rb` |
 | `vehicles()` |  | `lib/yamimud/content/script_api.rb` |
 | `wander(npc, roam: …)` | Moves through a random open exit, staying inside the NPC's area unless `roam: true`. | `lib/yamimud/content/script_api.rb` |
 | `warfare()` |  | `lib/yamimud/content/script_api.rb` |
 | `weather(room)` |  | `lib/yamimud/content/script_api.rb` |
-| `world()` |  | `lib/yamimud/content/script_api.rb` |
+| `world()` | The World: rooms, areas, entities, prototypes. | `lib/yamimud/content/script_api.rb` |
 
 ## Systems through the script API
 

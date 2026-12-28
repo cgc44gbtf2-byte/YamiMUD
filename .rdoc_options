@@ -1,0 +1,11 @@
+---
+title: YamiMUD API
+main_page: docs/ENGINE_API.md
+markup: rdoc
+encoding: UTF-8
+charset: UTF-8
+visibility: :protected
+line_numbers: false
+hyperlink_all: false
+exclude:
+- "(\\A|/)(content|config|data[^/]*|backups[^/]*|log|logs|tmp|releases[^/]*|shared[^/]*|deployment|current|coverage|bench|contrib|vendor)/(?!.*lib/yamimud)"

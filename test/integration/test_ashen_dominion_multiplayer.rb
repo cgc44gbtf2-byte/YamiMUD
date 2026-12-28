@@ -50,7 +50,7 @@ class TestAshenDominionMultiplayer < Minitest::Test
         c.cmd("strength 6 durability 6 reflexes 4 perception 4", /Choose 1-6/, timeout: 15)
         c.cmd("1", /Choose 1-6/, timeout: 15)
         c.cmd("1", /Type 'yes'.*to begin/, timeout: 15)
-        c.cmd("yes", /how the desert treats you/, timeout: 30)
+        c.cmd("yes", /how the desert treats you|Everything else: +handbook/, timeout: 30)
         c.drain(0.3)
         clients[n] = c
       end
@@ -704,7 +704,7 @@ class TestAshenDominionMultiplayerCopyover < Minitest::Test
     c.cmd("strength 6 durability 6 reflexes 4 perception 4", /Choose 1-6/)
     c.cmd("1", /Choose 1-6/)
     c.cmd("1", /Type 'yes'.*to begin/)
-    c.cmd("yes", /how the desert treats you/, timeout: 30)
+    c.cmd("yes", /how the desert treats you|Everything else: +handbook/, timeout: 30)
     c.drain(0.3)
     c
   end

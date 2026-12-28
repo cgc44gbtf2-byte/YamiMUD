@@ -16,7 +16,7 @@ module YamiMUD
           @char = nil
           @steps = session.engine.content.all(:chargen_step).sort_by { |d| [d[:order] || 100, d.id.to_s] }
           @index = 0
-          session.send_line("Creating a new character. Type 'cancel' at any time to stop.")
+          session.send_line(say(session, "start", "Creating a new character. Type 'cancel' at any time to stop."))
         end
 
         def leave(session)
@@ -24,11 +24,11 @@ module YamiMUD
         end
 
         def prompt(session)
-          return "Character name: " if @step == :name
+          return say(session, "name", "Character name: ") if @step == :name
 
           defn = @steps[@index] or return nil
           text = defn.call(:prompt, session, @char)
-          text || "#{defn.id}: "
+          text ? fitted(session, text.to_s) : "#{defn.id}: "
         end
 
         def handle(session, line)
@@ -39,13 +39,24 @@ module YamiMUD
 
         private
 
+        def say(session, key, english, **vars) = session.engine.localization.t("yamimud.creation.#{key}", english, **vars)
+
+        # (1.0.30) Within the client's window, when it is known (the space
+        # after the question stays).
+        def fitted(session, text)
+          pres = session.engine.presentation
+          return text unless pres.width_known?(session)
+
+          pres.format_for(session).fit(text.rstrip) + text[/\s*\z/]
+        end
+
         def choose_name(session, name)
           engine = session.engine
-          return session.send_line("Names are 3-16 letters with no spaces or digits.") unless Character.valid_name?(name)
+          return session.send_line(say(session, "invalid_name", "Names are 3-16 letters with no spaces or digits.")) unless Character.valid_name?(name)
 
           name = name.capitalize
           if engine.players.exists?(name) || engine.world.character(name) || !engine.reserve_name(name)
-            return session.send_line("That name is already taken.")
+            return session.send_line(say(session, "taken", "That name is already taken."))
           end
 
           @char = Character.new(id: ID.generate("c"), name: name, account_name: session.account.name,
@@ -68,14 +79,14 @@ module YamiMUD
         def finish(session)
           engine = session.engine
           char = @char
-          session.send_line("Creating #{char.name}...")
+          session.send_line(say(session, "saving", "Creating %{name}...", name: char.name))
           engine.create_character(session, char) do |ok|
             @char = nil
             engine.release_name(char.name)
             if ok
               engine.enter_game(session, char.name)
             else
-              session.send_line("{red}Your character could not be saved, so it was not created. Please try again later.{x}")
+              session.send_line(say(session, "not_saved", "{red}Your character could not be saved, so it was not created. Please try again later.{x}"))
               session.pop_handler
             end
           end

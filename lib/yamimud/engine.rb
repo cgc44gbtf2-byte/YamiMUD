@@ -40,7 +40,7 @@ module YamiMUD
     include Instrumentation    # metrics
     include WorldSystems       # geography data, environment, world events, NPC routines
 
-    attr_reader :config, :store, :world, :events, :scheduler, :commands, :dispatcher, :content, :loader,
+    attr_reader :localization, :config, :store, :world, :events, :scheduler, :commands, :dispatcher, :content, :loader,
                 :accounts, :players, :channels, :sessions, :server, :behavior_runner, :api, :backups,
                 :started_at, :state, :restart_command, :data_dir, :boot_time, :copyover, :metrics, :copyover_report,
                 :writer, :hash_pool, :rate_limiter, :bootstrap, :completions, :password_policy, :watchdog,
@@ -59,6 +59,7 @@ module YamiMUD
       @msdp_variables = {}
       @gmcp_packages = Protocols::GmcpPackages.new(config)
       @metrics = Metrics.new
+      @localization = Localization.new(config["localization.locale"])
       @events = EventBus.new
       @events.metrics = @metrics
       @scheduler = Scheduler.new
