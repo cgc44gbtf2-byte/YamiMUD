@@ -2,7 +2,7 @@
 
 # API Reference
 
-The public surface of YamiMUD 1.0.28 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
+The public surface of YamiMUD 1.0.29 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
 
 - [Pack DSL](#pack-dsl) (587)
 - [Script API](#script-api) (66)
@@ -10,7 +10,7 @@ The public surface of YamiMUD 1.0.28 (data schema 10): what [1.x keeps stable](.
 - [Events](#events) (493)
 - [GMCP packages](#gmcp-packages) (75)
 - [Launcher options](#launcher-options) (25)
-- [Commands](#commands) (345)
+- [Commands](#commands) (346)
 
 ## Pack DSL
 
@@ -1012,6 +1012,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `generate` |  |
 | `get` | take |
 | `give` |  |
+| `gmcp` |  |
 | `go` | enter |
 | `goto` |  |
 | `grant` |  |

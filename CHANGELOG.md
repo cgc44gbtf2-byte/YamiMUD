@@ -2,6 +2,15 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.29 — The update lock, the right copy, and watching GMCP
+
+- **Fixed: "another deployment is already in progress" after a hot-booted update.** The lock was carried through the copyover but never unlocked (the error was swallowed), and the password workers kept it. It is released when verification ends; a failure to release it is now logged.
+- Fixed: a successful update said "Deployment prepare (...) failed:" on its way.
+- **An old copy refuses to start.** `bin/yamimud` started by hand beside an installed release that is as new or newer, or from inside a release without `--config` and `--root`, says so and how to start the game: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#starting-the-right-copy).
+- **`gmcp`** for staff: who uses GMCP, what a client supports, and the messages as they pass (`gmcp watch <player>`, `gmcp watch new`), without passwords or written text: [docs/PROTOCOLS.md](docs/PROTOCOLS.md#watching-gmcp).
+
+Upgrading from 1.0.28: if `update status` says `locked true`, type `copyover` first (this once). Then `update fetch v1.0.29`, `update validate v1.0.29`, `update hotboot v1.0.29`. No world, player or configuration change is needed. In a folder first unpacked before 1.0.29, replace the old programs once: see the link above.
+
 ## 1.0.28 — The server lists its GMCP packages (experimental)
 
 - As soon as a client agrees to GMCP, the server sends its own `Core.Supports.Set` with the packages it supports, before any other GMCP message: [docs/PROTOCOLS.md](docs/PROTOCOLS.md#what-the-server-supports). Once for each agreement, over Telnet, TLS and WebSocket; not again after a copyover. A YamiMUD extension, not a GMCP standard. `protocols.gmcp_advertise_supports: false` switches it off.

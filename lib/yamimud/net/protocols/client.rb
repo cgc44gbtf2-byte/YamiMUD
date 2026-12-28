@@ -37,6 +37,10 @@ module YamiMUD
       attr_reader :client_name, :client_version, :terminal_type, :mtts, :width, :height, :environ,
                   :gmcp_supports, :charset, :ttype_values, :msdp_reported
 
+      # (1.0.29) Called with (:out or :in, package, data) for each GMCP
+      # message while staff watch this connection (GmcpWatch); nil otherwise.
+      attr_accessor :gmcp_tap
+
       def initialize(connection, provider, enabled: ALL, strict_supports: false)
         @strict_supports = strict_supports
         @conn = connection
@@ -158,6 +162,7 @@ module YamiMUD
         else
           @telnet.send_subneg(T::GMCP, payload.encode(Encoding::UTF_8).b)
         end
+        @gmcp_tap&.call(:out, package, data)
         true
       end
 
@@ -377,6 +382,7 @@ module YamiMUD
             json.strip
           end
         end
+        @gmcp_tap&.call(:in, package, payload)
         case package.downcase
         when "core.hello"
           if payload.is_a?(Hash)

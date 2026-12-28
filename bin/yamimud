@@ -428,6 +428,11 @@ original_argv.each do |arg|
 end
 restart_command = [RbConfig.ruby, File.expand_path(__FILE__), *restart_argv]
 
+if options[:copyover].nil? && (why = YamiMUD::Deployment::LaunchGuard.refusal(config, explicit: !(options[:config] || options[:root]).nil?))
+  warn "Refusing to start: #{why}"
+  exit 2
+end
+
 engine = YamiMUD::Engine.new(config, install_signals: true, restart_command: restart_command,
                                      copyover_state: options[:copyover])
 begin

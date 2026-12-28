@@ -974,7 +974,10 @@ module YamiMUD
         when %w[fetch done] then "Staged release #{r['release_id']} (#{r.dig('classification', 'category')}, tree #{r['digest'].to_s[0, 12]})."
         when %w[validate done]
           "Validation of #{r['release_id']}: #{r['ok'] ? 'PASSED' : "FAILED (#{Array(r['errors']).first(3).join('; ')})"}."
-        else "Deployment #{op['kind']} (#{op['id']}) failed: #{op['error']}"
+        else
+          # (1.0.29: any other kind that ended well, such as the preparation
+          # of an update, was reported as failed)
+          op["state"] == "done" ? "Deployment #{op['kind']} finished." : "Deployment #{op['kind']} (#{op['id']}) failed: #{op['error']}"
         end
       end
 
@@ -1042,12 +1045,16 @@ module YamiMUD
       end
 
       # The deployment lock's descriptor survives the copyover exec; the new
-      # process adopts it and lets it go when verification ends.
+      # process adopts it and lets it go when verification ends. (1.0.29) As
+      # a File: an IO has no flock, so the lock was only closed, never
+      # unlocked, and the helper processes started before this (which carry
+      # the same descriptor) kept it: "another deployment is already in
+      # progress" until the next copyover.
       def adopt_lock_from_copyover
         fd = @engine.copyover_report&.dig("deployment", "lock_fd")
         return unless fd
 
-        @held_lock = IO.for_fd(fd.to_i, autoclose: true)
+        @held_lock = File.for_fd(fd.to_i, "r+", autoclose: true)
         @held_lock.close_on_exec = true
       rescue ArgumentError, SystemCallError
         @held_lock = nil

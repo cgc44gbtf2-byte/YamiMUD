@@ -38,7 +38,7 @@ LAYERS = {
                 world/attributes world/records world/geography
                 world/dirty_tracking world/persistence world/inheritance world/spatial world/movement world/publishing world/world world/seed_expansion world/expansion_runner],
   "accounts" => %w[accounts/password accounts/account accounts/account_manager accounts/player_store],
-  "net" => %w[net/telnet net/protocols/msdp net/protocols/mssp net/protocols/gmcp_packages net/protocols/client net/tls net/websocket
+  "net" => %w[net/telnet net/protocols/msdp net/protocols/mssp net/protocols/gmcp_packages net/protocols/client net/gmcp_watch net/tls net/websocket
               net/tls_front net/metrics_http net/selector net/activity net/connection_output net/connection net/server],
   "building" => %w[building/geography_drafts building/workspace building/validator building/forms mapping generation],
   "environment" => %w[environment world_events routines],
@@ -89,7 +89,7 @@ LAYERS = {
                         achievements/views achievements/system],
   "presentation" => %w[presentation/theme presentation/prefs presentation/format presentation/messages
                        presentation/help_topics presentation/help presentation/prompt presentation/hud presentation/html presentation/sample presentation/sources presentation/score presentation/score_sections presentation/system],
-  "deployment" => %w[deployment/config_helpers deployment/manifest deployment/layout deployment/classifier deployment/journal
+  "deployment" => %w[deployment/config_helpers deployment/manifest deployment/layout deployment/launch_guard deployment/classifier deployment/journal
                      deployment/content_state deployment/content_undo deployment/snapshot deployment/migration
                      deployment/notifications deployment/archive deployment/github_client deployment/sandbox
                      deployment/activator deployment/validator deployment/pipeline deployment/preparation deployment/health
