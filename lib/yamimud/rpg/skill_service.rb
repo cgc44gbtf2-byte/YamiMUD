@@ -1153,8 +1153,11 @@ module YamiMUD
         out = { "action_kinds" => [act.defn["kind"].to_s], "action_categories" => [act.defn["category"].to_s],
                 "uses" => [act.defn["uses"].to_s], "ranged" => [%w[ranged throw].include?(act.defn["uses"].to_s).to_s] }
         g = @engine.gear
-        if act.weapon && g.enabled? && g.gear?(act.weapon)
-          v = g.view(act.weapon)
+        # (1.0.32) An ordinary attack names no weapon of its own: what it is
+        # made with is in the profile decided when it was declared.
+        weapon = act.weapon || ((id = act.profile&.[]("item")) && world&.find(id))
+        if weapon && g.enabled? && g.gear?(weapon)
+          v = g.view(weapon)
           out["weapon_categories"] = v.categories
           out["weapon_tags"] = v.tags
           out["weapon_classes"] = [v.weapon&.[]("class").to_s]

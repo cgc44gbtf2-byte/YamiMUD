@@ -46,12 +46,17 @@ task docs: %w[docs:commands docs:reference]
 # the game's own (docs/games) and past reports.
 PUBLIC_DOCS = FileList["README.md", "CHANGELOG.md", "docs/*.md", "docs/guides/*.md", "docs/reference/*.md"].exclude("docs/README.md", "docs/INDEX.md")
 
-def rdoc!(out, title, main, files)
+def rdoc!(out, title, main, files, kind: "public")
   require "rdoc"
-  rm_rf out
+  require_relative "contrib/docs/output_dir"
+  DocsOutput.prepare!(out, kind: kind, root: __dir__)
+  rm_rf out # (RDoc wants to make it itself; checked just now)
   RDoc::RDoc.new.document(["--quiet", "--op", out, "--title", title, "--main", main, *files])
   abort "RDoc made no index" unless File.file?(File.join(out, "index.html"))
+  DocsOutput.mark!(out, kind)
   puts "#{out}/index.html"
+rescue DocsOutput::Refused => e
+  abort e.message
 end
 
 desc "The engine's classes, methods and guides as HTML, in docs/generated/api"
@@ -61,12 +66,17 @@ end
 
 desc "The Ashen Dominion's own code as HTML, in docs/generated/private (not for publishing)"
 task "docs:private" do
-  rdoc!("docs/generated/private", "Ashen Dominion (private)", "docs/games/ASHEN_DOMINION.md", ["--exclude=\\.yml$", "content/ashen_dominion/lib", "docs/games/ASHEN_DOMINION.md"])
+  rdoc!("docs/generated/private", "Ashen Dominion (private)", "docs/games/ASHEN_DOMINION.md", ["--exclude=\\.yml$", "content/ashen_dominion/lib", "docs/games/ASHEN_DOMINION.md"], kind: "private")
 end
 
 desc "The guides and references as a web site, in docs/generated/site (needs kramdown; rouge colours the code)"
 task "docs:html" do
-  ruby "bin/gen-docs-html"
+  sh({ "PRIVATE" => nil }, RbConfig.ruby, "bin/gen-docs-html")
+end
+
+desc "The same with the game's own document and past reports, in docs/generated/private-site (not for publishing)"
+task "docs:private_html" do
+  sh({ "PRIVATE" => "1" }, RbConfig.ruby, "bin/gen-docs-html")
 end
 
 desc "Every document: those the repository keeps, the API pages, and the site when kramdown is installed"

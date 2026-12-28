@@ -244,7 +244,7 @@ The machinery is the engine's (`World::SeedExpansion`), not this game's: any pac
 - the fallback journal (`data-fallback_ashen_dominion`; the old shared `data-fallback` is listed as a legacy location to check);
 - logs and metrics (`log/ashen_dominion/`);
 - the deployment directories (`releases_ashen_dominion`, `shared_ashen_dominion`, `deployment_ashen_dominion`, `current_ashen_dominion`);
-- ports 5000 (Telnet), 5443 (TLS), 5080 (WebSocket), 5090 (metrics) and 5100 (Studio).
+- ports 5000 (Telnet), 5443 (TLS), 5080 (WebSocket), 5090 (metrics) and 5100 (Studio). `websocket.public_url` advertises 5080 too; behind a reverse proxy, put the proxy's address there.
 
 ## Character creation
 
@@ -327,7 +327,7 @@ A breadth-first search over the world's own exits, through places the character 
 
 ### Training grounds
 
-The Drill Hall, the Resonance Choir and the Firing Range each have a practice post, a range target and a sparring frame: the engine's [practice targets](../COMBAT.md#practice-targets-1026). The older posts there are under the same rule. A target is whole again after every blow; a post never strikes; a frame's blow is at most 3% of your health and stops at half. They give no skill, technique or ability mastery, bond, records, Legacy or loot, and nothing wears out. `training` measures damage, accuracy, what armour stopped, resources spent, defence and a companion's share.
+The Drill Hall, the Resonance Choir and the Firing Range each have a practice post, a range target and a sparring frame: the engine's [practice targets](../COMBAT.md#practice-targets-1026). The older posts there are under the same rule. A target is whole again after every blow; a post never strikes; a frame's blow is at most 3% of your health and stops at half. They give no bond, records, Legacy or loot, and nothing wears out. From 1.0.32 they give practice: a proficiency gains at half the pace of a real opponent, up to 400 (Adept), and with it the techniques and abilities its ranks unlock; a companion's abilities count towards their mastery; statistics build a little ([below](#1032-statistics-grow-with-use)). Practice's other limits hold: the same target is worth less each time within five minutes, and a proficiency takes 400 a day. `training` measures damage, accuracy, what armour stopped, resources spent, defence and a companion's share.
 
 ### Newcomer protection
 
@@ -355,7 +355,8 @@ The Drill Hall, the Resonance Choir and the Firing Range each have a practice po
 | `protection.war_objectives` | false | true lets the protected take part |
 | `mentors.*` | | `stage`, `hours`, `active`, `newcomer_days`, `credit_chapters`, `credit_per_week`, `title`, `title_after` |
 | `channel.name`, `.seconds`, `.length` | newbie, 4, 300 | |
-| `training.rooms`, `.posts`, `.gains`, `.frame_hit`, `.frame_floor` | | `gains: [skills]` would let targets give practice |
+| `training.rooms`, `.posts`, `.gains`, `.frame_hit`, `.frame_floor` | | `gains: [skills]` (default from 1.0.32); `[]` gives nothing; `bond` and `records` can be added |
+| `training.skill_rate`, `.skill_limit`, `.skill_limit_name` | 0.5, 400, Adept | practice at a target against a real opponent's, and where it ends |
 | `routes.max`, `.careful` | 120, 3 | rooms searched; danger warned of |
 | `strategies`, `roles` | | words and companion roles for each fighting style |
 
@@ -1116,6 +1117,20 @@ When a player's stamina falls to 5% they are **exhausted** until it is back to 2
 It is the combat state `exhausted`, so `score` and clients show it and automatic techniques can ask for it (`autotech condition <technique> self lacks exhausted`); `autotech reserve stamina 20%` avoids it. Before, running out of stamina stopped walking and nothing else.
 
 Tests: `test/unit/test_ad_exhaustion.rb`.
+
+### 1.0.32: statistics grow with use
+
+Statistics used to be what character creation made them, for good. Now what practises a proficiency also builds the statistics it leans on: blades Strength and Reflexes, rifles Perception, hacking Intelligence, the aether arts Energy Control and Ability Output. Blows taken from creatures build Durability, those dodged or parried Reflexes. `growth` shows how far each has come.
+
+- **How far.** At most +10 above where a statistic began. The first point takes 40 useful moments ("marks"), the second 80, the tenth 400: 2,200 in all.
+- **How fast.** A statistic takes one mark in 20 seconds and 240 in a day, so the whole of it is nine or more days of long play, weeks of ordinary play.
+- **What counts.** Whatever practises a proficiency, under practice's own rules: nothing for the same target over and over, allies, or your own other characters. Lessons, books and the start your origin gives build nothing.
+- **Training grounds.** Practice targets build statistics half as fast and only the first +2.
+- **Where it is.** The numbers are in `data/growth.yml`, the rules in `lib/growth.rb`. What has grown is the statistic's progression and is saved with the character; characters made before 1.0.32 begin at +0 and lose nothing.
+
+**Practice by doing.** An ordinary attack didn't tell the skills what weapon it was made with, so the weapon proficiencies were practised by techniques at most, some (Axe Mastery, the guns, Archery) by nothing. They now see it. Swordsmanship, polearms, Unarmed Combat, Evasion, Battlefield Medicine and Mining had lost their direct practice in 1.0.13 and have it back: blows with the weapon, dodging, treating injuries, mining.
+
+Tests: `test/unit/test_ad_growth.rb`.
 
 ## Persistence, reload and copyover
 

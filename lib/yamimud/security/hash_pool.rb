@@ -23,6 +23,9 @@ module YamiMUD
     class HashPool
       Worker = Struct.new(:pid, :to_child, :from_child)
 
+      STOP_WAIT = 5    # seconds a worker's thread is waited for at a stop
+      KILL_AFTER = 50  # looks (a second) before a worker that ignores TERM is killed
+
       attr_reader :size
 
       # Live worker processes (for diagnostics and tests).
@@ -68,7 +71,7 @@ module YamiMUD
       def stop
         @stopping = true
         @size.times { @jobs << :stop }
-        @threads.each { |t| t.join(2) }
+        @threads.each { |t| t.join(STOP_WAIT) }
       end
 
       # The work itself (also used by workers and the inline path).
@@ -198,7 +201,12 @@ module YamiMUD
           nil
         end
         Process.kill("TERM", worker.pid)
-        Process.wait(worker.pid)
+        # (1.0.32) one that was only just started, on a busy machine, may not
+        # act on it in time: a copyover must not leave it behind
+        until Process.wait(worker.pid, Process::WNOHANG)
+          Process.kill("KILL", worker.pid) if (waited = waited.to_i + 1) == KILL_AFTER
+          sleep 0.02
+        end
       rescue SystemCallError
         nil
       end

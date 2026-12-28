@@ -8,24 +8,34 @@
 #   bin/gen-docs-html [OUT_DIR]     # or: rake docs:html
 #
 # Needs kramdown (and rouge, for coloured code): docs/DEVELOPMENT.md. The
-# game's own document (docs/games) and past reports are left out; PRIVATE=1
-# puts them in, for yourself.
+# game's own document (docs/games) and past reports are left out.
+#
+#   PRIVATE=1 bin/gen-docs-html [OUT_DIR]     # or: rake docs:private_html
+#
+# puts them in, for yourself: in docs/generated/private-site, never where
+# the public pages are, and every page says it is private.
+#
+# OUT_DIR is emptied first, so only a new, empty or earlier generated
+# directory is accepted (contrib/docs/output_dir.rb).
 $LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
 require "fileutils"
 require "yamimud"
 require "yamimud/presentation/markdown"
+require_relative "../contrib/docs/output_dir"
 
 MD = YamiMUD::Presentation::Markdown
 ROOT = File.expand_path("..", __dir__)
-OUT = File.expand_path(ARGV[0] || File.join(ROOT, "docs", "generated", "site"))
+PRIVATE = !["", "0", "no", "false"].include?(ENV["PRIVATE"].to_s.strip.downcase)
+KIND = PRIVATE ? "private" : "public"
 begin
+  OUT = DocsOutput.check(ARGV[0] || File.join(ROOT, "docs", "generated", PRIVATE ? "private-site" : "site"), kind: KIND, root: ROOT)
   YamiMUD::OptionalGem.require!("kramdown", "bin/gen-docs-html")
-rescue LoadError => e
+rescue LoadError, DocsOutput::Refused => e
   abort e.message
 end
 
 files = Dir[File.join(ROOT, "docs", "**", "*.md"), File.join(ROOT, "{README,CHANGELOG}.md")].map { |f| f.delete_prefix("#{ROOT}/") }.sort
-files.reject! { |f| f.start_with?("docs/generated/") || (!ENV["PRIVATE"] && f.start_with?("docs/games/", "docs/reports/")) }
+files.reject! { |f| f.start_with?("docs/generated/") || (!PRIVATE && f.start_with?("docs/games/", "docs/reports/")) }
 page = files.to_h { |f| [f, f == "docs/README.md" ? "index.html" : f.delete_prefix("docs/").sub(/\.md\z/, ".html").sub("README", "about")] }
 
 STYLE = <<~CSS
@@ -37,8 +47,7 @@ STYLE = <<~CSS
   .scroll { overflow-x: auto; } table { border-collapse: collapse; } td, th { border: 1px solid var(--edge); padding: .3rem .6rem; text-align: left; vertical-align: top; }
 CSS
 
-FileUtils.rm_rf(OUT)
-FileUtils.mkdir_p(OUT)
+DocsOutput.prepare!(OUT, kind: KIND, root: ROOT)
 File.write(File.join(OUT, "style.css"), STYLE + MD.stylesheet)
 files.each do |f|
   to = page[f]
@@ -68,9 +77,10 @@ files.each do |f|
   FileUtils.mkdir_p(File.dirname(File.join(OUT, to)))
   File.write(File.join(OUT, to), <<~HTML)
     <!DOCTYPE html>
-    <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">#{'<meta name="robots" content="noindex">' if PRIVATE}
     <title>#{CGI.escapeHTML(title)} - YamiMUD</title><link rel="stylesheet" href="#{up}style.css"></head><body>
     <nav><a href="#{up}index.html">Documentation</a><a href="#{up}INDEX.html">A to Z</a><a href="#{up}CHANGELOG.html">Changes</a></nav>
+    #{'<p><strong>Private: not for publishing.</strong></p>' if PRIVATE}
     <main>#{body}</main></body></html>
   HTML
 end

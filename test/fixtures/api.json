@@ -1,5 +1,5 @@
 {
-  "version": "1.0.31",
+  "version": "1.0.32",
   "schema": 10,
   "pack_dsl": [
     "achievement",
@@ -748,6 +748,7 @@
       "mode_words",
       "now",
       "practice",
+      "progress",
       "rank",
       "refresh_skill_sources",
       "remove_modifiers",

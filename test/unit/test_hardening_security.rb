@@ -74,6 +74,25 @@ class TestHardeningSecurity < Minitest::Test
     engine&.shutdown!
   end
 
+  # (1.0.32) One that doesn't act on TERM (only just started, on a busy
+  # machine) is killed and waited for, never left behind.
+  def test_a_worker_that_ignores_term_is_still_reaped
+    pool = Security::HashPool.new(size: 1, completions: Completions.new)
+    ready_r, ready_w = IO.pipe
+    pid = fork do
+      Signal.trap("TERM", "IGNORE")
+      ready_w.write("x")
+      sleep 60
+      exit!(0)
+    end
+    ready_r.read(1)
+    ends = IO.pipe
+    t = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    pool.send(:shutdown_worker, Security::HashPool::Worker.new(pid, ends[1], ends[0]))
+    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - t, :<, 5
+    assert_raises(Errno::ECHILD) { Process.waitpid(pid, Process::WNOHANG) }
+  end
+
   def wait_for(completions, timeout = 10)
     deadline = Time.now + timeout
     until yield

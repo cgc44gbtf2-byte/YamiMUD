@@ -393,11 +393,11 @@ class TestAdAssistance < Minitest::Test
     end
   end
 
-  def test_training_measures_and_gives_nothing
+  def test_training_measures_and_gives_no_loot_or_records
     c = ad_char("Kael")
     go(c, "ad_kharn:drill_hall")
     play(1)
-    before = [JSON.generate(c.to_h["skills"] || {}), c.quest_log["completed"].to_h.size, @g.resource_balance(c, "legacy"), @engine.economy.ledger.balance(c.id, "drams"), carried(c),
+    before = [c.quest_log["completed"].to_h.size, @g.resource_balance(c, "legacy"), @engine.economy.ledger.balance(c.id, "drams"), carried(c),
               @world.room("ad_kharn:drill_hall").npcs.size, JSON.generate((c.to_h["achievements"] || {}).to_a.sort_by(&:to_s).to_s)]
     weapon = @c.wielded_weapons(c).first
     wear = @g.view(weapon).durability_pct
@@ -413,7 +413,7 @@ class TestAdAssistance < Minitest::Test
     refute_match(/Defence/, out, "a post doesn't hit back")
     run_line(c, "training stop")
     refute @c.engaged?(c)
-    after = [JSON.generate(c.to_h["skills"] || {}), c.quest_log["completed"].to_h.size, @g.resource_balance(c, "legacy"), @engine.economy.ledger.balance(c.id, "drams"), carried(c),
+    after = [c.quest_log["completed"].to_h.size, @g.resource_balance(c, "legacy"), @engine.economy.ledger.balance(c.id, "drams"), carried(c),
              @world.room("ad_kharn:drill_hall").npcs.size, JSON.generate((c.to_h["achievements"] || {}).to_a.sort_by(&:to_s).to_s)]
     assert_equal before, after
     assert_equal wear, @g.view(weapon).durability_pct, "and wears nothing out"
@@ -441,14 +441,15 @@ class TestAdAssistance < Minitest::Test
     out = run_line(c, "training demo riving cut")
     assert_match(/Costs.*4 stamina/, out)
     assert_match(/no technique called/, run_line(c, "training demo zzz"))
-    bond = @engine.companions.companions_of(c).map { |x| JSON.generate(x.props || {}) }
+    bond = []
+    @engine.events.subscribe(:companion_bond_changed) { |e| bond << e[:reason] }
     # (obedience is a roll; here it is controlled: it obeys)
     @engine.companions.rng = Object.new.tap { |r| r.define_singleton_method(:rand) { |*| 0.0 } }
     assert_match(/goes for/, run_line(c, "training companion"))
     play(12)
     assert_match(/Companion\s*:?\s+\d/, run_line(c, "training"))
     run_line(c, "training stop")
-    assert_equal bond, @engine.companions.companions_of(c).map { |x| JSON.generate(x.props || {}) }
+    assert_empty bond - %w[time], "bond takes real fights"
   end
 
   # -- comparing --------------------------------------------------------------------------------------------------

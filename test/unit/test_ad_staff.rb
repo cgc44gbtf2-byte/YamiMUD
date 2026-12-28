@@ -221,7 +221,10 @@ class TestAdStaff < Minitest::Test
       assert_equal "YAMIMUD_GITHUB_TOKEN", dep["token_env"], f
       # (1.0.25) the game's address, kept by every release
       assert_equal "yamimud.duckdns.org, 146.190.156.182", cfg.dig("tls", "hostname"), f
-      assert_equal "ws://yamimud.duckdns.org:4080/", cfg.dig("websocket", "public_url"), f
+      # (1.0.32: each world advertises the port it listens on)
+      port = { "config/yamimud.yml" => 4080, "config/ashen_dominion.yml" => 5080 }.fetch(f)
+      assert_equal port, cfg.dig("websocket", "port"), f
+      assert_equal "ws://yamimud.duckdns.org:#{port}/", cfg.dig("websocket", "public_url"), f
       assert_equal "yamimud.duckdns.org", cfg.dig("mssp", "HOSTNAME"), f
       assert_equal "content/ashen_dominion/banner.txt", cfg.dig("server", "banner_file"), f
       assert File.file?(File.join(YamiMUD::ROOT, cfg.dig("server", "motd_file"))), f

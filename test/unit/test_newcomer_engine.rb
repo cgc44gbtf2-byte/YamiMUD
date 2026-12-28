@@ -100,6 +100,7 @@ class TestNewcomerEngine < Minitest::Test
     post["practice"] = ["skills"]
     refute @c.practice_withholds?(post, "skills")
     assert @c.practice_withholds?(post, "records")
+    assert @c.practice_withholds?(post, "bond")
     refute @c.practice_target?(c), "a character is never one"
     c["practice"] = true
     refute @c.practice_target?(c)
