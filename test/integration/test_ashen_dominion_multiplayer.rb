@@ -219,6 +219,9 @@ class TestAshenDominionMultiplayer < Minitest::Test
     total = drams_total
     shelter = w.room("ad_wastes:highway_shelter")
     [a, b].each { |c| w.place_character(c, shelter) }
+    # (a companion's or a technique's concealment from the fight wears off
+    # first: nobody can trade with someone they can't see)
+    wait_until(60) { [a, b].none? { |c| @engine.combat.states(c).key?("hidden") } }
     ab = [a.balance("drams"), b.balance("drams")]
     t = [whole(cl["Arden"], "trade Bryn"), whole(cl["Bryn"], "trade Arden"), whole(cl["Arden"], "trade offer 40"),
          whole(cl["Bryn"], "trade accept"), whole(cl["Arden"], "trade accept")]
