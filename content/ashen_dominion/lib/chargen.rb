@@ -54,13 +54,42 @@ module ADChargen
   # (1.0.14) Each step opens the same way: a rule, its name and where it
   # is in the six.
   STEP_NAMES = %w[Civilization Proficiencies Statistics Companion Heirloom Confirm].freeze
-  def head(title, n = STEP_NAMES.index(title).to_i + 1)
-    ["", "{dim}#{'-' * 60}{x}", "{bold}{byellow}#{title}{x}  {dim}step #{n} of #{STEP_NAMES.size}{x}"]
+  def head(title, session = nil, n = STEP_NAMES.index(title).to_i + 1)
+    ["", "{dim}#{'-' * [60, columns(session)].min}{x}", "{bold}{byellow}#{title}{x}  {dim}step #{n} of #{STEP_NAMES.size}{x}"]
   end
 
-  # The proficiency menu in two columns (fits 80 columns, and a phone held
-  # sideways), marking those chosen and the civilization's specialties.
-  def prof_menu(picked, spec)
+  # (1.0.31) How wide the player's screen is; 75 when their client doesn't
+  # say (the width these screens were always written for).
+  def columns(session)
+    return 75 unless session.respond_to?(:engine)
+
+    pres = session.engine.presentation
+    pres.width_known?(session) ? [pres.format_for(session).width, 20].max : 75
+  end
+
+  # Text wrapped to that screen, the lines after the first `hang` in.
+  # A list's items ("strength 16") stay whole when given as an Array.
+  def para(session, text, first: "", hang: 0)
+    words = text.is_a?(Array) ? text.each_with_index.map { |w, i| i < text.size - 1 ? "#{w}," : w } : text.split
+    width = columns(session)
+    lines = [first.dup]
+    words.each do |w|
+      size = ->(s) { YamiMUD::ANSI.strip(s).size }
+      lines << " " * hang if !lines.last.strip.empty? && size.(lines.last) + (lines.last.end_with?(" ") ? 0 : 1) + size.(w) > width
+      lines.last << (lines.last.empty? || lines.last.end_with?(" ") ? "" : " ") << w
+    end
+    lines
+  end
+
+  # "  Label         text", the text in its own column where there is room.
+  def field(session, label, text)
+    para(session, text, first: "  #{label.ljust(13)} ", hang: columns(session) >= 50 ? 16 : 4)
+  end
+
+  # The proficiency menu in two columns (one on a screen too narrow for
+  # two: 1.0.31), marking those chosen and the civilization's specialties.
+  def prof_menu(picked, spec, session = nil)
+    across = columns(session) >= 67 ? 2 : 1
     lines = []
     i = 0
     ADLib::PROFICIENCIES.each do |cat, profs|
@@ -72,7 +101,7 @@ module ADChargen
         mark = picked.include?(id) ? "{bgreen}[x]{x}" : "   "
         [mark, "#{i.to_s.rjust(2)}. #{prof_name(id)}#{spec.include?(id) ? '*' : ''}"]
       end
-      cells.each_slice(2) do |row|
+      cells.each_slice(across) do |row|
         lines << "  #{row.map.with_index { |(m, t), k| k.zero? && row.size > 1 ? "#{m}#{t.ljust(31)}" : "#{m}#{t}" }.join}"
       end
     end
@@ -207,14 +236,14 @@ starting_stats do |entity, api|
 end
 
 chargen_step :ad_civilization, order: 10 do
-  prompt do |_session, _char|
-    lines = ADChargen.head("Civilization") + ["Three civilizations share the desert. Which raised you?", ""]
+  prompt do |session, _char|
+    lines = ADChargen.head("Civilization", session) + ["Three civilizations share the desert. Which raised you?", ""]
     ADLib.civ_ids.each_with_index do |id, i|
       c = ADLib.civ(id)
       lines << "  #{i + 1}. {bold}#{c['name']}{x} (#{c['capital']}): #{c['summary']}"
     end
-    lines << "" << "Your civilization decides where you begin, who teaches you first and what you can choose now."
-    lines << "It is not a class: anything can be learned later."
+    lines << ""
+    lines.concat(ADChargen.para(session, "Your civilization decides where you begin, who teaches you first and what you can choose now. It is not a class: anything can be learned later."))
     lines << "" << "Choose 1-3 (or a name): "
     lines.join("\n")
   end
@@ -234,7 +263,7 @@ end
 # chosen from all of them (1.0.13: 58) whatever the civilization: one at a time or all at
 # once, with 'info' for what each is, does and needs.
 chargen_step :ad_proficiencies, order: 20 do
-  prompt do |_session, char|
+  prompt do |session, char|
     civ = ADLib.civ(ADChargen.choices(char)["civ"])
     spec = Array(civ && civ["specialties"])
     n = ADCreation.proficiencies
@@ -244,14 +273,13 @@ chargen_step :ad_proficiencies, order: 20 do
     if menu
       # (1.0.14) the menu once, and again on 'list': not after every pick
       ADChargen.set(char, "prof_menu", true)
-      lines = ADChargen.head("Proficiencies") + [chosen,
-                                                 "Choose #{n}, all different. They start you well on the way and decide your",
-                                                 "introductory abilities; anything else can be learned later. Those marked *",
-                                                 "are what #{civ ? civ['name'] : 'your people'} teach best; every one is open to you.", ""]
-      lines.concat(ADChargen.prof_menu(picked, spec))
+      lines = ADChargen.head("Proficiencies", session) + [chosen, *ADChargen.para(session, "Choose #{n}, all different. They start you well on the way and decide your introductory " \
+                                                                                              "abilities; anything else can be learned later. Those marked * are what " \
+                                                                                              "#{civ ? civ['name'] : 'your people'} teach best; every one is open to you."), ""]
+      lines.concat(ADChargen.prof_menu(picked, spec, session))
       lines << ""
-      lines << "Type numbers or names (e.g. '1 12 20 27'), 'info <one>' for what it is and does,"
-      lines << "'remove <one>' or 'clear' to change your mind, 'list' for this menu again."
+      lines.concat(ADChargen.para(session, "Type numbers or names (e.g. '1 12 20 27'), 'info <one>' for what it is and does, " \
+                                           "'remove <one>' or 'clear' to change your mind, 'list' for this menu again."))
     else
       lines = ["", "{bold}{byellow}Proficiencies{x}  #{chosen}"]
       lines << "{dim}Numbers or names to choose, 'info <one>', 'remove <one>', 'clear', 'list' for the menu.{x}"
@@ -320,15 +348,15 @@ chargen_step :ad_proficiencies, order: 20 do
 end
 
 chargen_step :ad_statistics, order: 30 do
-  prompt do |_session, char|
+  prompt do |session, char|
     pts = CH["stat_points"]
     max = CH["stat_max_bonus"]
     suggestion = ADChargen.auto_stats(Array(ADChargen.choices(char)["proficiencies"]), pts, max)
-    [*ADChargen.head("Statistics"), "Every statistic starts at 10. Spread #{pts} points, at most #{max} on one.",
-     "  #{STATS.map { |st| st.tr('_', ' ') }.join(', ')}",
+    [*ADChargen.head("Statistics", session), "Every statistic starts at 10. Spread #{pts} points, at most #{max} on one.",
+     *ADChargen.para(session, STATS.map { |st| st.tr('_', ' ') }, first: "  ", hang: 2),
      "For example: 'strength 6 durability 4 reflexes 6 perception 4'.",
      "Or type 'auto' for this spread, suited to your proficiencies:",
-     "  {bold}#{suggestion.map { |s, n| "#{s.tr('_', ' ')} #{n}" }.join(', ')}{x}",
+     *ADChargen.para(session, suggestion.map { |s, n| "#{s.tr('_', ' ')} #{n}" }, first: "  ", hang: 2).map { |l| "{bold}#{l}{x}" },
      ADChargen.readiness_line(Array(ADChargen.choices(char)["proficiencies"]), suggestion),
      "", "Your spread (or 'auto'): "].join("\n")
   end
@@ -348,9 +376,9 @@ chargen_step :ad_statistics, order: 30 do
 end
 
 chargen_step :ad_companion, order: 40 do
-  prompt do |_session, char|
+  prompt do |session, char|
     civ = ADChargen.choices(char)["civ"]
-    lines = ADChargen.head("Companion") + ["One of these will come with you. None is better than the others, only different.", ""]
+    lines = ADChargen.head("Companion", session) + ["One of these will come with you. None is better than the others, only different.", ""]
     ADLib.civ(civ)["companions"].each_with_index do |id, i|
       c = ADLib::COMPANIONS[civ][id]
       lines << "  #{i + 1}. {bold}#{c['name']}{x}, #{c['kind']} (#{c['role']}): #{c['description']}"
@@ -370,10 +398,10 @@ chargen_step :ad_companion, order: 40 do
 end
 
 chargen_step :ad_heirloom, order: 50 do
-  prompt do |_session, char|
+  prompt do |session, char|
     civ = ADChargen.choices(char)["civ"]
-    lines = ADChargen.head("Heirloom") + ["Your family's legacy, bound to you for life. It cannot be traded, lost or destroyed,",
-             "and it grows with what you do.", ""]
+    lines = ADChargen.head("Heirloom", session) + [*ADChargen.para(session, "Your family's legacy, bound to you for life. It cannot be traded, lost or destroyed, " \
+                                                                                   "and it grows with what you do."), ""]
     ADLib.civ(civ)["heirlooms"].each_with_index do |id, i|
       h = ADLib::HEIRLOOMS[civ][id]
       lines << "  #{i + 1}. {bold}#{h['name']}{x} (#{h['kind']}): #{h['description'].to_s.split('. ').first.to_s.sub(/[.!?]\z/, '')}." # (1.0.11: one stop, not two)
@@ -393,13 +421,13 @@ chargen_step :ad_heirloom, order: 50 do
 end
 
 chargen_step :ad_confirm, order: 90 do
-  prompt do |_session, char|
+  prompt do |session, char|
     c = ADChargen.choices(char)
     civ = ADLib.civ(c["civ"])
     stats = ADChargen.stats_of(char)
-    lines = ADChargen.head("Confirm") + ["{bold}{bwhite}#{char.name}{x}",
-             "  Civilization  #{civ['name']} (you begin in #{civ['capital']}; it is where you start, not what you can become)",
-             "  Statistics    #{ADChargen::STATS.map { |st| "#{st.tr('_', ' ')} #{stats[st]}" }.join(', ')}",
+    lines = ADChargen.head("Confirm", session) + ["{bold}{bwhite}#{char.name}{x}",
+             *ADChargen.field(session, "Civilization", "#{civ['name']} (you begin in #{civ['capital']}; it is where you start, not what you can become)"),
+             *ADChargen.field(session, "Statistics", ADChargen::STATS.map { |st| "#{st.tr('_', ' ')} #{stats[st]}" }),
              "  Proficiencies #{Array(c['proficiencies']).size}/#{ADCreation.proficiencies}"]
     spec = Array(civ["specialties"])
     Array(c["proficiencies"]).each do |pr|
@@ -459,6 +487,7 @@ module ADSetup
       return
     end
     ADLib.mark_step!(c, "complete")
+    begin_navigation(c, api)
     welcome(c, api, held)
   end
 
@@ -691,6 +720,17 @@ module ADSetup
     ADGuide.start!(c, api)
   end
 
+  # (1.0.31) The first step into the world begins Navigation by itself
+  # (content/skills), which was announced right after the wake-up. It begins
+  # here instead, a moment earlier and the same way, unannounced.
+  def begin_navigation(c, api)
+    return if api.rpg.learned_skill?(c, "navigation") || !api.rpg.defs.skill("navigation")&.skill&.dig("auto")
+
+    c.respond_to?(:deferring_text) ? c.deferring_text { api.rpg.learn_skill(c, "navigation", via: "practice") } : api.rpg.learn_skill(c, "navigation", via: "practice")
+  rescue StandardError => e
+    YamiMUD::Log.warn("[ashen_dominion] #{c.name}: navigation not begun at creation: #{e.message}")
+  end
+
   # The wake-up. (1.0.30) One short screen: who you are, what you own and
   # what to do first. What the setup itself set off (achievements, the
   # homestead's completion, an armor rank) is not told: the player did none
@@ -722,6 +762,7 @@ module ADSetup
       lines << "Someone to ask:    {send:talk guide}{bold}talk guide{x}{/send}"
     end
     lines << "Everything else:   {send:handbook}{bold}handbook{x}{/send}"
+    lines << "" # (1.0.31: the room comes next)
     c.send_text(lines.join("\n"))
     # anything unexpected (a step that failed) is still said
     held.each do |m|

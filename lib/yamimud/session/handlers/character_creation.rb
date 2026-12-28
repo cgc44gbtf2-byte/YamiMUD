@@ -42,12 +42,14 @@ module YamiMUD
         def say(session, key, english, **vars) = session.engine.localization.t("yamimud.creation.#{key}", english, **vars)
 
         # (1.0.30) Within the client's window, when it is known (the space
-        # after the question stays).
+        # after the question stays). (1.0.31) A line that starts at the
+        # margin goes on at the margin; an indented one under its indent.
         def fitted(session, text)
           pres = session.engine.presentation
           return text unless pres.width_known?(session)
 
-          pres.format_for(session).fit(text.rstrip) + text[/\s*\z/]
+          f = pres.format_for(session)
+          text.rstrip.split("\n", -1).map { |l| l.start_with?(" ") || ANSI.strip(l).size <= f.width ? f.fit(l) : f.wrap(l) }.join("\n") + text[/\s*\z/]
         end
 
         def choose_name(session, name)
@@ -69,7 +71,7 @@ module YamiMUD
           defn = @steps[@index]
           result = defn.call(:handle, session, @char, line)
           if result.is_a?(String)
-            session.send_line(result)
+            session.send_line(fitted(session, result))
           elsif result
             @index += 1
             finish(session) if @index >= @steps.size

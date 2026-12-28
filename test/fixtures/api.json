@@ -1,5 +1,5 @@
 {
-  "version": "1.0.30",
+  "version": "1.0.31",
   "schema": 10,
   "pack_dsl": [
     "achievement",
@@ -664,8 +664,10 @@
       "transform"
     ],
     "combat": [
+      "clear_state",
       "clock_now",
       "defs",
+      "enabled?",
       "engaged?",
       "in_combat?",
       "injuries_of",
@@ -675,6 +677,7 @@
       "pvp_allowed?",
       "respond_to?",
       "set_state",
+      "states",
       "wielded_weapons"
     ],
     "extraction": [
@@ -765,6 +768,7 @@
       "skill_sources",
       "skill_value",
       "teach",
+      "technique_actions",
       "technique_known?",
       "technique_status",
       "technique_use_problems",

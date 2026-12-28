@@ -70,7 +70,9 @@ chapters:
       change them for a while: thirst, aether and sandstorms all weaken you.
 
       Health, Stamina and Energy are your resources ('resources'); Hydration
-      and Aether exposure are the desert's ('survival').
+      and Aether exposure are the desert's ('survival'). Run out of Stamina
+      and you are exhausted: techniques hit softer and miss more until a
+      fifth of it is back.
 
   - title: Proficiencies and Abilities
     text: |2

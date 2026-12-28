@@ -442,6 +442,8 @@ class TestAdAssistance < Minitest::Test
     assert_match(/Costs.*4 stamina/, out)
     assert_match(/no technique called/, run_line(c, "training demo zzz"))
     bond = @engine.companions.companions_of(c).map { |x| JSON.generate(x.props || {}) }
+    # (obedience is a roll; here it is controlled: it obeys)
+    @engine.companions.rng = Object.new.tap { |r| r.define_singleton_method(:rand) { |*| 0.0 } }
     assert_match(/goes for/, run_line(c, "training companion"))
     play(12)
     assert_match(/Companion\s*:?\s+\d/, run_line(c, "training"))

@@ -194,6 +194,11 @@ combat:
     name. Firearms draw ammunition from your packs: no magazine, nothing
     to load.
 
+    Watch your stamina. When it runs out you are exhausted: techniques hit
+    softer and miss more until a fifth of it is back. Plain attacks,
+    defences and heals are as good as ever. 'autotech reserve stamina 20%'
+    keeps automatic techniques from wearing you out.
+
     Danger rises with distance from the capitals: the roads near them are
     tame; the dune sea, the fields and the ruins are not. Bosses lair in the
     biolume sinks, the ruins' heart vault and Thornwall Fort; Ashmaw, the
