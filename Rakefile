@@ -71,12 +71,12 @@ end
 
 desc "The guides and references as a web site, in docs/generated/site (needs kramdown; rouge colours the code)"
 task "docs:html" do
-  ruby({ "PRIVATE" => nil }, "bin/gen-docs-html")
+  sh({ "PRIVATE" => nil }, RbConfig.ruby, "bin/gen-docs-html")
 end
 
 desc "The same with the game's own document and past reports, in docs/generated/private-site (not for publishing)"
 task "docs:private_html" do
-  ruby({ "PRIVATE" => "1" }, "bin/gen-docs-html")
+  sh({ "PRIVATE" => "1" }, RbConfig.ruby, "bin/gen-docs-html")
 end
 
 desc "Every document: those the repository keeps, the API pages, and the site when kramdown is installed"
