@@ -12,6 +12,8 @@ rake test:parallel[4]   # ...or over 4
 rake test:timings       # refresh test/timings.json (per-file seconds) from a verbose run
 ```
 
+Coverage, benchmarks and the other tools: [DEVELOPMENT.md](DEVELOPMENT.md) *(1.0.30)*.
+
 `rake test:parallel` *(0.28.0)*:
 - It deals files out longest first, by `test/timings.json`, or by size for a file not listed there.
 - Each worker runs only the test classes its own files define. Some test files require others to reuse their classes, and would otherwise run those tests twice.

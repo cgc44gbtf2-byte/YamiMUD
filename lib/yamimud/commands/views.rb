@@ -215,12 +215,23 @@ module YamiMUD
       def room_classic(room, viewer, seen, builder, brief)
         title = "{bcyan}#{room.name}{x}"
         title += " {dim}[#{room.id}]{x}" if builder
-        lines = [title] + room_header_lines(room, viewer, builder, brief)
+        lines = [title] + classic_prose(viewer, room_header_lines(room, viewer, builder, brief))
         lines << exits(room, builder, viewer)
         seen[:items].each { |name, n| lines << "  #{name}#{n > 1 ? " (x#{n})" : ''}" }
         lines.concat(seen[:vehicles])
         seen[:actors].each { |_, line, _| lines << line }
         lines.join("\n")
+      end
+
+      # (1.0.30) The description at the client's own width, when it is known:
+      # some clients cut long lines in the middle of a word. Without a known
+      # width the client wraps, as before.
+      def classic_prose(viewer, lines)
+        e = engine_of(viewer)
+        return lines unless e && YamiMUD.best_effort("room width") { e.presentation.width_known?(viewer) }
+
+        f = e.presentation.format_for(viewer)
+        lines.map { |l| f.wrap(l) }
       end
 
       def room_sections(room, viewer, seen, builder, brief, engine)

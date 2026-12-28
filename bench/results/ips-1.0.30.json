@@ -1,0 +1,89 @@
+{
+  "version": "1.0.30",
+  "ruby": "3.3.14",
+  "tool": "benchmark-ips",
+  "cpus": 4,
+  "machine": "AMD EPYC 9V45 96-Core Processor",
+  "results": {
+    "command_parsing": {
+      "ips": 39988.31,
+      "error_pct": 4.0,
+      "us": 25.0
+    },
+    "command_unknown": {
+      "ips": 49.14,
+      "error_pct": 2.0,
+      "us": 20351.6
+    },
+    "movement": {
+      "ips": 2050.75,
+      "error_pct": 2.6,
+      "us": 487.6
+    },
+    "statistics": {
+      "ips": 3023.06,
+      "error_pct": 2.6,
+      "us": 330.8
+    },
+    "combat": {
+      "ips": 861.74,
+      "error_pct": 11.5,
+      "us": 1160.4
+    },
+    "technique": {
+      "ips": 241861.48,
+      "error_pct": 1.9,
+      "us": 4.1
+    },
+    "npc_ai": {
+      "ips": 22797.08,
+      "error_pct": 6.7,
+      "us": 43.9
+    },
+    "companion_ai": {
+      "ips": 1442.63,
+      "error_pct": 2.4,
+      "us": 693.2
+    },
+    "gmcp": {
+      "ips": 6762.05,
+      "error_pct": 4.5,
+      "us": 147.9
+    },
+    "extraction": {
+      "ips": 1132.04,
+      "error_pct": 16.0,
+      "us": 883.4
+    },
+    "events": {
+      "ips": 6833.75,
+      "error_pct": 7.7,
+      "us": 146.3
+    },
+    "persistence": {
+      "ips": 8892.91,
+      "error_pct": 15.8,
+      "us": 112.4
+    },
+    "equipment": {
+      "ips": 589.32,
+      "error_pct": 6.6,
+      "us": 1696.9
+    },
+    "npc_spawning": {
+      "ips": 11929.1,
+      "error_pct": 4.3,
+      "us": 83.8
+    },
+    "sessions": {
+      "ips": 51.32,
+      "error_pct": 3.9,
+      "us": 19486.3
+    },
+    "content_loading": {
+      "ips": 1.62,
+      "error_pct": 0.0,
+      "us": 616562.4
+    }
+  }
+}

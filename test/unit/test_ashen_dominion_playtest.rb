@@ -50,7 +50,7 @@ class TestAshenDominionPlaytest < Minitest::Test
     ad_boot
     c = ad_char("Nightwalker")
     assert(c.items.any? { |i| i.proto_id == "ad_catalog:glow_lantern" }, "the starting kit has the lantern")
-    assert(c.heard.any? { |t| t.include?("Keep your glow lantern with you") }, "and the wake-up says what it is for")
+    assert(c.heard.any? { |t| t.gsub(/\s+/, " ").include?("your glow lantern lights the dark while you carry it") }, "and the wake-up says what it is for")
     road = @world.room("ad_wastes:caravan_way")
     env = @engine.environment
     env.set_time(env.calendar_for(road).id, hour: 1)
@@ -93,13 +93,33 @@ class TestAshenDominionPlaytest < Minitest::Test
     refute(before.any? { |t| t.include?("Achievement earned") }, "no achievement before the wake-up: #{before}")
     refute(before.any? { |t| t.match?(/complete|finished|built|learned|Legacy/i) }, "nothing of the setup before it: #{before}")
     assert_match(/Something in you is different/, c.heard[wake], "the passive gift is told with the wake-up")
-    after = c.heard[(wake + 1)..]
-    assert_operator after.size, :<=, 4, "a few lines, not a flood: #{after}"
-    summary = after.find { |t| t.include?("Already earned on your way here") }
-    assert summary, "the achievements, in one line, after: #{after}"
-    refute(after.any? { |t| t.include?("Achievement earned:") }, "not one block each")
-    earned = @engine.achievements.earned_list(@engine.achievements.subject("c:#{c.id}") || {}).map { |a, _| a.name } rescue []
-    earned.each { |n| assert_includes summary, n } unless earned.empty?
+    # (1.0.30) one screen: what the setup set off is not told at all (the
+    # player did none of it), and each thing is said once
+    text = c.heard[wake]
+    assert_empty c.heard[(wake + 1)..], "nothing after it"
+    refute_match(/Achievement|Already earned|Legacy|is finished|rank rises|is open to you now/, text)
+    assert_match(/^You are trained in .+ and .+\./m, text)
+    assert_equal 1, text.scan("Ready to use:").size
+    refute_includes text, "Your abilities:"
+    assert_match(/^What to do first:  guide next$/, text)
+    assert_match(/^Someone to ask:    talk guide$/, text)
+    assert_match(/^Everything else:   handbook$/, text)
+    assert_operator text.lines.map { |l| l.chomp.size }.max, :<=, 60, "fits a phone: #{text}"
+    earned = @engine.achievements.earned_list(@engine.achievements.subject("c:#{c.id}") || {})
+    refute_empty earned, "earned all the same"
+  end
+
+  # What goes wrong in the setup is still said (only its own chatter isn't).
+  def test_the_wake_up_keeps_what_matters
+    ad_boot
+    c = ad_char("Dreamer")
+    setup = @c.defs.hooks.dig(:formulas, :damage).first.binding.eval("ADSetup")
+    api = @c.defs.hooks.dig(:formulas, :damage).first.binding.eval("ADHooks").api(c)
+    c.heard.clear
+    setup.welcome(c, api, ["{bred}Something went wrong preparing your kit; it will be tried again when you next log in.{x}",
+                           "{green}Dreamer's Homestead is finished.{x}", "{cyan}Your armor rank rises to {yellow}Bronze{cyan}!{x}", "+10 Legacy"])
+    assert_equal 2, c.heard.size, c.heard.inspect
+    assert_includes c.heard.last, "Something went wrong preparing your kit"
   end
 
   # Heirloom 5 (the Sunder Cannon) ended "reason.."; the confirmation asked

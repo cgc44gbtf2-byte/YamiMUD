@@ -50,7 +50,7 @@ class TestAshenDominionMultiplayer < Minitest::Test
         c.cmd("strength 6 durability 6 reflexes 4 perception 4", /Choose 1-6/, timeout: 15)
         c.cmd("1", /Choose 1-6/, timeout: 15)
         c.cmd("1", /Type 'yes'.*to begin/, timeout: 15)
-        c.cmd("yes", /how the desert treats you/, timeout: 30)
+        c.cmd("yes", /how the desert treats you|Everything else: +handbook/, timeout: 30)
         c.drain(0.3)
         clients[n] = c
       end
@@ -219,6 +219,9 @@ class TestAshenDominionMultiplayer < Minitest::Test
     total = drams_total
     shelter = w.room("ad_wastes:highway_shelter")
     [a, b].each { |c| w.place_character(c, shelter) }
+    # (a companion's or a technique's concealment from the fight wears off
+    # first: nobody can trade with someone they can't see)
+    wait_until(60) { [a, b].none? { |c| @engine.combat.states(c).key?("hidden") } }
     ab = [a.balance("drams"), b.balance("drams")]
     t = [whole(cl["Arden"], "trade Bryn"), whole(cl["Bryn"], "trade Arden"), whole(cl["Arden"], "trade offer 40"),
          whole(cl["Bryn"], "trade accept"), whole(cl["Arden"], "trade accept")]
@@ -704,7 +707,7 @@ class TestAshenDominionMultiplayerCopyover < Minitest::Test
     c.cmd("strength 6 durability 6 reflexes 4 perception 4", /Choose 1-6/)
     c.cmd("1", /Choose 1-6/)
     c.cmd("1", /Type 'yes'.*to begin/)
-    c.cmd("yes", /how the desert treats you/, timeout: 30)
+    c.cmd("yes", /how the desert treats you|Everything else: +handbook/, timeout: 30)
     c.drain(0.3)
     c
   end

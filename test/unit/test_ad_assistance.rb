@@ -68,7 +68,7 @@ class TestAdAssistance < Minitest::Test
     c = ad_char("Kael")
     assert_equal "beginner", mod("ADAssist").level(c)
     assert mod("ADGuide").started?(c)
-    assert_match(/'guide next' says what to do first/, c.heard.join("\n"))
+    assert_match(/^What to do first:  guide next$/, c.heard.join("\n"))
 
     fresh = ad_char("Vess")
     before = fresh["ad"].dup

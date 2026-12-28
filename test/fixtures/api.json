@@ -1,5 +1,5 @@
 {
-  "version": "1.0.29",
+  "version": "1.0.30",
   "schema": 10,
   "pack_dsl": [
     "achievement",
@@ -649,6 +649,7 @@
     "set_mechanism",
     "spawn",
     "standing",
+    "t",
     "tell",
     "territories",
     "think",
@@ -1484,6 +1485,7 @@
     "gear.gmcp",
     "gear.msdp",
     "gear.protocol_interval",
+    "localization.locale",
     "logging.audit_file",
     "logging.enabled",
     "logging.file",

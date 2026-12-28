@@ -459,8 +459,7 @@ module ADSetup
       return
     end
     ADLib.mark_step!(c, "complete")
-    welcome(c, api)
-    after_wake(c, held)
+    welcome(c, api, held)
   end
 
   def run_steps(c, api, rng, ran = [])
@@ -476,36 +475,6 @@ module ADSetup
         c.send_text("{bred}Something went wrong preparing your #{step}; it will be tried again when you next log in.{x}")
       end
     end
-  end
-
-  # What happened while the character was made, after the wake-up and in
-  # few lines: the skills and abilities it opened, the Legacy and the
-  # achievements it earned, then anything else as it was said (a homestead
-  # finished, a problem).
-  def after_wake(c, held)
-    got = Hash.new { |h, k| h[k] = [] }
-    legacy = 0
-    rest = []
-    held.each do |m|
-      plain = YamiMUD::ANSI.strip(m.to_s).strip
-      if (name = plain[/\AAchievement earned: (.+?)(?: \(\d+ points?\))?(?:\n|\z)/, 1]) then got[:earned] << name.strip
-      elsif (n = plain[/\A\+(\d+) Legacy\b/, 1]) then legacy += n.to_i
-      elsif (name = plain[/\AYou have learned (.+)\.\z/, 1]) then got[:skills] << name
-      elsif (name = plain[/\AYou can now use (.+)\.\z/, 1]) then got[:abilities] << name
-      elsif (name = plain[/\A(.+) is open to you now \(.+\)\.\z/, 1]) then got[:open] << name
-      else rest << m
-      end
-    end
-    lines = []
-    lines << "Your skills: #{got[:skills].uniq.join(', ')}." unless got[:skills].empty?
-    lines << "Ready to use: #{got[:abilities].uniq.join(', ')}." unless got[:abilities].empty?
-    lines << "Open to learn: #{got[:open].uniq.join(', ')} ('abilities' for how)." unless got[:open].empty?
-    unless got[:earned].empty?
-      lines << "{yellow}Already earned on your way here: #{got[:earned].join(', ')}#{legacy.positive? ? " (+#{legacy} Legacy)" : ''}. " \
-               "('achievements' lists them.){x}"
-    end
-    c.send_text(lines.join("\n")) unless lines.empty?
-    rest.each { |m| c.send_text(m) }
   end
 
   def civ(c) = ADLib.civ(ADLib.state(c)["civ"])
@@ -722,19 +691,44 @@ module ADSetup
     ADGuide.start!(c, api)
   end
 
-  def welcome(c, _api)
-    st = ADLib.state(c)
+  # The wake-up. (1.0.30) One short screen: who you are, what you own and
+  # what to do first. What the setup itself set off (achievements, the
+  # homestead's completion, an armor rank) is not told: the player did none
+  # of it, and 'achievements', 'abilities' and 'ranks' have it all.
+  WELCOME_WIDTH = 60
+  SETUP_NOISE = Regexp.union(
+    /\AAchievement earned: /, /\A\+\d+ Legacy\b/, /\AYou have learned .+\.\z/, /\AYou can now use .+\.\z/,
+    /\A.+ is open to you now \(.+\)\.\z/, /\A.+ is finished\.\z/, /\AYour \w+ rank rises to .+!\z/
+  )
+
+  def welcome(c, api, held = [])
+    f = api.format(c)
+    wrap = ->(text) { f.wrap(text, [f.width, WELCOME_WIDTH].min) }
     lines = ["", "{bold}{byellow}You wake in #{civ(c)['capital']}.{x}"]
     # (1.0.12) the passives, revealed now: something in you is different
-    if (shown = ADPassives.reveal(c, _api))
+    if (shown = ADPassives.reveal(c, api))
       lines << "Something in you is different from other people." << "" << shown << ""
     end
-    lines << "Your abilities: #{Array(st['abilities']).map { |t| t.sub(/\Aad_/, '').tr('_', ' ') }.join(', ')}."
-    lines << "Your homestead waits outside the capital: 'handbook 15' shows the way."
-    lines << "Keep your glow lantern with you: carried, it lights the dark, so at night and underground you see what you fight."
-    lines << "New to this? 'guide next' says what to do first, and 'talk guide' finds someone who will explain. ('assistance' sets how much help you get.)" unless ADAssist.off?(c)
-    lines << "Type 'help ashen' to begin, 'handbook' for your Frontier Survival Handbook, and 'survival' to see how the desert treats you."
+    st = ADLib.state(c)
+    skills = Array(st["proficiencies"]).map { |p| ADChargen.prof_name(p) }
+    names = ADLib.all_abilities.to_h { |a| [a["id"], ADChargen.ability_name(a)] }
+    ready = Array(st["abilities"]).filter_map { |a| names[a] }
+    lines << wrap.("You are trained in #{[skills[0..-2].join(', '), skills.last].reject(&:empty?).join(' and ')}.") unless skills.empty?
+    lines << wrap.("Ready to use: #{ready.join(', ')}.") unless ready.empty?
+    lines << "" << wrap.("You own a homestead outside #{civ(c)['capital']}, and your glow lantern lights the dark while you carry it.")
+    lines << ""
+    unless ADAssist.off?(c)
+      lines << "What to do first:  {send:guide next}{bold}guide next{x}{/send}"
+      lines << "Someone to ask:    {send:talk guide}{bold}talk guide{x}{/send}"
+    end
+    lines << "Everything else:   {send:handbook}{bold}handbook{x}{/send}"
     c.send_text(lines.join("\n"))
+    # anything unexpected (a step that failed) is still said
+    held.each do |m|
+      said = YamiMUD::ANSI.strip(m.to_s).strip.lines.first.to_s.strip
+      c.send_text(m) unless said.empty? || SETUP_NOISE.match?(said)
+    end
+    c.session.skip_motd! if c.session.respond_to?(:skip_motd!)
   end
 end
 

@@ -196,6 +196,7 @@ module YamiMUD
         owner = owner_for(name)
         @engine.unregister_msdp_owner(owner)
         @engine.unregister_gmcp_owner(owner)
+        @engine.localization.pack_unloaded(name)
         @engine.content.remove_pack(name)
         @engine.commands.unregister_owner(owner)
         @engine.events.unsubscribe_owner(owner)
@@ -301,6 +302,7 @@ module YamiMUD
         name = ctx.pack_name
         owner = owner_for(name)
         Faults.check!(:loader_apply, pack: name)
+        @engine.localization.pack_loaded(name, ctx.root)
         ctx.kinds.each { |k| @engine.content.define_kind(k, owner: name) }
         ctx.definitions.each do |d|
           d.finalize!

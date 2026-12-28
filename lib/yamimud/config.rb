@@ -14,6 +14,9 @@ module YamiMUD
         "banner_file" => nil,
         "motd_file" => nil
       },
+      "localization" => {
+        "locale" => "en"                 # (1.0.30) the game's language (docs/LOCALIZATION.md)
+      },
       "network" => {
         "host" => "0.0.0.0",
         "port" => 4000,

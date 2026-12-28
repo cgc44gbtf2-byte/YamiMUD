@@ -1,0 +1,4 @@
+# Not in the archives GitHub makes of a release, which is what a server
+# downloads (docs/DEVELOPMENT.md#gems-and-servers).
+/Gemfile export-ignore
+/Gemfile.lock export-ignore

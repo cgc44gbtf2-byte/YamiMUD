@@ -1,0 +1,114 @@
+# The development tools with their gems really installed (1.0.30,
+# docs/DEVELOPMENT.md). ci.yml stays as it is: it tests what a server runs,
+# with Ruby alone. Nothing here is required for a release.
+name: Tooling
+
+on:
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1" # new vulnerabilities, once a week
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tooling-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUNDLE_WITH: "presentation:localization"
+
+jobs:
+  gems:
+    name: Gems and optional features (Ruby ${{ matrix.ruby }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["3.1", "3.2", "3.3"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+      - run: sudo apt-get install -y libyaml-dev
+      - run: bundle install --jobs 4
+      - run: bundle list
+      - run: bundle exec ruby -Ilib -Itest test/unit/test_optional_gems.rb -v
+      - run: bundle exec ruby -Ilib -Itest test/unit/test_external_http.rb -v
+      # the server starts and its packs load without any of them
+      - run: ruby bin/yamimud --check-content --strict
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - run: bundle install --jobs 4
+      - run: bundle exec rake audit
+
+  documents:
+    name: API pages and web site
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - run: bundle install --jobs 4
+      - run: bundle exec rdoc --quiet --op docs/generated/plain lib
+      - run: bundle exec rake docs:all
+      - run: git diff --exit-code docs # (what the repository keeps is up to date)
+      - run: ruby contrib/ci/check_generated_docs.rb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: documentation
+          path: |
+            docs/generated/api
+            docs/generated/site
+
+  measure:
+    name: Benchmarks and memory
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - run: bundle install --jobs 4
+      - run: SAVE=ips.json bundle exec rake bench:ips
+      - run: bundle exec rake bench:memory
+      - run: bundle exec rake "bench:memory[npc_spawning]"
+      - run: cat ips.json
+
+  coverage:
+    name: Test coverage
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: bundle install --jobs 4
+      # (counting every line slows the timing tests: ci.yml judges the tests, this one only counts)
+      - run: FILES="test/unit/test_core.rb test/unit/test_launch_guard.rb test/unit/test_line_width.rb" bundle exec rake test:coverage || { tail -n 30 tmp/test-worker-*.log; exit 1; }
+      - run: bundle exec rake test:coverage
+        continue-on-error: true
+      - run: tail -n 60 tmp/test-worker-*.log; cat coverage/summary.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: |
+            coverage
+            !coverage/workers

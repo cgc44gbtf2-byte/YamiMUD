@@ -9,6 +9,22 @@ module YamiMUD
     #
     # Content packs are trusted code written by the game's developers and
     # loaded from disk by the operator. Nothing in-game can create or edit them.
+    #
+    # The methods here are the core of the pack DSL; each game system adds its
+    # own (the included modules, one per document in docs/). All are public
+    # API (docs/STABILITY.md).
+    #
+    #   # content/greeter/pack.rb
+    #   command "wave", help: "Wave to the room." do |ctx|
+    #     ctx.room.broadcast("#{ctx.actor.name} waves.")
+    #   end
+    #   on(:character_login) { |e| e[:character].send_text("Good to see you.") }
+    #   every(600) { |api| api.announce("The bell tolls.") }
+    #
+    # Errors:: ContentError, naming the pack, for a declaration that is wrong;
+    #          the pack is not loaded, or the version before it stays.
+    # Thread-safety:: packs load on the game loop.
+    # Persistence:: none: a declaration lasts until the pack is unloaded.
     class PackContext
       include RPG::PackDSL
       include Gear::PackDSL
@@ -26,6 +42,7 @@ module YamiMUD
       include Achievements::PackDSL
       include Property::PackDSL
 
+      # What the pack has declared so far (the loader reads these).
       attr_reader :pack_name, :root, :definitions, :commands, :hooks, :channels, :kinds, :timers, :msdp_variables, :gmcp_packages
 
       def initialize(pack_name, root)
@@ -45,6 +62,9 @@ module YamiMUD
 
       # -- definitions -------------------------------------------------------
 
+      # Declares one definition of a kind; +item_template :sword do ... end+ and
+      # the like are this with the kind filled in. The block's setters become
+      # attributes, its procs hooks. Returns the Definition.
       def define(kind, id, **attrs, &block)
         defn = Definition.new(kind: kind, id: id, pack: pack_name)
         attrs.each { |k, v| defn.attributes[k.to_sym] = v }
@@ -107,18 +127,32 @@ module YamiMUD
 
       # -- engine extension points ------------------------------------------
 
+      # A command players can type. The block receives a Commands::Context and runs
+      # on the game loop.
+      #
+      # opts:: help:, usage:, aliases:, category:, capability: (who may use it;
+      #        "play", everyone, unless given; docs/COMMANDS.md lists them), hidden:
+      #
+      # Raises ContentError without a block.
       def command(name, **opts, &block)
         raise ContentError, "command #{name} needs a block" unless block
 
         @commands << [name.to_s, opts, block]
       end
 
+      # Runs the block when the engine publishes an event: docs/reference/
+      # API_REFERENCE.md lists them, examples/dsl_reference.rb shows what each
+      # carries. The block receives the event (event[:character], ...). For a
+      # before_ event, event.cancel!("why") refuses what was about to happen.
+      #
+      # priority:: higher runs earlier.
       def on(event, priority: 0, &block)
         raise ContentError, "on(:#{event}) needs a block" unless block
 
         @hooks << [event.to_sym, priority, block]
       end
 
+      # A chat channel, with its command.
       def channel(name, **opts)
         @channels << [name.to_s, opts]
       end
@@ -147,6 +181,8 @@ module YamiMUD
         @gmcp_packages << [name.to_s, { version: version, enabled: enabled, requires: requires }, available]
       end
 
+      # Runs the block every so many seconds (at least 0.1) while the pack is
+      # loaded; it receives the ScriptAPI.
       def every(interval, name: nil, &block)
         raise ContentError, "every needs a block" unless block
         raise ContentError, "every interval must be >= 0.1 seconds" unless interval.to_f >= 0.1
@@ -167,6 +203,7 @@ module YamiMUD
         raise ContentError, "#{pack_name}: include_file #{relative} not found"
       end
 
+      # Writes a line to the server log under the pack's name.
       def log(message) = Log.info("[#{pack_name}] #{message}")
 
       def inspect = "#<PackContext #{pack_name}>"

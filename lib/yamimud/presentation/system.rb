@@ -111,6 +111,18 @@ module YamiMUD
                   page: pref.("page").to_i, options: DISPLAY_OPTIONS.to_h { |k| [k, pref.(k)] })
       end
 
+      # (1.0.30) Whether the viewer's width is known (their client reported
+      # its window, or they chose a number), not the server's fallback: only
+      # then is prose wrapped that a client could wrap better itself.
+      def width_known?(viewer)
+        session = viewer.respond_to?(:connection) ? viewer : (viewer.respond_to?(:session) ? viewer.session : nil)
+        char = viewer.respond_to?(:connection) ? (viewer.character if viewer.respond_to?(:character)) : viewer
+        return true unless Prefs.get(@engine, char, "width") == "auto"
+
+        proto = session.respond_to?(:protocols) ? session.protocols : nil
+        proto.respond_to?(:width) && proto.width.to_i >= 40
+      end
+
       DISPLAY_OPTIONS = %w[bars notices slots room hud map].freeze
 
       # A preference the theme suggests (its density, its prompt) for players

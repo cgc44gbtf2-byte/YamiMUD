@@ -83,6 +83,9 @@ Each is a content pack; each document covers design, configuration, the DSL, com
 | [CONTENT_PACKS.md](CONTENT_PACKS.md) | the bundled packs; writing your own; checking packs offline; the DSL |
 | [STABILITY.md](STABILITY.md) | what 1.x keeps stable: the pack DSL, script API, events, GMCP, settings, commands, data format |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | source layout, main loop, fault isolation, persistence, world model |
+| [ENGINE_API.md](ENGINE_API.md) | where things are in the engine's code, what is public, rules for threads, errors and saving |
+| [DEVELOPMENT.md](DEVELOPMENT.md) | gems and tasks: documentation as HTML, coverage, benchmarks, memory, auditing (1.0.30) |
+| [LOCALIZATION.md](LOCALIZATION.md) | the game in another language (1.0.30) |
 | [TESTING.md](TESTING.md) | running and what the suite covers |
 | [../CHANGELOG.md](../CHANGELOG.md) | what each version added |
 | [../examples/](../examples/) | `dsl_reference.rb` (the whole DSL and every engine event), `vehicles_dsl.rb` |

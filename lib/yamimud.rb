@@ -29,7 +29,7 @@ end
 # earlier (modules before the classes that include them).
 LAYERS = {
   "core" => %w[version errors log faults metrics completions id config ansi props
-               security/guard event_bus scheduler jobs permissions ownership],
+               optional_gem localization security/guard event_bus scheduler jobs permissions ownership],
   "storage" => %w[storage/atomic_file storage/journal storage/transaction storage/fallback_journal storage/store
                   storage/writer storage/migrator storage/fsck storage/maintenance_lock storage/backup_manager],
   "security" => %w[security/hash_pool security/rate_limiter security/bootstrap security/landlock],

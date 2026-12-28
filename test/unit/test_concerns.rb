@@ -11,7 +11,9 @@ class TestConcernsUnit < Minitest::Test
   def test_metrics_http_large_response_to_slow_reader
     big = "x" * 8_000_000
     engine = FakeEngine.new({ "counters" => {}, "gauges" => { "big" => big }, "latency_ms" => {}, "uptime_s" => 1 })
-    http = YamiMUD::MetricsHTTP.new(host: "127.0.0.1", port: 0, engine: engine)
+    # (1.0.30) time enough: a window this small takes some kernels 40 ms a
+    # segment, 20 s in all; the server's own limit is 10
+    http = YamiMUD::MetricsHTTP.new(host: "127.0.0.1", port: 0, engine: engine, write_deadline: 120)
     sock = TCPSocket.new("127.0.0.1", http.port)
     sock.setsockopt(Socket::SOL_SOCKET, Socket::SO_RCVBUF, 16_384) # small window
     sock.write("GET /metrics.json HTTP/1.1\r\nHost: x\r\n\r\n")

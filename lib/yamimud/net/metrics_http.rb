@@ -15,12 +15,13 @@ module YamiMUD
     MAX_REQUEST = 4096
     WRITE_DEADLINE = 10 # seconds to deliver a response to a slow reader
 
-    def initialize(host:, port:, engine:, allowed: [], token: nil)
+    def initialize(host:, port:, engine:, allowed: [], token: nil, write_deadline: WRITE_DEADLINE)
       @server = TCPServer.new(host, port)
       @server.close_on_exec = true
       @engine = engine
       @allowed = allowed
       @token = token
+      @write_deadline = write_deadline
       @pending = {}
     end
 
@@ -159,7 +160,7 @@ module YamiMUD
                503 => "Service Unavailable" }[status]
       p.out = "HTTP/1.1 #{status} #{text}\r\nContent-Type: #{type}\r\nContent-Length: #{body.bytesize}\r\n" \
               "Cache-Control: no-store\r\nConnection: close\r\n\r\n".b + body.b
-      p.deadline = Time.now + WRITE_DEADLINE
+      p.deadline = Time.now + @write_deadline
       @pending[p.io] = p
       write(p)
     end

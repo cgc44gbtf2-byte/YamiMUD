@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 $LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require_relative "coverage_setup" if ENV["COVERAGE"] # (1.0.30, before the engine is loaded: rake test:coverage)
 require "minitest/autorun"
 require "tmpdir"
 require "yamimud"
@@ -17,6 +18,25 @@ end
 Minitest::Assertions.prepend(Minitest6Equality)
 
 YamiMUD::Log.null! unless ENV["YAMIMUD_TEST_LOG"]
+
+# No test reaches the internet (1.0.30): Net::HTTP, which is all the engine
+# uses, may connect to this machine only. Pretend answers are given with
+# WebMock (test/unit/test_external_http.rb) or a client's own transport.
+module LocalHTTPOnly
+  class Blocked < SocketError; end
+  LOCAL = /\A(localhost|127(\.\d+){3}|\[?::1\]?|0\.0\.0\.0)\z/i
+
+  private
+
+  def connect
+    host = respond_to?(:proxy_address) && proxy? ? proxy_address : address
+    raise Blocked, "a test tried to reach #{address}:#{port}: tests may not use the internet" unless LOCAL.match?(host.to_s) && LOCAL.match?(address.to_s)
+
+    super
+  end
+end
+require "net/http"
+Net::HTTP.prepend(LocalHTTPOnly)
 
 # Errors the engine caught, logged and carried on from ("swallowed"):
 # recorded for every test, in this process. Integration tests fail on any

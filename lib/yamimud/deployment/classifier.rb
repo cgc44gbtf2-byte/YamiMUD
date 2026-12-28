@@ -161,7 +161,7 @@ module YamiMUD
         old_map = file_digests(old_dir)
         new_map = file_digests(new_dir)
         added = (new_map.keys - old_map.keys).sort
-        removed = (old_map.keys - new_map.keys).sort
+        removed = (old_map.keys - new_map.keys - left_out(old_dir)).sort
         modified = (old_map.keys & new_map.keys).select { |k| old_map[k] != new_map[k] }.sort
         {
           "added" => added,
@@ -169,6 +169,15 @@ module YamiMUD
           "removed" => removed,
           "all" => (added + modified + removed).uniq.sort
         }
+      end
+
+      # (1.0.30) The top-level files a source tree has and no release does:
+      # GitHub leaves them out of its archives (.gitattributes, export-ignore).
+      # A server running from a source tree has them; that a release lacks
+      # them is no change of its own.
+      def left_out(dir)
+        file = File.join(dir.to_s, ".gitattributes")
+        File.file?(file) ? File.read(file).scan(%r{^/([^/\s]+)[ \t]+export-ignore[ \t]*$}).flatten : []
       end
 
       def file_digests(dir)

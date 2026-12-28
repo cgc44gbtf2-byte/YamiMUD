@@ -411,7 +411,8 @@ module YamiMUD
           tmp = "#{dst}.copy-#{Process.pid}"
           FileUtils.rm_rf(tmp)
           FileUtils.mkdir_p(tmp)
-          %w[bin lib content public config docs Rakefile Gemfile Gemfile.lock VERSION].each do |e|
+          # (1.0.30: like the releases to come, without what they leave out)
+          (%w[bin lib content public config docs Rakefile Gemfile Gemfile.lock VERSION] - Classifier.left_out(root)).each do |e|
             src = File.join(root, e)
             FileUtils.cp_r(src, tmp, preserve: true) if File.exist?(src)
           end

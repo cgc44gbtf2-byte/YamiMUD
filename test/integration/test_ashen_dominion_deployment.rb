@@ -86,7 +86,7 @@ class TestAshenDominionDeployment < Minitest::Test
     c.cmd("strength 6 durability 6 reflexes 4 perception 4", /Choose 1-6/, timeout: 15)
     c.cmd("1", /Choose 1-6/, timeout: 15)
     c.cmd("1", /Type 'yes'.*to begin/, timeout: 15)
-    c.cmd("yes", /how the desert treats you/, timeout: 30)
+    c.cmd("yes", /how the desert treats you|Everything else: +handbook/, timeout: 30)
     c.drain(0.3)
     c
   end
@@ -227,7 +227,10 @@ class TestAshenDominionDeployment < Minitest::Test
   # (1.0.14) a 1.0.13 universe needs no expansion: a hot reboot brings the
   # staff tools, the who list's columns and the tidier creation, and keeps
   # the character exactly as it was
-  def test_a_1_0_13_universe_hot_boots_to_this_release = hot_boot_from("1.0.13")
+  def test_a_1_0_13_universe_hot_boots_to_this_release
+    skip "1.0.13's own pack needs Ruby 3.3 (ObjectSpace::WeakKeyMap; 1.0.14 on doesn't)" unless defined?(ObjectSpace::WeakKeyMap)
+    hot_boot_from("1.0.13")
+  end
 
   # (1.0.15) and a 1.0.14 one, whose pack already had the staff tools
   def test_a_1_0_14_universe_hot_boots_to_this_release = hot_boot_from("1.0.14")
