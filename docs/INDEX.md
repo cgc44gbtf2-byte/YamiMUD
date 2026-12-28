@@ -26,6 +26,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [1.0.12: combat presentation](games/ASHEN_DOMINION.md#1012-combat-presentation) · Ashen Dominion
 - [1.0.12: how progress looks](games/ASHEN_DOMINION.md#1012-how-progress-looks) · Ashen Dominion
 - [1.0.31: exhaustion](games/ASHEN_DOMINION.md#1031-exhaustion) · Ashen Dominion
+- [1.0.32: statistics grow with use](games/ASHEN_DOMINION.md#1032-statistics-grow-with-use) · Ashen Dominion
 - [10. Mapping and GMCP](WORLD_BUILDING.md#10-mapping-and-gmcp) · YamiMUD World Building (0.8.0)
 - [10. Persistence and crash recovery](AUTONOMY.md#10-persistence-and-crash-recovery) · YamiMUD 0.9.0: Autonomous NPCs and an Interactive World
 - [11. Content pack DSL reference](WORLD_BUILDING.md#11-content-pack-dsl-reference) · YamiMUD World Building (0.8.0)

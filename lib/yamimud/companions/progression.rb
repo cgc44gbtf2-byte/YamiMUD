@@ -214,7 +214,7 @@ module YamiMUD
         was = tier(a, mu[a.id].to_i)
         mu[a.id] = mu[a.id].to_i + 1
         now = tier(a, mu[a.id])
-        gain_bond(actor, :battle, 0.1)
+        gain_bond(actor, :battle, 0.1) unless act.respond_to?(:targets) && Array(act.targets).any? { |t| combat.practice_withholds?(t, "bond") } # (1.0.32)
         return if now == was
 
         apply_passives(actor)

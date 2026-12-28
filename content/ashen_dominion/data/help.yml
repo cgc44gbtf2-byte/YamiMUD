@@ -629,8 +629,12 @@ training:
     to strike, a range target to shoot, and a sparring frame that hits back,
     gently, so you can practise defending.
 
-    Targets never fall and nothing wears out. They give no skill, loot,
-    Legacy or achievements: they are for learning what your blows do.
+    Targets never fall and nothing wears out. You practise your
+    proficiencies on them at half the pace of a real fight, up to Adept,
+    with the techniques and abilities that come with each rank, and they
+    build the first +2 of a statistic ('growth'). Your companion's
+    abilities improve too. Loot, Legacy, bond and achievements take real
+    opponents.
   commands:
     - [guide route training, "the way to yours"]
     - ["kill post, kill target, kill frame", "begin"]

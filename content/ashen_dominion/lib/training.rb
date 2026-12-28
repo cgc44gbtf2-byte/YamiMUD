@@ -2,12 +2,14 @@
 
 # (1.0.26) The training grounds (data/newcomers.yml targets, placed by the
 # ad_welcome seed area; data/assistance.yml training:). Practice targets are
-# the engine's (combat "practice": struck in safe rooms, worth no skill,
-# record or reward). This file measures what is done to them ('training'),
+# the engine's (combat "practice": struck in safe rooms, worth no record or
+# reward; (1.0.32) practice up to a point, below, and a statistic's first
+# steps: lib/growth.rb). This file measures what is done to them ('training'),
 # keeps a sparring frame's blows gentle, and shows a technique's numbers.
 
 module ADTraining
   CFG = ASSIST["training"].freeze
+  PRACTICE = %w[combat_hit combat_defense technique branch:].freeze
   LOG = ADWeakKeyMap.new # character => the current session's sums
 
   module_function
@@ -15,6 +17,28 @@ module ADTraining
   def target?(e) = e.is_a?(YamiMUD::Mobile) && (e.props&.dig("ad_training") || CFG["posts"].include?(e.proto_id)) ? true : false
   def gains = Array(CFG["gains"]).empty? ? true : Array(CFG["gains"]).map(&:to_s)
   def mark!(e) = target?(e) && (e["practice"] = gains)
+
+  # In a fight with practice targets and nothing else.
+  def training?(c, api)
+    return false unless c.is_a?(YamiMUD::Character) && api.combat.engaged?(c)
+
+    foes = api.combat.opponents(c)
+    foes.any? && foes.all? { |o| target?(o) }
+  end
+
+  # What practice at a target is worth: part of a real opponent's, and
+  # nothing for a proficiency past `skill_limit`. false: nothing.
+  def practice_worth(c, skill, amount, api)
+    left = CFG["skill_limit"].to_f - api.rpg.skill_value(c, skill).to_f
+    return [amount * CFG["skill_rate"].to_f, left].min if left.positive?
+
+    told = (log(c)[:told] ||= {})
+    unless told[skill]
+      told[skill] = true
+      c.send_text("{yellow}Targets have taught you all they can of #{api.rpg.defs.skill(skill).name}. Real opponents teach the rest.{x}")
+    end
+    false
+  end
 
   def log(c) = (LOG[c] ||= fresh)
   def fresh = { tries: 0, hits: 0, crits: 0, dealt: 0.0, raw: 0.0, best: 0.0, taken: 0.0, stopped: 0.0, defended: 0, faced: 0, companion: 0.0, spent: Hash.new(0.0), by: {}, since: nil, last: nil }
@@ -41,6 +65,7 @@ module ADTraining
       l = touch(who, api)
       return l[:companion] += o.final.to_f if comp
 
+      ADGrowth.trained(who, act, api) if hit && act
       l[:tries] += 1
       row = (l[:by][act.defn.name] ||= [0, 0, 0.0])
       row[0] += 1
@@ -59,6 +84,7 @@ module ADTraining
       l[:defended] += 1 if %w[dodged parried blocked].include?(o.contact.to_s)
       l[:taken] += o.final.to_f
       l[:stopped] += o.prevented.to_f
+      ADGrowth.trained(o.defender, act, api, defended: %w[dodged parried].include?(o.contact.to_s))
     end
   end
 
@@ -78,7 +104,7 @@ module ADTraining
             ["Companion", l[:companion].positive? ? "#{num(l[:companion])} damage" : nil]]
     by = l[:by].sort_by { |_, r| -r[2] }.map { |n, (t, h, d)| [n, pct(h, t), num(h.positive? ? d / h : 0), num(d)] }
     f.lines(f.header("Training", "#{secs.round}s"), f.kv(rows), by.empty? ? nil : ["", f.table(by, headers: ["Attack", "Hits", "Average", "Total"])], "",
-            f.hint("'training reset' starts the count again. Training targets teach you; they give no skill, records or loot."))
+            f.hint("'training reset' starts the count again. Training builds the first steps of a statistic ('growth'); and proficiencies up to #{CFG['skill_limit_name']}, slower than real opponents do."))
   end
 
   def here?(c) = c.room ? ADRoutes.target?(c.room) : false
@@ -121,6 +147,14 @@ module ADTraining
       api.combat.leave(x, reason: :left)
     end
   end
+end
+
+# (1.0.32) Practice on targets, before anything else is worked out from it
+# (lib/growth.rb builds statistics from real use; targets have their own rule there).
+skill_progression_rule do |entity, skill, amount, source, api|
+  next amount unless amount.to_f.positive? && ADTraining::PRACTICE.any? { |p| source.to_s.start_with?(p) } && ADTraining.training?(entity, api)
+
+  ADTraining.practice_worth(entity, skill, amount, api)
 end
 
 # A post is a post: only the sparring frame answers a blow.

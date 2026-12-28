@@ -94,7 +94,11 @@ channel:
 training:
   rooms: { iron_dominion: "ad_kharn:drill_hall", veiled_covenant: "ad_hollowmere:resonance_choir", meridian_collective: "ad_meridian:firing_range" }
   posts: ["ad_kharn:training_dummy", "ad_meridian:training_dummy"]   # the older practice posts, brought under the same rule
-  gains: []                # what training targets may give: skills, records (none by default: they are for learning, not for gain)
+  gains: [skills]          # what training targets give: skills (proficiencies and what they unlock, a companion's ability
+                           # mastery), bond, records. [] for nothing
+  skill_rate: 0.5          # practice at a target is worth this much of a real opponent's,
+  skill_limit: 400         # and nothing for a proficiency already at this value,
+  skill_limit_name: Adept  # which players know by this name
   frame_hit: 0.03          # a sparring frame's blow: at most this share of your health,
   frame_floor: 0.5         # and nothing once you are at this share or below
   demo_power: true

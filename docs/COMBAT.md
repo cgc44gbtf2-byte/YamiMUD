@@ -426,7 +426,7 @@ attacked. `logout: block` keeps a fighter from quitting for
 An NPC to train on: `combat: { practice: true }` in its prototype, or `npc["practice"] = true` on one in the world (which decides first).
 
 - It can be struck in a `safe` room, by typed and area attacks; everything else there stays safe.
-- It gives nothing: no skill or technique practice, no damage records or achievements, no bond or ability mastery to a companion set on it; weapons and armour don't wear. A game may let some through: `npc["practice"] = ["skills"]` (or `"records"`).
+- It gives nothing: no skill or technique practice, no damage records or achievements, no bond or ability mastery to a companion set on it; weapons and armour don't wear. A game may let some through: `npc["practice"] = ["skills"]` (`"skills"`: practice, and a companion's ability mastery; `"bond"`: a companion's bond, apart from skills since 1.0.32; `"records"`).
 - It is an ordinary combatant otherwise, so damage, armour, accuracy, costs and cooldowns are the real ones. Keep it standing by restoring its health on `combat_damage_applied`, as Ashen Dominion does.
 
 A player character is never a practice target. Ruby: `api.combat.practice_target?(entity)`, `practice_withholds?(entity, "skills")`.

@@ -34,6 +34,7 @@ melee:
   swordsmanship:
     description: "Blades in close: cuts, feints and parries."
     reuse: swordsmanship
+    practice: [{ "on": combat_hit, xp: 4, when: { weapon_classes: [sword] } }, { "on": technique, xp: 4 }]
     trainers: { iron_dominion: 1000, meridian_collective: 400 }
     kit: [ad_catalog:vibro_saber]
     abilities:
@@ -75,6 +76,7 @@ melee:
     name: Spearmanship
     formerly: Spear Mastery
     reuse: spearmanship
+    practice: [{ "on": combat_hit, xp: 4, when: { weapon_classes: [spear, polearm] } }, { "on": technique, xp: 4 }]
     trainers: { veiled_covenant: 1000, iron_dominion: 650 }
     kit: [ad_catalog:glassfang_spear]
     abilities:
@@ -110,6 +112,7 @@ melee:
   unarmed_combat:
     description: "Fists, feet and footwork; fast, relentless blows."
     reuse: unarmed_combat
+    practice: [{ "on": combat_hit, xp: 3, when: { uses: [unarmed] } }, { "on": technique, xp: 4 }]
     trainers: { iron_dominion: 650, veiled_covenant: 1000 }
     kit: [ad_catalog:knuckle_wraps]
     abilities:
@@ -237,6 +240,7 @@ tactical:
   evasion:
     description: "Not being where the blow lands."
     reuse: evasion
+    practice: [{ "on": combat_defense, xp: 3, when: { defense: [dodged, evaded] } }, { "on": technique, xp: 4 }]
     trainers: { veiled_covenant: 1000, meridian_collective: 650, iron_dominion: 650 }
     abilities: []
   assassination:
@@ -258,6 +262,7 @@ tactical:
     name: Battlefield Medicine
     formerly: Medicine
     reuse: medicine
+    practice: [{ "on": treat, xp: 5 }, { "on": technique, xp: 4 }]
     trainers: { veiled_covenant: 1000, meridian_collective: 1000, iron_dominion: 650 }
     kit: ["ad_catalog:med_injector*2"]
     abilities:
@@ -733,6 +738,7 @@ survival:
   mining:
     description: "Breaking rock and ore, and the strength that takes."
     reuse: mining
+    practice: [{ "on": extract, xp: 3 }, { "on": technique, xp: 4 }]
     trainers: { meridian_collective: 1000, iron_dominion: 650 }
     kit: [ad_catalog:prospector_pick]
     abilities:

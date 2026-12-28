@@ -59,7 +59,7 @@ module YamiMUD
       # what the target does give: npc["practice"] = ["skills"].
       def practice_target?(e) = !!practice_of(e)
 
-      # Whether a practice target withholds a gain ("skills" or "records").
+      # Whether a practice target withholds a gain ("skills", "bond" (a companion's) or "records").
       def practice_withholds?(e, gain)
         p = practice_of(e)
         p ? !Array(p).map(&:to_s).include?(gain) : false

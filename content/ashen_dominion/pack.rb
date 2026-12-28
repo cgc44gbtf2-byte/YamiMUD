@@ -46,6 +46,7 @@ include_file "lib/score.rb"         # (1.0.19) its sections of the score sheet
 include_file "lib/assistance.rb"    # levels and hints
 include_file "lib/routes.rb"        # directions
 include_file "lib/training.rb"      # training grounds
+include_file "lib/growth.rb"        # (1.0.32) statistics grow with use
 include_file "lib/recommend.rb"     # recommendations, quests worth taking
 include_file "lib/guide.rb"         # the beginner guide
 include_file "lib/newcomers.rb"     # protection, guides, channel, mentors

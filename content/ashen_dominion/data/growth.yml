@@ -1,0 +1,35 @@
+# Statistics that grow with use (1.0.32, lib/growth.rb). What practises a
+# proficiency also builds the statistics it leans on (data/proficiencies.yml:
+# what it scales with and asks for), a little at a time.
+#
+# A "mark" is one useful moment. The first +1 to a statistic takes
+# `marks` of them, the second twice that, the third three times.
+limit: 10          # the most a statistic grows above where it began
+marks: 40
+gap: 20            # seconds: one mark for a statistic in that time, whatever is done
+daily: 240         # marks a statistic takes in a day
+second: 0.5        # what the second statistic of a proficiency gets, against the first
+# Blows taken from creatures build Durability, those turned Reflexes
+# (blocked ones Durability); lighter ones than this share of health don't.
+blow: 0.01
+
+# Practice targets (the training grounds): slower, and only the first steps.
+training: { limit: 2, rate: 0.5 }
+
+# Besides what its data says a proficiency leans on:
+also:
+  evasion: [speed]
+  dual_wielding: [speed]
+  dagger_mastery: [speed]
+  throwing_weapons: [speed]
+  pyrokinesis: [ability_output]
+  cryokinesis: [ability_output]
+  electrokinesis: [ability_output]
+  geokinesis: [ability_output]
+  gravity_manipulation: [ability_output]
+  illusions: [ability_output]
+# and skills that are no proficiency of their own
+skills:
+  navigation: [perception, speed]
+  blocking: [durability, strength]
+  parrying: [reflexes, strength]

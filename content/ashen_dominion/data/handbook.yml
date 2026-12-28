@@ -65,8 +65,10 @@ chapters:
         Ability Output the force of supernatural powers
         Intelligence   engineering, hacking, crafting, medicine
 
-      Each began at 10, plus the points you chose. 'stats' shows them, and
-      'stats <statistic>' explains one. Equipment, passives and conditions
+      Each began at 10, plus the points you chose. They grow with use, up
+      to 10 more: heavy blows build Strength, dodging Reflexes, hacking
+      Intelligence. It is slow, and 'growth' shows how far you are. 'stats'
+      shows them, and 'stats <statistic>' explains one. Equipment, passives and conditions
       change them for a while: thirst, aether and sandstorms all weaken you.
 
       Health, Stamina and Energy are your resources ('resources'); Hydration

@@ -166,7 +166,7 @@ module YamiMUD
         raise ValidationError, "#{c.name} won't attack you." if target.equal?(owner)
         raise ValidationError, "Combat is not available." unless combat.enabled?
 
-        training = combat.practice_withholds?(target, "skills")
+        training = combat.practice_withholds?(target, "bond")
         obeys!(owner, c, gain: !training)
         if (why = combat.restriction(owner, target, combatant: c))
           raise ValidationError, why

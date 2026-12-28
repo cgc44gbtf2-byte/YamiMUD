@@ -55,11 +55,14 @@ Nothing under `lib/` loads a development gem: coverage, profiling and pretend we
 - `rake docs:api`: classes, methods and the public guides in `docs/generated/api/`. The same without the guides: `bundle exec rdoc --op docs/generated/api lib`.
 - `rake docs:html`: the guides, references and changelog as a web site in `docs/generated/site/`. Needs the `presentation` group.
 - `rake docs:private`: the Ashen Dominion's own code, in `docs/generated/private/`. For yourself, not for publishing.
+- `rake docs:private_html`: the web site with the game's own document and past reports added, in `docs/generated/private-site/`. Every page is marked private. Not for publishing.
 - `rake docs`: the Markdown the repository keeps ([COMMANDS.md](COMMANDS.md), [the references](reference/API_REFERENCE.md), [INDEX.md](INDEX.md)), as before.
 
 None of them starts a server or reads its configuration or data. `docs/generated/` is not kept in the repository. The public pages leave out game content, configuration, player data and logs.
 
 The Markdown pages are safe for text people wrote: HTML in it is shown as text, attributes are dropped and links may only go to web and mail addresses (`YamiMUD::Presentation::Markdown`).
+
+**Where they may write (1.0.32).** A generator empties its directory first. It accepts only one that is new, empty, or that a generator made before (a `.yamimud-docs` file in it says so, and whether it is public or private); it refuses the source tree, your home directory, anything holding either, symbolic links, and private pages where public ones are or the reverse. Refusing deletes nothing. `bin/gen-docs-html OUT_DIR` writes elsewhere under the same rules. When you publish the site, publish `docs/generated/site` itself, never all of `docs/generated`.
 
 **Writing comments.** Say what a method is for and what it returns; then parameters as `name:: what`, what it raises, and an example indented by two spaces. A class says what holds for all its methods: threads, saving, permissions, and whether it is public ([ENGINE_API.md](ENGINE_API.md#what-is-public)).
 

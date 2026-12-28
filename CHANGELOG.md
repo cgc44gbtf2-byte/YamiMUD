@@ -2,6 +2,34 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.32 — Statistics grow with use, and safer documentation tools
+
+**Statistics grow (Ashen Dominion)**
+
+- Using a proficiency builds the statistics it leans on, and blows taken from creatures build Durability and Reflexes: slowly, up to +10 for each above where it began. `growth` shows how far you are. The pace is in `data/growth.yml`; characters you already have begin at +0 and lose nothing.
+- Training grounds count too: half as fast, and only the first +2.
+
+**Training grounds give progress (Ashen Dominion)**
+
+- Practice targets now practise your proficiencies, at half the pace of a real opponent and up to Adept, with the techniques and abilities each rank unlocks. A companion's abilities improve on them too. Bond, loot, Legacy and achievements still take real opponents. `training` in `data/assistance.yml` has the numbers.
+
+**Fixed: practice that was never given**
+
+- An ordinary attack didn't tell the skills what weapon it was made with. A weapon's proficiency was practised by techniques at most, and Axe Mastery, the guns, Archery and others by nothing. Plain blows now count, for every pack whose skills ask for a weapon.
+- Swordsmanship, polearms, Unarmed Combat, Evasion, Battlefield Medicine and Mining are practised by doing them again, not only by their techniques.
+
+**Documentation tools**
+
+- `bin/gen-docs-html` and the `rake docs` tasks empty their output directory first. They now accept only one that is new, empty, or made by them before, and never the source tree, your home directory or a symbolic link. Refusing deletes nothing.
+- Private pages have their own place (`rake docs:private_html`, in `docs/generated/private-site`), are marked private on every page, and are refused where public pages are, and the reverse.
+
+**Also fixed**
+
+- `config/ashen_dominion.yml` listens for WebSocket on 5080 but advertised 4080. It now advertises 5080. `config/yamimud.yml` was right (4080 on both) and is unchanged.
+- A password worker that ignores the request to stop (one only just started, on a busy machine) is ended after a second, so a copyover never leaves it behind.
+
+Upgrading from 1.0.31: `update fetch v1.0.32`, `update validate v1.0.32`, `update hotboot v1.0.32`. No world, player or configuration change is needed.
+
 ## 1.0.31 — Tidier character creation, exhaustion in fights, faster `score`
 
 **New characters (Ashen Dominion)**

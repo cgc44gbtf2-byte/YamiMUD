@@ -327,7 +327,7 @@ websocket:
   serve_client: true         # a plain GET on the port serves the built-in web client
   client_file: null          # another web client to serve instead of public/webclient.html
   trusted_proxies: []        # honour X-Forwarded-For from these addresses
-  public_url: "ws://yamimud.duckdns.org:4080/" # advertised to MUD listings via MSSP, e.g. wss://mud.example.org:4080/
+  public_url: "ws://yamimud.duckdns.org:5080/" # (per universe: the port above, or the proxy's) advertised to MUD listings via MSSP, e.g. wss://mud.example.org:4080/
 
 # Client protocols offered during Telnet negotiation. Disable any you don't want.
 protocols:
