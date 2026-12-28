@@ -1109,6 +1109,14 @@ Damage, cooldowns and resource costs were set from measured fights in the engine
 
 Tests: `test/unit/test_ad_balance.rb`, `test/integration/test_ad_technique_balance.rb` (every damage technique in real fights) and `test/integration/test_ashen_dominion_balance.rb` (the encounter sizes).
 
+### 1.0.31: exhaustion
+
+When a player's stamina falls to 5% they are **exhausted** until it is back to 20%: techniques deal 80% of their damage and hit 90% as often, whatever they cost (a technique that costs only energy too). The one that spent the last of the stamina lands in full. Basic attacks, defences, fleeing and heals are untouched, and creatures and companions are not affected. The numbers are `exhaustion` in `data/balance.yml` (`{}` switches it off).
+
+It is the combat state `exhausted`, so `score` and clients show it and automatic techniques can ask for it (`autotech condition <technique> self lacks exhausted`); `autotech reserve stamina 20%` avoids it. Before, running out of stamina stopped walking and nothing else.
+
+Tests: `test/unit/test_ad_exhaustion.rb`.
+
 ## Persistence, reload and copyover
 
 Everything a character gains is ordinary engine state, saved by the engine:

@@ -75,6 +75,8 @@ combat_formula(:damage) do |comps, ctx, _api|
   if ctx.respond_to?(:act) && (id = ctx.act&.defn&.id) && (t = ADCompTech::TECH[id.to_s]) && (api = ADHooks.api(who))
     m *= ADCompProf.damage_mult(api, who, t)
   end
+  # (1.0.31) an exhausted player's technique (below)
+  m *= ADExhaustion::CFG["dealt"].to_f if who.is_a?(YamiMUD::Character) && ctx.respond_to?(:act) && (api = ADHooks.api(who)) && ADExhaustion.weakens?(ctx.act, api)
   next comps if m == 1.0
 
   comps.map { |c| c.merge("raw" => c["raw"].to_f * m) }
@@ -99,4 +101,60 @@ on_combat_event(:action_performed) do |e|
   api.rpg.restore(owner, :health, amount.round)
   healed = (api.rpg.resource_value(owner, :health).to_f - before).round
   owner.send_text("#{comp.pn} tends your wounds (+#{healed} health).") if healed.positive? && owner.respond_to?(:send_text)
+end
+
+# (1.0.31) Exhaustion (data/balance.yml `exhaustion`). Before, running out
+# of stamina stopped you walking and nothing else: a technique that cost
+# only energy was as good as ever.
+combat_state :exhausted, name: "exhausted", priority: 1,
+                         message: "You are exhausted: your techniques hit softer and miss more until you catch your breath.",
+                         ends: "You catch your breath."
+
+visible_condition :worn_out, source: :state, ids: %w[exhausted], text: "{He} look{s} exhausted.", group: :fatigue, priority: 20
+
+module ADExhaustion
+  CFG = AD_BALANCE.fetch("exhaustion", {}).freeze
+  SINCE = ADWeakKeyMap.new # character => the combat clock when it began
+
+  module_function
+
+  def on?(c, api) = api.combat.states(c).key?("exhausted")
+
+  # Begins or ends it, as the character's stamina is now.
+  def check!(c, api)
+    return if CFG.empty? || !c.is_a?(YamiMUD::Character) || !api.combat.enabled?
+
+    max = api.rpg.resource_max(c, :stamina).to_f
+    return unless max.positive?
+
+    left = api.rpg.resource_value(c, :stamina).to_f / max * 100
+    if on?(c, api)
+      api.combat.clear_state(c, "exhausted") if left + 1e-6 >= CFG["until"].to_f
+    elsif left <= CFG["from"].to_f && c.world
+      SINCE[c] = api.combat.clock_now
+      api.combat.set_state(c, "exhausted", source: "stamina")
+    end
+  end
+
+  # Whether exhaustion weakens this action: a technique, begun since.
+  def weakens?(act, api)
+    who = act&.actor
+    return false unless who.is_a?(YamiMUD::Character) && on?(who, api) && api.rpg.technique_actions.key?(act.defn.id)
+
+    begun = act.prep_end.to_f - act.data&.dig(:timing, :prep).to_f
+    (since = SINCE[who]).nil? || begun > since
+  end
+end
+
+on(:resource_changed) do |e|
+  ADExhaustion.check!(e[:entity], ADHooks.api(e[:entity])) if e[:resource].to_s == "stamina" && e[:entity].is_a?(YamiMUD::Character) && ADHooks.api(e[:entity])
+end
+# (recovery by itself changes nothing until it is looked at: its thresholds are what report it)
+on_resource_threshold do |e|
+  ADExhaustion.check!(e[:entity], ADHooks.api(e[:entity])) if e[:resource].to_s == "stamina" && e[:entity].is_a?(YamiMUD::Character) && ADHooks.api(e[:entity])
+end
+on(:character_login, priority: -50) { |e| (a = ADHooks.api(e[:character])) && ADExhaustion.check!(e[:character], a) }
+
+combat_formula(:accuracy) do |chance, ctx, api|
+  ctx.respond_to?(:act) && ADExhaustion.weakens?(ctx.act, api) ? chance * ADExhaustion::CFG["hit"].to_f : chance
 end

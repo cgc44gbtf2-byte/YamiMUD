@@ -85,3 +85,10 @@ creature_ranks:
   elite: { dealt: 1.5, taken: 0.8 }
   boss: { dealt: 1.15, taken: 0.9 }
   world_boss: { dealt: 1.0, taken: 0.8 }
+
+# (1.0.31) Exhaustion, for player characters: it begins when stamina falls
+# to `from` percent and lasts until it is back to `until` percent. While it
+# lasts, techniques deal `dealt` of their damage and hit `hit` as often
+# (whatever they cost; the one that spent the last of it lands in full).
+# Basic attacks, defences, movement in a fight and heals are untouched.
+exhaustion: { from: 5, until: 20, dealt: 0.8, hit: 0.9 }

@@ -2,13 +2,18 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
-## 1.0.31 — Tidier character creation, faster `score` and typing mistakes
+## 1.0.31 — Tidier character creation, exhaustion in fights, faster `score`
 
 **New characters (Ashen Dominion)**
 
 - Character creation keeps its shape on narrow screens: the rule under each step is as wide as the screen, the proficiencies are one to a line where two don't fit, and a statistic stays with its number. 1.0.30's wrapping broke these below 67 columns.
 - Sentences go on at the margin, not under an odd indent, at any width.
 - A blank line between the welcome and the room, and "You have learned Navigation." no longer follows it (Navigation has begun by then, as before).
+
+**Exhaustion means something in a fight (Ashen Dominion)**
+
+- When your stamina falls to 5% you are exhausted until it is back to 20%: techniques deal a fifth less damage and miss more, energy techniques too. Basic attacks, defences and heals are unchanged. Before, it stopped you walking and nothing else. It shows as a combat state, `autotech reserve stamina 20%` avoids it, and the numbers are in `data/balance.yml`: [docs/games/ASHEN_DOMINION.md](docs/games/ASHEN_DOMINION.md#1031-exhaustion).
+- Someone below 20% stamina now "looks out of breath"; only the exhausted look exhausted.
 
 **Faster**
 

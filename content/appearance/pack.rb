@@ -258,7 +258,7 @@ visible_condition :burned, source: :injury, ids: %w[burn], text: "Angry burns bl
 visible_condition :broken, source: :disabled, text: "{His} {part} hang{s} uselessly.", group: :limb, priority: 30
 visible_condition :near_collapse, source: :health, below: 25, text: "{He} {is} barely standing.", group: :health, priority: 30
 visible_condition :hurt, source: :health, below: 70, text: "{He} look{s} hurt.", group: :health, priority: 10
-visible_condition :exhausted, source: :resource, ids: %w[stamina], below: 20, text: "{He} look{s} exhausted.", group: :fatigue
+visible_condition :exhausted, source: :resource, ids: %w[stamina], below: 20, text: "{He} look{s} out of breath.", group: :fatigue
 visible_condition :stunned, source: :state, ids: %w[stunned staggered], text: "{He} look{s} dazed.", group: :state, priority: 20
 visible_condition :unconscious, source: :state, ids: %w[unconscious incapacitated], text: "{He} lie{s} senseless on the ground.",
                                 group: :state, priority: 90
