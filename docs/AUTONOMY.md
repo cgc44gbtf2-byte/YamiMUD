@@ -237,9 +237,9 @@ A mechanism is an item whose prototype has `mechanism` data, or the id of a `mec
   - Content packs (and builders with `mech <object> damage <n>`) damage objects. The engine has no combat.
   - At 0 the object is *broken*: no actions until `repair <object>` uses up the `repair` items.
   - With `debris`, the object is replaced by its debris, and `repair <debris>` (alias `rebuild`) builds it again in the state it was in.
-- **Furniture:** `sit`, `rest` and `stand`, with a capacity. Leaving the room stands you up. Seats are not saved across restarts.
+- **Furniture:** `sit`, `rest`, `sleep` and `stand` (`wake`), with a capacity. Without furniture they work on the ground (1.0.33: `rest`, `sleep on floor`), which gives half the recovery bonus unless the room has the flag `bed`. Not in a fight; leaving the room or being drawn into one stands you up. Seats are not saved across restarts.
 
-State is kept on the item (`mech`: state, hp, broken), so it persists with the room and is a hard change: "The lever clicks" is only shown once it is on disk. Content hooks: `on_change(item, from, to, api)` on a mechanism definition. Events: `:before_operate` (cancellable), `:operated`, `:mechanism_changed`, `:mechanism_broken`, `:mechanism_repaired`, `:furniture_used`.
+State is kept on the item (`mech`: state, hp, broken), so it persists with the room and is a hard change: "The lever clicks" is only shown once it is on disk. Content hooks: `on_change(item, from, to, api)` on a mechanism definition. Events: `:before_operate` (cancellable), `:operated`, `:mechanism_changed`, `:mechanism_broken`, `:mechanism_repaired`, `:furniture_used`, `:furniture_left`, `:posture_changed` (`actor`, `position`, `item`: nil on the ground).
 
 ## 6. Natural resources
 

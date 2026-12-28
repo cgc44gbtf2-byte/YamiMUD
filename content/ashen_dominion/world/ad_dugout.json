@@ -1,0 +1,100 @@
+{
+  "format": 2,
+  "key": "ad_dugout",
+  "name": "Homestead furnishings",
+  "builders": [
+
+  ],
+  "reset_interval": 0,
+  "flags": [
+
+  ],
+  "props": {
+  },
+  "env": {
+  },
+  "rooms": [
+
+  ],
+  "prototypes": [
+    {
+      "id": "ad_dugout:cot",
+      "kind": "item",
+      "data": {
+        "name": "a canvas cot",
+        "keywords": [
+          "cot",
+          "bed",
+          "canvas"
+        ],
+        "description": "Canvas laced over a frame of salvaged pipe, with a folded blanket. 'rest on cot', 'sleep on cot'.",
+        "value": 0,
+        "gear": {
+          "category": "misc",
+          "weight": 15
+        },
+        "flags": [
+          "no_take"
+        ],
+        "mechanism": {
+          "furniture": {
+            "capacity": 2,
+            "positions": [
+              "sit",
+              "rest",
+              "sleep"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_dugout:lamp",
+      "kind": "item",
+      "data": {
+        "name": "a shelter lamp",
+        "keywords": [
+          "lamp",
+          "light"
+        ],
+        "description": "A caged lamp wired to the condenser's cell. 'operate lamp douse' puts it out, 'operate lamp light' lights it again.",
+        "value": 0,
+        "gear": {
+          "category": "misc",
+          "weight": 3
+        },
+        "flags": [
+          "no_take",
+          "light"
+        ],
+        "mechanism": {
+          "states": [
+            "lit",
+            "dark"
+          ],
+          "actions": {
+            "douse": {
+              "from": [
+                "lit"
+              ],
+              "to": "dark",
+              "message": "$n puts out the lamp."
+            },
+            "light": {
+              "from": [
+                "dark"
+              ],
+              "to": "lit",
+              "message": "$n lights the lamp."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "resets": [
+
+  ],
+  "records": {
+  }
+}

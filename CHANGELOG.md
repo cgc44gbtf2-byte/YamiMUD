@@ -2,6 +2,24 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.33 — Sit, rest and sleep anywhere, and a furnished dug-out
+
+**Homesteads (Ashen Dominion)**
+
+- A homestead's dug-out shelter now holds what its description lists: a cot to `sit`, `rest` or `sleep` on, a lamp (`operate lamp douse` and `light`), and the strongbox it had.
+- A hatch covers it. `cover` and `uncover` close and open it from the yard or from inside. Closed, only the owner and those they let in can open it; `lock hatch` bars it.
+- Homesteads that stand already get all of this at the next start, with the hatch open. Doors and names their owners added stay.
+
+**Sit, rest and sleep**
+
+- `sit`, `rest` and `sleep` work without furniture (or on what is there), by themselves or with `on ground`, `on the floor`, `down` or `here`. Until now they needed a bench or bed, the Ashen Dominion has none, and `sleep` was no command at all, though the game tells you to rest after a defeat.
+- Health, stamina and energy come back faster. The ground gives half of what furniture adds; a room with a bed (such as a homestead's sleeping loft) gives all of it.
+- `stand` or `wake` gets you up. So does walking on, or being attacked. You can't lie down in a fight.
+- Others see it: "Marla is asleep here."
+- For packs: the event `posture_changed`; `engine.interactions.use_ground(actor, "rest")`.
+
+Upgrading from 1.0.32: `update fetch v1.0.33`, `update validate v1.0.33`, `update hotboot v1.0.33`. No world, player or configuration change is needed.
+
 ## 1.0.32 — Statistics grow with use, and safer documentation tools
 
 **Statistics grow (Ashen Dominion)**

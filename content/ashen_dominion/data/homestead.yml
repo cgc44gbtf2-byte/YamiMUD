@@ -1,0 +1,30 @@
+# (1.0.33) What a homestead's dug-out shelter is furnished with. A seed area
+# of its own (world/ad_dugout.json, written by
+# contrib/ashen_dominion/build_world.rb): it has no rooms, only things, so a
+# world seeded by any earlier release gets it at its next start, and the
+# homesteads already standing are furnished then (lib/settlements.rb).
+
+area: { key: ad_dugout, name: "Homestead furnishings" }
+
+shelter: [cot, lamp]      # placed in every homestead's shelter
+hatch: hatch              # the name of the cover over the way down
+
+items:
+  cot:
+    name: a canvas cot
+    keywords: [cot, bed, canvas]
+    description: "Canvas laced over a frame of salvaged pipe, with a folded blanket. 'rest on cot', 'sleep on cot'."
+    flags: [no_take]
+    gear: { category: misc, weight: 15 }
+    mechanism: { furniture: { capacity: 2, positions: [sit, rest, sleep] } }
+  lamp:
+    name: a shelter lamp
+    keywords: [lamp, light]
+    description: "A caged lamp wired to the condenser's cell. 'operate lamp douse' puts it out, 'operate lamp light' lights it again."
+    flags: [no_take, light]
+    gear: { category: misc, weight: 3 }
+    mechanism:
+      states: [lit, dark]
+      actions:
+        douse: { from: [lit], to: dark, message: "$n puts out the lamp." }
+        light: { from: [dark], to: lit, message: "$n lights the lamp." }

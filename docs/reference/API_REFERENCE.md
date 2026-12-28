@@ -2,15 +2,15 @@
 
 # API Reference
 
-The public surface of YamiMUD 1.0.32 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
+The public surface of YamiMUD 1.0.33 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
 
 - [Pack DSL](#pack-dsl) (587)
 - [Script API](#script-api) (67)
 - [Systems through the script API](#systems-through-the-script-api)
-- [Events](#events) (493)
+- [Events](#events) (494)
 - [GMCP packages](#gmcp-packages) (75)
 - [Launcher options](#launcher-options) (25)
-- [Commands](#commands) (346)
+- [Commands](#commands) (347)
 
 ## Pack DSL
 
@@ -784,48 +784,48 @@ Subscribe with `on :name do |e| ... end` in a pack (payloads: [examples/dsl_refe
 | `party_member_left` | `party_message` | `party_moved` | `party_policy_changed` |
 | `party_ready_check_answered` | `party_ready_check_completed` | `party_ready_check_started` | `party_retreated` |
 | `party_rewards_distributed` | `party_rewards_granted` | `party_role_changed` | `position_changed` |
-| `power_allocated` | `powered` | `property_access_denied` | `property_auction_ended` |
-| `property_auction_started` | `property_belongings_reclaimed` | `property_bid` | `property_charge_due` |
-| `property_deleted` | `property_entered` | `property_evicted` | `property_expanded` |
-| `property_furnished` | `property_guest_invited` | `property_guest_revoked` | `property_lease_expired` |
-| `property_lease_offered` | `property_lease_renewed` | `property_leased` | `property_listed` |
-| `property_offered` | `property_permissions_changed` | `property_purchased` | `property_rekeyed` |
-| `property_remodel_failed` | `property_remodeled` | `property_rent_due` | `property_rent_late` |
-| `property_rent_paid` | `property_sold` | `property_transferred` | `property_unfurnished` |
-| `property_upgraded` | `quest_abandoned` | `quest_accepted` | `quest_branch_chosen` |
-| `quest_completed` | `quest_progress` | `quest_suspended` | `rammed` |
-| `ranking_season_ended` | `ranking_season_started` | `rare_extraction` | `recipe_learned` |
-| `refuelled` | `remote` | `repaired` | `reputation_changed` |
-| `resonance_changed` | `resonance_threshold_reached` | `resource_changed` | `resource_depleted` |
-| `resource_extracted` | `resource_regenerated` | `resource_threshold` | `route_done` |
-| `route_failed` | `route_set` | `said` | `salvaged` |
-| `saving_all` | `search` | `season_changed` | `set_bonus_changed` |
-| `shop_restocked` | `shutdown` | `skill_access_granted` | `skill_access_removed` |
-| `skill_experience_gained` | `skill_learned` | `skill_mastery_achieved` | `skill_rank_advanced` |
-| `sold` | `specialization_applied` | `specialization_learned` | `specialization_removed` |
-| `staff_restored` | `stat_changed` | `stat_rank_changed` | `state_changed` |
-| `talked` | `tamed` | `technique_learned` | `technique_unlocked` |
-| `technique_used` | `territory_abandoned` | `territory_agreement_changed` | `territory_claim_failed` |
-| `territory_contracted` | `territory_entered` | `territory_exited` | `territory_expanded` |
-| `territory_founded` | `territory_influence_changed` | `territory_permission_denied` | `territory_permission_granted` |
-| `territory_permission_revoked` | `territory_policy_changed` | `territory_relation_changed` | `territory_relinquished` |
-| `territory_restored` | `territory_stat_changed` | `territory_state_changed` | `territory_suspended` |
-| `territory_transfer_offered` | `territory_treasury_changed` | `territory_upkeep_due` | `territory_upkeep_failed` |
-| `territory_upkeep_paid` | `time_phase` | `title_equipped` | `title_granted` |
-| `title_revoked` | `title_transferred` | `title_unequipped` | `told` |
-| `towing` | `training_completed` | `transferred` | `transformation_applied` |
-| `transformation_removed` | `undocked` | `vehicle_boarding` | `vehicle_departing` |
-| `war_achievement` | `war_announcement` | `war_application` | `war_consequence` |
-| `war_contribution` | `war_declared` | `war_diplomacy_cancelled` | `war_diplomacy_changed` |
-| `war_diplomacy_expired` | `war_diplomacy_proposed` | `war_diplomacy_rejected` | `war_ended` |
-| `war_faction_created` | `war_faction_dissolved` | `war_invitation` | `war_joined` |
-| `war_leader_changed` | `war_member_joined` | `war_member_left` | `war_npc_retreated` |
-| `war_npc_spawned` | `war_npc_withdrawn` | `war_objective_captured` | `war_objective_damaged` |
-| `war_objective_fortified` | `war_objective_repaired` | `war_objective_state_changed` | `war_phase_changed` |
-| `war_rank_changed` | `war_reparations_missed` | `war_reward_distributed` | `war_settlement_failed` |
-| `war_shortage` | `war_started` | `war_structure_registered` | `war_supply_changed` |
-| `war_surrendered` | `war_territory_captured` | `war_treasury_changed` | `weather_changed` |
-| `world_event` |
+| `posture_changed` | `power_allocated` | `powered` | `property_access_denied` |
+| `property_auction_ended` | `property_auction_started` | `property_belongings_reclaimed` | `property_bid` |
+| `property_charge_due` | `property_deleted` | `property_entered` | `property_evicted` |
+| `property_expanded` | `property_furnished` | `property_guest_invited` | `property_guest_revoked` |
+| `property_lease_expired` | `property_lease_offered` | `property_lease_renewed` | `property_leased` |
+| `property_listed` | `property_offered` | `property_permissions_changed` | `property_purchased` |
+| `property_rekeyed` | `property_remodel_failed` | `property_remodeled` | `property_rent_due` |
+| `property_rent_late` | `property_rent_paid` | `property_sold` | `property_transferred` |
+| `property_unfurnished` | `property_upgraded` | `quest_abandoned` | `quest_accepted` |
+| `quest_branch_chosen` | `quest_completed` | `quest_progress` | `quest_suspended` |
+| `rammed` | `ranking_season_ended` | `ranking_season_started` | `rare_extraction` |
+| `recipe_learned` | `refuelled` | `remote` | `repaired` |
+| `reputation_changed` | `resonance_changed` | `resonance_threshold_reached` | `resource_changed` |
+| `resource_depleted` | `resource_extracted` | `resource_regenerated` | `resource_threshold` |
+| `route_done` | `route_failed` | `route_set` | `said` |
+| `salvaged` | `saving_all` | `search` | `season_changed` |
+| `set_bonus_changed` | `shop_restocked` | `shutdown` | `skill_access_granted` |
+| `skill_access_removed` | `skill_experience_gained` | `skill_learned` | `skill_mastery_achieved` |
+| `skill_rank_advanced` | `sold` | `specialization_applied` | `specialization_learned` |
+| `specialization_removed` | `staff_restored` | `stat_changed` | `stat_rank_changed` |
+| `state_changed` | `talked` | `tamed` | `technique_learned` |
+| `technique_unlocked` | `technique_used` | `territory_abandoned` | `territory_agreement_changed` |
+| `territory_claim_failed` | `territory_contracted` | `territory_entered` | `territory_exited` |
+| `territory_expanded` | `territory_founded` | `territory_influence_changed` | `territory_permission_denied` |
+| `territory_permission_granted` | `territory_permission_revoked` | `territory_policy_changed` | `territory_relation_changed` |
+| `territory_relinquished` | `territory_restored` | `territory_stat_changed` | `territory_state_changed` |
+| `territory_suspended` | `territory_transfer_offered` | `territory_treasury_changed` | `territory_upkeep_due` |
+| `territory_upkeep_failed` | `territory_upkeep_paid` | `time_phase` | `title_equipped` |
+| `title_granted` | `title_revoked` | `title_transferred` | `title_unequipped` |
+| `told` | `towing` | `training_completed` | `transferred` |
+| `transformation_applied` | `transformation_removed` | `undocked` | `vehicle_boarding` |
+| `vehicle_departing` | `war_achievement` | `war_announcement` | `war_application` |
+| `war_consequence` | `war_contribution` | `war_declared` | `war_diplomacy_cancelled` |
+| `war_diplomacy_changed` | `war_diplomacy_expired` | `war_diplomacy_proposed` | `war_diplomacy_rejected` |
+| `war_ended` | `war_faction_created` | `war_faction_dissolved` | `war_invitation` |
+| `war_joined` | `war_leader_changed` | `war_member_joined` | `war_member_left` |
+| `war_npc_retreated` | `war_npc_spawned` | `war_npc_withdrawn` | `war_objective_captured` |
+| `war_objective_damaged` | `war_objective_fortified` | `war_objective_repaired` | `war_objective_state_changed` |
+| `war_phase_changed` | `war_rank_changed` | `war_reparations_missed` | `war_reward_distributed` |
+| `war_settlement_failed` | `war_shortage` | `war_started` | `war_structure_registered` |
+| `war_supply_changed` | `war_surrendered` | `war_territory_captured` | `war_treasury_changed` |
+| `weather_changed` | `world_event` |
 
 ## GMCP packages
 
@@ -1157,6 +1157,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `sit` |  |
 | `skill` |  |
 | `skills` |  |
+| `sleep` |  |
 | `socket` | attach |
 | `south` | s |
 | `southeast` | se |
@@ -1167,7 +1168,7 @@ Every command with its aliases; by role and purpose, with usage: [COMMANDS.md](.
 | `specialize` |  |
 | `spells` |  |
 | `split` |  |
-| `stand` |  |
+| `stand` | wake |
 | `start` | ignition |
 | `stat` |  |
 | `stats` | statistics |

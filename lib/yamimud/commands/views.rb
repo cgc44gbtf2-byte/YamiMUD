@@ -98,6 +98,7 @@ module YamiMUD
             titled = ach.title_line(line, a, viewer)
             line = titled == line ? line : "#{titled}{bwhite}"
           end
+          line = a.world.interactions.posture_line(a, line) if clear && a.world&.interactions # (1.0.33)
           [a, "#{color}#{line}{x}#{tag}", :here, line, tag, clear]
         end
         actors = room_effects(actors, app, viewer) if app && app.respond_to?(:lines_layout?) && app.effects_on? && app.lines_layout?
