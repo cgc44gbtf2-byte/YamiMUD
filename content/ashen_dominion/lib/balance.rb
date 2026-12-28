@@ -107,6 +107,7 @@ end
 # of stamina stopped you walking and nothing else: a technique that cost
 # only energy was as good as ever.
 combat_state :exhausted, name: "exhausted", priority: 1,
+                         presentation: { kind: "debuff" },
                          message: "You are exhausted: your techniques hit softer and miss more until you catch your breath.",
                          ends: "You catch your breath."
 

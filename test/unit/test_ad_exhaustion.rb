@@ -53,6 +53,7 @@ class TestADExhaustion < Minitest::Test
     stamina(4)
     assert tired?
     assert(@hero.heard.any? { |l| l.include?("You are exhausted: your techniques hit softer and miss more") }, @hero.heard.inspect)
+    assert_equal "debuff", @c.state_kind(@c.defs.state("exhausted")), "score lists it with what weakens you"
     @hero.heard.clear
     stamina(3)
     stamina(12)
