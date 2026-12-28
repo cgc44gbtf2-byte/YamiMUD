@@ -102,8 +102,8 @@ survival:
     sleep, anywhere you aren't fighting. A room with a bed is best. Walking
     on, or being attacked, gets you up.
   commands:
-    - ["sit, rest, sleep", "recover faster, on the ground or on furniture"]
-    - ["stand, wake", "get up"]
+    - ["sit | rest | sleep", "recover faster, on the ground or on furniture"]
+    - ["stand | wake", "get up"]
     - [survival, "the air, the weather, your water and aether, your protection"]
     - ["drink [<container>]", "from a canteen or water cell"]
     - ["fill [<container>]", "refill a canteen where there is water"]
@@ -702,7 +702,7 @@ homestead:
     character gets one starter homestead, and each account a few.
   commands:
     - [handbook 15, "the way there from your capital, and its registry mark"]
-    - ["cover, uncover", "close or open the hatch over the shelter"]
+    - ["cover | uncover", "close or open the hatch over the shelter"]
     - ["lock hatch, unlock hatch", "bar it once it is closed"]
     - [sleep on cot, "recover fastest"]
     - [respawn settlement, "wake in its shelter after a defeat"]
