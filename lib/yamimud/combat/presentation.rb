@@ -816,11 +816,14 @@ module YamiMUD
 
       # Every action this combatant may use at all, ready or not (in order).
       def usable_actions(entity)
+        rpg = @engine.rpg
+        gated = rpg.respond_to?(:technique_usable?)
+        memo = {} # (1.0.31: each skill's value looked up once for the whole list)
         @defs.all(:action).values.select do |d|
           next false if d["users"].to_s == "npcs" && entity.is_a?(Character)
           # (natural weapons: a creature's bite and claws, not a person's)
           next false if d["uses"].to_s == "natural" && entity.is_a?(Character) && Array(proto_combat(entity)["natural"]).empty?
-          next false if @engine.rpg.respond_to?(:technique_check) && @engine.rpg.technique_check(entity, d.id)
+          next false if gated && !rpg.technique_usable?(entity, d.id, memo)
 
           true
         end.sort_by { |d| [d["order"].to_i, d.id] }

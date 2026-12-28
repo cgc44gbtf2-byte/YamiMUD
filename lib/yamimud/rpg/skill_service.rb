@@ -332,6 +332,58 @@ module YamiMUD
         @defs.techniques.values.select { |t| kind.nil? || t.kind == kind.to_s }.map { |t| [t, *technique_status(e, t.id)] }
       end
 
+      # (1.0.31) The three below answer what a list of a thousand techniques
+      # is asked again and again, without working out why each one is locked:
+      # the skills it needs are looked at first, each skill's value once
+      # (memo: a Hash kept for one list), and most stop there. They agree
+      # with #technique_status and #technique_check, always.
+
+      # The techniques a character has learned.
+      def known_techniques(e)
+        known = known_ids(e)
+        known.empty? ? [] : @defs.techniques.each_value.select { |t| known[t.id] }
+      end
+
+      # Those open to use without having to be learned now: learned, or lent
+      # or given by equipment (usable at this moment or not).
+      def techniques_at_hand(e)
+        memo = {}
+        known = known_ids(e)
+        @defs.techniques.each_value.select do |t|
+          known[t.id] || (!skills_short?(e, t, memo) && %i[access lent].include?(technique_status(e, t.id).first))
+        end
+      end
+
+      # #technique_check, as yes or no.
+      def technique_usable?(actor, action_id, memo = {})
+        return true unless skills? && actor.is_a?(Character)
+
+        list = technique_actions[action_id.to_s] or return true
+        known = memo[:known] ||= known_ids(actor)
+        list.any? do |t|
+          next false if !known[t.id] && skills_short?(actor, t, memo)
+
+          status, why = technique_status(actor, t.id)
+          (status == :learned && why.empty?) || status == :access || (status == :lent && technique_use_problems(actor, t).empty?)
+        end
+      end
+
+      # A skill it needs is missing or too low (one of the things that make
+      # an unlearned technique :locked; see #technique_problems).
+      def skills_short?(e, t, memo)
+        t.skills.any? do |sid, at|
+          seen = memo[sid] ||= {}
+          next seen[at] if seen.key?(at)
+
+          st = @defs.skill(sid)
+          have = seen.fetch(:value) { seen[:value] = requirement_value(e, sid, false) } if st
+          seen[at] = st ? !(have && have + 1e-9 >= skill_at(st, at)) : false
+        end
+      end
+
+      def known_ids(e) = block(e)&.skill_state&.dig("k") || {}
+      private :skills_short?, :known_ids
+
       # Learns a technique (it must be available, unless forced).
       def learn_technique(e, tid, via: "script", by: nil, force: false)
         t = technique!(tid)

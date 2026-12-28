@@ -80,7 +80,7 @@ module YamiMUD
       def techniques(actor)
         return [] unless actor.is_a?(Character) && @engine.rpg.enabled? && @engine.rpg.skills?
 
-        names = @engine.rpg.techniques_for(actor).select { |_, status, _| %i[learned access lent].include?(status) }.map { |t, _, _| t.name.downcase }
+        names = @engine.rpg.techniques_at_hand(actor).map { |t| t.name.downcase }
         names += @engine.shortcuts.own(actor).keys if @engine.respond_to?(:shortcuts)
         names
       rescue StandardError
@@ -121,23 +121,41 @@ module YamiMUD
       end
 
       # Optimal string alignment distance, or nil when more than `limit`.
+      # (1.0.31: over arrays of letters, without blocks: this runs for
+      # every name there is, at every typing mistake.)
       def self.distance(a, b, limit = 3)
+        a = a.chars
+        b = b.chars
+        n = b.size
         prev2 = nil
-        prev = (0..b.size).to_a
-        a.each_char.with_index(1) do |ca, i|
-          cur = [i]
-          b.each_char.with_index(1) do |cb, j|
-            cost = ca == cb ? 0 : 1
-            v = [prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost].min
-            v = [v, prev2[j - 2] + 1].min if prev2 && j > 1 && ca == b[j - 2] && a[i - 2] == cb
+        prev = (0..n).to_a
+        i = 0
+        while i < a.size
+          ca = a[i]
+          cur = [least = i + 1]
+          j = 0
+          while j < n
+            v = prev[j]
+            v += 1 unless ca == b[j]
+            x = prev[j + 1] + 1
+            v = x if x < v
+            x = cur[j] + 1
+            v = x if x < v
+            if prev2 && j.positive? && ca == b[j - 1] && a[i - 1] == b[j]
+              x = prev2[j - 1] + 1
+              v = x if x < v
+            end
             cur << v
+            least = v if v < least
+            j += 1
           end
-          return nil if cur.min > limit
+          return nil if least > limit
 
           prev2 = prev
           prev = cur
+          i += 1
         end
-        prev.last <= limit ? prev.last : nil
+        prev[n] <= limit ? prev[n] : nil
       end
 
       private

@@ -107,6 +107,13 @@ class TestAshenDominionPlaytest < Minitest::Test
     assert_operator text.lines.map { |l| l.chomp.size }.max, :<=, 60, "fits a phone: #{text}"
     earned = @engine.achievements.earned_list(@engine.achievements.subject("c:#{c.id}") || {})
     refute_empty earned, "earned all the same"
+    # (1.0.31) a blank line before the room, and Navigation, which the first
+    # step into the world begins, has begun without being announced
+    assert text.end_with?("\n"), "room for the room"
+    assert @engine.rpg.learned_skill?(c, "navigation")
+    c.heard.clear
+    @engine.events.publish(:actor_entered, actor: c, room: c.room, from: nil, direction: nil)
+    refute(c.heard.any? { |l| l.include?("Navigation") }, c.heard.inspect)
   end
 
   # What goes wrong in the setup is still said (only its own chatter isn't).

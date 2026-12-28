@@ -315,8 +315,7 @@ module YamiMUD
         end
 
         def technique_count(v)
-          l = v.engine.rpg
-          l.techniques_for(v.char).count { |_, status, _| status == :learned }
+          v.engine.rpg.known_techniques(v.char).size
         rescue StandardError
           0
         end

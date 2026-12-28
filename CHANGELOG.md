@@ -2,6 +2,21 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.31 — Tidier character creation, faster `score` and typing mistakes
+
+**New characters (Ashen Dominion)**
+
+- Character creation keeps its shape on narrow screens: the rule under each step is as wide as the screen, the proficiencies are one to a line where two don't fit, and a statistic stays with its number. 1.0.30's wrapping broke these below 67 columns.
+- Sentences go on at the margin, not under an odd indent, at any width.
+- A blank line between the welcome and the room, and "You have learned Navigation." no longer follows it (Navigation has begun by then, as before).
+
+**Faster**
+
+- `score` takes about 3 ms instead of 21, and a line that is no command about 5 ms instead of 24 (measured on the build machine; the whole game waits that long each time). Both worked out why each of about a thousand techniques is locked and then threw it away. The answers are the same; a test compares them with the full check.
+- The lists of usable techniques behind `perform`, technique names and automatic techniques gain by it too.
+
+Upgrading from 1.0.30: `update fetch v1.0.31`, `update validate v1.0.31`, `update hotboot v1.0.31`. No world, player or configuration change is needed.
+
 ## 1.0.30 — A shorter welcome, and tools for developers
 
 **New characters (Ashen Dominion)**
