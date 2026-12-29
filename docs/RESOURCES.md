@@ -128,7 +128,7 @@ A **recovery policy** (`regen_policy`) has:
 |---|---|
 | `rate` | per second, or `interval` + `amount`: so much every so many seconds |
 | `delay` | seconds after the last use before recovery starts |
-| `rest` | factors by position: `sit`, `rest`, `sleep` (furniture use, 0.9.0) |
+| `rest` | factors by position: `sit`, `rest`, `sleep`. On the ground (1.0.33) half of what furniture adds, unless the room has the flag `bed` |
 | `environment` | factors for `terrain:<id>`, `flag:<room or entity flag>`, `indoors`, `condition:<pack condition>` |
 | `requires` | conditions that must all hold, else no recovery (`resting`, `!indoors`, `flag:sanctuary`...) |
 | `decay` | per second, always (hunger, rage cooling down) |

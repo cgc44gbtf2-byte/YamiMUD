@@ -27,14 +27,16 @@ module YamiMUD
         @channels = Hash.new { |h, k| h[k] = {}.compare_by_identity }
         @nodes = Hash.new { |h, k| h[k] = {}.compare_by_identity } # yields proto => nodes
         @regen = {}.compare_by_identity
-        @users = {}.compare_by_identity                            # actor => [item, position]
+        @users = {}.compare_by_identity                            # actor => [item (nil: the ground), position]
         @specs = {}
       end
 
       def start
         @specs.clear
         @engine.events.unsubscribe_owner(self)
-        @engine.events.subscribe(:actor_left, owner: self) { |e| stand(e[:actor]) if @users.key?(e[:actor]) }
+        @engine.events.subscribe(:actor_left, owner: self) { |e| get_up(e[:actor], e[:direction] && "You get up.") }
+        # (1.0.33) nobody fights lying down
+        @engine.events.subscribe(:combat_participant_joined, owner: self) { |e| get_up(e[:actor], "{yellow}You get to your feet.{x}") }
         @world.each_item { |i| attach(i) }
         self
       end
@@ -284,14 +286,62 @@ module YamiMUD
         others = users_of(item).reject { |a| a.equal?(actor) }
         raise ValidationError, "There is no room on #{item.name}." if others.size >= f["capacity"]
 
-        @users[actor] = [item, position]
-        @engine.events.publish(:furniture_used, actor: actor, item: item, position: position)
+        not_fighting!(actor, position)
+        settle(actor, item, position)
       end
 
+      # (1.0.33) Sits, rests or sleeps where one is, without furniture. In a
+      # room with a bed (flag "bed") it is as good as furniture.
+      def use_ground(actor, position)
+        raise ValidationError, "You can sit, rest or sleep." unless GROUND.include?(position)
+
+        not_fighting!(actor, position)
+        settle(actor, nil, position)
+      end
+      GROUND = %w[sit rest sleep].freeze
+
+      # Whether the actor could take that position on it now.
+      def free_for?(item, position, actor)
+        f = furniture(item) or return false
+        f["positions"].include?(position) && !broken?(item) && users_of(item).count { |a| !a.equal?(actor) } < f["capacity"]
+      end
+
+      def on_ground?(actor) = (u = @users[actor]) ? u[0].nil? : false
+
       def stand(actor)
-        was = @users.delete(actor)
-        @engine.events.publish(:furniture_left, actor: actor, item: was[0], position: was[1]) if was
+        was = @users.delete(actor) or return nil
+        @engine.events.publish(:furniture_left, actor: actor, item: was[0], position: was[1]) if was[0]
+        @engine.events.publish(:posture_changed, actor: actor, item: nil, position: nil, from: was[1])
         was
+      end
+
+      def get_up(actor, text = nil)
+        return unless @users.key?(actor)
+
+        stand(actor)
+        actor.send_text(text) if text && actor.is_a?(Character)
+      end
+
+      def not_fighting!(actor, position)
+        raise ValidationError, "You can't #{position} in the middle of a fight." if @engine.combat&.engaged?(actor)
+      end
+      private :not_fighting!
+
+      def settle(actor, item, position)
+        was = @users[actor]
+        raise ValidationError, "You are already #{DOING.fetch(position, position)}." if was && was[0].equal?(item) && was[1] == position
+
+        @users[actor] = [item, position]
+        @engine.events.publish(:furniture_left, actor: actor, item: was[0], position: was[1]) if was && was[0] && !was[0].equal?(item)
+        @engine.events.publish(:furniture_used, actor: actor, item: item, position: position) if item
+        @engine.events.publish(:posture_changed, actor: actor, item: item, position: position, from: was && was[1])
+      end
+      private :settle
+      DOING = { "sit" => "sitting", "rest" => "resting", "sleep" => "asleep", "stand" => "standing", "lean" => "leaning" }.freeze
+
+      # How the room shows them: "Marla is asleep here."
+      def posture_line(actor, line)
+        (u = @users[actor]) && (w = DOING[u[1]]) ? line.sub(/ is here(?=[,.])/, " is #{w} here") : line
       end
 
       # -- resources ---------------------------------------------------------------------

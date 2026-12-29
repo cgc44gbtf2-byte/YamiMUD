@@ -374,10 +374,19 @@ module YamiMUD
         f = 1.0
         unless pol.rest.empty?
           pos = posture(entity)
-          f *= pol.rest[pos] if pos && pol.rest.key?(pos)
+          f *= ground_factor(entity, room, pol.rest[pos]) if pos && pol.rest.key?(pos)
         end
         pol.environment.each { |k, x| f *= x if place_condition(entity, room, k) }
         f
+      end
+
+      # (1.0.33) The ground gives half of what furniture adds, unless there
+      # is a bed in the room (flag "bed").
+      GROUND_SHARE = 0.5
+      def ground_factor(entity, room, x)
+        return x if x <= 1 || room&.flag?("bed") || !world.interactions.on_ground?(entity)
+
+        1 + ((x - 1) * GROUND_SHARE)
       end
 
       def posture(entity) = world&.interactions&.using(entity)&.[](1)
@@ -694,8 +703,7 @@ module YamiMUD
         ev = @engine.events
         ev.subscribe(:actor_entered, owner: :rpg) { |e| resettle(e[:actor]) } if @place_sensitive
         if @posture_sensitive
-          ev.subscribe(:furniture_used, owner: :rpg) { |e| resettle(e[:actor]) }
-          ev.subscribe(:furniture_left, owner: :rpg) { |e| resettle(e[:actor]) }
+          ev.subscribe(:posture_changed, owner: :rpg) { |e| resettle(e[:actor]) }
         end
         # Logout: values brought up to the moment of leaving, then saved.
         ev.subscribe(:character_leaving, owner: :rpg) { |e| leaving(e[:character]) }

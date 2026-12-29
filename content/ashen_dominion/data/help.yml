@@ -79,7 +79,7 @@ creation:
 survival:
   title: Survival
   summary: "Water, heat, sandstorms, aether, fumes, shelter."
-  keywords: [survival, water, hydration, thirst, heat, sandstorm, aether, exposure, shelter, drink, fill, eat]
+  keywords: [survival, rest, sit, sleep, recover, water, hydration, thirst, heat, sandstorm, aether, exposure, shelter, drink, fill, eat]
   related: [ashen, equipment]
   text: |
     Water. You lose it all the time outdoors: faster in heat and sandstorms,
@@ -97,7 +97,13 @@ survival:
     capsules clear it faster.
 
     Gear protects: a suit's heat, sand, fumes and aether ratings, up to 90%.
+
+    Rest. Health, stamina and energy come back faster when you sit, rest or
+    sleep, anywhere you aren't fighting. A room with a bed is best. Walking
+    on, or being attacked, gets you up.
   commands:
+    - ["sit | rest | sleep", "recover faster, on the ground or on furniture"]
+    - ["stand | wake", "get up"]
     - [survival, "the air, the weather, your water and aether, your protection"]
     - ["drink [<container>]", "from a canteen or water cell"]
     - ["fill [<container>]", "refill a canteen where there is water"]
@@ -683,16 +689,22 @@ homestead:
   text: |
     Every settler is given a homestead on a homestead row outside their
     capital: a staked yard with a claim marker, a water condenser and a
-    fabricator, a dug-out shelter with a bed and a strongbox, and open
-    ground to build on. Name it, build on it, upgrade it into a Homestead
-    Hold, lock it and invite friends. The first time you stand in it, its
-    claim becomes a territory in your name.
+    fabricator, a dug-out shelter with a cot, a lamp and a strongbox, and
+    open ground to build on. Name it, build on it, upgrade it into a
+    Homestead Hold, lock it and invite friends. The first time you stand in
+    it, its claim becomes a territory in your name.
+
+    A hatch covers the shelter. Closed, only you and those you invite can
+    open it; locked, only you.
 
     For its first weeks nobody can damage it, take it apart or claim its
     ground. After that it must be defended like any other holding. Each
     character gets one starter homestead, and each account a few.
   commands:
     - [handbook 15, "the way there from your capital, and its registry mark"]
+    - ["cover | uncover", "close or open the hatch over the shelter"]
+    - ["lock hatch, unlock hatch", "bar it once it is closed"]
+    - [sleep on cot, "recover fastest"]
     - [respawn settlement, "wake in its shelter after a defeat"]
     - [respawn capital, "wake in your capital again"]
     - ["build rename <structure> <name>", "name it"]

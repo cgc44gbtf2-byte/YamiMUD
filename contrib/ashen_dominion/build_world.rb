@@ -410,6 +410,7 @@ module AshenWorld
     end
     out[CATALOG] = catalog
     out[NEWCOMERS] = newcomers(by_id)
+    out[DUGOUT] = dugout
     out
   end
 
@@ -443,6 +444,21 @@ module AshenWorld
     end
     { "format" => 2, "key" => NEWCOMERS, "name" => n.dig("area", "name"), "builders" => [], "reset_interval" => 600, "flags" => [], "props" => {},
       "env" => {}, "rooms" => [], "prototypes" => protos, "resets" => resets, "records" => {} }
+  end
+
+  # (1.0.33) A homestead's furnishings (data/homestead.yml), seeded the same way.
+  DUGOUT = "ad_dugout"
+
+  def dugout
+    h = load("homestead")
+    protos = h["items"].map do |id, it|
+      p = item_proto(id, it)
+      p["id"] = "#{DUGOUT}:#{id}"
+      p["data"]["mechanism"] = it["mechanism"] if it["mechanism"]
+      p
+    end
+    { "format" => 2, "key" => DUGOUT, "name" => h.dig("area", "name"), "builders" => [], "reset_interval" => 0, "flags" => [], "props" => {},
+      "env" => {}, "rooms" => [], "prototypes" => protos, "resets" => [], "records" => {} }
   end
 
   def npc_area_for(w, npc)
@@ -505,7 +521,7 @@ module AshenWorld
     adds = {}
     new_areas = []
     built.each do |key, area|
-      next if key == NEWCOMERS # (1.0.26: every world seeds it by itself)
+      next if [NEWCOMERS, DUGOUT].include?(key) # (1.0.26, 1.0.33: every world seeds them by itself)
 
       old = base[key]
       unless old

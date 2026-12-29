@@ -1,5 +1,5 @@
 {
-  "version": "1.0.32",
+  "version": "1.0.33",
   "schema": 10,
   "pack_dsl": [
     "achievement",
@@ -1121,6 +1121,7 @@
     "party_rewards_granted",
     "party_role_changed",
     "position_changed",
+    "posture_changed",
     "power_allocated",
     "powered",
     "property_access_denied",
@@ -2554,6 +2555,9 @@
     "skills": [
 
     ],
+    "sleep": [
+
+    ],
     "socket": [
       "attach"
     ],
@@ -2585,7 +2589,7 @@
 
     ],
     "stand": [
-
+      "wake"
     ],
     "start": [
       "ignition"

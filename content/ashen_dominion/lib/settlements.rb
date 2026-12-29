@@ -7,7 +7,7 @@
 # construction structure (never an authored room):
 #   - a yard with a territory claim marker, a water condenser and a
 #     fabricator, and room to build;
-#   - a dug-out shelter with a strongbox.
+#   - a dug-out shelter with a cot, a lamp and a strongbox, under a hatch.
 # Homesteads line "homestead rows": chains of structure rooms that run from
 # the civilization's two trailheads, owned by its frontier government
 # (gov:<civilization>). A row room holds a homestead on either side and the
@@ -31,6 +31,7 @@
 
 SET = ADLib.load("settlements").freeze
 HANDBOOK = ADLib.load("handbook").freeze
+DUGOUT = ADLib.load("homestead").freeze # (1.0.33) what a shelter holds, and its hatch
 AD_BY = "ashen dominion: settlements" # (who the construction and territory audits name)
 
 # -- blueprints ---------------------------------------------------------------------------------------
@@ -51,12 +52,12 @@ construction_blueprint :ad_homestead, name: "Homestead", category: :residential,
                                       upgrades: %w[ad_homestead_hold],
                                       rooms: [{ key: "yard", name: "A Homestead Yard", attrs: { terrain: "dunes" }, flags: %w[ad_homestead],
                                                 fixtures: %w[ad_catalog:claim_marker ad_catalog:water_condenser ad_catalog:station_fabricator],
-                                                exits: { down: "shelter" },
+                                                exits: { down: { to: "shelter", door: DUGOUT["hatch"] } },
                                                 description: "A square of staked ground behind a windbreak of sandbags and scrap. A claim " \
                                                              "marker stands by the track, a condenser ticks beside a fabricator, and the " \
                                                              "rest is open ground waiting to be built on. A ramp leads down into a shelter." },
                                               { key: "shelter", name: "A Dug-Out Shelter", attrs: { indoors: true }, flags: %w[ad_homestead bed],
-                                                fixtures: %w[ad_catalog:homestead_strongbox], restricted: "tenant",
+                                                fixtures: %w[ad_catalog:homestead_strongbox] + DUGOUT["shelter"].map { |i| "ad_dugout:#{i}" }, restricted: "tenant",
                                                 description: "A room dug into the cool sand and roofed with composite sheeting. A cot, a " \
                                                              "lamp, a strongbox. Out of the sun, the air is almost cold." }]
 
@@ -67,10 +68,11 @@ construction_blueprint :ad_homestead_hold, name: "Homestead Hold", category: :re
                                            door: { name: "steel door", locked: true },
                                            functions: { storage: { capacity: 120 } },
                                            rooms: [{ key: "yard", name: "A Homestead Yard", attrs: { terrain: "dunes" }, flags: %w[ad_homestead],
-                                                     exits: { down: "shelter" },
+                                                     exits: { down: { to: "shelter", door: DUGOUT["hatch"] } },
                                                      description: "A walled yard of fused sand, its gate facing the track." },
                                                    { key: "shelter", name: "A Fused-Sand Hall", attrs: { indoors: true }, flags: %w[ad_homestead bed],
                                                      exits: { north: "cistern" }, restricted: "tenant",
+                                                     fixtures: DUGOUT["shelter"].map { |i| "ad_dugout:#{i}" },
                                                      description: "A vaulted hall of fused sand, cool and quiet." },
                                                    { key: "cistern", name: "A Cistern Room", attrs: { indoors: true }, flags: %w[ad_homestead],
                                                      description: "A covered cistern fed by the condenser, and racks for stores." }]
@@ -152,6 +154,72 @@ module ADSettlement
   def yard(st, api) = room_of(st, "yard", api) || api.engine.world.room(Array(st["rooms"]).first.to_s)
   def shelter(st, api) = room_of(st, "shelter", api) || yard(st, api)
 
+  # -- the dug-out (1.0.33) ------------------------------------------------------------------------------------
+  FURNISHED = 1
+
+  # The way down and the way up, where they are the homestead's own.
+  def hatchway(st, api)
+    y = room_of(st, "yard", api)
+    s = room_of(st, "shelter", api)
+    ex = y && s && y.exits.values.find { |e| e.to == s.id } or return nil
+    back = api.engine.world.reverse_exit(y, ex)
+    [[y, ex], back && [s, back]].compact
+  end
+
+  def open_hatch!(st, api)
+    Array(hatchway(st, api)).each do |r, ex|
+      %w[closed locked].each { |f| ex.clear_flag(f) }
+      r.area&.room_changed(r)
+    end
+  end
+
+  # A homestead from before 1.0.33 gets what its shelter's description
+  # always said was there, and its hatch (open): once. What its owner
+  # changed, a door of their own hung there included, stays.
+  def furnish!(st, api)
+    return if st["ad_furnished"].to_i >= FURNISHED || st["state"] == "removed"
+
+    w = api.engine.world
+    s = room_of(st, "shelter", api) or return
+    protos = DUGOUT["shelter"].map { |i| "ad_dugout:#{i}" }
+    return unless protos.all? { |p| w.prototype(p) }
+
+    cs = cons(api)
+    protos.each { |p| cs.place_fixture!(st, p, s) unless s.items.any? { |i| i.proto_id == p } }
+    Array(hatchway(st, api)).each do |r, ex|
+      next if ex.door?
+
+      ex.door_name = DUGOUT["hatch"]
+      ex.set_flag("door")
+      (st["doors"] ||= []) << [r.id, ex.direction]
+      r.area&.room_changed(r)
+    end
+    st["ad_furnished"] = FURNISHED
+    cs.index_structure!(st)
+    cs.structure_dirty!(st)
+  end
+
+  def furnish_all!(api)
+    cons(api).structures.each do |st|
+      furnish!(st, api) if homestead?(st)
+    rescue StandardError => e
+      YamiMUD::Log.warn("[ashen_dominion] furnishing #{st['id']}: #{e.message}")
+    end
+  end
+
+  # 'cover' and 'uncover': the hatch of the homestead one is in.
+  def cover!(ctx, open:)
+    api = ctx.api
+    st = cons(api).structures.find { |x| homestead?(x) && Array(x["rooms"]).include?(ctx.room.id) }
+    ex = st && Array(hatchway(st, api)).find { |r, _| r.equal?(ctx.room) }&.last
+    raise YamiMUD::ValidationError, "There is no dug-out here to #{open ? 'uncover' : 'cover'}." unless ex&.door?
+
+    moves = YamiMUD::Commands::Builtin::Movement
+    moves.toggle_door(ctx, ex, :unlock) if open && ex.locked?
+    moves.toggle_door(ctx, ex, open ? :open : :close)
+    ctx.reply("The dug-out is covered. Only those you let in can open it; 'lock hatch' bars it.") unless open
+  end
+
   def trailheads(civ) = Array(SET.dig("trailheads", civ.to_s))
 
   def per_account(api, account)
@@ -228,6 +296,8 @@ module ADSettlement
       st = raise_structure(c, api, "ad_homestead", room, side, name)
       cons(api).admin_owner!(AD_BY, st, "c:#{c.id}")
       cons(api).admin_protect!(AD_BY, st, true)
+      open_hatch!(st, api)
+      st["ad_furnished"] = FURNISHED
       st["ad_account"] = c.account_name.to_s
       st["ad_trailhead"] = th["room"]
       set_intro!(st, api, until: Time.now.to_f + SET["protection_days"].to_f * 86_400, structure: "applied", territory: nil)
@@ -528,7 +598,8 @@ module ADSettlement
     lines << "  a territory claim marker ('look marker')"
     lines << "  a water condenser: 'drink' and 'fill <canteen>' in the yard"
     lines << "  a fabricator: 'recipes', 'craft <recipe>'"
-    lines << "  a dug-out shelter with a strongbox: 'put <item> in strongbox', 'get <item> from strongbox'"
+    lines << "  a dug-out shelter with a cot ('sleep on cot'), a lamp, and a strongbox: 'put <item> in strongbox', 'get <item> from strongbox'"
+    lines << "  a hatch over it: 'cover' and 'uncover', from the yard or inside; 'lock hatch' bars it"
     lines << "  open ground: 'build blueprints' in the yard"
     lines << ""
     id = st["id"]
@@ -775,6 +846,16 @@ every(300, name: "ashen dominion homestead protection") do |api|
   ADSettlement.expire_protection!(api)
 end
 
+# (1.0.33) Homesteads that stand already are furnished at the next start.
+on(:boot) { |e| ADSettlement.furnish_all!(e[:engine].api) }
+
+# The lamp gives light while it is lit.
+on(:mechanism_changed) do |e|
+  next unless e[:item].proto_id == "ad_dugout:lamp"
+
+  e[:to] == "lit" ? e[:item].set_flag("light") : e[:item].clear_flag("light")
+end
+
 # -- commands ---------------------------------------------------------------------------------------------------
 command "handbook", category: "ashen dominion", usage: "handbook [<section> | <chapter> | all | replace]",
                     help: "The Frontier Survival Handbook: its chapters, one chapter, or a new copy if you lost yours." do |ctx|
@@ -863,4 +944,16 @@ combat_restriction do |attacker, target, _info, api|
   next nil unless ADOutskirts.outskirts?(api, target.room)
 
   "#{attacker.name} keeps its distance this close to the homesteads."
+end
+
+command "cover", category: "ashen dominion", usage: "cover", help: "Close the hatch over your homestead's dug-out, from the yard or from inside." do |ctx|
+  ADSettlement.cover!(ctx, open: false)
+rescue YamiMUD::ValidationError => e
+  ctx.fail!(e.message)
+end
+
+command "uncover", category: "ashen dominion", usage: "uncover", help: "Open the hatch over your homestead's dug-out." do |ctx|
+  ADSettlement.cover!(ctx, open: true)
+rescue YamiMUD::ValidationError => e
+  ctx.fail!(e.message)
 end

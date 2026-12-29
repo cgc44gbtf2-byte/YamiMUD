@@ -8,6 +8,7 @@ module YamiMUD
       # environmental simulation (builders).
       module Interaction
         VERBS = %w[pull push turn press use].freeze
+        GROUND = /\A(?:(?:the )?(?:ground|floor|dirt|sand|grass)|down|here)\z/i
 
         module_function
 
@@ -25,23 +26,31 @@ module YamiMUD
             words = ctx.argv
             operate(ctx, find_thing(ctx, words[0...-1].join(" ")), words.last.downcase)
           end
-          %w[sit rest].each do |pos|
-            r.register(pos, **opts, usage: "#{pos} [on] <furniture>", help: "#{pos.capitalize} on a bench, bed, chair, ...") do |ctx|
-              ctx.require_args!
-              item = find_thing(ctx, ctx.args.sub(/\A(on|in)\s+/i, ""))
-              begin
+          # (1.0.33) alone, or "on the ground": where one is
+          { "sit" => ["You sit down.", "sits down"], "rest" => ["You settle down to rest.", "settles down to rest"],
+            "sleep" => ["You lie down and go to sleep.", "lies down and goes to sleep"] }.each do |pos, (mine, theirs)|
+            r.register(pos, **opts, usage: "#{pos} [on <furniture>]", help: "#{pos.capitalize} on the ground, or on a bench, bed, chair, ... You recover faster.") do |ctx|
+              name = ctx.args.to_s.strip.sub(/\A(on|in)\s+/i, "")
+              # (what is here to lie on, before the ground)
+              near = name.empty? ? ctx.room.items.find { |x| sys(ctx).free_for?(x, pos, ctx.actor) } : nil
+              if near.nil? && (name.empty? || name.match?(GROUND))
+                sys(ctx).use_ground(ctx.actor, pos)
+                ctx.reply("#{mine} {dim}('#{pos == 'sleep' ? 'wake' : 'stand'}' gets you up.){x}")
+                ctx.room.broadcast("#{ctx.actor.pn} #{theirs}.", except: ctx.actor)
+              else
+                item = near || find_thing(ctx, name)
                 sys(ctx).use_furniture(ctx.actor, item, pos)
-              rescue ValidationError => e
-                ctx.fail!(e.message)
+                ctx.reply("You #{pos} on #{item.name}.")
+                ctx.room.broadcast("#{ctx.actor.pn} #{pos}s on #{item.name}.", except: ctx.actor)
               end
-              ctx.reply("You #{pos} on #{item.name}.")
-              ctx.room.broadcast("#{ctx.actor.pn} #{pos}s on #{item.name}.", except: ctx.actor)
+            rescue ValidationError => e
+              ctx.fail!(e.message)
             end
           end
-          r.register("stand", **opts, help: "Get up from furniture.") do |ctx|
-            ctx.fail!("You are already standing.") unless sys(ctx).using(ctx.actor)
-            sys(ctx).stand(ctx.actor)
-            ctx.reply("You stand up.")
+          r.register("stand", aliases: %w[wake], **opts, help: "Get up again.") do |ctx|
+            was = sys(ctx).stand(ctx.actor) or ctx.fail!("You are already standing.")
+            ctx.reply(was[1] == "sleep" ? "You wake and stand up." : "You stand up.")
+            ctx.room.broadcast("#{ctx.actor.pn} stands up.", except: ctx.actor)
           end
           r.register("repair", aliases: %w[rebuild], **opts, usage: "repair <object>",
                                help: "Repair something broken, or rebuild a structure from its remains.") do |ctx|

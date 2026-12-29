@@ -966,7 +966,8 @@ Each trailhead is on a road and near resources (salvage, deposits, water). The s
 
 **What a homestead is.** It is an ordinary construction structure, not an authored room. The 75 authored rooms are untouched (the request mentioned 200; the game has 75), and every settlement room has a structure id (`ad_wastes:s4_yard`, ...).
 - **Yard:** a territory claim marker, a water condenser (`drink` and `fill` work there), a fabricator, and open ground in a zone that takes residential, industrial, commercial, defensive and infrastructure building.
-- **Dug-out shelter**, down from the yard: indoors, with a bed and a strongbox (a container; storage permission applies).
+- **Dug-out shelter**, down from the yard: indoors, with a cot, a lamp and a strongbox (a container; storage permission applies). A room with a bed: resting there recovers fastest.
+- **Hatch** (1.0.33) over the way down: `cover`, `uncover` (or `close hatch`, `open hatch`), `lock hatch`. The construction system's own doors, so only those with entry can work it and only managers can lock it. Homesteads from before are furnished and get their hatch, open, once at the next start (`st["ad_furnished"]`). The furnishings are `data/homestead.yml`, seeded as the area `ad_dugout`.
 
 **Rows.** A row is a chain of `ad_homestead_row` structures. Each row room has a homestead on either side and the next row room beyond. Rows are owned by the civilization (`gov:<civilization>`), so they never fall to abandonment. They are protected and open to everyone. Nothing else can be built on them.
 
