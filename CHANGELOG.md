@@ -2,9 +2,10 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
-## 1.0.34 — No wait when connecting
+## 1.0.34 — No wait when connecting, and `quit` disconnects
 
 - `Account name:` arrives with the welcome screen. It came 0.8 seconds later: since 1.0.14 a prompt waits for a quiet moment, so that a fight doesn't repeat it after every blow, and the login screen waited too. In the game that is as it was.
+- **`quit` left you connected after a hot update.** The game said goodbye and saved, but the connection stayed open until the client closed it. The password workers start with the new process, and after a copyover the players' connections are open by then, so each worker kept a copy. Closing now ends the connection whoever holds a copy, and workers let go of theirs. The same went for anyone else the server disconnects (kicked, timed out, banned).
 
 Upgrading from 1.0.33: `update fetch v1.0.34`, `update validate v1.0.34`, `update hotboot v1.0.34`. No world, player or configuration change is needed.
 

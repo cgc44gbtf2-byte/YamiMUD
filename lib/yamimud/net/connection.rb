@@ -227,6 +227,13 @@ module YamiMUD
       rescue StandardError
         nil
       end
+      # (1.0.34) Ends the connection itself, not only this process's copy of
+      # it: whatever a child process still holds, the player is disconnected.
+      begin
+        @tcp.shutdown(Socket::SHUT_RDWR)
+      rescue IOError, SystemCallError
+        nil # (already gone)
+      end
       begin
         @tcp.close
       rescue IOError, SystemCallError
