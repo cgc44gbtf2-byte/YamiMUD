@@ -18,7 +18,7 @@ class TestCombat < Minitest::Test
     boot
     assert @c.enabled?
     assert_empty @c.defs.problems
-    assert_equal %w[hybrid automatic manual turn_based realtime], @c.defs.ids(:mode)
+    assert_equal %w[hybrid automatic manual turn_based realtime rounds], @c.defs.ids(:mode)
     assert_equal "hybrid", @c.policy("default_mode"), "hybrid is the reference mode"
     assert @c.defs.action("attack") && @c.defs.projectile("arrow") && @c.defs.anatomy("humanoid")
     refute @c.policy("pvp"), "no PvP unless a game allows it"

@@ -48,7 +48,11 @@ module YamiMUD
         @stats[:states] += 1
         tell(entity, "{yellow}#{d['message']}{x}") if d["message"]
         announce_transformation(entity, d) if state_kind(d) == "transformation" # (1.0.12)
-        interrupt(entity) if d["helpless"] || Array(d["restricts"]).include?("all")
+        if d["helpless"] || Array(d["restricts"]).include?("all")
+          interrupt(entity, source: "stun")
+        elsif (x = preparing_in_rounds(entity)) && restricting_state(entity, x.defn) # (1.0.35: silenced, pinned...)
+          interrupt(entity, source: "silence")
+        end
         publish(:combat_state_changed, entity: entity, state: d.id, added: true)
         if until_t
           @timeline.after(dur.to_f, order: 8, key: skey(entity), label: "state #{d.id}") do
@@ -98,10 +102,12 @@ module YamiMUD
       end
 
       # The state (or injury, or resource threshold, or disabled part) that
-      # forbids an action, as words; nil when nothing does.
-      def restricting_state(entity, d)
-        states(entity).each_key do |sid|
+      # forbids an action, as words; nil when nothing does. (within: a state
+      # over in that many seconds doesn't count.)
+      def restricting_state(entity, d, within: nil)
+        states(entity).each do |sid, (until_t, _)|
           s = @defs.state(sid) or next
+          next if within && until_t && until_t <= wall_now + within
           r = Array(s["restricts"])
           return s.name.downcase if r.include?("all") || r.include?(d["category"]) || r.include?(d.id) || r.include?(d["kind"])
         end
@@ -129,7 +135,7 @@ module YamiMUD
         out = states(entity).keys.map { |s| @defs.state(s)&.name || s }
         if (a = entity.fighter&.current)
           out << { "preparing" => (a.category == "aim" ? "aiming" : "preparing"), "executing" => (a.kind == "attack" ? "attacking" : "acting"),
-                   "recovering" => "recovering" }[a.phase]
+                   "recovering" => "recovering", "waiting" => "ready" }[action_stage(a)]
         end
         out << "grappling" if entity.fighter&.grapple&.[](:role) == "holder"
         out << "in cover" if entity.fighter&.cover.to_i.positive?
@@ -165,7 +171,7 @@ module YamiMUD
           fighter(t).grapple = { with: a.actor, role: "held", since: now }
           set_band(a.actor, t, 0) if bands?
           set_state(t, "restrained", source: "grapple:#{a.actor.id}") if @defs.state("restrained")
-          interrupt(t)
+          interrupt(t, source: "grapple")
           tell(a.actor, "You seize #{t.pn}!")
           tell(t, "{red}#{a.actor.pn} seizes you!{x}")
           tell_room(a.actor.room, "#{a.actor.pn} seizes #{t.pn}.", except: listeners(a.actor) + listeners(t))

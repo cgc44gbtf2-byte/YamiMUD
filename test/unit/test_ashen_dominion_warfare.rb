@@ -81,6 +81,10 @@ class TestAshenDominionWarfare < Minitest::Test
 
   def test_a_war_for_the_reach_from_declaration_to_rewards
     boot
+    # (1.0.35: one known fight; over eight seeds two characters beat the
+    # garrison 8 times in rounds, 6 in the hybrid mode)
+    seed = 977
+    @c.seed_source = ->(_id) { seed += 1 }
     a = prepare!(ad_char("Ares"))
     b = prepare!(ad_char("Bel"))
     d = ad_char("Dax", civ: "meridian_collective")

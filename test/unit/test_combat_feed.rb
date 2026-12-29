@@ -265,6 +265,11 @@ class TestCombatFeedAshen < Minitest::Test
   P = YamiMUD::Presentation
   CT = YamiMUD::Presentation::CombatText
 
+  # The feed as it is told in seconds (every mode but rounds). (1.0.35) The
+  # game itself now fights in rounds: that feed is in test_ad_rounds.rb and
+  # test_combat_rounds.rb.
+  def ad_boot(config = {}, **kw) = super(Config.deep_merge({ "combat" => { "mode" => "hybrid" } }, config), **kw)
+
   # Raw lines (tags kept) for one reader, names as that reader knows them.
   def raw(c)
     out = []
@@ -773,6 +778,7 @@ class TestCombatFeedAshen < Minitest::Test
     readers = { "standard" => raw(kael) }
     foe = @world.spawn("ad_catalog:ashmaw", into: room)
     @rpg.ensure_stats(foe)
+    @c.seed_source = ->(_id) { 6 } # (one known fight: both shots connect or miss in one block)
     [kael, vex].each { |x| @c.engage(x, foe) }
     ad_advance(3)
     out = readers["standard"]

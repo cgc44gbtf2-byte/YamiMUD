@@ -485,7 +485,7 @@ module YamiMUD
 
     PROFILE_KEYS = %w[name damage types interval execution recovery reach range hands ammo capacity reload penetration
                       block parry mods effects throwable notes rooms effective falloff damage_falloff projectile action
-                      accuracy pattern hits stats crit prep min_band noun].freeze
+                      accuracy pattern hits stats crit prep min_band noun rounds].freeze
 
     # A profile's noun names its blow in combat messages ("Dov's arrow",
     # "the lance of light"): plain words, no colour codes or markup.
@@ -527,6 +527,10 @@ module YamiMUD
 
         n = number(p[k], "#{what}.#{k}")
         raise ValidationError, "#{what}.#{k} cannot be negative" if n.negative?
+      end
+      if p["rounds"] # (1.0.35) [preparation, execution, recovery] in a rounds mode
+        ok = p["rounds"].is_a?(Array) && p["rounds"].size.between?(1, 3) && p["rounds"].all? { |n| n.is_a?(Integer) && n.between?(0, 10) }
+        raise ValidationError, "#{what}.rounds is [preparation, execution, recovery], whole rounds from 0 to 10" unless ok
       end
       types = p["types"]
       types = types.keys if types.is_a?(Hash)

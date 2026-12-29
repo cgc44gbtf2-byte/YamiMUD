@@ -355,6 +355,25 @@ class TestVehicles < Minitest::Test
     refute_match(/\bshoot\b/, (a.heard + w.heard).join("\n"))
   end
 
+  # (1.0.35) A machine keeps the rounds its pilot would: one action at a time.
+  def test_machines_fight_in_rounds
+    pack("inrounds", "combat_policy default_mode: \"rounds\"\n")
+    vboot(%w[inrounds])
+    a = vchar("Aria", "mechbay")
+    m = vspawn("war_mech", "mechbay", owner: a)
+    @v.board(a, m, want: "control")
+    @v.power_on(m, by: a)
+    dummy = @world.spawn("arena:dummy", into: mp("mechbay"))
+    spans = []
+    @engine.events.subscribe(:combat_action_completed) { |e| (x = e[:act]).actor.equal?(m) && !x.data[:reaction] && spans << [x.data[:begins], x.data[:done_at]] }
+    @c.engage(a, dummy)
+    assert @c.rounds?(@c.fighter(m).engagement), "the machine is who fights, in rounds"
+    40.times { YamiMUD.best_effort("asked again") { @c.act(a, "shoot", target: dummy) }; tick(0.25); @rpg.set_resource(dummy, :health, 60) }
+    assert_operator spans.size, :>=, 2
+    spans.each_cons(2) { |(_, done), (begins, _)| assert_operator begins, :>=, done - 0.01 }
+    assert_operator spans.size, :<=, 5, "ten seconds are five rounds, however often it is asked"
+  end
+
   def test_a_game_can_keep_riders_fighting_through_their_mounts
     pack("nolance", "configure_control_policy :mount, rider_weapons: false\n")
     vboot(%w[nolance])

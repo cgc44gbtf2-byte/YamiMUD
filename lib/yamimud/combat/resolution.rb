@@ -144,7 +144,11 @@ module YamiMUD
         dp = policy("defense")
         now = clock_now
         if f
-          f.recent_defenses.reject! { |t, _| now - t > dp["per_seconds"].to_f }
+          # (1.0.35) fewer, weightier blows in rounds: as many of them count
+          span = dp["per_seconds"].to_f
+          rd = rounds_def(f.engagement)
+          span *= round_opt(rd, "defense_span").to_f if rd
+          f.recent_defenses.reject! { |t, _| now - t > span }
           return nil if f.recent_defenses.size >= dp["limit"].to_i
         end
         options = available_defenses(defender, a, via)
@@ -152,6 +156,7 @@ module YamiMUD
 
         if f&.reaction && f.reaction[:until] >= now && options.include?(f.reaction[:kind])
           k = f.reaction[:kind]
+          a.data[:answered] = defender if f.reaction[:chosen] # (1.0.35: a reaction in a rounds mode)
           f.reaction = nil
           return k
         end
@@ -221,6 +226,11 @@ module YamiMUD
           o.blocked_by = w
         end
         base += dp["guard"].to_f if has_state?(defender, "guarding") || f.stance == kind
+        # (1.0.35) a reaction chosen for this blow, twice as good against
+        # one seen coming
+        if a.data[:answered].equal?(defender) && (rd = rounds_def(engagement_of(defender)))
+          base += round_opt(rd, "reaction_bonus").to_f * (a.data.dig(:timing, :rounds)&.first.to_i.positive? ? 2 : 1)
+        end
         # Several attackers at once are harder to fend off (one opponent's
         # successive blows are not "several attacks").
         others = f.recent_defenses.map(&:last).uniq.count { |x| !x.equal?(a.actor) }
@@ -265,6 +275,9 @@ module YamiMUD
 
         f = fighter(o.defender)
         f.counter_until = clock_now + policy("defense")["counter_window"].to_f
+        if (rd = rounds_def(f.engagement)) # (1.0.35: through the round, and for what begins on the next beat)
+          f.counter_until = beat_at(f.engagement, rd, beat_index(f.engagement, rd) + 1) + Rounds::GRACE
+        end
         f.counter_against = o.attacker
         tell(o.defender, "{green}An opening! You could counter.{x}") if o.chances[:exceptional]
         ai_counter(o.defender, o.attacker)
@@ -355,6 +368,7 @@ module YamiMUD
         mult *= dp["partial"].to_f if o.contact == "partial" || o.defense_result == "partial"
         mult *= policy("crit")["multiplier"].to_f if o.crit
         mult *= factor.to_f
+        mult *= tempo_of(a) # (1.0.35: what a whole round of it is worth; 1 outside rounds)
         # Scale (a sword against a capital ship): only what an extension's
         # explicit policy says.
         unless @extensions.empty?
@@ -408,12 +422,15 @@ module YamiMUD
         immune = immunities(defender)
         natural = natural_resist(defender)
         layers = mp["layers"].to_f
+        # (1.0.35) armour and shields take from a round's blow what they
+        # took from the blows it stands for
+        tempo = mp["mode"] == "multiplicative" ? 1.0 : tempo_of(ctx.act)
         armor = 0.0
         prot.each_with_index { |(p, _), i| armor += p * (layers**i) }
         ctx.note(:target, "armor", armor)
         blocking = o.contact == "blocked" || (o.defense_result == "partial" && o.defense == "block")
         shield = blocking ? shields(defender).max_by { |s| s["block"].to_f } : nil
-        absorb = shield ? shield["absorb"].to_f * shield["factor"].to_f * mp["shield"].to_f : 0.0
+        absorb = shield ? shield["absorb"].to_f * shield["factor"].to_f * mp["shield"].to_f * tempo_of(ctx.act) : 0.0
         ctx.note(:target, "shield_absorb", absorb) if shield
         dur = Formulas.weighted(self, Side.new(defender, ctx.target_controller), mp["durability_stats"], ctx, "durability", Formulas::DEFENDER)
         dur_red = mp["durability"].to_f * dur / (dur + ref)
@@ -427,7 +444,7 @@ module YamiMUD
             c["immune"] = true
             next
           end
-          eff = c["bypass"] ? 0.0 : [armor - c["pen"], 0.0].max
+          eff = c["bypass"] ? 0.0 : [armor - c["pen"], 0.0].max * tempo
           res = (resist[t].to_f + natural[t].to_f + (shield ? shield.dig("resist", t).to_f : 0.0)).clamp(-1.0, maxm)
           dr = Array(mp["durability_categories"]).include?(c["category"]) ? dur_red : 0.0
           after = case mode
@@ -535,7 +552,7 @@ module YamiMUD
         chance += 0.3 if o.crit
         return unless chance.positive? && (a.rng || rng_for(a)).rand < chance
 
-        interrupt(o.defender, by: a.actor)
+        interrupt(o.defender, by: a.actor, source: "stagger")
         set_state(o.defender, "staggered", source: "hit") if @defs.state("staggered")
       end
 

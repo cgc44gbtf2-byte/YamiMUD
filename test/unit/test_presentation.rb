@@ -171,6 +171,19 @@ class TestPresentation < Minitest::Test
     refute_match(/[─━]/, sr)
   end
 
+  # (1.0.35) Text broken in its source fits the reader's screen; lines
+  # that ended early, or are indented, keep their own.
+  def test_help_paragraphs_fit_the_screen
+    boot
+    f = fmt(width: 50)
+    text = "A fight goes in rounds of two seconds. Everyone acts at once, and you\ndo one thing at a time.\n\n" \
+           "First line.\nSecond line.\n\n- one thing that is long enough to reach the end of its line\n- another"
+    out = ANSI.strip(@engine.presentation.help.body(f, text)).split("\n\n")
+    assert_equal ["A fight goes in rounds of two seconds. Everyone", "acts at once, and you do one thing at a time."], out[0].split("\n")
+    assert_equal "First line.\nSecond line.", out[1]
+    assert_equal 1, out[2].lines.count { |l| l.start_with?("- another") }
+  end
+
   # (1.0.17) Laid out like the handbook: short pages, links that say what
   # to type, never a link cut by wrapping.
   def test_help_pages_are_short_and_linked

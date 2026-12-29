@@ -191,7 +191,7 @@ module YamiMUD
       # modes allowed there.
       def mode_for(actor)
         room = actor.room
-        want = room&.[]("combat_mode") || room&.area&.props&.[]("combat_mode") || policy("default_mode")
+        want = room&.[]("combat_mode") || room&.area&.props&.[]("combat_mode") || config("mode") || policy("default_mode")
         allowed = Array(room&.[]("combat_modes") || room&.area&.props&.[]("combat_modes"))
         allowed = Array(policy("modes")) if allowed.empty?
         want = allowed.first if !allowed.empty? && !allowed.include?(want)

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.34",
+  "version": "1.0.35",
   "schema": 10,
   "pack_dsl": [
     "achievement",
@@ -846,9 +846,11 @@
     "character_logout",
     "character_reconnect",
     "character_restored",
+    "combat_action_cancelled",
     "combat_action_completed",
     "combat_action_declared",
     "combat_action_performed",
+    "combat_action_preparing",
     "combat_action_started",
     "combat_action_validated",
     "combat_ammo_recovered",
@@ -2373,6 +2375,9 @@
     ],
     "quest": [
       "quests"
+    ],
+    "queue": [
+
     ],
     "quit": [
 

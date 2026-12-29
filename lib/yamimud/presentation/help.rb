@@ -321,9 +321,27 @@ module YamiMUD
           if lines.size > 1 && lines.all? { |x| x.match?(TABLE_LINE) }
             rows(f, lines.map { |x| m = x.match(TABLE_LINE); [f.c(:label, ANSI.escape(m[1])), m[2]] })
           else
-            f.wrap(para)
+            f.wrap(reflow(lines))
           end
         end.join("\n\n")
+      end
+
+      # Text broken in its source because the line was full is one paragraph
+      # again, to be broken where the reader's screen is; a line that ended
+      # early, an indented line and a list's next item keep their own.
+      FULL_LINE = 64
+      OWN_LINE = /\A(?:\s|[-*>•·]\s|\d+[.)]\s)/
+      def reflow(lines)
+        lines.each_with_object([]) do |line, out|
+          last = out.last
+          if last && !line.match?(OWN_LINE) && !last[0].match?(/\A\s/) &&
+             ANSI.visible_length(last[1]) + 1 + ANSI.visible_length(line[/\A\S+/].to_s) > FULL_LINE
+            last[0] = "#{last[0].rstrip} #{line}"
+            last[1] = line
+          else
+            out << [line, line]
+          end
+        end.map(&:first).join("\n")
       end
 
       # [what to type, what it does]: from a list of pairs, a hash, or
@@ -448,7 +466,7 @@ module YamiMUD
         none = @p.messages.render("help.not_found", { query: ANSI.escape(q) }, format: f).sub("No help on", "No help found on")
         return none if hits.empty?
 
-        f.lines(none, f.wrap("#{f.c(:label, 'Related:')} #{hits.first(12).map { |h| f.command(link("help #{h.id}", h.id)) }.join(', ')}"))
+        f.lines(none, f.wrap("#{f.c(:label, 'Related:')} #{hits.first(12).map { |h| h.command? ? f.command(link("help #{h.id}", h.id)) : topic_link(f, h, role) }.join(', ')}"))
       end
 
       # The least role a capability needs (nil or "": anyone): to compare

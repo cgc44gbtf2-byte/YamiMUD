@@ -1133,6 +1133,37 @@ Statistics used to be what character creation made them, for good. Now what prac
 
 Tests: `test/unit/test_ad_growth.rb`.
 
+### Rounds
+
+*(1.0.35)* The game fights in rounds of two seconds ([how rounds work](../COMBAT.md#rounds-1035)). `data/rounds.yml` says how many everything takes; `lib/rounds.rb` applies it.
+
+| | Rounds |
+| --- | --- |
+| Ordinary attacks: fists, blades, spears, pistols, rifles, bows, shotguns | 1 |
+| Heavy guns, sniper rifles, crossbows | 2 (one to bring to bear) |
+| Hammers | 2 (one to recover) |
+| Quick techniques, stances, enhancements | 2: prepared and used in one, one to recover |
+| Stronger techniques (by cooldown and wind-up) | 3: one to prepare, one to use, one to recover; the strongest powers 4 |
+| Healing: quick / strong | 2 / 3 |
+| Transformations | 3 |
+| Ultimates | 4 (2 to prepare); hard to interrupt |
+| Reloading / fleeing | 2 / 1 |
+
+**Balance.** Measured with the same characters and seeds in the old mode and in rounds:
+
+- Each hand-balanced technique adds what its rank promises (`test/integration/test_ad_technique_balance.rb`); some thirty are tuned under `worth`.
+- Elites, regional and world bosses keep their party sizes (`test_ashen_dominion_balance.rb`). Surveyed: all 23 regional bosses fall to three (7 of 9 times or better) and not to one (the Bridgekeeper apart, once in six before it was adjusted), all six world bosses to six and not to three. Recovery takes rounds from a creature's plain attacks, so four that relied on them were made stronger: Ashmaw, the Buried Leviathan, the Gatewarden Prime and the Bridgekeeper; the Shardfall Golem, whose attacks are nearly all special ones, was made a little weaker.
+- Nine builds against each other, 216 fights each way, share won:
+
+| | sword | spear | fists | pistol | rifle | sniper | heavy | fire | aether |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| before | 40% | 46% | 4% | 17% | 67% | 77% | 83% | 67% | 48% |
+| rounds | 73% | 52% | 27% | 46% | 79% | 25% | 81% | 31% | 35% |
+
+The spread is narrower than it was (25 to 81%, 4 to 83% before). Swords, fists and pistols gained; sniper rifles and fire lost, because a prepared shot gives the other side a round.
+
+(Beginners' techniques, everything automatic, no companions; median 26 seconds, 36 before. Bare hands need the proficiency to grow before they win against armed players, as before.)
+
 ## Persistence, reload and copyover
 
 Everything a character gains is ordinary engine state, saved by the engine:

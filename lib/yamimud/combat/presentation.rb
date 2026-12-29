@@ -53,6 +53,11 @@ module YamiMUD
         blank = lines.first == "" ? "\n" : "" # (a blank line before: part of the same message)
         body = blank.empty? ? lines : lines.drop(1)
         body = [first_cap(body.first.to_s), *body.drop(1)] unless body.empty?
+        # (1.0.35) the round it happens in, before its first line
+        if listener.is_a?(Character) && (head = round_header(listener, r))
+          listener.send_text(themed(listener, resolve_names(listener, head)))
+          blank = ""
+        end
         listener.send_text(blank + cap(themed(listener, ::YamiMUD::Presentation::CombatText.glyphs(body.join("\n"), r))))
       end
 
@@ -339,10 +344,16 @@ module YamiMUD
         # room, in full to its owner)
         important = o.crit || (ability && !companion?(attacker)) || (d.world && !alive?(d))
         res = ->(role, who) { amount ? result_line(o, role, who: who) : nil }
+        staged = staged?(a)
         line = lambda do |text, ctext, role, compact, who, res_role|
           next nil if text.nil? || text.empty?
 
           r = who ? res.(res_role, who) : nil
+          if r && staged && res_role != "companion" # (1.0.35: in the sentence)
+            text = told_with_damage(text, o, who)
+            ctext &&= told_with_damage(ctext, o, who)
+            r = nil
+          end
           tag = who == :defender && opening ? " {@good}[#{term('opening')}]{x}" : ""
           # (1.0.12) a critical blow and a companion's own blow are marked in
           # every mode, not only in colour
@@ -354,8 +365,8 @@ module YamiMUD
           brk = who && amount && detailed ? breakdown_line(a, o, who) : nil
           { "standard" => [std, r].compact.join("\n"),
             "cinematic" => [cin, r].compact.join("\n"),
-            "detailed" => r ? [std, "#{r}#{detail}", brk].compact.join("\n") : "#{std}#{detail}",
-            "technical" => r ? [std, "#{r}#{tech}", brk].compact.join("\n") : "#{std}#{tech}",
+            "detailed" => r ? [std, "#{r}#{detail}", brk].compact.join("\n") : [std + detail, brk].compact.join("\n"),
+            "technical" => r ? [std, "#{r}#{tech}", brk].compact.join("\n") : [std + tech, brk].compact.join("\n"),
             "compact" => compact ? "{@#{role}}#{compact}{x}" : false }
         end
         base_ctx = { attacker: attacker, label: attacker.pn, amount: o.final.to_f,
@@ -437,6 +448,19 @@ module YamiMUD
       rescue StandardError => e
         Log.exception(e, "combat: narration")
         ""
+      end
+
+      # (1.0.35) A blow of an action told by its stages, with its damage in
+      # the sentence: "..., dealing 32 piercing damage."
+      def told_with_damage(text, o, who)
+        comps = Array(o.components).select { |c| c.is_a?(Hash) }
+        words = ::YamiMUD::Presentation::CombatText.damage_words(comps, o.final.to_f)
+        absorbed = comps.sum { |c| c["absorbed"].to_f }.round
+        inj = who == :attacker && o.injury ? (@defs.injury(o.injury["type"].to_s)&.name || o.injury["type"]).to_s.downcase : nil
+        out = "#{text.sub(/[.!]\z/, '')}, dealing #{words} #{term('damage')}#{" and leaving #{article(inj)}" if inj}#{o.crit ? '!' : '.'}"
+        out << " {@critical}[#{term('critical')}]{x}" if o.crit
+        out << " {@absorb}(#{absorbed} #{term('absorbed')}){x}" if absorbed.positive?
+        out
       end
 
       # "  ↳ 27 slashing damage [CRITICAL] (12 absorbed) · Deep cut"
@@ -603,7 +627,7 @@ module YamiMUD
           "t" => clock_now.round(3), "act" => a.id, "action" => a.defn.id, "category" => a.category,
           "controller" => a.controller.id, "combatant" => a.actor.id, "target" => o.defender&.id,
           "intercepted_by" => o.intercepted_by&.id, "weapon" => (a.profile || {})["item"], "profile" => (a.profile || {})["profile"],
-          "timing" => a.data[:timing]&.transform_values { |v| v.round(3) }, "detected" => o.detected, "defense" => o.defense,
+          "timing" => a.data[:timing]&.transform_values { |v| v.is_a?(Numeric) ? v.round(3) : v }, "detected" => o.detected, "defense" => o.defense,
           "defense_result" => o.defense_result, "reaction" => o.reaction, "window" => o.window, "contact" => o.contact,
           "part" => o.part, "crit" => o.crit, "rooms" => o.rooms, "projectile" => o.projectile&.[](:id),
           "raw" => o.raw, "prevented" => o.prevented, "final" => o.final,
@@ -681,6 +705,7 @@ module YamiMUD
         out["injuries"] = injuries(cb).map { |i| { "type" => @defs.injury(i["type"])&.name || i["type"], "part" => i["part"], "severity" => i["sev"] }.compact }
         out["incoming"] = f ? f.incoming.size : 0
         out["actions"] = available_action_ids(cb)
+        round_payload(out, cb) # (1.0.35)
         hud_payload(out, char, cb, t)
         out.compact
       end
@@ -731,6 +756,11 @@ module YamiMUD
               parts << "{@hostile}#{target_label(char, t, level, t.room.equal?(cb.room) ? 0 : distance_rooms(cb, t))}{x} #{level == :full ? condition_word(t) : ''}".strip
             end
           end
+        end
+        if (rn = round_number(fi.engagement)) # (1.0.35)
+          st = stage_rounds(fi.current)
+          doing = st && !(fi.current.defn["auto"] && st[:stage] == "executing") ? " #{fi.current.name}#{%w[preparing recovering].include?(st[:stage]) ? " #{st[:stage]} #{st[:left]}" : ''}" : ""
+          parts << "{@dim}R#{rn}{x}#{doing}#{fi.queue.empty? ? '' : " > #{fi.queue.first.name}"}"
         end
         fx = active_effects(cb).first(4).map { |e| "#{e['name']}#{e['left'] ? " #{e['left'].ceil}s" : ''}#{e['stacks'] ? " x#{e['stacks']}" : ''}" }
         parts << "{@status}#{fx.join(', ')}{x}" unless fx.empty?

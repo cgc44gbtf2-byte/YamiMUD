@@ -1,0 +1,121 @@
+# (1.0.35) Round-based combat in the Ashen Dominion (lib/rounds.rb): how
+# many two-second rounds things take. Damage follows by itself: a blow is
+# worth its whole time (docs/games/ASHEN_DOMINION.md#rounds).
+#
+# [preparation, execution, recovery], in rounds. An attack strikes at the
+# beat its execution begins; while it is prepared it is told to everyone
+# there, and can be broken off.
+
+mode:
+  round_seconds: 2
+  queue_limit: 1            # one action ahead
+  queue_full: replace       # a new choice takes the last one's place (refuse: it doesn't)
+  reactions_per_round: 1    # dodge, block, parry, counter (Reflexes 60: one more)
+  reaction_costs: { stamina: 3 }
+  technique_recovery: 1     # every technique, instant ones too, takes a round to recover from
+  reaction_bonus: 0.15      # against an ordinary blow; twice that against one seen coming
+
+# Ordinary attacks, by weapon (the rest take one round).
+weapons:
+  sniper_rifle: { fire: [1, 1, 0] }
+  heavy_gun: { fire: [1, 1, 0] }     # cannons and launchers
+  hammer: { smash: [0, 1, 1] }
+  crossbow: { shoot: [1, 1, 0] }
+  heavy_cannon: { shoot: [1, 1, 0] } # vehicles and mechs
+
+# Attacking techniques, by kind (data/combat_presentation.yml) and how long
+# they take to come back: [cooldown from, preparation]. The action's own
+# wind-up (prep: 0.8 seconds or more) counts too, whichever is longer.
+attacks:
+  technique: [[14, 1]]
+  spell: [[24, 2], [12, 1]]
+  tech: [[18, 1]]
+  ability: [[20, 1]]
+  combined: [[24, 2], [16, 1]]
+  synchronized: [[26, 1]]
+
+# An ultimate: long to prepare, hard to break, and a round to recover.
+ultimates:
+  attack: { rounds: [2, 1, 1], interrupt_resist: 0.25 }
+  utility: { rounds: [2, 1, 1], interrupt_resist: 0.25 }
+transformations: { rounds: [1, 1, 1], interrupt_resist: 0.15 }
+heals: [[30, 1]]            # healing that comes back this slowly is prepared too
+
+# Single actions: anything above, for one of them.
+actions:
+  ad_siege_barrage: { rounds: [2, 1, 1] }
+  ad_heartseeker: { rounds: [2, 1, 1] }
+  ad_overload: { rounds: [2, 1, 1] }
+  ad_quake: { rounds: [2, 1, 1] }
+
+# Tuned from measured fights (test/integration/test_ad_technique_balance.rb):
+# what the conversion gives, times this.
+worth:
+  ad_braced_fire: 0.71
+  ad_shrapnel_volley: 0.92
+  ad_nova_burst: 0.88
+  ad_suppressing_fire: 0.87
+  ad_siege_barrage: 0.95
+  ad_seam_collapse: 0.85
+  ad_gravity_well: 0.87
+  ad_drone_swarm: 0.87
+  ad_improvised_grenade: 0.86
+  ad_steady_shot: 1.26
+  ad_sand_step_kick: 1.35
+  ad_rock_breaker: 0.71
+  ad_dune_sweep: 1.23
+  ad_long_shot: 0.79
+  ad_heartseeker: 0.82
+  ad_hammer_blow: 1.3
+  ad_flash_charge: 1.12
+  ad_riving_cut: 1.13
+  ad_duelists_feint: 1.34
+  ad_shield_ram: 0.73
+  ad_long_reach: 1.19
+  ad_double_tap: 1.34
+  ad_controlled_burst: 1.28
+  ad_aether_fist: 1.33
+  ad_ram_speed: 1.2
+  ad_dune_ambush: 1.16
+  ad_aether_bolt: 0.8
+  ad_fan_the_hammer: 0.84
+  ad_neural_spike: 0.58
+  ad_palm_of_stone: 1.24
+  ad_skewer: 0.63
+  ad_quickdraw: 1.24
+  ad_force_shove: 1.08
+  ad_kinetic_lance: 0.93
+  ad_mind_spike: 0.9
+  ad_shock_coupler: 0.59
+  ad_servo_swarm: 0.59
+  ad_drone_strike: 1.05
+  ad_servo_slam: 0.65
+  ad_stomp: 0.69
+  ad_scrap_shot: 0.66
+  ad_dismantle: 1.13
+# Creatures' special attacks are most of what they do: they gain little by
+# taking a round (round_gain, docs/COMBAT.md). No statistic shortens the
+# warning they give.
+creatures: { round_gain: 1.0 }
+weapon_worth: { sniper_rifle: 0.92, rifle: 0.94, pistol: 1.03 }
+
+# What is told as a preparation begins and as the action comes, for actions
+# without a build-up of their own.
+messages:
+  ad_riving_cut:
+    preparation: "%{attacker} draw%{s} %{own} blade back, shoulders turning behind it."
+    execution: "The blade comes round in a sweeping arc!"
+  ad_braced_fire:
+    preparation: "%{attacker} heave%{s} %{own} heavy gun onto %{own} shoulder, aiming toward %{target}."
+    execution: "Locked and loaded, %{attacker} let%{s} it go."
+    interruption: "%{attacker} lose%{s} %{own} aim and the shot is gone."
+    recovery: "%{attacker} steady%{s} %{own} stance as smoke pours from the barrel."
+  ad_siege_barrage:
+    preparation: "%{attacker} plant%{s} %{own} feet and range%{s} the first shell on %{target}."
+    execution: "%{attacker} walk%{s} the barrage in."
+    recovery: "%{attacker} clear%{s} the breech as the last echoes roll away."
+  ad_heartseeker:
+    preparation: "%{attacker} go%{es} still, sights settling on %{target}."
+    execution: "%{attacker} breathe%{s} out, and fire%{s}."
+    recovery: "%{attacker} work%{s} the bolt and let%{s} the breath go."
+    interruption: "%{attackers} sights jerk away: the moment is gone."

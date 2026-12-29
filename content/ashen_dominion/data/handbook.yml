@@ -108,6 +108,7 @@ chapters:
         'consider <who>'          how dangerous someone is
         'attack <who>'            start a fight
         'perform <ability> <who>' use an ability ('combat actions' lists them by name)
+        'help rounds'             how a fight goes, round by round
         'combat'                  the fight as it stands; 'combat actions' lists what you can do
         'flee'                    run
       Firearms draw rounds from your packs: carry the ammunition they use.

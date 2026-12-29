@@ -83,7 +83,7 @@ module YamiMUD
         r = CT::Reader.new(mode: CT.mode(get.("combat")), unicode: st.unicode, sr: st.screen_reader, width: st.width,
                            filters: CT::FILTERS.keys.to_h { |k| [k, get.(CT.filter_pref(k))] },
                            summary: get.("combat_summary"), hud: get.("combat_hud"), theme: st.theme,
-                           spacing: get.("combat_spacing")).freeze
+                           spacing: get.("combat_spacing"), rounds: get.("combat_rounds")).freeze
         listener.instance_variable_set(:@combat_reader, [key, r])
         r
       rescue StandardError => e
@@ -219,18 +219,18 @@ module YamiMUD
         )
         out = []
         if member
-          body = flat ? t : t.split("\n").map { |l| "  #{l}" }.join("\n")
+          body = flat || blk[:flush] ? t : t.split("\n").map { |l| "  #{l}" }.join("\n")
         elsif same && !head_key && !major && of
           # another action's line in the same moment: told as it is, the
           # block goes on under it
           body = t
         else
-          blank_before = st[:after] || (blk && space == "roomy") || ((head_key || major) && space != "tight")
+          blank_before = hash&.[](:flush) ? false : st[:after] || (blk && space == "roomy") || ((head_key || major) && space != "tight")
           out << "" if blank_before && !st[:blank]
           st[:after] = major && space == "roomy"
-          st[:block] = head_key ? { key: head_key, actor: hash[:actor] || subject, at: now } : nil
+          st[:block] = head_key ? { key: head_key, actor: hash[:actor] || subject, at: now, flush: hash[:flush] } : nil
           # a heading's own further lines (its activation, its cost) under it
-          body = head_key && !flat ? t.split("\n").each_with_index.map { |l, i| i.zero? ? l : "  #{l}" }.join("\n") : t
+          body = head_key && !flat && !hash[:flush] ? t.split("\n").each_with_index.map { |l, i| i.zero? ? l : "  #{l}" }.join("\n") : t
         end
         out.concat(wrap_feed(listener, body, r).split("\n", -1))
         st[:blank] = false
@@ -379,7 +379,8 @@ module YamiMUD
       # and its cooldown in the detailed modes), to its foes, and to
       # onlookers in the cinematic mode.
       def announce_ability(a)
-        return if a.data[:announced] || !ability_action?(a.defn)
+        return if a.data[:announced]
+        return announce_execution(a) unless ability_action?(a.defn)
 
         a.data[:announced] = true
         actor = a.actor
@@ -388,19 +389,35 @@ module YamiMUD
         own = a.defn["messages"].is_a?(Hash) ? a.defn["messages"] : nil
         target = Array(a.targets).first
         facts = ->(att_you, mode) { narration_facts(a, nil, target, att_you: att_you, def_you: false, mode: mode) }
-        act_mine = narration&.activation(facts.(true, "standard"), own: own)
-        act_cine = narration&.activation(facts.(true, "cinematic"), own: own)
+        build = ->(f) { narration&.activation(f, own: own) }
+        if a.data[:told_preparation] # (1.0.35: its build-up was told as it began)
+          build = ->(f) { (t = own&.[]("execution")) ? narration&.line(Array(t).first.then { |x| x.is_a?(Hash) ? x["text"] : x }, f) : nil }
+        end
+        act_mine = build.(facts.(true, "standard"))
+        act_cine = build.(facts.(true, "cinematic"))
         cost = ability_cost_line(a)
-        head = "{!ability} {@ability}#{label} — #{name.upcase}{x}"
+        staged = staged?(a) # (1.0.35: told by its stages)
+        # (one with no round of preparation: its build-up and its coming, in the same round)
+        quick = staged && !a.data[:told_preparation]
+        head = staged ? stage_title(quick ? "preparation" : "execution") : "{!ability} {@ability}#{label} — #{name.upcase}{x}"
+        if quick
+          comes = stage_line(a, "execution", att_you: true) || (a.kind == "attack" ? nil : "You use #{name}.")
+          ready = "You ready #{name}."
+          act_mine = [stage_line(a, "preparation", att_you: true) || act_mine || ready, stage_title("execution"), comes].compact.join("\n")
+          act_cine = [stage_line(a, "preparation", att_you: true) || act_cine || ready, stage_title("execution"), comes].compact.join("\n")
+        elsif staged && a.kind != "attack"
+          act_mine ||= "You use #{name}."
+        end
         mine = { "standard" => [head, act_mine].compact.join("\n"), "cinematic" => [head, act_cine].compact.join("\n"),
                  "detailed" => [head, act_mine, cost].compact.join("\n"), "technical" => [head, act_mine, cost].compact.join("\n"),
                  "compact" => "{!ability} {@ability}#{name}{x}", side: :mine, important: true }
         mine[:block] = a.id
         mine[:actor] = actor
+        mine[:flush] = staged
         tell(actor, mine)
-        act_others = narration&.activation(facts.(false, "cinematic"), own: own)
+        act_others = build.(facts.(false, "cinematic"))
         # (1.0.12) the build-up under every heading, not only in cinematic
-        act_std = narration&.activation(facts.(false, "standard"), own: own)
+        act_std = build.(facts.(false, "standard"))
         lines_of = ->(*l) { [l.first, *l.drop(1).compact].join("\n") }
         # (an attack already telegraphed is not announced again as it lands,
         # but for an area attack: the heading its results are told under)
@@ -429,6 +446,14 @@ module YamiMUD
         tell_room(actor.room, others, except: listeners(actor)) if actor.room
       rescue StandardError => e
         Log.exception(e, "combat: ability header")
+      end
+
+      # (1.0.35) An ordinary attack that took a round to prepare comes.
+      def announce_execution(a)
+        return unless staged?(a) && Combatant.player?(a.controller)
+
+        a.data[:announced] = true
+        tell(a.actor, { "standard" => stage_title("execution"), "compact" => false, side: :mine, block: a.id, actor: a.actor, flush: true, proxy: { "standard" => false } })
       end
 
       def ability_cost_line(a)
@@ -463,6 +488,13 @@ module YamiMUD
         rank = combat_rank(actor)
         area = area_action?(a)
         left = [a.exec_start.to_f - clock_now, 0].max
+        rnd = a.data[:timing]&.dig(:rounds)&.first # (1.0.35)
+        if rnd && (x = stage_line(a, "preparation") || (verb || !ability_action?(a.defn) ? nil : narration&.activation(narration_facts(a, nil, a.target, att_you: false, def_you: false, mode: "standard"), own: a.defn["messages"])))
+          line = x
+        elsif rnd && !verb && basic_action?(a.defn)
+          line = weapon_ready_words(a, actor.pn, own_pronoun(actor), "s")
+        end
+        wait = rnd ? "#{rnd} round#{'s' unless rnd == 1}" : "#{tech_num(left.round(1))}s"
         targets = Array(a.targets)
         big = rank || area
         a.data[:telegraphed] = true
@@ -472,7 +504,7 @@ module YamiMUD
                 elsif aimed then "{@warn}Incoming: you!{x}"
                 elsif targets.first then "{@warn}Aimed at #{targets.first.pn}.{x}"
                 end
-          timing = left.positive? ? " {@dim}(#{tech_num(left.round(1))}s#{a.interruptible? ? ', can be interrupted' : ''}){x}" : ""
+          timing = left.positive? ? " {@dim}(#{wait}#{a.interruptible? ? ', can be interrupted' : ''}){x}" : ""
           title = "{!telegraph} {@telegraph}#{title_name(actor)} — #{a.name.to_s.upcase}{x}"
           detail = who ? "  #{who}#{timing}" : nil
           # (an ordinary attack being wound up stays one line, "at you" when it is)
@@ -505,7 +537,8 @@ module YamiMUD
 
       def tell_interrupted(actor, a, by)
         name = a.name.to_s
-        tell(actor, { "standard" => "{!interrupt} {@interrupt}Your #{name.downcase} is interrupted!{x} {@dim}[#{term('interrupted')}]{x}",
+        said = stage_line(a, "interruption", att_you: true) # (1.0.35)
+        tell(actor, { "standard" => "{!interrupt} {@interrupt}#{said || "Your #{name.downcase} is interrupted!"}{x} {@dim}[#{term('interrupted')}]{x}",
                       "compact" => "{!interrupt} {@interrupt}#{name}: interrupted{x}", important: true })
         return unless by && !by.equal?(actor)
 
@@ -786,7 +819,7 @@ module YamiMUD
               people, things = list.partition { |x| x.is_a?(Character) }
               # (by the name this reader knows: two dummies are two of a kind)
               app = @engine.appearance
-              seen = ->(x) { app.respond_to?(:resolve) ? app.resolve(x.pn, listener) : x.pn }
+              seen = ->(x) { app.respond_to?(:resolve) ? app.resolve("and #{x.pn}", listener).delete_prefix("and ") : x.pn } # (within a sentence: no capital)
               counted = things.map { |x| seen.(x) }.tally.map do |nm, k|
                 k == 1 ? nm : "#{AREA_COUNTS[k] || k} #{plural(nm.sub(/\A(?:a|an|the)\s+/i, ''))}"
               end

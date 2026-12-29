@@ -247,7 +247,7 @@ on(:combat_reward_distributed) do |e|
 
   api = ADHooks.api or next
   api.engine.world.npcs.select { |n| n["ad_summoned_by"] == v.id && n.world }.each do |n|
-    n.room&.broadcast("#{n.name} scatters with its master gone.")
+    n.room&.broadcast("#{n.name.sub(/\A[a-z]/, &:upcase)} scatters with its master gone.")
     api.engine.world.destroy(n)
   rescue StandardError
     nil

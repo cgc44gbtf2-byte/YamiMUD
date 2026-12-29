@@ -41,6 +41,7 @@ include_file "lib/balance.rb"
 include_file "lib/staff.rb"
 include_file "lib/aliases.rb"
 include_file "lib/automation.rb"
+include_file "lib/rounds.rb"        # (1.0.35) round-based combat: how long things take
 include_file "lib/score.rb"         # (1.0.19) its sections of the score sheet
 # (1.0.26) new player assistance (data/assistance.yml, guide.yml, newcomers.yml)
 include_file "lib/assistance.rb"    # levels and hints

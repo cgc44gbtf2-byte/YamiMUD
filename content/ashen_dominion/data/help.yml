@@ -194,11 +194,11 @@ combat:
   title: Combat
   summary: "Fighting, techniques, danger and defeat."
   keywords: [combat, fight, attack, kill, abilities, danger, boss, defeat, pvp, protection]
-  related: [shortcuts, autotech, progression, warfare]
+  related: [rounds, shortcuts, autotech, progression, warfare]
   text: |
     Start a fight with 'attack', then use your techniques by shortcut or
     name. Firearms draw ammunition from your packs: no magazine, nothing
-    to load.
+    to load. Fights go in rounds of two seconds: 'help rounds'.
 
     Watch your stamina. When it runs out you are exhausted: techniques hit
     softer and miss more until a fifth of it is back. Plain attacks,
@@ -227,6 +227,46 @@ combat:
     - [consider scavenger, "before you start"]
     - [attack scavenger, "start the fight"]
     - [rc, "Riving Cut at whoever you are fighting"]
+
+rounds:
+  title: Combat rounds
+  aliases: [rounds, round]
+  summary: "Two-second rounds: prepare, strike, react."
+  keywords: [round, rounds, prepare, preparing, queue, cancel, interrupt, react, reaction, recover, dodge]
+  related: [combat, shortcuts, autotech]
+  text: |
+    A fight goes in rounds of two seconds. Everyone acts at once, and you
+    do one thing at a time. If you choose nothing, you attack.
+
+    An ordinary attack takes one round; with a heavy gun or a sniper rifle
+    it takes a round to prepare first.
+
+    A technique goes by its stages: preparation, execution, recovery. A
+    quick one is prepared and used in the same round, a strong one a round
+    earlier, an ultimate two. Every one takes a round to recover from: you
+    can choose what comes next, but not react. A blow that takes longer
+    hits harder.
+
+    While you are busy, the next thing you type waits its turn. Choosing
+    again replaces it.
+
+    When a foe prepares something, you see it coming. Dodge, block or parry
+    it, take cover, stun them, or get out of the way. You can react once a
+    round, for a little stamina, even while preparing.
+
+    Being stunned, silenced, seized, moved or disarmed breaks off what you
+    are preparing. An ordinary hit doesn't.
+  commands:
+    - ["queue <technique> [who]", "choose what you do next"]
+    - ["queue list | queue clear", "see it, or forget it"]
+    - ["cancel action", "break off what you are preparing"]
+    - ["dodge | block | parry", "react to what is coming"]
+    - [counter, "strike back through an opening"]
+    - [combat, "the round, what you are doing, what is next"]
+    - ["combat rounds on | off", "the heading for each round"]
+  examples:
+    - [queue braced fire, "as soon as this round is over"]
+    - [dodge, "when something big is being prepared"]
 
 shortcuts:
   title: Technique shortcuts
@@ -265,7 +305,8 @@ autotech:
     Put techniques in a list and switch it on. In a fight, whenever you would
     swing, the first one in your list that is ready is used for you, exactly
     as if you had typed it: the same costs, cooldowns and checks. If none is
-    ready you swing as usual. Anything you type comes first. Nothing is ever
+    ready you swing as usual, one thing a round. Anything you type comes
+    first. Nothing is ever
     used outside a fight, or on anyone not already fighting you.
 
     Conditions ('autotech condition'): self.hp < 40%, target.hp <= 25%,

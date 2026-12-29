@@ -247,7 +247,10 @@ module YamiMUD
             @rooms << r
           end
           attrs = (sc["room"] || {})
-          @rooms.first(n).each { |r| r.load_attrs({ "lighting" => 80, "size" => "medium" }.merge(attrs.transform_keys(&:to_s))) }
+          @rooms.first(n).each do |r|
+            r.load_attrs({ "lighting" => 80, "size" => "medium" }.merge(attrs.transform_keys(&:to_s)))
+            r["combat_mode"] = sc["mode"] # (1.0.35: the scenario's mode is honoured)
+          end
           @engine.world.geo_changed!
           @rooms.first(n)
         end

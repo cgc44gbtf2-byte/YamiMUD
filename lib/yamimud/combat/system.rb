@@ -13,6 +13,7 @@ module YamiMUD
     #   States       states, grappling        Defeat       defeat, death, rewards
     #   Rules        PvP, safe rooms, modes   AI           combat decisions
     #   Tactics      defense, aim, flee       Presentation messages, logs, GMCP/MSDP
+    #   Rounds       round-based modes (1.0.35)
     #   Control      controllers and combatants (Context)
     #
     # Time comes from a Timeline: the engine scheduler drives it in the
@@ -33,6 +34,7 @@ module YamiMUD
       include Rules
       include AI
       include Tactics
+      include Rounds
       include Presentation
       include Feed
       include Summary
@@ -253,7 +255,10 @@ module YamiMUD
         ev.subscribe(:character_login, owner: :combat) { |e| logged_in(e[:character], e[:session]) }
         ev.subscribe(:character_restored, owner: :combat) { |e| logged_in(e[:character], e[:session]) }
         ev.subscribe(:character_reconnect, owner: :combat) do |e|
-          (f = e[:character].fighter) && (f.auto = true)
+          if (f = e[:character].fighter)
+            f.auto = true
+            kick_auto(e[:character]) if engaged?(e[:character]) # (1.0.35: their attacks go on without a word)
+          end
           send_combat(e[:session], force: true)
         end
         ev.subscribe(:character_linkdead, owner: :combat) { |e| linkdead(e[:character]) }
@@ -338,6 +343,7 @@ module YamiMUD
 
         if (f = actor.fighter) && f.engagement
           f.cover = 0
+          moved_while_preparing(actor) if from # (1.0.35)
           eng = f.engagement
           eng.distance.delete_if { |k, _| k.start_with?("#{actor.id}|") || k.end_with?("|#{actor.id}") }
           eng.actors.each { |o| seed_distance(eng, actor, o) if o.room.equal?(room) && eng.hostile?(actor, o) }
@@ -357,6 +363,9 @@ module YamiMUD
 
         e.cancel!("You are held fast!") if f.grapple && f.grapple[:role] == "held"
         e.cancel!("You can't move in your state.") if !e.cancelled? && helpless?(a)
+        if !e.cancelled? && (x = preparing_in_rounds(a)) && movement_rule(x) == "hold" # (1.0.35)
+          e.cancel!("Not while you prepare #{x.name} ('cancel action' gives it up).")
+        end
       end
 
       # A corpse that decayed (or was destroyed some other way) is forgotten.
@@ -410,7 +419,13 @@ module YamiMUD
         f = actor.respond_to?(:fighter) ? actor.fighter : nil
         return unless f&.engagement
 
-        if f.busy? && %w[executing recovering].include?(f.current.phase)
+        if rounds?(f.engagement) && f.busy? # (1.0.35)
+          case action_stage(f.current)
+          when "recovering" then return e.cancel!("Not while you are recovering.")
+          when "executing" then return e.cancel!("Not while you are attacking.") if f.current.phase == "executing"
+          else unready_weapon(actor, e[:item])
+          end
+        elsif f.busy? && %w[executing recovering].include?(f.current.phase)
           return e.cancel!("Not while you are #{f.current.phase == 'executing' ? 'attacking' : 'recovering'}.")
         end
         f.equip_lock = clock_now + policy("equip_lock").to_f

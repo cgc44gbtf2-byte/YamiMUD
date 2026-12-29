@@ -235,7 +235,7 @@ class TestAdCompanionPaths < Minitest::Test
     @rpg.ensure_stats(foe)
     @c.engage(comp, foe)
     @c.act(comp, "ad_ct_bulwark_hound_strike", target: foe)
-    10.times { advance(0.25); @c.run_timeline(@t) }
+    20.times { advance(0.25); @c.run_timeline(@t) } # (1.0.35: its use and its recovery)
     assert_equal 1, prof.xp_of(@api, comp)["natural_weapons"].to_i, "one use, one practice"
     assert_nil prof.xp_of(@api, comp)["evasion"], "only what covers it"
     c.heard.clear

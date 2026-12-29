@@ -290,7 +290,9 @@ class TestAdCombined < Minitest::Test
     end
     assert_includes used, a["id"]
     assert hit, "the blade burns: #{plain(c.heard.last(8).join("\n"))}"
-    assert(c.heard.any? { |l| l.include?("COMBINED ART") && l.include?("INFERNO BLADE") }, "headed as a combined art")
+    said = plain(c.heard.join("\n"))
+    assert_match(/^PREPARATION\n.+\nEXECUTION\n/, said, "(1.0.35) told by its stages")
+    assert_match(/Inferno Blade/, said, "and by its name")
   end
 
   def test_one_transformation_includes_combined_forms

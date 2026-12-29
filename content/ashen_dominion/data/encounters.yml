@@ -728,7 +728,7 @@ creatures:
     tier: 5
     rank: boss
     natural: claw
-    stats: { durability: 8, energy_control: 6 }
+    stats: { durability: 2 }
     behavior: territorial
     abilities: [ad_glass_storm, ad_quake, ad_arc_discharge]
     resist: { energy: 0.5, lightning: 0.6, slashing: 0.8, blunt: 1.4 }
@@ -782,7 +782,7 @@ creatures:
     tier: 5
     rank: boss
     natural: claw
-    stats: { durability: 10 }
+    stats: { durability: 18, strength: 45 }
     behavior: defensive
     abilities: [ad_shield_bash, ad_crush, ad_bulwark]
     resist: { slashing: 0.75, piercing: 0.75, blunt: 0.75, lightning: 1.4 }
@@ -905,7 +905,7 @@ creatures:
     tier: 5
     rank: boss
     natural: claw
-    stats: { durability: 8 }
+    stats: { durability: 8, strength: 5 }
     behavior: defensive
     abilities: [ad_shield_bash, ad_harpoon, ad_bulwark]
     resist: { piercing: 0.7, lightning: 1.3 }
@@ -1010,7 +1010,7 @@ creatures:
     tier: 6
     rank: world_boss
     natural: bite
-    stats: { durability: 8, strength: 8, speed: -4 }
+    stats: { durability: 13, strength: 26, ability_output: 12 }
     behavior: territorial
     abilities: [ad_crush, ad_harpoon, ad_quake, ad_acid_spray]
     resist: { blunt: 0.6, piercing: 0.8, lightning: 1.4 }

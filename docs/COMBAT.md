@@ -24,6 +24,7 @@ they plug in through the integration points described under
 - [Controller, combatant, target](#controller-combatant-target)
 - [Engagements and modes](#engagements-and-modes)
 - [Actions and timing](#actions-and-timing)
+- [Rounds (1.0.35)](#rounds-1035)
 - [Resolution pipeline](#resolution-pipeline)
 - [Defenses](#defenses)
 - [Positioning and range](#positioning-and-range)
@@ -222,6 +223,207 @@ spamming cannot skip timing, queues or cooldowns.
   contact: perceiving an attack does not mean reacting in time.
 - Cooldowns are kept in wall-clock time in the entity's saved data
   (logging out does not reset them).
+
+## Rounds (1.0.35)
+
+A combat mode with `rounds: true`. Everyone in an engagement acts on the same beat, every `round_seconds`, at the same instant; rounds go on by themselves and nobody waits for anybody. The bundled mode is `rounds`; the other modes are as they were.
+
+It is not a second timing system. An action keeps the stages it has in every mode (preparation, execution, recovery), its place as the one thing a fighter is doing, its queue, costs, cooldown and cancellation. In rounds the stages last whole rounds and begin on a beat.
+
+```
+round n                round n+1              round n+2
+|-- preparation -------|-- execution ---------|-- recovery -------|
+^ told; can be broken   ^ checked again, paid   ^ nothing new begins
+                          for, strikes
+```
+
+An attack strikes at the beat its execution begins (its last execution round, if it has several) and holds its fighter until the round is over. A choice made during a round begins at the next beat, so a cooldown or a stumble that will be over by then doesn't refuse it; one made within a quarter of a second after a beat still counts as on it. Beats run from the start of the engagement, so a round in which nobody does anything costs nothing and says nothing.
+
+### Choosing it
+
+A game: `combat_policy default_mode: "rounds"`, or a mode of its own. A server: `combat.mode` in its configuration. A room or an area: its `combat_mode` property. A server's `combat.<key>` comes before the mode's field, which comes before the default:
+
+| Key | Default | |
+| --- | --- | --- |
+| `round_seconds` | 2 | 0.5 to 30 |
+| `queue_limit`, `queue_full` | 1, `replace` | actions waiting their turn; a further one takes the last one's place, or (`refuse`) is refused |
+| `reactions`, `reactions_per_round`, `reaction_stages` | on, 1, ready/executing/preparing | below |
+| `reaction_bonus`, `reaction_costs` | 0.15, 3 stamina | a chosen defence's better chance (twice that against a prepared attack), and its price if the action names none |
+| `interruptions` | on | off: nothing breaks a preparation but its fighter's defeat, movement or loss of the weapon |
+| `show_round_headers` | on | each player's own: `combat rounds on\|off` |
+| `max_prep` | 4 | rounds of preparation at most |
+| `technique_recovery` | 0 | rounds of recovery after every technique (below) |
+| `weapons`, `weapon_worth` | | `{ sniper_rifle: { fire: [1, 1, 0] } }`, `{ sniper_rifle: 0.88 }` |
+| `tempo` | gain 0.3, 0.5 to 4 | damage, below |
+| `round_stats`, `resist` | | statistics, below |
+| `npc_counter`, `npc_flee`, `npc_tactics`, `defense_span` | 0.25, 0.25, 0.2, 3 | how often a creature counters an opening, runs when it would, and takes cover or backs away when it would; how much longer the policy's defence limit looks back |
+
+### How long an action takes
+
+Fields of `combat_action`:
+
+```ruby
+combat_action :rocket_strike, name: "Rocket Strike", category: :special, kind: :attack, uses: :ranged, cooldown: 12 do
+  preparation_rounds 1       # 0-10
+  execution_rounds 1         # 1-10 (default 1)
+  recovery_rounds 0          # 0-10
+  interruptible true         # (every mode)
+  interrupt_resist 0.2       # added to what statistics give
+  interrupted_by %w[stun technique]   # only these; default: anything
+  movement :cancel           # free, hold (can't walk off), cancel (walking or being moved loses it)
+  on_lost :cancel            # or miss: made at nothing, paid for, cooling down
+  pay :execution             # or preparation: gone if it is broken off
+  cooldown_from :execution   # or preparation, completion
+  stages preparation: { state: "braced", requires: { stat: "strength", min: 15 } }
+  message :preparation, "%{attacker} heave%{s} a rocket launcher onto %{own} shoulder, aiming toward %{target}."
+  message :execution, "%{attacker} unleash%{es} a rocket."
+  message :interruption, "%{attacker} lose%{s} %{own} aim."
+end
+```
+
+One text serves the actor, the target and onlookers: the tokens become "you" or a name for each. `requires`, `costs`, `stats`, `range`, ammunition and equipment are the fields every mode uses.
+
+What an action doesn't say comes from its weapon profile (`rounds: [1, 1, 0]`) or the mode's `weapons`, else from its seconds: a `prep` of 0.75 or more is a round, 1.9 or more two, 3.2 or more three; a `recovery` of 1.5 or more is a round. A game made for another mode can be fought in rounds as it is.
+
+### What takes a place in the rounds
+
+| | |
+| --- | --- |
+| Attacks, techniques, spells, healing, summoning, transformations, reloading, aiming, taking cover, moving in and out, fleeing | One at a time. Another waits in the queue. Different cooldowns don't get round it. |
+| Reactions: an action with `reaction: true` (dodge, block, parry, counter) | Beside whatever is being prepared or has just been done, at once, `reactions_per_round` times, for its price. Not while recovering. It holds to the end of the next beat's blows. |
+| A stance (`defend dodge`) | Kept; no action. Passive defence is the policy's, limited as ever (`defense.limit`). |
+| A weapon system on its own channel (a turret and its gunner) | One action each, on the same beat. |
+| Talk, looking, `combat`, `cooldowns`, inventory | Free. |
+
+Creatures, companions and summoned ones keep the same rules; a creature decides on the beat, before its ordinary attack takes the round. Bosses' surroundings (hazards, reinforcements) are their pack's own and not actions.
+
+### Breaking a preparation
+
+Stuns and anything that forbids everything, a state that forbids this action (silence), being seized, a staggering blow, `interrupt(actor, source: "technique")` from a pack, moving, and losing the weapon. An ordinary hit doesn't. Against a stagger or a technique its fighter may hold on: `interrupt_resist` plus Durability (physical) or Energy Control (energy), at most 0.4 from the statistic. An interrupted action does no damage, uses no ammunition, starts no cooldown, completes nothing (no practice, no completed event); what was paid as it began stays paid. What goes wrong costs that beat.
+
+When a prepared attack comes, everything is checked again: the target, its distance, line of sight, door, visibility, the weapon still in hand, ammunition, costs, states, requirements.
+
+### Statistics
+
+Whole rounds change only at a threshold, within bounds (`round_stats`): Energy Control (energy), Intelligence (technical) or Strength (physical) at 45 takes a round off a preparation of two or more, never the last one (`preparation_stat`: another statistic, or `none`); Speed at 45 takes one off a recovery (never below the mode's `technique_recovery`); Reflexes at 60 gives one more reaction. Among actions on the same beat Reflexes go first (what fells someone and what they had begun still both count). Perception keeps its part in accuracy, detection and reactions, Ability Output in damage.
+
+### Damage keeps its worth
+
+A jab every 0.8 seconds and a shot every 2.5 can't both become "one attack a round" unchanged. A blow is multiplied by the time it stands for: its rounds, over the seconds it takes in the other modes (with Speed, encumbrance and the game's `timing` hooks in them). Armour and shields take from it what they took from the blows it stands for. So fast weapons, heavy ones, Speed and specialists keep their places.
+
+An action with a cooldown is used as often as before, and only keeps its fighter from ordinary attacks for longer; multiplying it outright would make it worth far more. With *g* the `gain` (what a technique is worth beyond ordinary attacks per second of cooldown):
+
+`(g x cooldown + rounds) / (g x cooldown + seconds)`
+
+`round_gain` sets *g* for one action, `round_worth` multiplies the result, `tempo: { enabled: false }` turns all of it off.
+
+### Players' commands
+
+`queue <action> [who]`, `queue list`, `queue clear`, `cancel action`, `cancel queue` (they work in the other modes too), `combat` (round, action and stage, rounds left, next, reactions, cooldowns), `combat rounds on|off`. Everything else is as it was, shortcuts included; automatic techniques take their turn when nothing else has been chosen, one a round, and never break off what was typed.
+
+### Told by its stages
+
+An action that takes more than its own round is told to its maker under PREPARATION, EXECUTION and RECOVERY, a stage's lines under its name and the damage in the sentence. One with no round of preparation has the first two in the same round. Its messages are `preparation` (else its `activate` line), `execution`, `recovery` and `interruption`; each has engine wording when it is missing. The names are presentation `terms` (`preparation`, `execution`, `recovery`). What a foe prepares is told as a warning, as before; ordinary one-round attacks are told as in every mode.
+
+`technique_recovery: 1` (a mode's; 0 by default) gives every technique, and every special attack of a creature, a round of recovery unless it says its own `recovery_rounds`.
+
+### A fight, as its player reads it
+
+A beginner with a heavy gun against an elite, 46 columns wide (tutorial and achievement notices left out):
+
+```
+> kill captain
+
+COMBAT — The Old Highway
+Yami vs. the Reaver captain
+──────────── ROUND 1 ────────────
+⚠ ELITE: the Reaver captain
+You attack the Reaver captain!
+PREPARATION
+You bring your thresher cannon to bear, aiming at the Reaver captain.
+
+⚠ REAVER CAPTAIN — REND
+the Reaver captain shifts its grip and winds up for Rend.
+  Incoming: you! (1 round, can be interrupted)
+> queue braced fire
+Next: Braced Fire.
+> dodge
+You ready yourself to dodge.
+
+──────────── ROUND 2 ────────────
+EXECUTION
+Your burst punctures the Reaver captain's torso, dealing 30 piercing damage and leaving a cut.
+The Reaver captain's Rend finds only air as you sidestep. [OPENING]
+An opening! You could counter.
+
+──────────── ROUND 3 ────────────
+PREPARATION
+You heave your heavy gun onto your shoulder, aiming toward the Reaver captain.
+> queue shrapnel volley
+Next: Shrapnel Volley.
+
+──────────── ROUND 4 ────────────
+EXECUTION
+Locked and loaded, you let it go.
+Your Braced Fire drives deep into the Reaver captain's back, dealing 54 piercing damage and leaving a deep wound.
+
+◇ REAVER CAPTAIN — RIM SLAM
+  The Reaver captain plants its feet, drawing
+  back for Rim Slam.
+  The Reaver captain's Rim Slam misses you.
+
+──────────── ROUND 5 ────────────
+RECOVERY
+You steady your stance as smoke pours from the barrel.
+Braced Fire is recovering. Next action available in 1 round.
+
+──────────── ROUND 6 ────────────
+PREPARATION
+You heave the barrel up as the loader rattles with jagged scrap.
+The Reaver captain's chop grazes your torso.
+  ↳ 6 slashing damage
+
+...
+
+──────────── ROUND 14 ────────────
+◇ Braced Fire is ready.
+PREPARATION
+You heave the barrel up as the loader rattles with jagged scrap.
+> queue braced fire
+Next: Braced Fire.
+† The Reaver captain is slain!
+
+★ VICTORY — The Reaver captain is defeated!
+── COMBAT COMPLETE ───────────────────────────
+  Duration: 22s
+  Dealt:    171
+  Taken:    32
+  Hits:     4 of 5 (80%)
+  Defeated: the Reaver captain
+  Progress: Evasion +7.2, Heavy Weapons +5.3
+  Rewards:  6 items on the Reaver captain
+```
+
+### Performance and limits
+
+Fifty creatures fighting in one room for a minute: 3.4 seconds of processor time in rounds, 4.2 in the hybrid mode (fewer, weightier blows). They all act at the same instant, though, and an instant is never split: a beat of that fight takes about a tenth of a second, a third at worst. Fights elsewhere have beats of their own.
+
+- Time is whole rounds: a reaction can't be timed within one, and statistics below a threshold show in damage, not in rounds.
+- An engagement of many in one room is one beat's work, as above.
+- An action begun before two fights joined ends at its own time, off the new beat, once.
+- Damage over time, healing over time and hazards tick in seconds, as in every mode.
+- What a round is worth is set from averages: a weapon with an unusual ability may need `round_worth`.
+
+### When things end
+
+| | |
+| --- | --- |
+| The connection drops | What is under way goes on or not by policy `linkdead` (`defend`: it finishes, and nothing automatic follows). |
+| Reconnecting | The fight as it stands, ordinary attacks included. |
+| Leaving, defeat, the end of the fight | Cancelled; what was only set aside comes back. |
+| Restart, copyover | Fights end, as in every mode; nothing half done is saved, so nothing can happen twice. Cooldowns and what was paid are saved. |
+| Content reload | What is under way finishes as it began; what follows is by the new definitions. |
+| Two fights become one | The larger one's beat; an action under way finishes at its own time. |
 
 ## Resolution pipeline
 
@@ -850,6 +1052,13 @@ phase, phase label, target, notes) and `target.health` for a ranked foe
 (an elite, a boss, a world boss: the one exception to condition words),
 `effects` (name, kind, seconds left, stacks) and `cooldown_names`. The web
 client draws a combat HUD from them ([Presentation](PRESENTATION.md#combat-hud)).
+
+*(1.0.35)* In a rounds fight `Char.Combat` adds `round`, `round_seconds`, `action.stage`
+(waiting, preparing, executing, recovering), `action.rounds_left`, `action.rounds`
+(`[preparation, execution, recovery]`), `reactions` (names of those that can be made now)
+and `last_action` (`name`, `result`: completed, interrupted or cancelled). Only the
+reader's own: an opponent's preparation is told in words, to those who can see it.
+No new package: clients that ignore the new fields go on as before.
 
 ## Persistence
 
