@@ -291,13 +291,19 @@ module ADCompTech
     combat = api.engine.combat
     d = combat.action_def(t["id"]) or return false
     # mid-action (its cooldown only starts when it finishes), or with one queued
-    return false if comp.respond_to?(:fighter) && comp.fighter&.current
+    if comp.respond_to?(:fighter) && (now = comp.fighter&.current)
+      # (1.0.35) in rounds it is always about something: it may choose what
+      # follows an ordinary attack, one thing at a time
+      return false unless combat.rounds?(comp.fighter.engagement) && basic?(now) && comp.fighter.queue.empty?
+    end
     return false if combat.cooldown_left(comp, d).positive?
     return false if ADSync::RESERVED[comp]&.first.to_f > api.rpg.now.to_f # (its owner's synchronized move first)
 
     need = Hash(d["costs"])["stamina"].to_f
     need <= 0 || api.rpg.resource_value(comp, :stamina).to_f >= need
   end
+
+  def basic?(act) = !TECH.key?(act.defn.id.to_s) && !MENDS.key?(act.defn.id.to_s) && !act.defn.id.to_s.match?(ADSync::PART_RE)
 
   AIDS = %w[mend support defend].freeze
 

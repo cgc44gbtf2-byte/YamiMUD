@@ -13072,9 +13072,9 @@
         ],
         "description": "A sandworm so vast its mouth could swallow a crawler whole, ringed with teeth of black glass.",
         "stats": {
-          "strength": 36,
+          "strength": 56,
           "speed": 36,
-          "durability": 36,
+          "durability": 42,
           "reflexes": 36,
           "perception": 36,
           "energy_control": 36,
@@ -17822,10 +17822,10 @@
         "stats": {
           "strength": 30,
           "speed": 30,
-          "durability": 38,
+          "durability": 32,
           "reflexes": 30,
           "perception": 30,
-          "energy_control": 36,
+          "energy_control": 30,
           "ability_output": 30,
           "intelligence": 30
         },
@@ -18027,9 +18027,9 @@
         ],
         "description": "The first and greatest of the warden constructs, its shield a slab of the gate itself.",
         "stats": {
-          "strength": 30,
+          "strength": 75,
           "speed": 30,
-          "durability": 40,
+          "durability": 48,
           "reflexes": 30,
           "perception": 30,
           "energy_control": 30,
@@ -18492,7 +18492,7 @@
         ],
         "description": "An Ammari construct chained to the chasm bridge, which it will not let anyone cross unchallenged.",
         "stats": {
-          "strength": 30,
+          "strength": 35,
           "speed": 30,
           "durability": 38,
           "reflexes": 30,
@@ -18885,13 +18885,13 @@
         ],
         "description": "A plated serpent wider than the crevasse, half buried in the rock it swims through.",
         "stats": {
-          "strength": 44,
-          "speed": 32,
-          "durability": 44,
+          "strength": 62,
+          "speed": 36,
+          "durability": 49,
           "reflexes": 36,
           "perception": 36,
           "energy_control": 36,
-          "ability_output": 36,
+          "ability_output": 48,
           "intelligence": 36
         },
         "resources": {

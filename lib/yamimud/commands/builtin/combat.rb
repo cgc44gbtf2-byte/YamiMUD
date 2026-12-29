@@ -42,6 +42,9 @@ module YamiMUD
           "perform" => [%w[pf technique], "perform <action> [who] [dir]", "Use a combat action by name (heavy, quick, kick, firebolt...)."],
           "combat" => [%w[cstatus fight], "combat [history|actions|settings|compact|standard|cinematic|detailed|spacing auto|tight|normal|roomy|filter [<what> <how>]|summary [on|off|boss]|hud [on|off]|effects|cooldowns]",
                        "Your fight: opponents, distance, actions, states, recent history; how fights are told to you (modes, filters, summaries, a combat line)."],
+          # (1.0.35)
+          "queue" => [%w[], "queue <action> [who] | queue list | queue clear", "Choose what you do next, once what you are doing is over."],
+          "cancel" => [%w[], "cancel [action | queue]", "Break off what you are preparing (what you paid is lost), or forget what is next."],
           # (1.0.12)
           "cooldowns" => [%w[cds], "cooldowns", "Your abilities on cooldown, and those ready."],
           "affects" => [%w[buffs], "affects", "What is on you: effects, states, injuries, with time left and stacks."],
@@ -139,7 +142,7 @@ module YamiMUD
           s.set_target(cb, t)
           a = nil
           unless s.fighter(cb).busy?
-            id = t.room.equal?(cb.room) ? s.policy("basic_action") : action_id(s, "ranged_attack", "shoot")
+            id = t.room.equal?(cb.room) ? s.ai_basic_action(cb, t) || s.policy("basic_action") : action_id(s, "ranged_attack", "shoot") # (1.0.35: with the gun in hand, as every blow after it)
             a = s.act(me, id, target: t, data: part ? { part: part } : nil)
           end
           ctx.reply("You attack #{t.pn}#{part ? " (aiming for the #{part})" : ''}!") if a || part.nil?
@@ -351,6 +354,40 @@ module YamiMUD
           [nil, words.drop(1)]
         end
 
+        # (1.0.35) What to do next.
+        def cmd_queue(ctx, s, me)
+          cb = s.combatant_of(me)
+          q = s.fighter(cb).queue
+          case ctx.arg(0)&.downcase
+          when nil, "list"
+            now = s.fighter(cb).current
+            ctx.reply([now && "Now: #{now.name}.", q.empty? ? "Nothing is queued. ('queue <action> [who]' chooses what you do next.)" : "Next: #{q.map(&:name).join(', ')}."].compact.join(" "))
+          when "clear", "none" then clear_queue(ctx, s, cb)
+          else
+            ctx.fail!("You aren't fighting anyone: just use it.") unless s.engaged?(cb)
+            cmd_perform(ctx, s, me)
+          end
+        end
+
+        def clear_queue(ctx, s, cb)
+          gone = s.clear_queue(cb)
+          ctx.reply(gone.empty? ? "Nothing was queued." : "You think better of #{gone.map(&:name).join(', ')}.")
+        end
+
+        # Whether 'cancel' is about a fight, not a trade.
+        def cancel_meant?(ctx)
+          s = ctx.engine.combat
+          s.enabled? && (%w[action queue].include?(ctx.arg(0).to_s.downcase) || (s.engaged?(s.combatant_of(ctx.actor)) && !ctx.engine.economy.trades.of(ctx.actor)))
+        end
+
+        def cmd_cancel(ctx, s, me)
+          cb = s.combatant_of(me)
+          return clear_queue(ctx, s, cb) if ctx.arg(0).to_s.downcase == "queue"
+
+          a = s.withdraw_action(cb)
+          ctx.reply("You break off your #{a.name}.")
+        end
+
         def cmd_combat(ctx, s, me)
           cb = s.combatant_of(me)
           case ctx.arg(0)&.downcase
@@ -388,6 +425,11 @@ module YamiMUD
             ctx.fail!("combat spacing auto|tight|normal|roomy (now #{Presentation::Prefs.get(ctx.engine, me, 'combat_spacing')})") if v.empty?
 
             set_combat_pref(ctx, me, "combat_spacing", v)
+          when "rounds" # (1.0.35)
+            v = ctx.arg(1).to_s.downcase
+            ctx.fail!("combat rounds on|off (now #{Presentation::Prefs.get(ctx.engine, me, 'combat_rounds')}): a heading for each round") if v.empty?
+
+            set_combat_pref(ctx, me, "combat_rounds", v)
           when "hud"
             v = ctx.arg(1).to_s.downcase
             return set_combat_pref(ctx, me, "combat_hud", v) unless v.empty?
@@ -548,10 +590,16 @@ module YamiMUD
           else
             lines << "You aren't fighting."
           end
-          if (a = f.current)
+          rounds = s.round_status(cb) # (1.0.35)
+          lines.concat(rounds)
+          if (a = f.current) && rounds.empty?
             lines << "Doing: #{a.name} (#{a.phase})"
           end
-          lines << "Queued: #{f.queue.map(&:name).join(', ')}" unless f.queue.empty?
+          lines << "Queued: #{f.queue.map(&:name).join(', ')}" unless f.queue.empty? || rounds.any?
+          unless rounds.empty?
+            cds = s.usable_actions(cb).filter_map { |d| (l = s.cooldown_left(cb, d)).positive? ? "#{d.name} #{l.ceil}s" : nil }
+            lines << "Cooldowns: #{cds.first(6).join(', ')}#{cds.size > 6 ? " and #{cds.size - 6} more" : ''}" unless cds.empty?
+          end
           lines << "Defending: #{f.stance || 'not'}#{f.guarding ? ", guarding #{f.guarding.name}" : ''}"
           st = s.state_words(cb)
           lines << "States: #{st.join(', ')}" unless st.empty?

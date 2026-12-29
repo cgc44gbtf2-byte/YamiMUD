@@ -2,6 +2,35 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.35 — Combat in rounds
+
+**Ashen Dominion fights in rounds of two seconds**
+
+- Everyone acts at once, one thing at a time. An ordinary attack takes a round; heavy guns and sniper rifles take one to prepare first. Typing faster, or having many techniques ready, gains nothing.
+- Techniques go by their stages, each told under its name: PREPARATION, EXECUTION, RECOVERY. A quick technique is prepared and used in one round, a stronger one takes a round to prepare, an ultimate two; every technique takes a round to recover from.
+- A fight opens with where it is and who fights whom, and each round has a heading.
+- Preparations are told to everyone there and can be broken off: by a stun, silence, a hold, a staggering blow, being moved or losing the weapon. An ordinary hit doesn't.
+- `dodge`, `block`, `parry` and `counter` are reactions: once a round, for a little stamina, also while you prepare. They work twice as well against something you saw coming.
+- `queue <technique>` chooses what you do next, `cancel action` breaks off what you are preparing, `combat` shows the round, your action, what is next and your reactions. `combat rounds off` hides the headings. `help rounds` explains it.
+- Creatures, bosses, companions and vehicles keep the same rules.
+- Damage was converted by measurement: techniques, creatures and bosses are worth about what they were. Between players the builds are closer to each other than before; swords, fists and pistols gained, sniper rifles and fire lost some ([measurements](docs/games/ASHEN_DOMINION.md#rounds)). Lengths and tuning are in `data/rounds.yml`.
+
+**For other games**
+
+- Rounds are an engine capability: the mode `rounds`, or a mode of your own with `rounds: true`; `combat.mode` in a server's configuration. New action fields, messages for each stage and `Char.Combat` fields: [docs/COMBAT.md](docs/COMBAT.md#rounds-1035). The other modes work as before.
+
+**Also fixed**
+
+- `attack` with a gun in hand opened with a punch.
+- A combat simulation's `mode` was ignored.
+- After reconnecting to a fight, your ordinary attacks didn't go on until you typed something.
+- "No help found" suggested topics by their internal names.
+- Every change of a skill checked every technique in the game in full, which was half the work of a fight. Combat takes less than half the processor time it did, in every mode.
+- Help pages broke their lines twice on a narrow screen. Paragraphs now fit the reader's width.
+- Four bosses were made stronger, to stay fights for the same number of players in rounds: Ashmaw, the Buried Leviathan, the Gatewarden Prime and the Bridgekeeper. The Shardfall Golem was made a little weaker.
+
+Upgrading from 1.0.34: `update fetch v1.0.35`, `update validate v1.0.35`, `update hotboot v1.0.35`. No world, player or configuration change is needed. To keep the old combat: `combat: { mode: hybrid }` in your configuration.
+
 ## 1.0.34 — No wait when connecting, and `quit` disconnects
 
 - `Account name:` arrives with the welcome screen. It came 0.8 seconds later: since 1.0.14 a prompt waits for a quiet moment, so that a fight doesn't repeat it after every blow, and the login screen waited too. In the game that is as it was.

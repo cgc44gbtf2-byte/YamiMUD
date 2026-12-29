@@ -16,6 +16,7 @@ module YamiMUD
           f.stance = kind
           window = (act&.defn&.[]("window") || 1.5).to_f
           f.reaction = { kind: kind, until: clock_now + window }
+          f.reaction = { kind: kind, until: act.data[:until], chosen: true } if act&.data&.[](:until) # (1.0.35)
           tell(actor, "You ready yourself to #{kind}.")
         when "guard"
           f.stance = nil

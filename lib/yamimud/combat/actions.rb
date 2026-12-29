@@ -62,6 +62,11 @@ module YamiMUD
           begin_action(a)
           return a
         end
+        rounds = rounds_def(f.engagement)
+        initiative!(a) if rounds
+        return react!(a, f, rounds) if rounds && d["reaction"] && round_opt(rounds, "reactions")
+        return queue_round_action(a, f, rounds) if rounds && (f.busy? || f.held?(clock_now))
+
         if f.busy? || !my_turn?(actor) || f.held?(clock_now)
           raise ValidationError, "You are already doing as much as you can (#{f.queue.size} queued)." if f.queue.size >= policy("queue").to_i
 
@@ -84,7 +89,7 @@ module YamiMUD
 
         a.data[:validated_at] = clock_now if a.data
 
-        if (s = restricting_state(actor, d))
+        if (s = restricting_state(actor, d, within: declaring ? wait_in_rounds(a) : nil))
           raise ValidationError, "You can't #{d.name.downcase} while #{s}."
         end
         # (1.0.11) a creature's own attacks are not players' to use
@@ -94,7 +99,8 @@ module YamiMUD
         end
         if declaring
           ready = cooldown_left(actor, d, a.channel)
-          raise ValidationError, "#{d.name} isn't ready yet (#{ready.round(1)}s)." if ready.positive?
+          # (1.0.35: in rounds, ready by its turn is soon enough)
+          raise ValidationError, "#{d.name} isn't ready yet (#{ready.round(1)}s)." if ready > (wait_in_rounds(a) || 0) + 1e-6
         end
         (d["stats"] || {}).each do |key, min|
           e, st, = Formulas.resolve(a.side, key.to_s)
@@ -174,21 +180,32 @@ module YamiMUD
         t = timing(a)
         # Costs are set aside for the preparation; an action that executes at
         # once (no preparation) spends them when it does, in one change.
-        t[:prep].positive? ? reserve_costs!(a) : (a.data[:direct] = true)
+        set_round_times!(a, t) if t.key?(:rounds) # (1.0.35: on the beat)
+        later = t.key?(:rounds) ? a.exec_start > clock_now + Rounds::EPS : t[:prep].positive?
+        # (1.0.35: in rounds always set aside first, so that what can't be
+        # paid for takes nobody's round)
+        later || t.key?(:rounds) ? reserve_costs!(a) : (a.data[:direct] = true)
         a.rng = rng_for(a)
-        now = clock_now
-        a.prep_end = now + t[:prep]
-        a.exec_start = a.prep_end
-        a.exec_end = a.exec_start + t[:exec]
-        a.recover_end = a.exec_end + t[:recovery]
         a.data[:timing] = t
-        a.phase = t[:prep].positive? ? "preparing" : "executing"
+        unless t.key?(:rounds)
+          now = clock_now
+          a.prep_end = now + t[:prep]
+          a.exec_start = a.prep_end
+          a.exec_end = a.exec_start + t[:exec]
+          a.recover_end = a.exec_end + t[:recovery]
+        end
+        a.phase = later ? "preparing" : "executing"
         a.channel ? f.channels[a.channel] = a : f.current = a
         touch(a.engagement)
         @stats[:started] += 1
         publish(:combat_action_started, act: a, actor: actor)
         mark_protocol(actor)
-        announce_start(a)
+        if t.key?(:rounds)
+          cool_down!(a, "preparation")
+          schedule_preparation(a)
+        else
+          announce_start(a)
+        end
         a.events << @timeline.at(a.exec_start, order: PHASE_ORDER["exec"], priority: a.priority, key: skey(actor),
                                                label: "exec #{a.id}") { begin_exec(a) }
         a
@@ -205,16 +222,23 @@ module YamiMUD
         # action with no preparation, declared and executed together).
         unless a.data[:validated_at] == clock_now && !a.data[:approach_to]
           begin
+            weapon_kept!(a) if a.data[:timing]&.key?(:rounds)
             validate!(a)
           rescue ValidationError => e
+            return strike_nothing(a, e.message) if a.data[:timing]&.key?(:rounds) && lost_target?(a)
+
             return cancel(a, reason: :invalid, message: e.message)
           end
         end
         commit!(a)
         a.phase = "executing"
+        if a.data[:timing]&.key?(:rounds)
+          cool_down!(a)
+          end_stage_state(a)
+        end
         mark_protocol(a.actor)
         if a.kind == "attack"
-          threaten(a)
+          threaten(a) unless a.data[:told_preparation]
           a.events << @timeline.at(a.exec_end, order: PHASE_ORDER["contact"], priority: a.priority, key: skey(a.actor),
                                                 label: "contact #{a.id}") { execute(a) }
         else
@@ -231,6 +255,7 @@ module YamiMUD
         return cancel(a, reason: :defeated) unless alive?(a.actor) || @batch_dying&.key?(a.actor)
 
         announce_ability(a)
+        a.data[:landed] = true if a.data[:timing]&.key?(:rounds) && spent_by?(a.defn)
         if launches?(a)
           launch(a)
         elsif a.data[:launch] == false && (a.profile || {})["range"] && (gone = a.targets.reject { |t| t.room.equal?(a.actor.room) }).any?
@@ -279,6 +304,7 @@ module YamiMUD
           surrender!(a.actor)
         end
         set_state(a.actor, d["sets_state"], source: "action:#{d.id}") if d["sets_state"]
+        a.data[:landed] = true if a.data[:timing]&.key?(:rounds) && spent_by?(a.defn)
         publish(:combat_action_performed, act: a, actor: a.actor)
         recover(a)
       end
@@ -286,7 +312,13 @@ module YamiMUD
       # Phase 11: recovery, then completion.
       def recover(a)
         release_launch_slot(a) # (a target that came close was struck instead)
+        return if a.phase == "completed" # (its blow ended the fight)
+
         a.phase = "recovering"
+        if a.data[:timing]&.key?(:rounds) && !a.data[:reaction]
+          stage_state(a, "recovery")
+          schedule_recovery(a)
+        end
         mark_protocol(a.actor)
         at = [a.recover_end, clock_now].max
         a.events << @timeline.at(at, order: PHASE_ORDER["recover"], priority: a.priority, key: skey(a.actor),
@@ -301,13 +333,14 @@ module YamiMUD
         f.current = nil if f.current.equal?(a)
         if a.channel
           f.channels.delete(a.channel) if f.channels[a.channel].equal?(a)
-          set_cooldown(a.actor, a.defn, a.channel)
+          set_cooldown(a.actor, a.defn, a.channel) unless a.data[:cooled]
           @stats[:completed] += 1
           publish(:combat_action_completed, act: a, actor: a.actor)
           mark_protocol(a.actor)
           return
         end
-        set_cooldown(a.actor, a.defn)
+        set_cooldown(a.actor, a.defn) unless a.data[:cooled]
+        note_result(a, "completed") if a.data[:timing]&.key?(:rounds)
         pass_on_cooldown(a)
         @stats[:completed] += 1
         publish(:combat_action_completed, act: a, actor: a.actor)
@@ -326,10 +359,18 @@ module YamiMUD
         while (q = f.queue.shift)
           begin
             validate!(q)
+            ready_in_time!(q)
             return begin_action(q)
           rescue ValidationError, RPG::InsufficientResource => e
             tell(actor, "{yellow}#{e.message}{x}")
           end
+        end
+        # (1.0.35) in rounds everyone is always about something: a creature
+        # decides on the beat, before its ordinary attack takes the round
+        if (d = rounds_def(f.engagement)) && ai_controlled?(actor)
+          wait = beat_at(f.engagement, d, automatic_beat(f, d)) - clock_now
+          wait.positive? ? ai_think_soon(actor, wait) : ai_think(actor)
+          return
         end
         kick_auto(actor)
         ai_ready(actor)
@@ -346,6 +387,14 @@ module YamiMUD
         return if turn_based?(f.engagement) && !my_turn?(actor)
         return if f.next_auto && !f.next_auto.cancelled
 
+        if (d = rounds_def(f.engagement)) # (1.0.35: on the beat)
+          at = beat_at(f.engagement, d, automatic_beat(f, d))
+          f.next_auto = @timeline.at(at, order: PHASE_ORDER["auto"], key: skey(actor), label: "auto #{actor.id}") do
+            f.next_auto = nil
+            auto_attack(actor)
+          end
+          return
+        end
         gap = policy("timing")["min_gap"].to_f
         f.next_auto = @timeline.after(gap, order: PHASE_ORDER["auto"], key: skey(actor), label: "auto #{actor.id}") do
           f.next_auto = nil
@@ -398,9 +447,15 @@ module YamiMUD
 
       def cancel(a, reason: :cancelled, message: nil)
         return if a.cancelled || a.phase == "completed"
+        return finish_early(a, reason) if a.data[:landed]
 
         a.cancelled = true
         a.cancel_events
+        if a.data[:timing]&.key?(:rounds)
+          end_stage_state(a)
+          note_result(a, reason == :interrupted ? "interrupted" : "cancelled")
+          stall!(a.actor) # (what goes wrong costs this beat: nothing automatic starts over in it)
+        end
         release_launch_slot(a)
         refund!(a, reason)
         f = fighter(a.actor)
@@ -438,11 +493,14 @@ module YamiMUD
       end
 
       # A hit can interrupt what the target was preparing or executing.
-      def interrupt(actor, by: nil)
+      # source: what does it (1.0.35: stagger, stun, grapple, silence,
+      # technique), for actions that say what can break them off.
+      def interrupt(actor, by: nil, source: nil)
         f = actor.fighter or return false
         a = f.current or return false
         return false unless a.interruptible? && %w[preparing executing].include?(a.phase)
         return false if a.data[:launched]
+        return false if holds_on?(actor, a, source)
 
         tell_interrupted(actor, a, by)
         cancel(a, reason: :interrupted)
@@ -458,6 +516,9 @@ module YamiMUD
       # definition says so.
       def action_costs(a)
         costs = (a.defn["costs"] || {}).transform_values(&:to_f)
+        if a.data[:reaction] && (rd = rounds_def(a.engagement)) # (1.0.35: what a reaction costs, if it names no cost itself)
+          costs = round_opt(rd, "reaction_costs").transform_values(&:to_f) if costs.empty?
+        end
         costs = costs.merge((a.profile || {})["costs"] || {}) { |_, x, y| x + y.to_f }
         out = {}
         costs.each do |key, n|
@@ -496,7 +557,9 @@ module YamiMUD
         return if a.committed
 
         ammo = a.kind == "attack" ? ammo_plan(a) : nil
-        if a.data[:direct] && a.reservations.empty?
+        if a.data[:paid]
+          nil # (1.0.35: paid as its preparation began)
+        elsif a.data[:direct] && a.reservations.empty?
           costs = action_costs(a)
           unless costs.empty?
             rpg.atomic(reason: :combat, op_id: "cmt#{@op_prefix}#{a.id}".tr("_", "")) do |x|
@@ -518,10 +581,10 @@ module YamiMUD
           take_launch_slot(a) if a.data[:launch]
         end
         a.committed = true
-        a.data[:spent] = a.reservations.map { |r, _, n, e| [r, n, e] }
+        a.data[:spent] = a.reservations.map { |r, _, n, e| [r, n, e] } unless a.data[:paid]
         a.reservations = []
         a.reservations.freeze
-        unless a.data[:spent].empty?
+        unless a.data[:spent].empty? || a.data[:paid]
           publish(:combat_resource_consumed, act: a, actor: a.actor, costs: a.data[:spent].map { |r, n, e| [e.id, r, n] })
         end
         @stats[:committed] += 1
@@ -587,6 +650,7 @@ module YamiMUD
 
         h = (actor.combat_data["cd"] ||= {})
         now = wall_now
+        cd = round_cooldown(actor, cd)
         h.delete_if { |_, t| t.to_f <= now }
         h[channel ? "#{d.id}@#{channel}" : d.id] = (now + cd).round(3)
         watch_cooldown(actor, d, now + cd) unless channel
@@ -598,7 +662,17 @@ module YamiMUD
       # Preparation, execution and recovery: the action's own times, else
       # its weapon profile's, else the policy's; scaled by Speed (and
       # encumbrance and states, through the statistic's modifiers).
+      # In a rounds mode (1.0.35) the same seconds decide what a round of it is worth.
       def timing(a)
+        out = classic_timing(a)
+        if (rd = rounds_for(a)) && !a.data[:reaction]
+          return round_timing(a, out, rd)
+        end
+
+        out
+      end
+
+      def classic_timing(a)
         tp = policy("timing")
         p = a.profile || {}
         d = a.defn
@@ -612,7 +686,7 @@ module YamiMUD
         k = speed_factor(a.side)
         kr = speed_factor(a.side, nil, tp["recovery_stats"])
         out = { prep: base_prep * k, exec: base_exec * k, recovery: base_rec * kr, factor: k }
-        out[:prep] += a.data[:approach].to_f
+        out[:prep] += a.data[:approach].to_f unless rounds_for(a)
         out = formula(:timing, out, a)
         out.transform_values { |v| Combat.num(v, 0.0, 600.0) }
       end

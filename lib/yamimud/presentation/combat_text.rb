@@ -52,7 +52,7 @@ module YamiMUD
       GLYPH = /\{!([a-z_]+)\}/
 
       # A reader's options: what combat shows them, and how.
-      Reader = Struct.new(:mode, :unicode, :sr, :width, :filters, :summary, :hud, :theme, :spacing, keyword_init: true) do
+      Reader = Struct.new(:mode, :unicode, :sr, :width, :filters, :summary, :hud, :theme, :spacing, :rounds, keyword_init: true) do
         def compact? = mode == "compact"
         # (1.0.12) blank lines around major events: tight, normal or roomy
         def space

@@ -95,7 +95,7 @@ module YamiMUD
           if b["surrender_at"] && hp <= b["surrender_at"].to_f && @defs.actions_in("surrender").any?
             return ai_do(actor, @defs.actions_in("surrender").first.id)
           end
-          if hp <= (b["flee_at"] || 0).to_f && !f.busy?
+          if hp <= (b["flee_at"] || 0).to_f && !f.busy? && now_and_then?(actor, f, "npc_flee")
             return ai_do(actor, flee_action)
           end
         end
@@ -112,7 +112,7 @@ module YamiMUD
         if b["reload"] != false && loaded(actor).any? { |_, n, _| n.zero? } && @defs.actions_in("reload").any?
           return ai_do(actor, @defs.actions_in("reload").first.id)
         end
-        if b["cover"] && !f.incoming.empty? && f.cover.to_i.zero? && @defs.actions_in("take_cover").any?
+        if b["cover"] && !f.incoming.empty? && f.cover.to_i.zero? && @defs.actions_in("take_cover").any? && now_and_then?(actor, f, "npc_tactics")
           f.incoming.clear
           return ai_do(actor, @defs.actions_in("take_cover").first.id)
         end
@@ -121,11 +121,20 @@ module YamiMUD
 
           return ai_pursue(actor, t, b)
         end
-        if b["ranged"] && ranged_ready?(actor) && bands? && (band_between(actor, t) || 0) < (@defs.band_index(policy("ranged_band")) || 3)
+        if b["ranged"] && ranged_ready?(actor) && bands? && (band_between(actor, t) || 0) < (@defs.band_index(policy("ranged_band")) || 3) &&
+           now_and_then?(actor, f, "npc_tactics")
           retreat = @defs.all(:action).values.find { |d| d["move"].to_i.positive? }
           return ai_do(actor, retreat.id, target: t) if retreat
         end
         kick_auto(actor)
+      end
+
+      # (1.0.35) In a rounds fight a creature decides every round; elsewhere
+      # only when it happened to be idle, which was seldom. Running, ducking
+      # and backing away are for some of those rounds, or it did little else.
+      def now_and_then?(actor, f, key)
+        rd = rounds_def(f.engagement) or return true
+        round_roll(f.engagement, key) < round_opt(rd, key).to_f
       end
 
       def ai_target(actor, foes, b)
@@ -174,7 +183,11 @@ module YamiMUD
         return unless (b["aggression"] || 0.5).to_f >= 0.4
 
         f = fighter(defender)
-        return if f.busy?
+        if (rd = rounds_def(f.engagement)) && c["reaction"] # (1.0.35: a reaction, now and then)
+          return if reactions_left(f, rd).zero? || round_roll(f.engagement, "counter") >= round_opt(rd, "npc_counter").to_f
+        elsif f.busy?
+          return
+        end
 
         act(defender, c.id, target: attacker, by: :ai, data: { counter: true })
       rescue ValidationError

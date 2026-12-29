@@ -54,7 +54,7 @@ LAYERS = {
   "combat" => %w[presentation/combat_text presentation/narration
                  combat/schema combat/registry combat/dsl combat/formulas combat/context combat/engagement combat/engagements
                  combat/actions combat/weapons combat/resolution combat/ranged combat/projectiles combat/area combat/body
-                 combat/states combat/defeat combat/rules combat/ai combat/tactics combat/presentation combat/feed combat/summary combat/system combat/shortcuts combat/autotech combat/autotech_rules
+                 combat/states combat/defeat combat/rules combat/ai combat/tactics combat/rounds combat/presentation combat/feed combat/summary combat/system combat/shortcuts combat/autotech combat/autotech_rules
                  combat/simulation],
   "vehicles" => %w[vehicles/schema vehicles/registry vehicles/dsl vehicles/occupancy vehicles/ownership vehicles/components
                    vehicles/power vehicles/movement vehicles/interiors vehicles/sensors vehicles/combat_link vehicles/mounted vehicles/behavior

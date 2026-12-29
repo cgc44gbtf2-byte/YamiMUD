@@ -45,6 +45,7 @@ module YamiMUD
         "combat_summary" => { kind: :choice, values: %w[off boss on], default: "boss",
                               help: "a summary when a fight ends: on, after bosses and elites only (boss), or off" },
         "combat_hud" => { kind: :choice, values: %w[off on], default: "off", help: "a combat line above your prompt while you fight" },
+        "combat_rounds" => { kind: :choice, values: %w[on off], default: "on", help: "in round-based fights, a heading for each round" }, # (1.0.35)
         # (1.0.12) spacing, apart from how much is told: tight (no blank
         # lines), normal (one before each ability, telegraph, phase and
         # victory), roomy (one before and after); auto: by the display mode

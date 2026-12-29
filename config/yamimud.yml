@@ -469,3 +469,13 @@ deployment:
   notify_url: null
   notify_secret_env: "YAMIMUD_DEPLOY_WEBHOOK_SECRET"
   messages: {}
+
+# Round-based combat (docs/COMBAT.md#rounds-1035). The Ashen Dominion
+# chooses it itself; uncomment to change something for this server.
+#combat:
+#  mode: ad_rounds           # hybrid: as before 1.0.35
+#  round_seconds: 2
+#  queue_limit: 1
+#  reactions: true
+#  interruptions: true
+#  show_round_headers: true

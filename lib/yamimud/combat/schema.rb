@@ -21,7 +21,16 @@ module YamiMUD
         "auto_attack" => { type: :bool }, "auto_defense" => { type: :bool }, "manual_defense" => { type: :bool },
         "turn_based" => { type: :bool }, "turn_seconds" => { type: :num, min: 0.5, max: 600 },
         "actions_per_turn" => { type: :int, min: 1, max: 10 }, "initiative" => { type: :hash }, "order" => { type: :int },
-        "default_stance" => { type: :choice, in: %w[dodge block parry none] }
+        "default_stance" => { type: :choice, in: %w[dodge block parry none] },
+        # (1.0.35) round-based combat (Combat::Rounds): everyone acts on the
+        # same beat, and an action takes whole rounds
+        "rounds" => { type: :bool }, "round_seconds" => { type: :num, min: 0.5, max: 30 },
+        "queue_limit" => { type: :int, min: 1, max: 5 }, "queue_full" => { type: :choice, in: %w[replace refuse] },
+        "reactions" => { type: :bool }, "reactions_per_round" => { type: :int, min: 0, max: 5 },
+        "reaction_stages" => { type: :list }, "reaction_bonus" => { type: :num, min: 0, max: 1 }, "reaction_costs" => { type: :hash },
+        "interruptions" => { type: :bool }, "show_round_headers" => { type: :bool }, "max_prep" => { type: :int, min: 1, max: 10 }, "technique_recovery" => { type: :int, min: 0, max: 5 },
+        "tempo" => { type: :hash }, "round_stats" => { type: :hash }, "weapons" => { type: :hash }, "weapon_worth" => { type: :hash }, "resist" => { type: :hash },
+        "npc_counter" => { type: :num, min: 0, max: 1 }, "npc_flee" => { type: :num, min: 0, max: 1 }, "npc_tactics" => { type: :num, min: 0, max: 1 }, "defense_span" => { type: :num, min: 0, max: 10 }
       } },
       band: { record: "range_band", dsl: :range_band, fields: {
         "name" => { type: :string }, "meters" => { type: :num, min: 0, max: 100_000 }, "order" => { type: :int },
@@ -146,7 +155,16 @@ module YamiMUD
         "automation" => { type: :choice, in: %w[allowed permission never] },
         # whom it is for when used automatically: enemy, ally (or yourself),
         # self (only), area (its own targeting); inferred from kind if unset
-        "auto_target" => { type: :choice, in: %w[enemy ally self area] }
+        "auto_target" => { type: :choice, in: %w[enemy ally self area] },
+        # (1.0.35) in a rounds mode (docs/COMBAT.md#rounds-1035)
+        "preparation_rounds" => { type: :int, min: 0, max: 10 }, "execution_rounds" => { type: :int, min: 1, max: 10 },
+        "recovery_rounds" => { type: :int, min: 0, max: 10 }, "reaction" => { type: :bool },
+        "cooldown_from" => { type: :choice, in: %w[preparation execution completion] },
+        "pay" => { type: :choice, in: %w[preparation execution] }, "movement" => { type: :choice, in: %w[free hold cancel] },
+        "on_lost" => { type: :choice, in: %w[cancel miss] }, "interrupt_resist" => { type: :num, min: 0, max: 1 },
+        "interrupted_by" => { type: :list }, "discipline" => { type: :choice, in: %w[physical energy technical] },
+        "preparation_stat" => { type: :id }, "stages" => { type: :hash }, "round_worth" => { type: :num, min: 0, max: 10 },
+        "round_gain" => { type: :num, min: 0, max: 100 }
       } },
       policy: { record: "combat_policy", dsl: nil, fields: {
         "default_mode" => { type: :id }, "modes" => { type: :ids }, "random" => { type: :num, min: 0, max: 1 },

@@ -216,6 +216,9 @@ module YamiMUD
       # An ability's activation line ("You unleash a sweeping arc..."):
       # its own, a builder's, or (1.0.12) one for what kind of action it
       # is: every technique has a build-up, never only its name.
+      # (1.0.35) An action's own line for one of its stages.
+      def line(text, f) = fill(text, f)
+
       def activation(f, own: nil)
         t = Array(own&.[]("activate")).first || best(f, "activate") || builtin_activation(f)
         t && fill(t, f)
@@ -224,11 +227,11 @@ module YamiMUD
       BUILDUPS = {
         "flurry" => ["%{attacker} coil%{s} for a flurry of blows.", "%{attacker} settle%{s} into a rhythm, ready to strike again and again."],
         "area" => ["%{attacker} gather%{s} power that spreads to everyone close.", "The air around %{attacker} tightens as something wide begins."],
-        "heavy_attack" => ["%{attacker} shift%{s} %{attackers} grip and wind%{s} up for %{ability}.", "%{attacker} plant%{s} %{attackers} feet, drawing back for %{ability}."],
-        "unarmed_attack" => ["%{attackers} hands tense as %{attacker} set%{s} %{attackers} stance.", "%{attacker} sink%{s} low, gathering %{attackers} strength."],
+        "heavy_attack" => ["%{attacker} shift%{s} %{own} grip and wind%{s} up for %{ability}.", "%{attacker} plant%{s} %{own} feet, drawing back for %{ability}."],
+        "unarmed_attack" => ["%{attackers} hands tense as %{attacker} set%{s} %{own} stance.", "%{attacker} sink%{s} low, gathering %{own} strength."],
         "ranged_attack" => ["%{attacker} take%{s} aim.", "%{attacker} line%{s} up the shot."],
-        "special" => ["%{attacker} draw%{s} on %{attackers} power.", "Something gathers around %{attacker}."],
-        "defend" => ["%{attacker} set%{s} %{attackers} guard.", "%{attacker} plant%{s} %{attackers} feet and brace%{s}."],
+        "special" => ["%{attacker} draw%{s} on %{own} power.", "Something gathers around %{attacker}."],
+        "defend" => ["%{attacker} set%{s} %{own} guard.", "%{attacker} plant%{s} %{own} feet and brace%{s}."],
         "utility" => ["%{attacker} focus%{es} inward.", "%{attacker} take%{s} a slow, steady breath."]
       }.freeze
 

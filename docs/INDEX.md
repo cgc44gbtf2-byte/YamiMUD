@@ -61,6 +61,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 ## A
 
+- [A fight, as its player reads it](COMBAT.md#a-fight-as-its-player-reads-it) · Universal Combat and Projectile System (0.14.0)
 - [A system through a pack](ENGINE_API.md#a-system-through-a-pack) · Engine API
 - [A topic page (1.0.19)](HELP.md#a-topic-page-1019) · The help system
 - [Abilities](COMPANIONS.md#abilities) · Companions, pets and summons
@@ -127,6 +128,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Bonuses: how equipment evolves](ASCENSION.md#bonuses-how-equipment-evolves) · Equipment ascension
 - [Books, scrolls, training equipment and instructors](SKILLS.md#books-scrolls-training-equipment-and-instructors) · Skills
 - [Bosses](PRESENTATION.md#bosses) · Presentation
+- [Breaking a preparation](COMBAT.md#breaking-a-preparation) · Universal Combat and Projectile System (0.14.0)
 - [Build examples](games/ASHEN_DOMINION.md#build-examples) · Ashen Dominion
 - [Builder workflows](STUDIO.md#builder-workflows) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Builders](COMMANDS.md#builders) · Commands
@@ -154,6 +156,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Checking a pack](guides/CONTENT_PACK_DEVELOPMENT.md#checking-a-pack) · Content Pack Development
 - [Checking packs before using them](CONTENT_PACKS.md#checking-packs-before-using-them) · Content packs and the DSL
 - [Choosing a language](LOCALIZATION.md#choosing-a-language) · Translations
+- [Choosing it](COMBAT.md#choosing-it) · Universal Combat and Projectile System (0.14.0)
 - [Claiming](TERRITORY.md#claiming) · Territorial claims and sovereignty
 - [Clients](guides/SERVER_ADMINISTRATION.md#clients) · Server Administration
 - [Clients and accessibility](PRESENTATION.md#clients-and-accessibility) · Presentation
@@ -255,6 +258,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 - [Damage and destruction](VEHICLES.md#damage-and-destruction) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Damage breakdown](PRESENTATION.md#damage-breakdown) · Presentation
+- [Damage keeps its worth](COMBAT.md#damage-keeps-its-worth) · Universal Combat and Projectile System (0.14.0)
 - [Damage, mitigation and critical hits](COMBAT.md#damage-mitigation-and-critical-hits) · Universal Combat and Projectile System (0.14.0)
 - [Data and persistence](APPEARANCE.md#data-and-persistence) · Appearance and Identity
 - [Decisions](COMBAT.md#decisions) · Universal Combat and Projectile System (0.14.0)
@@ -420,6 +424,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [How it is built](ASCENSION.md#how-it-is-built) · Equipment ascension
 - [How it is built](SCORE.md#how-it-is-built) · The score sheet (1.0.19, Ashen Dominion's refined in 1.0.21)
 - [How it is built](SKILLS.md#how-it-is-built) · Skills
+- [How long an action takes](COMBAT.md#how-long-an-action-takes) · Universal Combat and Projectile System (0.14.0)
 - [How much to run](TESTING.md#how-much-to-run) · Testing
 - [How values are calculated](RPG.md#how-values-are-calculated) · Universal RPG Library: statistics (0.11.0)
 - [HUD](PRESENTATION.md#hud) · Presentation
@@ -597,6 +602,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Performance (measured)](RESOURCES.md#performance-measured) · Universal Resource System (0.12.0)
 - [Performance (measured)](RPG.md#performance-measured) · Universal RPG Library: statistics (0.11.0)
 - [Performance (measured)](VEHICLES.md#performance-measured) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [Performance and limits](COMBAT.md#performance-and-limits) · Universal Combat and Projectile System (0.14.0)
 - [Permissions](HELP.md#permissions) · The help system
 - [Permissions](NOTES.md#permissions) · Notes and boards
 - [Permissions](PROPERTY.md#permissions) · Property ownership and real estate
@@ -627,6 +633,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Players](COMMANDS.md#players) · Commands
 - [Players and NPCs](RESOURCES.md#players-and-npcs) · Universal Resource System (0.12.0)
 - [Players and NPCs](RPG.md#players-and-npcs) · Universal RPG Library: statistics (0.11.0)
+- [Players' commands](COMBAT.md#players-commands) · Universal Combat and Projectile System (0.14.0)
 - [Players' commands](COMBAT.md#players-commands) · Universal Combat and Projectile System (0.14.0)
 - [Players' commands](EQUIPMENT.md#players-commands) · Equipment, Crafting and Item Sets (0.13.0)
 - [Players' commands](VEHICLES.md#players-commands) · Mounts, Vehicles and Mechanical Entities (0.15.0)
@@ -727,6 +734,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Rollback](DEPLOYMENT.md#rollback) · GitHub-Integrated Live Update & Deployment
 - [Room attributes](WORLD_BUILDING.md#room-attributes) · YamiMUD World Building (0.8.0)
 - [Rooms and exits](CONSTRUCTION.md#rooms-and-exits) · Player construction and base building
+- [Rounds](games/ASHEN_DOMINION.md#rounds) · Ashen Dominion
+- [Rounds (1.0.35)](COMBAT.md#rounds-1035) · Universal Combat and Projectile System (0.14.0)
 - [rpg](reference/CONFIGURATION.md#rpg) · Configuration Reference
 - [Ruby API](ADVANCEMENT.md#ruby-api) · Equipment Advancement (0.23.0)
 - [Ruby API](COMBAT.md#ruby-api) · Universal Combat and Projectile System (0.14.0)
@@ -809,6 +818,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Starting the right copy](DEPLOYMENT.md#starting-the-right-copy) · GitHub-Integrated Live Update & Deployment
 - [States](EFFECTS.md#states) · Appearance effects
 - [States](TERRITORY.md#states) · Territorial claims and sovereignty
+- [Statistics](COMBAT.md#statistics) · Universal Combat and Projectile System (0.14.0)
 - [Statistics](SKILLS.md#statistics) · Skills
 - [Statistics](TERRITORY.md#statistics) · Territorial claims and sovereignty
 - [Statistics and resources](VEHICLES.md#statistics-and-resources) · Mounts, Vehicles and Mechanical Entities (0.15.0)
@@ -913,6 +923,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Tiers and schemas](ADVANCEMENT.md#tiers-and-schemas) · Equipment Advancement (0.23.0)
 - [Titles](ACHIEVEMENTS.md#titles) · Achievements, titles, records and leaderboards
 - [tls](reference/CONFIGURATION.md#tls) · Configuration Reference
+- [Told by its stages](COMBAT.md#told-by-its-stages) · Universal Combat and Projectile System (0.14.0)
 - [Tolls](ECONOMY.md#tolls) · Economy
 - [Tools](EXTRACTION.md#tools) · Resource extraction and regeneration
 - [Tracks](ADVANCEMENT.md#tracks) · Equipment Advancement (0.23.0)
@@ -975,8 +986,10 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [What is recovered automatically](RECOVERY.md#what-is-recovered-automatically) · Deployment Recovery and Migrations
 - [What it does](STUDIO.md#what-it-does) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [What members see of each other](PARTIES.md#what-members-see-of-each-other) · Parties
+- [What takes a place in the rounds](COMBAT.md#what-takes-a-place-in-the-rounds) · Universal Combat and Projectile System (0.14.0)
 - [What the server supports](PROTOCOLS.md#what-the-server-supports) · Client protocols
 - [When the system stops for you](RECOVERY.md#when-the-system-stops-for-you) · Deployment Recovery and Migrations
+- [When things end](COMBAT.md#when-things-end) · Universal Combat and Projectile System (0.14.0)
 - [Where an item's effects come from](EFFECTS.md#where-an-items-effects-come-from) · Appearance effects
 - [Where automation may land (1.0.18)](COMBAT.md#where-automation-may-land-1018) · Universal Combat and Projectile System (0.14.0)
 - [Where to build](guides/BUILDER_GUIDE.md#where-to-build) · Builder Guide

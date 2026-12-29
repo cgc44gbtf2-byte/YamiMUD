@@ -207,6 +207,7 @@ creatures:
     description: "A sandworm so vast its mouth could swallow a crawler whole, ringed with teeth of black glass."
     kind: predator
     tier: 6
+    stats: { strength: 20, durability: 6 }
     rank: world_boss
     natural: bite
     anatomy: quadruped

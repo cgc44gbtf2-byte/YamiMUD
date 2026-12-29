@@ -76,7 +76,9 @@ class TestAdTechniqueBalance < Minitest::Test
         @sys.kick_auto(a)
         next_try = 0.0
         while @now < SECONDS
-          if td && @now >= next_try && !fa.busy? && @sys.cooldown_left(a, td).zero?
+          # (1.0.35: in rounds a player chooses the next action during the one under way)
+          free = @sys.rounds?(fa.engagement) ? fa.queue.empty? && !fa.current&.defn.equal?(td) : !fa.busy?
+          if td && @now >= next_try && free && @sys.cooldown_left(a, td).zero?
             next_try = @now + 1.0
             begin
               @sys.act(a, td, target: t, by: :player)

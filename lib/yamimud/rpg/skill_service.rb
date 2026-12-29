@@ -418,9 +418,10 @@ module YamiMUD
       def auto_techniques(e)
         b = block(e) or return
         seen = (b.instance_variable_get(:@tech_seen) || b.instance_variable_set(:@tech_seen, {}))
+        have = {} # (1.0.35: each skill looked up once, and most techniques passed over by it alone)
         @defs.techniques.each_value do |t|
           next if b.skill_state["k"].key?(t.id)
-          next unless technique_problems(e, t).empty?
+          next unless skills_met?(e, t, have) && technique_problems(e, t).empty?
 
           own = technique_problems(e, t, learned_only: true).empty?
           if !own && t.mode != "equipment"
@@ -442,6 +443,16 @@ module YamiMUD
             @engine.events.publish(:technique_unlocked, entity: e, technique: t.id, kind: t.kind, mode: t.mode, learned: false)
             tell(e, "{cyan}#{t.name} is open to you now (#{t.hint || mode_words(t.mode)}).{x}", progress: true)
           end
+        end
+      end
+
+      # Whether the skills a technique names are high enough: the first of
+      # technique_problems' reasons, without its words.
+      def skills_met?(e, t, have)
+        t.skills.all? do |sid, at|
+          st = @defs.skill(sid) or next true
+          v = have.fetch(sid) { have[sid] = requirement_value(e, sid, false) }
+          v && v + 1e-9 >= skill_at(st, at)
         end
       end
 

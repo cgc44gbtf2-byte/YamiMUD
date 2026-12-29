@@ -51,6 +51,13 @@ combat_mode :turn_based, name: "Turn-based", turn_based: true, auto_attack: fals
 combat_mode :realtime, name: "Real-time", auto_attack: false, auto_defense: true, order: 5,
                        description: "Actions are chosen; timing, reactions and recovery decide."
 
+# (1.0.35) Everyone acts on the same two-second beat; an action takes whole
+# rounds (docs/COMBAT.md#rounds-1035). A game chooses it with
+# combat_policy default_mode: "rounds" (or a server with combat.mode).
+combat_mode :rounds, name: "Rounds", rounds: true, round_seconds: 2, auto_attack: true, auto_defense: false, manual_defense: true,
+                     default_stance: :dodge, queue_limit: 1, order: 6,
+                     description: "Simultaneous rounds: actions are prepared, executed and recovered from in whole rounds."
+
 # -- range bands within a room ------------------------------------------------------------
 { grapple: 0.5, close: 1, melee: 2, extended: 4, short: 15, medium: 40, long: 150 }.each_with_index do |(id, m), i|
   range_band id, meters: m, melee: m <= 4, order: i
@@ -77,7 +84,7 @@ area_pattern :line, shape: :line, rooms: 4, targets: 10, falloff: 0.1
 # -- actions -------------------------------------------------------------------------------------
 combat_action :attack, name: "Attack", category: :basic_attack, kind: :attack, uses: :weapon, auto: true,
                        costs: { stamina: 1 }, order: 1
-combat_action :heavy, name: "Heavy attack", category: :heavy_attack, kind: :attack, uses: :weapon, prep: 0.8,
+combat_action :heavy, name: "Heavy attack", preparation_rounds: 1, category: :heavy_attack, kind: :attack, uses: :weapon, prep: 0.8,
                       mult: 1.6, flat_accuracy: -0.1, stagger: 0.25, costs: { stamina: 6 }, cooldown: 4, order: 2
 combat_action :quick, name: "Quick attack", category: :quick_attack, kind: :attack, uses: :weapon, exec: 0.25,
                       recovery: 0.35, mult: 0.6, flat_accuracy: 0.05, costs: { stamina: 2 }, order: 3
@@ -90,26 +97,26 @@ combat_action :shoot, name: "Shoot", category: :ranged_attack, kind: :attack, us
                       costs: { stamina: 1 }, order: 8
 combat_action :throw, name: "Throw", category: :throw, kind: :attack, uses: :throw, projectile: :thrown, prep: 0.3,
                       costs: { stamina: 2 }, order: 9
-combat_action :aim, name: "Aim", category: :aim, kind: :utility, prep: 1.5, aim: 0.2, order: 10
-combat_action :reload, name: "Reload", category: :reload, kind: :utility, prep: 2.0, interruptible: true, order: 11
-combat_action :block, name: "Block", category: :block, kind: :defense, defense: :block, exec: 0.1, recovery: 0.2, window: 1.5, order: 12
-combat_action :parry, name: "Parry", category: :parry, kind: :defense, defense: :parry, exec: 0.1, recovery: 0.2, window: 1.2, order: 13
-combat_action :dodge, name: "Dodge", category: :dodge, kind: :defense, defense: :dodge, exec: 0.1, recovery: 0.2, window: 1.2, order: 14
+combat_action :aim, name: "Aim", preparation_rounds: 0, category: :aim, kind: :utility, prep: 1.5, aim: 0.2, order: 10
+combat_action :reload, name: "Reload", preparation_rounds: 1, category: :reload, kind: :utility, prep: 2.0, interruptible: true, order: 11
+combat_action :block, name: "Block", category: :block, kind: :defense, defense: :block, exec: 0.1, recovery: 0.2, window: 1.5, reaction: true, order: 12
+combat_action :parry, name: "Parry", category: :parry, kind: :defense, defense: :parry, exec: 0.1, recovery: 0.2, window: 1.2, reaction: true, order: 13
+combat_action :dodge, name: "Dodge", category: :dodge, kind: :defense, defense: :dodge, exec: 0.1, recovery: 0.2, window: 1.2, reaction: true, order: 14
 combat_action :counter, name: "Counterattack", category: :counter, kind: :attack, uses: :weapon, exec: 0.2, recovery: 0.4,
-                        mult: 1.2, flat_accuracy: 0.1, costs: { stamina: 2 }, order: 15
+                        mult: 1.2, flat_accuracy: 0.1, costs: { stamina: 2 }, reaction: true, order: 15
 combat_action :intercept, name: "Intercept", category: :intercept, kind: :defense, defense: :intercept, order: 16
 combat_action :guard, name: "Guard", category: :defend, kind: :defense, defense: :guard, sets_state: :guarding, order: 17
-combat_action :take_cover, name: "Take cover", category: :take_cover, kind: :utility, prep: 0.5, order: 18
-combat_action :grapple, name: "Grapple", category: :grapple, kind: :utility, grapple: :start, prep: 0.4,
+combat_action :take_cover, name: "Take cover", preparation_rounds: 0, category: :take_cover, kind: :utility, prep: 0.5, order: 18
+combat_action :grapple, name: "Grapple", preparation_rounds: 0, category: :grapple, kind: :utility, grapple: :start, prep: 0.4,
                         costs: { stamina: 4 }, cooldown: 3, order: 19
-combat_action :escape, name: "Escape", category: :escape, kind: :utility, grapple: :escape, prep: 0.5,
+combat_action :escape, name: "Escape", preparation_rounds: 0, category: :escape, kind: :utility, grapple: :escape, prep: 0.5,
                        costs: { stamina: 3 }, order: 20
 combat_action :release, name: "Release", category: :escape, kind: :utility, grapple: :release, order: 21
 combat_action :approach, name: "Approach", category: :reposition, kind: :move, move: -1, exec: 0.5, order: 22
 combat_action :retreat, name: "Retreat", category: :reposition, kind: :move, move: 1, exec: 0.6,
                         costs: { stamina: 2 }, order: 23
-combat_action :flee, name: "Flee", category: :flee, kind: :utility, prep: 0.8, order: 24
-combat_action :disengage, name: "Disengage", category: :disengage, kind: :utility, prep: 1.0, order: 25
+combat_action :flee, name: "Flee", preparation_rounds: 0, category: :flee, kind: :utility, prep: 0.8, order: 24
+combat_action :disengage, name: "Disengage", preparation_rounds: 0, category: :disengage, kind: :utility, prep: 1.0, order: 25
 combat_action :surrender, name: "Surrender", category: :surrender, kind: :utility, order: 26
 combat_action :firebolt, name: "Firebolt", category: :special, kind: :attack, uses: :none, projectile: :firebolt,
                          range: { rooms: 3, effective: 2 }, prep: 1.0, cooldown: 6,

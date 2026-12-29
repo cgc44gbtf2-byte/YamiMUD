@@ -89,6 +89,7 @@ module YamiMUD
         # for a replay), not by their ids.
         f.skey = format("%<e>s.%<n>04d", e: eng.id, n: eng.members.size)
         f.engagement = eng
+        f.stalled = f.reactions = f.last_result = nil # (1.0.35: a new fight's rounds are its own)
         f.auto = mode_def(eng)&.[]("auto_attack") != false || ai_controlled?(actor)
         ds = mode_def(eng)&.[]("default_stance")
         f.stance ||= actor.combat_data["stance"] || (ds == "none" ? nil : ds)

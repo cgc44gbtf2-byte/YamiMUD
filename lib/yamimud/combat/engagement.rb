@@ -11,7 +11,7 @@ module YamiMUD
       attr_accessor :engagement, :target, :current, :stance, :cover, :aim, :grapple, :auto, :mode,
                     :last_hostile, :turn_left, :defeated, :think_event, :next_auto, :counter_until,
                     :reaction, :moving_until, :equip_lock, :last_known, :last_note, :guarding, :data_hand,
-                    :counter_against, :skey, :ready_at
+                    :counter_against, :skey, :ready_at, :reactions, :last_result, :stalled
 
       def initialize(actor)
         @actor = actor

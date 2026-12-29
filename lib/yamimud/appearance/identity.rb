@@ -29,7 +29,7 @@ module YamiMUD
       Persona = Struct.new(:key, :instance, :def, :difficulty, :kind, keyword_init: true)
 
       # (1.0.12: past an indent too, "  † a scrap vulture is slain!")
-      LINE_START = /(?:\A|\n) *(?:\{[a-z#0-9_]+\})*(?:[^\p{L}\p{N}\s{\[(]\s)?(?:\{[a-z#0-9_]+\})*\z/
+      LINE_START = /(?:\A|\n) *(?:\{[@a-z#0-9_]+\})*(?:[^\p{L}\p{N}\s{\[(]\s)?(?:\{[@a-z#0-9_]+\})*\z/
 
       def ref(e)
         return e.name unless active? && e.is_a?(Actor)
@@ -63,7 +63,7 @@ module YamiMUD
           word = possessive_word(word) if poss
           before = s[0, pos]
           # (1.0.12: a line's start counts too, after colour tags and one mark: "\n{yellow}✦ the ...")
-          sentence_start = before.match?(/\A(?:\{[a-z#0-9]+\}|\s)*\z/) || before.match?(/[.!?]["')]?(?:\{[a-z#0-9]+\}|\s)+\z/) ||
+          sentence_start = before.match?(/\A(?:\{[a-z#0-9]+\}|\s)*\z/) || (before.match?(/[.!?]["')]?(?:\{[a-z#0-9]+\}|\s)+\z/) && !before.match?(/\bvs\.\s+\z/)) ||
                            before.end_with?("\n") || before.match?(LINE_START)
           sentence_start ? Grammar.cap(word) : word
         end
