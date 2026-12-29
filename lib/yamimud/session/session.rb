@@ -189,7 +189,9 @@ module YamiMUD
     def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
     def prompt_wait
-      return 0 if @asked || !@quiet_since
+      # (1.0.34) nothing to wait for before the game: the login screen and
+      # its "Account name:" arrive together
+      return 0 if @asked || !@quiet_since || @character.nil?
 
       quiet = (@engine.config["server.prompt_quiet"] || 0.8).to_f
       return 0 unless quiet.positive?
