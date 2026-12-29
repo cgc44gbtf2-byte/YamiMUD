@@ -156,6 +156,25 @@ module YamiMUD
         :dead
       end
 
+      # (1.0.34) In a worker: closes every socket it was forked with. After a
+      # copyover the players' connections and the listening ports are open
+      # from the start, and a worker's copy would keep them so. A worker
+      # talks through pipes only. (Beyond FD_SCAN open files the end of the
+      # connection still comes from Connection#close.)
+      FD_SCAN = 4096
+      def drop_sockets!
+        # by number: the sandbox (Landlock) keeps /proc/self/fd from a worker
+        (3...FD_SCAN).each do |n|
+          io = IO.for_fd(n, autoclose: false)
+          next unless io.stat.socket?
+
+          io.autoclose = true # (else close leaves the descriptor open)
+          io.close
+        rescue SystemCallError, ArgumentError, IOError
+          next # (not open any more, or Ruby's own)
+        end
+      end
+
       def spawn_worker
         req_r, req_w = IO.pipe
         res_r, res_w = IO.pipe
@@ -163,6 +182,7 @@ module YamiMUD
           begin
             req_w.close
             res_r.close
+            drop_sockets!
             Signal.trap("INT", "IGNORE")
             Signal.trap("TERM", "DEFAULT")
             $0 = "yamimud-hash-worker"

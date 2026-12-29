@@ -143,6 +143,43 @@ class TestCopyover < Minitest::Test
     assert_empty errors, "no errors logged during the hot reboot"
   end
 
+  # (1.0.34) The hash workers of the new process started with the players'
+  # sockets open in them: `quit` closed the server's copy and the client
+  # stayed connected to a game that had said goodbye.
+  def test_quit_disconnects_after_a_hot_reboot
+    alice = create("Alice", "Aria")
+    bob = create("Bobby", "Brom")
+    carol = create("Carol", "Cara", port: @tls_port, tls: true)
+    2.times do
+      alice.send_line("copyover")
+      [alice, bob, carol].each { |c| c.expect("Hot reboot complete.", timeout: 20) }
+    end
+    if File.directory?("/proc/#{@pid}/fd")
+      workers = []
+      Timeout.timeout(10) { sleep 0.05 until (workers = hash_workers).size == 2 } # (they name themselves once ready)
+      workers.each do |p|
+        held = Dir["/proc/#{p}/fd/*"].reject { |f| File.basename(f).to_i < 3 }.filter_map { |f| File.readlink(f) rescue nil }.grep(/\Asocket:/)
+        assert_empty held, "a hash worker holds no socket"
+      end
+    end
+    [bob, carol, alice].each do |c|
+      c.send_line("quit")
+      c.expect("Goodbye!")
+      assert c.closed_by_server?, "quit ends the connection"
+    end
+  end
+
+  def hash_workers
+    Dir["/proc/[0-9]*/stat"].filter_map do |f|
+      next unless File.read(f)[/\) \S (\d+)/, 1].to_i == @pid
+
+      pid = f[/\d+/].to_i
+      pid if File.read("/proc/#{pid}/cmdline").start_with?("yamimud-hash-worker")
+    rescue SystemCallError
+      nil # (gone since)
+    end
+  end
+
   def test_failed_preflight_keeps_server_running
     alice = create("Alice", "Aria")
     File.open(File.join(@root, "content", "example", "pack.rb"), "a") { |f| f.puts "this is not ruby do" }

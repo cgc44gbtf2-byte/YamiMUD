@@ -50,6 +50,21 @@ class TestPromptRuns < Minitest::Test
     assert_operator prompts(out), :<=, 5
   end
 
+  # (1.0.34) The banner is output nobody typed for, but no run follows it.
+  # With a quiet time of 5 s, only a prompt that doesn't wait comes in 2.
+  def test_the_login_prompt_does_not_wait
+    boot("prompt_quiet" => 5, "prompt_hold" => 5)
+    s = TCPSocket.new("127.0.0.1", @engine.server.port)
+    got = +""
+    t = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    until got.include?("Account name:") || Process.clock_gettime(Process::CLOCK_MONOTONIC) - t > 2
+      got << s.read_nonblock(4096, exception: false).then { |d| d.is_a?(String) ? d.b.scrub("") : "" } if s.wait_readable(0.05)
+    end
+    assert_includes got, "Account name:"
+  ensure
+    s&.close
+  end
+
   def test_zero_prompts_after_every_line
     boot("prompt_quiet" => 0)
     a = new_player("Alice", "Aria")
