@@ -106,7 +106,7 @@ worth:
 # taking a round (round_gain, docs/COMBAT.md). No statistic shortens the
 # warning they give.
 creatures: { round_gain: 1.0 }
-weapon_worth: { sniper_rifle: 0.7, rifle: 1.02, pistol: 1.04, heavy_gun: 0.82, fist: 1.17 }
+weapon_worth: { sniper_rifle: 0.7, rifle: 1.02, pistol: 1.04, heavy_gun: 0.82, fist: 1.13 }
 
 # What is told as a preparation begins and as the action comes, for actions
 # without a build-up of their own.
