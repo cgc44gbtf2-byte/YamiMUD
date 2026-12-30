@@ -129,7 +129,7 @@ module YamiMUD
         raise ValidationError, "#{v.name} is docked; undock first." if docked?(v)
 
         if (why = restriction(v, "move"))
-          raise ValidationError, "#{v.name} can't move: #{why}."
+          raise ValidationError, "#{v.name} can't move: #{why}.#{" ('start' powers it up.)" if why.to_s.casecmp?('powered off')}"
         end
         ex = room.get_exit(dir.to_s)
         raise ValidationError, "#{v.name} can't go that way." if ex.nil? || ex.expired? || ex.secret? || ex.hidden?

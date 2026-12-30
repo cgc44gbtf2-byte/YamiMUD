@@ -2,6 +2,43 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.36 — Basic attacks every round, help for everything, shops for beginners
+
+**Ashen Dominion: fighting**
+
+- **Basic attacks go on every round**, while you prepare, use or recover from a technique. How many depends on your Speed and your weapon; `combat` shows it. Creatures and companions do the same.
+- **Just type the technique**, its name or its shortcut, at any time in a fight: it is used at the next free round. `queue` still works but is never needed. `cancel queue` forgets a choice.
+- Defending yourself from ordinary blows costs no stamina. A `dodge`, `block`, `parry` or `counter` you choose does.
+- Techniques, weapons and two opponents (Drill Champion Korva, the Reaver Warlord) were measured again and adjusted. Pistols pierce armour better.
+
+- **Opponents have their weapons and armour from the start.** Every creature and boss standing in the world when the server started (or was updated) was bare-handed and unarmoured until it had been killed once and came back; 52 of them. They fight as they were always meant to, which is harder than what you may be used to.
+- Opponents balanced anew by a release (this one's, and the bosses of 1.0.35) change in a world that already exists too, as they next appear, unless a builder has changed them.
+
+**Training**
+
+- Ordinary punches and knuckle weapons practise Unarmed Combat; they never did.
+- A technique that only does harm (Aether Bolt, Ember Dart, Force Shove and most aether arts, devices and tricks) practises its proficiency when it lands; before, only those that healed, strengthened or weakened someone did. Taking a stance counts too, and so do the techniques of mech piloting, desert survival and tracking.
+
+**Shops**
+
+- **An outfitter where newcomers arrive in every capital** (Quartermaster Hesk, Ness of the Lower Stair, Kitmaster Oru, Old Sabbat), selling everything a proficiency starts with: all starting weapons, armour and tools, and all six kinds of ammunition by the thousand. Shotgun shells, arrows and throwing knives, and the weapons for them, were sold nowhere; other shops hold 20 rounds.
+- They sell two first machines that anyone can drive: a patched trike (300 drams) and a training mech (1,500 drams), delivered to the capital's garage (for Hollowmere, to the top of its stairs).
+- They appear in an existing world by themselves; your shops are not touched.
+- `list` at any vehicle dealer shows the vehicles (it said "Nothing for sale"), and `buy <vehicle>` works there.
+- `buy bone arrow` and `buy 100 pistol rounds` work: full names were refused. Up to 200 of what stacks in one purchase.
+- `board training mech` boards it (its last word was taken for a seat), and a machine that is switched off says that `start` powers it up.
+
+**Help and colours**
+
+- **A help page for everything**, about 1,300: every statistic, resource, proficiency, technique, passive and combat state. `help <name>`, or a technique's shortcut. A technique's page has how to use it, what it costs and needs, what it does with your own numbers, and what each rank gives.
+- **The Ashen theme is the default** for everyone who hasn't chosen one, with no change to your configuration. `theme classic` brings the old colours back.
+
+**For other games**
+
+- `basic_attacks` for a rounds mode ([docs/COMBAT.md](docs/COMBAT.md#basic-attacks-beside-techniques-1036)), help pages from definitions and `reference:` topics ([docs/HELP.md](docs/HELP.md#pages-for-everything-in-the-game-1036)), `presentation_theme ..., default: true`. A shop whose starting stock is above its `max_stock` keeps that much and gets a quarter of it back each restock.
+
+Upgrading from 1.0.35: `update fetch v1.0.36`, `update validate v1.0.36`, `update hotboot v1.0.36`. No configuration change is needed.
+
 ## 1.0.35 — Combat in rounds
 
 **Ashen Dominion fights in rounds of two seconds**

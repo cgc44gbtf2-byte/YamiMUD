@@ -235,20 +235,21 @@ rounds:
   keywords: [round, rounds, prepare, preparing, queue, cancel, interrupt, react, reaction, recover, dodge]
   related: [combat, shortcuts, autotech]
   text: |
-    A fight goes in rounds of two seconds. Everyone acts at once, and you
-    do one thing at a time. If you choose nothing, you attack.
+    A fight goes in rounds of two seconds. Everyone acts at once.
 
-    An ordinary attack takes one round; with a heavy gun or a sniper rifle
-    it takes a round to prepare first.
+    Basic attacks happen by themselves, every round, whatever else you are
+    doing. How many depends on your Speed and your weapon: a dagger strikes
+    more often than a cannon. 'combat' shows your number.
+
+    Beside them you use one technique at a time. Just type its shortcut or
+    its name: 'rc', or 'riving cut'. If you are busy, it comes as soon as
+    you are free. Type another and that one comes instead.
 
     A technique goes by its stages: preparation, execution, recovery. A
     quick one is prepared and used in the same round, a strong one a round
-    earlier, an ultimate two. Every one takes a round to recover from: you
-    can choose what comes next, but not react. A blow that takes longer
-    hits harder.
-
-    While you are busy, the next thing you type waits its turn. Choosing
-    again replaces it.
+    earlier, an ultimate two. Every one takes a round to recover from. You
+    can't use another technique or react while you recover, but your basic
+    attacks go on.
 
     When a foe prepares something, you see it coming. Dodge, block or parry
     it, take cover, stun them, or get out of the way. You can react once a
@@ -257,15 +258,16 @@ rounds:
     Being stunned, silenced, seized, moved or disarmed breaks off what you
     are preparing. An ordinary hit doesn't.
   commands:
-    - ["queue <technique> [who]", "choose what you do next"]
-    - ["queue list | queue clear", "see it, or forget it"]
+    - ["<shortcut or technique> [who]", "use it: now, or as soon as you are free"]
     - ["cancel action", "break off what you are preparing"]
+    - ["cancel queue", "forget what you chose to do next"]
     - ["dodge | block | parry", "react to what is coming"]
     - [counter, "strike back through an opening"]
-    - [combat, "the round, what you are doing, what is next"]
+    - [combat, "the round, your basic attacks, what you are doing"]
     - ["combat rounds on | off", "the heading for each round"]
   examples:
-    - [queue braced fire, "as soon as this round is over"]
+    - [rc, "Riving Cut, at whoever you are fighting"]
+    - [bfir captain, "Braced Fire, at someone; its name works too"]
     - [dodge, "when something big is being prepared"]
 
 shortcuts:
@@ -277,7 +279,9 @@ shortcuts:
   text: |
     Every technique has a short word. Type it, then whom: 'tf bandit' throws
     Twin Fang at the bandit; on its own, at whoever you are fighting. A
-    technique's name works the same way ('twin fang bandit').
+    technique's name works the same way ('twin fang bandit'). In a fight
+    that is all you type: if you are busy, it comes as soon as you are free.
+    'help tf' tells you all about it.
 
     Your own shortcuts follow the technique whatever it is called, and stay
     with you. Nothing ambiguous ever happens: 'twin' when you know Twin Fang

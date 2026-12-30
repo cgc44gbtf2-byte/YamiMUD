@@ -77,6 +77,10 @@ module YamiMUD
         end
         @engine.content.all(:presentation_theme).each { |d| add.(d.id, d[:base] || "default", d[:roles], d[:style]) }
         records.all("presentation_theme").each { |r| add.(r.id, r["base"] || "default", r["roles"], r["style"]) }
+        # (1.0.36) The game's own default (presentation_theme default: true;
+        # the last pack's). Set last: a theme's base "default" is the engine's.
+        own = @engine.content.all(:presentation_theme).reverse.find { |d| d[:default] }
+        out["default"] = out[own.id.to_s.downcase] || out["default"] if own
         @themes = [sig, out.freeze]
         out
       end

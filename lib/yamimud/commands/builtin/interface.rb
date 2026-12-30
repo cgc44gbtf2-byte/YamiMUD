@@ -12,7 +12,7 @@ module YamiMUD
           r.register("help", aliases: %w[?], priority: 10, category: "general",
                              usage: "help [topic | command | category | search <words> | topics]",
                              help: "The help index, a topic, a command, a category, or a search of all help.") do |ctx|
-            show(ctx, ctx.engine.presentation.help.page(fmt(ctx), ctx.args, ctx.role))
+            show(ctx, ctx.engine.presentation.help.page(fmt(ctx), ctx.args, ctx.role, (ctx.actor if ctx.actor.is_a?(Character))))
           end
 
           r.register("commands", category: "general", usage: "commands [category]",

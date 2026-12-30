@@ -321,7 +321,8 @@
             "f0158a5f93fd7e103e18153023e8fdae9e5f8a678effe1bd079c1325203d2c94"
           ],
           "ad_catalog:reaver_warlord": [
-            "6f0a59b62541731b9bde0ace7b1554c6637deb9a618c0c54b239bef4db6c4cab"
+            "6f0a59b62541731b9bde0ace7b1554c6637deb9a618c0c54b239bef4db6c4cab",
+            "546ec9f4fb126973d07f4119c8ba801d7b1a0700ca52f3dfc627b5b1614aeae1"
           ],
           "ad_catalog:ashmaw": [
             "a0f7e835adf6a24e418703516da05758390dabee955dfd1cf3da02b95f05c591",
@@ -437,6 +438,9 @@
           ],
           "ad_catalog:wild_salamander": [
             "c1df40e26c853a3481a7d2bfe179dd9611951a0e1273b08a2b009d80a684fcff"
+          ],
+          "ad_catalog:drill_champion": [
+            "1ccbbd7e761febcddfe15c9c028bbeaa70fb56b505506f356b207e73f7dc5477"
           ],
           "ad_catalog:shardfall_golem": [
             "9762a2ada5406d87aae5d1e9b547cf28e3d5e5e7317328767746497426cbd067"

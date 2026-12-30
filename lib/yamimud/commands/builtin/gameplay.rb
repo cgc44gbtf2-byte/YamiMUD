@@ -27,6 +27,13 @@ module YamiMUD
             eco.gmcp(ctx.actor, "Economy.Shop", { "name" => shop.name, "keeper" => keeper&.name, "currency" => cur,
                                                   "items" => offers.each_with_index.map { |o, i| { "n" => i + 1, "name" => o.name, "item" => o.proto.id, "price" => o.price, "price_text" => eco.fmt(cur, o.price), "stock" => o.stock }.compact } })
             head = Views.heading(ctx.actor, shop.name, keeper&.name)
+            # (1.0.36) vehicles too: a dealer showed "Nothing for sale"
+            cars = vehicle_offers(ctx)
+            unless cars.empty?
+              table = Views.table(cars.each_with_index.map { |(p, price, _), i| [rows.size + i + 1, p.name, eco.fmt(cur, price)] }, %w[# vehicle price])
+              table = "#{Views.table(rows, limited ? %w[# item price stock] : %w[# item price])}\n\n#{table}" unless rows.empty?
+              next ctx.reply("#{head}\n#{table}\n'buy #{cars.first[0].name.split.last.downcase}' or its number buys one.")
+            end
             buys = Array(shop["buys"]).empty? ? "It buys nothing." : "It also buys things (sell <item>, value <item>)."
             taxes = eco.taxes_for("buy", cur: cur, amount: 10_000, room: ctx.room, actor: ctx.actor, exempt: shop["tax_exempt"] == true)
             tax = taxes.empty? ? "" : "\nPrices are before #{taxes.map(&:name).join(', ')}."
@@ -46,7 +53,12 @@ module YamiMUD
             elsif words.size > 1 && words.first.match?(/\A\d+\z/)
               qty = words.shift.to_i
             end
-            offer = find_offer(ctx, shop, words.join(" ")) or ctx.fail!("#{shop.name} doesn't sell that. (list)")
+            offer = find_offer(ctx, shop, words.join(" "))
+            if offer.nil? && (car = vehicle_offer(ctx, ctx.args.strip)) # (1.0.36)
+              v, cost, = ctx.engine.vehicles.purchase(ctx.actor, car.id)
+              next ctx.reply("You buy #{v.name} for #{ctx.engine.economy.fmt(commerce(ctx).currency(shop, ctx.room), cost)}. It waits for you in #{v.room.name}. ('board #{v.name.split.last.downcase}')")
+            end
+            offer or ctx.fail!("#{shop.name} doesn't sell that. (list)")
             bought(ctx, shop, offer, qty, keeper)
           rescue ValidationError => e
             ctx.fail!(e.message)
@@ -214,6 +226,22 @@ module YamiMUD
           [shop, keeper]
         end
 
+        # What a vehicle dealer here sells: [prototype, price, rent a day].
+        def vehicle_offers(ctx)
+          v = ctx.engine.respond_to?(:vehicles) ? ctx.engine.vehicles : nil
+          v&.enabled? ? v.dealer_offers(ctx.actor) : []
+        end
+
+        def vehicle_offer(ctx, spec)
+          cars = vehicle_offers(ctx).map(&:first)
+          return Views.nth(cars, spec.to_i - commerce(ctx).offers(shop!(ctx).first, ctx.actor).size) if spec.match?(/\A\d+\z/)
+
+          want = spec.downcase.split - %w[a an the]
+          return nil if want.empty?
+
+          cars.find { |p| want.all? { |x| (p.name.downcase.split + Array(p["keywords"]).map(&:to_s)).any? { |w| w.start_with?(x) } } }
+        end
+
         def find_offer(ctx, shop, spec)
           offers = commerce(ctx).offers(shop, ctx.actor)
           return Views.nth(offers, spec) if spec.match?(/\A\d+\z/)
@@ -221,10 +249,13 @@ module YamiMUD
           n, word = Targeting.parse(spec)
           return nil if n == :all || word.to_s.empty?
 
-          word = word.downcase
+          # (1.0.36) every word given, so a full name works, in the plural too:
+          # "buy bone arrow", "buy 100 pistol rounds"
+          want = word.downcase.split - %w[a an the of]
+          want = word.downcase.split if want.empty?
           offers.select do |o|
-            o.name.downcase.split.any? { |w| w.start_with?(word) } ||
-              Array(o.item ? o.item.keywords : o.proto["keywords"]).any? { |k| k.to_s.downcase.start_with?(word) }
+            have = o.name.downcase.split + Array(o.item ? o.item.keywords : o.proto["keywords"]).map { |k| k.to_s.downcase }
+            want.all? { |x| have.any? { |h| h.start_with?(x) || (want.size > 1 && x.size > 3 && h == x.delete_suffix("s")) } }
           end.then { |l| Views.nth(l, n) }
         end
 

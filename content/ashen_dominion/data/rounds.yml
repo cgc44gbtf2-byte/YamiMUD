@@ -13,6 +13,12 @@ mode:
   reactions_per_round: 1    # dodge, block, parry, counter (Reflexes 60: one more)
   reaction_costs: { stamina: 3 }
   technique_recovery: 1     # every technique, instant ones too, takes a round to recover from
+  tempo: { gain: 0.2 }      # what a technique is worth beside basic attacks (docs/COMBAT.md#rounds-1035)
+  # Basic attacks go on beside techniques: this many a round is the weapon's
+  # own pace times (density + stat_gain x the statistic), at most max.
+  # Pistols and fists: fewer and weightier, or armour takes most of each.
+  basic_attacks: { stat: speed, density: 0.55, stat_gain: 0.004, max: 5, densities: { pistol: 0.3, fist: 0.35 } }
+  defense_span: 1.5
   reaction_bonus: 0.15      # against an ordinary blow; twice that against one seen coming
 
 # Ordinary attacks, by weapon (the rest take one round).
@@ -51,53 +57,56 @@ actions:
 # Tuned from measured fights (test/integration/test_ad_technique_balance.rb):
 # what the conversion gives, times this.
 worth:
-  ad_braced_fire: 0.71
-  ad_shrapnel_volley: 0.92
-  ad_nova_burst: 0.88
-  ad_suppressing_fire: 0.87
-  ad_siege_barrage: 0.95
-  ad_seam_collapse: 0.85
-  ad_gravity_well: 0.87
-  ad_drone_swarm: 0.87
-  ad_improvised_grenade: 0.86
-  ad_steady_shot: 1.26
-  ad_sand_step_kick: 1.35
-  ad_rock_breaker: 0.71
-  ad_dune_sweep: 1.23
-  ad_long_shot: 0.79
-  ad_heartseeker: 0.82
-  ad_hammer_blow: 1.3
-  ad_flash_charge: 1.12
-  ad_riving_cut: 1.13
-  ad_duelists_feint: 1.34
-  ad_shield_ram: 0.73
-  ad_long_reach: 1.19
-  ad_double_tap: 1.34
-  ad_controlled_burst: 1.28
-  ad_aether_fist: 1.33
-  ad_ram_speed: 1.2
-  ad_dune_ambush: 1.16
-  ad_aether_bolt: 0.8
-  ad_fan_the_hammer: 0.84
-  ad_neural_spike: 0.58
-  ad_palm_of_stone: 1.24
-  ad_skewer: 0.63
-  ad_quickdraw: 1.24
-  ad_force_shove: 1.08
-  ad_kinetic_lance: 0.93
-  ad_mind_spike: 0.9
-  ad_shock_coupler: 0.59
-  ad_servo_swarm: 0.59
-  ad_drone_strike: 1.05
-  ad_servo_slam: 0.65
-  ad_stomp: 0.69
-  ad_scrap_shot: 0.66
-  ad_dismantle: 1.13
+  ad_braced_fire: 0.62
+  ad_shrapnel_volley: 0.72
+  ad_nova_burst: 0.75
+  ad_suppressing_fire: 0.7
+  ad_siege_barrage: 0.83
+  ad_seam_collapse: 0.71
+  ad_gravity_well: 0.71
+  ad_drone_swarm: 0.69
+  ad_improvised_grenade: 0.75
+  ad_steady_shot: 1.33
+  ad_sand_step_kick: 1.06
+  ad_rock_breaker: 0.86
+  ad_dune_sweep: 0.95
+  ad_long_shot: 0.67
+  ad_heartseeker: 0.7
+  ad_hammer_blow: 0.92
+  ad_flash_charge: 1.25
+  ad_riving_cut: 0.93
+  ad_duelists_feint: 0.91
+  ad_shield_ram: 1.02
+  ad_long_reach: 1.08
+  ad_double_tap: 0.79
+  ad_controlled_burst: 0.82
+  ad_aether_fist: 0.93
+  ad_ram_speed: 0.87
+  ad_dune_ambush: 0.87
+  ad_aether_bolt: 1.1
+  ad_fan_the_hammer: 0.76
+  ad_neural_spike: 1.05
+  ad_palm_of_stone: 0.95
+  ad_skewer: 0.91
+  ad_quickdraw: 0.88
+  ad_force_shove: 1.06
+  ad_kinetic_lance: 1.36
+  ad_mind_spike: 0.99
+  ad_shock_coupler: 0.85
+  ad_servo_swarm: 0.89
+  ad_drone_strike: 1.22
+  ad_servo_slam: 0.94
+  ad_stomp: 1.01
+  ad_scrap_shot: 1.07
+  ad_dismantle: 1.01
+  ad_ashstorm_flurry: 0.73
+  ad_hundred_hand_rush: 1.01
+  ad_turret_drop: 0.79
 # Creatures' special attacks are most of what they do: they gain little by
 # taking a round (round_gain, docs/COMBAT.md). No statistic shortens the
 # warning they give.
 creatures: { round_gain: 1.0 }
-weapon_worth: { sniper_rifle: 0.92, rifle: 0.94, pistol: 1.03 }
+weapon_worth: { sniper_rifle: 0.7, rifle: 1.02, pistol: 1.04, heavy_gun: 0.82, fist: 1.17 }
 
 # What is told as a preparation begins and as the action comes, for actions
 # without a build-up of their own.

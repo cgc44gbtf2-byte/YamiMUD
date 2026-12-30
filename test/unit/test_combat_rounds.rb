@@ -148,10 +148,11 @@ class TestCombatRounds < Minitest::Test
     assert_equal 0.0, @c.cooldown_left(@a, @c.action_def("rocket"))
     run_until(2.0)
     assert_in_delta 11.9, @c.cooldown_left(@a, @c.action_def("rocket")), 0.01
-    run_until(13.5)
+    run_until(11.0)
     assert_raises(ValidationError) { act(@a, "rocket") }
-    run_until(14.0)
-    act(@a, "rocket") # (six rounds later, on the beat)
+    run_until(13.5)
+    act(@a, "rocket") # (ready by the beat it begins on, six rounds later)
+    assert_in_delta 14.0, @a.fighter.current.data[:begins], 0.01
   end
 
   # -- the queue ---------------------------------------------------------------------------------------
@@ -502,7 +503,8 @@ class TestCombatRounds < Minitest::Test
     act(@a, "poke")
     run_until(10.5)
     heads = @a.heard.join("\n").scan(/ROUND (\d+)/).flatten
-    assert_equal %w[1 6], heads, "a round nothing happens in says nothing"
+    assert_equal %w[1 5 6], heads, "a round nothing happens in says nothing"
+    assert_match(/ROUND 5 ─+\nNext: Poke\./, ANSI.strip(@a.heard.join("\n")), "(1.0.36) what is chosen between beats is heard")
     @a.heard.clear
     s = FakeSession.new(@a, "player")
     @engine.dispatcher.dispatch(s, "combat rounds off")

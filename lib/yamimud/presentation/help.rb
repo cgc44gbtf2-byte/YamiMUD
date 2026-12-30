@@ -52,6 +52,9 @@ module YamiMUD
 
       # -- the index ------------------------------------------------------------------------------------
 
+      # (1.0.36) Statistics, resources, skills, techniques, states.
+      def reference = (@reference ||= Reference.new(@p))
+
       def categories
         list = CATEGORIES.each_with_index.map { |(id, title), i| [id, { "title" => title, "order" => (i + 1) * 10 }] }.to_h
         @engine.content.all(:help_category).each do |d|
@@ -74,7 +77,7 @@ module YamiMUD
         out = {}
         @engine.commands.all.reject(&:hidden?).each { |c| out[c.name] = command_entry(c) }
         HelpTopics.all.each { |id, h| merge(out, topic_entry(id, h, "engine")) if system_on?(h[:system]) }
-        @engine.content.all(:help_topic).each { |d| merge(out, topic_entry(d.id, d.attributes, "pack #{d.pack}")) }
+        @engine.content.all(:help_topic).each { |d| d.attributes[:reference] || merge(out, topic_entry(d.id, d.attributes, "pack #{d.pack}")) }
         @p.records.all("help_topic").each { |r| merge(out, topic_entry(r.id, r.data.transform_keys(&:to_sym), "studio")) }
         @entries = [sig, out.freeze]
         out
@@ -271,13 +274,18 @@ module YamiMUD
 
       def search_page(f, query, role)
         hits = search(query, role)
-        return f.lines(f.header("Search: #{query}"), @p.messages.render("help.not_found", { query: query }, format: f)) if hits.empty?
+        refs = reference.search(query)
+        return f.lines(f.header("Search: #{query}"), @p.messages.render("help.not_found", { query: query }, format: f)) if hits.empty? && refs.empty?
 
         # (the category column only where there is room for it)
         wide = f.width >= 100 || f.style.screen_reader
         rows = hits.first(25).map { |e| [e.command? ? command_link(f, e) : topic_link(f, e, role), *(wide ? [category_title(e.category)] : []), e.summary.to_s] }
         more = hits.size > 25 ? f.hint("#{hits.size - 25} more: add words to narrow the search.") : nil
-        f.lines(f.header("Search: #{query}", "#{hits.size} found"), f.table(rows, headers: wide ? %w[Entry Category Summary] : %w[Entry Summary]), more)
+        named = refs.first(12).map { |h| f.command(link("help #{h.kind} #{h.name.downcase}", h.name)) + f.c(:dim, " (#{h.kind})") }
+        f.lines(f.header("Search: #{query}", "#{hits.size + refs.size} found"),
+                (f.table(rows, headers: wide ? %w[Entry Category Summary] : %w[Entry Summary]) unless rows.empty?), more,
+                *(named.empty? ? [] : ["", f.subheader("Statistics, skills and techniques"), f.wrap(named.join(", "), indent: 2),
+                                       (f.hint("#{refs.size - 12} more: add words to narrow the search.") if refs.size > 12)].compact))
       end
 
       # (1.0.19) A page reads top to bottom: title, what it is in a line,
@@ -431,7 +439,7 @@ module YamiMUD
       ROLE_NAME = { "build" => "builders and up", "admin" => "admins and the owner", "owner" => "the owner" }.freeze
 
       # The page for what a player typed after 'help'.
-      def page(f, query, role)
+      def page(f, query, role, actor = nil)
         q = query.to_s.strip
         return index_page(f, role) if q.empty?
         return topics_page(f, role) if q.casecmp?("topics")
@@ -448,6 +456,18 @@ module YamiMUD
         end
         # a topic first, then a category ('help combat': the subject), then a command
         e = find(q, role)
+        # (1.0.36) statistics, resources, skills, techniques, states: by name,
+        # before a command it only abbreviates; beside a topic or command of
+        # the same name, a line says how to ask for them
+        refs = reference.find(q, actor)
+        if refs.any? && (e.nil? || reference.split_kind(reference.clean(q))[0] || (e.command? && !e.names.include?(q.downcase.tr(" ", "_"))))
+          page = reference.page(f, refs.first, actor, others: refs.drop(1))
+          return page unless refs.first.kind == "resource"
+
+          # (what one does about it: 'refuel' beside Fuel)
+          about = search(refs.first.name, role).first(6)
+          return about.empty? ? page : f.lines(page, "", f.wrap("#{f.c(:label, 'Related:')} #{about.map { |h| h.command? ? f.command(link("help #{h.id}", h.id)) : topic_link(f, h, role) }.join(', ')}"))
+        end
         if (e.nil? || e.command?) && (cat = category_for(q))
           return category_page(f, cat, role, also: e)
         end
@@ -460,7 +480,8 @@ module YamiMUD
             page = f.lines(page, "", f.subheader("Usage: #{cmd.name}"), syntax_lines(f, Array(ce.syntax), ce.id),
                            f.wrap(f.c(:dim, "More: #{cmd_link(f, "help command #{cmd.name}")}"), indent: 2))
           end
-          return f.lines(page, "", entry_nav(f, e, role))
+          also = refs.empty? ? nil : f.wrap(f.c(:dim, "Also: #{refs.map { |h| cmd_link(f, "help #{h.kind} #{h.name.downcase}") }.join(', ')}"))
+          return f.lines(page, *([("" if also), also].compact), "", entry_nav(f, e, role))
         end
         hits = search(q, role)
         none = @p.messages.render("help.not_found", { query: ANSI.escape(q) }, format: f).sub("No help on", "No help found on")

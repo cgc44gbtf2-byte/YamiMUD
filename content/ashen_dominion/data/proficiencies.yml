@@ -112,7 +112,7 @@ melee:
   unarmed_combat:
     description: "Fists, feet and footwork; fast, relentless blows."
     reuse: unarmed_combat
-    practice: [{ "on": combat_hit, xp: 3, when: { uses: [unarmed] } }, { "on": technique, xp: 4 }]
+    practice: [{ "on": combat_hit, xp: 3, when: { uses: [unarmed] } }, { "on": combat_hit, xp: 3, when: { weapon_classes: [fist] } }, { "on": technique, xp: 4 }]
     trainers: { iron_dominion: 650, veiled_covenant: 1000 }
     kit: [ad_catalog:knuckle_wraps]
     abilities:

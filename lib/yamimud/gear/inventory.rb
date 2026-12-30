@@ -332,17 +332,43 @@ module YamiMUD
         nil
       end
 
+      # (1.0.36) The world's first resets fill it before this system runs, so
+      # whoever stood in it at a start had nothing of what its prototype
+      # equips it with, until it was killed and came back. What the block
+      # spawns, for outfit_spawned! once every system runs.
+      def spawned_during
+        out = []
+        events.subscribe(:entity_spawned, owner: :gear_first) { |e| out << e[:entity] }
+        yield
+        out
+      ensure
+        events.unsubscribe_owner(:gear_first)
+      end
+
+      # Those saved bare by an earlier version, and so restored bare, too:
+      # whoever should have something and has nothing at all.
+      def outfit_spawned!(list)
+        return unless enabled?
+
+        (list | world.npcs.to_a).each { |ent| outfit!(ent) if ent.location && ent.items.empty? }
+      end
+
+      # What its prototype says an NPC or a vehicle wears and wields.
+      def outfit!(ent)
+        return unless (ent.is_a?(Mobile) || ent.is_a?(Vehicle)) && ent.proto_id && (list = world.prototype(ent.proto_id)&.[]("equip"))
+
+        list.each do |ref|
+          item = world.spawn(ref, into: ent, spawned_by: "equip:#{ent.id}")
+          v = view(item)
+          equip(ent, item, force: true) if v.equippable?
+        rescue ValidationError => err
+          Log.debug("gear: #{ent.id} could not wear #{ref}: #{err.message}")
+        end
+      end
+
       def spawned(e)
         ent = e[:entity]
-        if (ent.is_a?(Mobile) || ent.is_a?(Vehicle)) && ent.proto_id && (list = world.prototype(ent.proto_id)&.[]("equip"))
-          list.each do |ref|
-            item = world.spawn(ref, into: ent, spawned_by: "equip:#{ent.id}")
-            v = view(item)
-            equip(ent, item, force: true) if v.equippable?
-          rescue ValidationError => err
-            Log.debug("gear: #{ent.id} could not wear #{ref}: #{err.message}")
-          end
-        end
+        outfit!(ent)
         return unless ent.is_a?(Item) && (holder = carrier_of(ent))
 
         inventory_changed(holder)

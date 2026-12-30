@@ -175,7 +175,7 @@ module YamiMUD
         return eco.markets.buy(actor, offer.listing["id"], qty: qty) if offer.listing # (goods on consignment)
 
         room = actor.room
-        qty = qty.to_i.clamp(1, offer.item ? [offer.stock.to_i, 1].max : 50)
+        qty = qty.to_i.clamp(1, offer.item ? [offer.stock.to_i, 1].max : most_at_once(offer.proto))
         raise ValidationError, "#{shop.name} has only #{offer.stock} of #{offer.name}." if offer.item && qty > offer.stock.to_i
         if (why = eco.restricted(eco.defs.region_of(room), offer.proto, offer.item))
           raise ValidationError, why
@@ -212,6 +212,13 @@ module YamiMUD
         @engine.events.publish(:bought, actor: actor, shop: shop.data, shop_id: shop.key, keeper: keeper,
                                         items: items, total: q.total, currency: cur)
         [items, q.total]
+      end
+
+      # (1.0.36) Ammunition and the like come by the stack; the rest at most
+      # fifty in one purchase.
+      def most_at_once(proto)
+        g = proto["gear"]
+        g.is_a?(Hash) && g["stackable"] ? (g["stack_limit"] || 200).to_i.clamp(50, 200) : 50
       end
 
       def buyback_quote(_shop, _room, unit, qty, cur)

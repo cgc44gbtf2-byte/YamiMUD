@@ -361,7 +361,7 @@ module YamiMUD
           case ctx.arg(0)&.downcase
           when nil, "list"
             now = s.fighter(cb).current
-            ctx.reply([now && "Now: #{now.name}.", q.empty? ? "Nothing is queued. ('queue <action> [who]' chooses what you do next.)" : "Next: #{q.map(&:name).join(', ')}."].compact.join(" "))
+            ctx.reply([now && "Now: #{now.name}.", q.empty? ? "Nothing chosen yet: type a technique's name or shortcut, and it comes as soon as you are free." : "Next: #{q.map(&:name).join(', ')}."].compact.join(" "))
           when "clear", "none" then clear_queue(ctx, s, cb)
           else
             ctx.fail!("You aren't fighting anyone: just use it.") unless s.engaged?(cb)

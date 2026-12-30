@@ -10,7 +10,8 @@ module YamiMUD
     #
     #   stock           {"town:bread": 10}   starting stock; makes stock limited
     #   unlimited       yes                  keep unlimited stock even with "stock"
-    #   max_stock       30                   per item (default: twice the start, at least 10)
+    #   max_stock       30                   per item (default: twice the start, at least 10; never less than
+    #                                        its starting stock: above max_stock is bulk, a quarter back a restock)
     #   restock_every   600                  seconds between restocks
     #   restock_amount  3                    items added per item each restock
     #   wallet          500                  the merchant's money; buying from players needs it
@@ -46,7 +47,8 @@ module YamiMUD
       def tracked?(shop) = limited?(shop) || own_money?(shop)
 
       def max_stock(shop, proto)
-        (shop["max_stock"] || [shop["stock"].to_h[proto].to_i * 2, 10].max).to_i
+        first = shop["stock"].to_h[proto].to_i
+        [(shop["max_stock"] || [first * 2, 10].max).to_i, first].max # (1.0.36: never less than it opened with)
       end
 
       # A shop gone for good: its state goes too.
@@ -56,11 +58,21 @@ module YamiMUD
 
       # The shop's state, created from its record on first use.
       def state(shop)
-        @state[shop.key] ||= begin
+        st = @state[shop.key] ||= begin
           save!
           { "stock" => limited?(shop) ? shop["stock"].transform_values(&:to_i) : {},
             "spent" => 0, "restocked" => Time.now.to_f.round(1), "ledger" => true }.compact
         end
+        take_in(shop, st) if limited?(shop) && !shop["stock"].each_key.all? { |p| st["stock"].key?(p) }
+        st
+      end
+
+      # (1.0.36) What a shop has begun to sell since its state was saved (an
+      # update of the game, an edit) opens with its starting stock too,
+      # rather than with nothing.
+      def take_in(shop, st)
+        shop["stock"].each { |p, n| st["stock"][p] ||= n.to_i }
+        save!
       end
 
       def stock(shop, proto)
@@ -214,7 +226,9 @@ module YamiMUD
         if limited?(shop)
           amount = (shop["restock_amount"] || 1).to_i * times
           shop["stock"].each_key do |proto|
-            st["stock"][proto] = [st["stock"][proto].to_i + amount, max_stock(shop, proto)].min
+            # (1.0.36) What it keeps in bulk (ammunition) comes back in bulk.
+            bulk = shop["stock"][proto].to_i > shop["max_stock"].to_i && shop["max_stock"] ? (shop["stock"][proto].to_i * times / 4.0).ceil : 0
+            st["stock"][proto] = [st["stock"][proto].to_i + [amount, bulk].max, max_stock(shop, proto)].min
           end
         end
         st["spent"] = 0

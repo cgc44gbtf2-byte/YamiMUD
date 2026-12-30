@@ -143,12 +143,12 @@ configure_rpg_skill :swordsmanship do
   unlock :quick_slash, at: "Novice", mode: :auto, action: :quick_slash, description: "A fast, light cut."
   unlock :basic_thrust, at: "Novice", mode: :auto, action: :basic_thrust, description: "A straight thrust."
   unlock :sweeping_cut, at: "Apprentice", mode: :trainer, action: :sweeping_cut, description: "A wide cut at everyone in front of you."
-  unlock :defensive_stance, at: "Apprentice", mode: :trainer, kind: :stance, action: :defensive_stance,
+  unlock :defensive_stance, description: "A guard that gives nothing away.", at: "Apprentice", mode: :trainer, kind: :stance, action: :defensive_stance,
                             effects: [{ modifier: { stat: :durability, op: :add, value: 4 }, duration: 20, message: "You settle into a defensive stance." }]
-  unlock :crescent_strike, at: "Adept", mode: :book, action: :crescent_strike
-  unlock :blade_counter, at: "Adept", mode: :trainer, action: :blade_counter
-  unlock :phantom_cut, at: "Expert", mode: :quest, quest: "skills:the_phantom_blade", action: :phantom_cut
-  unlock :sovereign_blade, at: "Master", mode: :trainer, action: :sovereign_blade
+  unlock :crescent_strike, description: "A rising, curved cut that carries all your weight.", at: "Adept", mode: :book, action: :crescent_strike
+  unlock :blade_counter, description: "Turn their missed blow into your cut.", at: "Adept", mode: :trainer, action: :blade_counter
+  unlock :phantom_cut, description: "A cut nobody sees until it has already landed.", at: "Expert", mode: :quest, quest: "skills:the_phantom_blade", action: :phantom_cut
+  unlock :sovereign_blade, description: "The master's cut: everything you know of the sword in one stroke.", at: "Master", mode: :trainer, action: :sovereign_blade
 end
 
 [["One-Handed Swordsmanship", 100], ["Two-Handed Swordsmanship", 100], ["Dual Swordsmanship", 200],

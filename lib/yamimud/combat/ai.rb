@@ -77,7 +77,7 @@ module YamiMUD
       end
 
       def ai_ready(actor)
-        ai_think_soon(actor, (behavior(actor)&.[]("think") || 1.0).to_f) if ai_controlled?(actor) && engaged?(actor)
+        ai_think_soon(actor, (behavior(actor)&.[]("think") || 1.0).to_f) if ai_controlled?(actor) && engaged?(actor) && !basics?(actor.fighter.engagement)
       end
 
       # One decision: flee, surrender, switch target, protect an ally, take
@@ -196,8 +196,10 @@ module YamiMUD
 
       # Which action an automatic attack uses: the NPC's own list, a ranged
       # shot at a target elsewhere, else the basic attack.
-      def ai_basic_action(actor, t)
+      # (1.0.36) basic: never one of its special attacks; special: only those.
+      def ai_basic_action(actor, t, basic: false, special: false)
         if !t.room.equal?(actor.room)
+          return nil if special
           return @defs.actions_in("ranged_attack").first&.id if ranged_ready?(actor)
           return @defs.actions_in("throw").first&.id if throwable_ready?(actor)
 
@@ -206,7 +208,7 @@ module YamiMUD
         # Only a ranged weapon in hand: shoot, even at close quarters.
         # (1.0.14) With nothing to shoot, fists: an empty gun used to stop a
         # fighter attacking at all ("You have no pistol rounds." and nothing)
-        if !melee_ready?(actor) && ranged_ready?(actor) && Array(proto_combat(actor)["actions"]).empty? && (@extensions.empty? || Array(ext_value(:extra_actions, actor)).empty?)
+        if !special && !melee_ready?(actor) && ranged_ready?(actor) && Array(proto_combat(actor)["actions"]).empty? && (@extensions.empty? || Array(ext_value(:extra_actions, actor)).empty?)
           return @defs.actions_in("ranged_attack").first&.id if (why = ammo_missing(actor)).nil?
 
           f = actor.fighter
@@ -218,6 +220,7 @@ module YamiMUD
 
         list = Array(proto_combat(actor)["actions"])
         list += Array(ext_value(:extra_actions, actor)) unless @extensions.empty?
+        list = list.select { |id| (d = @defs.action(id)) && basic_action?(d) == basic } if basic || special
         unless list.empty?
           ready = list.select { |id| (d = @defs.action(id)) && cooldown_left(actor, d).zero? }
           return ready[(engagement_of(actor)&.rolls || 0) % ready.size] unless ready.empty?

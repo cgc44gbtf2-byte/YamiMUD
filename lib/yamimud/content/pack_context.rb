@@ -104,9 +104,11 @@ module YamiMUD
       # A colour theme (1.0.0): presentation_theme :ember, base: :default,
       # roles: { heading: "{bold}{bred}", border: "{red}" } (docs/PRESENTATION.md)
       # (1.0.0) style: { header: :box, bars: :shades, ... } (Presentation::Theme::STYLE)
-      def presentation_theme(id, roles: {}, base: :default, description: nil, style: nil)
+      # (1.0.36) default: true makes it what the theme "default" is in this
+      # game: what players who chose none see ("classic" stays the engine's).
+      def presentation_theme(id, roles: {}, base: :default, description: nil, style: nil, default: false)
         define(:presentation_theme, id, roles: Presentation::Theme.check!(roles, "theme #{id}"), base: base.to_s, description: description,
-                                        style: Presentation::Theme.check_style!(style, "theme #{id}"))
+                                        style: Presentation::Theme.check_style!(style, "theme #{id}"), default: default == true)
       end
 
       # A message template overriding the engine's (1.0.0):

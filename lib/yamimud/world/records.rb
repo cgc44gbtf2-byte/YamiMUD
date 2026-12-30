@@ -20,6 +20,7 @@ module YamiMUD
                   "markup" => :num, "markdown" => :num, "hours" => :string, "currency" => :id,
                   "faction" => :id, "min_standing" => :int, "stock" => :hash, "unlimited" => :bool,
                   "max_stock" => :int, "restock_every" => :num, "restock_amount" => :int, "wallet" => :int,
+                  "delivery" => :ref, # (vehicles bought here wait in that room)
                   "budget" => :int, "dynamic" => :bool, "elasticity" => :num, "repairs" => :bool,
                   "repair_markup" => :num, "appraises" => :bool, "crafts" => :list, "craft_fee" => :int,
                   # 0.20 economy (docs/ECONOMY.md, Merchants)

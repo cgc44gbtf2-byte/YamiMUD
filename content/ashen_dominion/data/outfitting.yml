@@ -1,0 +1,79 @@
+# (1.0.36) The outfitters: one where newcomers arrive in each capital, who
+# sells what a beginner needs. Everything a proficiency starts with
+# (data/proficiencies.yml, kit) and every kind of ammunition: whatever you
+# chose, wherever you began, you can replace it or take up another trade.
+# And a first machine: cheap, plain, and anyone may drive it.
+#
+# contrib/ashen_dominion/build_world.rb writes them as an area of their own,
+# ad_outfitters, which has no rooms and which a world without it seeds by
+# itself at the next start or reload, as it did the training grounds: the
+# capitals' own shops, and what builders made of them, are left alone.
+area: { name: "The outfitters" }
+
+ammunition_stock: 1000   # rounds of each kind; a quarter comes back every restock
+stock: 20
+
+outfitters:
+  kharn_outfitter:
+    name: Quartermaster Hesk
+    keywords: [hesk, quartermaster, outfitter]
+    description: "A broad woman behind two trestle tables, who has kitted out every recruit through that gate for twenty years."
+    room: ad_kharn:muster_yard
+    delivery: ad_kharn:engine_works
+    shop: Hesk's trestles
+  hollowmere_outfitter:
+    name: Ness of the Lower Stair
+    keywords: [ness, outfitter]
+    description: "A soft-voiced trader with a cart of crates under a silk awning. Her machines wait at the top of the stairs, where stairs are no trouble to them."
+    room: ad_hollowmere:hall_of_whispers
+    delivery: ad_wastes:windbreak_canyon
+    shop: Ness's cart
+  meridian_outfitter:
+    name: Kitmaster Oru
+    keywords: [oru, kitmaster, outfitter]
+    description: "A cheerful man in a many-pocketed coat at a folding counter, with a tag on everything and a second tag on the first."
+    room: ad_meridian:grand_concourse
+    delivery: ad_meridian:hangar_deck
+    shop: Oru's counter
+  concord_outfitter:
+    name: Old Sabbat
+    keywords: [sabbat, old, outfitter]
+    description: "A weathered trader on an upturned crate, with one of everything and most of it honest."
+    room: ad_frontier:concord_square
+    delivery: ad_frontier:motor_pool
+    shop: Sabbat's crates
+
+# First machines (the fields of data/vehicles.yml).
+vehicles:
+  patched_trike:
+    name: a patched trike
+    keywords: [trike, patched, bike]
+    description: "Three mismatched wheels, a welded frame and an engine that has outlived four owners. It starts, mostly, and anyone can drive it."
+    profile: ground_vehicle
+    layout: ground_vehicle
+    category: motorcycle
+    movement: ad_sandbike
+    control: ad_vehicle
+    damage: vehicle
+    power: engine
+    mass: 260
+    cargo: 15
+    price: 300
+    positions: { driver: { role: driver, exposed: true } }
+    stats: { mobility: 35, max_speed: 60, structural_durability: 20 }
+  training_mech:
+    name: a training mech
+    keywords: [mech, training, trainer]
+    description: "A squat two-legged frame in chipped yellow paint, with padded knees and a pilot's cage. Every pilot learns to fall over in one of these."
+    profile: mech
+    layout: mech_frame
+    category: mech
+    movement: ad_mech
+    control: ad_mech
+    damage: mech
+    power: reactor
+    sensors: combat_suite
+    mass: 6000
+    price: 1500
+    positions: { pilot: { role: pilot, protection: 0.6, restraint: true, eject: true } }
+    stats: { mobility: 25, actuator_strength: 35, structural_durability: 35 }

@@ -1,0 +1,21 @@
+# (1.0.36) Opponents balanced anew after worlds were seeded with them: the
+# statistics and health earlier releases gave them, in this order: strength,
+# speed, durability, reflexes, perception, energy control, ability output,
+# intelligence, health. A world that still has one of these gets this
+# release's (world/ad_catalog.json) as the creature next appears
+# (lib/encounters.rb, ADRetuned); other values are a builder's and stay.
+# Add the old row here when changing an opponent's numbers.
+reaver_warlord:
+  - [30, 30, 30, 30, 30, 30, 30, 30, 630]
+ashmaw:
+  - [36, 36, 36, 36, 36, 36, 36, 36, 1800]
+drill_champion:
+  - [22, 22, 22, 22, 22, 22, 22, 22, 190]
+shardfall_golem:
+  - [30, 30, 38, 30, 30, 36, 30, 30, 630]
+gatewarden_prime:
+  - [30, 30, 40, 30, 30, 30, 30, 30, 630]
+bridgekeeper:
+  - [30, 30, 38, 30, 30, 30, 30, 30, 630]
+buried_leviathan:
+  - [44, 32, 44, 36, 36, 36, 36, 36, 1800]

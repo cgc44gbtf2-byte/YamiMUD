@@ -39,7 +39,7 @@ module AshenWorld
       {
         world: merged_world, creatures: merged_creatures(enc), items: items, heirlooms: load("heirlooms"),
         companions: load("companions").merge("frontier" => load("companions_frontier"), "rare" => enc["companions"]),
-        vehicles: load("vehicles"), civs: load("civilizations"), settings: load("settings"),
+        vehicles: load("vehicles"), outfitting: load("outfitting"), proficiencies: load("proficiencies"), civs: load("civilizations"), settings: load("settings"),
         paths: load("companion_paths") # (1.0.13)
       }
     end
@@ -411,6 +411,7 @@ module AshenWorld
     out[CATALOG] = catalog
     out[NEWCOMERS] = newcomers(by_id)
     out[DUGOUT] = dugout
+    out[OUTFITTERS] = outfitters(by_id)
     out
   end
 
@@ -444,6 +445,45 @@ module AshenWorld
     end
     { "format" => 2, "key" => NEWCOMERS, "name" => n.dig("area", "name"), "builders" => [], "reset_interval" => 600, "flags" => [], "props" => {},
       "env" => {}, "rooms" => [], "prototypes" => protos, "resets" => resets, "records" => {} }
+  end
+
+  # -- the outfitters (1.0.36) -------------------------------------------------------------------------------
+  OUTFITTERS = "ad_outfitters"
+
+  def ammunition?(id) = !items.dig(id, "gear", "ammo").nil?
+
+  # Every item a proficiency starts with: weapons, their ammunition,
+  # armour, then the rest, each cheapest first.
+  def starting_kit
+    ids = data[:proficiencies].values.grep(Hash).flat_map(&:values).grep(Hash).flat_map { |p| Array(p["kit"]) }
+                              .map { |s| s.split("*").first.delete_prefix("ad_catalog:") }.uniq
+    ids.each { |i| problem!("outfitting: a kit has the unknown item #{i}") unless items[i] }
+    ids.sort_by do |i|
+      g = items[i]["gear"] || {}
+      [if g["weapon"] then 0 elsif g["ammo"] then 1 elsif %w[armor shield].include?(g["category"].to_s) then 2 else 3 end, items[i]["value"].to_i, i]
+    end
+  end
+
+  def outfitters(by_id)
+    o = data[:outfitting]
+    machines = o["vehicles"].map { |id, v| vehicle_proto(id, v).merge("id" => "#{OUTFITTERS}:#{id}") }
+    protos = machines.dup
+    resets = []
+    shops = {}
+    stock = starting_kit.to_h { |i| [cat(i), ammunition?(i) ? o["ammunition_stock"] : o["stock"]] }
+    o["outfitters"].each do |id, n|
+      [n["room"], n["delivery"]].each { |r| problem!("outfitting: no room #{r}") unless by_id[r] }
+      protos << { "id" => "#{OUTFITTERS}:#{id}", "kind" => "npc",
+                  "data" => { "name" => n["name"], "keywords" => n["keywords"], "description" => n["description"], "flags" => ["protected"],
+                              "props" => { "ad_service" => { "shop" => id } } } }
+      resets << { "id" => id, "type" => "npc", "proto" => "#{OUTFITTERS}:#{id}", "room" => n["room"], "limit" => 1 }
+      shops[id] = { "name" => n["shop"], "keeper" => "#{OUTFITTERS}:#{id}", "room" => n["room"], "delivery" => n["delivery"],
+                    "sells" => stock.keys + machines.map { |m| m["id"] }, "buys" => [], "currency" => currency, "wallet" => 20_000,
+                    "stock" => stock, "max_stock" => 60, "restock_every" => 600, "restock_amount" => 5, "markup" => 1.0, "haggle" => 5,
+                    "discounts" => [{ "name" => "a good haggler", "requires" => ["flag:ad_bargainer"], "percent" => "10" }] }
+    end
+    { "format" => 2, "key" => OUTFITTERS, "name" => o.dig("area", "name"), "builders" => [], "reset_interval" => 600, "flags" => [], "props" => {},
+      "env" => {}, "rooms" => [], "prototypes" => protos, "resets" => resets, "records" => { "shop" => shops } }
   end
 
   # (1.0.33) A homestead's furnishings (data/homestead.yml), seeded the same way.
@@ -521,7 +561,7 @@ module AshenWorld
     adds = {}
     new_areas = []
     built.each do |key, area|
-      next if [NEWCOMERS, DUGOUT].include?(key) # (1.0.26, 1.0.33: every world seeds them by itself)
+      next if [NEWCOMERS, DUGOUT, OUTFITTERS].include?(key) # (1.0.26, 1.0.33, 1.0.36: every world seeds them by itself)
 
       old = base[key]
       unless old

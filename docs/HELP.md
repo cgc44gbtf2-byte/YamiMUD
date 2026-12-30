@@ -85,6 +85,16 @@ Entries come from four places, merged by id, later winning:
 
 A topic merged over a command of the same name keeps the command's syntax and aliases.
 
+## Pages for everything in the game (1.0.36)
+
+`help <name>` also answers for every statistic, resource, skill, technique (by its shortcut too), combat state, and whatever kinds a pack adds. They are made from the definitions (`Presentation::Reference`, `Presentation::TechniquePage`), so nobody keeps numbers up to date by hand, and what a technique does is worked out for the character reading it: its damage from them, its cost, rounds, reach, needs, the statistics behind it, what each rank of its skill gives, and whether they have it.
+
+A help topic or a command of the same name comes first, with a line saying how to reach the other (`help skill healing`). `help search` lists these pages too.
+
+- A technique's, skill's or state's `description` is the page's first line.
+- `does:` (a list, on a `combat_action`) says in words what a pack's own code does.
+- `help_topic ..., reference: "passive"` files a page under a kind of its own: `help passive <name>`.
+
 ## Categories
 
 Getting Started, Character Creation, Statistics and Resources, Skills and Abilities, Combat, Equipment, Crafting, Economy, Companions and Summons, Mounts and Vehicles, Appearance, World Exploration, Communication, Roleplay, Building, Administration. A command's own category decides its help category (with a few names placed by subject: crafting, roleplay, abilities); builders' commands are Building, staff commands Administration. Packs and the Studio add categories (`help_category`) or retitle and reorder these.

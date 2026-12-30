@@ -2,7 +2,7 @@
 
 # API Reference
 
-The public surface of YamiMUD 1.0.35 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
+The public surface of YamiMUD 1.0.36 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
 
 - [Pack DSL](#pack-dsl) (587)
 - [Script API](#script-api) (67)
@@ -359,7 +359,7 @@ Called in a pack's `pack.rb` ([CONTENT_PACKS.md](../CONTENT_PACKS.md), [examples
 | `party_role(id, **attrs, &block)` |  | `lib/yamimud/parties/dsl.rb` |
 | `power_system(id, **attrs, &block)` |  | `lib/yamimud/vehicles/dsl.rb` |
 | `practice_event(name, &block)` |  | `lib/yamimud/rpg/dsl.rb` |
-| `presentation_theme(id, roles: …, base: …, description: …, style: …)` | A colour theme (1.0.0): presentation_theme :ember, base: :default, roles: { heading: "{bold}{bred}", border: "{red}" } (docs/PRESENTATION.md) (1.0.0) style: { header: :box, bars: :shades, ... } (Presentation::Theme::STYLE) | `lib/yamimud/content/pack_context.rb` |
+| `presentation_theme(id, roles: …, base: …, description: …, style: …, default: …)` | A colour theme (1.0.0): presentation_theme :ember, base: :default, roles: { heading: "{bold}{bred}", border: "{red}" } (docs/PRESENTATION.md) (1.0.0) style: { header: :box, bars: :shades, ... } (Presentation::Theme::STYLE) (1.0.36) defau… | `lib/yamimud/content/pack_context.rb` |
 | `production_facility(id, **attrs, &block)` |  | `lib/yamimud/economy/dsl.rb` |
 | `progression_rule(&block)` |  | `lib/yamimud/rpg/dsl.rb` |
 | `projectile_type(id, **attrs, &block)` |  | `lib/yamimud/combat/dsl.rb` |

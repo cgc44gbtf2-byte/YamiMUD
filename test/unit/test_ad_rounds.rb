@@ -114,7 +114,8 @@ class TestAdRounds < Minitest::Test
   end
 
   # Between two players, one mashing every key it has and one waiting for
-  # its turns: the same number of actions.
+  # its turns: the same basic attacks (1.0.36: Speed and the weapon decide
+  # those), and one technique at a time beside them, however many are asked for.
   def test_mashing_gains_nothing_between_players
     ring = @world.room("ad_wastes:old_highway")
     a, b = %w[Masher Patient].map { |n| prepare!(ad_char(n, profs: %w[swordsmanship unarmed_combat])) }
@@ -127,7 +128,11 @@ class TestAdRounds < Minitest::Test
       [a, b].each { |c| @rpg.set_resource(c, :health, @rpg.resource_max(c, :health)) }
       names.each { |n| run_line(a, "perform #{n}") }
     end
-    assert_operator (@begun[a].size - @begun[b].size), :<=, 2, "#{@begun[a].size} against #{@begun[b].size}"
+    basic, own = @begun[a].partition { |_, _, id, _| id == "attack" }
+    theirs = @begun[b].select { |_, _, id, _| id == "attack" }
+    assert_operator (basic.size - theirs.size).abs, :<=, 2, "#{basic.size} against #{theirs.size}"
+    assert_operator basic.size, :>=, 30, "every round"
+    assert_operator own.size, :<=, 15, "techniques take two rounds or more"
     assert_one_at_a_time
   end
 
@@ -143,10 +148,10 @@ class TestAdRounds < Minitest::Test
     run_line(c, "kill captain")
     seconds(0.5)
     run_line(c, "queue braced fire")
-    seconds(9)
+    seconds(15) # (the technique, then basic shots with the hands free)
     said = c.heard.join("\n")
     assert_match(/COMBAT — The Old Highway\n.+ vs\. .+\n─+ ROUND 1 ─+/i, said)
-    assert_match(/^PREPARATION\nYou bring your thresher cannon to bear, aiming at the Reaver captain\.$/i, said)
+    assert_match(/^You bring your thresher cannon to bear, aiming at the Reaver captain\.$/i, said, "(1.0.36: a basic shot, beside techniques)")
     assert_match(/^PREPARATION\nYou heave your heavy gun onto your shoulder, aiming toward the Reaver captain\.$/i, said)
     assert_match(/^EXECUTION\nLocked and loaded, you let it go\.$/, said)
     assert_match(/^RECOVERY\nYou steady your stance as smoke pours from the barrel\.\nBraced Fire is recovering\. Next action available in 1 round\.$/, said)
