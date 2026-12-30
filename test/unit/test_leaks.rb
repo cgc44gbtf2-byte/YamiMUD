@@ -40,12 +40,14 @@ class TestLeaks < Minitest::Test
 
   def logout(c)
     @engine.remove_character(c, "leaves.")
-    40.times do
-      break unless c.world
-
+    # (they leave once the save is written: on a busy machine that can take
+    # seconds, and no more of the game's time)
+    till = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 20
+    n = 0
+    while c.world && Process.clock_gettime(Process::CLOCK_MONOTONIC) < till
       sleep 0.01
       @engine.completions.drain
-      tick(0.1)
+      tick(0.1) if (n += 1) <= 40
     end
     flunk "#{c.name} never left" if c.world
   end
