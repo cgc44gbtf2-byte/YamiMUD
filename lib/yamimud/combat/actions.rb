@@ -64,6 +64,8 @@ module YamiMUD
         end
         rounds = rounds_def(f.engagement)
         initiative!(a) if rounds
+        return strike_beside!(a, f, rounds) if rounds && a.data[:basic]
+        return order_basics(a, f) if rounds && basics_order?(a, f, rounds) # (1.0.36)
         return react!(a, f, rounds) if rounds && d["reaction"] && round_opt(rounds, "reactions")
         return queue_round_action(a, f, rounds) if rounds && (f.busy? || f.held?(clock_now))
 
@@ -202,6 +204,7 @@ module YamiMUD
         mark_protocol(actor)
         if t.key?(:rounds)
           cool_down!(a, "preparation")
+          tell_chosen(a)
           schedule_preparation(a)
         else
           announce_start(a)
@@ -315,6 +318,8 @@ module YamiMUD
         return if a.phase == "completed" # (its blow ended the fight)
 
         a.phase = "recovering"
+        return complete(a) if a.data[:basic]
+
         if a.data[:timing]&.key?(:rounds) && !a.data[:reaction]
           stage_state(a, "recovery")
           schedule_recovery(a)
@@ -329,6 +334,11 @@ module YamiMUD
         return if a.cancelled || a.phase == "completed"
 
         a.phase = "completed"
+        if a.data[:basic] # (1.0.36: beside the action; nothing waited for it)
+          @stats[:completed] += 1
+          publish(:combat_action_completed, act: a, actor: a.actor)
+          return
+        end
         f = fighter(a.actor)
         f.current = nil if f.current.equal?(a)
         if a.channel
@@ -367,7 +377,8 @@ module YamiMUD
         end
         # (1.0.35) in rounds everyone is always about something: a creature
         # decides on the beat, before its ordinary attack takes the round
-        if (d = rounds_def(f.engagement)) && ai_controlled?(actor)
+        # (1.0.36: with basic attacks beside the action, on its beat event)
+        if (d = rounds_def(f.engagement)) && ai_controlled?(actor) && !basics_def(d)
           wait = beat_at(f.engagement, d, automatic_beat(f, d)) - clock_now
           wait.positive? ? ai_think_soon(actor, wait) : ai_think(actor)
           return
@@ -380,6 +391,10 @@ module YamiMUD
       # declared when the fighter is free again.
       def kick_auto(actor)
         f = actor.fighter or return
+        if f.auto && f.target && (d = rounds_def(f.engagement)) && basics_def(d) # (1.0.36)
+          schedule_beat(actor, f, d, open_beat(f.engagement, d)) if (f.next_auto.nil? || f.next_auto.cancelled) && !passive?(actor)
+          return
+        end
         return unless f.auto && f.engagement && !f.busy? && f.queue.empty? && f.target
         return if passive?(actor) || f.held?(clock_now)
         # Players follow the mode; AI controllers decide (and attack) in any mode.
@@ -451,7 +466,7 @@ module YamiMUD
 
         a.cancelled = true
         a.cancel_events
-        if a.data[:timing]&.key?(:rounds)
+        if a.data[:timing]&.key?(:rounds) && !a.data[:basic]
           end_stage_state(a)
           note_result(a, reason == :interrupted ? "interrupted" : "cancelled")
           stall!(a.actor) # (what goes wrong costs this beat: nothing automatic starts over in it)
@@ -470,7 +485,7 @@ module YamiMUD
         tell(a.actor, "{yellow}#{message}{x}") if message && !repeat_note?(a.actor, message)
         publish(reason == :interrupted ? :combat_action_interrupted : :combat_action_cancelled, act: a, actor: a.actor, reason: reason)
         mark_protocol(a.actor)
-        next_action(a.actor) unless a.channel || %i[defeated ended left moved fled disengaged].include?(reason)
+        next_action(a.actor) unless a.channel || a.data[:basic] || %i[defeated ended left moved fled disengaged].include?(reason)
       end
 
       # Stops automatic attacks (tests, staff, a game's scripts).

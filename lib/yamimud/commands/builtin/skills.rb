@@ -328,13 +328,6 @@ module YamiMUD
           ctx.reply(f.lines(*out.compact))
         end
 
-        def card_rows(f, pairs)
-          return pairs.map { |a, b| "#{a}: #{b}" }.join("\n") if f.sr?
-
-          w = pairs.map { |a, _| a.size }.max
-          pairs.map { |a, b| "  #{f.command(ANSI.escape(a))}#{' ' * (w - a.size)}  #{f.c(:dim, b)}" }.join("\n")
-        end
-
         def skill_label(l, t)
           sid = Array(t.skills&.keys).first || Array(t.any_skills).first
           (sid && l.defs.skill(sid.to_s)&.name) || t.kind.to_s.capitalize
@@ -375,39 +368,18 @@ module YamiMUD
           exact = list.select { |t, _, _| t.name.downcase == q }
           hits = exact.empty? ? list.select { |t, _, _| t.name.downcase.start_with?(q) } : exact
           hits = list.select { |t, _, _| t.name.downcase.include?(q) } if hits.empty? && q.size >= 3
-          ctx.fail!("There is no #{ctx.command.name.sub(/s\z/, '')} called #{phrase}.") if hits.empty?
+          if hits.empty? # (1.0.36: by its shortcut, or of the other kind)
+            hits = ctx.engine.presentation.help.reference.find("technique #{phrase}", ctx.actor).map { |h| [h.def, nil, nil] }
+          end
+          ctx.fail!("There is no #{ctx.command.name.sub(/ies\z/, 'y').sub(/s\z/, '')} called #{phrase}.") if hits.empty?
           if hits.size > 1
             names = hits.map { |t, _, _| t.name }.sort.first(8)
             ctx.fail!("'#{phrase}' could be #{names.join(', ')}#{hits.size > 8 ? ' ...' : ''}.")
           end
-          t, status, why = hits.first
-          info = tech_info(ctx, l, t)
-          state = case status
-                  when :learned then why.empty? ? f.c(:success, "Known") : "Known, but needs #{why.join('; ')} now"
-                  when :access then "Yours while you have the equipment"
-                  when :lent then "Usable while your lent skill lasts"
-                  when :available then "You can learn it #{t.hint || l.mode_words(t.mode)}"
-                  else "Locked: needs #{why.join('; ')}"
-                  end
-          rows = [["Status", state], ["Skill", skill_label(l, t)]]
-          rows << ["Shortcut", info[:words].join(", ")] unless info[:words].empty?
-          rows << ["Cost", info[:cost]] unless info[:cost].empty?
-          rows << ["Cooldown", info[:cd]] unless info[:cd].empty?
-          rows << ["Now", info[:now]] if %i[learned access lent].include?(status) && !info[:now].empty?
-          out = [f.header(t.name, t.kind.to_s.capitalize)]
-          out += [f.wrap(t.description.to_s), ""] unless t.description.to_s.strip.empty?
-          out << f.kv(rows, indent: 2)
-          if info[:defn] && %i[learned access lent].include?(status)
-            use = info[:words].first || "perform #{t.name.downcase}"
-            pairs = [["#{use} <target>", "use it (no target: whoever you are fighting)"]]
-            pairs << ["autotech add #{t.name.downcase}", "have it used for you in a fight"] if ctx.engine.respond_to?(:autotech)
-            out += ["", f.subheader("Use"), card_rows(f, pairs)]
-          elsif status == :available && t.mode.to_s == "trainer"
-            out += ["", f.subheader("Learn"), card_rows(f, [["train #{t.name.downcase}", "with a trainer who teaches it"]])]
-          elsif status == :available && t.mode.to_s == "book"
-            out += ["", f.subheader("Learn"), card_rows(f, [["learn <book or scroll>", "study one that teaches it"]])]
-          end
-          ctx.reply(f.lines(*out))
+          # (1.0.36) the same page as 'help <name>'
+          ref = ctx.engine.presentation.help.reference
+          t = hits.first.first
+          ctx.reply(ref.page(f, Presentation::Reference::Hit.new("technique", t.id, t.name, t), ctx.actor))
         end
 
         # -- training ------------------------------------------------------------------

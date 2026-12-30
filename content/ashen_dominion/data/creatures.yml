@@ -192,6 +192,7 @@ creatures:
     machine: true
   reaver_warlord:
     name: the Reaver Warlord
+    health: 0.55
     keywords: [warlord, reaver]
     description: "A giant in welded mech plate on a throne of engine parts, a vibro-axe across his knees."
     kind: patrol

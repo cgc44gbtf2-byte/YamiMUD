@@ -121,7 +121,7 @@ Built in *(1.0.0: the five named themes first)*:
 
 | Theme | |
 |---|---|
-| `classic` | the engine's colours (before 1.0.0 called `default`, which still names it) |
+| `classic` | the engine's colours (what `default` names too, unless a pack says which theme is the game's: `presentation_theme …, default: true`, 1.0.36; the Ashen Dominion's is `ashen`) |
 | `modern_dark` | a restrained true-colour palette (clients with fewer colours get the nearest), shaded bars, ruled tables, the standard prompt |
 | `minimal` | little colour, no frames, ASCII bars, compact spacing and detail, the minimal prompt |
 | `high_contrast` | bold and bright, heavy rules, words for notices |
@@ -650,7 +650,7 @@ Placeholders are `%{name}` (unknown ones are empty), colours are tags or `{@role
 |---|---|
 | `help_topic id, text, title:, aliases:, category:, summary:, syntax:, arguments:, requirements:, examples:, related:, keywords:, permission:` | a help file ([HELP.md](HELP.md)) |
 | `help_category id, title:, order:, description:` | a help category |
-| `presentation_theme id, roles:, base:, description:` | a theme |
+| `presentation_theme id, roles:, base:, description:, style:, default:` | a theme; `default: true` (1.0.36): what players who chose none see |
 | `message_template id, text` | a message's wording |
 
 The last pack loaded wins; the Studio's records win over packs. `--check-content` checks all of them.

@@ -13018,7 +13018,7 @@
         },
         "resources": {
           "health": {
-            "max": 630
+            "max": 495
           }
         },
         "combat": {
@@ -15520,8 +15520,8 @@
         "stats": {
           "strength": 22,
           "speed": 22,
-          "durability": 22,
-          "reflexes": 22,
+          "durability": 18,
+          "reflexes": 18,
           "perception": 22,
           "energy_control": 22,
           "ability_output": 22,
@@ -15529,7 +15529,7 @@
         },
         "resources": {
           "health": {
-            "max": 190
+            "max": 133
           }
         },
         "combat": {

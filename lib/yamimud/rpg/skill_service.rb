@@ -313,7 +313,7 @@ module YamiMUD
         end
         if t.mode == "quest" && t.quest
           log = e.respond_to?(:quest_log) ? e.quest_log : { "completed" => {} }
-          out << "the quest #{t.quest} completed" unless (log["completed"] || {}).key?(t.quest)
+          out << "the quest #{quest_title(t.quest)} completed" unless (log["completed"] || {}).key?(t.quest)
         end
         out
       end
@@ -406,6 +406,12 @@ module YamiMUD
         tell(e, "{bgreen}You have learned #{t.name}.{x}", progress: true)
         @changed_skills&.[]=(e, true) if e.is_a?(Character)
         true
+      end
+
+      # A quest by its name, never its id.
+      def quest_title(id)
+        q = @engine.respond_to?(:quests) && @engine.quests.respond_to?(:definition) ? @engine.quests.definition(id) : nil
+        (q.respond_to?(:name) ? q.name : nil) || id.to_s.split(":").last.split("_").map(&:capitalize).join(" ")
       end
 
       def mode_words(mode)
@@ -521,7 +527,7 @@ module YamiMUD
         t = technique_for_action(actor, act.defn.id) or return
         done = Array(t.effects).sum { |x| technique_effect(actor, act, t, x) }
         @engine.events.publish(:technique_used, entity: actor, technique: t.id, action: act.defn.id, act: act, changed: done)
-        return unless done.positive?
+        return unless done.positive? || act.defn["sets_state"] # (1.0.36: a stance taken counts too)
 
         target = Array(act.targets).first
         return if Array(act.targets).any? { |x| @engine.combat.practice_withholds?(x, "skills") } # (1.0.26) training, not practice
@@ -1176,6 +1182,9 @@ module YamiMUD
           out["weapon_categories"] = []
           out["weapon_tags"] = []
           out["weapon_classes"] = []
+          # (1.0.36) An ordinary attack with empty hands is unarmed, though
+          # its action says "weapon" (whatever is held).
+          out["uses"] |= ["unarmed"] if act.defn["uses"].to_s == "weapon" && act.profile && act.profile["item"].nil? && act.defn["kind"].to_s == "attack"
         end
         out
       end
@@ -1188,8 +1197,12 @@ module YamiMUD
         return unless actor && target && !actor.equal?(target) # (never oneself)
         return if friendly?(actor, target)
 
-        award_rules(actor, on, "#{on}:#{act.id}:#{x[:hit]}:#{target.object_id}", true, combat_attrs(act),
-                    repeat_key: "t:#{target.respond_to?(:id) ? target.id : target.object_id}")
+        key = "t:#{target.respond_to?(:id) ? target.id : target.object_id}"
+        award_rules(actor, on, "#{on}:#{act.id}:#{x[:hit]}:#{target.object_id}", true, combat_attrs(act), repeat_key: key)
+        # (1.0.36) A technique that lands is practised, though harm is all it
+        # does (technique_used counts what others change; once for either).
+        t = act.actor.equal?(actor) && technique_for_action(actor, act.defn.id) or return
+        award_rules(actor, "technique", "tech:#{act.id}", true, { "techniques" => [t.id] }, repeat_key: key)
       end
 
       def from_defense(x)

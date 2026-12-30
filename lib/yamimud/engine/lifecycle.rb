@@ -80,9 +80,10 @@ module YamiMUD
         @world.load!
         @world.ensure_bootstrap!(config["game.start_room"])
         gear.install_guards # before the first resets: world-unique items
-        @world.reset_all!
+        first = gear.spawned_during { @world.reset_all! }
         @world.schedule_resets!
         start_world_systems
+        gear.outfit_spawned!(first)
         setup_bootstrap unless @accounts.dev_owner_bootstrap?
         load_rate_limits
         # From here on, disk writes happen on the background writer.

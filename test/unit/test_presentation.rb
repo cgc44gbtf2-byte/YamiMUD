@@ -242,6 +242,27 @@ class TestPresentation < Minitest::Test
     assert_match(/affects, aim, alias/, ANSI.strip(sr), "a screen reader hears one list")
   end
 
+  # (1.0.36) A pack's `default: true` theme is what a player who chose none
+  # sees; "classic" stays the engine's, and what a player chose stays.
+  def test_a_pack_names_the_games_default_theme
+    pack("ember", <<~RUBY)
+      presentation_theme :cinder, base: :default, roles: { "heading" => "{#ff0000}" }
+      presentation_theme :ember, base: :default, default: true, roles: { "heading" => "{#ffb060}{bold}" }
+      presentation_theme :late, base: :default, roles: { "bad" => "{#010203}" }
+    RUBY
+    boot(PACKS + %w[ember])
+    pres = @engine.presentation
+    classic = P::Theme::BUILTIN["classic"]
+    assert_equal pres.theme("ember"), pres.theme("default")
+    assert_equal pres.theme("ember"), pres.theme_of(nil), "at the login screen too"
+    assert_equal classic["heading"], pres.theme("classic")["heading"]
+    assert_equal classic["heading"], pres.theme("late")["heading"], "a base of default is the engine's"
+    c = char
+    assert_equal pres.theme("ember"), pres.theme_of(c)
+    P::Prefs.set(@engine, c, "theme", "classic")
+    assert_equal classic["heading"], pres.theme_of(c)["heading"], "their own choice stays"
+  end
+
   def test_packs_and_records_add_and_override_help
     pack("guide", <<~RUBY)
       help_category :lore, title: "Lore", order: 5, description: "The world's history."

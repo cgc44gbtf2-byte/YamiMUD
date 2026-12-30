@@ -265,6 +265,43 @@ combat_boss_status do |e, api|
   ADEncounters.status(api, e)
 end
 
+# (1.0.36) An existing world keeps the creatures it was seeded with, so an
+# opponent balanced anew in a later release stayed as it was there. As one
+# is about to appear, its statistics and health become this release's, but
+# only where they are exactly what an earlier release gave it
+# (data/retuned.yml) and nothing else in its definition differs: what a
+# builder has touched is left alone.
+module ADRetuned
+  EARLIER = ADLib.load("retuned").freeze
+  STATS = %w[strength speed durability reflexes perception energy_control ability_output intelligence].freeze
+  FIELDS = %w[stats resources].freeze
+
+  module_function
+
+  # This release's definitions of them, read as the world reads its own.
+  def seeds
+    @seeds ||= JSON.parse(File.read(File.expand_path("../world/ad_catalog.json", __dir__)))["prototypes"]
+                   .select { |p| EARLIER.key?(p["id"].delete_prefix("ad_catalog:")) }.to_h { |p| [p["id"], YamiMUD::Prototype.from_h(p).data] }
+  end
+
+  def row(data) = STATS.map { |s| data.dig("stats", s).to_f } + [data.dig("resources", "health", "max").to_f]
+
+  def apply!(proto)
+    id = proto.id.to_s
+    old = EARLIER[id.delete_prefix("ad_catalog:")] or return
+    mine = proto.data
+    return unless old.any? { |r| r.map(&:to_f) == row(mine) } && (seed = seeds[id])
+    return unless mine.except(*FIELDS) == seed.except(*FIELDS)
+
+    FIELDS.each { |k| mine[k] = JSON.parse(JSON.generate(seed[k])) }
+    YamiMUD::Log.info("[ashen_dominion] #{id}: this release's statistics and health")
+  end
+end
+
+on(:before_reset_spawn, priority: 90) do |e|
+  YamiMUD.best_effort("retuned") { ADRetuned.apply!(e[:prototype]) } if e[:prototype].id.to_s.start_with?("ad_catalog:")
+end
+
 # World bosses' spawn conditions.
 on(:before_reset_spawn) do |e|
   api = ADHooks.api or next

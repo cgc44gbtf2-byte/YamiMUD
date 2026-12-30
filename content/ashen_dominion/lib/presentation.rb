@@ -5,7 +5,7 @@
 # that show what is particular to this game: your origin, your heirloom
 # and its Legacy. No sprites: everything is text.
 
-presentation_theme :ashen, base: :default, description: "Rust, sand and aether: the Ashen Dominion's colours.",
+presentation_theme :ashen, base: :default, default: true, description: "Rust, sand and aether: the Ashen Dominion's colours.",
                            roles: { "heading" => "{#e8a75a}{bold}", "subheading" => "{#d08a3c}", "border" => "{#7a4a22}",
                                     "label" => "{#c9b28a}", "value" => "{#f2e6cf}", "accent" => "{#6fd3e8}", "link" => "{#6fd3e8}{underline}",
                                     "good" => "{#9ccc65}", "warn" => "{#f2c14e}", "bad" => "{#e0533d}", "dim" => "{#8a7a66}",

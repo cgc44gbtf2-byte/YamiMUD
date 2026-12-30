@@ -195,7 +195,7 @@ localization:                # (1.0.30) the game's language (docs/LOCALIZATION.m
   locale: en                 # en, or a language there are files for (es, pt-BR); others need the i18n gem, English fills the gaps
 
 presentation:                # how the game is shown (docs/PRESENTATION.md): defaults of players' 'prefs'
-  theme: default             # classic (also called default), modern_dark, minimal, high_contrast, monochrome, muted, plain, or a pack's or the Studio's
+  theme: default             # default (the game's own: with the Ashen Dominion, ashen), or ashen, classic, modern_dark, minimal, high_contrast, monochrome, muted, plain, or a pack's or the Studio's
   width: auto                # auto (the client's window, else 80) or 40-250 columns
   detail: standard           # compact | standard | detailed
   prompt: classic            # off | classic (rpg.prompt) | minimal | standard | detailed | custom

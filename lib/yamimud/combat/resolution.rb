@@ -260,6 +260,11 @@ module YamiMUD
 
         costs = costs.select { |r, _| rpg.defs.resources.key?(r) }
         return true if costs.empty? || !rpg.block(defender)
+
+        # (1.0.36) in rounds with basic attacks: what they cost to keep off
+        spec = basics_def(rounds_def(defender.fighter&.engagement))
+        costs = costs.transform_values { |n| n.to_f * spec["defense_cost"].to_f } if spec
+        return true if costs.values.all? { |n| n.to_f <= 0 }
         return false unless rpg.can_afford?(defender, costs)
 
         rpg.atomic(reason: :combat) { |x| costs.each { |r, n| x.on(defender).consume(r, n.to_f) } }

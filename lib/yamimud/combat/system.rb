@@ -35,6 +35,7 @@ module YamiMUD
       include AI
       include Tactics
       include Rounds
+      include BasicAttacks
       include Presentation
       include Feed
       include Summary

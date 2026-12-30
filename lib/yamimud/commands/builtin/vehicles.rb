@@ -105,10 +105,16 @@ module YamiMUD
           name = Array(words).join(" ").strip
           return current(ctx, s, me, need: need) if name.empty?
 
-          hit = Targeting.find(nearby(s, me), name)
+          hit = Targeting.find(nearby(s, me), name) || by_name(nearby(s, me), name.split)
           hit ||= (v = s.vehicle_of(me)) && v.matches?(name) ? v : nil
           ctx.fail!("You don't see #{name} here.") if need && !hit
           hit
+        end
+
+        # The one every word given belongs to.
+        def by_name(list, words)
+          want = words.map(&:downcase) - %w[a an the]
+          want.size > 1 ? list.find { |v| v.respond_to?(:matches?) && want.all? { |w| v.matches?(w) } } : nil
         end
 
         def current(ctx, s, me, need: true)
@@ -152,7 +158,13 @@ module YamiMUD
         def cmd_board(ctx, s, me)
           ctx.require_args!
           words = ctx.argv.dup
-          v = find(ctx, s, me, [words.shift])
+          # (1.0.36) its whole name first ("board training mech"), else the
+          # last words are a position ("board mech gunner")
+          v = by_name(nearby(s, me), words)
+          v ? words.clear : v = find(ctx, s, me, [words.shift])
+          if words.size > 1 && s.role(v, words.last)
+            words = [words.last] # ("board training mech pilot")
+          end
           if s.vehicle_of(me).nil? && s.combat.enabled? && s.combat.engaged?(me) && s.hatch_room(v) && !s.allowed?(me, v, "board")
             return s.board_hostile(me, v)
           end
@@ -328,7 +340,7 @@ module YamiMUD
             end
             ctx.reply(lines.empty? ? "Nothing for sale here, and you own no vehicles." : lines.join("\n"))
           when "buy"
-            ctx.fail!("Buy what?") if rest.empty?
+            ctx.fail!("Buy what? ('vehicle list' shows what is for sale here.)") if rest.empty?
             v, cost, cur = s.purchase(me, rest.join(" "))
             ctx.reply("You buy #{v.name} for #{cost} #{cur}. It waits for you in #{v.room.name}.")
           when "rent"

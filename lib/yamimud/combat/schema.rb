@@ -28,7 +28,7 @@ module YamiMUD
         "queue_limit" => { type: :int, min: 1, max: 5 }, "queue_full" => { type: :choice, in: %w[replace refuse] },
         "reactions" => { type: :bool }, "reactions_per_round" => { type: :int, min: 0, max: 5 },
         "reaction_stages" => { type: :list }, "reaction_bonus" => { type: :num, min: 0, max: 1 }, "reaction_costs" => { type: :hash },
-        "interruptions" => { type: :bool }, "show_round_headers" => { type: :bool }, "max_prep" => { type: :int, min: 1, max: 10 }, "technique_recovery" => { type: :int, min: 0, max: 5 },
+        "interruptions" => { type: :bool }, "show_round_headers" => { type: :bool }, "max_prep" => { type: :int, min: 1, max: 10 }, "technique_recovery" => { type: :int, min: 0, max: 5 }, "basic_attacks" => { type: :hash },
         "tempo" => { type: :hash }, "round_stats" => { type: :hash }, "weapons" => { type: :hash }, "weapon_worth" => { type: :hash }, "resist" => { type: :hash },
         "npc_counter" => { type: :num, min: 0, max: 1 }, "npc_flee" => { type: :num, min: 0, max: 1 }, "npc_tactics" => { type: :num, min: 0, max: 1 }, "defense_span" => { type: :num, min: 0, max: 10 }
       } },
@@ -149,7 +149,7 @@ module YamiMUD
         "presentation" => { type: :hash },
         "order" => { type: :int },
         # (1.0.16) short words players may type for it (Combat::Shortcuts)
-        "aliases" => { type: :list },
+        "aliases" => { type: :list }, "does" => { type: :list }, # (1.0.36: what scripts add to it, in words, for its help page)
         # (1.0.16) automatic use (Combat::AutoTech): allowed (default),
         # permission (an ultimate: only with 'autotech ultimates on'), never
         "automation" => { type: :choice, in: %w[allowed permission never] },

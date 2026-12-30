@@ -15,7 +15,7 @@
 weapon_class :pistol, category: :weapon, hands: 1, damage: %w[piercing] do
   # (1.0.12 balance: each firearm has its own cadence, its damage set to it)
   profile :fire, noun: "shot", damage: [3, 6], types: %w[piercing], range: [1, 25], interval: 1.2, execution: 0.3, recovery: 0.45,
-                 ammo: { type: "pistol_round", per_shot: 1 }, penetration: 3
+                 ammo: { type: "pistol_round", per_shot: 1 }, penetration: 6 # (1.0.36: 3 before; its light rounds lost most to armour)
 end
 weapon_class :rifle, category: :weapon, hands: 2, damage: %w[piercing] do
   profile :fire, noun: "shot", damage: [4, 8], types: %w[piercing], range: [1, 50], interval: 1.6, execution: 0.4, recovery: 0.6,
@@ -52,14 +52,15 @@ end
 # (1.0.13) Practice by use: an aether art, a device or a utility is
 # practised by using its techniques. Each proficiency without a practice
 # rule of its own, and each whose rule is its techniques, gets all of its
-# techniques (the newer ones too).
+# techniques (the newer ones too); (1.0.36) so does each that no blow of a
+# weapon practises (mech piloting, survival, tracking).
 AD_PRACTICE = lambda do |p|
   rules = Array(p["practice"]).map(&:dup)
   ids = Array(p["abilities"]).map { |a| a["id"] }
   tech = rules.find { |r| r["on"].to_s == "technique" }
   if tech
     tech["when"] = { "techniques" => (Array(tech.dig("when", "techniques")) + ids).uniq }
-  elsif rules.empty? || %w[weapon shot unarmed].none? { |st| ADLib::TECHNIQUES.dig(p["category"], p["id"], "style") == st }
+  elsif rules.none? { |r| r["on"].to_s == "combat_hit" } || %w[weapon shot unarmed].none? { |st| ADLib::TECHNIQUES.dig(p["category"], p["id"], "style") == st }
     rules << { "on" => "technique", "xp" => 4, "when" => { "techniques" => ids } }
   end
   rules
@@ -342,12 +343,12 @@ configure_rpg_skill :swordsmanship do
   unlock :quick_slash, at: "Novice", mode: :trainer, action: :quick_slash, description: "A fast, light cut."
   unlock :basic_thrust, at: "Novice", mode: :trainer, action: :basic_thrust, description: "A straight thrust."
   unlock :sweeping_cut, at: "Apprentice", mode: :trainer, action: :sweeping_cut, description: "A wide cut at everyone in front of you."
-  unlock :defensive_stance, at: "Apprentice", mode: :trainer, kind: :stance, action: :defensive_stance,
+  unlock :defensive_stance, description: "A guard that gives nothing away.", at: "Apprentice", mode: :trainer, kind: :stance, action: :defensive_stance,
                             effects: [{ modifier: { stat: :durability, op: :add, value: 4 }, duration: 20, message: "You settle into a defensive stance." }]
-  unlock :crescent_strike, at: "Adept", mode: :book, action: :crescent_strike
-  unlock :blade_counter, at: "Adept", mode: :trainer, action: :blade_counter
-  unlock :phantom_cut, at: "Expert", mode: :quest, quest: "skills:the_phantom_blade", action: :phantom_cut
-  unlock :sovereign_blade, at: "Master", mode: :trainer, action: :sovereign_blade
+  unlock :crescent_strike, description: "A rising, curved cut that carries all your weight.", at: "Adept", mode: :book, action: :crescent_strike
+  unlock :blade_counter, description: "Turn their missed blow into your cut.", at: "Adept", mode: :trainer, action: :blade_counter
+  unlock :phantom_cut, description: "A cut nobody sees until it has already landed.", at: "Expert", mode: :quest, quest: "skills:the_phantom_blade", action: :phantom_cut
+  unlock :sovereign_blade, description: "The master's cut: everything you know of the sword in one stroke.", at: "Master", mode: :trainer, action: :sovereign_blade
 end
 
 # -- trainers -------------------------------------------------------------------------------

@@ -342,6 +342,11 @@ class TestAshenDominionMultiplayer < Minitest::Test
       # nothing, and rightly counts for nothing). Tried again soon if it isn't
       # ready: a fight can be shorter than two of its cooldowns.
       rpg = @engine.rpg
+      # (1.0.36) Basic blows and defending cost no stamina any more, so a
+      # fighter is winded here by hand, as by a sprint.
+      if (Time.now - (@last_breath ||= Time.at(0))) > 4 && (c = trio.find { |x| @engine.combat.engaged?(x) })
+        rpg.set_resource(c, :stamina, rpg.resource_max(c, :stamina) / 2.0)
+      end
       winded = trio.any? { |c| @engine.combat.engaged?(c) && rpg.resource_value(c, :stamina).to_f < rpg.resource_max(c, :stamina).to_f - 5 }
       if @engine.combat.engagement_of(boss) && winded && (Time.now - (@last_breath ||= Time.at(0))) > 4
         (@breath_out ||= []) << whole(cl["Fenn"], "perform ad_shared_breath", 0.2)

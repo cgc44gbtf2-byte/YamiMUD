@@ -117,6 +117,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 - [Backups and restores](OPERATIONS.md#backups-and-restores) · Running a server
 - [Banks run by players](ECONOMY.md#banks-run-by-players) · Economy
+- [Basic attacks beside techniques (1.0.36)](COMBAT.md#basic-attacks-beside-techniques-1036) · Universal Combat and Projectile System (0.14.0)
 - [Behaviour and commands](COMPANIONS.md#behaviour-and-commands) · Companions, pets and summons
 - [Benchmarks](OPERATIONS.md#benchmarks) · Running a server
 - [Blueprints](CONSTRUCTION.md#blueprints) · Player construction and base building
@@ -584,6 +585,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Packages listed](PROTOCOLS.md#packages-listed) · Client protocols
 - [Packs](PRESENTATION.md#packs) · Presentation
 - [Packs and builders](PRESENTATION.md#packs-and-builders) · Presentation
+- [Pages for everything in the game (1.0.36)](HELP.md#pages-for-everything-in-the-game-1036) · The help system
 - [parties](reference/CONFIGURATION.md#parties) · Configuration Reference
 - [Parties and members](PARTIES.md#parties-and-members) · Parties
 - [Party combat](PRESENTATION.md#party-combat) · Presentation

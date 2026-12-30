@@ -30,7 +30,7 @@ module YamiMUD
       ROUND_DEFAULTS = {
         "round_seconds" => 2.0, "queue_limit" => 1, "queue_full" => "replace", "reactions" => true, "reactions_per_round" => 1,
         "reaction_stages" => %w[ready executing preparing], "reaction_bonus" => 0.15, "reaction_costs" => { "stamina" => 3 },
-        "interruptions" => true, "show_round_headers" => true, "max_prep" => 4, "technique_recovery" => 0,
+        "basic_attacks" => false, "interruptions" => true, "show_round_headers" => true, "max_prep" => 4, "technique_recovery" => 0,
         # Damage keeps its worth per second: see round_tempo.
         "tempo" => { "enabled" => true, "gain" => 0.3, "min" => 0.5, "max" => 4.0 },
         # Statistics, bounded: at `at` or more, `less` rounds fewer (a
@@ -189,6 +189,7 @@ module YamiMUD
 
         was = [classic[:prep] + classic[:exec] + classic[:recovery] + policy("timing")["min_gap"].to_f, 0.2].max
         worth = (a.defn["round_gain"] || t["gain"]).to_f * a.defn["cooldown"].to_f
+        seconds = 0.0 if basics_def(d) && !basic_action?(a.defn) # (1.0.36: basic attacks go on meanwhile, so it costs none)
         own = a.defn["round_worth"] || (a.defn["auto"] || basic_action?(a.defn) ? Hash(d["weapon_worth"])[(a.profile || {})["class"].to_s] : nil) || 1.0
         ((worth + seconds) / (worth + was)).clamp(t["min"].to_f, t["max"].to_f) * own.to_f
       end
@@ -393,9 +394,10 @@ module YamiMUD
       # reason to refuse it: it is checked again when it comes.
       def wait_in_rounds(a)
         f = a.actor.fighter or return
-        return unless f.current && a.channel.nil? && (d = rounds_def(f.engagement)) && !(a.defn["reaction"] && round_opt(d, "reactions"))
+        return unless a.channel.nil? && !a.data&.[](:basic) && (d = rounds_def(f.engagement)) && !(a.defn["reaction"] && round_opt(d, "reactions"))
 
-        [f.current.recover_end.to_f - clock_now, 0].max
+        till = f.current ? f.current.recover_end.to_f : beat_at(f.engagement, d, open_beat(f.engagement, d))
+        [till - clock_now, 0].max
       end
 
       # A choice accepted because its cooldown would be over by its turn, whose
@@ -408,6 +410,14 @@ module YamiMUD
         raise ValidationError, "#{a.name} isn't ready yet (#{left.round(1)}s)." if left > wait + 0.05
       end
 
+      # Chosen between beats, with nothing under way: it is heard, and comes
+      # with the next round.
+      def tell_chosen(a)
+        return unless a.data[:by].nil? && a.engagement && a.data[:begins].to_f > clock_now + EPS && Combatant.player?(a.controller)
+
+        tell(a.actor, { "standard" => "{@dim}Next: #{a.name}.{x}", "compact" => "{@dim}next: #{a.name}{x}" })
+      end
+
       # What to do next, while something else is under way: one action by
       # default (queue_limit). A new order takes the last one's place
       # (queue_full: replace) or is refused (refuse).
@@ -418,7 +428,7 @@ module YamiMUD
         end
         limit = [round_opt(d, "queue_limit").to_i, 1].max
         if f.queue.size >= limit
-          raise ValidationError, "#{f.queue.last.name} is already next ('queue clear' forgets it)." if by || round_opt(d, "queue_full").to_s != "replace"
+          raise ValidationError, "#{f.queue.last.name} is already next ('cancel queue' forgets it)." if by || round_opt(d, "queue_full").to_s != "replace"
 
           was = f.queue.pop
           was.cancelled = true
@@ -710,6 +720,7 @@ module YamiMUD
         d = eng && rounds_def(eng) or return
         out["round"] = beat_index(eng, d) + 1
         out["round_seconds"] = round_seconds(d)
+        (b = basic_attacks_of(cb)) && out["basic_attacks"] = b[:rate].round(1)
         if (a = f.current) && (st = stage_rounds(a)) && out["action"]
           out["action"].merge!("stage" => st[:stage], "rounds_left" => st[:left], "rounds" => a.data[:timing][:rounds])
         end
@@ -741,6 +752,9 @@ module YamiMUD
           lines << "Action: #{a.name}#{a.target && !a.target.equal?(cb) ? " at #{a.target.pn}" : ''} (#{what})"
         else
           lines << "Action: none"
+        end
+        if (b = basic_attacks_of(cb)) # (1.0.36)
+          lines << "Basic attacks: #{format('%.1f', b[:rate])} a round (#{stat_name(b[:stat])} and your weapon)"
         end
         lines << "Next: #{f.queue.empty? ? 'nothing chosen' : f.queue.map(&:name).join(', ')}"
         re = available_reactions(cb)

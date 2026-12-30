@@ -55,13 +55,13 @@ class TestAdTechniqueBalance < Minitest::Test
     end
 
     # Damage per second to the dummy, and the technique's uses per minute.
-    def fight(att, tech: nil)
+    def fight(att, tech: nil, seeds: SEEDS)
       dummy = { "stats" => STATS.to_h { |s| [s, 20] }, "behavior" => "passive" }
       sc = { "rooms" => 0, "sides" => [att.merge("name" => "attacker"), dummy.merge("name" => "dummy")] }
       rooms = layout(sc)
       td = tech && @sys.defs.action(tech)
       out = Hash.new(0.0) # damage and uses by action
-      SEEDS.each do |sd|
+      seeds.each do |sd|
         @now = 0.0
         @entries = []
         @sys.seed_source = ->(_id) { 5000 + sd }
@@ -98,7 +98,7 @@ class TestAdTechniqueBalance < Minitest::Test
         end
         cleanup([a, t])
       end
-      out.merge("seconds" => (SECONDS * SEEDS.size).to_f)
+      out.merge("seconds" => (SECONDS * seeds.size).to_f)
     end
   end
 
@@ -116,7 +116,14 @@ class TestAdTechniqueBalance < Minitest::Test
   end
 
   def autos_fight(weapon, skills = {}) = (@autos ||= {})[[weapon, skills]] ||= sim.fight(attacker(weapon, skills))
-  def autos(weapon, skills = {}) = autos_fight(weapon, skills).then { |f| f["auto_damage"] / f["seconds"] }
+  # (1.0.36) Weapons against each other over many more fights: heavy shots are
+  # few and big, and with SEEDS alone a weapon's share moved by a tenth with
+  # the order the tests ran in, as wide as the bands below.
+  MANY = (1..(SEEDS.size * 5)).to_a.freeze
+  def autos(weapon, skills = {})
+    f = (@many ||= {})[[weapon, skills]] ||= sim.fight(attacker(weapon, skills), seeds: MANY)
+    f["auto_damage"] / f["seconds"]
+  end
 
   # What a technique adds per second: its own damage, less the auto-attacks
   # it took the place of (valued at their average hit, not that fight's

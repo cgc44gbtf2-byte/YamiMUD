@@ -167,7 +167,7 @@ class TestADGrowth < Minitest::Test
   def test_doing_the_thing_itself_is_practice
     { "swordsmanship" => "combat_hit", "spearmanship" => "combat_hit", "unarmed_combat" => "combat_hit", "evasion" => "combat_defense",
       "medicine" => "treat", "mining" => "extract" }.each do |skill, on|
-      assert_equal [on, "technique"], @rpg.defs.skill(skill).skill["practice"].map { |r| r["on"] }, skill
+      assert_equal [on, "technique"], @rpg.defs.skill(skill).skill["practice"].map { |r| r["on"] }.uniq, skill
     end
   end
 

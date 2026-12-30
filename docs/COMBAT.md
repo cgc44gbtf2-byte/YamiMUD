@@ -255,6 +255,7 @@ A game: `combat_policy default_mode: "rounds"`, or a mode of its own. A server: 
 | `technique_recovery` | 0 | rounds of recovery after every technique (below) |
 | `weapons`, `weapon_worth` | | `{ sniper_rifle: { fire: [1, 1, 0] } }`, `{ sniper_rifle: 0.88 }` |
 | `tempo` | gain 0.3, 0.5 to 4 | damage, below |
+| `basic_attacks` | off | (1.0.36) ordinary attacks beside techniques, [below](#basic-attacks-beside-techniques-1036) |
 | `round_stats`, `resist` | | statistics, below |
 | `npc_counter`, `npc_flee`, `npc_tactics`, `defense_span` | 0.25, 0.25, 0.2, 3 | how often a creature counters an opening, runs when it would, and takes cover or backs away when it would; how much longer the policy's defence limit looks back |
 
@@ -297,6 +298,22 @@ What an action doesn't say comes from its weapon profile (`rounds: [1, 1, 0]`) o
 
 Creatures, companions and summoned ones keep the same rules; a creature decides on the beat, before its ordinary attack takes the round. Bosses' surroundings (hazards, reinforcements) are their pack's own and not actions.
 
+### Basic attacks beside techniques (1.0.36)
+
+With `basic_attacks: true` (or a hash of the fields below) everyone who fights strikes with what they hold every round by themselves, whatever technique they prepare, use or recover from. The one action a round is for techniques, chosen defences and movement. The Ashen Dominion fights this way; the bundled `rounds` mode doesn't.
+
+How many a round is the weapon's own pace (its interval, execution and recovery, quickened by whatever quickens it: a specialist's proficiency) times `density + stat_gain x statistic`. It needn't be whole: 1.5 is one, then two. Each blow is worth what it stands for, so the damage per second is that of the other modes in fewer, weightier blows.
+
+| Field | Default | |
+| --- | --- | --- |
+| `stat`, `stats` | `speed`, `{}` | the statistic behind the number; another by weapon class: `{ rifle: "perception" }` |
+| `density`, `densities` | 0.55, `{}` | the share of the weapon's own blows; by weapon class: `{ pistol: 0.3 }` |
+| `stat_gain`, `density_max` | 0.004, 1.0 | what each point adds; the most it comes to |
+| `max` | 5 | blows a round at most |
+| `defense_cost` | 0 | the share of a passive defence's price that is paid (with blows every round stamina would never come back; a chosen defence has its own price) |
+
+Typing `attack` turns them on someone and takes no round. A technique's worth no longer counts the ordinary attacks it takes the place of, as it takes none (`tempo: { gain: }`). A weapon that shoots every other round is brought to bear in between. `combat` shows how many a round, and `Char.Combat` carries `basic_attacks`.
+
 ### Breaking a preparation
 
 Stuns and anything that forbids everything, a state that forbids this action (silence), being seized, a staggering blow, `interrupt(actor, source: "technique")` from a pack, moving, and losing the weapon. An ordinary hit doesn't. Against a stagger or a technique its fighter may hold on: `interrupt_resist` plus Durability (physical) or Energy Control (energy), at most 0.4 from the statistic. An interrupted action does no damage, uses no ammunition, starts no cooldown, completes nothing (no practice, no completed event); what was paid as it began stays paid. What goes wrong costs that beat.
@@ -319,7 +336,7 @@ An action with a cooldown is used as often as before, and only keeps its fighter
 
 ### Players' commands
 
-`queue <action> [who]`, `queue list`, `queue clear`, `cancel action`, `cancel queue` (they work in the other modes too), `combat` (round, action and stage, rounds left, next, reactions, cooldowns), `combat rounds on|off`. Everything else is as it was, shortcuts included; automatic techniques take their turn when nothing else has been chosen, one a round, and never break off what was typed.
+Typing a technique (its name or its shortcut) in a fight chooses it for the next free round; there is no need to type `queue`. Also: `queue <action> [who]`, `queue list`, `queue clear`, `cancel action`, `cancel queue` (they work in the other modes too), `combat` (round, action and stage, rounds left, next, reactions, cooldowns), `combat rounds on|off`. Everything else is as it was, shortcuts included; automatic techniques take their turn when nothing else has been chosen, one a round, and never break off what was typed.
 
 ### Told by its stages
 

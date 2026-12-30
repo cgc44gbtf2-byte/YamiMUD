@@ -859,7 +859,7 @@ Eighteen sets: the three earlier civilization sets, unchanged (Bastion Warplate,
 
 ## Vehicles and mechs
 
-Eight vehicle prototypes, sold by dealers (`vehicle buy`):
+Fourteen vehicle prototypes, sold by dealers (`list` shows them, `buy <vehicle>` buys one). *(1.0.36)* The **patched trike** (300 drams) and the **training mech** (1,500 drams) are first machines: the [outfitters](#economy-and-extraction) of every capital sell them, and anyone may drive them. The original eight:
 
 | Vehicle | Category | Statistic profile | Movement |
 |---|---|---|---|
@@ -894,7 +894,8 @@ Nothing of the pilot's goes into the machine's Strength, Durability or hull. Dri
 | Businesses | Founded with drams, with upkeep. |
 | Production | Condensers in each capital refill the water shops. |
 | Trade routes | Ore and crystal caravans from the camp to the capitals, and a water train back, paying the Sunscar toll. |
-| Shops | 15 item shops and 3 vehicle dealers. They buy what players bring, and a "good haggler" discount follows the bargainer flag. |
+| Outfitters | *(1.0.36)* One where newcomers arrive in each capital, selling everything a proficiency starts with, all six kinds of ammunition by the thousand, and two first machines (`data/outfitting.yml`; the area `ad_outfitters`, which an existing world adds by itself). |
+| Shops | 15 item shops and the vehicle dealers of Kharn, Meridian Spire and Concord. They buy what players bring, and a "good haggler" discount follows the bargainer flag. |
 
 **Resources:** water, Aetherite, iron ore, copper, silicon, carbon composites, biological materials, alloy scrap, electronic components and ancient fragments.
 
@@ -1135,6 +1136,8 @@ Tests: `test/unit/test_ad_growth.rb`.
 
 ### Rounds
 
+*(1.0.36)* **Basic attacks go on every round**, beside whatever technique you prepare, use or recover from ([how](../COMBAT.md#basic-attacks-beside-techniques-1036)). How many depends on Speed and the weapon: a sword about 1.3 a round for a beginner, fists and pistols near that, a cannon one every other round. Techniques are typed by name or shortcut.
+
 *(1.0.35)* The game fights in rounds of two seconds ([how rounds work](../COMBAT.md#rounds-1035)). `data/rounds.yml` says how many everything takes; `lib/rounds.rb` applies it.
 
 | | Rounds |
@@ -1149,20 +1152,21 @@ Tests: `test/unit/test_ad_growth.rb`.
 | Ultimates | 4 (2 to prepare); hard to interrupt |
 | Reloading / fleeing | 2 / 1 |
 
-**Balance.** Measured with the same characters and seeds in the old mode and in rounds:
+**Balance.** Measured again for 1.0.36, with the same characters and seeds:
 
-- Each hand-balanced technique adds what its rank promises (`test/integration/test_ad_technique_balance.rb`); some thirty are tuned under `worth`.
-- Elites, regional and world bosses keep their party sizes (`test_ashen_dominion_balance.rb`). Surveyed: all 23 regional bosses fall to three (7 of 9 times or better) and not to one (the Bridgekeeper apart, once in six before it was adjusted), all six world bosses to six and not to three. Recovery takes rounds from a creature's plain attacks, so four that relied on them were made stronger: Ashmaw, the Buried Leviathan, the Gatewarden Prime and the Bridgekeeper; the Shardfall Golem, whose attacks are nearly all special ones, was made a little weaker.
-- Nine builds against each other, 216 fights each way, share won:
+- Every weapon's basic attacks deal 85 to 105% of a sword's in a minute (bare hands 65 to 90%), and each hand-balanced technique adds what its rank promises (`test/integration/test_ad_technique_balance.rb`; `worth`, `weapon_worth` and `densities` in `data/rounds.yml`).
+- Elites, regional and world bosses keep their party sizes (`test_ashen_dominion_balance.rb`). Surveyed: every regional boss falls to three and none to one, all six world bosses to six and none to three. Drill Champion Korva and the Reaver Warlord, both swordsmen in plate, lost some health: with nothing spent on defending they outlasted the parties they are meant for.
+- Nine builds against each other, 216 fights, share won:
 
 | | sword | spear | fists | pistol | rifle | sniper | heavy | fire | aether |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| before | 40% | 46% | 4% | 17% | 67% | 77% | 83% | 67% | 48% |
-| rounds | 73% | 52% | 27% | 46% | 79% | 25% | 81% | 31% | 35% |
+| 1.0.34 (no rounds) | 40% | 46% | 4% | 17% | 67% | 77% | 83% | 67% | 48% |
+| 1.0.35 | 73% | 52% | 27% | 46% | 79% | 25% | 81% | 31% | 35% |
+| 1.0.36 | 38% | 69% | 10% | 35% | 67% | 52% | 71% | 54% | 54% |
 
-The spread is narrower than it was (25 to 81%, 4 to 83% before). Swords, fists and pistols gained; sniper rifles and fire lost, because a prepared shot gives the other side a round.
+(Beginners' techniques, everything automatic, no companions. Bare hands need the proficiency to grow before they win against armed players, as before.)
 
-(Beginners' techniques, everything automatic, no companions; median 26 seconds, 36 before. Bare hands need the proficiency to grow before they win against armed players, as before.)
+**Training.** Ten minutes against raiders teach as much as before rounds: swordsmanship +117 with blows alone and +159 with techniques (105 and 138 in 1.0.34). Three things that taught nothing do now: ordinary punches (and knuckle weapons) practise Unarmed Combat; a technique that only does harm (Aether Bolt, Ember Dart, Force Shove) practises its proficiency when it lands; a stance does when it is taken.
 
 ## Persistence, reload and copyover
 

@@ -68,6 +68,8 @@ creatures:
     tier: 4
     rank: elite
     equip: [ashsteel_longsword, dominion_plate]
+    stats: { durability: -4, reflexes: -4 }
+    health: 0.35
     behavior: defensive
     abilities: [ad_shield_bash, ad_bulwark]
     respawn: 600

@@ -2,7 +2,7 @@
 
 # Configuration Reference
 
-Every setting of YamiMUD 1.0.35, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
+Every setting of YamiMUD 1.0.36, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
 
 [server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [parties](#parties) · [extraction](#extraction) · [territory](#territory) · [warfare](#warfare) · [achievements](#achievements) · [construction](#construction) · [property](#property) · [notes](#notes) · [gear](#gear) · [localization](#localization) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [tls](#tls) · [websocket](#websocket) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging) · [deployment](#deployment)
 
@@ -229,7 +229,7 @@ Every setting of YamiMUD 1.0.35, from the annotated [config/yamimud.yml](../../c
 
 | Setting | Default | |
 |---|---|---|
-| `presentation.theme` | `default` | classic (also called default), modern_dark, minimal, high_contrast, monochrome, muted, plain, or a pack's or the Studio's |
+| `presentation.theme` | `default` | default (the game's own: with the Ashen Dominion, ashen), or ashen, classic, modern_dark, minimal, high_contrast, monochrome, muted, plain, or a pack's or the Studio's |
 | `presentation.width` | `auto` | auto (the client's window, else 80) or 40-250 columns |
 | `presentation.detail` | `standard` | compact \| standard \| detailed |
 | `presentation.prompt` | `classic` | off \| classic (rpg.prompt) \| minimal \| standard \| detailed \| custom |
