@@ -279,7 +279,8 @@ chapters:
 
   - title: Vehicles and Mechs
     text: |2
-        'vehicle buy <kind>'      at a dealer (the Engine Works and Mech Gantry in Kharn, the Hangar Deck in Meridian Spire)
+        'list', 'buy <vehicle>'   at a dealer (the Engine Works and Mech Gantry in Kharn, the Hangar Deck in Meridian Spire),
+                                  or a first trike or mech from any capital's outfitter
         'mount <vehicle>'         climb aboard
         'pilot <vehicle>'         take the controls
         'steer <direction>'       drive or fly

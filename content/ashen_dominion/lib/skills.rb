@@ -92,6 +92,7 @@ ADLib::PROFS.each_with_index do |(id, p), i|
     practice = AD_PRACTICE.(p)
     configure_rpg_skill p["reuse"].to_sym, **{ name: name, category: category, order: 100 + i }.compact do
       Array(practice).each { |r| practice(**r.transform_keys(&:to_sym)) }
+      mastery "Master" # (as the others)
     end
   else
     rpg_skill id.to_sym, name: p["name"] || id.split("_").map(&:capitalize).join(" "), category: category, order: 100 + i do
@@ -316,7 +317,7 @@ ADLib::SYNC.each_value do |a|
     skills: a["combined"].to_h { |pid, st| [ADLib.skill_of(pid).to_sym, ADTechGen::STAGES[st - 1]] },
     requires: AD_REQUIRES.(a["requires"]),
     mode: :script,
-    hint: "learned beside a #{who.to_s.empty? ? 'companion' : who} you trust (bond #{a.dig('sync', 'bond')})"[0, 160],
+    hint: "learned beside #{who.to_s.match?(/\A[aeiou]/) ? 'an' : 'a'} #{who.to_s.empty? ? 'companion' : who} you trust (bond #{a.dig('sync', 'bond')})"[0, 160],
     action: a["id"].to_sym,
     effects: a["effects"] ? AD_EFFECTS.(a["effects"]) : nil
   }.compact
@@ -345,11 +346,40 @@ configure_rpg_skill :swordsmanship do
   unlock :sweeping_cut, at: "Apprentice", mode: :trainer, action: :sweeping_cut, description: "A wide cut at everyone in front of you."
   unlock :defensive_stance, description: "A guard that gives nothing away.", at: "Apprentice", mode: :trainer, kind: :stance, action: :defensive_stance,
                             effects: [{ modifier: { stat: :durability, op: :add, value: 4 }, duration: 20, message: "You settle into a defensive stance." }]
-  unlock :crescent_strike, description: "A rising, curved cut that carries all your weight.", at: "Adept", mode: :book, action: :crescent_strike
+  unlock :crescent_strike, description: "A rising, curved cut that carries all your weight.", at: "Adept", mode: :trainer, action: :crescent_strike
   unlock :blade_counter, description: "Turn their missed blow into your cut.", at: "Adept", mode: :trainer, action: :blade_counter
-  unlock :phantom_cut, description: "A cut nobody sees until it has already landed.", at: "Expert", mode: :quest, quest: "skills:the_phantom_blade", action: :phantom_cut
+  unlock :phantom_cut, description: "A cut nobody sees until it has already landed.", at: "Expert", mode: :trainer, action: :phantom_cut
   unlock :sovereign_blade, description: "The master's cut: everything you know of the sword in one stroke.", at: "Master", mode: :trainer, action: :sovereign_blade
 end
+
+# (1.0.37) The bundled techniques whose teacher, book, scroll or relic
+# isn't in this world: the capitals' trainers teach them, wherever the first
+# proficiency of each is taught.
+AD_BUNDLED = %i[shield_bash guarded_counter guardian_stance flame_infused_blade burning_crescent crimson_blade_storm thunder_volley
+                restorative_pulse regenerative_aura flame_bolt].freeze
+AD_BUNDLED_OF = { swordsmanship: %w[shield_bash guarded_counter guardian_stance flame_infused_blade burning_crescent crimson_blade_storm],
+                  archery: %w[thunder_volley], restoration: %w[restorative_pulse regenerative_aura], fire_manipulation: %w[flame_bolt] }.freeze
+AD_BUNDLED.each { |id| configure_skill_technique id, mode: :trainer }
+configure_skill_technique :flame_bolt, skills: { fire_manipulation: "Novice" }
+configure_skill_technique :steady_hands, name: "Steady Aim" # (Ashen Dominion has a Steady Hands of its own)
+
+# (1.0.37) The bundled skills with no part in this game: nothing teaches,
+# practises or asks for them, and 'skill tree' offered them as "open to
+# learn". Whoever has one keeps it.
+skill_policy out_of_play: %w[
+  beast_taming camouflage water_manipulation beast_training concealment energy_projection herbal_medicine counterattacking disguise
+  energy_absorption familiar_bonding history leatherworking staff_mastery wind_manipulation arcane_knowledge light_armor_mastery riding
+  tailoring flying jewelcrafting medium_armor_mastery monster_knowledge energy_sensing heavy_armor_mastery light_manipulation sailing
+  conjuration cooking damage_mitigation darkness_manipulation energy_concealment piloting scythe_mastery appraisal carpentry
+  energy_resistance metal_manipulation summoning whip_mastery chain_mastery investigation leadership mechanical_operation necromancy
+  diplomacy enchantment inscription poison_manipulation trap_detection binding gemcutting lockpicking persuasion sound_manipulation
+  barrier_magic intimidation sleight_of_hand deception logging spatial_magic temporal_magic fishing grappling negotiation transformation
+  hunting suppression teaching divination skinning farming mounted_combat ritual_magic curse_magic one_handed_swordsmanship
+  two_handed_swordsmanship dual_swordsmanship flame_reinforcement flame_constructs striking kicking joint_manipulation
+  defensive_swordsmanship offensive_swordsmanship precision_swordsmanship offensive_manipulation defensive_manipulation
+  construct_manipulation utility_manipulation sword_and_shield quickdraw_swordsmanship elemental_magic anatomy firearms
+  flame_projection
+]
 
 # -- trainers -------------------------------------------------------------------------------
 # One trainer hall per capital: it teaches every proficiency its
@@ -374,8 +404,8 @@ ADLib.civ_ids.each do |civ|
   end
   # Prerequisite skills a proficiency needs (Weapon Mastery before Swordsmanship).
   skills[:weapon_mastery] ||= { max: 300, xp: 40, fee: { ADLib.currency.to_sym => "5 + level / 20" } } if skills.key?(:swordsmanship)
-  techniques.concat(%w[quick_slash basic_thrust sweeping_cut defensive_stance blade_counter sovereign_blade]) if skills.key?(:swordsmanship)
-  skills[:firearms] ||= { max: 300, xp: 40, fee: { ADLib.currency.to_sym => "5 + level / 20" } }
+  techniques.concat(%w[quick_slash basic_thrust sweeping_cut defensive_stance crescent_strike blade_counter phantom_cut sovereign_blade]) if skills.key?(:swordsmanship)
+  AD_BUNDLED_OF.each { |sid, ids| techniques.concat(ids) if skills.key?(sid) }
   techniques.concat(ADLib::GENERAL_ABILITIES.map { |a| a["id"] })
   # (1.0.13) combined techniques, wherever any of their proficiencies is taught
   techniques.concat(ADLib::COMBINED.values.select { |a| (Array(a["learn"]) & %w[trainer reputation]).any? && a["combined"].keys.any? { |pid| ADLib::PROFS.dig(pid, "trainers", civ) } }

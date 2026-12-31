@@ -272,7 +272,7 @@ module YamiMUD
           gain = base && base.positive? ? (strength_at(t, d, act, sid, at) / base) - 1.0 : 0.0
           text = []
           text << "It opens to you." if i.zero? && start.positive?
-          text << "#{gain >= 0.995 ? "#{num((gain + 1).round(1))} times" : "#{pct(gain)} more"} #{d && d['kind'] == 'attack' ? 'damage' : 'effect'} than at #{ladder.ranks[start][0]}." if gain >= 0.01
+          text << "#{gain >= 0.995 ? "#{num((gain + 1).round(1))} times the" : "#{pct(gain)} more"} #{d && d['kind'] == 'attack' ? 'damage' : 'effect'} #{gain >= 0.995 ? 'it has' : 'than'} at #{ladder.ranks[start][0]}." if gain >= 0.01
           text += Array(s.skill["passives"]).select { |x| rank_at?(ladder, x["at"], name, at) }.map { |x| "#{gift_words(x)}." }
           more = rpg.defs.techniques.values.select { |x| x.id != t.id && Hash(x.skills).keys.first == sid && rank_at?(ladder, x.skills[sid], name, at) }
           text << "Opens #{listed(more.sort_by { |x| [x.order.to_i, x.name] }.map(&:name), 3)}." if i.positive? && more.any?
@@ -298,12 +298,21 @@ module YamiMUD
       # "Healing Rank III" as its ranks are called here: "Healing Adept".
       ROMAN = %w[I II III IV V VI VII VIII IX X].freeze
       def rank_names(text)
+        return text unless text.include?(" Rank ")
+
         rpg.defs.skills.each_value do |s|
           next unless text.include?("#{s.name} Rank ") && (ladder = rpg.defs.ladder_for(s))
 
           text = text.gsub(/#{Regexp.escape(s.name)} Rank (X|IX|IV|V?I{1,3}|V)\b/) { "#{s.name} #{ladder.ranks[ROMAN.index(Regexp.last_match(1))]&.first || Regexp.last_match(0)[/Rank.*/]}" }
         end
         text
+      end
+
+      # "Swordsmanship Adept and Speed 18 (you have 10)"; what has a list
+      # of its own in it stays apart.
+      def needs_words(why)
+        why = Array(why).map(&:to_s)
+        why.any? { |w| w.match?(/;|, | or /) } ? why.join("; and ") : join(why)
       end
 
       # -- whether you have it ---------------------------------------------------------------------------------
@@ -313,15 +322,15 @@ module YamiMUD
         hint = t.hint || rpg.mode_words(t.mode)
         case status&.to_sym
         when :learned
-          lines = [why.empty? ? f.c(:success, "You know it.") : "You know it, but now it needs #{why.join('; ')}."]
+          lines = [why.empty? ? f.c(:success, "You know it.") : "You know it, but now it needs #{needs_words(why)}."]
           lines << "#{f.command("autotech add #{t.name.downcase}")} has it used for you in a fight." if actor.is_a?(Character) && @engine.respond_to?(:autotech) && t.action
           lines
         when :access then ["It is yours while you have the equipment."]
         when :lent then ["You can use it while your lent skill lasts."]
         when :available
-          ["You can learn it now: #{hint}.", ("#{f.command("train #{t.name.downcase}")} with one of them in the room." if hint.to_s.include?("trainer") || hint.to_s.include?("instructor"))]
-        when :locked then ["Not yet: it needs #{why.join('; ')}.", ("Then it is #{'learned ' unless hint.to_s.start_with?('usable')}#{hint}." unless hint.to_s.empty?)]
-        else [hint.to_s.start_with?("usable") ? "#{hint.to_s.capitalize}." : "Learned #{hint}."]
+          ["You can learn it now: #{hint.to_s.delete_prefix('learned ')}.", ("#{f.command("train #{t.name.downcase}")} with one of them in the room." if hint.to_s.include?("trainer") || hint.to_s.include?("instructor"))]
+        when :locked then ["Not yet: it needs #{needs_words(why)}.", ("Then it is #{'learned ' unless hint.to_s.start_with?('usable', 'learned')}#{hint}." unless hint.to_s.empty?)]
+        else [hint.to_s.start_with?("usable") ? "#{hint.to_s.capitalize}." : "Learned #{hint.to_s.delete_prefix('learned ')}."]
         end
       end
     end

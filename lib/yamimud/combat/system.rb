@@ -381,6 +381,8 @@ module YamiMUD
       # nothing keeps a reference to it.
       def gone(entity)
         @vital_cache.delete(entity)
+        @last_summary&.delete(entity) # (1.0.37: these two kept everyone who had ever fought)
+        @remembered.delete(entity) if entity.is_a?(Character)
         @launch_slots&.delete(entity)
         @offers.delete_if { |(a, b), _| a.equal?(entity) || b.equal?(entity) } unless @offers.empty?
         forget_corpse(entity) if entity.is_a?(Item)

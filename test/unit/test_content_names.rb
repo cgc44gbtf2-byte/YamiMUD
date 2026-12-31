@@ -58,12 +58,20 @@ class TestContentNames < Minitest::Test
     @world.place_character(c, @world.room("sanctum:hall"))
     assert_match(/could be Watch Tower \(construction:watch_tower\) or Watch Tower \(ashen_dominion:ad_watch_tower\)/,
                  act(c, "build plan watch tower north"))
-    # skills and techniques the same way: Steady Hands is both the bundled skills pack's and the game's
+    # skills and techniques the same way. (1.0.37: the game renamed the bundled
+    # Steady Hands, so no two of its techniques share a name now; here it has
+    # its own name back.)
+    techs = @rpg.defs.techniques
+    assert_equal [], techs.values.group_by { |d| d.name.downcase }.select { |_, l| l.size > 1 }.keys
+    bundled = techs["steady_hands"].dup
+    bundled.define_singleton_method(:name) { "Steady Hands" }
+    defs = @rpg.defs.dup
+    defs.instance_variable_set(:@techniques, techs.merge("steady_hands" => bundled))
     @world.place_character(c, @world.room("ad_kharn:gate"))
-    assert_equal "ad_steady_hands", N.with_context("ashen_dominion") { @rpg.defs.find_technique("steady hands").id }
-    assert_equal "steady_hands", N.with_context("skills") { @rpg.defs.find_technique("steady hands").id }
-    assert_raises(N::Ambiguous) { @rpg.defs.find_technique("steady hands") }
-    assert_equal "steady_hands", @rpg.defs.find_technique("skills:steady hands").id
+    assert_equal "ad_steady_hands", N.with_context("ashen_dominion") { defs.find_technique("steady hands").id }
+    assert_equal "steady_hands", N.with_context("skills") { defs.find_technique("steady hands").id }
+    assert_raises(N::Ambiguous) { defs.find_technique("steady hands") }
+    assert_equal "steady_hands", defs.find_technique("skills:steady hands").id
   end
 
   def test_validation_and_the_studio_list_every_shared_name

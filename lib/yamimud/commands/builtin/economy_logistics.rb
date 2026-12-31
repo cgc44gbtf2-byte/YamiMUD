@@ -247,10 +247,11 @@ module YamiMUD
           when "routes", "caravans"
             routes = eco.defs.all(:route).values
             ctx.fail!("There are no trade routes.") if routes.empty?
+            place = ->(id) { ctx.engine.gameplay.index.get("shop", id)&.name || ctx.world.room(id)&.name || "a place far off" }
             ctx.reply(routes.map do |rt|
               c = lg.caravans[rt.id] || {}
               en_route = Array(c["trips"]).map { |t| "#{t['goods'].map { |p, n| "#{n} #{ctx.world.prototype(p)&.name || p}" }.join(', ')} (in #{((t['arrives'] - eco.wall_now) / 60.0).ceil}m)" }
-              "#{rt.name} (#{rt['method'] || 'caravan'}): #{rt['from']} -> #{rt['to']}#{"; on the way: #{en_route.join('; ')}" unless en_route.empty?}"
+              "#{rt.name} (#{rt['method'] || 'caravan'}): #{place.(rt['from'])} to #{place.(rt['to'])}#{"; on the way: #{en_route.join('; ')}" unless en_route.empty?}"
             end.join("\n"))
           else
             ctx.usage!

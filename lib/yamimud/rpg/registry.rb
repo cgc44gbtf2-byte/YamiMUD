@@ -108,6 +108,10 @@ module YamiMUD
 
       # (1.0.11) Content::Names: exact ids, namespaced (pack:id), names;
       # across packs the current context's, else Ambiguous.
+      # (1.0.37) Skills a game has no use for, of those the bundled packs
+      # bring (skill_policy out_of_play), aren't offered or explained.
+      def skill_in_play?(id) = !@skill_policy["out_of_play"].include?(id.to_s)
+
       def find_skill(word) = Content::Names.pick(@skills, word, origins: origin_table(:skill, @skills), what: "skill")
       def find_technique(word) = Content::Names.pick(@techniques, word, origins: origin_table(:technique, @techniques), what: "technique")
 

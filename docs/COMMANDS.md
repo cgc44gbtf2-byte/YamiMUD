@@ -399,7 +399,7 @@ Commands resolve by exact name, then alias, then an unambiguous prefix (by prior
 | `combatadmin` | `cadmin` | `combatadmin [engagements\|show <id>\|log [id]\|peace <who\|here>\|mode <who> <mode>\|injure <who> <injury> [part]\|heal <who>\|state <who> <state> [seconds]\|state <who> clear <state>\|stats\|sim <scenario> [n]]` | Inspect and intervene in fights: engagements, full logs, stopping a fight (audited). |
 | `dig` |  | `dig <direction> [room key \| area:key \| -] [name]` | Create a room (or use an existing one) and link it both ways. Without a key (or with -) the next free key is allocated. |
 | `draft` |  | `draft <start\|use\|stop\|list\|show\|diff\|validate\|publish\|discard\|map> [area] ...` | Work on a copy of an area and publish it when ready. |
-| `eedit` |  | `eedit <id> [in <area\|zone:key\|global>] [show \| set <field> <value> \| create \| delete]` | Edit a event record (data for content packs; events run on schedule). |
+| `eedit` |  | `eedit <id> [in <area\|zone:key\|global>] [show \| set <field> <value> \| create \| delete]` | Edit an event record (data for content packs; events run on schedule). |
 | `envcond` |  | `envcond <scope> <name> <intensity 1-100> [seconds] \| envcond <scope> <name> clear` | Set a condition with an intensity (simulated if a condition_type exists). |
 | `envinfo` |  | `envinfo [room]` | Effective environment of a room: inherited attributes, rules, light, weather. |
 | `envset` |  | `envset <weather <region> <state> \| condition <scope> <name> [seconds] \| clear <scope> <name> \| time [calendar] <hour> [day] [month] [year] \| regions>` | Change the environment: weather in a region, persistent conditions, the time. |

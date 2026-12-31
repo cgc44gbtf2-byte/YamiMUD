@@ -73,7 +73,7 @@ module YamiMUD
         end
         d.stats.each_value { |s| s.skill? || add.("statistic", s.id, s.name, s, s.abbrev) }
         d.resources.each_value { |r| add.("resource", r.id, r.name, r) }
-        d.skills.each_value { |s| add.("skill", s.id, s.name, s) }
+        d.skills.each_value { |s| add.("skill", s.id, s.name, s) if d.skill_in_play?(s.id) }
         d.techniques.each_value { |t| add.("technique", t.id, t.name, t) }
         c&.all(:state)&.each_value { |s| add.("state", s.id, s.name, s) }
         packs.each { |x| add.(x.attributes[:reference].to_s, x.id, x.attributes[:title], x, *Array(x.attributes[:aliases])) }
@@ -147,7 +147,7 @@ module YamiMUD
           out += ["", f.kv([["Yours", "#{num(v)}#{r ? " (rank #{r.respond_to?(:name) ? r.name : r})" : ''}"]])]
         end
         out += part(f, "In a fight", bullets(f, statistic_uses(s.id, actor)))
-        skills = rpg.defs.skills.values.select { |k| Hash(k.skill["scaling"]).key?(s.id) }.sort_by { |k| [-k.skill["scaling"][s.id].to_f, k.name] }
+        skills = rpg.defs.skills.values.select { |k| rpg.defs.skill_in_play?(k.id) && Hash(k.skill["scaling"]).key?(s.id) }.sort_by { |k| [-k.skill["scaling"][s.id].to_f, k.name] }
         out += part(f, "Skills it helps", bullets(f, [skills.empty? ? nil : listed(skills.map(&:name), 12)]))
         asks = rpg.defs.techniques.values.count { |t| needs_stat?(t.requires, s.id) }
         out += bullets(f, ["#{asks} techniques and abilities ask for a minimum of it."]) if asks.positive?
@@ -245,10 +245,10 @@ module YamiMUD
         rows << ["Statistics", names(h["scaling"])] unless Hash(h["scaling"]).empty?
         needs = Hash(h["prereqs"]).map { |k, v| "#{rpg.defs.skill(k)&.name || k} #{num(v)}" } + Hash(h["stats"]).map { |k, v| "#{stat_name(k)} #{num(v)}" }
         rows << ["To learn it", needs.join(", ")] unless needs.empty?
-        kids = Array(rpg.defs.skill_children[s.id])
+        kids = Array(rpg.defs.skill_children[s.id]).select { |k| rpg.defs.skill_in_play?(k.respond_to?(:id) ? k.id : k) }
         kids = kids.map { |k| k.respond_to?(:name) ? k.name : rpg.defs.skill(k)&.name }.compact
         rows << ["Leads to", listed(kids, 8)] unless kids.empty?
-        rows << ["Part of", rpg.defs.skill(h["parent"])&.name] if h["parent"] && rpg.defs.skill(h["parent"])
+        rows << ["Part of", rpg.defs.skill(h["parent"])&.name] if h["parent"] && rpg.defs.skill(h["parent"]) && rpg.defs.skill_in_play?(h["parent"])
         out += ["", f.kv(rows)] unless rows.empty?
         out += part(f, "Getting better", bullets(f, skill_ways(s, h)))
         out += part(f, "What it opens", rank_lines(f, s, actor))

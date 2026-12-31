@@ -856,7 +856,7 @@ class TestConstruction < Minitest::Test
     assert_match(/no blueprint called castle/, act(a, "build inspect castle"))
     assert_match(/You could plan it here/, act(a, "build inspect shelter"))
     assert_match(/Here: The Lots isn't zoned for commercial/, act(a, "build inspect market_stall"))
-    assert_match(/labourers +npc +6\.0 work an hour/, act(a, "build workers"))
+    assert_match(/Labourers +people +6\.0 work an hour/, act(a, "build workers"))
     assert_match(/Your structures: none/, act(a, "structures"))
     assert_match(/Usage: build/, act(a, "build frobnicate"))
     s = raise!(a, "shelter", "north")

@@ -52,3 +52,7 @@ combat_ops.select { |kind, verb, _, _| kind == :action && verb == :define }.each
   end
   configure_combat_action id.to_sym, **add unless add.empty?
 end
+# (1.0.37) The techniques taken over from the engine's own packs are not
+# among this pack's actions: theirs is set here.
+own = combat_ops.select { |kind, verb, _, _| kind == :action && verb == :define }.map { |o| o[2].to_s }
+ADRounds::CFG["worth"].each { |id, w| configure_combat_action(id.to_sym, round_worth: w) unless own.include?(id) }

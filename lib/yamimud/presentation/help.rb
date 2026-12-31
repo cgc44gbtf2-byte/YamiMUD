@@ -71,7 +71,7 @@ module YamiMUD
       def category_title(id) = categories.dig(id.to_s, "title") || id.to_s.tr("_", " ").capitalize
 
       def entries
-        sig = [@engine.content.all(:help_topic).map(&:object_id), @p.records.object_id, @engine.commands.all.size]
+        sig = [@engine.content.all(:help_topic).map(&:object_id), @p.records.object_id, @engine.commands.version]
         return @entries[1] if @entries && @entries[0] == sig
 
         out = {}

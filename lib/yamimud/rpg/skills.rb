@@ -34,7 +34,7 @@ module YamiMUD
       TEMP_PROGRESS = %w[none accumulate learn].freeze
       DEFAULT_POLICY = { "ladder" => nil, "max" => 1000.0, "multiplier" => 1.0, "temporary_progress" => "none",
                          "practice_cooldown" => 2.0, "practice_daily" => 500.0, "repeat_window" => 300.0, "repeat_decay" => 0.5,
-                         "stat_ref" => 100.0, "temporary_stacking" => "highest",
+                         "stat_ref" => 100.0, "temporary_stacking" => "highest", "out_of_play" => [],
                          "methods" => %w[trainer practice combat crafting gathering exploration training book scroll quest
                                          achievement faction instructor script admin] }.freeze
       EVENTS = %i[skill_learned skill_experience_gained skill_rank_advanced skill_mastery_achieved technique_unlocked
@@ -106,6 +106,7 @@ module YamiMUD
           out["ladder"] = nil
         end
         out["methods"] = Array(out["methods"]).map(&:to_s) & METHODS
+        out["out_of_play"] = Array(out["out_of_play"]).map(&:to_s)
         out
       rescue ValidationError => e
         problems << "skill_policy: #{e.message}"

@@ -110,7 +110,7 @@ module YamiMUD
         gone.hostile.each { |x, h| h.each_key { |y| keep.make_hostile(x, y) } }
         keep.distance.merge!(gone.distance) { |_, k, _| k }
         gone.threat.each { |x, t| t.each { |y, v| keep.add_threat(x, y, v) } }
-        gone.damage.each { |v, d| d.each { |att, n| keep.note_damage(v, att, n) } }
+        gone.damage.each { |v, d| d.each { |att, n| keep.note_damage(v, att, n) } if v.world }
         # (1.0.11) support given in either engagement is kept (1.0.10 lost it here)
         gone.support.each { |who, allies| allies.each { |ally, kinds| kinds.each { |k, n| keep.note_support(who, ally, n, k) } } }
         gone.ended = true
@@ -170,11 +170,20 @@ module YamiMUD
           done[key] = true
           eng.note_damage(victim, attacker, n)
         end
-        (old.damage[actor] || {}).each { |att, n| carry.(actor, att, n) }
-        old.damage.each { |hurt, by| carry.(hurt, actor, by[actor]) if !hurt.equal?(actor) && by.key?(actor) }
+        # (1.0.37) What has died since has been paid for, and what is gone
+        # can't be: neither comes along. Every creature killed in a hunt
+        # used to be passed from fight to fight, and kept, until the player
+        # rested for CARRY_SECONDS. (A creature keeps all who hurt it: their
+        # shares are still to be worked out.)
+        (old.damage[actor] || {}).each { |att, n| carry.(actor, att, n) if att.world || !actor.is_a?(Character) }
+        old.damage.each { |hurt, by| carry.(hurt, actor, by[actor]) if !hurt.equal?(actor) && by.key?(actor) && hurt.world && alive?(hurt) }
         unless done[[old.id, :support]]
           done[[old.id, :support]] = true
-          old.support.each { |who, allies| allies.each { |ally, kinds| kinds.each { |k, n| eng.note_support(who, ally, n, k) } } }
+          old.support.each do |who, allies|
+            next unless who.world
+
+            allies.each { |ally, kinds| kinds.each { |k, n| eng.note_support(who, ally, n, k) } if ally.world }
+          end
         end
       end
 

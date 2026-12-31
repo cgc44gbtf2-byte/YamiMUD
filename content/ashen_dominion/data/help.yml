@@ -500,12 +500,16 @@ vehicles:
     damaged leg slows a mech, a failing engine sputters.
 
     Driving or piloting needs a little proficiency (Vehicle Operation, Mech
-    Piloting); a skilled pilot reacts faster and spends less fuel. Dealers:
-    the Engine Works and Mech Gantry in Bastion Kharn, the Hangar Deck in
-    Meridian Spire. Garages and hangars store vehicles; fuel stations refuel
-    them.
+    Piloting); a skilled pilot reacts faster and spends less fuel. Garages
+    and hangars store vehicles; fuel stations refuel them.
+
+    Your first machine: every capital's outfitter sells a patched trike and
+    a training mech that anyone can drive ('help outfitters'). Dealers: the
+    Engine Works and Mech Gantry in Bastion Kharn, the Hangar Deck in
+    Meridian Spire, the Motor Pool in Concord Crossing.
   commands:
-    - ["vehicle buy <kind>", "at a dealer"]
+    - [list, "what a dealer here sells"]
+    - ["buy <vehicle>", "at a dealer or an outfitter"]
     - ["board <vehicle>", "get in"]
     - ["drive <direction>", "go (a mech or glider is piloted the same way)"]
     - [refuel, "at a fuel station"]
@@ -513,6 +517,28 @@ vehicles:
   examples:
     - [board bike, "your sand bike"]
     - [drive north, "out of the gate"]
+
+outfitters:
+  title: Outfitters
+  aliases: [outfitter, ammo, ammunition]
+  summary: "Where beginners buy weapons, ammunition, tools and a first vehicle."
+  keywords: [outfitter, outfitters, ammo, ammunition, rounds, arrows, shells, starter, supplies, hesk, ness, oru, sabbat]
+  related: [commerce, vehicles]
+  text: |
+    One stands where newcomers arrive in each capital: Quartermaster Hesk in
+    Kharn, Ness of the Lower Stair in Hollowmere, Kitmaster Oru in Meridian
+    Spire and Old Sabbat in Concord Crossing.
+
+    They sell everything any proficiency starts with, all six kinds of
+    ammunition, and two first machines: a patched trike and a training mech.
+    A machine you buy waits for you in the capital's garage (Hollowmere's at
+    the top of the stairs, in Windbreak Canyon).
+  commands:
+    - [list, "what is for sale"]
+    - ["buy <number of them> <item>", "more than one at a time"]
+  examples:
+    - [buy 50 pistol rounds, "fifty, at once"]
+    - [buy trike, "your first vehicle"]
 
 commerce:
   title: Commerce

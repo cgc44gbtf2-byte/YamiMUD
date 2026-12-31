@@ -467,9 +467,25 @@ module YamiMUD
         end
         return unless soonest
 
-        gen = (b.thr_gen = b.thr_gen.to_i + 1)
+        # (1.0.37) One look ahead per character. The one already queued will
+        # do when it comes no later: it looks again then. (Every change used
+        # to queue its own, and each waited out its hours holding the
+        # character, long after they had left.)
         at = t + [soonest, 0.25].max
-        @threshold_heap.push(at, [at, entity, gen])
+        queued = b.thr_next
+        return if queued && queued[0] <= at
+
+        queued[1] = nil if queued
+        @threshold_heap.push(at, b.thr_next = [at, entity])
+      end
+
+      # Nothing more to look out for: they left, or are gone.
+      def forget_thresholds(entity)
+        b = entity.stats
+        return unless b.is_a?(StatBlock) && b.thr_next
+
+        b.thr_next[1] = nil
+        b.thr_next = nil
       end
 
       def next_crossing(b, id, d, v, m, t)
@@ -513,11 +529,12 @@ module YamiMUD
         n = 0
         while (top = @threshold_heap.peek) && top[0] <= t && n < budget
           @threshold_heap.pop
-          _, entity, gen = top
-          next unless entity.world
-
+          entity = top[1] or next
           b = entity.stats
-          next unless b.is_a?(StatBlock) && b.thr_gen == gen
+          next unless b.is_a?(StatBlock) && b.thr_next.equal?(top)
+
+          b.thr_next = nil
+          next unless entity.world
 
           check_thresholds(entity, b)
           if entity.is_a?(Character)
@@ -710,7 +727,9 @@ module YamiMUD
         ev.subscribe(:character_logout, owner: :rpg) do |e|
           @regenerating.delete(e[:character])
           @changed_vitals.delete(e[:character])
+          forget_thresholds(e[:character])
         end
+        ev.subscribe(:entity_destroyed, owner: :rpg) { |e| forget_thresholds(e[:entity]) if e[:entity].is_a?(Mobile) }
         if @defs.restricting?
           ev.subscribe(:command, owner: :rpg, priority: -10) do |e|
             next if e.cancelled?

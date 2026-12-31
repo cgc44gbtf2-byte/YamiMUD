@@ -152,7 +152,7 @@ veiled_covenant:
     care: [attunement]
     modes: [passive, support, autonomous]
     abilities: [ad_soothing_echo, ad_resonant_chime]
-    evolves: { to: Chorus Wisp, description: Several lights now orbit one another, singing., stats: { ability_output: 24, energy_control: 24 } }
+    evolves: { to: Chorus Wisp, description: "Several lights now orbit one another, singing.", stats: { ability_output: 24, energy_control: 24 } }
     price: 1000
   mire_strider:
     name: Mire Strider
@@ -247,7 +247,7 @@ meridian_collective:
     personalities: [curious, greedy, timid]
     modes: [passive, defensive, scout, autonomous]
     abilities: [ad_nip_and_run, ad_scavengers_nose]
-    evolves: { to: Dune Marten, description: Bigger, bolder and much harder to catch., stats: { speed: 28, strength: 12 } }
+    evolves: { to: Dune Marten, description: "Bigger, bolder and much harder to catch.", stats: { speed: 28, strength: 12 } }
     price: 600
   splice_hound:
     name: Splice Hound

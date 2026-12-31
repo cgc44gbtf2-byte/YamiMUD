@@ -180,7 +180,7 @@ effective maximum. While inside it, an entity:
 
 Crossings publish `:resource_threshold` (entity, resource, threshold,
 entered, value, max). Crossings caused by recovery or decay are
-*scheduled*: the time the value will cross the next threshold is computed
+*scheduled* (one look ahead for each character, called off when they leave): the time the value will cross the next threshold is computed
 and queued, never polled. This happens only when something listens for the
 event, or for players whose thresholds have messages.
 

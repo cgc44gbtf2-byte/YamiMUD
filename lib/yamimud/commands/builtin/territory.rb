@@ -210,7 +210,7 @@ module YamiMUD
 
         # found <type> <name...> [as <controller>]
         def found(ctx, s, w)
-          type = w.shift or ctx.fail!("Found what? (#{s.foundable_types.map { |t| t.id }.join(', ')})")
+          type = w.shift or ctx.fail!("Found what? (#{s.foundable_types.map { |t| t.name.downcase }.uniq.join(', ')})")
           name, = split_at(w, "as")
           as = (i = w.index { |x| x.casecmp?("as") }) ? w[i + 1] : nil
           h = s.found!(ctx.actor, type, name, as: as && controller_arg(ctx, s, as))

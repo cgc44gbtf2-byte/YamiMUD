@@ -2,6 +2,39 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.37 — Hardening
+
+**Memory**
+
+- **Characters who left stayed in memory**, with all they carried: anyone who had fought or practised, until the server restarted, and everyone else for up to about three hours. They are let go as they log out.
+- **Every creature you killed stayed in memory** while you went on hunting: each fight passed on what had been done to all the earlier ones' dead. Only what still lives is carried from fight to fight now; shares in a boss that got away and was caught again are as they were.
+
+**Speed**
+
+- A list of all techniques is about seventeen times faster the first time, and practising in a fight costs a tenth of what it did: a large fight takes 10 to 20% less processor time.
+
+**Skills and techniques**
+
+- **Twelve techniques no one could learn are taught by trainers**: Shield Bash, Guarded Counter, Guardian Stance, Flame-Infused Blade, Burning Crescent, Crimson Blade Storm, Crescent Strike, Phantom Cut, Flame Bolt, Thunder Volley, Restorative Pulse and Regenerative Aura. Three of them were too weak to bother with and are stronger.
+- Ninety-six skills that belong to the engine's examples and do nothing in the Ashen Dominion are no longer listed, sold by trainers or given a help page. Whoever learned one keeps it.
+- `skill <name>` printed its card and then a page of the program's own data.
+- Mastering a proficiency means reaching Master. The game read the rank's name as 0 and took everyone to have mastered everything they knew.
+- Reasons a technique is locked name the rank, not a number.
+
+**Fixes**
+
+- `feed` with an enormous number ended in an error. So did a number like that at the character menu.
+- Construction workers, building upgrades, territories and freight routes were shown by internal names; `build hire` takes a worker's name of several words.
+- A companion's bond from time together was changed without being marked to be saved, and is now counted by the minute.
+- Two companions' evolution descriptions stopped at a comma. Several sentences in technique pages said a word twice or lacked an article.
+- `help outfitters` (or `help ammo`) says where beginners buy weapons, ammunition and a first vehicle; `help vehicles` and the handbook mention it.
+
+**For other games**
+
+- `skill_policy out_of_play: [...]` hides bundled skills a game has no use for ([docs/SKILLS.md](docs/SKILLS.md)).
+
+Upgrading from 1.0.36: `update fetch v1.0.37`, `update validate v1.0.37`, `update hotboot v1.0.37`. No configuration change is needed.
+
 ## 1.0.36 — Basic attacks every round, help for everything, shops for beginners
 
 **Ashen Dominion: fighting**

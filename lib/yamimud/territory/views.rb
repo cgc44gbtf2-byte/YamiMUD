@@ -60,7 +60,7 @@ module YamiMUD
         enclaves = kids.select { |k| k.controller && k.controller != h.controller }
         lines << "Held by others within it: #{enclaves.map { |k| "#{k.name} (#{controller_name(k.controller)})" }.join(', ')}" unless enclaves.empty?
         ids = room_ids(h)
-        lines << "Extent: #{ids.size} place#{'s' unless ids.size == 1}#{h.areas.empty? ? '' : " (areas #{h.areas.join(', ')})"}#{h.zones.empty? ? '' : " (zones #{h.zones.join(', ')})"}"
+        lines << "Extent: #{ids.size} place#{'s' unless ids.size == 1}#{h.areas.empty? ? '' : " (#{h.areas.map { |a| world.areas[a.to_s]&.name || a }.join(', ')})"}#{h.zones.empty? ? '' : " (zones #{h.zones.join(', ')})"}"
         lines << "Tags: #{Array(h['tags']).join(', ')}" unless Array(h["tags"]).empty?
         st = h.stats
         lines << "Standing: " + STATS.map { |s| "#{s} #{s == 'population' ? population(h) : st[s].to_f.round(1)}" }.join(", ")

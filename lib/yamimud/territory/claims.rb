@@ -409,7 +409,7 @@ module YamiMUD
       # names one (which must allow claims within it).
       def found!(c, type_id, name, as: nil)
         active!
-        type = @defs.type(type_id) || @defs.find(:type, type_id) or raise ValidationError, "There is no such kind of territory."
+        type = @defs.find(:type, type_id) || @defs.type(type_id) or raise ValidationError, "There is no such kind of territory."
         raise ValidationError, "A #{type.name.downcase} can't be founded; claim one." unless type["foundable"]
 
         room = c.room or raise ValidationError, "You are nowhere."

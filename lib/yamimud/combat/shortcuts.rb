@@ -47,7 +47,7 @@ module YamiMUD
       # word => action id, the problems found, rebuilt when combat content
       # or the commands change.
       def table
-        key = [defs.version, @engine.commands.all.size]
+        key = [defs.version, @engine.commands.version]
         return @table if @cache_key == key
 
         @problems = []
@@ -72,6 +72,7 @@ module YamiMUD
         end
         bad.each { |w| seen.delete(w) }
         @cache_key = key
+        @words_of = seen.keys.group_by { |w| seen[w] }
         @table = seen.freeze
       end
 
@@ -91,13 +92,16 @@ module YamiMUD
       end
 
       def command_words
-        @command_words = nil if @command_words_size != @engine.commands.all.size
-        @command_words_size = @engine.commands.all.size
+        @command_words = nil if @command_words_at != @engine.commands.version
+        @command_words_at = @engine.commands.version
         @command_words ||= @engine.commands.all.flat_map { |c| [c.name] + c.aliases }.to_set
       end
 
       # Default aliases of an action (those that survived the checks).
-      def defaults_of(id) = table.select { |_, v| v == id.to_s }.keys
+      def defaults_of(id)
+        table
+        @words_of[id.to_s] || []
+      end
 
       # -- a player's own -----------------------------------------------------------------------------------
 

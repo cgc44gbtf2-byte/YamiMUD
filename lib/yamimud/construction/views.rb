@@ -195,7 +195,7 @@ module YamiMUD
           out << "#{kind.capitalize}: #{money(currency_at(site_of(st), spec['currency']), spec['amount'])}, next in #{fmt_secs([ch['due'].to_f - now, 0].max)}#{ch['missed'].to_i.positive? ? " {red}(#{ch['missed']} missed){x}" : ''}"
         end
         ups = Array(bp&.[]("upgrades")).filter_map { |id| @defs.blueprint(id) }
-        out << "Can become: #{ups.map { |u| "#{u.name} (#{u.id})" }.join(', ')}" unless ups.empty?
+        out << "Can become: #{ups.map(&:name).join(', ')}" unless ups.empty?
         out << "A warfare objective (#{st['objective']})." if st["objective"]
         if abandoned?(st)
           wait = st["abandoned_at"].to_f + (policy("claim_days").to_f * 86_400) - now
