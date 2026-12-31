@@ -1120,6 +1120,31 @@ It is the combat state `exhausted`, so `score` and clients show it and automatic
 
 Tests: `test/unit/test_ad_exhaustion.rb`.
 
+### 1.0.38: elemental auras
+
+Whoever is clad in an element is dangerous to stand next to. Each foe trading blows with them hand to hand may be caught by it, once a round, whichever of the two strikes. Guns, bows and arts from a distance are safe, and so are allies.
+
+- **From techniques**, for exactly as long as they last: Ice Armour, Heart of Winter, Ash Cloak, Avatar of Embers, Static Field, Living Storm, Aether Shell, Kinetic Shield and more. The chance is 16% and 2% more for each stage, more for a transformation.
+- **From gear**: the frostbound heart, the meltdown core, the Phoenix and Voidforged pieces and others. Pieces add up, to 40% with everything.
+- **From what a creature is made of**: the Frostbound Engine, the Storm Sovereign, the Slag Leviathan and seventeen more.
+
+| Element | What it does to a foe |
+| --- | --- |
+| Cold | chilled: slower blows, harder to get away, techniques take a quarter longer to come back |
+| Fire, poison | damage every 2 seconds |
+| Lightning | jolted: slower to react, and what they are preparing may be lost |
+| Acid | corroded: blows hurt them more |
+| Aether | aether-sick: their techniques hit softer |
+| Void | drained: weaker blows and arts |
+| Mind, sand | they miss more |
+| Force | off balance: slower blows and reactions |
+
+Effects last 4 to 8 seconds, and the same aura can't catch the same foe again for 6 more. Being clad in the same element protects from it; cold and fire keep each other off; resistances lower the chance; poison does nothing to machines. `look` shows what someone is clad in and what has caught them, `affects` what is on you, `help auras` everything that has one.
+
+Measured with an aura always on: a swordsman who wins 64% of fights against an equal wins 64 to 67% with ice or fire. It is an edge and never decides a fight by itself.
+
+All of it is `data/auras.yml`, read by id, so it works in worlds that already exist. Tests: `test/unit/test_ad_auras.rb`.
+
 ### 1.0.32: statistics grow with use
 
 Statistics used to be what character creation made them, for good. Now what practises a proficiency also builds the statistics it leans on: blades Strength and Reflexes, rifles Perception, hacking Intelligence, the aether arts Energy Control and Ability Output. Blows taken from creatures build Durability, those dodged or parried Reflexes. `growth` shows how far each has come.
@@ -1164,7 +1189,16 @@ Tests: `test/unit/test_ad_growth.rb`.
 | 1.0.35 | 73% | 52% | 27% | 46% | 79% | 25% | 81% | 31% | 35% |
 | 1.0.36 | 38% | 69% | 10% | 35% | 67% | 52% | 71% | 54% | 54% |
 
-(Beginners' techniques, everything automatic, no companions. Bare hands need the proficiency to grow before they win against armed players, as before.)
+(Beginners' techniques, everything automatic, no companions.)
+
+*(1.0.38)* **Fists.** Whoever has learned Unarmed Combat strikes faster from the start and gets through some armour, each blow a little lighter (`specialists` in `data/balance.yml`: `from`, `pierce`, `weight`). An untrained fist is as it was; someone picking it up blow by blow grows into it over the first 100 points. Share of fights won against the eight other builds (1.0.38: 192 fights each; 1.0.37: 64 to 80):
+
+| Unarmed Combat | in starting gear | in plate, statistics 22 | Master, in plate |
+| --- | --- | --- | --- |
+| 1.0.37 | 29% | 5% | 39% |
+| 1.0.38 | 56% | 55% | 64% |
+
+*(1.0.38)* **Creatures' guns.** Thirteen creatures with guns had no rounds and punched. They shoot now, and never run out (`npc_ammo`). Their guns do part of what they would in a player's hands (`creature_guns`: pistols all of it, rifles about 70%, cannons 45%), which keeps patrols one prepared player's fight, elites and the Thornwall garrison a pair's, regional bosses three's. They are still harder than they were: a Reaver raider costs a prepared player about 40% of their health instead of 30%.
 
 **Training.** Ten minutes against raiders teach as much as before rounds: swordsmanship +117 with blows alone and +159 with techniques (105 and 138 in 1.0.34). Three things that taught nothing do now: ordinary punches (and knuckle weapons) practise Unarmed Combat; a technique that only does harm (Aether Bolt, Ember Dart, Force Shove) practises its proficiency when it lands; a stance does when it is taken.
 

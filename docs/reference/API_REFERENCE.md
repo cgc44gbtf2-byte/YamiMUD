@@ -2,7 +2,7 @@
 
 # API Reference
 
-The public surface of YamiMUD 1.0.37 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
+The public surface of YamiMUD 1.0.38 (data schema 10): what [1.x keeps stable](../STABILITY.md). Guides: [Content Pack Development](../guides/CONTENT_PACK_DEVELOPMENT.md), [Engine Development](../guides/ENGINE_DEVELOPMENT.md). Settings: [Configuration Reference](CONFIGURATION.md). Commands: [COMMANDS.md](../COMMANDS.md).
 
 - [Pack DSL](#pack-dsl) (587)
 - [Script API](#script-api) (67)
@@ -687,7 +687,7 @@ Methods of `api.<system>` that the documentation and bundled packs use (the rest
 | System | Methods |
 |---|---|
 | `api.appearance` | `transform` |
-| `api.combat` | `clear_state`, `clock_now`, `defs`, `enabled?`, `engaged?`, `in_combat?`, `injuries_of`, `leave`, `opponents`, `practice_target?`, `pvp_allowed?`, `respond_to?`, `set_state`, `states`, `wielded_weapons` |
+| `api.combat` | `alive?`, `armor_at`, `clear_state`, `clock_now`, `defs`, `enabled?`, `engaged?`, `in_combat?`, `injuries_of`, `leave`, `opponents`, `practice_target?`, `pvp_allowed?`, `respond_to?`, `set_state`, `states`, `wielded_weapons` |
 | `api.extraction` | `restore`, `reveal` |
 | `api.gear` | `ascend`, `ascendable?`, `ascension_capacity`, `ascension_level`, `ascension_summary`, `ascension_tiers`, `award_resource`, `carried`, `carry_capacity`, `change_item`, `defs`, `effects_for`, `enabled?`, `encumbrance_state`, `enhancement_level`, `equip`, `generate_loot`, `inventory_changed`, `item_ascension`, `loose_items`, `operations`, `rebind`, `resource_balance`, `revert`, `revert_preview`, `specialization_compatible?`, `specialization_quote`, `specialization_removal_quote`, `specializations_for`, `specialize`, `state`, `station_data`, `stations_near`, `unspecialize`, `view`, `worn_items` |
 | `api.notes` | `post_system` |

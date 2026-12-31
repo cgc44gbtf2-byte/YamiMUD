@@ -42,6 +42,7 @@ combat_mode :ad_rounds, name: "Rounds", rounds: true, auto_attack: true, auto_de
                         description: "Simultaneous rounds of two seconds.", weapons: ADRounds::CFG["weapons"],
                         weapon_worth: ADRounds::CFG["weapon_worth"], **ADRounds::CFG["mode"].transform_keys(&:to_sym)
 combat_policy default_mode: "ad_rounds"
+combat_policy npc_ammo: "supplied" # (1.0.38: Reavers, bandits and the rest shoot their guns; they had no rounds and used their fists)
 
 combat_ops.select { |kind, verb, _, _| kind == :action && verb == :define }.each do |_, _, id, attrs|
   add = ADRounds.for_action(id, attrs)

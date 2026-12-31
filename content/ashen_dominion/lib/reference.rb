@@ -24,6 +24,7 @@ module ADReference
       out << "Then mends #{r['amount'].to_i} more health every #{r['interval'].to_i} seconds, #{r['ticks'].to_i} times#{r['to'].to_s == 'allies' ? ', for you and your allies here' : ''}."
     end
     out << "Uncovers whoever is hiding here." if ad["reveal"]
+    (n = ADAuras.note(a["id"])) && out << n # (1.0.38)
     if (s = ad["summon"])
       out << "Calls #{s['kind'].to_s.match?(/\A[aeiou]/) ? 'an' : 'a'} #{s['kind'].to_s.tr('_', ' ')} to fight beside you for #{span(s['duration'])}. One summoned ally at a time."
     end

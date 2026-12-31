@@ -274,6 +274,9 @@ module YamiMUD
         type = ammo_type(p) or return nil
         per = (p["ammo"]["per_shot"] || 1).to_i
         weapon = p["item"] && @engine.world.find(p["item"])
+        if ammo_supplied?(a.actor) && !(p["capacity"] && weapon && Gear::ItemData.get(weapon)["ld"]) && ammo_items(a.actor, type).empty?
+          return { supplied: true, units: per }
+        end
         if p["capacity"]
           ld = weapon && Gear::ItemData.get(weapon)["ld"]
           raise ValidationError, "#{weapon&.name || 'Your weapon'} isn't loaded." unless ld && ld[1].to_i >= per
@@ -286,10 +289,21 @@ module YamiMUD
         { loaded: false, item: src, proto: src.proto_id, units: per, ammo: gear.view(src).ammo }
       end
 
+      # (1.0.38) policy npc_ammo: "carried" (creatures need rounds in their
+      # packs, as players do) or "supplied" (with none of their own,
+      # they still have what their weapon fires, and leave none behind). A player's own companion is
+      # its keeper's to feed.
+      def ammo_supplied?(actor)
+        policy("npc_ammo").to_s == "supplied" && actor.is_a?(Mobile) &&
+          !(actor.respond_to?(:companion_data?) && actor.companion_data?)
+      end
+
       # An ammunition type in words: "rifle_round" is "rifle rounds".
       def ammo_words(type) = "#{type.to_s.tr('_', ' ')}s"
 
       def consume_ammo!(a, plan)
+        return if plan[:supplied]
+
         if plan[:loaded]
           w = plan[:weapon]
           gear.change_item(w) do |g|

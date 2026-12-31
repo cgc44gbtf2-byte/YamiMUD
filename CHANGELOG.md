@@ -2,6 +2,29 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.38 — Elemental auras, armed creatures, better fists
+
+**Auras**
+
+- **Clad in ice, fire or lightning, you are dangerous to stand next to.** While Ice Armour lasts, foes who fight you hand to hand may be chilled: slower blows, harder to get away, and techniques that take longer to come back. The same for fire, lightning, poison, acid, aether, void, mind, force and sand, each with its own effect. Guns and arts from a distance are safe.
+- It comes from 18 techniques while they last (Ash Cloak, Static Field, Aether Shell, Kinetic Shield, Heart of Winter...), from 14 rare pieces of gear, and from 20 creatures made of an element.
+- An effect weakens techniques as well as ordinary blows. A jolt can break off what a foe is preparing.
+- `look` shows what someone is clad in and what has caught them. `help auras` lists everything; a technique's help page gives its chance.
+
+**Creatures**
+
+- **Creatures with guns shoot them.** Reavers, bandits, claim jumpers and several elites and bosses had no rounds and used their fists. They never run out, and leave no extra rounds behind. Expect them to be tougher; their guns were tuned so that elites are still a pair's fight and regional bosses three's.
+
+**Fists**
+
+- **Beginners can win with Unarmed Combat.** Trained hands strike faster from the start and get through some armour. New characters win 56% of even duels (29% before); in heavy armour it was 5% and is 55%.
+
+**For other games**
+
+- `combat_policy npc_ammo: "supplied"`, and `combat_formula(:cooldown)` ([docs/COMBAT.md](docs/COMBAT.md)).
+
+Upgrading from 1.0.36 or 1.0.37: `update fetch v1.0.38`, `update validate v1.0.38`, `update hotboot v1.0.38`. No configuration change is needed.
+
 ## 1.0.37 — Hardening
 
 **Memory**

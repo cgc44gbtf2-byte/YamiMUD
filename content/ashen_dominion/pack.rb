@@ -42,6 +42,7 @@ include_file "lib/staff.rb"
 include_file "lib/aliases.rb"
 include_file "lib/automation.rb"
 include_file "lib/rounds.rb"        # (1.0.35) round-based combat: how long things take
+include_file "lib/auras.rb"         # (1.0.38) clad in ice, fire, lightning...
 include_file "lib/reference.rb"     # (1.0.36) words for the help pages
 include_file "lib/score.rb"         # (1.0.19) its sections of the score sheet
 # (1.0.26) new player assistance (data/assistance.yml, guide.yml, newcomers.yml)

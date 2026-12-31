@@ -20,8 +20,14 @@ end
 AD_SPECIALISTS = AD_BALANCE.fetch("specialists", {}).reject { |k, _| k == "master_at" }.freeze
 AD_MASTER_AT = AD_BALANCE.dig("specialists", "master_at").to_f.then { |v| v.positive? ? v : 900.0 }
 
+# (1.0.38) How much of what a beginner has at once (`from`, `pierce`) is
+# theirs yet: all of it at 100 points (who chooses the proficiency starts
+# with 120), part of it for whoever is only picking it up blow by blow.
+AD_GRASP = ->(level) { (level / 100.0).clamp(0.0, 1.0) }
+
 # An auto-attack with a specialist's own weapon comes round sooner: the
-# bonus grows with the proficiency (0 untrained, `max` at Master).
+# bonus grows with the proficiency (0 untrained, `from` newly learned,
+# `max` at Master).
 AD_SPECIALIST_BONUS = lambda do |act, api|
   next 0.0 unless act.defn["category"].to_s == "basic_attack"
 
@@ -31,7 +37,8 @@ AD_SPECIALIST_BONUS = lambda do |act, api|
     next unless Array(spec["classes"]).include?(cls)
 
     level = api.rpg.value(act.actor, skill).to_f rescue 0.0 # rubocop:disable Style/RescueModifier
-    best = [best, spec["max"].to_f * (level.clamp(0.0, AD_MASTER_AT) / AD_MASTER_AT)].max
+    from = spec["from"].to_f * AD_GRASP.(level) # (1.0.38)
+    best = [best, from + ((spec["max"].to_f - from) * (level.clamp(0.0, AD_MASTER_AT) / AD_MASTER_AT))].max
   end
   best
 end
@@ -41,6 +48,30 @@ combat_formula(:timing) do |out, act, api|
   next out unless bonus.positive?
 
   out.merge(exec: out[:exec].to_f / (1.0 + bonus), recovery: out[:recovery].to_f / (1.0 + bonus))
+end
+
+# (1.0.38) Striking with a specialist's own weapon that gets through armour:
+# [the points of it, what a basic blow is worth], or nil.
+AD_PIERCING = AD_SPECIALISTS.select { |_, s| s["pierce"] }.freeze
+AD_PIERCES = lambda do |ctx, api|
+  cls = ctx.respond_to?(:profile) && ctx.profile ? ctx.profile["class"].to_s : ""
+  skill, s = AD_PIERCING.find { |_, x| Array(x["classes"]).include?(cls) }
+  next unless skill
+
+  g = AD_GRASP.(api.rpg.value(ctx.combatant, skill).to_f)
+  g.positive? ? [s["pierce"].to_f * g, 1.0 - ((1.0 - s["weight"].to_f) * g)] : nil
+end
+
+combat_formula(:damage) do |comps, ctx, api|
+  pierce, = AD_PIERCES.(ctx, api)
+  pierce ? comps.map { |c| c.merge("pen" => c["pen"].to_f + pierce) } : comps
+end
+
+combat_formula(:mitigation) do |comps, ctx, api|
+  next comps unless ctx.respond_to?(:act) && ctx.act&.defn&.[]("category").to_s == "basic_attack"
+
+  _, weight = AD_PIERCES.(ctx, api)
+  weight ? comps.map { |c| c.merge("final" => c["final"].to_f * weight) } : comps
 end
 
 # A companion's damage by its role (data/balance.yml `companions`): its
@@ -66,9 +97,14 @@ AD_RANK_OF = lambda do |e|
   e.respond_to?(:props) && e.props ? e.props["ad_rank"].to_s : ""
 end
 
+AD_CREATURE_GUNS = AD_BALANCE.fetch("creature_guns", {}).transform_values(&:to_f).freeze # (1.0.38)
+
 combat_formula(:damage) do |comps, ctx, _api|
   who = ctx.combatant # (the one striking: ctx.attacker is its side)
   m = AD_COMPANION_MULT.(who)
+  if !AD_RANK_OF.(who).empty? && ctx.respond_to?(:profile) && (gun = ctx.profile) && gun["ammo"] # (the waste's own: they have a rank)
+    m *= AD_CREATURE_GUNS[gun["class"].to_s] || 1.0
+  end
   m *= AD_RANKS.dig(AD_RANK_OF.(who), "dealt") || 1.0
   m *= AD_RANKS.dig(AD_RANK_OF.(ctx.target), "taken") || 1.0
   # (1.0.13) a companion's technique, by its proficiencies
