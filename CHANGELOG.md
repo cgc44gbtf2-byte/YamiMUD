@@ -2,6 +2,16 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.41 — Hot-boots again
+
+- **Updating from 1.0.36 no longer asks for a data migration.** 1.0.37 lengthened a log message in the file that saves the world, and the updater treats every change to that file as a migration: `update hotboot` was refused with "Migration update (persistence/schema files modified (1)) requires explicit approval". Saved data never changed. The file is as it was in 1.0.36.
+- When the updater does ask for that approval, it names the files that made it ask.
+- A test fails if a release touches one of those files without saying so.
+
+Everything in 1.0.37, 1.0.38, 1.0.39 and 1.0.40 is included.
+
+Upgrading from 1.0.36: `update fetch v1.0.41`, `update validate v1.0.41`, `update hotboot v1.0.41`. No configuration change is needed. A server already on 1.0.37 to 1.0.40 gets the old file back, which counts as a change to it: use `update apply v1.0.41 --approve-migration` there.
+
 ## 1.0.40 — The fallen get their share
 
 - **If you fall in a fight and your party goes on to win, you get the share you earned**: Legacy, coin, quest kills, and the boss on your record. Until now a party paid only the members still nearby, so the one a boss knocked out woke at home with nothing. Someone in no party was already paid.
