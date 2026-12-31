@@ -203,7 +203,6 @@ module YamiMUD
           [@state_bodies, @sorted_ids].each { |c| c&.select! { |k, _| @areas.key?(k) } } # removed areas
         end
         stale = 0
-        what = nil
         stop = [@audit_at + limit, @audit_list.size].min
         while @audit_at < stop
           e = @audit_list[@audit_at]
@@ -213,7 +212,6 @@ module YamiMUD
           next if fresh == old
 
           stale += 1
-          (what ||= []) << "#{e.name} (#{changed_fields(old, fresh)})" if stale <= 3
           cache[e] = fresh
           room = e.location
           room = room.location while room && !room.is_a?(Room)
@@ -225,23 +223,9 @@ module YamiMUD
         end
         if stale.positive?
           @audit_stale = (@audit_stale || 0) + stale
-          Log.warn("fragment audit: #{stale} cached entit#{stale == 1 ? 'y was' : 'ies were'} stale (an unmarked change); repaired: #{what.join(', ')}")
+          Log.warn("fragment audit: #{stale} cached entit#{stale == 1 ? 'y was' : 'ies were'} stale (an unmarked change); repaired")
         end
         stale
-      end
-
-      # Which fields differ between two fragments, for that warning.
-      def changed_fields(old, fresh)
-        a = JSON.parse(old)
-        b = JSON.parse(fresh)
-        (a.keys | b.keys).reject { |k| a[k] == b[k] }.first(4).map do |k|
-          x = a[k]
-          y = b[k]
-          sub = x.is_a?(Hash) && y.is_a?(Hash) ? (x.keys | y.keys).reject { |j| x[j] == y[j] }.first(3) : []
-          sub.empty? ? k : "#{k}.#{sub.join('+')}"
-        end.join(", ")
-      rescue JSON::ParserError
-        "?"
       end
 
       def audit_stats = { "cached" => @fragments&.size.to_i, "position" => @audit_at.to_i, "stale_found" => @audit_stale.to_i }

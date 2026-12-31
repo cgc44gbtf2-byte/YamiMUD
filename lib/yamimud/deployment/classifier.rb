@@ -66,7 +66,7 @@ module YamiMUD
         category = if schema_changed || major_bump || !migration_files.empty?
                      reasons << "schema changes from #{current_schema} to #{target_schema}" if schema_changed
                      reasons << "major engine version change (#{current_version} -> #{target_version})" if major_bump
-                     reasons << "persistence/schema files modified (#{migration_files.size})" unless migration_files.empty?
+                     reasons << "persistence/schema files modified (#{migration_files.size}): #{migration_files.join(', ')}" unless migration_files.empty?
                      "migration"
                    elsif !engine_files.empty?
                      reasons << "engine code modified (#{engine_files.size} file(s))"
