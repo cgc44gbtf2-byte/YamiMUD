@@ -2,6 +2,21 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.39 — Aim, not muscle
+
+- **Pistols, rifles, sniper rifles and bows hit harder with Perception**, not Strength: ordinary shots and techniques alike. Cannons, scatterguns, thrown knives and everything you swing still go by Strength, energy weapons by Ability Output. With 30 Perception and 15 Strength a shot does about 16% more than it did; whoever raised Strength for a rifle hits softer.
+- The spread the game suggests to new marksmen was mostly Perception already, which did nothing for their damage. Now it does.
+- At 45 Perception (it was Strength), their techniques that take two rounds or more to prepare take one fewer.
+- `inspect <weapon>` says which statistic a weapon grows with. `help perception`, `help strength` and each technique's page say so too.
+- The detailed combat breakdown named the wrong statistic for techniques that don't go by their damage type's.
+- Creatures hit as hard as before.
+
+**For other games**
+
+- A weapon profile may name its own statistics: `profile :fire, stats: { perception: 1.5 }` ([docs/EQUIPMENT.md](docs/EQUIPMENT.md)).
+
+Upgrading from 1.0.36 or later: `update fetch v1.0.39`, `update validate v1.0.39`, `update hotboot v1.0.39`. No configuration change is needed.
+
 ## 1.0.38 — Elemental auras, armed creatures, better fists
 
 **Auras**

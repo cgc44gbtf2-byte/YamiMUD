@@ -288,6 +288,7 @@ A profile has:
 - `ammo {type, per_shot}`, `capacity`, `reload`;
 - `penetration`, `block`, `parry`;
 - `throwable`, `mods`, `effects`;
+- `stats` (1.0.39): the statistics its damage grows with, and their weight: `{ perception: 1.5 }`. Without it, those of the damage's category (`damage_stats`, [COMBAT.md](COMBAT.md)). It holds for basic attacks and for techniques that strike with the weapon, whatever types its damage has; the first one named is also what steadies the weapon's long preparations in a rounds mode. A technique with damage of its own keeps its own.
 - `noun` (1.0.0): what its blow is called in combat messages ("Dov's arrow", "a war mech's cannon burst"). It must be 1 to 40 letters, spaces, apostrophes or hyphens, with no colour codes or markup. It is checked in packs, in records edited in the Studio and in an item prototype's own profiles. Without it, a weapon that shoots is named for its ammunition (`arrow`, `bolt`), else "shot"; any other weapon is named for its profile ("slash"). The Studio's item preview shows each profile's name in its "in combat" row.
 
 A weapon may have several profiles (the default spear: thrust, sweep and

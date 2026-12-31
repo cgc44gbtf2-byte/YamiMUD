@@ -250,13 +250,25 @@ module YamiMUD
           out << "#{names(d['accuracy'].is_a?(Hash) ? d['accuracy'] : c.policy('accuracy')['attack'])} to hit."
           w = Array(d["damage"]).map { |x| Hash(x)["stat"] }.compact.first ||
               Array(act&.profile&.[]("components")).map { |x| x["stat"] || Hash(c.policy("damage_stats"))[c.send(:damage_category, x["type"])] }.compact.first ||
-              Hash(c.policy("damage_stats"))["physical"]
+              needed_weapon_stats(t, d) || Hash(c.policy("damage_stats"))["physical"]
           w = Hash(w).select { |_, x| x.to_f >= 0.02 } # (what makes a difference)
           out << "#{names(w)} for damage." unless w.empty?
         end
         sc = Array(t.effects).flat_map { |x| Hash(x.transform_keys(&:to_s)["scale"]).keys }.uniq
         out << "#{join(sc.map { |k| stat_name(k) })} for how much." unless sc.empty?
         out
+      end
+
+      # (1.0.39) The reader isn't holding the weapon it asks for: what that
+      # kind of weapon's damage grows with, if it has a say of its own.
+      def needed_weapon_stats(t, d)
+        return unless %w[weapon ranged].include?(d["uses"].to_s) && @engine.gear&.enabled?
+
+        Array(Hash(t.equipment)["wielding"]).each do |id|
+          p = Hash(@engine.gear.defs.weapon_class(id.to_s)&.[]("profiles")).values.first
+          return p["stats"] if p && p["stats"].is_a?(Hash)
+        end
+        nil
       end
 
       # -- mastery -------------------------------------------------------------------------------------------

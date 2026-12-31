@@ -511,7 +511,7 @@ module YamiMUD
       # The statistics a damage bonus came from ("strength, speed").
       def bonus_stats(a, comps)
         dp = policy("damage_stats") || {}
-        w = comps.first["stat"] || a.defn["power"] || dp[comps.first["category"].to_s] || {}
+        w = comps.first["_stat"] || comps.first["stat"] || a.defn["power"] || dp[comps.first["category"].to_s] || {}
         names = w.is_a?(Hash) ? w.keys.map { |k| (rpg.defs.stat(k.to_s)&.name || k.to_s.tr('_', ' ')).to_s.downcase } : []
         names.empty? ? "power" : names.first(3).join(", ")
       rescue StandardError

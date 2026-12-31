@@ -550,7 +550,8 @@ release.
 
 Damage types and categories come from the Equipment System's damage-type
 records (physical, energy, elemental, mental, chemical by default).
-`damage_stats` says which statistics add to which category. Mitigation is
+`damage_stats` says which statistics add to which category (a weapon
+profile's own `stats:` come first, 1.0.39). Mitigation is
 `subtractive` or `percent`, capped at `mitigation.max`. Critical hits are
 optional (`crit.enabled`), from weighted statistics with a cap; there is
 no Luck statistic. Fumbles and exceptional defenses exist so no build is

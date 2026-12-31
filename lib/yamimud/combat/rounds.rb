@@ -148,10 +148,18 @@ module YamiMUD
 
       PREP_STATS = { "energy" => "energy_control", "technical" => "intelligence", "physical" => "strength" }.freeze
 
+      # (1.0.39) A weapon whose damage grows with statistics of its own (a
+      # rifle: Perception) is steadied by the first of them, not by Strength.
+      def prep_stat(a)
+        kind = discipline(a)
+        own = kind == "physical" ? (a.profile || {})["stats"] : nil
+        (own.is_a?(Hash) && own.keys.first) || PREP_STATS[kind] || "strength"
+      end
+
       def with_stats(a, d, prep, rec)
         sp = round_opt(d, "round_stats")
         p = sp["prep"] || {}
-        st = a.defn["preparation_stat"] || PREP_STATS[discipline(a)] || "strength"
+        st = a.defn["preparation_stat"] || prep_stat(a)
         prep = [prep - p["less"].to_i, 1].max if prep > 1 && p["at"] && st != "none" && stat(a.actor, st) >= p["at"].to_f
         r = sp["recovery"] || {}
         least = spent_by?(a.defn) ? [round_opt(d, "technique_recovery").to_i, rec].min : 0

@@ -12,18 +12,24 @@
 # -- firearms: weapon classes, ammunition -----------------------------------------
 # Each firearm class draws ammunition of its own type from the carrier's
 # packs (no magazine to reload: an Ashen Dominion choice, kept simple).
+#
+# (1.0.39) Aim, not muscle: what a pistol, a rifle, a sniper rifle or a bow
+# does grows with Perception, for basic attacks and techniques alike. The
+# heavy gun and the scattergun grow with Strength like any other blow
+# (someone has to hold them down), energy weapons with Ability Output.
+AD_AIMED = { perception: 1.5 }.freeze
 weapon_class :pistol, category: :weapon, hands: 1, damage: %w[piercing] do
   # (1.0.12 balance: each firearm has its own cadence, its damage set to it)
   profile :fire, noun: "shot", damage: [3, 6], types: %w[piercing], range: [1, 25], interval: 1.2, execution: 0.3, recovery: 0.45,
-                 ammo: { type: "pistol_round", per_shot: 1 }, penetration: 6 # (1.0.36: 3 before; its light rounds lost most to armour)
+                 ammo: { type: "pistol_round", per_shot: 1 }, stats: AD_AIMED, penetration: 6 # (1.0.36: 3 before; its light rounds lost most to armour)
 end
 weapon_class :rifle, category: :weapon, hands: 2, damage: %w[piercing] do
   profile :fire, noun: "shot", damage: [4, 8], types: %w[piercing], range: [1, 50], interval: 1.6, execution: 0.4, recovery: 0.6,
-                 ammo: { type: "rifle_round", per_shot: 1 }, penetration: 5
+                 ammo: { type: "rifle_round", per_shot: 1 }, stats: AD_AIMED, penetration: 5
 end
 weapon_class :sniper_rifle, name: "Sniper rifle", category: :weapon, hands: 2, damage: %w[piercing] do
   profile :fire, noun: "shot", damage: [15, 26], types: %w[piercing], range: [3, 90], interval: 3.0, execution: 0.8, recovery: 1.6,
-                 ammo: { type: "rifle_round", per_shot: 1 }, penetration: 8
+                 ammo: { type: "rifle_round", per_shot: 1 }, stats: AD_AIMED, penetration: 8
 end
 weapon_class :heavy_gun, name: "Heavy weapon", category: :weapon, hands: 2, damage: %w[piercing explosive] do
   profile :fire, noun: "burst", damage: [9, 16], types: %w[piercing explosive], range: [1, 40], interval: 2.4, execution: 0.7, recovery: 1.3,
@@ -75,7 +81,7 @@ weapon_class :shotgun, category: :weapon, hands: 2, damage: %w[piercing] do
 end
 configure_weapon_class :bow do
   profile :shoot, noun: "arrow", damage: [4, 9], types: %w[piercing], range: [3, 60], interval: 1.8, execution: 0.5, recovery: 0.7,
-                  ammo: { type: "arrow", per_shot: 1 }, penetration: 3
+                  ammo: { type: "arrow", per_shot: 1 }, stats: AD_AIMED, penetration: 3
 end
 configure_weapon_class :thrown do
   profile :throw, noun: "knife", damage: [3, 6], types: %w[piercing], range: [1, 15], interval: 1.2, execution: 0.3, recovery: 0.4,

@@ -184,9 +184,24 @@ module YamiMUD
         if types.is_a?(Hash)
           total = types.values.sum(&:to_f)
           total = 1.0 unless total.positive?
-          return types.map { |t, share| { "type" => t, "base" => base.map { |x| x.to_f * share.to_f / total }, "pen" => prof["penetration"].to_f } }
+          return types.map { |t, share| { "type" => t, "base" => base.map { |x| x.to_f * share.to_f / total }, "pen" => prof["penetration"].to_f, **grows_with(prof) } }
         end
-        [{ "type" => Array(types).first.to_s, "base" => base, "pen" => prof["penetration"].to_f }]
+        [{ "type" => Array(types).first.to_s, "base" => base, "pen" => prof["penetration"].to_f, **grows_with(prof) }]
+      end
+
+      # (1.0.39) A weapon profile's own `stats:` (a rifle's damage grows
+      # with Perception, whatever its bullets do); without them, the
+      # statistics of the damage's category (policy damage_stats).
+      def grows_with(prof) = prof["stats"].is_a?(Hash) && !prof["stats"].empty? ? { "stat" => prof["stats"] } : {}
+
+      # The statistics that matter to how hard a weapon profile hits, the
+      # first first (those with a small say, half of the first's or less,
+      # left out): for its description.
+      def weapon_stats(prof)
+        type = prof["types"].is_a?(Hash) ? prof["types"].keys.first : Array(prof["types"]).first
+        w = grows_with(prof)["stat"] || Hash(policy("damage_stats"))[damage_category(type || throw_type)] || {}
+        top = w.values.map(&:to_f).max.to_f
+        w.select { |_, n| n.to_f.positive? && n.to_f > top / 2 }.sort_by { |_, n| -n.to_f }.map { |k, _| k.to_s.split(".").last }
       end
 
       def normalize_range(r, prof)

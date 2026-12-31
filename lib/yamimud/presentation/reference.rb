@@ -164,6 +164,19 @@ module YamiMUD
         end
       end
 
+      # (1.0.39) The kinds of weapon whose damage grows with statistics of
+      # their own: { "rifle" => {"perception" => 1.5} }.
+      def weapons_by_stat
+        g = @engine.gear
+        return {} unless g&.enabled?
+
+        g.defs.ids(:weapon_class).filter_map do |id|
+          w = g.defs.weapon_class(id)
+          p = Hash(w["profiles"]).values.first
+          [w.name.to_s.downcase, p["stats"]] if p && p["stats"].is_a?(Hash)
+        end.to_h
+      end
+
       # What the combat rules in force use a statistic for.
       def statistic_uses(id, actor)
         c = combat or return []
@@ -176,7 +189,11 @@ module YamiMUD
         ways = { "dodge" => "dodging", "block" => "blocking", "parry" => "parrying", "intercept" => "shooting down what is fired at you" }.select { |k, _| has.(Hash(dp[k])["weights"]) }.values
         out << "#{join(ways)}.".then { |x| x[0].upcase + x[1..] } if ways.any?
         types = Hash(c.policy("damage_stats")).select { |_, w| has.(w) }.keys
-        out << "How hard you hit: #{join(types.map { |x| x.tr('_', ' ') })} damage." if types.any?
+        own = weapons_by_stat
+        others = own.reject { |_, w| has.(w) }.keys
+        out << "How hard you hit: #{join(types.map { |x| x.tr('_', ' ') })} damage#{", but not with a #{join(others, 'or')}" if types.include?('physical') && others.any?}." if types.any?
+        mine = own.select { |_, w| has.(w) }.keys
+        out << "How hard you hit with a #{join(mine, 'or')}." if mine.any? && types.empty?
         cr = c.policy("crit")
         out << "Finding the weak spot: critical hits." if has.(cr["attack"])
         out << "Leaving none: fewer critical hits against you." if has.(cr["defend"])
@@ -196,7 +213,13 @@ module YamiMUD
         end
         rs = c.round_opt(d, "round_stats")
         kinds = Combat::Rounds::PREP_STATS.select { |_, s| s == id }.keys
-        out << "At #{num(rs.dig('prep', 'at'))}, #{join(kinds)} techniques that take two rounds or more to prepare take one fewer." if kinds.any? && rs.dig("prep", "at")
+        if (at = rs.dig("prep", "at"))
+          own = weapons_by_stat
+          aimed, others = own.partition { |_, w| w.keys.first.to_s == id }.map { |l| l.map(&:first) }
+          with = kinds.any? ? "#{join(kinds)} techniques#{" (but not with a #{join(others, 'or')})" if kinds.include?('physical') && others.any?}" : nil
+          with ||= "techniques with a #{join(aimed, 'or')}" if aimed.any?
+          out << "At #{num(at)}, #{with} that take two rounds or more to prepare take one fewer." if with
+        end
         out << "At #{num(rs.dig('reactions', 'at'))}, one more reaction a round." if rs.dig("reactions", "stat") == id
         res = c.round_opt(d, "resist")
         what = { "physical" => "weapon techniques", "energy" => "energy techniques" }.select { |k, _| res[k] == id }.values

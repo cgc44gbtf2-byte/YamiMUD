@@ -1120,6 +1120,19 @@ It is the combat state `exhausted`, so `score` and clients show it and automatic
 
 Tests: `test/unit/test_ad_exhaustion.rb`.
 
+### 1.0.39: aim, not muscle
+
+What a pistol, a rifle, a sniper rifle or a bow does grows with Perception (weight 1.5), for ordinary shots and for techniques alike. The heavy gun and the scattergun grow with Strength like any other blow: someone has to hold them down. So do thrown weapons. Energy weapons grow with Ability Output, as before. It is the `stats:` of the weapon class (`lib/skills.rb`), so every weapon already in a world follows. Creatures have equal statistics and hit as before.
+
+New characters with the spread the game suggests, in their starting gear, 40 fights for each pair:
+
+| | 1.0.38 | 1.0.39 |
+| --- | --- | --- |
+| rifle, against sword, spear and heavy gun | 53% | 57% |
+| bow, against sword and spear | 51% | 60% |
+
+Tests: `test/unit/test_weapon_stats.rb`.
+
 ### 1.0.38: elemental auras
 
 Whoever is clad in an element is dangerous to stand next to. Each foe trading blows with them hand to hand may be caught by it, once a round, whichever of the two strikes. Guns, bows and arts from a distance are safe, and so are allies.
