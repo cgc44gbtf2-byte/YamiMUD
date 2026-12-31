@@ -113,7 +113,7 @@ module YamiMUD
           end
           RECORD_EDITORS.each do |verb, type|
             r.register(verb, **opts, usage: "#{verb} <id> [in <area|zone:key|global>] [show | set <field> <value> | create | delete]",
-                                 help: "Edit a #{type} record (data for content packs#{type == 'event' ? '; events run on schedule' : ''}).") do |ctx|
+                                 help: "Edit #{type.match?(/\A[aeiou]/) ? 'an' : 'a'} #{type} record (data for content packs#{type == 'event' ? '; events run on schedule' : ''}).") do |ctx|
               record_editor(ctx, type)
             end
           end

@@ -249,7 +249,9 @@ module YamiMUD
             num = ->(x) { x.is_a?(Array) ? x.map { |y| n(y) }.join(f.style.unicode ? "–" : "-") : n(x) }
             rows = [["Damage", ->(pr) { pr["damage"] ? num.(pr["damage"]) : "?" }],
                     ["Type", ->(pr) { Array(pr["types"]).join("/") }]] +
-                   %w[interval reach range penetration parry].map { |k| [cap.(k), ->(pr) { pr[k] && num.(pr[k]) }] }
+                   %w[interval reach range penetration parry].map { |k| [cap.(k), ->(pr) { pr[k] && num.(pr[k]) }] } +
+                   # (1.0.39) the statistics that decide how hard it hits
+                   [["Grows with", ->(pr) { g.engine.combat&.enabled? ? g.engine.combat.weapon_stats(pr).map { |k| g.engine.rpg.defs.stat(k)&.name || cap.(k.tr("_", " ")) }.join(", ") : nil }]]
             table = rows.filter_map do |label, get|
               vals = profs.values.map { |pr| get.(pr).to_s }
               [label, *vals] unless vals.all?(&:empty?)

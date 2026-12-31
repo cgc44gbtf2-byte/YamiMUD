@@ -569,6 +569,16 @@ class TestAshenDominionMultiplayer < Minitest::Test
     defeated = []
     @engine.events.subscribe(:combat_character_defeated) { |e| defeated << e if e[:entity].equal?(c) }
     fled = false
+    # (1.0.39) The luck of it is measured in test_ad_balance (about two
+    # tries in five get a new player away from this one, so now and then they were
+    # beaten first, by the rules): here the first try fails and the next
+    # works, whatever the pace of the host.
+    tries_made = 0
+    dice = Struct.new(:value) { def rand(n = nil) = n.is_a?(Integer) ? 0 : value }
+    @engine.combat.define_singleton_method(:flee!) do |a|
+      a.rng = dice.new((tries_made += 1) == 1 ? 0.999 : 0.0) if a.actor.equal?(c)
+      super(a)
+    end
     2.times do |attempt|
       cl["Solo"].send_line("attack captain")
       assert eventually(15) { @engine.combat.engaged?(c) }, "the fight starts"
@@ -596,12 +606,19 @@ class TestAshenDominionMultiplayer < Minitest::Test
     end
     assert fled, "a player can break off a fight they are losing: #{@flee_out}"
     assert_empty defeated, "fled, not beaten"
+    assert_operator tries_made, :>=, 2, "a try that fails leaves them in the fight, to try again"
+    @engine.combat.singleton_class.remove_method(:flee!)
     # (1.0.12) a second 'flee' already typed may still be under way: it
     # would carry them off the road again once put back (seen 1 run in 8,
     # 1.0.11 too). Wait for it to finish first.
     f = @engine.combat.fighter(c)
     wait_until(10) { f.current.nil? && f.queue.empty? }
     sleep 0.5
+    # (1.0.39) Their wounds are seen to first: some runs got away, bled to
+    # defeat a moment later, and were put back on the road as they woke.
+    @engine.combat.injuries(c).map { |i| i["id"] }.each { |id| @engine.combat.treat(c, id) }
+    assert eventually(40) { @engine.combat.send(:alive?, c) }, "on their feet"
+    @engine.rpg.set_resource(c, :health, @engine.rpg.resource_max(c, :health))
     # and the second time, they stay until they fall (what they carry is
     # counted now: fleeing may have passed a relic site, whose survey gives
     # a cipher)

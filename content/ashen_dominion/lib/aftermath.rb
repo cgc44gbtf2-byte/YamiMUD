@@ -78,7 +78,8 @@ module ADAftermath
   def recovery(c, api)
     home = c["home"] && api.engine.world.room(c["home"])
     mins = ((c["ad_respawn_until"].to_f - Time.now.to_f) / 60).ceil
-    ["You keep what you carry.", home && "You wake in #{home.name} ('respawn' changes that).", "'rest' and 'eat' to recover.", mins.positive? ? "No player may attack you for #{mins} minutes." : nil].compact.join(" ")
+    fighting = api.engine.parties.fight_goes_on?(c)
+    ["You keep what you carry.", fighting && "Your party is still fighting: if they win, you get the share you earned.", home && "You wake in #{home.name} ('respawn' changes that).", "'rest' and 'eat' to recover.", mins.positive? ? "No player may attack you for #{mins} minutes." : nil].compact.join(" ")
   end
 
   # -- coming back -----------------------------------------------------------------------------------------------

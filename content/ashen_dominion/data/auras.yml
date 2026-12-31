@@ -1,0 +1,206 @@
+# (1.0.38) Elemental auras (lib/auras.rb). Whoever is clad in an element, by
+# a technique while it lasts, by what they wear, or by what they are made
+# of, is dangerous to stand next to: each foe trading blows with them hand
+# to hand, blade to blade, may be caught by it, whichever of the two
+# strikes. Shots and arts from a distance are safe.
+#
+# Everything here is read by id, so it applies to worlds that already exist.
+
+chance:                 # out of 1, for each foe, once a round
+  technique: 0.16       # a technique's, and more for each stage it is learned at
+  per_stage: 0.02
+  transform: 0.06       # more while transformed into the element
+  most: 0.4             # everything someone has of one element together
+every: 2                # seconds between two tries on the same foe (a round)
+rest: 6                 # seconds, once an effect is over, before the same aura can catch them again
+
+# Per element:
+#   word      what it is called ("an aura of cold")
+#   state     what it leaves on a foe (a combat state), or
+#   dot       ... or damage over time of this type (lib/techniques.rb), its weakest
+#   name, seconds, mods   of the state
+#   often     a technique's chance, times this (what burns does most)
+#   techniques  what it does to a foe's own techniques: cooldown (times as
+#             long to come back), dealt, hit (times), breaks (the chance to
+#             break off what they are preparing)
+#   slow      their basic attacks take this many times as long
+#   hits      what a foe is told it does; caught: what the wearer is told
+#   look      seen on the wearer; marked: seen on the foe
+#   against   elements it cancels: whoever has one of these (or the same) is safe from it
+#   spares    kinds of creature it does nothing to
+elements:
+  cold:
+    word: cold
+    color: bcyan
+    state: chilled
+    name: Chilled
+    seconds: 6
+    mods: [{ stat: speed, op: percent, value: -25 }]
+    slow: 1.3
+    techniques: { cooldown: 1.25 }
+    does: "chilled: slower blows, harder to get away, and techniques that take a quarter longer to come back"
+    marked: "{He} {is} rimed with frost, and slow."
+    look: "Frost smokes off {him}, and the air close by bites."
+    ends: "The cold lets go of you."
+    against: [fire]
+  fire:
+    word: fire
+    color: "#ff7a1a"
+    dot: fire
+    often: 0.55
+    seconds: 8
+    does: "set burning: damage every 2 seconds"
+    look: "Heat shimmers around {him}, and embers drift in it."
+    against: [cold]
+  lightning:
+    word: lightning
+    color: byellow
+    state: jolted
+    name: Jolted
+    seconds: 4
+    mods: [{ stat: reflexes, op: percent, value: -25 }]
+    techniques: { breaks: 0.35 }
+    does: "jolted: slower to react, and what they are preparing may be lost"
+    marked: "{He} twitch{es} as sparks crawl over {him}."
+    look: "Sparks crawl over {him} and snap at whatever comes near."
+    ends: "Your muscles are your own again."
+  poison:
+    word: poison
+    color: green
+    dot: poison
+    often: 0.55
+    seconds: 8
+    does: "poisoned: damage every 2 seconds"
+    look: "A sickly vapour clings to {him}."
+    spares: [machine, guardian, crystal]
+  acid:
+    word: acid
+    color: bgreen
+    state: corroded
+    name: Corroded
+    seconds: 6
+    mods: [{ stat: durability, op: percent, value: -25 }]
+    does: "corroded: blows hurt them more"
+    marked: "{His} gear hisses where acid eats at it."
+    look: "Acid beads on {him} and hisses where it drips."
+    ends: "The hissing stops."
+  aether:
+    word: aether
+    color: bmagenta
+    state: aether_sick
+    name: Aether-sick
+    seconds: 6
+    mods: [{ stat: energy_control, op: percent, value: -25 }]
+    techniques: { dealt: 0.85 }
+    does: "aether-sick: their techniques hit softer"
+    marked: "Raw aether flickers under {his} skin."
+    look: "Raw aether ripples around {him}."
+    ends: "The aether in your blood settles."
+  void:
+    word: the void
+    color: magenta
+    state: drained
+    name: Drained
+    seconds: 6
+    mods: [{ stat: strength, op: percent, value: -20 }, { stat: ability_output, op: percent, value: -20 }]
+    does: "drained: weaker blows and weaker arts"
+    marked: "{He} look{s} pale, as if some of the light had gone out of {him}."
+    look: "The light bends toward {him}, and does not come back."
+    ends: "Your strength comes back to you."
+  psychic:
+    word: the mind
+    color: bblue
+    state: unnerved
+    name: Unnerved
+    seconds: 6
+    mods: [{ stat: perception, op: percent, value: -25 }]
+    techniques: { hit: 0.9 }
+    does: "unnerved: their blows and techniques miss more"
+    marked: "{His} eyes keep sliding off to something that isn't there."
+    look: "It is hard to keep your eyes, or your thoughts, on {him}."
+    ends: "Your thoughts are your own again."
+    spares: [machine]
+  force:
+    word: force
+    color: white
+    state: off_balance
+    name: Off balance
+    seconds: 4
+    mods: [{ stat: reflexes, op: percent, value: -20 }]
+    slow: 1.2
+    does: "thrown off balance: slower blows and slower reactions"
+    marked: "{He} {is} struggling to keep {his} footing."
+    look: "Dust slides away from {him} in a slow circle, pushed by nothing you can see."
+    ends: "You find your footing."
+  sand:
+    word: sand
+    color: yellow
+    state: sand_blind
+    name: Sand-blind
+    seconds: 6
+    mods: [{ stat: perception, op: percent, value: -25 }]
+    does: "blinded by sand: they miss more"
+    marked: "{He} blink{s} through streaming, sand-reddened eyes."
+    look: "Sand whirls around {him} and never settles."
+    ends: "You blink the last of the sand out of your eyes."
+
+# Techniques and abilities, while they last (on everyone they cover).
+techniques:
+  ad_ice_armour: cold
+  ad_heart_of_winter: cold
+  ad_ash_cloak: fire
+  ad_avatar_of_embers: fire
+  ad_static_field: lightning
+  ad_living_storm: lightning
+  ad_arc_overdrive: lightning
+  ad_aether_shell: aether
+  ad_aether_ward: aether
+  ad_aether_vessel: aether
+  ad_kinetic_shield: force
+  ad_kinetic_overflow: force
+  ad_singular_form: force
+  ad_gravitational_bastion: force
+  ad_living_shadow: void
+  ad_psionic_ascension: psychic
+  ad_mutagen: poison
+  ad_sandstorm_cloak: sand
+
+# Worn or carried in its place: element and chance. Pieces add up.
+gear:
+  frostbound_heart: [cold, 0.12]
+  meltdown_core: [fire, 0.08]
+  phoenix_harness: [fire, 0.05]
+  phoenix_gauntlets: [fire, 0.03]
+  phoenix_thrusters: [fire, 0.03]
+  phoenix_core: [fire, 0.03]
+  stormheart_amulet: [lightning, 0.12]
+  dynamo_coil: [lightning, 0.12]
+  shardfall_gauntlets: [aether, 0.08]
+  voidforged_mail: [void, 0.08]
+  voidforged_crown: [void, 0.05]
+  voidforged_gauntlets: [void, 0.05]
+  voidforged_sabatons: [void, 0.05]
+  sandheart_plate: [sand, 0.14]
+
+# What some creatures are made of.
+creatures:
+  frostbound_engine: [cold, 0.25]
+  cistern_automaton: [cold, 0.2]
+  meltdown_avatar: [fire, 0.15]
+  slag_leviathan: [fire, 0.15]
+  slag_crawler: [fire, 0.07]
+  static_shade: [lightning, 0.15]
+  storm_sovereign: [lightning, 0.25]
+  dynamo_tyrant: [lightning, 0.25]
+  blight_spitter: [poison, 0.12]
+  fungal_titan: [poison, 0.12]
+  crater_hulk: [poison, 0.1]
+  salt_basilisk: [acid, 0.2]
+  reactor_horror: [aether, 0.15]
+  aether_leech_queen: [aether, 0.2]
+  aetherite_devourer: [aether, 0.25]
+  obelisk_shade: [void, 0.2]
+  hollow_sovereign: [void, 0.25]
+  archive_curator: [psychic, 0.2]
+  sandstorm_stalker: [sand, 0.2]
+  colossus_of_the_shifting_sands: [sand, 0.25]

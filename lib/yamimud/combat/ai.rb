@@ -109,7 +109,7 @@ module YamiMUD
         t = f.target or return
         return if f.busy?
 
-        if b["reload"] != false && loaded(actor).any? { |_, n, _| n.zero? } && @defs.actions_in("reload").any?
+        if b["reload"] != false && !ammo_supplied?(actor) && loaded(actor).any? { |_, n, _| n.zero? } && @defs.actions_in("reload").any?
           return ai_do(actor, @defs.actions_in("reload").first.id)
         end
         if b["cover"] && !f.incoming.empty? && f.cover.to_i.zero? && @defs.actions_in("take_cover").any? && now_and_then?(actor, f, "npc_tactics")
@@ -223,10 +223,18 @@ module YamiMUD
         list = list.select { |id| (d = @defs.action(id)) && basic_action?(d) == basic } if basic || special
         unless list.empty?
           ready = list.select { |id| (d = @defs.action(id)) && cooldown_left(actor, d).zero? }
-          return ready[(engagement_of(actor)&.rolls || 0) % ready.size] unless ready.empty?
+          unless ready.empty?
+            pick = ready[(engagement_of(actor)&.rolls || 0) % ready.size]
+            return pick.to_s == policy("basic_action").to_s && shoots_instead?(actor) ? @defs.actions_in("ranged_attack").first.id : pick
+          end
         end
         nil
       end
+
+      # (1.0.38) A creature whose list says "attack", with nothing but a gun
+      # in its hands and something to fire: that is how it attacks. (It
+      # struck with its fists.)
+      def shoots_instead?(actor) = !melee_ready?(actor) && ranged_ready?(actor) && ammo_missing(actor).nil?
 
       # Why the ranged weapon in hand can't shoot now (no rounds, not
       # loaded), or nil when it can.

@@ -56,6 +56,11 @@ reward_policy :ad_encounter, name: "Ashen Dominion encounter", distribution: :co
                              contribution: { "damage" => 1.0, "taken" => 0.5, "support" => 1.0 },
                              description: "Shared by what each did: damage dealt, damage taken holding the foe, and support given to allies."
 
+# (1.0.40) Whoever fell before the end keeps the share they earned: a party
+# only paid those still there, so the one a boss brought down got nothing
+# for the fight (and someone in no party did).
+party_policy rewards: { fallen: true }
+
 module ADEncounters
   module_function
 

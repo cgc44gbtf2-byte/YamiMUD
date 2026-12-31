@@ -18,9 +18,11 @@ module YamiMUD
     # Safeguards: only damage to the defeated counts as damage dealt;
     # healing counts only for others, only while they are in the fight and
     # never more than the party lost (heal_cap); support is capped; idle,
-    # absent, disconnected or far-away members get nothing; a companion's
-    # part is its owner's (never a share of its own); a defeat is shared
-    # once; members far below the party's highest level get a reduced share.
+    # absent, disconnected or far-away members get nothing (but, with the
+    # policy's `fallen`, whoever fell in this very fight keeps the share
+    # they had earned, 1.0.40); a companion's part is its owner's (never a
+    # share of its own); a defeat is shared once; members far below the
+    # party's highest level get a reduced share.
     module Rewards
       ENC_MAX = 2000
 
@@ -154,10 +156,47 @@ module YamiMUD
         s.respond_to?(:idle_seconds) ? s.idle_seconds.to_f : 0.0
       end
 
+      # (1.0.40) A member was defeated: whom they were fighting is noted, so
+      # that when one of those falls to the others they can be paid (policy
+      # rewards.fallen). Ids only: nobody is kept in memory by it.
+      FALLEN_SECONDS = 900.0
+
+      def track_fallen(e)
+        c = e[:entity]
+        return unless rp["fallen"] && c.is_a?(Character) && in_party?(c)
+
+        eng = @engine.combat.engagement_of(c)
+        foes = (eng ? eng.actors : []).push(e[:by]).compact.reject { |x| x.equal?(c) || same_party?(c, recipient(x)) }
+        @fallen.delete_if { |_, f| now - f["at"] > FALLEN_SECONDS }
+        return if foes.empty?
+
+        was = @fallen[c.id]
+        @fallen[c.id] = { "at" => now, "foes" => ((was ? was["foes"] : []) | foes.map(&:id)).last(50) }
+      end
+
+      # Did they fall fighting this one, a little while ago?
+      def fell_to?(c, victim)
+        f = @fallen[c.id]
+        f && now - f["at"] <= FALLEN_SECONDS && f["foes"].include?(victim.id) ? true : false
+      end
+
+      # They fell, and their party is still fighting the same enemies.
+      def fight_goes_on?(c)
+        f = @fallen[c.id]
+        return false unless f && rp["fallen"] && now - f["at"] <= FALLEN_SECONDS && (p = party_of(c))
+
+        online_chars(p).any? do |m|
+          eng = !m.equal?(c) && @engine.combat.engagement_of(m)
+          eng && eng.actors.any? { |x| f["foes"].include?(x.id) }
+        end
+      end
+
       # Why a member gets nothing of a defeat at `room` (nil: eligible).
-      def ineligible(c, room, contributed:)
+      # fallen: they fell in this fight, having earned a share of it.
+      def ineligible(c, room, contributed:, fallen: false)
         return "offline" unless c.world && c.room
         return "disconnected" if !c.online? && !rp["offline"]
+        return nil if fallen
         return "another instance" if instance_of(c.room) != instance_of(room)
 
         case rp["proximity"].to_s
@@ -256,9 +295,12 @@ module YamiMUD
           support = [st["support"].to_i, rp["support_cap"].to_i].min
           score = dmg[c] + st["prevented"].to_f + heal + support * rp["support_value"].to_f
           contributed = score.positive? || recs.include?(c)
-          why = ineligible(c, room, contributed: contributed)
+          # (a share of combat's own reckoning, or what only a party counts:
+          # a scratch before falling is not enough)
+          fell = rp["fallen"] && (recs.include?(c) || score > dmg[c]) && fell_to?(c, victim)
+          why = ineligible(c, room, contributed: contributed, fallen: fell)
           rows[c] = { "damage" => dmg[c].round(2), "prevented" => st["prevented"].to_f.round(2), "healing" => heal.round(2),
-                      "support" => support, "score" => score.round(2), "level" => level_of(c), "excluded" => why }.compact
+                      "support" => support, "score" => score.round(2), "level" => level_of(c), "excluded" => why, "fell" => fell || nil }.compact
         end
         elig = rows.reject { |_, r| r["excluded"] }
         shares = shares_for(report_method(p), elig, party: p, victim: victim)

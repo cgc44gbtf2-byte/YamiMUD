@@ -57,6 +57,9 @@ actions:
 # Tuned from measured fights (test/integration/test_ad_technique_balance.rb):
 # what the conversion gives, times this.
 worth:
+  burning_crescent: 2.0
+  crimson_blade_storm: 4.4
+  flame_bolt: 4.0
   ad_braced_fire: 0.62
   ad_shrapnel_volley: 0.72
   ad_nova_burst: 0.75

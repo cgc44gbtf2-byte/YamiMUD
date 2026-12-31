@@ -399,6 +399,7 @@ The skill policy is content (`skill_policy`), not configuration:
 | `practice_cooldown` | The cooldown between practice awards for one skill. |
 | `practice_daily` | The daily cap on practice experience. |
 | `repeat_window`, `repeat_decay` | How repetition is reduced. |
+| `out_of_play` | (1.0.37) Skills the game doesn't use: left out of `skill tree`, help and lookups for those who don't have them. |
 | `stat_ref` | The statistic value that scaling is measured against. |
 | `methods` | The default acquisition methods. |
 

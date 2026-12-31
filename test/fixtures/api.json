@@ -1,5 +1,5 @@
 {
-  "version": "1.0.36",
+  "version": "1.0.40",
   "schema": 10,
   "pack_dsl": [
     "achievement",
@@ -664,6 +664,8 @@
       "transform"
     ],
     "combat": [
+      "alive?",
+      "armor_at",
       "clear_state",
       "clock_now",
       "defs",

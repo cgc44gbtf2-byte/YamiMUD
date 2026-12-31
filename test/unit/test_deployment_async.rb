@@ -29,13 +29,18 @@ class TestDeploymentAsync < Minitest::Test
   end
 
   # Runs the loop's own machinery (scheduler, completions) until block is
-  # true, returning the worst gap between two 50 ms ticks.
+  # true, returning the worst gap between two 50 ms ticks. (1.0.38: without
+  # the garbage collector's time: in a process that has run the whole suite
+  # it sweeps what a thousand other tests left, for seconds on a slow
+  # machine, and it is the workers' doing that is measured here.)
   def loop_until(timeout: 240)
     gaps = []
     last = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    swept = GC.stat(:time)
     task = @engine.scheduler.every(0.05, name: "probe") do
       now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      gaps << now - last
+      gaps << now - last - ((GC.stat(:time) - swept) / 1000.0)
+      swept = GC.stat(:time)
       last = now
     end
     deadline = Time.now + timeout

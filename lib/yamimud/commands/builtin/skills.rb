@@ -59,9 +59,14 @@ module YamiMUD
         def roman(i) = Gear::Ascension.roman(i)
 
         def find_skill(ctx, l, word)
-          st = l.defs.find_skill(word) or ctx.fail!("There is no skill called #{word}.")
-          st
+          st = l.defs.find_skill(word)
+          st = nil if st && !shown?(ctx, l, st.id)
+          st or ctx.fail!("There is no skill called #{word}.")
         end
+
+        # (1.0.37) What this game leaves out of play (skill_policy
+        # out_of_play) is shown to those who have it all the same.
+        def shown?(ctx, l, id) = l.defs.skill_in_play?(id) || l.learned_skill?(ctx.actor, id)
 
         def rank_text(l, st, v)
           lv = l.defs.ladder_for(st)&.rank_of(v)
@@ -126,7 +131,7 @@ module YamiMUD
           when "requirements", "reqs", "requires"
             ctx.require_args!(2)
             ctx.reply(requirements(ctx, l, find_skill(ctx, l, ctx.rest(1))))
-          else ctx.reply(card(ctx, l, find_skill(ctx, l, ctx.args)))
+          else card(ctx, l, find_skill(ctx, l, ctx.args)) # (replies itself)
           end
         end
 
@@ -160,10 +165,10 @@ module YamiMUD
           techs = l.techniques_for(ch).select { |t, _, _| t.skills.key?(st.id) || t.any_skills.any? { |a| a.key?(st.id) } }
           tech_rows = techs.map do |t, status, why|
             label = { learned: "learned", access: "with equipment", lent: "while lent", available: "available (#{l.mode_words(t.mode)})", locked: "locked" }[status]
-            label += ": #{why.join('; ')}" if status == :locked && !why.empty?
+            label += ": #{ctx.engine.presentation.help.reference.rank_names(why.join('; '))}" if status == :locked && !why.empty?
             ["#{t.name}#{t.kind == 'technique' ? '' : " (#{t.kind})"}", label]
           end
-          specs = (l.defs.skill_children[st.id] || []).map { |cid| l.defs.skill(cid) }.compact
+          specs = (l.defs.skill_children[st.id] || []).select { |cid| shown?(ctx, l, cid) }.map { |cid| l.defs.skill(cid) }.compact
           spec_rows = specs.map { |s| [s.name, l.learned_skill?(ch, s.id) ? "learned" : (l.skill_problems(ch, s.id).empty? ? "open" : "locked")] }
           passive_rows = Array(st.skill["passives"]).map do |pa|
             at = l.skill_at(st, pa["at"] || 0)
@@ -183,8 +188,9 @@ module YamiMUD
           ch = ctx.actor
           f = fmt(ctx)
           kids = l.defs.skill_children
+          up = ->(s) { s.skill["parent"] && l.defs.skill(s.skill["parent"]) && shown?(ctx, l, s.skill["parent"]) }
           roots = if word.to_s.strip.empty?
-                    l.defs.skills.values.reject { |s| s.skill["parent"] && l.defs.skill(s.skill["parent"]) }
+                    l.defs.skills.values.select { |s| shown?(ctx, l, s.id) && !up.(s) }
                   else
                     [find_skill(ctx, l, word)]
                   end
@@ -197,7 +203,7 @@ module YamiMUD
                     end
             tag = st.skill["specialization"] ? " [specialization]" : ""
             lines << "#{'  ' * depth}#{depth.zero? ? '' : (f.style.unicode ? '└ ' : '- ')}#{st.name}#{tag} - #{state}"
-            (kids[st.id] || []).each { |c| (s = l.defs.skill(c)) && walk.(s, depth + 1) }
+            (kids[st.id] || []).each { |c| (s = l.defs.skill(c)) && shown?(ctx, l, c) && walk.(s, depth + 1) }
           end
           roots.group_by { |st| l.defs.category(st.category)&.name || st.category.to_s }.each do |name, list|
             lines << f.subheader(name) if word.to_s.strip.empty?
@@ -216,9 +222,9 @@ module YamiMUD
             st = l.defs.skill(id)
             lv = l.skill_level(ch, id)
             nxt = lv["next_at"]
-            [st.name, lv["rank"].to_s, nxt ? "#{n(lv['natural'])}/#{n(nxt)}" : "top rank", nxt ? f.progress(lv["natural"], nxt, size: 8) : ""]
+            [st.name, lv["rank"].to_s, nxt ? f.progress(lv["natural"], nxt, size: 8) : "top rank"]
           end
-          f.lines(f.header("Skill progress"), f.table(rows, headers: ["Skill", "Rank", "Progress", ""]))
+          f.lines(f.header("Skill progress"), f.table(rows, headers: %w[Skill Rank Progress]))
         end
 
         def requirements(ctx, l, st)

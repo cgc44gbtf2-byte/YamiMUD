@@ -42,6 +42,7 @@ combat_mode :ad_rounds, name: "Rounds", rounds: true, auto_attack: true, auto_de
                         description: "Simultaneous rounds of two seconds.", weapons: ADRounds::CFG["weapons"],
                         weapon_worth: ADRounds::CFG["weapon_worth"], **ADRounds::CFG["mode"].transform_keys(&:to_sym)
 combat_policy default_mode: "ad_rounds"
+combat_policy npc_ammo: "supplied" # (1.0.38: Reavers, bandits and the rest shoot their guns; they had no rounds and used their fists)
 
 combat_ops.select { |kind, verb, _, _| kind == :action && verb == :define }.each do |_, _, id, attrs|
   add = ADRounds.for_action(id, attrs)
@@ -52,3 +53,7 @@ combat_ops.select { |kind, verb, _, _| kind == :action && verb == :define }.each
   end
   configure_combat_action id.to_sym, **add unless add.empty?
 end
+# (1.0.37) The techniques taken over from the engine's own packs are not
+# among this pack's actions: theirs is set here.
+own = combat_ops.select { |kind, verb, _, _| kind == :action && verb == :define }.map { |o| o[2].to_s }
+ADRounds::CFG["worth"].each { |id, w| configure_combat_action(id.to_sym, round_worth: w) unless own.include?(id) }

@@ -279,7 +279,8 @@ chapters:
 
   - title: Vehicles and Mechs
     text: |2
-        'vehicle buy <kind>'      at a dealer (the Engine Works and Mech Gantry in Kharn, the Hangar Deck in Meridian Spire)
+        'list', 'buy <vehicle>'   at a dealer (the Engine Works and Mech Gantry in Kharn, the Hangar Deck in Meridian Spire),
+                                  or a first trike or mech from any capital's outfitter
         'mount <vehicle>'         climb aboard
         'pilot <vehicle>'         take the controls
         'steer <direction>'       drive or fly
@@ -344,7 +345,9 @@ chapters:
         'party invite <player>'   ask someone to join; they 'party accept'
         'party leave'             leave
         'party'                   who is in it
-      A party moves, fights and shares rewards together. Bosses (the Brood
+      A party moves, fights and shares rewards together. If you fall and
+      your party goes on to win, you keep the share you earned, wherever
+      you wake: stay in the game until it is over. Bosses (the Brood
       Matriarch, the Hollow Colossus, the Reaver Warlord and Ashmaw) need one.
       Everyone who fights a boss earns Legacy. Help your neighbours build
       ('build allow <project> <player>' lets them contribute to a project).

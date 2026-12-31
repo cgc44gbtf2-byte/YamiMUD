@@ -41,11 +41,16 @@ module YamiMUD
     # A pack may shadow an existing command with `override: true`; unloading
     # the pack restores the original.
     class Registry
+      # (1.0.37) changes with every command added or removed: what is worked
+      # out from the whole table is kept by it, not by counting the table
+      attr_reader :version
+
       NAME_PATTERN = /\A[a-z][a-z0-9_-]{0,23}\z/
 
       def initialize
         @stacks = {}
         @seq = 0
+        @version = 0
       end
 
       def register(name, override: false, **opts, &block)
@@ -62,6 +67,7 @@ module YamiMUD
         stack.reject! { |c| c.owner == cmd.owner }
         stack << cmd
         @index = nil
+        @version += 1
         cmd
       end
 
@@ -69,6 +75,7 @@ module YamiMUD
         @stacks.each_value { |s| s.reject! { |c| c.owner == owner } }
         @stacks.delete_if { |_, s| s.empty? }
         @index = nil
+        @version += 1
       end
 
       def find(name) = @stacks[name.to_s.downcase]&.last

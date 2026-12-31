@@ -30,9 +30,9 @@ module YamiMUD
       MAX_OPS = 64 # recent operation ids kept (duplicate-operation protection)
 
       attr_reader :entity
-      # Transient: thresholds the entity was last seen inside, and the
-      # generation of its scheduled threshold check.
-      attr_accessor :thr_state, :thr_gen
+      # Transient: thresholds the entity was last seen inside, and its
+      # queued look ahead ([when, entity]; the entity nil when called off).
+      attr_accessor :thr_state, :thr_next
 
       def initialize(lib, entity, data)
         @lib = lib

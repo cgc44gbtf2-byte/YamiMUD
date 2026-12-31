@@ -456,7 +456,8 @@ op id) → injury, stagger, wear, threat, messages, log, events.
 
 Every stage can be reweighted in policy or replaced by
 `combat_formula(stage)` hooks (`accuracy`, `detection`, `defense`,
-`timing`, `damage`, `mitigation`, `crit`); a hook that raises is logged
+`timing`, `damage`, `mitigation`, `crit`, and (1.0.38) `cooldown`: how
+long an action takes to come back); a hook that raises is logged
 and skipped, and NaN or huge results are clamped (`max_damage`).
 
 ## Defenses
@@ -549,7 +550,8 @@ release.
 
 Damage types and categories come from the Equipment System's damage-type
 records (physical, energy, elemental, mental, chemical by default).
-`damage_stats` says which statistics add to which category. Mitigation is
+`damage_stats` says which statistics add to which category (a weapon
+profile's own `stats:` come first, 1.0.39). Mitigation is
 `subtractive` or `percent`, capped at `mitigation.max`. Critical hits are
 optional (`crit.enabled`), from weighted statistics with a cap; there is
 no Luck statistic. Fumbles and exceptional defenses exist so no build is
@@ -639,6 +641,13 @@ attacked. `logout: block` keeps a fighter from quitting for
 `logout_seconds` after their last combat action; a link-dead fighter
 `defend`s (stays and defends) or `flee`s; packs can add rules with
 `combat_restriction`.
+
+**Creatures with guns** (1.0.38). `combat_policy npc_ammo:` says where a
+creature's rounds come from. `carried`, the default, is as for players: with
+none it fights with its fists. `supplied`: with none of its own it still has
+what its weapon fires, never reloads, and leaves none behind. A player's
+companion carries its own either way. A creature whose `actions` say
+`attack`, with nothing but a loaded gun in its hands, shoots.
 
 ## Practice targets (1.0.26)
 

@@ -8,6 +8,9 @@ module YamiMUD
     # automatic basic attacks. Nothing runs per tick: each phase is one
     # timeline event.
     module Actions
+      # What a cooldown formula is asked about: whose, and which action's.
+      CooldownOf = Struct.new(:actor, :defn)
+
       PHASE_ORDER = { "contact" => 1, "exec" => 2, "prep" => 3, "recover" => 4, "auto" => 6 }.freeze
 
       def action_def(id)
@@ -665,6 +668,7 @@ module YamiMUD
 
         h = (actor.combat_data["cd"] ||= {})
         now = wall_now
+        cd = formula(:cooldown, cd, CooldownOf.new(actor, d)).to_f.clamp(0.0, 86_400.0) # (1.0.38)
         cd = round_cooldown(actor, cd)
         h.delete_if { |_, t| t.to_f <= now }
         h[channel ? "#{d.id}@#{channel}" : d.id] = (now + cd).round(3)

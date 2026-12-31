@@ -73,7 +73,7 @@ module YamiMUD
         end
         d.stats.each_value { |s| s.skill? || add.("statistic", s.id, s.name, s, s.abbrev) }
         d.resources.each_value { |r| add.("resource", r.id, r.name, r) }
-        d.skills.each_value { |s| add.("skill", s.id, s.name, s) }
+        d.skills.each_value { |s| add.("skill", s.id, s.name, s) if d.skill_in_play?(s.id) }
         d.techniques.each_value { |t| add.("technique", t.id, t.name, t) }
         c&.all(:state)&.each_value { |s| add.("state", s.id, s.name, s) }
         packs.each { |x| add.(x.attributes[:reference].to_s, x.id, x.attributes[:title], x, *Array(x.attributes[:aliases])) }
@@ -147,7 +147,7 @@ module YamiMUD
           out += ["", f.kv([["Yours", "#{num(v)}#{r ? " (rank #{r.respond_to?(:name) ? r.name : r})" : ''}"]])]
         end
         out += part(f, "In a fight", bullets(f, statistic_uses(s.id, actor)))
-        skills = rpg.defs.skills.values.select { |k| Hash(k.skill["scaling"]).key?(s.id) }.sort_by { |k| [-k.skill["scaling"][s.id].to_f, k.name] }
+        skills = rpg.defs.skills.values.select { |k| rpg.defs.skill_in_play?(k.id) && Hash(k.skill["scaling"]).key?(s.id) }.sort_by { |k| [-k.skill["scaling"][s.id].to_f, k.name] }
         out += part(f, "Skills it helps", bullets(f, [skills.empty? ? nil : listed(skills.map(&:name), 12)]))
         asks = rpg.defs.techniques.values.count { |t| needs_stat?(t.requires, s.id) }
         out += bullets(f, ["#{asks} techniques and abilities ask for a minimum of it."]) if asks.positive?
@@ -164,6 +164,19 @@ module YamiMUD
         end
       end
 
+      # (1.0.39) The kinds of weapon whose damage grows with statistics of
+      # their own: { "rifle" => {"perception" => 1.5} }.
+      def weapons_by_stat
+        g = @engine.gear
+        return {} unless g&.enabled?
+
+        g.defs.ids(:weapon_class).filter_map do |id|
+          w = g.defs.weapon_class(id)
+          p = Hash(w["profiles"]).values.first
+          [w.name.to_s.downcase, p["stats"]] if p && p["stats"].is_a?(Hash)
+        end.to_h
+      end
+
       # What the combat rules in force use a statistic for.
       def statistic_uses(id, actor)
         c = combat or return []
@@ -176,7 +189,11 @@ module YamiMUD
         ways = { "dodge" => "dodging", "block" => "blocking", "parry" => "parrying", "intercept" => "shooting down what is fired at you" }.select { |k, _| has.(Hash(dp[k])["weights"]) }.values
         out << "#{join(ways)}.".then { |x| x[0].upcase + x[1..] } if ways.any?
         types = Hash(c.policy("damage_stats")).select { |_, w| has.(w) }.keys
-        out << "How hard you hit: #{join(types.map { |x| x.tr('_', ' ') })} damage." if types.any?
+        own = weapons_by_stat
+        others = own.reject { |_, w| has.(w) }.keys
+        out << "How hard you hit: #{join(types.map { |x| x.tr('_', ' ') })} damage#{", but not with a #{join(others, 'or')}" if types.include?('physical') && others.any?}." if types.any?
+        mine = own.select { |_, w| has.(w) }.keys
+        out << "How hard you hit with a #{join(mine, 'or')}." if mine.any? && types.empty?
         cr = c.policy("crit")
         out << "Finding the weak spot: critical hits." if has.(cr["attack"])
         out << "Leaving none: fewer critical hits against you." if has.(cr["defend"])
@@ -196,7 +213,13 @@ module YamiMUD
         end
         rs = c.round_opt(d, "round_stats")
         kinds = Combat::Rounds::PREP_STATS.select { |_, s| s == id }.keys
-        out << "At #{num(rs.dig('prep', 'at'))}, #{join(kinds)} techniques that take two rounds or more to prepare take one fewer." if kinds.any? && rs.dig("prep", "at")
+        if (at = rs.dig("prep", "at"))
+          own = weapons_by_stat
+          aimed, others = own.partition { |_, w| w.keys.first.to_s == id }.map { |l| l.map(&:first) }
+          with = kinds.any? ? "#{join(kinds)} techniques#{" (but not with a #{join(others, 'or')})" if kinds.include?('physical') && others.any?}" : nil
+          with ||= "techniques with a #{join(aimed, 'or')}" if aimed.any?
+          out << "At #{num(at)}, #{with} that take two rounds or more to prepare take one fewer." if with
+        end
         out << "At #{num(rs.dig('reactions', 'at'))}, one more reaction a round." if rs.dig("reactions", "stat") == id
         res = c.round_opt(d, "resist")
         what = { "physical" => "weapon techniques", "energy" => "energy techniques" }.select { |k, _| res[k] == id }.values
@@ -245,10 +268,10 @@ module YamiMUD
         rows << ["Statistics", names(h["scaling"])] unless Hash(h["scaling"]).empty?
         needs = Hash(h["prereqs"]).map { |k, v| "#{rpg.defs.skill(k)&.name || k} #{num(v)}" } + Hash(h["stats"]).map { |k, v| "#{stat_name(k)} #{num(v)}" }
         rows << ["To learn it", needs.join(", ")] unless needs.empty?
-        kids = Array(rpg.defs.skill_children[s.id])
+        kids = Array(rpg.defs.skill_children[s.id]).select { |k| rpg.defs.skill_in_play?(k.respond_to?(:id) ? k.id : k) }
         kids = kids.map { |k| k.respond_to?(:name) ? k.name : rpg.defs.skill(k)&.name }.compact
         rows << ["Leads to", listed(kids, 8)] unless kids.empty?
-        rows << ["Part of", rpg.defs.skill(h["parent"])&.name] if h["parent"] && rpg.defs.skill(h["parent"])
+        rows << ["Part of", rpg.defs.skill(h["parent"])&.name] if h["parent"] && rpg.defs.skill(h["parent"]) && rpg.defs.skill_in_play?(h["parent"])
         out += ["", f.kv(rows)] unless rows.empty?
         out += part(f, "Getting better", bullets(f, skill_ways(s, h)))
         out += part(f, "What it opens", rank_lines(f, s, actor))

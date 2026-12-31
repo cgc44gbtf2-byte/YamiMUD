@@ -404,7 +404,7 @@ module YamiMUD
           raw = Combat.num(v, 0.0, cap)
           # (1.0.12: _base, _bonus and _pre are for the detailed modes' breakdown only; nothing reads them to decide)
           { "type" => c["type"], "category" => cat, "raw" => raw, "pen" => c["pen"].to_f,
-            "bypass" => c["bypass"] == true, "_base" => base, "_bonus" => bonus, "_pre" => raw }
+            "bypass" => c["bypass"] == true, "_base" => base, "_bonus" => bonus, "_pre" => raw, "_stat" => weights }
         end
         # A hook may change components, never make them invalid numbers.
         Array(formula(:damage, comps, ctx)).select { |c| c.is_a?(Hash) && c["type"] }.each do |c|

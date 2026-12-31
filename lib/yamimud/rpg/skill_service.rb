@@ -66,9 +66,15 @@ module YamiMUD
       def skill_at(st, at)
         return at.to_f if at.is_a?(Numeric)
 
-        ladder = @defs.ladder_for(st)
-        r = ladder&.ranks&.find { |n, _| n.casecmp?(at.to_s) }
-        r ? r[1].to_f : at.to_s[/\d+/].to_f
+        # (1.0.37: asked thousands of times for a list of techniques)
+        ranks = @defs.ladder_for(st)&.ranks
+        kept = (@rank_values ||= {}.compare_by_identity)
+        kept.clear if kept.size > 32 # (definitions reloaded)
+        known = (kept[ranks] ||= {})
+        known.fetch(at) do
+          r = ranks&.find { |n, _| n.casecmp?(at.to_s) }
+          known[at] = r ? r[1].to_f : at.to_s[/\d+/].to_f
+        end
       end
 
       # {"value", "natural", "rank", "rank_index", "floor", "next_at", "cap", "percent", "progress"}
@@ -88,7 +94,7 @@ module YamiMUD
         st = skill!(id)
         at = st.skill["mastery"]
         v = skill_value(e, st.id, :natural) || 0.0
-        return v >= at.to_f if at
+        return v >= skill_at(st, at) if at # (1.0.37: a rank's name was read as 0, and everyone had mastered everything)
 
         ladder = @defs.ladder_for(st)
         return v >= skill_cap(st) unless ladder&.ranks
@@ -244,10 +250,41 @@ module YamiMUD
 
       # After a skill's value or access changed: techniques learned
       # automatically, passives.
-      def after_skill_change(e, _st = nil)
-        auto_techniques(e)
+      def after_skill_change(e, st = nil)
+        auto_techniques(e) if techniques_may_open?(e, st)
         refresh_skill_passives(e)
         @changed_skills&.[]=(e, true) if e.is_a?(Character)
+      end
+
+      # (1.0.37) Going through every technique at every point of practice was
+      # a quarter of a fight's work. A skill's gain can open one only when it
+      # passes a value some technique asks for; what else techniques ask for
+      # (statistics, standing) is still looked at every few seconds.
+      SCAN_EVERY = 5.0
+
+      def techniques_may_open?(e, st)
+        b = block(e) or return false
+        last = b.instance_variable_get(:@tech_scan) || b.instance_variable_set(:@tech_scan, { at: nil, steps: {} })
+        if st.nil?
+          last[:at] = nil
+          last[:steps].clear
+          return true
+        end
+        v = skill_value(e, st.id).to_f
+        step = technique_steps(st).count { |x| v + 1e-9 >= x }
+        due = last[:at].nil? || last[:steps][st.id] != step || (now - last[:at]).abs >= SCAN_EVERY
+        last[:steps][st.id] = step
+        last[:at] = now if due
+        due
+      end
+
+      # The values of a skill at which any technique may open.
+      def technique_steps(st)
+        @technique_steps = {} if @technique_steps_of != @defs.object_id
+        @technique_steps_of = @defs.object_id
+        @technique_steps[st.id] ||= @defs.techniques.values.flat_map do |t|
+          [t.skills[st.id], *t.any_skills.map { |alt| alt[st.id] }].compact.map { |at| skill_at(st, at) }
+        end.uniq.sort
       end
 
       # -- techniques ----------------------------------------------------------------------------
@@ -1061,6 +1098,14 @@ module YamiMUD
         practise!(actor, st, xp, key: key, source: eq ? "training" : "practice", cooldown: nil) || 0.0
       end
 
+      def forget_practice(entity)
+        @practice_mem&.delete(entity)
+        return unless entity.is_a?(Character)
+
+        @changed_skills&.delete(entity)
+        @sent_skills&.delete_if { |s, _| s.character.nil? || s.character.equal?(entity) }
+      end
+
       # One practice award, with the anti-exploit rules: a cooldown per
       # skill, a daily cap, diminishing returns for repeating the same key
       # (target, action) inside the repeat window, and never while another
@@ -1127,6 +1172,10 @@ module YamiMUD
           @sent_skills&.delete(x[:session])
           @changed_skills[x[:character]] = true if x[:character]
         end
+        # (1.0.37) What was kept for those who practised goes with them: it
+        # held every character who had ever trained, and all they carried.
+        ev.subscribe(:character_logout, owner: :skills) { |x| forget_practice(x[:character]) }
+        ev.subscribe(:entity_destroyed, owner: :skills) { |x| forget_practice(x[:entity]) if x[:entity].is_a?(Mobile) }
         # Sources that come and go: worked out again when they change.
         %i[transformation_applied transformation_removed title_granted title_revoked title_equipped companion_summoned
            companion_dismissed companion_acquired companion_released].each do |name|

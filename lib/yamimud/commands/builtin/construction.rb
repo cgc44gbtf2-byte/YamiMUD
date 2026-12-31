@@ -136,11 +136,13 @@ module YamiMUD
 
               show(ctx, (["{bold}Workers for hire{x}"] + list.map do |d|
                 wage = (d.dig("wage", "amount") || 0).to_f
-                format("  %-16s %-10s %s work an hour%s", d.id, d["kind"] || "npc", d["rate"], d["kind"] == "equipment" ? " (needs #{s.proto_name(d['item'])})" : (wage.positive? ? ", #{s.money(s.currency_at(ctx.room, d.dig('wage', 'currency')), wage)} an hour" : ""))
+                format("  %-22s %-10s %s work an hour%s", d.name, { "npc" => "people", "contractor" => "crew" }.fetch(d["kind"] || "npc", d["kind"].to_s), d["rate"], d["kind"] == "equipment" ? " (needs #{s.proto_name(d['item'])})" : (wage.positive? ? ", #{s.money(s.currency_at(ctx.room, d.dig('wage', 'currency')), wage)} an hour" : ""))
               end).join("\n"))
             when "hire"
               hours = w.last.to_s.match?(/\A\d+(\.\d+)?\z/) ? w.pop.to_f : nil
-              wd = s.defs.find(:worker, w.pop.to_s) or ctx.fail!("Hire whom? ('#{cmd('build')} workers')")
+              # (1.0.37) their whole name too: "build hire shed hired hands"
+              n = [3, 2, 1].find { |k| w.size > k && (s.defs.all(:worker).values.any? { |d| d.name.casecmp?(w.last(k).join(" ")) }) } || 1
+              wd = s.defs.find(:worker, w.pop(n).join(" ")) or ctx.fail!("Hire whom? ('#{cmd('build')} workers')")
               p = project!(ctx, s, w.join(" "), mine: true)
               e = s.hire!(me, p, wd, hours: hours)
               ctx.reply(e["kind"] == "equipment" ? "You set #{wd.name} to work on #{p['name']}." : "You hire #{wd.name} for #{p['name']}#{e['wage'].to_i.positive? ? " (#{s.money(s.currency_at(ctx.room, wd.dig('wage', 'currency')), e['wage'])})" : ''}.")

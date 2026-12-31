@@ -113,6 +113,8 @@ module YamiMUD
           bad = Array(r["methods"]).map(&:to_s) - REWARD_METHODS
           raise ValidationError, "rewards.methods: unknown #{bad.join(', ')}" unless bad.empty?
           raise ValidationError, "rewards.proximity: one of #{PROXIMITY.join(', ')}" if r["proximity"] && !PROXIMITY.include?(r["proximity"].to_s)
+          raise ValidationError, "rewards.fallen must be true or false" if r.key?("fallen") && ![true, false].include?(r["fallen"])
+
           %w[base min_contribution level_penalty heal_cap].each do |k|
             raise ValidationError, "rewards.#{k} must be a number from 0 to 1000" if r.key?(k) && !(r[k].is_a?(Numeric) && r[k].between?(0, 1000))
           end

@@ -69,7 +69,12 @@ module YamiMUD
       # Time together (applied lazily when the owner acts or leaves).
       def settle_time_bond(c)
         last = cd(c)["tb"].to_f
+        # (1.0.37) by the minute, and marked: it was written at every act of
+        # the owner's without the world knowing it had to save it
+        return if last.positive? && (wall_now - last).between?(0, 60)
+
         cd(c)["tb"] = wall_now.round
+        dirty(c)
         return if last.zero? || status(c) != "active"
 
         hours = [(wall_now - last) / 3600.0, 24.0].min

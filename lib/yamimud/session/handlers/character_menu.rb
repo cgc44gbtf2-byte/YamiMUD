@@ -39,7 +39,7 @@ module YamiMUD
               session.push_handler(CharacterCreation.new)
             end
           else
-            name = choice.match?(/\A\d+\z/) ? chars[choice.to_i - 1] : chars.find { |c| c.casecmp?(choice) }
+            name = choice.match?(/\A\d+\z/) ? (chars[choice.to_i - 1] if choice.to_i.between?(1, chars.size)) : chars.find { |c| c.casecmp?(choice) }
             return session.send_line("No such character.") unless name
 
             session.engine.enter_game(session, name)

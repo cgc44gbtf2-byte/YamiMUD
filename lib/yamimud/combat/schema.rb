@@ -181,7 +181,7 @@ module YamiMUD
         "threat" => { type: :hash }, "log" => { type: :hash }, "flee" => { type: :hash }, "grapple" => { type: :hash },
         "wear" => { type: :hash }, "engage_timeout" => { type: :num, min: 5, max: 3600 }, "weather" => { type: :hash },
         "dark" => { type: :num, min: 0, max: 1 }, "elevation" => { type: :hash }, "cover" => { type: :hash },
-        "basic_action" => { type: :id }, "unarmed" => { type: :string }, "npc_health" => { type: :bool },
+        "npc_ammo" => { type: :choice, in: %w[carried supplied] }, "basic_action" => { type: :id }, "unarmed" => { type: :string }, "npc_health" => { type: :bool },
         "equip_lock" => { type: :num, min: 0, max: 60 }, "max_damage" => { type: :num, min: 1, max: 1e9 },
         "flood" => { type: :hash }, "awareness" => { type: :hash }, "movement" => { type: :hash },
         "scale" => { type: :hash }, "vital" => { type: :id }
@@ -257,7 +257,7 @@ module YamiMUD
       "weather" => { "fog" => 0.5, "rain" => 0.15, "storm" => 0.3, "snow" => 0.2, "blizzard" => 0.5 },
       "dark" => 0.5, "elevation" => { "per_meter" => 0.005, "max" => 0.15 },
       "cover" => { "room" => 0.5, "take" => 40, "max" => 0.75 },
-      "basic_action" => "attack", "unarmed" => "fist:punch", "npc_health" => true, "equip_lock" => 1.0,
+      "npc_ammo" => "carried", "basic_action" => "attack", "unarmed" => "fist:punch", "npc_health" => true, "equip_lock" => 1.0,
       "max_damage" => 1_000_000.0,
       "flood" => { "per_second" => 6, "burst" => 10 },
       "awareness" => { "hear" => 2, "see" => 4 },

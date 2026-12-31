@@ -408,7 +408,7 @@ tactical:
     techniques:
       - [ad_rally, Rally, 1, group_buff, "Steady the line with a shout.", { mods: [[durability, 3]] }]
       - [ad_focus_fire, Focus Fire, 1, debuff, "Point, and everyone shoots there.", { mods: [[durability, -3]] }]
-      - [ad_take_cover, Everyone Down, 1, group_buff, "Get down!", { mods: [[reflexes, 3]] }]
+      - [ad_take_cover, Everyone Down, 1, group_buff, "A shout that puts everyone on your side behind something.", { mods: [[reflexes, 3]] }]
       - [ad_flanking_order, Flanking Order, 2, group_buff, "Round the side, now.", { mods: [[speed, 3], [reflexes, 2]] }]
       - [ad_read_the_field, Read the Field, 2, detect, "See where the danger really is."]
       - [ad_hold_the_line, Hold the Line, 3, group_buff, "Nobody runs.", { mods: [[durability, 5]] }]
@@ -617,7 +617,7 @@ supernatural:
     ref: [14, 26]
     techniques:
       - [ad_whispered_doubt, Whispered Doubt, 1, debuff, "Are you sure you can win this?", { mods: [[strength, -3]] }]
-      - [ad_compel, Compel, 1, cc, "Stop.", { state: staggered }]
+      - [ad_compel, Compel, 1, cc, "One word, pressed into another mind: stop.", { state: staggered }]
       - [ad_calm_mind, Calm Mind, 1, restore, "Quiet your own mind and gather yourself.", { res: energy }]
       - [ad_seed_of_fear, Seed of Fear, 2, dot, "A fear that grows.", { dmg: psychic }]
       - [ad_inspire_trust, Inspire Trust, 2, group_buff, "Make them believe in each other.", { mods: [[reflexes, 3], [durability, 2]] }]
@@ -788,7 +788,7 @@ technology:
       - [ad_drive_by, Drive-by, 3, area, "Lean out and fire as you pass."]
       - [ad_dune_jump, Dune Jump, 4, move, "Launch off a dune."]
       - [ad_engine_tuning, Engine Tuning, 4, vehicle, "Tune the engine for speed or haul.", { skill: driving }]
-      - [ad_juggernaut_ram, Juggernaut Ram, 5, heavy, "Floor it."]
+      - [ad_juggernaut_ram, Juggernaut Ram, 5, heavy, "The whole weight of the machine, at full speed."]
       - [ad_long_haul, Long Haul, 5, environ, "Shelter everyone in the cab from the worst of the waste.", { prot: { heat: 40, sand: 40 } }]
       - [ad_desert_legend, Desert Legend, 6, transform, "You and the machine are one.", { mods: [[reflexes, 10], [speed, 6]] }]
 

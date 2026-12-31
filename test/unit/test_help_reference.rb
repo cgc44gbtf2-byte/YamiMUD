@@ -27,7 +27,9 @@ class TestHelpReference < Minitest::Test
     f = Presentation::Format.plain(width: 60)
     d = @rpg.defs
     assert_equal d.techniques.size, @ref.all("technique").size
-    assert_equal d.skills.size, @ref.all("skill").size
+    # (1.0.37: but the bundled skills this game leaves out of play)
+    assert_equal d.skills.keys.count { |id| d.skill_in_play?(id) }, @ref.all("skill").size
+    assert_operator @ref.all("skill").size, :>=, 60
     assert_equal d.stats.values.count { |s| !s.skill? }, @ref.all("statistic").size
     assert_equal d.resources.size, @ref.all("resource").size
     assert_operator @ref.all("passive").size, :>=, 40

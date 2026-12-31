@@ -40,6 +40,7 @@ module YamiMUD
     #   combat_formula(:mitigation) { |components, ctx, api| components }
     #   combat_formula(:timing)     { |seconds, ctx, api| seconds }
     #   combat_formula(:crit)       { |chance, ctx, api| chance }
+    #   combat_formula(:cooldown)   { |seconds, ctx, api| seconds } # (1.0.38; ctx: actor, defn)
     #   combat_restriction { |attacker, target, ctx, api| nil | "reason" }   # extra PvP/area rules
     #   combat_action_check(:shadow_step) { |actor, act, api| nil | "reason" }
     #   combat_occupants { |combatant, api| [...] }   # crews and riders (future vehicles)
@@ -73,7 +74,7 @@ module YamiMUD
         def respond_to_missing?(_name, _private = false) = true
       end
 
-      FORMULAS = %i[accuracy detection defense damage mitigation timing crit flee].freeze
+      FORMULAS = %i[accuracy detection defense damage mitigation timing crit flee cooldown].freeze
 
       def combat_ops = (@combat_ops ||= [])
       def combat_hooks = (@combat_hooks ||= { formulas: FORMULAS.to_h { |k| [k, []] }, restrictions: [], checks: {}, occupants: [],

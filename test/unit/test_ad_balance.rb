@@ -129,4 +129,32 @@ class TestAdBalance < Minitest::Test
     assert_operator after, :>=, 40, "its technique heals its owner (it did nothing before 1.0.12)"
     assert(owner.heard.any? { |l| l.include?("tends your wounds") }, owner.heard.last(3).inspect)
   end
+
+  # (1.0.39: measured here, over many tries, not once in a live fight)
+  def test_a_new_player_can_get_away_from_an_elite_and_a_fast_one_more_often
+    @t = 0
+    ad_boot({ "combat" => { "mode" => "ad_rounds" } })
+    c = ad_char("Runner", profs: %w[swordsmanship engineering])
+    c["ad_newcomer_until"] = nil
+    road = @world.room("ad_wastes:old_highway")
+    elite = @world.spawn("ad_catalog:reaver_captain", into: road)
+    share = lambda do
+      away = Array.new(300) do |i|
+        @world.place_character(c, road)
+        @c.engage(c, elite)
+        act = YamiMUD::Combat::Act.new(id: "f#{i}", seq: i, defn: @c.defs.action(@c.flee_action), actor: c, declared: @c.clock_now, controller: c)
+        act.rng = Random.new(i)
+        @c.flee!(act)
+        c.room.equal?(road) ? 0 : 1
+      ensure
+        @c.leave(c, reason: :left) if c.fighter&.engagement
+      end
+      away.sum / 300.0
+    end
+    new_player = share.call
+    assert_includes 0.25..0.5, new_player, "about two tries in five"
+    @rpg.set_base(c, "speed", 40)
+    assert_operator share.call, :>, new_player + 0.15, "speed gets one away"
+  end
+
 end

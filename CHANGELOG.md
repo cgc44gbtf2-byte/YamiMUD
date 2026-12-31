@@ -2,6 +2,90 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.40 — The fallen get their share
+
+- **If you fall in a fight and your party goes on to win, you get the share you earned**: Legacy, coin, quest kills, and the boss on your record. Until now a party paid only the members still nearby, so the one a boss knocked out woke at home with nothing. Someone in no party was already paid.
+- You must have earned it (damage, healing, protecting or helping others), fallen in that same fight within the last 15 minutes, and still be in the game when it ends. Walking away still earns nothing.
+- When you wake while your party is still fighting, you are told so.
+- Loot is as before: it waits where the enemy fell, for a limited time.
+
+**For other games**
+
+- `party_policy rewards: { fallen: true }` ([docs/PARTIES.md](docs/PARTIES.md)). It is off by default.
+
+Upgrading from 1.0.36 or later: `update fetch v1.0.40`, `update validate v1.0.40`, `update hotboot v1.0.40`. No configuration change is needed.
+
+## 1.0.39 — Aim, not muscle
+
+- **Pistols, rifles, sniper rifles and bows hit harder with Perception**, not Strength: ordinary shots and techniques alike. Cannons, scatterguns, thrown knives and everything you swing still go by Strength, energy weapons by Ability Output. With 30 Perception and 15 Strength a shot does about 16% more than it did; whoever raised Strength for a rifle hits softer.
+- The spread the game suggests to new marksmen was mostly Perception already, which did nothing for their damage. Now it does.
+- At 45 Perception (it was Strength), their techniques that take two rounds or more to prepare take one fewer.
+- `inspect <weapon>` says which statistic a weapon grows with. `help perception`, `help strength` and each technique's page say so too.
+- The detailed combat breakdown named the wrong statistic for techniques that don't go by their damage type's.
+- Creatures hit as hard as before.
+
+**For other games**
+
+- A weapon profile may name its own statistics: `profile :fire, stats: { perception: 1.5 }` ([docs/EQUIPMENT.md](docs/EQUIPMENT.md)).
+
+Upgrading from 1.0.36 or later: `update fetch v1.0.39`, `update validate v1.0.39`, `update hotboot v1.0.39`. No configuration change is needed.
+
+## 1.0.38 — Elemental auras, armed creatures, better fists
+
+**Auras**
+
+- **Clad in ice, fire or lightning, you are dangerous to stand next to.** While Ice Armour lasts, foes who fight you hand to hand may be chilled: slower blows, harder to get away, and techniques that take longer to come back. The same for fire, lightning, poison, acid, aether, void, mind, force and sand, each with its own effect. Guns and arts from a distance are safe.
+- It comes from 18 techniques while they last (Ash Cloak, Static Field, Aether Shell, Kinetic Shield, Heart of Winter...), from 14 rare pieces of gear, and from 20 creatures made of an element.
+- An effect weakens techniques as well as ordinary blows. A jolt can break off what a foe is preparing.
+- `look` shows what someone is clad in and what has caught them. `help auras` lists everything; a technique's help page gives its chance.
+
+**Creatures**
+
+- **Creatures with guns shoot them.** Reavers, bandits, claim jumpers and several elites and bosses had no rounds and used their fists. They never run out, and leave no extra rounds behind. Expect them to be tougher; their guns were tuned so that elites are still a pair's fight and regional bosses three's.
+
+**Fists**
+
+- **Beginners can win with Unarmed Combat.** Trained hands strike faster from the start and get through some armour. New characters win 56% of even duels (29% before); in heavy armour it was 5% and is 55%.
+
+**For other games**
+
+- `combat_policy npc_ammo: "supplied"`, and `combat_formula(:cooldown)` ([docs/COMBAT.md](docs/COMBAT.md)).
+
+Upgrading from 1.0.36 or 1.0.37: `update fetch v1.0.38`, `update validate v1.0.38`, `update hotboot v1.0.38`. No configuration change is needed.
+
+## 1.0.37 — Hardening
+
+**Memory**
+
+- **Characters who left stayed in memory**, with all they carried: anyone who had fought or practised, until the server restarted, and everyone else for up to about three hours. They are let go as they log out.
+- **Every creature you killed stayed in memory** while you went on hunting: each fight passed on what had been done to all the earlier ones' dead. Only what still lives is carried from fight to fight now; shares in a boss that got away and was caught again are as they were.
+
+**Speed**
+
+- A list of all techniques is about seventeen times faster the first time, and practising in a fight costs a tenth of what it did: a large fight takes 10 to 20% less processor time.
+
+**Skills and techniques**
+
+- **Twelve techniques no one could learn are taught by trainers**: Shield Bash, Guarded Counter, Guardian Stance, Flame-Infused Blade, Burning Crescent, Crimson Blade Storm, Crescent Strike, Phantom Cut, Flame Bolt, Thunder Volley, Restorative Pulse and Regenerative Aura. Three of them were too weak to bother with and are stronger.
+- Ninety-six skills that belong to the engine's examples and do nothing in the Ashen Dominion are no longer listed, sold by trainers or given a help page. Whoever learned one keeps it.
+- `skill <name>` printed its card and then a page of the program's own data.
+- Mastering a proficiency means reaching Master. The game read the rank's name as 0 and took everyone to have mastered everything they knew.
+- Reasons a technique is locked name the rank, not a number.
+
+**Fixes**
+
+- `feed` with an enormous number ended in an error. So did a number like that at the character menu.
+- Construction workers, building upgrades, territories and freight routes were shown by internal names; `build hire` takes a worker's name of several words.
+- A companion's bond from time together was changed without being marked to be saved, and is now counted by the minute.
+- Two companions' evolution descriptions stopped at a comma. Several sentences in technique pages said a word twice or lacked an article.
+- `help outfitters` (or `help ammo`) says where beginners buy weapons, ammunition and a first vehicle; `help vehicles` and the handbook mention it.
+
+**For other games**
+
+- `skill_policy out_of_play: [...]` hides bundled skills a game has no use for ([docs/SKILLS.md](docs/SKILLS.md)).
+
+Upgrading from 1.0.36: `update fetch v1.0.37`, `update validate v1.0.37`, `update hotboot v1.0.37`. No configuration change is needed.
+
 ## 1.0.36 — Basic attacks every round, help for everything, shops for beginners
 
 **Ashen Dominion: fighting**

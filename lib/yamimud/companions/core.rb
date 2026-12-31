@@ -91,7 +91,7 @@ module YamiMUD
         list += controlled_by(actor) if control
         w = word.to_s.strip.downcase
         return list.first if w.empty? && list.size == 1
-        return list[w.to_i - 1] if w.match?(/\A\d+\z/)
+        return (list[w.to_i - 1] if w.to_i.between?(1, list.size)) if w.match?(/\A\d+\z/)
 
         list.find { |c| c.name.downcase == w } || list.find { |c| c.name.downcase.include?(w) } ||
           list.find { |c| c.respond_to?(:keywords) && Array(c.keywords).any? { |k| k.start_with?(w) } }

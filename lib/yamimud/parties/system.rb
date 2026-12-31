@@ -52,6 +52,7 @@ module YamiMUD
         @roll_seq = 0
         @instances = {}
         @weighted = {}
+        @fallen = {} # (1.0.40) character id => { "at", "foes" => [ids] }
         @granted = {}
       end
 
@@ -217,7 +218,7 @@ module YamiMUD
           (e[:engagement]&.members&.keys || []).each { |a| (p = party_of(owner_or_self(a))) && protocol_dirty(p) }
         end
         ev.subscribe(:combat_state_changed, owner: o) { |e| (p = party_of(owner_or_self(e[:entity]))) && protocol_dirty(p) }
-        ev.subscribe(:combat_character_defeated, owner: o) { |e| member_defeated(e) }
+        ev.subscribe(:combat_character_defeated, owner: o) { |e| track_fallen(e); member_defeated(e) } # rubocop:disable Style/Semicolon
         ev.subscribe(:combat_reward_distributed, owner: o) { |e| defeat_rewards(e) }
       end
 

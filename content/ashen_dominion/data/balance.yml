@@ -21,10 +21,14 @@ weapon_classes:
 
 # Specialists attack more often with their own weapons: an auto-attack's
 # execution and recovery are divided by (1 + bonus), the bonus growing
-# with the proficiency up to `max` at Master (900).
+# with the proficiency up to `max` at Master (900). (1.0.38) `from`: what
+# whoever has learned it has at once. Bare hands lost nearly every fight
+# between equals: armour took most of so many light blows. Trained ones get
+# through `pierce` points of it, each basic blow at `weight` of its worth,
+# which leaves beginner and Master alike about even with other weapons.
 specialists:
   master_at: 900
-  unarmed_combat: { classes: [fist], uses: [unarmed], max: 0.8 }
+  unarmed_combat: { classes: [fist], uses: [unarmed], from: 0.6, max: 0.8, pierce: 3.2, weight: 0.67 }
   swordsmanship: { classes: [sword], max: 0.25 }
   spearmanship: { classes: [spear], max: 0.2 }
 
@@ -85,6 +89,12 @@ creature_ranks:
   elite: { dealt: 1.5, taken: 0.8 }
   boss: { dealt: 1.15, taken: 0.9 }
   world_boss: { dealt: 1.0, taken: 0.8 }
+
+# (1.0.38) Creatures' guns, as a share of what the weapon does in a player's
+# hands. They have rounds now (they used their fists before), and never run
+# out: at full strength a Reaver patrol beat a well-equipped player, an
+# elite with a cannon a pair, and two sentries the pair storming their fort.
+creature_guns: { pistol: 1.0, rifle: 0.7, sniper_rifle: 0.72, heavy_gun: 0.45 }
 
 # (1.0.31) Exhaustion, for player characters: it begins when stamina falls
 # to `from` percent and lasts until it is back to `until` percent. While it
