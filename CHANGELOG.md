@@ -2,6 +2,19 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.40 — The fallen get their share
+
+- **If you fall in a fight and your party goes on to win, you get the share you earned**: Legacy, coin, quest kills, and the boss on your record. Until now a party paid only the members still nearby, so the one a boss knocked out woke at home with nothing. Someone in no party was already paid.
+- You must have earned it (damage, healing, protecting or helping others), fallen in that same fight within the last 15 minutes, and still be in the game when it ends. Walking away still earns nothing.
+- When you wake while your party is still fighting, you are told so.
+- Loot is as before: it waits where the enemy fell, for a limited time.
+
+**For other games**
+
+- `party_policy rewards: { fallen: true }` ([docs/PARTIES.md](docs/PARTIES.md)). It is off by default.
+
+Upgrading from 1.0.36 or later: `update fetch v1.0.40`, `update validate v1.0.40`, `update hotboot v1.0.40`. No configuration change is needed.
+
 ## 1.0.39 — Aim, not muscle
 
 - **Pistols, rifles, sniper rifles and bows hit harder with Perception**, not Strength: ordinary shots and techniques alike. Cannons, scatterguns, thrown knives and everything you swing still go by Strength, energy weapons by Ability Output. With 30 Perception and 15 Strength a shot does about 16% more than it did; whoever raised Strength for a rifle hits softer.

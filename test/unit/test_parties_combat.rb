@@ -136,6 +136,76 @@ class TestPartiesCombat < Minitest::Test
     assert_equal 34, credits(a)
   end
 
+  # (1.0.40) rewards.fallen: whoever fell in the fight keeps the share they
+  # earned; whoever walked off, or fell to something else, does not.
+  def test_a_member_who_fell_in_the_fight_keeps_their_share
+    rboot("party_policy rewards: { method: :individual, fallen: true }\n")
+    a, b, heals, idle, walks = %w[Ann Ben Hal Ida Wes].map { |n| player(n) }
+    party_of(a, b, heals, idle, walks)
+    seen = watch(:party_encounter_participation, :party_rewards_distributed, :party_rewards_granted)
+    v = npc
+    [a, b, heals, idle, walks].each { |c| @c.engage(c, v) }
+    eng = @c.engagement_of(v)
+    { a => 100, b => 60, walks => 100 }.each { |c, n| eng.note_damage(v, c, n) }
+    @ps.credit(a, :taken, 100)
+    @ps.credit(heals, :healing, 40)
+    [b, heals, idle].each do |c|
+      @c.defeat!(c, by: v)
+      @c.send(:finish_defeat, c) if c.combat_data["def"]
+      @world.move_actor(c, room("sanctum:hall"), silent: true) unless c.room == room("sanctum:hall")
+    end
+    @world.move_actor(walks, room("sanctum:hall"), silent: true)
+    @c.defeat!(v, by: a)
+    report = seen[:party_encounter_participation].last[:contributions]
+    assert_equal({ "c-ida" => "too far", "c-wes" => "too far" }, report.select { |_, r| r["excluded"] }.transform_values { |r| r["excluded"] },
+                 "fell having done nothing; walked away")
+    assert_equal({ "c-ann" => 0.5, "c-ben" => 0.3, "c-hal" => 0.2 }, seen[:party_rewards_distributed].last[:shares], "each what they earned, a healer too")
+    assert_equal [45, 27, 18, 0, 0], [a, b, heals, idle, walks].map { |c| credits(c) }
+    assert_equal 1, seen[:party_rewards_granted].size
+
+    # the same people, another enemy: that fall counts for nothing here
+    w = npc
+    @c.engage(a, w)
+    @c.engagement_of(w).note_damage(w, a, 50)
+    @c.engagement_of(w).note_damage(w, b, 50)
+    @c.defeat!(w, by: a)
+    assert_equal "too far", seen[:party_encounter_participation].last[:contributions]["c-ben"]["excluded"]
+    assert_equal 27, credits(b)
+  end
+
+  def test_the_fallen_must_be_online_in_time_and_the_policy_on
+    rboot("party_policy rewards: { method: :equal, fallen: true }\n")
+    a = player("Ann")
+    b = player("Ben")
+    party_of(a, b)
+    fall = lambda do |wait: 0, offline: false|
+      v = npc
+      [a, b].each { |c| @c.engage(c, v) }
+      eng = @c.engagement_of(v)
+      [a, b].each { |c| eng.note_damage(v, c, 50) }
+      @c.defeat!(b, by: v)
+      @c.send(:finish_defeat, b) if b.combat_data["def"]
+      @world.move_actor(b, room("sanctum:hall"), silent: true) unless b.room == room("sanctum:hall")
+      s = go_offline(b) if offline
+      @t += wait
+      was = credits(b)
+      @c.defeat!(v, by: a)
+      come_back(b, s) if offline
+      @world.move_actor(b, room, silent: true)
+      credits(b) - was
+    end
+    assert_equal 45, fall.call
+    assert_equal 0, fall.call(offline: true), "gone from the game: nothing, as before"
+    assert_equal 45, fall.call(wait: 800)
+    assert_equal 0, fall.call(wait: 1000), "a quarter of an hour, no more"
+    kept = @ps.instance_variable_get(:@fallen)
+    assert_equal ["c-ben"], kept.keys
+    assert_kind_of String, kept["c-ben"]["foes"].first, "names of things, never the things themselves"
+    @ps.stub(:rp, @ps.rp.merge("fallen" => false)) { assert_equal 0, fall.call, "off unless the game asks for it" }
+    refute Parties::DEFAULT_POLICY["rewards"]["fallen"]
+    raises(/rewards.fallen must be true or false/) { Parties::Registry.check_policy!({ "rewards" => { "fallen" => "yes" } }) }
+  end
+
   def test_methods_contribution_caps_and_level_adjustment
     rboot("party_policy rewards: { method: :weighted, base: 0.25, rule: :ann_first }, level_stat: :strength\n")
     a = player("Ann")

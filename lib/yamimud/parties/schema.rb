@@ -78,7 +78,7 @@ module YamiMUD
       # Encounter rewards (docs/PARTIES.md#rewards).
       "rewards" => {
         "method" => "weighted", "methods" => REWARD_METHODS, "proximity" => "area", "rooms" => 3, "idle_seconds" => 300.0,
-        "offline" => false, "base" => 0.25, "min_contribution" => 0.0, "level_gap" => 10, "level_penalty" => 0.5,
+        "offline" => false, "fallen" => false, "base" => 0.25, "min_contribution" => 0.0, "level_gap" => 10, "level_penalty" => 0.5,
         "heal_cap" => 1.0, "support_cap" => 20, "support_value" => 5.0, "rule" => nil
       },
       # Loot (docs/PARTIES.md#loot).
