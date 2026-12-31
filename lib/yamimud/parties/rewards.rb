@@ -20,8 +20,9 @@ module YamiMUD
     # never more than the party lost (heal_cap); support is capped; idle,
     # absent, disconnected or far-away members get nothing (but, with the
     # policy's `fallen`, whoever fell in this very fight keeps the share
-    # they had earned, 1.0.40); a companion's part is its owner's (never a share of its own); a defeat is shared
-    # once; members far below the party's highest level get a reduced share.
+    # they had earned, 1.0.40); a companion's part is its owner's (never a
+    # share of its own); a defeat is shared once; members far below the
+    # party's highest level get a reduced share.
     module Rewards
       ENC_MAX = 2000
 
