@@ -33,6 +33,8 @@ module ADReference
       out << "Shelters you and your allies here from #{p.map { |k, v| "#{k} (#{v.to_i}%)" }.join(', ')} for #{span(ad['duration'])}."
     end
     out << "Everything you buy costs #{ad['discount'].to_i}% less for #{span(ad['duration'])}." if ad["discount"]
+    out << "Whatever you sell fetches #{ad['sale'].to_i}% more for #{span(ad['duration'])}." if ad["sale"]
+    out << "Stops #{Array(ad['cure']).map { |k| { 'bleed' => 'bleeding' }[k] || k }.join(' and ')}." if ad["cure"]
     out << "Repairs #{ad['vehicle_repair'].to_i}% of the machine you are aboard, unless it is a wreck." if ad["vehicle_repair"]
     if (c = ad["companion"])
       out << "Mends #{c['heal'].to_i}% of the health of the companions with you." if c["heal"].to_f.positive?
@@ -49,13 +51,28 @@ module ADReference
       "#{'+' if m['value'].to_f >= 0}#{m['value']}#{'%' if m['op'].to_s == 'percent'} #{what}"
     end
     Hash(p["survival"]).each { |k, v| out << (k == "hydration_decay" ? "#{v.abs}% #{v.negative? ? 'less' : 'more'} water lost" : "#{v}% protection from #{k == 'toxic' ? 'toxins' : k}") }
+    # (1.0.42) what a flag stands for
+    set = Hash(ADLib.setting(:passives))
+    Array(p["flags"]).each do |f|
+      out << "10% off wherever a good haggler is known" if f == "ad_bargainer"
+      out << "#{set['merchant_prince']}% off everything you buy and #{set['merchant_prince']}% more for what you sell" if f == "ad_merchant_prince"
+      out << "#{set['master_builder']}% more done each time you work on a building" if f == "ad_master_builder"
+    end
     Hash(p["xp"]).each { |k, v| out << "#{v}% faster progress in #{ADLib::PROFS.key?(k) ? ADTech.prof_name(k) : stat.(k)}" }
     out
   end
 end
 
 ADReference::WORDS["skills"].each { |id, text| configure_rpg_skill id.to_sym, description: text }
-ADLib::PROFS.each { |id, p| configure_rpg_skill ADLib.skill_of(id).to_sym, description: p["description"] if p["description"] }
+ADLib::PROFS.each do |id, p|
+  next unless p["description"]
+
+  sid = ADLib.skill_of(id).to_s
+  # (1.0.42) what mastering a weapon does for ordinary attacks with it
+  spec = AD_SPECIALISTS[sid]
+  more = spec && "The better you are, the more often you strike with one: up to #{(spec['max'].to_f * 100).round}% more at Master."
+  configure_rpg_skill sid.to_sym, description: [p["description"], more].compact.join(" ")
+end
 ADReference::WORDS["techniques"].each { |id, text| configure_skill_technique id.to_sym, description: text }
 ADReference::WORDS["states"].each { |id, text| configure_combat_state id.to_sym, description: text }
 

@@ -683,7 +683,9 @@ Two passives (1.0.12; `creation.starting_passives`) are rolled at first login fr
 - permanent modifiers (category `passive`, source `ad_passive`);
 - survival protection and hydration-loss changes;
 - percentage experience bonuses for named skills (`skill_progression_rule`);
-- character flags (`ad_bargainer` gives 10% off at every shop).
+- character flags (`ad_bargainer` gives 10% off at every shop; `ad_merchant_prince` another 10% off and 10% more for every sale; `ad_master_builder` 25% more done by each spell of building work: `passives` in `data/settings.yml`). *(1.0.42: the last two were set and read by nothing.)*
+
+*(1.0.42)* A passive that gains something in an update reaches characters who already have it at their next login (`ADPassives.catch_up`: only what is missing is added).
 
 Each legendary passive has its own mechanic, in `lib/passives.rb` or `lib/survival.rb`:
 
@@ -691,7 +693,7 @@ Each legendary passive has its own mechanic, in `lib/passives.rb` or `lib/surviv
 |---|---|
 | Aetherborn | The aether thresholds give Ability Output instead of penalties. |
 | Second Dawn | Once an hour, falling below 15% health restores 40%. |
-| Sandwalker | In a sandstorm: no sandblindness, no extra water or stamina loss, +15% Reflexes and +10% Strength. |
+| Sandwalker | In a sandstorm: no sandblindness, no extra water or stamina loss, +15% Reflexes and +10% Speed, Strength and Perception. |
 | Machine Whisperer | Rogue machines (`props.ad_machine`) never attack first. Striking one marks you as provoked. |
 | Echo of the Ancients | Every ancient fragment extracted brings another, plus Legacy. |
 | Waterbound | Half the water loss, and once an hour a free `fill` anywhere. |
@@ -1112,6 +1114,21 @@ Damage, cooldowns and resource costs were set from measured fights in the engine
 - **Elites and bosses** deal and take more (`creature_ranks`), so the promised group sizes still hold now that players keep their strength through a long fight. Ordinary creatures are unchanged.
 
 Tests: `test/unit/test_ad_balance.rb`, `test/integration/test_ad_technique_balance.rb` (every damage technique in real fights) and `test/integration/test_ashen_dominion_balance.rb` (the encounter sizes).
+
+### 1.0.42: the whole roster
+
+Until now only the three hand-made techniques of each proficiency had been measured in fights. All 396 attacking techniques were, 18 to 42 fights of three minutes each, along with every weapon class.
+
+- **Techniques of a kind and rank are worth about the same.** A weapon technique is a multiple of the weapon's own damage, so a dagger's, a thrown knife's or a pistol's did a third to a half of what a sword's or an art's did, and a Grandmaster's did anything from 24 to 137. Each technique far from its own kind is brought level (`worth` in `data/rounds.yml`); ultimates do 58 to 128. Nineteen synchronized techniques need a companion and were not measured.
+- **Prices of a kind.** The first arts cost two to three times what the later schools' do, so Aether Bolt, ready every 4 seconds, could be paid for every 13. They cost 3 to 5 energy now. A few treatments cost next to nothing and cost a little more.
+- **Every weapon proficiency is a specialist's.** Mastery made ordinary attacks quicker with swords, spears and fists only; with any other weapon it did nothing. Now it is up to +20% at Master for all of them (`specialists` in `data/balance.yml`). Daggers, polearms, hammers and energy weapons, never held against the rest, were far ahead in ordinary attacks and do less (`weapon_worth`).
+- **Polearms are spear work:** they practised Spear Mastery and could use none of its techniques. Maces and batons take Blunt Weapons techniques.
+- **Trade:** `side: sell` and `side: both` in `data/techniques.yml` raise what a sale brings (`sale`); six techniques about selling only made buying cheaper. All bonuses together stay under what a shop keeps, so nothing can be bought and sold back for a profit.
+- **Treatment:** `cure: bleed` or `poison` puts an end to it (`ADTech.cure!`, `Combat::System#staunch`): Tourniquet, Cauterise, Combat Surgery, Stabilise, Purify, Purge Toxins. A wound stops bleeding and is still a wound.
+- **Beginners of eighteen builds against each other**, 68 fights each, in starting gear: from about 35% won (Aether) to 70% (daggers, eased a little since), thirteen of them between 40% and 60%. (A build's share moves by 10 points or so with the fights' seeds.)
+- **Suggested statistics** count what a proficiency's own blows grow with (`ADChargen.hits_with`).
+
+Tests: `test/unit/test_ad_roster.rb`, `test/integration/test_ad_technique_balance.rb`.
 
 ### 1.0.31: exhaustion
 

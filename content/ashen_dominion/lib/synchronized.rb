@@ -100,7 +100,7 @@ module ADSync
     what = Array(w["roles"]).first || Array(w["kinds"]).first || Array(w["category"]).join(" or ")
     what = "companion" if what.to_s.empty?
     prof = w["prof"] && "#{ADCompProf::PROFS.dig(w['prof'].to_s, 'name')} at #{ADCompProf.rank_name(w['rank'].to_i.clamp(1, 5))}"
-    ["a #{what}#{' companion' unless what.to_s.end_with?('companion')}", prof && "with #{prof}"].compact.join(" ")
+    ["#{what.match?(/\A[aeiou]/i) ? 'an' : 'a'} #{what}#{' companion' unless what.to_s.end_with?('companion')}", prof && "with #{prof}"].compact.join(" ")
   end
 
   def words(a)

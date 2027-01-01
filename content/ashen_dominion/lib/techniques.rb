@@ -141,6 +141,26 @@ module ADTech
   end
 
   def discount(api, e) = timed_value(api, e, "discount").to_f
+  def sale(api, e) = timed_value(api, e, "sale").to_f # (1.0.42)
+
+  # (1.0.42) Puts an end to bleeding or poison ("bleed", "poison": what a
+  # tick is called, DOT above). An injury that is nothing else is gone; a
+  # wound stops bleeding and is still a wound.
+  def cure!(api, by, who, kinds)
+    combat = api.engine.combat
+    done = combat.injuries(who).to_a.filter_map do |i|
+      kind = i["bleed"] && (i["bleed"]["short"] || "bleed").to_s
+      next unless kinds.include?(kind)
+
+      i["type"].to_s.start_with?("ad_dot_") ? combat.treat(who, i["id"], by: by) : combat.staunch(who, i["id"])
+      kind
+    end.uniq
+    return if done.empty?
+
+    said = done.map { |k| k == "poison" ? ["The poison is out of your blood.", "draw the poison"] : ["Your bleeding stops.", "stop the bleeding"] }
+    who.send_text("{bgreen}#{said.map(&:first).join(' ')}{x}") if who.respond_to?(:send_text)
+    by.send_text("{green}You #{said.map(&:last).join(' and ')}: #{who.pn}.{x}") unless by.equal?(who)
+  end
 
   def allies(api, actor)
     room = actor.respond_to?(:room) ? actor.room : nil
@@ -322,6 +342,10 @@ on(:technique_used) do |e|
     who = r["to"].to_s == "allies" ? ADTech.allies(api, actor) : [actor]
     who.each { |w| ADTech.regen!(api, w, r) }
   end
+  if ad["cure"]
+    all = Array(a["effects"]).any? { |x| x["to"].to_s == "allies" }
+    (all ? ADTech.allies(api, actor) : [actor]).each { |w| ADTech.cure!(api, actor, w, ad["cure"]) }
+  end
   ADTech.reveal!(api, actor) if ad["reveal"]
   ADTech.summon!(api, actor, ad["summon"]) if ad["summon"]
   if ad["transform"]
@@ -340,6 +364,10 @@ on(:technique_used) do |e|
   if (pct = ad["discount"])
     ADTech.timed(actor)["discount"] = [ADTech.now(api) + ad["duration"].to_f, pct.to_f]
     actor.send_text("{yellow}You'll drive a harder bargain for a while (#{pct.to_i}% off).{x}")
+  end
+  if (pct = ad["sale"])
+    ADTech.timed(actor)["sale"] = [ADTech.now(api) + ad["duration"].to_f, pct.to_f]
+    actor.send_text("{yellow}What you sell fetches more for a while (#{pct.to_i}% more).{x}")
   end
   if (pct = ad["vehicle_repair"])
     v = api.engine.vehicles.vehicle_of(actor) rescue nil # rubocop:disable Style/RescueModifier
@@ -362,13 +390,28 @@ rescue StandardError => err
   YamiMUD::Log.warn("[ashen_dominion] technique effect: #{err.message}")
 end
 
-# Better prices while a trade technique lasts.
+# Better prices while a trade technique lasts, and always for a Merchant
+# Prince (1.0.42: the passive said so and did what Bargainer does).
 on(:before_buy) do |e|
-  api = ADHooks.api(e[:actor]) or next
-  d = ADTech.discount(api, e[:actor])
-  next unless d.positive? && e[:price]
+  next unless e[:actor].is_a?(YamiMUD::Character) && e[:price]
 
-  e[:price] = (e[:price].to_f * (1.0 - (d / 100.0))).round
+  api = ADHooks.api(e[:actor]) or next
+  f = 1.0 - (ADTech.discount(api, e[:actor]) / 100.0)
+  f *= 1.0 - (ADPassives.prince(e[:actor]) / 100.0)
+  e[:price] = [(e[:price].to_f * f).round, 1].max if f < 1.0 && e[:price].to_f >= 1
+end
+
+AD_SALE_MOST = 1.25
+on(:before_sell) do |e|
+  next unless e[:actor].is_a?(YamiMUD::Character) && e[:price]
+
+  api = ADHooks.api(e[:actor]) or next
+  f = 1.0 + (ADTech.sale(api, e[:actor]) / 100.0)
+  f *= 1.0 + (ADPassives.prince(e[:actor]) / 100.0)
+  # (never so much, with every discount there is, that a thing could be
+  # bought and sold back at the same counter for a profit)
+  f = [f, AD_SALE_MOST].min
+  e[:price] = (e[:price].to_f * f).round if f > 1.0
 end
 
 on(:quest_completed) do |e|

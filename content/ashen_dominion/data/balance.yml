@@ -30,7 +30,19 @@ specialists:
   master_at: 900
   unarmed_combat: { classes: [fist], uses: [unarmed], from: 0.6, max: 0.8, pierce: 3.2, weight: 0.67 }
   swordsmanship: { classes: [sword], max: 0.25 }
-  spearmanship: { classes: [spear], max: 0.2 }
+  spearmanship: { classes: [spear, polearm], max: 0.2 }
+  # (1.0.42) Mastering any other weapon did nothing for ordinary attacks.
+  axe_mastery: { classes: [axe], max: 0.2 }
+  hammer_mastery: { classes: [hammer, mace, stunner], max: 0.2 }
+  dagger_mastery: { classes: [dagger], max: 0.2 }
+  pistol_mastery: { classes: [pistol], max: 0.2 }
+  rifle_mastery: { classes: [rifle], max: 0.2 }
+  shotgun_mastery: { classes: [shotgun], max: 0.2 }
+  sniper_mastery: { classes: [sniper_rifle], max: 0.2 }
+  heavy_weapons: { classes: [heavy_gun], max: 0.2 }
+  energy_weapons: { classes: [energy], max: 0.2 }
+  archery: { classes: [bow], max: 0.2 }
+  throwing_weapons: { classes: [thrown], max: 0.2 }
 
 # Companions deal damage by role (as a share of a player's auto-attacks:
 # strikers 45%, scouts and trackers 35%, guardians 30%, healers and medics
@@ -95,6 +107,12 @@ creature_ranks:
 # out: at full strength a Reaver patrol beat a well-equipped player, an
 # elite with a cannon a pair, and two sentries the pair storming their fort.
 creature_guns: { pistol: 1.0, rifle: 0.7, sniper_rifle: 0.72, heavy_gun: 0.45 }
+
+# (1.0.42) A shock baton "stuns more than it kills", and stunned nobody: an
+# ordinary blow with one that does harm may stun for a round, and not the
+# same foe again for a while. Elites and bosses shrug off a second stun as
+# they do any (settings.yml techniques.control_immunity).
+stunners: { chance: 0.15, seconds: 2, rest: 12 }
 
 # (1.0.31) Exhaustion, for player characters: it begins when stamina falls
 # to `from` percent and lasts until it is back to `until` percent. While it

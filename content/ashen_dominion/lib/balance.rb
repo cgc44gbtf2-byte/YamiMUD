@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # (1.0.12) Balance (data/balance.yml): free auto-attacks, quick fists, and
-# close-combat specialists who attack more often with their own weapons.
+# specialists who attack more often with their own weapons (1.0.42: every
+# weapon proficiency; close combat only, before).
 # Numbers only: the engine's formulas are untouched; the one hook below
 # scales an auto-attack's timing by a proficiency, as a pack may.
 
@@ -137,6 +138,29 @@ on_combat_event(:action_performed) do |e|
   api.rpg.restore(owner, :health, amount.round)
   healed = (api.rpg.resource_value(owner, :health).to_f - before).round
   owner.send_text("#{comp.pn} tends your wounds (+#{healed} health).") if healed.positive? && owner.respond_to?(:send_text)
+end
+
+# (1.0.42) A shock baton's charge (data/balance.yml `stunners`).
+AD_STUNNERS = AD_BALANCE.fetch("stunners", {}).freeze
+AD_STUNNED = ADWeakKeyMap.new # who => the combat clock before which it can't happen again
+
+on_combat_event(:damage_applied) do |e|
+  act = e[:act] or next
+  next unless act.defn["category"].to_s == "basic_attack" && (act.profile || {})["class"].to_s == "stunner" && e[:amount].to_f.positive?
+
+  tgt = e[:target]
+  api = ADHooks.api(act.actor) || ADHooks.api(tgt) or next
+  combat = api.engine.combat
+  now = combat.clock_now
+  next if !combat.alive?(tgt) || AD_STUNNED[tgt].to_f > now || rand >= AD_STUNNERS["chance"].to_f
+
+  AD_STUNNED[tgt] = now + AD_STUNNERS["rest"].to_f
+  next unless combat.set_state(tgt, "stunned", source: "ad_stunner", duration: AD_STUNNERS["seconds"].to_f)
+
+  by = act.actor
+  by.send_text("{bcyan}The charge locks #{tgt.pn}'s muscles.{x}") if by.is_a?(YamiMUD::Character)
+rescue StandardError => err
+  YamiMUD::Log.warn("[ashen_dominion] stunner: #{err.message}")
 end
 
 # (1.0.31) Exhaustion (data/balance.yml `exhaustion`). Before, running out

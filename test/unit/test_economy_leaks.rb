@@ -31,9 +31,10 @@ class TestEconomyLeaks < TestEconomyLogistics
 
   def logout(c)
     @engine.remove_character(c, "leaves.")
-    500.times do
-      break unless c.world
-
+    # (1.0.42: as long as the save takes. Five seconds were not always enough
+    # on a machine running the rest of the suite)
+    give_up = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 60
+    while c.world && Process.clock_gettime(Process::CLOCK_MONOTONIC) < give_up
       sleep 0.01
       @engine.completions.drain
       @engine.scheduler.run_due

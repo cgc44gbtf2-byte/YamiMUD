@@ -42,6 +42,8 @@ passives:
     protection: 60                          # percent, each survival protection (heat, sand, toxic, aether)
     hydration_decay: -45                    # percent, water loss (before Waterbound halves it)
     xp: 40                                  # percent more experience in one skill
+  merchant_prince: 10                       # (1.0.42) percent less to buy and more for a sale, at every counter
+  master_builder: 25                        # (1.0.42) percent more done by each spell of building work
 
 # (1.0.13) Techniques (data/techniques.yml; lib/techniques.rb)
 techniques:

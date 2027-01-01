@@ -170,7 +170,7 @@ module YamiMUD
         each = hits > 1 ? " each" : ""
         kinds = dmg ? join(dmg.map { |x| x[:type] }.uniq) : nil
         out << if dmg && dmg.sum { |x| x[:hi] } >= 1
-                 "Strikes#{" #{times}" if hits > 1} for about #{dmg.sum { |x| x[:lo] }.round} to #{dmg.sum { |x| x[:hi] }.round} #{kinds} damage#{each} from you now, before their armour."
+                 "Strikes#{" #{times}" if hits > 1} for about #{[dmg.sum { |x| x[:lo] }.round, dmg.sum { |x| x[:hi] }.round].uniq.join(' to ')} #{kinds} damage#{each} from you now, before their armour."
                elsif d["uses"].to_s == "weapon" || d["uses"].to_s == "ranged"
                  "Strikes#{" #{times}" if hits > 1} with your weapon, harder than a basic attack."
                else
@@ -260,13 +260,18 @@ module YamiMUD
       end
 
       # (1.0.39) The reader isn't holding the weapon it asks for: what that
-      # kind of weapon's damage grows with, if it has a say of its own.
+      # kind of weapon's damage grows with, if it has a say of its own, or
+      # (1.0.42) by the kind of harm it does: whoever held no energy weapon
+      # was told Strength.
       def needed_weapon_stats(t, d)
         return unless %w[weapon ranged].include?(d["uses"].to_s) && @engine.gear&.enabled?
 
         Array(Hash(t.equipment)["wielding"]).each do |id|
-          p = Hash(@engine.gear.defs.weapon_class(id.to_s)&.[]("profiles")).values.first
-          return p["stats"] if p && p["stats"].is_a?(Hash)
+          p = Hash(@engine.gear.defs.weapon_class(id.to_s)&.[]("profiles")).values.first or next
+          return p["stats"] if p["stats"].is_a?(Hash)
+
+          by_type = Hash(combat.policy("damage_stats"))[combat.send(:damage_category, Array(p["types"]).first)]
+          return by_type if by_type
         end
         nil
       end

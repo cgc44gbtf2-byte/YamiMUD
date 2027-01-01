@@ -29,6 +29,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [1.0.32: statistics grow with use](games/ASHEN_DOMINION.md#1032-statistics-grow-with-use) · Ashen Dominion
 - [1.0.38: elemental auras](games/ASHEN_DOMINION.md#1038-elemental-auras) · Ashen Dominion
 - [1.0.39: aim, not muscle](games/ASHEN_DOMINION.md#1039-aim-not-muscle) · Ashen Dominion
+- [1.0.42: the whole roster](games/ASHEN_DOMINION.md#1042-the-whole-roster) · Ashen Dominion
 - [10. Mapping and GMCP](WORLD_BUILDING.md#10-mapping-and-gmcp) · YamiMUD World Building (0.8.0)
 - [10. Persistence and crash recovery](AUTONOMY.md#10-persistence-and-crash-recovery) · YamiMUD 0.9.0: Autonomous NPCs and an Interactive World
 - [11. Content pack DSL reference](WORLD_BUILDING.md#11-content-pack-dsl-reference) · YamiMUD World Building (0.8.0)

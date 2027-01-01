@@ -83,14 +83,31 @@ module ADPassives
 
     api.rpg.remove_modifiers(entity, source: SOURCE)
     list.each do |passive|
-      Array(passive["mods"]).each_with_index do |m, i|
-        spec = { op: m["op"] || "add", value: m["value"].to_f, source: SOURCE, category: "passive", id: "ad_passive.#{passive['id']}.#{i}" }
-        spec = m["resource"] ? spec.merge(resource: m["resource"], target: m["target"] || "max") : spec.merge(stat: m["stat"])
-        api.rpg.apply_modifier(entity, **spec)
-      end
+      specs(passive).each { |spec| api.rpg.apply_modifier(entity, **spec) }
       Array(passive["flags"]).each { |f| entity.set_flag(f) }
     end
   end
+
+  # A passive's modifiers, as the statistics library takes them.
+  def specs(passive)
+    Array(passive["mods"]).each_with_index.map do |m, i|
+      spec = { op: m["op"] || "add", value: m["value"].to_f, source: SOURCE, category: "passive", id: "ad_passive.#{passive['id']}.#{i}" }
+      m["resource"] ? spec.merge(resource: m["resource"], target: m["target"] || "max") : spec.merge(stat: m["stat"])
+    end
+  end
+
+  # (1.0.42) A passive that gives more than when the character was born with
+  # it: what is missing is added as they log in, and nothing they have is
+  # touched (taking a "+20 Health" off and on again would cost them health).
+  def catch_up(entity, api)
+    block = api.rpg.block(entity) or return
+    have = block.modifiers.map { |m| m.id.to_s }
+    all(entity).flat_map { |p| specs(p) }.each { |spec| api.rpg.apply_modifier(entity, **spec) unless have.include?(spec[:id]) }
+  end
+
+  # (1.0.42) A Merchant Prince's own percentage, at every counter, on top of
+  # the bargainer's discount any shop gives (data/settings.yml passives).
+  def prince(entity) = entity.flag?("ad_merchant_prince") ? Hash(ADLib.setting(:passives))["merchant_prince"].to_f : 0.0
 
   # Percent more experience in a skill: the passives' bonuses added up, to the limit.
   def xp_bonus(entity, skill)
@@ -131,6 +148,12 @@ module ADPassives
   end
 end
 
+on(:character_login, priority: -40) do |e|
+  c = e[:character]
+  api = c && ADHooks.api(c)
+  ADPassives.catch_up(c, api) if api && ADPassives.ids_of(c).any?
+end
+
 # More experience in the skills a passive favours.
 skill_progression_rule do |entity, skill, amount, _source, api|
   ADHooks.remember(api)
@@ -167,7 +190,7 @@ on(:combat_damage_applied) do |e|
   api = ADHooks.api(t) or next
   begin
     api.combat.set_state(t, "hidden", source: "ad_mirage_step", duration: 4)
-    t.send_text("{bgreen}The blow passes through a shimmering afterimage. You are elsewhere.{x}")
+    t.send_text("{bgreen}You leave a shimmering afterimage where the blow landed, and are gone from sight for a moment.{x}")
   rescue StandardError
     nil
   end
@@ -190,6 +213,12 @@ combat_restriction do |attacker, target, _info, api|
   next nil if Array(attacker["ad_provoked"]).include?(target.name)
 
   "#{attacker.name} does not see #{target.name} as a threat."
+end
+
+# (1.0.42) Master Builder: a spell of work builds more. (The flag was set, and
+# nothing asked for it.)
+construction_labor(:ad_master_builder) do |c, _project, amount, _api|
+  c.flag?("ad_master_builder") ? amount * (1.0 + (Hash(ADLib.setting(:passives))["master_builder"].to_f / 100.0)) : nil
 end
 
 # Echo of the Ancients: each ancient fragment recovered brings a second,
