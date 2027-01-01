@@ -1125,7 +1125,7 @@ Until now only the three hand-made techniques of each proficiency had been measu
 - **Polearms are spear work:** they practised Spear Mastery and could use none of its techniques. Maces and batons take Blunt Weapons techniques.
 - **Trade:** `side: sell` and `side: both` in `data/techniques.yml` raise what a sale brings (`sale`); six techniques about selling only made buying cheaper. All bonuses together stay under what a shop keeps, so nothing can be bought and sold back for a profit.
 - **Treatment:** `cure: bleed` or `poison` puts an end to it (`ADTech.cure!`, `Combat::System#staunch`): Tourniquet, Cauterise, Combat Surgery, Stabilise, Purify, Purge Toxins. A wound stops bleeding and is still a wound.
-- **Beginners of eighteen builds against each other**, 51 fights each: every one wins between 31% and 64% (1.0.39, eleven builds: 33% to 70%).
+- **Beginners of eighteen builds against each other**, 68 fights each, in starting gear: from about 35% won (Aether) to 70% (daggers, eased a little since), thirteen of them between 40% and 60%. (A build's share moves by 10 points or so with the fights' seeds.)
 - **Suggested statistics** count what a proficiency's own blows grow with (`ADChargen.hits_with`).
 
 Tests: `test/unit/test_ad_roster.rb`, `test/integration/test_ad_technique_balance.rb`.

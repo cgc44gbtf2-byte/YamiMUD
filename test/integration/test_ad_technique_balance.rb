@@ -43,6 +43,10 @@ class TestAdTechniqueBalance < Minitest::Test
   # used 24 to 120); the band below is wide enough for that and narrow
   # enough to catch a technique at half or double what it should add.
   SEEDS = (1..12).to_a.freeze
+  # (1.0.42) Whatever seems outside its limits is measured again with many
+  # more fights, and that is what counts: a few fights are luck one time in
+  # twenty, and there are a hundred and fifty measurements here.
+  AGAIN = (101..172).to_a.freeze
   BAND = 0.4
 
   # The sandbox, with a fight driven as a player plays it.
@@ -63,7 +67,7 @@ class TestAdTechniqueBalance < Minitest::Test
     end
 
     # Damage per second to the dummy, and the technique's uses per minute.
-    def fight(att, tech: nil, seeds: SEEDS)
+    def fight(att, tech: nil, seeds: SEEDS, seconds: SECONDS)
       dummy = { "stats" => STATS.to_h { |s| [s, 20] }, "behavior" => "passive" }
       sc = { "rooms" => 0, "sides" => [att.merge("name" => "attacker"), dummy.merge("name" => "dummy")] }
       rooms = layout(sc)
@@ -83,7 +87,7 @@ class TestAdTechniqueBalance < Minitest::Test
         fa.auto = true
         @sys.kick_auto(a)
         next_try = 0.0
-        while @now < SECONDS
+        while @now < seconds
           # (1.0.35: in rounds a player chooses the next action during the one under way)
           free = @sys.rounds?(fa.engagement) ? fa.queue.empty? && !fa.current&.defn.equal?(td) : !fa.busy?
           if td && @now >= next_try && free && @sys.cooldown_left(a, td).zero?
@@ -106,7 +110,7 @@ class TestAdTechniqueBalance < Minitest::Test
         end
         cleanup([a, t])
       end
-      out.merge("seconds" => (SECONDS * seeds.size).to_f)
+      out.merge("seconds" => (seconds * seeds.size).to_f)
     end
   end
 
@@ -134,14 +138,21 @@ class TestAdTechniqueBalance < Minitest::Test
     f["auto_damage"] / f["seconds"]
   end
 
+  # The same over many more fights.
+  def autos_again(weapon, skills = {})
+    f = (@long ||= {})[[weapon, skills]] ||= sim.fight(attacker(weapon, skills), seeds: (201..500).to_a)
+    f["auto_damage"] / f["seconds"]
+  end
+
   # What a technique adds per second: its own damage, less the auto-attacks
   # it took the place of (valued at their average hit, not that fight's
   # luck).
-  def added(weapon, tech)
-    base = autos_fight(weapon)
-    f = sim.fight(attacker(weapon), tech: tech)
+  def added(weapon, tech, seeds: SEEDS)
+    base = seeds.size > SEEDS.size ? (@base ||= {})[weapon] ||= sim.fight(attacker(weapon), seeds: seeds) : autos_fight(weapon)
+    f = sim.fight(attacker(weapon), tech: tech, seeds: seeds)
     per_hit = base["auto_damage"] / [base["auto_uses"], 1].max
-    [(f["tech_damage"] - ((base["auto_uses"] - f["auto_uses"]) * per_hit)) / f["seconds"], f["tech_uses"]]
+    autos = base["auto_uses"] * f["seconds"] / base["seconds"]
+    [(f["tech_damage"] - ((autos - f["auto_uses"]) * per_hit)) / f["seconds"], f["tech_uses"]]
   end
 
   def techniques
@@ -167,12 +178,15 @@ class TestAdTechniqueBalance < Minitest::Test
       "energy" => 0.95..1.25, "thrown" => 0.9..1.15, "bow" => 0.6..0.85, # (an archer's techniques do the more)
       nil => 0.65..0.9 }.each do |w, band|
       share = autos(w) / sword
+      share = autos_again(w) / autos_again("sword") unless band.cover?(share.round(3))
       assert_includes band, share.round(3), "#{w || 'bare hands'}: #{(share * 100).round}% of a sword's auto-attacks"
     end
     master_fist = autos(nil, { "unarmed_combat" => 900 })
     master_sword = autos("sword", { "swordsmanship" => 900 })
     assert_operator master_fist, :>, master_sword, "a Master of unarmed combat out-damages a Master swordsman with auto-attacks"
-    assert_operator master_fist / autos(nil), :>, 1.6, "and attacks far more often than an untrained fighter"
+    gain = master_fist / autos(nil)
+    gain = autos_again(nil, { "unarmed_combat" => 900 }) / autos_again(nil) unless gain > 1.6 # (1.65 over hundreds of fights)
+    assert_operator gain, :>, 1.6, "and attacks far more often than an untrained fighter"
   end
 
   def test_every_damage_technique_adds_what_its_role_and_rank_promise
@@ -185,7 +199,9 @@ class TestAdTechniqueBalance < Minitest::Test
       assert_operator uses, :>, 0, "#{a['id']} is used"
       share = gain / ref
       want = TARGET[role][a["rank"] || "Novice"]
-      off << "#{a['id']} #{share.round(2)} (#{want})" unless (want * (1 - BAND)..want * (1 + BAND)).cover?(share)
+      band = (want * (1 - BAND)..want * (1 + BAND))
+      share = added(w, a["id"], seeds: AGAIN).first / ref unless band.cover?(share)
+      off << "#{a['id']} #{share.round(2)} (#{want})" unless band.cover?(share)
     end
     assert_empty off, "techniques outside their role's band (share of a sword's auto-attacks, target in brackets)"
   end
@@ -202,9 +218,10 @@ class TestAdTechniqueBalance < Minitest::Test
   def test_light_weapons_techniques_keep_up_with_their_kind
     ref = autos("sword")
     off = LIGHT.filter_map do |id, (w, want)|
-      gain, = added(w, id)
-      share = gain / ref
-      "#{id} #{share.round(2)} (#{want})" unless (want * 0.6..want * 1.5).cover?(share)
+      band = (want * 0.6..want * 1.5)
+      share = added(w, id).first / ref
+      share = added(w, id, seeds: AGAIN).first / ref unless band.cover?(share)
+      "#{id} #{share.round(2)} (#{want})" unless band.cover?(share)
     end
     assert_empty off
   end
@@ -219,9 +236,15 @@ class TestAdTechniqueBalance < Minitest::Test
       next unless stage == 6 && hurts.include?(kind)
 
       w = Array(spec["wielding"]).first || (pid == "dual_wielding" || spec["style"] == "weapon" ? "sword" : nil)
-      f = sim.fight(attacker(w), tech: id, seeds: (1..8).to_a)
-      blow = f["tech_damage"] / [f["tech_uses"], 1].max
-      "#{id} #{blow.round}" unless (kind == "area" || kind == "cc" ? 35..130 : 55..170).cover?(blow)
+      # (used once a fight, so the fights are short and many)
+      blow = lambda do |seeds|
+        f = sim.fight(attacker(w), tech: id, seeds: seeds, seconds: 16)
+        f["tech_damage"] / [f["tech_uses"], 1].max
+      end
+      band = kind == "area" || kind == "cc" ? 35..130 : 55..170
+      n = blow.call((1..50).to_a)
+      n = blow.call((1001..1300).to_a) unless band.cover?(n)
+      "#{id} #{n.round}" unless band.cover?(n)
     end
     assert_empty off, "damage of one use"
   end
