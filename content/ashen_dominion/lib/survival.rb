@@ -190,7 +190,8 @@ module ADSurvival
                                  source: SOURCE, category: "environment", id: "ad_env.exposure", persistence: "transient")
     end
     if r["weather"] == "sandstorm" && ADPassives.unique?(entity, "sandwalker")
-      { "reflexes" => 15, "strength" => 10 }.each do |stat, pct|
+      # (1.0.42: and Speed, which is what quickens blows, and Perception, which a marksman's shots go by)
+      { "reflexes" => 15, "speed" => 10, "strength" => 10, "perception" => 10 }.each do |stat, pct|
         rpg.apply_modifier(entity, stat: stat, op: "percent", value: pct, source: SOURCE, category: "passive",
                                    id: "ad_env.sandwalker.#{stat}", persistence: "transient")
       end

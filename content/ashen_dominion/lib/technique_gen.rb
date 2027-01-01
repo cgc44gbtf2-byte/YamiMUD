@@ -138,15 +138,26 @@ module ADTechGen
     if DAMAGE.key?(arche)
       attack(a, style, spec, ref, arche, power * DAMAGE[arche] * time_factor(cd), stage, opt, skill)
     else
+      # (1.0.42) the scratch a weakening technique leaves is the weapon's, or
+      # the element's: cutting a tendon was "psychic damage"
+      a["touch"] = spec["dmg"] || TOUCH[spec["wielding"].is_a?(Array) ? spec["wielding"].first : spec["wielding"]] if arche == "debuff"
       utility(a, arche, stage, opt, skill, stat)
+      a.delete("touch")
     end
+    # (1.0.42) bleeding or poison it puts an end to
+    (a["ad"] ||= {})["cure"] = Array(opt["cure"]).map(&:to_s) if opt["cure"]
+    a["cooldown"] = opt["cooldown"] if opt["cooldown"]
     a["prep"] = 1.0 if stage == 6 && !a.key?("prep")
     # (1.0.13) a Grandmaster attack waits ninety seconds: it seldom misses
     a["accuracy"] = [a["accuracy"].to_f, GRANDMASTER_ACCURACY].max if stage == 6 && DAMAGE.key?(arche)
     a
   end
   GRANDMASTER_ACCURACY = 0.25
+  TOUCH = { "sword" => "slashing", "dagger" => "slashing", "axe" => "slashing", "hammer" => "blunt", "spear" => "piercing", "pistol" => "piercing",
+            "rifle" => "piercing", "sniper_rifle" => "piercing", "shotgun" => "piercing", "heavy_gun" => "piercing", "bow" => "piercing",
+            "thrown" => "piercing", "energy" => "energy" }.freeze
   FLURRY_PER_HIT = 1.1
+  SALE = 1.5 # a sale is worth less than half of what buying costs: its percentage is the larger
 
   def dmg_list(spec, opt, ref, factor, stat, skill)
     base = ref.is_a?(Array) ? ref : DEFAULT_REF["art"]
@@ -261,7 +272,7 @@ module ADTechGen
       a["effects"] = mods(opt, 25 + (5 * stage), "allies")
     when "debuff"
       a["type"] = "debuff"
-      a["damage"] = [{ "type" => "psychic", "base" => [1, 2], "stat" => { stat => 0.1 } }]
+      a["damage"] = [{ "type" => (opt["dmg"] || a.delete("touch") || "psychic").to_s, "base" => [1, 2], "stat" => { stat => 0.1 } }]
       a["effects"] = mods(opt, 12 + (2 * stage), "target")
     when "heal", "group_heal"
       a["type"] = "heal"
@@ -275,7 +286,7 @@ module ADTechGen
       a["ad"] = { "regen" => { "amount" => 4 + (2 * stage), "ticks" => 5, "interval" => 3, "to" => to || "self" } }
     when "restore"
       a["type"] = "heal"
-      e = { "restore" => (opt["res"] || "stamina").to_s, "amount" => 20 + (6 * stage), "scale" => { skill.to_s => 0.01 } }
+      e = { "restore" => (opt["res"] || "stamina").to_s, "amount" => opt["amount"] || (20 + (6 * stage)), "scale" => { skill.to_s => opt["amount"] ? 0.005 : 0.01 } }
       e["to"] = to if to
       a["effects"] = [e]
     when "conceal"
@@ -312,7 +323,13 @@ module ADTechGen
       a["ad"] = { "companion" => { "heal" => 15 + (8 * stage), "bond" => stage >= 4 ? 1 : 0 } }
     when "trade"
       a["type"] = "buff"
-      a["ad"] = { "discount" => [4 + (2 * stage), 16].min, "duration" => 300 + (60 * stage) }
+      # (1.0.42) for buying, for selling, or both (`side`): those about
+      # selling something well only ever made things cheaper to buy
+      n = [4 + (2 * stage), 16].min
+      side = (opt["side"] || "buy").to_s
+      a["ad"] = { "duration" => 300 + (60 * stage) }
+      a["ad"]["discount"] = n unless side == "sell"
+      a["ad"]["sale"] = (n * SALE).round unless side == "buy"
     else
       raise ArgumentError, "unknown archetype #{arche}"
     end

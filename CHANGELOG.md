@@ -2,6 +2,46 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.0.42 — The whole roster, weighed
+
+All 396 attacking techniques and every kind of weapon were measured in fights, and every technique that could be was used once to see what it charges. Costs and cooldowns were always charged as listed. What they bought was not always fair, and some things did not do what they said.
+
+**Techniques**
+
+- **Dagger, thrown, pistol, bow and shotgun techniques keep up.** They did as little as a third of what others of their kind and rank do, because each was a multiple of a light weapon's small damage. Grandmaster ultimates did anything from 24 to 137 damage; now 58 to 128.
+- A few far above the rest came down: Foresight Shot, Shredder Belt, Walking Fire, Heart Shot, Three-Room Shot, Psychic Lash, Frag Toss and some others.
+- **The first arts cost what other schools' do:** Aether Bolt 4 energy (9 before), Mind Spike 3 (8), Force Shove 3 (7), Kinetic Lance 5 (10), Flame Bolt 3 (10), and so on. Aether Bolt is ready every 6 seconds; it said 4, and nobody could pay for it more than every 13.
+- Nova Burst, Titan's Frame, Overdrive, Alpha Strike and most healing touches cost about a third less. Stim Shot, Triage and Calming Hand cost a few stamina more.
+- Dread Whisper, System Crash and Blood Curdle hurt as well as weaken.
+- Shield Bash, Thunder Volley, Charged Arrow, Phantom Cut, Sovereign Blade and the other older techniques are worth their rank. Regenerative Aura asks for 14 Energy Control, not 40; Restorative Pulse 12, not 20.
+
+**They do what they say**
+
+- **Selling techniques help you sell.** Scrap Haggling, Claim Marker, the weapon, armour and relic appraisals and Bulk Contract raise what a sale brings (they made buying cheaper). Market Exploit, Monopoly and Baron of the Exchange do both.
+- Tourniquet, Cauterise, Combat Surgery and Stabilise stop bleeding. Purify, Purge Toxins and Stabilise end poison.
+- Dew Collection gives water, a little, every 15 minutes (it gave stamina).
+- A weakening blow does its weapon's or element's kind of damage, not "psychic".
+
+**Passives**
+
+- **Merchant Prince:** 10% off everything and 10% more for every sale, on top of the bargainer's discount. It did only what the common Bargainer does.
+- **Master Builder:** 25% more done each time you work on a building. It did nothing but teach Construction faster.
+- **Iron Constitution:** stamina comes back 15% faster. **Sandwalker:** also 10% Speed and Perception in a storm.
+- Characters who already have them get this at their next login. A passive's help page says what it gives.
+
+**Weapons**
+
+- **Mastering any weapon makes your ordinary attacks with it more frequent,** up to 20% at Master. It did only for swords, spears and fists.
+- Daggers, polearms, hammers and energy weapons did up to half as much again as the rest in ordinary attacks and do less; axes and swords a little more.
+- **Polearms can use every Spear Mastery technique.** Shock batons can use Blunt Weapons techniques, and now and then stun.
+- The statistics suggested to a new character include what their weapon or art hits with. Energy weapon users were advised Perception and no Ability Output, and a page told whoever held none that they go by Strength.
+
+**For other games**
+
+- `combat.staunch(entity, injury_id)` stops a wound bleeding and leaves the wound.
+
+Upgrading from 1.0.36 or later: `update fetch v1.0.42`, `update validate v1.0.42`, `update hotboot v1.0.42` (from 1.0.37 to 1.0.40: `update apply v1.0.42 --approve-migration`, see 1.0.41). No configuration change is needed.
+
 ## 1.0.41 — Hot-boots again
 
 - **Updating from 1.0.36 no longer asks for a data migration.** 1.0.37 lengthened a log message in the file that saves the world, and the updater treats every change to that file as a migration: `update hotboot` was refused with "Migration update (persistence/schema files modified (1)) requires explicit approval". Saved data never changed. The file is as it was in 1.0.36.

@@ -186,6 +186,18 @@ module ADChargen
     "  With it, #{ready} of your #{all.size} introductory abilities are ready from the start."
   end
 
+  # (1.0.42) The statistic a proficiency's own blows grow with: whoever
+  # took up energy weapons or fire was advised everything but that.
+  AIMED_WITH = { "pistol" => "perception", "rifle" => "perception", "sniper_rifle" => "perception", "bow" => "perception",
+                 "energy" => "ability_output" }.freeze
+  def hits_with(prof)
+    spec = ADLib::TECHNIQUES.dig(ADLib::PROFS.dig(prof, "category"), prof) or return
+    case spec["style"].to_s
+    when "weapon", "shot", "unarmed" then AIMED_WITH[Array(spec["wielding"]).first] || "strength"
+    else (spec["stat"] if STATS.include?(spec["stat"].to_s))
+    end
+  end
+
   def weighted_stats(profs, points, max, out)
     weights = Hash.new(0.0)
     profs.each do |p|
@@ -195,8 +207,10 @@ module ADChargen
       sc.each { |k, v| weights[k] += v.to_f if STATS.include?(k) }
       Hash(d["stats"]).each_key { |k| weights[k] += 0.3 if STATS.include?(k) }
       ADLib.abilities(p).select { |a| a["starter"] }.each { |a| Hash(a["requires"]).each_key { |k| weights[k] += 0.2 } }
+      (k = hits_with(p)) && weights[k] = [weights[k] + 0.3, 0.7].max
     end
-    weights["durability"] += 0.1
+    weights["durability"] += 0.2
+    weights["reflexes"] += 0.1 # (1.0.42: whoever fights with an art is struck at too)
     points.times do
       best = STATS.select { |s| out[s] < max }.max_by { |s| [weights[s] / (out[s] + 1), -STATS.index(s)] }
       out[best] += 1

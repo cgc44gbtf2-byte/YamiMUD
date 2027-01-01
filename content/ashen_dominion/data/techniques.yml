@@ -29,7 +29,9 @@
 #   options: hits, dmg (type), state, mods ([[stat, value], ...]), to,
 #            res (restore: health, stamina, energy), summon (creature),
 #            prot (survival protection), skill (what craft/extract/vehicle
-#            raise), learn (how it is acquired; otherwise by its place:
+#            raise), side (trade: buy, sell or both), cure (bleed, poison:
+#            what a treatment puts an end to), amount, cooldown (its own),
+#            learn (how it is acquired; otherwise by its place:
 #            lib/techniques.rb ADTech.learn_for), quest, stat
 #
 # Numbers are not written here: they follow from the stage, the
@@ -86,7 +88,7 @@ melee:
       - [ad_bastion_eternal, Bastion Eternal, 6, transform, "For a time you are the wall itself.", { mods: [[durability, 14], [strength, 4], [speed, -4]] }]
   spear_mastery:
     style: weapon
-    wielding: spear
+    wielding: [spear, polearm]
     stat: reflexes
     cost: stamina
     techniques:
@@ -120,7 +122,7 @@ melee:
       - [ad_worldsplitter, Worldsplitter, 6, heavy, "A chop they will tell stories about."]
   blunt_weapons:
     style: weapon
-    wielding: hammer
+    wielding: [hammer, mace, stunner]
     stat: strength
     cost: stamina
     ref: 2.7
@@ -164,7 +166,7 @@ melee:
       - [ad_iron_body, Iron Body, 1, stance, "Harden every muscle against the blow.", { mods: [[durability, 3]] }]
       - [ad_turning_palm, Turning Palm, 2, counter, "Redirect the blow and hit back with it."]
       - [ad_sweeping_throw, Sweeping Throw, 2, cc, "Put them on the ground.", { state: staggered }]
-      - [ad_pressure_strike, Pressure Strike, 3, debuff, "A finger in the right place numbs an arm.", { mods: [[strength, -4]] }]
+      - [ad_pressure_strike, Pressure Strike, 3, debuff, "A finger in the right place numbs an arm.", { dmg: blunt, mods: [[strength, -4]] }]
       - [ad_flowing_sand_step, Flowing Sand Step, 4, move, "Move like sand moves under the wind."]
       - [ad_dragon_tail_kick, Dragon-Tail Kick, 4, area, "A spinning kick that catches everyone close."]
       - [ad_seven_star_strike, Seven-Star Strike, 5, flurry, "Seven points, seven blows.", { hits: 7 }]
@@ -390,13 +392,13 @@ tactical:
     stat: intelligence
     cost: stamina
     techniques:
-      - [ad_tourniquet, Tourniquet, 1, regen, "Stop the bleeding and let them recover.", { to: allies }]
+      - [ad_tourniquet, Tourniquet, 1, regen, "Stop the bleeding and let them recover.", { to: allies, cure: bleed }]
       - [ad_adrenaline_shot, Adrenaline Shot, 2, restore, "A jolt that gets them back up.", { res: stamina, to: allies }]
       - [ad_sedative_dart, Sedative Dart, 2, cc, "A dart that slows a fighter down.", { state: staggered }]
-      - [ad_combat_surgery, Combat Surgery, 3, heal, "Stitch the worst of it under fire."]
+      - [ad_combat_surgery, Combat Surgery, 3, heal, "Stitch the worst of it under fire.", { cure: bleed }]
       - [ad_casualty_station, Casualty Station, 4, group_heal, "Set up a station and work through the wounded."]
       - [ad_toxin_injection, Toxin Injection, 4, dot, "Medicine in the wrong dose.", { dmg: poison }]
-      - [ad_stabilise, Stabilise, 5, regen, "Keep them alive until help comes.", { to: allies }]
+      - [ad_stabilise, Stabilise, 5, regen, "Keep them alive until help comes.", { to: allies, cure: [bleed, poison] }]
       - [ad_combat_stimulant, Combat Stimulant, 5, group_buff, "Everyone fights a little longer.", { mods: [[durability, 4], [speed, 3]] }]
       - [ad_miracle_medic, Miracle Medic, 6, group_heal, "They were dying a moment ago."]
   tactical_command:
@@ -431,7 +433,7 @@ supernatural:
       - [ad_heat_shimmer, Heat Shimmer, 1, conceal, "Bend the air until they cannot see you clearly."]
       - [ad_kindle, Kindle, 1, dot, "Set something, or someone, smouldering.", { dmg: fire }]
       - [ad_flame_wave, Flame Wave, 2, area, "A rolling wave of fire."]
-      - [ad_cauterise, Cauterise, 2, heal, "Burn a wound closed."]
+      - [ad_cauterise, Cauterise, 2, heal, "Burn a wound closed.", { cure: bleed }]
       - [ad_fire_lance, Fire Lance, 3, reach, "A lance of flame into the next room."]
       - [ad_ash_cloak, Ash Cloak, 3, stance, "Wrap yourself in hot ash.", { mods: [[durability, 5]] }]
       - [ad_combustion, Combustion, 4, heavy, "Make the air itself explode."]
@@ -473,7 +475,7 @@ supernatural:
       - [ad_arc_bolt, Arc Bolt, 3, reach, "A bolt down the corridor."]
       - [ad_overcharge_nerves, Overcharge, 3, buff, "Lightning in the nerves: faster than thought.", { mods: [[reflexes, 5], [speed, 3]] }]
       - [ad_paralysing_current, Paralysing Current, 4, cc, "A current that holds them rigid.", { state: stunned }]
-      - [ad_short_circuit, Short Circuit, 4, debuff, "Fry their gear and their nerves.", { mods: [[reflexes, -5]] }]
+      - [ad_short_circuit, Short Circuit, 4, debuff, "Fry their gear and their nerves.", { dmg: lightning, mods: [[reflexes, -5]] }]
       - [ad_thunderhead, Thunderhead, 5, area, "Call the storm down on them."]
       - [ad_living_storm, Living Storm, 5, transform, "Become the lightning.", { mods: [[ability_output, 7], [speed, 5], [durability, -3]] }]
       - [ad_judgement_bolt, Judgement Bolt, 6, heavy, "One bolt from a clear sky."]
@@ -507,7 +509,7 @@ supernatural:
       - [ad_vein_sense, Vein Sense, 3, extract, "Feel ore through the rock.", { skill: prospecting }]
       - [ad_stone_spikes, Stone Spikes, 3, dot, "Spikes that keep rising.", { dmg: piercing }]
       - [ad_rockslide, Rockslide, 4, reach, "Send a slide of stone down the passage."]
-      - [ad_sandstorm_call, Sandstorm Call, 4, debuff, "Fill their eyes with sand.", { mods: [[perception, -6]] }]
+      - [ad_sandstorm_call, Sandstorm Call, 4, debuff, "Fill their eyes with sand.", { dmg: blunt, mods: [[perception, -6]] }]
       - [ad_fault_line, Fault Line, 5, area, "Open a crack in the world under them."]
       - [ad_golem_skin, Golem Skin, 5, transform, "Become stone that walks.", { mods: [[durability, 10], [strength, 5], [speed, -4]] }]
       - [ad_desert_rises, The Desert Rises, 6, area, "The whole desert answers your call."]
@@ -523,7 +525,7 @@ supernatural:
       - [ad_chitin_growth, Chitin Growth, 3, stance, "Grow plates over the skin.", { mods: [[durability, 5]] }]
       - [ad_pathogen_cloud, Pathogen Cloud, 4, area, "Breathe out a cloud of fever."]
       - [ad_adaptive_lungs, Adaptive Lungs, 4, environ, "Change how they breathe: sand and spores pass harmlessly.", { prot: { toxic: 40, sand: 30 } }]
-      - [ad_wither, Wither, 5, debuff, "Age the flesh in moments.", { mods: [[strength, -5], [durability, -4]] }]
+      - [ad_wither, Wither, 5, debuff, "Age the flesh in moments.", { dmg: poison, mods: [[strength, -5], [durability, -4]] }]
       - [ad_evolving_form, Evolving Form, 5, transform, "Reshape your body for the fight.", { mods: [[strength, 6], [speed, 4], [durability, 4]] }]
       - [ad_genesis_bloom, Genesis Bloom, 6, group_heal, "Flesh regrows as you watch."]
   psychic_manipulation:
@@ -582,7 +584,7 @@ supernatural:
     cost: energy
     techniques:
       - [ad_soothing_light, Soothing Light, 1, regen, "A warm light that keeps healing."]
-      - [ad_purify, Purify, 2, heal, "Burn sickness out of the blood.", { to: allies }]
+      - [ad_purify, Purify, 2, heal, "Burn sickness out of the blood.", { to: allies, cure: poison }]
       - [ad_vigour, Vigour, 2, restore, "Fresh strength for tired limbs.", { res: stamina, to: allies }]
       - [ad_life_ward, Life Ward, 3, group_buff, "A ward that turns aside the worst.", { mods: [[durability, 4]] }]
       - [ad_renewal, Renewal, 4, regen, "Healing that lasts the whole fight.", { to: allies }]
@@ -696,13 +698,13 @@ technology:
     cost: energy
     techniques:
       - [ad_signal_sniffer, Signal Sniffer, 1, detect, "Find every device that is broadcasting, and who carries it."]
-      - [ad_backdoor, Backdoor, 2, debuff, "Slip into their systems and slow them.", { mods: [[reflexes, -4]] }]
+      - [ad_backdoor, Backdoor, 2, debuff, "Slip into their systems and slow them.", { dmg: lightning, mods: [[reflexes, -4]] }]
       - [ad_data_spike, Data Spike, 2, dot, "Malware that keeps hurting.", { dmg: lightning }]
       - [ad_ghost_signal, Ghost Signal, 3, conceal, "Erase yourself from every sensor."]
       - [ad_turret_override, Turret Override, 4, summon, "Take over a turret and turn it round.", { summon: turret }]
       - [ad_firewall, Firewall, 4, group_buff, "Lock down your allies' gear.", { mods: [[energy_control, 4]] }]
       - [ad_cascade_failure, Cascade Failure, 5, area, "Every system in the room crashes."]
-      - [ad_market_exploit, Market Exploit, 5, trade, "A little edit to the price tags."]
+      - [ad_market_exploit, Market Exploit, 5, trade, "A little edit to the price tags.", { side: both }]
       - [ad_total_control, Total Control, 6, cc, "Their machine is yours now.", { state: stunned }]
   cybernetics:
     style: tool
@@ -732,7 +734,7 @@ technology:
       - [ad_war_frame, War Frame, 4, summon, "A walking gun on four legs.", { summon: war_frame }]
       - [ad_drone_shield_link, Shield Link, 4, group_buff, "Robots project shields over the team.", { mods: [[durability, 4]] }]
       - [ad_saw_storm, Saw Storm, 5, area, "Spinning blades fly everywhere."]
-      - [ad_protocol_override, Protocol Override, 5, debuff, "Shut down their machines.", { mods: [[reflexes, -5], [strength, -3]] }]
+      - [ad_protocol_override, Protocol Override, 5, debuff, "Shut down their machines.", { dmg: lightning, mods: [[reflexes, -5], [strength, -3]] }]
       - [ad_mechanical_legion, Mechanical Legion, 6, summon, "A legion of machines, all yours.", { summon: legion }]
   drone_operation:
     style: tool
@@ -768,7 +770,7 @@ technology:
     stat: reflexes
     cost: energy
     techniques:
-      - [ad_mech_sprint, Mech Sprint, 1, vehicle, "Push the mech's legs to a run.", { skill: mech_piloting }]
+      - [ad_mech_sprint, Mech Sprint, 1, vehicle, "Drive the mech hard: it answers you better, and walks off the worst of its damage.", { skill: mech_piloting }]
       - [ad_mech_stomp, Crushing Stomp, 2, cc, "Step on them.", { state: stunned }]
       - [ad_missile_pod, Missile Pod, 2, area, "Missiles from the shoulder pod."]
       - [ad_field_repair_mech, Mech Field Repair, 3, vehicle, "Patch the mech's armour mid-fight.", { skill: mech_piloting }]
@@ -799,7 +801,7 @@ survival:
     cost: stamina
     techniques:
       - [ad_find_shade, Find Shade, 1, environ, "Find shade where there is none.", { prot: { heat: 30 } }]
-      - [ad_dew_collection, Dew Collection, 2, restore, "Scrape water from the dawn.", { res: stamina }]
+      - [ad_dew_collection, Dew Collection, 2, restore, "Scrape water from the dawn.", { res: hydration, amount: 8, cooldown: 900 }]
       - [ad_sand_burrow, Sand Burrow, 2, conceal, "Dig in and let the sand cover you."]
       - [ad_storm_sense, Storm Sense, 3, detect, "Feel the storm coming, and what moves in it."]
       - [ad_desert_hardiness, Desert Hardiness, 4, stance, "Hard as the waste.", { mods: [[durability, 6]] }]
@@ -851,7 +853,7 @@ survival:
       - [ad_scrap_sense, Scrap Sense, 2, detect, "Smell value in a scrap heap."]
       - [ad_improvised_weapon, Improvised Weapon, 3, hit, "A pipe, a chain, a hubcap: all weapons."]
       - [ad_wreck_diver, Wreck Diver, 4, extract, "Get deeper into the wreck than anyone.", { skill: salvaging }]
-      - [ad_haggle_scrap, Scrap Haggling, 4, trade, "Get a fair price for scrap, for once."]
+      - [ad_haggle_scrap, Scrap Haggling, 4, trade, "Get a fair price for scrap, for once.", { side: sell }]
       - [ad_tinkers_luck, "Tinker's Eye", 5, craft, "Make something useful out of nothing.", { skill: salvaging }]
       - [ad_scrap_storm, Scrap Storm, 5, area, "Throw the whole pile at them."]
       - [ad_king_of_the_heap, King of the Heap, 6, extract, "Every wreck gives up its treasure to you.", { skill: salvaging }]
@@ -866,7 +868,7 @@ survival:
       - [ad_aether_divining, Aether Divining, 2, extract, "Find aetherite by its hum.", { skill: prospecting }]
       - [ad_blast_mining, Blast Mining, 3, area, "A small charge and a lot of rock."]
       - [ad_rich_vein, Rich Vein, 4, extract, "You always find the best seam.", { skill: prospecting }]
-      - [ad_claim_broker, Claim Marker, 4, trade, "Sell a good claim at a good price."]
+      - [ad_claim_broker, Claim Marker, 4, trade, "Sell a good claim at a good price.", { side: sell }]
       - [ad_deep_survey, Deep Survey, 5, detect, "See what lies deep below."]
       - [ad_motherlode, Motherlode, 5, extract, "Strike it rich.", { skill: prospecting }]
       - [ad_heart_of_the_mountain, Heart of the Mountain, 6, extract, "The earth hides nothing from you.", { skill: prospecting }]
@@ -899,7 +901,7 @@ production:
       - [ad_fold_steel, Fold Steel, 2, craft, "Fold the steel a hundred times.", { skill: weaponsmithing }]
       - [ad_field_whetting, Field Whetting, 2, group_buff, "Sharpen everyone's blades before the fight.", { mods: [[strength, 3]] }]
       - [ad_balance_the_blade, Balance the Blade, 3, craft, "Perfect balance in the hand.", { skill: weaponsmithing }]
-      - [ad_weapon_appraisal, Weapon Appraisal, 3, trade, "Sell a weapon for what it is worth."]
+      - [ad_weapon_appraisal, Weapon Appraisal, 3, trade, "Sell a weapon for what it is worth.", { side: sell }]
       - [ad_masterwork_edge, Masterwork Edge, 4, craft, "A blade worth signing.", { skill: weaponsmithing }]
       - [ad_forge_hammer_blow, Forge-Hammer Blow, 4, hit, "The smith's hammer is still a hammer."]
       - [ad_ashsteel_secrets, Ashsteel Secrets, 5, craft, "The Bastion's secret techniques.", { skill: weaponsmithing }]
@@ -918,7 +920,7 @@ production:
       - [ad_hammer_plate, Hammer Plate, 2, craft, "Shape plate to the body.", { skill: armorsmithing }]
       - [ad_field_patch, Field Patch, 2, group_buff, "Patch everyone's armour.", { mods: [[durability, 3]] }]
       - [ad_layered_plates, Layered Plates, 3, craft, "Layers that turn a blade.", { skill: armorsmithing }]
-      - [ad_armour_appraisal, Armour Appraisal, 3, trade, "Sell armour for its true worth."]
+      - [ad_armour_appraisal, Armour Appraisal, 3, trade, "Sell armour for its true worth.", { side: sell }]
       - [ad_masterwork_plate, Masterwork Plate, 4, craft, "Plate worth signing.", { skill: armorsmithing }]
       - [ad_shield_wall_drill, Bulwark Fitting, 4, group_buff, "Fit everyone's armour for the fight.", { mods: [[durability, 4]] }]
       - [ad_kharn_plate_secrets, Kharn Plate Secrets, 5, craft, "The Bastion's armour secrets.", { skill: armorsmithing }]
@@ -966,10 +968,10 @@ production:
       - [ad_mass_production, Mass Production, 1, craft, "Many at once.", { skill: manufacturing }]
       - [ad_jury_rig, Jury Rig, 2, vehicle, "Patch a machine with what is in your pockets.", { skill: manufacturing }]
       - [ad_quality_control, Quality Control, 2, craft, "Every piece the same, every piece good.", { skill: manufacturing }]
-      - [ad_ammo_press, Ammo Press, 3, restore, "Press rounds and catch your breath.", { res: stamina }]
+      - [ad_ammo_press, Ammo Press, 3, restore, "The press does the work while you catch your breath.", { res: stamina }]
       - [ad_production_line, Production Line, 4, craft, "A line that never stops.", { skill: manufacturing }]
       - [ad_flak_burst, Flak Burst, 4, area, "A burst of shrapnel from a home-made launcher."]
-      - [ad_bulk_contract, Bulk Contract, 5, trade, "Sell in bulk, at a better price."]
+      - [ad_bulk_contract, Bulk Contract, 5, trade, "Sell in bulk, at a better price.", { side: sell }]
       - [ad_automated_turret, Automated Turret, 5, summon, "A factory-built turret.", { summon: turret }]
       - [ad_industrial_titan, Industrial Titan, 6, craft, "Factories bend to your plans.", { skill: manufacturing }]
   artificing:
@@ -988,7 +990,7 @@ production:
       - [ad_bound_construct, Bound Construct, 3, summon, "A little construct of glass and aether.", { summon: glass_construct }]
       - [ad_master_artifice, Master Artifice, 4, craft, "Artifice worthy of the High Seer.", { skill: artificing }]
       - [ad_wondrous_lantern, Wondrous Lantern, 4, environ, "A lantern whose light holds off the heat and the aether storms.", { prot: { heat: 30, aether: 40 } }]
-      - [ad_relic_appraisal, Relic Appraisal, 5, trade, "Know what a relic is worth."]
+      - [ad_relic_appraisal, Relic Appraisal, 5, trade, "Know what a relic is worth, and get it.", { side: sell }]
       - [ad_aether_engine, Aether Engine, 5, group_buff, "An engine that feeds aether to everyone near.", { mods: [[energy_control, 5]] }]
       - [ad_wonderworker, Wonderworker, 6, craft, "Wonders no one else can make.", { skill: artificing }]
   trading:
@@ -1004,5 +1006,5 @@ production:
       - [ad_trade_caravan, Trade Caravan, 4, environ, "Your caravan knows the safe road.", { prot: { heat: 30, sand: 30 } }]
       - [ad_merchant_princely, Merchant Prince, 4, trade, "Princes pay less.", {}]
       - [ad_hired_guards, Hired Guards, 5, summon, "Muscle, paid in advance.", { summon: hired_guard }]
-      - [ad_monopoly, Monopoly, 5, trade, "You set the prices now."]
-      - [ad_baron_of_the_exchange, Baron of the Exchange, 6, trade, "The Exchange answers to you."]
+      - [ad_monopoly, Monopoly, 5, trade, "You set the prices now.", { side: both }]
+      - [ad_baron_of_the_exchange, Baron of the Exchange, 6, trade, "The Exchange answers to you.", { side: both }]

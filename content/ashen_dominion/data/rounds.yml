@@ -57,12 +57,12 @@ actions:
 # Tuned from measured fights (test/integration/test_ad_technique_balance.rb):
 # what the conversion gives, times this.
 worth:
-  burning_crescent: 2.0
-  crimson_blade_storm: 4.4
-  flame_bolt: 4.0
+  burning_crescent: 3.96
+  crimson_blade_storm: 9.87
+  flame_bolt: 4.43
   ad_braced_fire: 0.62
   ad_shrapnel_volley: 0.72
-  ad_nova_burst: 0.75
+  ad_nova_burst: 0.63
   ad_suppressing_fire: 0.7
   ad_siege_barrage: 0.83
   ad_seam_collapse: 0.71
@@ -77,27 +77,27 @@ worth:
   ad_heartseeker: 0.7
   ad_hammer_blow: 0.92
   ad_flash_charge: 1.25
-  ad_riving_cut: 0.93
-  ad_duelists_feint: 0.91
+  ad_riving_cut: 1.0
+  ad_duelists_feint: 1.02
   ad_shield_ram: 1.02
   ad_long_reach: 1.08
   ad_double_tap: 0.79
   ad_controlled_burst: 0.82
-  ad_aether_fist: 0.93
+  ad_aether_fist: 1.03
   ad_ram_speed: 0.87
   ad_dune_ambush: 0.87
-  ad_aether_bolt: 1.1
+  ad_aether_bolt: 0.65
   ad_fan_the_hammer: 0.76
   ad_neural_spike: 1.05
   ad_palm_of_stone: 0.95
-  ad_skewer: 0.91
-  ad_quickdraw: 0.88
-  ad_force_shove: 1.06
-  ad_kinetic_lance: 1.36
-  ad_mind_spike: 0.99
+  ad_skewer: 1.12
+  ad_quickdraw: 1.3
+  ad_force_shove: 0.95
+  ad_kinetic_lance: 1.25
+  ad_mind_spike: 0.9
   ad_shock_coupler: 0.85
-  ad_servo_swarm: 0.89
-  ad_drone_strike: 1.22
+  ad_servo_swarm: 1.1
+  ad_drone_strike: 1.3
   ad_servo_slam: 0.94
   ad_stomp: 1.01
   ad_scrap_shot: 1.07
@@ -105,11 +105,164 @@ worth:
   ad_ashstorm_flurry: 0.73
   ad_hundred_hand_rush: 1.01
   ad_turret_drop: 0.79
+  # (1.0.42) The first weakening arts take a turn like any strike, and did a
+  # point or two: as much now as the later schools' holding strikes (Jolt).
+  ad_dread_whisper: 2.8
+  ad_system_crash: 6.0
+  ad_blood_curdle: 3.4
+  # (1.0.42) The rest of the roster, measured the same way: a technique out of
+  # reach of its own kind and rank is brought level (weapon techniques were
+  # multiples of the weapon's own damage, so every dagger, thrown and pistol
+  # one did a third to a half of what a sword's or an art's does).
+  ad_last_cut_of_kharn: 1.52
+  ad_twin_fang: 1.32
+  ad_pinning_thrust: 1.2
+  ad_wheel_of_the_haft: 0.71
+  ad_thousand_dune_lance: 1.46
+  ad_gash: 1.42
+  ad_whirl_of_iron: 1.29
+  ad_executioners_drop: 1.36
+  ad_earthshaker: 0.75
+  ad_six_from_the_hip: 1.29
+  ad_point_blank: 1.35
+  ad_scatter_blast: 1.33
+  ad_knockback_blast: 1.34
+  ad_charged_bolt: 1.18
+  ad_endless_bandolier: 1.38
+  ad_shadow_ambush: 1.95
+  ad_toxin_injection: 1.56
+  ad_ember_dart: 0.81
+  ad_flame_wave: 0.77
+  ad_frost_shard: 0.83
+  ad_spark: 0.8
+  ad_rockslide: 1.4
+  ad_mind_crush: 0.72
+  ad_phantasmal_wound: 1.32
+  ad_seed_of_fear: 1.43
+  ad_overwhelm: 1.49
+  ad_puppeteer: 1.38
+  ad_shatter_will: 1.5
+  ad_total_control: 1.82
+  ad_juggernaut_ram: 1.52
+  ad_quarrys_end: 1.29
+  ad_thunder_fist: 1.57
+  ad_frostbite_lance: 1.8
+  ad_pressure_point: 1.45
+  ad_starfall_blade: 1.32
+  ad_miasma_bomb: 1.37
+  ad_deep_seam_strike: 1.5
+  ad_riposte_cut: 0.84
+  ad_blade_dance: 0.79
+  ad_bayonet_drill: 0.66
+  ad_incendiary_belt: 0.69
+  ad_psychic_scream: 0.92
+  ad_aether_storm: 0.86
+  ad_offhand_jab: 1.83
+  ad_scissor_strike: 2.07
+  ad_whirling_pair: 1.65
+  ad_rending_flurry: 2.82
+  ad_twin_storm: 1.74
+  ad_deflecting_rim: 1.47
+  ad_stunning_boss: 2.41
+  ad_rebounding_bash: 1.69
+  ad_impaling_lunge: 1.52
+  ad_cleave: 1.59
+  ad_splitting_blow: 1.72
+  ad_worldsplitter: 1.47
+  ad_quick_stab: 2.29
+  ad_open_artery: 2.27
+  ad_flicker_cuts: 2.4
+  ad_disarming_slash: 3.64
+  ad_vital_point: 3.53
+  ad_venom_edge: 4.57
+  ad_dance_of_knives: 2.4
+  ad_thousand_needles: 1.85
+  ad_sweeping_throw: 1.49
+  ad_fist_of_the_waste: 2.59
+  ad_quickdraw_shot: 1.88
+  ad_kneecapper: 1.83
+  ad_ricochet: 1.77
+  ad_bullet_ballet: 2.26
+  ad_armour_piercer: 1.6
+  ad_strafing_sweep: 1.93
+  ad_long_corridor: 1.49
+  ad_kill_zone: 2.46
+  ad_buckshot_burn: 1.35
+  ad_room_clearer: 2.28
+  ad_thunder_of_the_breach: 2.7
+  ad_heart_shot: 0.75
+  ad_three_room_shot: 0.72
+  ad_shredder_belt: 0.61
+  ad_walking_fire: 0.94
+  ad_shockwave_round: 0.75
+  ad_saturation_fire: 1.71
+  ad_apocalypse_belt: 1.92
+  ad_beam_sweep: 1.36
+  ad_aether_lance_volley: 2.92
+  ad_sunline: 1.23
+  ad_aimed_arrow: 1.75
+  ad_barbed_arrow: 1.39
+  ad_lofted_shot: 1.38
+  ad_pinning_arrow: 1.44
+  ad_arrow_rain: 2.47
+  ad_heartseeker_arrow: 1.6
+  ad_horizon_shot: 1.74
+  ad_storm_of_feathers: 2.66
+  ad_flick_throw: 1.72
+  ad_fan_of_knives: 1.5
+  ad_around_the_corner: 2.05
+  ad_poisoned_blade: 3.01
+  ad_double_toss: 1.45
+  ad_pommel_shot: 2.79
+  ad_blade_cyclone: 2.65
+  ad_sky_full_of_steel: 3.08
+  ad_sucker_strike: 1.54
+  ad_unseen_hand: 1.4
+  ad_slipping_counter: 1.32
+  ad_mirror_dodge: 1.68
+  ad_backstab: 2.89
+  ad_garrote: 3.01
+  ad_slow_poison: 1.91
+  ad_throat_cut: 3.28
+  ad_death_blossom: 2.04
+  ad_nerve_toxin: 2.47
+  ad_final_whisper: 3.37
+  ad_frag_toss: 0.58
+  ad_incendiary_charge: 0.76
+  ad_sedative_dart: 1.35
+  ad_shatter_morale: 6.1
+  ad_psychic_lash: 0.76
+  ad_aether_bolt_volley: 0.76
+  ad_dominion_of_minds: 1.42
+  ad_titan_grip: 2.69
+  ad_shockwave_punch: 1.72
+  ad_thousand_fists: 1.75
+  ad_magnetic_grapple: 0.96
+  ad_flash_drone: 1.01
+  ad_long_range_strike: 0.85
+  ad_napalm_run: 0.96
+  ad_titan_fall: 2.62
+  ad_forge_hammer_blow: 2.22
+  ad_flashbang_flask: 0.92
+  ad_vipers_kiss: 2.68
+  ad_foresight_shot: 0.64
+  ad_siege_protocol: 1.73
+  ad_mirage_execution: 3.5
+  shield_bash: 5.3
+  guarded_counter: 1.5
+  charged_arrow: 4.91
+  thunder_volley: 5.63
+  sweeping_cut: 2.6
+  phantom_cut: 2.54
+  sovereign_blade: 4.87
 # Creatures' special attacks are most of what they do: they gain little by
 # taking a round (round_gain, docs/COMBAT.md). No statistic shortens the
 # warning they give.
 creatures: { round_gain: 1.0 }
-weapon_worth: { sniper_rifle: 0.7, rifle: 1.02, pistol: 1.04, heavy_gun: 0.82, fist: 1.13 }
+# (1.0.42: the weapons that came after the first six had never been held
+# against them. Daggers, polearms and energy weapons did half as much again.)
+weapon_worth: { sniper_rifle: 0.7, rifle: 1.02, pistol: 1.04, heavy_gun: 0.82, fist: 1.13, sword: 1.06, spear: 0.94,
+                dagger: 0.72, hammer: 0.9, polearm: 0.82, energy: 0.96, axe: 1.1, bow: 0.86 }
 
 # What is told as a preparation begins and as the action comes, for actions
 # without a build-up of their own.

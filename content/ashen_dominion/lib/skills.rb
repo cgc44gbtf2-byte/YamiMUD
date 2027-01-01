@@ -367,6 +367,14 @@ AD_BUNDLED_OF = { swordsmanship: %w[shield_bash guarded_counter guardian_stance 
                   archery: %w[thunder_volley], restoration: %w[restorative_pulse regenerative_aura], fire_manipulation: %w[flame_bolt] }.freeze
 AD_BUNDLED.each { |id| configure_skill_technique id, mode: :trainer }
 configure_skill_technique :flame_bolt, skills: { fire_manipulation: "Novice" }
+# (1.0.42) Asked for and priced like this game's own of their rank: Adepts
+# need 14 of a statistic here, not 40; a Novice's fire costs 3, not 10.
+configure_skill_technique :restorative_pulse, requires: { stat: :energy_control, min: 12 }
+configure_skill_technique :regenerative_aura, requires: { stat: :energy_control, min: 14 }
+{ flame_bolt: { cooldown: 6, costs: { energy: 3 } }, burning_crescent: { costs: { stamina: 5, energy: 4 } },
+  crimson_blade_storm: { costs: { stamina: 9, energy: 6 } }, charged_arrow: { costs: { stamina: 3, energy: 2 } },
+  thunder_volley: { costs: { stamina: 8, energy: 6 } }, restorative_pulse: { costs: { energy: 6 } },
+  regenerative_aura: { costs: { energy: 12 } } }.each { |id, attrs| configure_combat_action id, **attrs }
 configure_skill_technique :steady_hands, name: "Steady Aim" # (Ashen Dominion has a Steady Hands of its own)
 
 # (1.0.37) The bundled skills with no part in this game: nothing teaches,

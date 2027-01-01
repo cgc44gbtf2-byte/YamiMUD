@@ -167,6 +167,16 @@ module YamiMUD
         rec
       end
 
+      # (1.0.42) A wound stops bleeding, and stays a wound: what else it does
+      # lasts as long as it would have.
+      def staunch(entity, injury_id)
+        rec = Array(entity.combat_data["inj"]).find { |i| i["id"] == injury_id } or raise ValidationError, "No such injury."
+        return false unless rec.delete("bleed")
+
+        dirty(entity)
+        true
+      end
+
       # A disabled part: what it holds can no longer be used (the item is
       # taken off and kept), and actions needing it are refused.
       def disabled_part!(entity, part)
@@ -213,7 +223,7 @@ module YamiMUD
         until_t = rec["at"].to_f + (b["seconds"] || 30).to_f
         tick = lambda do
           next unless entity.world && alive?(entity) && wall_now < until_t
-          next unless Array(entity.combat_data["inj"]).any? { |i| i["id"] == rec["id"] }
+          next unless Array(entity.combat_data["inj"]).any? { |i| i["id"] == rec["id"] && i["bleed"] }
 
           # The tick's number comes from the time since the injury, so a
           # restart resumes the count (a counter restarting at 1 would

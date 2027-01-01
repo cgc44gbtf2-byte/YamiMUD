@@ -67,7 +67,8 @@ common:
   - { id: windreader, name: Windreader, proficiencies: [sensory_enhancement, desert_survival, sniper_mastery],
       description: "You read weather in the air.", mods: [{ stat: perception, op: add, value: 2 }] }
   - { id: iron_constitution, name: Iron Constitution, proficiencies: [powered_armor_operation, heavy_weapons, mental_resistance],
-      description: "Fumes and fatigue barely touch you.", survival: { toxic: 20 } }
+      description: "Fumes and fatigue barely touch you.", survival: { toxic: 20 },
+      mods: [{ resource: stamina, target: regen, op: percent, value: 15 }] }
   - { id: graft_tolerance, name: Graft Tolerance, proficiencies: [cybernetics, biological_manipulation],
       description: "Your body takes to alteration.", mods: [{ stat: durability, op: add, value: 1 }, { stat: energy_control, op: add, value: 1 }] }
   - { id: builders_back, name: "Builder's Back", proficiencies: [construction, manufacturing, mining],
@@ -99,10 +100,10 @@ rare:
   - { id: deep_vein_sense, name: Deep-Vein Sense, proficiencies: [mining, prospecting, salvaging],
       description: "You feel where the good stuff is.", mods: [{ stat: perception, op: add, value: 3 }], survival: { aether: 20 },
       xp: { mining: 15, prospecting: 15 } }
-  - { id: merchant_prince, name: Merchant Prince, proficiencies: [trading], description: "Every merchant gives you their best price.",
+  - { id: merchant_prince, name: Merchant Prince, proficiencies: [trading], description: "Every merchant gives you their best price, buying and selling.",
       flags: [ad_bargainer, ad_merchant_prince], mods: [{ stat: intelligence, op: add, value: 2 }] }
   - { id: master_builder, name: Master Builder, proficiencies: [construction, engineering, manufacturing],
-      description: "Your work goes up faster and stands longer.", flags: [ad_master_builder], xp: { construction: 25 } }
+      description: "Whatever you raise goes up faster.", flags: [ad_master_builder], xp: { construction: 25 } }
 
 legendary:
   - { id: aetherborn, name: Aetherborn, any: true, unique: aetherborn,
@@ -110,7 +111,7 @@ legendary:
   - { id: second_dawn, name: Second Dawn, any: true, unique: second_dawn,
       description: "Once an hour, a blow that would leave you near death instead finds you renewed: forty percent of your health returns at once." }
   - { id: sandwalker, name: Sandwalker, proficiencies: [desert_survival, sensory_enhancement, sniper_mastery, spear_mastery], unique: sandwalker,
-      description: "Sandstorms are your weather: in one you see clearly, lose no extra water or breath to it, and fight faster and harder." }
+      description: "Sandstorms are your weather: in one you see clearly, lose no extra water or breath to it, and fight faster, harder and truer." }
   - { id: machine_whisperer, name: Machine Whisperer, proficiencies: [hacking, robotics, drone_operation, engineering, cybernetics, mech_piloting],
       unique: machine_whisperer,
       description: "Rogue machines do not see you as a threat: they never attack you first." }
@@ -121,4 +122,4 @@ legendary:
       description: "Your body hoards water: you lose it half as fast as anyone else, and once an hour you can draw enough out of the dry air to fill a canteen anywhere." }
   - { id: mirage_step, name: Mirage Step, proficiencies: [unarmed_combat, swordsmanship, pistol_mastery, telekinesis, body_enhancement],
       unique: mirage_step, flags: [ad_mirage_step],
-      description: "When you are struck you sometimes leave only an afterimage: one hit in ten hides you for a moment." }
+      description: "When you are struck you sometimes leave only an afterimage: one hit in ten still hurts, but hides you for a moment." }

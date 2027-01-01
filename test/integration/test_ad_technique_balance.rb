@@ -12,8 +12,13 @@ require "yaml"
 # auto-attacks it took the place of (valued at their average hit with that
 # weapon), as a share of a sword's auto-attacks (docs/games/ASHEN_DOMINION.md#balance):
 #
-#   single target (strike, unarmed, shot, blast)  Novice 0.25, Adept 0.35
+#   single target (strike, unarmed, shot)          Novice 0.25, Adept 0.35
+#   an art (blast)                                 Novice 0.33 (1.0.42; 0.25 before)
 #   area (one target here; more on groups)         Novice 0.15, Adept 0.22
+#
+# (1.0.42) An art's first strikes cost a third of what they did, as the later
+# schools' always have, and add what those do: who fights with one has
+# little else. The rest of the roster is held to its own kind by samples.
 #
 # and every weapon's auto-attacks are within reach of a sword's (ranged a
 # little lower), a Master of unarmed combat ahead of a Master swordsman.
@@ -24,11 +29,14 @@ class TestAdTechniqueBalance < Minitest::Test
   STATS = %w[strength reflexes durability perception speed intelligence ability_output energy_control].freeze
   WEAPON = { "sword" => "ad_catalog:vibro_saber", "spear" => "ad_catalog:glassfang_spear", "pistol" => "ad_catalog:meridian_sidearm",
              "rifle" => "ad_catalog:collective_carbine", "sniper_rifle" => "ad_catalog:longshot_rifle",
-             "heavy_gun" => "ad_catalog:thresher_cannon" }.freeze
+             "heavy_gun" => "ad_catalog:thresher_cannon", "dagger" => "ad_catalog:glass_kris", "axe" => "ad_catalog:reaver_cleaver",
+             "hammer" => "ad_catalog:prospector_pick", "bow" => "ad_catalog:dune_bow", "shotgun" => "ad_catalog:scrap_scattergun",
+             "energy" => "ad_catalog:arc_pistol", "thrown" => "ad_catalog:throwing_harness", "polearm" => "ad_catalog:bridgekeeper_halberd" }.freeze
   AMMO = { "pistol" => "ad_catalog:pistol_rounds", "rifle" => "ad_catalog:rifle_rounds", "sniper_rifle" => "ad_catalog:rifle_rounds",
-           "heavy_gun" => "ad_catalog:heavy_slugs" }.freeze
-  TARGET = { "single" => { "Novice" => 0.25, "Adept" => 0.35 }, "area" => { "Novice" => 0.15, "Adept" => 0.22 } }.freeze
-  ROLE = { "strike" => "single", "unarmed" => "single", "shot" => "single", "blast" => "single", "area" => "area" }.freeze
+           "heavy_gun" => "ad_catalog:heavy_slugs", "bow" => "ad_catalog:bone_arrows", "shotgun" => "ad_catalog:shotgun_shells",
+           "thrown" => "ad_catalog:throwing_knives" }.freeze
+  TARGET = { "art" => { "Novice" => 0.33, "Adept" => 0.35 }, "single" => { "Novice" => 0.25, "Adept" => 0.35 }, "area" => { "Novice" => 0.15, "Adept" => 0.22 } }.freeze
+  ROLE = { "strike" => "single", "unarmed" => "single", "shot" => "single", "blast" => "art", "area" => "area" }.freeze
   SECONDS = 180
   # A technique is used 4 to 35 times in a fight and its target dodges about
   # half of them: twelve fights give an average within about 15% (the tuning
@@ -120,8 +128,9 @@ class TestAdTechniqueBalance < Minitest::Test
   # few and big, and with SEEDS alone a weapon's share moved by a tenth with
   # the order the tests ran in, as wide as the bands below.
   MANY = (1..(SEEDS.size * 5)).to_a.freeze
+  LATER = %w[dagger axe hammer polearm shotgun energy thrown bow].freeze # (wider bands, fewer fights)
   def autos(weapon, skills = {})
-    f = (@many ||= {})[[weapon, skills]] ||= sim.fight(attacker(weapon, skills), seeds: MANY)
+    f = (@many ||= {})[[weapon, skills]] ||= sim.fight(attacker(weapon, skills), seeds: LATER.include?(weapon) ? MANY.first(20) : MANY)
     f["auto_damage"] / f["seconds"]
   end
 
@@ -152,6 +161,10 @@ class TestAdTechniqueBalance < Minitest::Test
     sword = autos("sword")
     assert_operator sword, :>, 0
     { "spear" => 0.85..1.1, "pistol" => 0.8..1.0, "rifle" => 0.85..1.05, "sniper_rifle" => 0.85..1.05, "heavy_gun" => 0.85..1.05,
+      # (1.0.42) the weapons that came after the first six: daggers did 143%,
+      # energy weapons 124%, polearms 120%
+      "dagger" => 0.85..1.1, "axe" => 0.85..1.1, "hammer" => 0.7..0.95, "polearm" => 0.8..1.05, "shotgun" => 0.85..1.05,
+      "energy" => 0.95..1.25, "thrown" => 0.9..1.15, "bow" => 0.6..0.85, # (an archer's techniques do the more)
       nil => 0.65..0.9 }.each do |w, band|
       share = autos(w) / sword
       assert_includes band, share.round(3), "#{w || 'bare hands'}: #{(share * 100).round}% of a sword's auto-attacks"
@@ -175,5 +188,41 @@ class TestAdTechniqueBalance < Minitest::Test
       off << "#{a['id']} #{share.round(2)} (#{want})" unless (want * (1 - BAND)..want * (1 + BAND)).cover?(share)
     end
     assert_empty off, "techniques outside their role's band (share of a sword's auto-attacks, target in brackets)"
+  end
+
+  # (1.0.42) The generated roster, sampled. A weapon technique is a multiple
+  # of the weapon's own damage, so those of light weapons did a third to a
+  # half of what others of their kind and rank do.
+  LIGHT = { "ad_quick_stab" => ["dagger", 0.38], "ad_backstab" => ["dagger", 0.32], "ad_throat_cut" => ["dagger", 0.42], "ad_vital_point" => ["dagger", 0.48],
+            "ad_death_blossom" => ["dagger", 0.55], "ad_blade_cyclone" => ["thrown", 0.44], "ad_double_toss" => ["thrown", 0.48],
+            "ad_quickdraw_shot" => ["pistol", 0.38], "ad_bullet_ballet" => ["pistol", 0.44], "ad_aimed_arrow" => ["bow", 0.38],
+            "ad_arrow_rain" => ["bow", 0.38], "ad_room_clearer" => ["shotgun", 0.44], "ad_aether_lance_volley" => ["energy", 0.44],
+            "ad_cleave" => ["axe", 0.38] }.freeze
+
+  def test_light_weapons_techniques_keep_up_with_their_kind
+    ref = autos("sword")
+    off = LIGHT.filter_map do |id, (w, want)|
+      gain, = added(w, id)
+      share = gain / ref
+      "#{id} #{share.round(2)} (#{want})" unless (want * 0.6..want * 1.5).cover?(share)
+    end
+    assert_empty off
+  end
+
+  # A Grandmaster's technique waits ninety seconds or more: whatever its
+  # school, it is worth the wait. (24 to 137 before.)
+  def test_every_ultimate_is_one
+    data = YAML.load_file(File.join(YamiMUD::ROOT, "content", "ashen_dominion", "data", "techniques.yml"))
+    hurts = %w[heavy flurry area reach cc]
+    off = data.flat_map { |_, l| l.to_a }.filter_map do |pid, spec|
+      id, _, stage, kind = spec["techniques"].last
+      next unless stage == 6 && hurts.include?(kind)
+
+      w = Array(spec["wielding"]).first || (pid == "dual_wielding" || spec["style"] == "weapon" ? "sword" : nil)
+      f = sim.fight(attacker(w), tech: id, seeds: (1..8).to_a)
+      blow = f["tech_damage"] / [f["tech_uses"], 1].max
+      "#{id} #{blow.round}" unless (kind == "area" || kind == "cc" ? 35..130 : 55..170).cover?(blow)
+    end
+    assert_empty off, "damage of one use"
   end
 end

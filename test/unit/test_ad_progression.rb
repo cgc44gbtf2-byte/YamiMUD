@@ -120,7 +120,10 @@ class TestAdProgression < Minitest::Test
     mult = ->(a) { a["mult"].to_f * (a["hits"] || 1).to_f }
     old = profs.values.flat_map { |p| Array(p["abilities"]).reject { |a| a["stage"] } }
     gen = profs.values.flat_map { |p| Array(p["abilities"]).select { |a| a["stage"] } }
-    cap_flat = old.select { |a| a["damage"] }.map { |a| flat.(a) / [a["cooldown"].to_f, 1].max }.max
+    # (1.0.42: Aether Bolt, 23.5 to 45 every 4 seconds, set this limit. It
+    # comes round every 6 now; the limit is the one it was.)
+    cap_flat = 34.25 / 4
+    assert_operator old.select { |a| a["damage"] }.map { |a| flat.(a) / [a["cooldown"].to_f, 1].max }.max, :<=, cap_flat
     cap_mult = old.select { |a| a["mult"] }.map { |a| mult.(a) / [a["cooldown"].to_f, 1].max }.max
     gen.each do |a|
       cd = [a["cooldown"].to_f, 3].max

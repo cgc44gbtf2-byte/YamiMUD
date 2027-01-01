@@ -39,7 +39,7 @@ class TestWeaponStats < Minitest::Test
 
   # A real fight: what each of someone's blows grew with, by action.
   # => { "shoot" => [the statistics asked, the bonus they gave] }
-  def blows_of(who, rounds: 8, lines: [])
+  def blows_of(who, rounds: 8, lines: [], wait_for: nil)
     foe = @world.spawn("ad_catalog:reaver_captain", into: room)
     @world.place_character(who, room)
     seen = {}
@@ -55,6 +55,7 @@ class TestWeaponStats < Minitest::Test
       [who, foe].each { |x| @rpg.set_resource(x, :health, @rpg.resource_max(x, :health)) if x.world }
       advance(0.25)
       @c.run_timeline
+      break if wait_for && seen[who]&.key?(wait_for)
     end
     @c.leave(who, reason: :left)
     @world.destroy(foe) if foe.world
@@ -90,7 +91,9 @@ class TestWeaponStats < Minitest::Test
 
   def test_a_rifle_technique_follows_the_rifle
     c = armed(*AIMED["rifle"])
-    seen = blows_of(c, rounds: 40, lines: ["steady shot"])
+    # (1.0.42) as long as it takes one to land: in 40 rounds a wounded
+    # marksman missed them all one time in five
+    seen = blows_of(c, rounds: 600, lines: ["steady shot"], wait_for: "ad_steady_shot")
     assert_equal ["perception"], seen.fetch("ad_steady_shot")[0].keys, seen.inspect
   end
 
