@@ -65,7 +65,7 @@ module YamiMUD
                                   "with a verified backup. (deployment.allow_startup_migration: true migrates at start, as 1.0.0 did.)"
       end
 
-      # (1.0.4) A manual rollback interrupted before it finished: its
+      # A manual rollback interrupted before it finished: its
       # journal entry (category "rollback") and, past completed
       # deployments, its own content transaction (kind "rollback"). The
       # link decides, never the transaction alone:
@@ -135,7 +135,7 @@ module YamiMUD
         return [] unless ContentState::OPEN.include?(ct["state"])
 
         if ct["state"] == "applied" && Activator.confirmed?(layout, ct["id"])
-          # (1.0.3) verified and recorded as last known good, then
+          # verified and recorded as last known good, then
           # interrupted before the commit: finish the commit, never revert
           ContentState.commit!(layout)
           return ["content transaction #{ct['id']} was verified (last known good); its commit was finished"]

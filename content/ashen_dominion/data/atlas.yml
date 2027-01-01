@@ -1,0 +1,263 @@
+# (1.2.0) The atlas: where the game's rooms are on a map, and what is marked
+# there. `map`, `route`, `travel`, the web client and Mudlet's mapper use it.
+#
+# rooms: [x, y, floor] of each room, by area (x grows to the east, y to the
+# north). Every way is drawn straight in the direction it is named, none runs
+# through another room, and none crosses another (test_ad_atlas.rb holds that).
+# They are for drawing only (map_sketch, docs/MAPPING.md): nothing in the
+# world changes, what can be built where least of all, and a room a builder
+# gives coordinates of its own is drawn there.
+#
+# marks: what a map shows besides what the engine finds by itself (shops,
+# banks, trainers, quests, stations, garages, lairs).
+
+rooms:
+  ad_caverns:
+    sinkhole_floor: [0, 1, 0]
+    dripstone_gallery: [0, 2, 0]
+    still_reservoir: [0, 4, 0]
+    cistern_engine: [1, 4, 0]
+    flooded_tunnel: [1, 5, 0]
+    sunless_lake: [2, 5, 0]
+    glowworm_grotto: [1, 1, 0]
+    fungal_forest: [1, 0, 0]
+    blind_fish_pools: [2, 0, 0]
+    old_tramway: [2, 1, 0]
+    tram_station: [3, 1, 0]
+    collapsed_tram: [3, 2, 0]
+    shaft_landing: [4, 1, 0]
+    crystal_gardens: [4, 2, 0]
+    geode_hall: [4, 3, 0]
+    echo_chamber: [1, 2, 0]
+    bone_pit: [1, 3, 0]
+    lurker_crevasse: [2, 3, 0]
+    chasm_bridge: [3, 3, 0]
+    lithovore_den: [3, 3, -1]
+  ad_contested:
+    redline_outpost: [1, 4, 0]
+    shardfall_plateau: [2, 4, 0]
+    cinder_pass: [3, 4, 0]
+    broken_aqueduct: [2, 1, 0]
+    old_pumping_station: [1, 1, 0]
+    thornwall_fort: [2, 0, 0]
+    dominion_checkpoint: [0, 4, 0]
+    trench_line: [1, 3, 0]
+    minefield_flats: [1, 2, 0]
+    signal_hill: [2, 6, 0]
+    relay_ridge: [3, 6, 0]
+    meridian_tollgate: [3, 5, 0]
+    covenant_watchpost: [0, 1, 0]
+    broken_bastion: [3, 0, 0]
+    supply_depot: [3, 1, 0]
+  ad_fields:
+    drillers_camp: [2, 4, 0]
+    aetherite_fissures: [4, 4, 0]
+    iron_teeth_quarry: [2, 3, 0]
+    copper_seep: [1, 4, 0]
+    silicon_salt_pans: [1, 3, 0]
+    scrappers_graveyard: [2, 2, 0]
+    carbon_thicket: [1, 1, 0]
+    biolume_sinks: [4, 3, 0]
+    crystal_spires: [5, 4, 0]
+    resonating_chasm: [6, 4, 0]
+    deep_vein: [6, 4, -1]
+    abandoned_rigworks: [3, 3, 0]
+    pumpjack_field: [3, 2, 0]
+    derelict_excavator: [2, 1, 0]
+    blighted_seams: [1, 0, 0]
+    slag_lakes: [2, 0, 0]
+    aquifer_well: [4, 2, 0]
+    silicon_dunes: [0, 3, 0]
+    copper_terraces: [0, 4, 0]
+    survey_station: [3, 5, 0]
+  ad_frontier:
+    frontier_gate: [3, 4, 0]
+    concord_square: [2, 3, 0]
+    gathering_hall: [2, 5, 0]
+    recruitment_hall: [2, 6, 0]
+    bounty_office: [3, 5, 0]
+    watch_house: [1, 5, 0]
+    market_stalls: [4, 3, 0]
+    concord_bank: [4, 4, 0]
+    contract_office: [5, 3, 0]
+    motor_pool: [4, 2, 0]
+    notice_wall: [1, 3, 0]
+    public_workshops: [0, 3, 0]
+    refinery_shed: [0, 2, 0]
+    water_tower: [2, 1, 0]
+    common_warehouse: [3, 1, 0]
+    concord_clinic: [1, 1, 0]
+    settlers_row: [2, 0, 0]
+    lodging_house: [1, 0, 0]
+    menagerie: [3, 0, 0]
+    dry_well_tavern: [1, 2, 0]
+  ad_hollowmere:
+    veilgate_descent: [3, 0, 0]
+    echoing_stair: [3, 0, -1]
+    hall_of_whispers: [3, 1, -1]
+    resonance_choir: [3, 2, -1]
+    archive_of_embers: [3, 3, -1]
+    seers_overlook: [4, 2, -1]
+    meditation_cells: [3, 2, 0]
+    lantern_market: [5, 1, -1]
+    covenant_treasury: [6, 1, -1]
+    pilgrims_rest: [5, 2, -1]
+    mirror_pools: [2, 1, -1]
+    garden_of_grafts: [2, 2, -1]
+    sanctum_infirmary: [2, 3, -1]
+    beastwardens_grotto: [1, 1, -1]
+    aether_font: [3, 1, -2]
+    deep_reservoir: [3, 1, -3]
+    glowmoss_terraces: [4, 1, -2]
+    scriptorium: [3, 4, -1]
+    lensgrinders_workshop: [4, 3, -1]
+    silk_halls: [5, 0, -1]
+    undervault: [6, 1, -2]
+    lamplit_burrows: [5, 3, -1]
+    quiet_house: [6, 3, -1]
+    ward_of_mending: [2, 4, -1]
+    moth_rookery: [0, 1, -1]
+  ad_kharn:
+    gate: [4, 1, 0]
+    muster_yard: [4, 2, 0]
+    forge_ward: [6, 2, 0]
+    armory_hall: [6, 3, 0]
+    engine_works: [7, 2, 0]
+    mech_gantry: [7, 3, 0]
+    war_council: [4, 3, 0]
+    ironbank_vault: [5, 3, 0]
+    field_hospital: [3, 3, 0]
+    water_citadel: [4, 4, 0]
+    barracks: [1, 2, 0]
+    kennels: [1, 3, 0]
+    rampart_walk: [4, 2, 1]
+    fortification_yard: [6, 1, 0]
+    drill_hall: [0, 2, 0]
+    gun_battery: [4, 3, 1]
+    signal_tower: [5, 2, 1]
+    ashsteel_foundry: [6, 0, 0]
+    iron_depot: [7, 1, 0]
+    veterans_row: [1, 1, 0]
+    officers_terrace: [1, 0, 0]
+    bonesetters_ward: [2, 3, 0]
+    caravanserai: [5, 1, 0]
+    proving_grounds: [8, 3, 0]
+    war_beast_pens: [1, 4, 0]
+  ad_meridian:
+    transit_gate: [1, 4, 0]
+    grand_concourse: [2, 4, 0]
+    exchange_floor: [2, 5, 0]
+    trade_authority: [3, 5, 0]
+    warehouse_district: [1, 5, 0]
+    prospectors_guildhall: [2, 6, 0]
+    fabrication_halls: [4, 4, 0]
+    drone_foundry: [4, 5, 0]
+    robotics_lab: [5, 4, 0]
+    salvage_yards: [4, 3, 0]
+    hab_ring: [2, 3, 0]
+    firing_range: [3, 3, 0]
+    cybernetics_clinic: [1, 3, 0]
+    condenser_tower: [2, 2, 0]
+    hangar_deck: [2, 4, 1]
+    research_spire: [2, 4, 2]
+    stellar_observatory: [2, 4, 3]
+    bonded_warehouses: [1, 6, 0]
+    arcade_of_goods: [0, 5, 0]
+    solar_gardens: [2, 1, 0]
+    glasshouse_terraces: [3, 1, 0]
+    spire_apartment: [3, 0, 0]
+    recovery_suites: [0, 3, 0]
+    logistics_yard: [4, 2, 0]
+    patent_office: [3, 6, 0]
+  ad_ruins:
+    shattered_causeway: [0, 2, 0]
+    hall_of_silent_engines: [1, 2, 0]
+    archive_spindle: [1, 3, 0]
+    reactor_crypt: [3, 2, 0]
+    wardens_gate: [4, 2, 0]
+    heart_vault: [4, 2, -1]
+    sunken_plaza: [0, 3, 0]
+    obelisk_court: [0, 5, 0]
+    glyph_gallery: [1, 5, 0]
+    sealed_reliquary: [1, 5, -1]
+    lexicon_stacks: [1, 4, 0]
+    cartographers_vault: [2, 4, 0]
+    observatory_dome: [1, 3, 1]
+    gene_laboratory: [1, 1, 0]
+    cloning_vats: [2, 1, 0]
+    specimen_cells: [2, 0, 0]
+    coolant_gallery: [3, 1, 0]
+    turbine_hall: [4, 1, 0]
+    prism_lock: [5, 2, 0]
+    throne_of_ammar: [6, 2, 0]
+  ad_wastes:
+    crossroads: [2, 4, 0]
+    caravan_way: [2, 8, 0]
+    glassfields: [6, 4, 0]
+    windbreak_canyon: [0, 4, 0]
+    bone_flats: [3, 5, 0]
+    mirage_oasis: [0, 3, 0]
+    dune_sea: [2, 1, 0]
+    shardwind_basin: [3, 1, 0]
+    sunscar_ridge: [6, 3, 0]
+    sinking_sands: [2, 0, 0]
+    old_highway: [3, 3, 0]
+    collapsed_overpass: [4, 3, 0]
+    starliner_wreck: [5, 3, 0]
+    highway_shelter: [5, 2, 0]
+    thornscrub_trail: [6, 2, 0]
+    redrock_gorge: [0, 5, 0]
+    echo_canyon: [0, 6, 0]
+    hanging_ledges: [1, 6, 0]
+    raptor_eyrie: [1, 6, 1]
+    rustpicker_camp: [3, 6, 0]
+    salvage_heaps: [4, 6, 0]
+    camp_cistern: [3, 7, 0]
+    jackal_warrens: [1, 1, 0]
+    scorpion_hollows: [1, 0, 0]
+    sinkhole_rim: [0, 1, 0]
+    storm_scar: [4, 1, 0]
+    glassed_crater: [5, 1, 0]
+    fallen_skyship: [5, 0, 0]
+    palm_terraces: [1, 3, 0]
+    wayhouse_ruins: [3, 8, 0]
+
+marks:
+  water: # drink, and fill a canteen
+    "ad_caverns:still_reservoir": "The Still Reservoir"
+    "ad_caverns:sunless_lake": "The Sunless Lake"
+    "ad_caverns:blind_fish_pools": "The Blind Fish Pools"
+    "ad_contested:broken_aqueduct": "The Broken Aqueduct"
+    "ad_fields:drillers_camp": "The Drillers' Camp"
+    "ad_fields:aquifer_well": "The Aquifer Well"
+    "ad_frontier:water_tower": "The Water Tower"
+    "ad_hollowmere:pilgrims_rest": "The Pilgrims' Rest"
+    "ad_hollowmere:mirror_pools": "The Mirror Pools"
+    "ad_hollowmere:deep_reservoir": "The Deep Reservoir"
+    "ad_kharn:water_citadel": "The Water Citadel"
+    "ad_meridian:condenser_tower": "The Condenser Tower"
+    "ad_meridian:solar_gardens": "The Solar Gardens"
+    "ad_wastes:mirage_oasis": "The Mirage Oasis"
+    "ad_wastes:highway_shelter": "The Highway Shelter"
+    "ad_wastes:camp_cistern": "The Camp Cistern"
+  medical: # healers
+    "ad_frontier:concord_clinic": "The Concord Clinic"
+    "ad_hollowmere:sanctum_infirmary": "The Sanctum Infirmary"
+    "ad_hollowmere:ward_of_mending": "The Ward of Mending"
+    "ad_kharn:field_hospital": "The Field Hospital"
+    "ad_kharn:bonesetters_ward": "The Bonesetters' Ward"
+    "ad_meridian:cybernetics_clinic": "The Cybernetics Clinic"
+    "ad_meridian:recovery_suites": "The Recovery Suites"
+  storage: # a place to store things
+    "ad_frontier:common_warehouse": "The Common Warehouse"
+    "ad_hollowmere:meditation_cells": "The Meditation Cells"
+    "ad_hollowmere:undervault": "The Undervault"
+    "ad_kharn:barracks": "The Barracks"
+    "ad_kharn:iron_depot": "The Iron Depot"
+    "ad_meridian:warehouse_district": "The Warehouse District"
+    "ad_meridian:hab_ring": "The Hab Ring"
+    "ad_meridian:bonded_warehouses": "The Bonded Warehouses"
+  practice: # training targets
+    "ad_hollowmere:resonance_choir": "The Resonance Choir"
+    "ad_kharn:drill_hall": "The Drill Hall"
+    "ad_meridian:firing_range": "The Firing Range"

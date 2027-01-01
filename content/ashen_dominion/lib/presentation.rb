@@ -36,6 +36,10 @@ ADLib.load("help").each do |id, h|
              commands: Array(h["commands"]), examples: Array(h["examples"]) # (1.0.19)
 end
 
+# (1.2.0) the rest of the description on the pages of commands, resources,
+# proficiencies and conditions (data/help_details.yml)
+ADLib.load("help_details").each { |kind, pages| help_details kind.to_sym, pages }
+
 module ADShow
   module_function
 

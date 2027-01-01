@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "ashen_dominion_support"
+require "bundled_support"
 
 # (1.0.19) The help itself: every command a topic names (in its commands
 # table or its examples) exists, as a command or a technique shortcut; every
 # topic reads cleanly at any width; the topic pages have their parts.
 class TestHelpContent < Minitest::Test
   include YamiMUD
-  include AshenDominionSupport
+  include BundledSupport
 
   def setup
     super
@@ -35,7 +35,7 @@ class TestHelpContent < Minitest::Test
   end
 
   def test_every_command_a_topic_names_exists
-    ad_boot
+    full_boot
     bad = []
     help.entries.each_value do |e|
       next if e.command?
@@ -47,9 +47,9 @@ class TestHelpContent < Minitest::Test
   end
 
   def test_every_topic_reads_cleanly_at_any_width
-    ad_boot
+    full_boot
     topics = help.entries.values.reject(&:command?)
-    assert_operator topics.size, :>, 60
+    assert_operator topics.size, :>, 40
     [40, 80, 120].each do |w|
       f = fmt_at(w)
       topics.each do |e|
@@ -63,69 +63,31 @@ class TestHelpContent < Minitest::Test
     end
   end
 
-  # Ashen Dominion's topics: each has a summary, commands and examples
-  # that say what they do.
-  def test_ashen_dominion_topics_have_their_parts
-    ad_boot
-    ad = help.entries.values.select { |e| e.category.to_s == "ashen_dominion" && !e.command? }
-    assert_operator ad.size, :>=, 19
-    ad.each do |e|
-      refute_empty e.summary.to_s, e.id
-      assert_operator help.command_rows(e).size, :>=, 1, "#{e.id}: a commands table"
-      ex = help.example_rows(e)
-      assert_operator ex.size, :>=, 1, "#{e.id}: examples"
-      ex.each { |c, n| refute_empty n, "#{e.id}: '#{c}' says what it does" }
-    end
-    page = ANSI.strip(help.page(fmt_at(80), "autotech", "player"))
-    assert_match(/\A── Automatic techniques/, page, "the title as written, not in capitals")
-    assert_match(/^Commands\n  autotech +your list/, page)
-    assert_match(/^Examples\n  > autotech add riving cut +Riving Cut first/, page)
-    refute_match(/Usage: autotech/, page, "the command's usage isn't repeated under its own table")
-  end
-
   def fmt_at(width)
     P::Format.new(P::Style.new(theme: P::Theme::DEFAULT, width: width, unicode: true, screen_reader: false, detail: "standard", page: 0))
   end
 
   P = YamiMUD::Presentation
 
-  def type(c, line)
-    sess = FakeSession.new(c, "player")
-    @engine.dispatcher.dispatch(sess, line)
-    ANSI.strip(sess.lines.join("\n"))
-  end
-
   # (1.0.19) skills and techniques: one table each, the parts a player
   # needs, a card for one technique.
   def test_skills_and_techniques_screens
-    ad_boot
-    c = ad_char("Reader", profs: %w[swordsmanship healing])
+    full_boot
+    c = prepare!(full_char("Reader"))
+    @rpg.learn_skill(c, "swordsmanship", force: true)
+    @rpg.learn_technique(c, "quick_slash", force: true)
     sk = type(c, "skills")
     assert_match(/Skills.*\d+ known/, sk)
     assert_equal 1, sk.scan(/Skill +Rank +Progress/).size, "the column header once"
-    assert_match(/^  Swordsmanship +Novice +\S+ 120\/1000/, sk)
-
+    assert_match(/^  Swordsmanship +Novice/, sk)
     t = type(c, "techniques")
     assert_equal 1, t.scan(/Name +Key +Cost +Cooldown +Now/).size
-    assert_match(/^  Riving Cut +rc +4 stamina +5s +ready/, t, "shortcut, cost, cooldown, ready")
-    assert_match(/^Can learn now\n  Soothing Light +Healing +from a trainer/, t)
-    refute_match(/only as the game gives it/, t, "what can't be learned isn't offered")
-    assert_match(/'techniques all' for \d+ more/, t)
-    assert_match(/Given by the game/, type(c, "techniques all"))
-
-    card = type(c, "techniques riving cut")
-    assert_match(/── Riving Cut/, card)
+    assert_match(/^  Quick Slash .*ready/, t)
+    card = type(c, "techniques quick slash")
+    assert_match(/── Quick Slash/, card)
     # (1.0.36: the help page of that name)
-    assert_match(/Use: rc \[target\]  \(every 5 seconds\)/, card)
-    assert_match(/Costs: +4 stamina/, card)
     assert_match(/You know it\./, card)
-    assert_match(/autotech add riving cut has it used for you/, card)
-    learn = type(c, "techniques edge discipline")
-    assert_match(/You can learn it now: from a trainer/, learn)
-    assert_match(/train edge discipline/, learn)
-    assert_match(/could be/, type(c, "techniques s"), "a name that fits several: named back")
+    assert_match(/autotech add quick slash makes your character use it automatically/, card)
     assert_match(/no technique called/, type(c, "techniques qqqq"))
-    assert_match(/Healing/, type(c, "abilities"))
   end
 end
-

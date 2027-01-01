@@ -120,6 +120,7 @@ module YamiMUD
               str = s["acquisition"] * (1.0 - (depth.to_f / (s["range"] + 1))) * factor
               str *= 1.0 + (policy("scale")["detect_per_rank"].to_f * (rank_of(e) - rank_of(v)))
               str *= 1.0 - (world.env(room)["cover"].to_f / 200.0)
+              str *= @engine.environs.sensing(st, v.room, room)
               str *= 1.0 - stealth_of(e, st)
               str = formula(:sensor, str, v, e, t).to_f unless @defs.hooks.dig(:formulas, :sensor).to_a.empty?
               str = str.clamp(0.0, 1.0)
@@ -199,6 +200,18 @@ module YamiMUD
         return 0.0 unless lk["t"] == target.id && lk["ready"].to_f <= wall_now
 
         0.1
+      end
+
+      # Combat asks whether a machine can aim at what its people cannot see: in
+      # the dark, in fog, in murky water. It can at a target it is locked on to,
+      # while the sensor that found it still reaches it and works here.
+      def locked_on?(v, target, rooms)
+        return nil unless v.is_a?(Vehicle) && (lk = vd(v)["lk"]) && lk["t"] == target.id && lk["ready"].to_f <= wall_now
+
+        s = sensor_suite(v)[lk["s"]] or return nil
+        return nil if rooms > s["range"].to_i || restriction(v, "sensors")
+
+        @engine.environs.sensing(@defs.sensor(lk["s"]), v.room, target.room).positive? ? true : nil
       end
 
       # A combat statistic as the vehicle's control policy defines it

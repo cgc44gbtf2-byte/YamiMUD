@@ -119,7 +119,7 @@ module YamiMUD
           tr = g.tier_for(t, g.enhancement_level(item, t.id))
           tr && tr["index"] >= (v["min"] || 1).to_i && (v["max"].nil? || tr["index"] <= v["max"].to_i)
         when "enhanced" then Array(v).any? { |t| g.enhancement_level(item, t).positive? }
-        when "ascension" # (1.0.0) {"min": 2} any ascension track's tier, {"track": "ascension", "min": 2}
+        when "ascension" # {"min": 2} any ascension track's tier, {"track": "ascension", "min": 2}
           h = v.is_a?(Hash) ? v : { "min" => v }
           tier = g.ascension_level(item, h["track"])
           tier >= (h["min"] || 1).to_i && (h["max"].nil? || tier <= h["max"].to_i)
@@ -188,7 +188,7 @@ module YamiMUD
           h = v.is_a?(Hash) ? v : { "id" => v }
           i = st && (st.resonance || {})[h["id"].to_s] or return false
           i["active"] && i["points"] >= h["min"].to_f && (h["threshold"].nil? || i["thresholds"].include?(h["threshold"].to_s))
-        when "equipment_rank" # (1.0.0) {"track": "armor", "min": "gold"} or {"track": "armor", "score": 80}
+        when "equipment_rank" # {"track": "armor", "min": "gold"} or {"track": "armor", "score": 80}
           h = v.is_a?(Hash) ? v : { "track" => v }
           i = st && g.ranks(wearer)[h["track"].to_s] or return false # (nothing while ranks are off)
           t = g.defs.rank(h["track"].to_s) or return false

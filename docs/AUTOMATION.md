@@ -1,9 +1,7 @@
 # Technique shortcuts and automatic techniques (1.0.16)
 
 A guide for players, builders and administrators. The reference, with
-every status and setting, is in [COMBAT.md](COMBAT.md#technique-shortcuts-1016);
-Ashen Dominion's defaults and build examples are in
-[ASHEN_DOMINION.md](games/ASHEN_DOMINION.md#shortcuts-and-automatic-techniques-1016).
+every status and setting, is in [COMBAT.md](COMBAT.md#technique-shortcuts-1016).
 
 ## Contents
 

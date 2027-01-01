@@ -185,7 +185,12 @@ class TestHardening < Minitest::Test
     w.cmd("Plain", "(y/n)", opcode: 1)
     page = WSClient.new(@engine.server.port("websocket"), tls: true, upgrade: false)
     assert_equal 200, page.status
-    assert_includes page.body, "gmcp.mudstandards.org"
+    # the page and the script it asks for, which speaks the subprotocol
+    script = page.body[/src="(client\/client\.js[^"]*)"/, 1]
+    assert script, "the page names its script"
+    js = WSClient.new(@engine.server.port("websocket"), tls: true, upgrade: false, path: "/#{script}")
+    assert_equal 200, js.status
+    assert_includes js.body, "gmcp.mudstandards.org"
     bad = ws(tls: true, origin: "https://evil.example")
     assert_equal 403, bad.status
   end

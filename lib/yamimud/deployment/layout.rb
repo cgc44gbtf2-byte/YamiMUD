@@ -51,6 +51,10 @@ module YamiMUD
       def requests_dir = File.join(engine_dir, "requests")
       def health_dir = File.join(engine_dir, "health")
       def inbox_dir = File.join(engine_dir, "inbox")
+
+      # further directories releases may be imported from
+      # (deployment.local_sources, under the root when relative).
+      def local_source_dirs = Array(@config["deployment.local_sources"]).map { |d| File.expand_path(d.to_s, @config.root) }.uniq
       def snapshots_dir = File.join(engine_dir, "snapshots")
       def content_tx_dir = File.join(engine_dir, "content_tx")
       def content_tx_path = File.join(engine_dir, "content_tx.json")

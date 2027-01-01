@@ -1,0 +1,2106 @@
+{
+ "format": 2,
+ "key": "starport",
+ "name": "Starport",
+ "description": "A spaceport, a station, asteroids, a derelict ship and a moon. An example area of the pack space.",
+ "builders": [],
+ "reset_interval": 600,
+ "flags": [],
+ "props": {
+  "map_attrs": {
+   "map_space": "starport_system"
+  }
+ },
+ "env": {},
+ "env_map": {
+  "map_space": "starport_system"
+ },
+ "rooms": [
+  {
+   "kind": "room",
+   "id": "starport:concourse",
+   "name": "The Starport Concourse",
+   "description": "A high hall with a clock and long benches. The shuttle to the station leaves from gate 1. The outfitter is west, the training rooms are east, and the launch pad is north.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "starport:outfitter"
+    },
+    {
+     "direction": "east",
+     "to": "starport:training"
+    },
+    {
+     "direction": "north",
+     "to": "starport:pad"
+    },
+    {
+     "direction": "shuttle",
+     "to": "starport:station_hub"
+    }
+   ],
+   "attrs": {
+    "terrain": "building",
+    "indoors": true
+   },
+   "coords": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "starport:outfitter",
+   "name": "The Space Outfitter",
+   "description": "White suits stand along the wall like a row of patient people.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "shop"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "east",
+     "to": "starport:concourse"
+    }
+   ],
+   "attrs": {
+    "terrain": "building",
+    "indoors": true
+   },
+   "coords": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "starport:training",
+   "name": "The Training Room",
+   "description": "Straps, charts and a tank of air to fill suits from. A round door in the east wall leads into a room without weight.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "air_station"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "starport:concourse"
+    },
+    {
+     "direction": "east",
+     "to": "starport:weightless"
+    },
+    {
+     "direction": "south",
+     "to": "starport:centrifuge"
+    }
+   ],
+   "attrs": {
+    "terrain": "building",
+    "indoors": true
+   },
+   "coords": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "starport:weightless",
+   "name": "The Weightless Room",
+   "description": "A padded room in which nothing falls. There are handholds on every wall.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "handholds"
+   ],
+   "props": {
+    "map_attrs": {
+     "gravity": 0
+    }
+   },
+   "exits": [
+    {
+     "direction": "west",
+     "to": "starport:training"
+    }
+   ],
+   "attrs": {
+    "terrain": "station_deck",
+    "indoors": true
+   },
+   "coords": [
+    2,
+    0,
+    0
+   ],
+   "map": {
+    "gravity": 0
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:centrifuge",
+   "name": "The Centrifuge",
+   "description": "The room turns, and you are as heavy as three.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "gravity": 2.6
+    }
+   },
+   "exits": [
+    {
+     "direction": "north",
+     "to": "starport:training"
+    }
+   ],
+   "attrs": {
+    "terrain": "station_deck",
+    "indoors": true
+   },
+   "coords": [
+    1,
+    -1,
+    0
+   ],
+   "map": {
+    "gravity": 2.6
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:pad",
+   "name": "The Launch Pad",
+   "description": "Burned concrete under an open sky. Ships stand here with their hatches open.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "landing_pad",
+    "hangar",
+    "shipyard",
+    "repair",
+    "charging_station",
+    "fuel_station",
+    "air_station"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "starport:concourse"
+    },
+    {
+     "direction": "up",
+     "to": "starport:ascent"
+    }
+   ],
+   "attrs": {
+    "terrain": "launch_site",
+    "size": "huge"
+   },
+   "coords": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "starport:ascent",
+   "name": "The Upper Atmosphere",
+   "description": "The sky turns from blue to black. The air is almost gone.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "oxygen": 10,
+     "pressure": 0.05,
+     "wind": "east 30"
+    }
+   },
+   "exits": [
+    {
+     "direction": "down",
+     "to": "starport:pad"
+    },
+    {
+     "direction": "up",
+     "to": "starport:low_orbit"
+    }
+   ],
+   "attrs": {
+    "terrain": "ascent_path",
+    "size": "huge",
+    "elevation": 60000,
+    "temperature": -50
+   },
+   "coords": [
+    0,
+    1,
+    1
+   ],
+   "map": {
+    "oxygen": 10,
+    "pressure": 0.05
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:low_orbit",
+   "name": "Low Orbit",
+   "description": "The world rolls under you, blue and white.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "down",
+     "to": "starport:ascent"
+    },
+    {
+     "direction": "up",
+     "to": "starport:high_orbit"
+    }
+   ],
+   "attrs": {
+    "terrain": "low_orbit",
+    "size": "huge"
+   },
+   "coords": [
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "starport:high_orbit",
+   "name": "High Orbit",
+   "description": "The world fits behind your hand. The station glitters in the east.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "radiation": 2
+    }
+   },
+   "exits": [
+    {
+     "direction": "down",
+     "to": "starport:low_orbit"
+    },
+    {
+     "direction": "east",
+     "to": "starport:station_dock"
+    },
+    {
+     "direction": "north",
+     "to": "starport:transfer"
+    }
+   ],
+   "attrs": {
+    "terrain": "high_orbit",
+    "size": "huge"
+   },
+   "coords": [
+    0,
+    1,
+    3
+   ],
+   "map": {
+    "radiation": 2
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:station_dock",
+   "name": "The Station Dock",
+   "description": "A bay open to space, with clamps for ships and handholds on every beam. An airlock leads up into the station.",
+   "keywords": [],
+   "flags": [
+    "landing_pad",
+    "hangar",
+    "handholds",
+    "charging_station",
+    "shipyard",
+    "repair",
+    "air_station"
+   ],
+   "props": {
+    "map_attrs": {
+     "map_layer": "orbit"
+    }
+   },
+   "exits": [
+    {
+     "direction": "west",
+     "to": "starport:high_orbit"
+    },
+    {
+     "direction": "up",
+     "to": "starport:station_lock",
+     "flags": [
+      "door",
+      "closed"
+     ],
+     "door_name": "airlock hatch"
+    }
+   ],
+   "attrs": {
+    "terrain": "station_deck",
+    "size": "huge"
+   },
+   "coords": [
+    1,
+    1,
+    3
+   ],
+   "map": {
+    "map_layer": "orbit"
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:station_lock",
+   "name": "The Station's Airlock",
+   "description": "Lamps change from red to green. A pump fills suits.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "airlock",
+    "air_station"
+   ],
+   "props": {
+    "map_attrs": {
+     "gravity": 0.8,
+     "map_layer": "building",
+     "oxygen": 100,
+     "pressure": 1,
+     "atmosphere": "normal",
+     "radiation": 0
+    }
+   },
+   "exits": [
+    {
+     "direction": "north",
+     "to": "starport:station_hub"
+    },
+    {
+     "direction": "down",
+     "to": "starport:station_dock",
+     "flags": [
+      "door",
+      "closed"
+     ],
+     "door_name": "airlock hatch"
+    }
+   ],
+   "attrs": {
+    "terrain": "station_deck",
+    "temperature": 20,
+    "indoors": true
+   },
+   "coords": [
+    1,
+    1,
+    4
+   ],
+   "map": {
+    "gravity": 0.8,
+    "map_layer": "building",
+    "oxygen": 100,
+    "pressure": 1,
+    "radiation": 0
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:station_hub",
+   "name": "The Station Hub",
+   "description": "Corridors meet under a glass roof full of stars. The shuttle to the ground leaves from here.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {
+    "map_attrs": {
+     "gravity": 0.8,
+     "map_layer": "building",
+     "oxygen": 100,
+     "pressure": 1,
+     "atmosphere": "normal",
+     "radiation": 0
+    }
+   },
+   "exits": [
+    {
+     "direction": "south",
+     "to": "starport:station_lock"
+    },
+    {
+     "direction": "east",
+     "to": "starport:station_lounge"
+    },
+    {
+     "direction": "shuttle",
+     "to": "starport:concourse"
+    }
+   ],
+   "attrs": {
+    "terrain": "station_deck",
+    "temperature": 21,
+    "indoors": true
+   },
+   "coords": [
+    1,
+    2,
+    4
+   ],
+   "map": {
+    "gravity": 0.8,
+    "map_layer": "building",
+    "oxygen": 100,
+    "pressure": 1,
+    "radiation": 0
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:station_lounge",
+   "name": "The Observation Lounge",
+   "description": "Deep chairs, warm light and a window as wide as the room.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "bed"
+   ],
+   "props": {
+    "map_attrs": {
+     "gravity": 0.8,
+     "map_layer": "building",
+     "oxygen": 100,
+     "pressure": 1,
+     "atmosphere": "normal",
+     "radiation": 0
+    }
+   },
+   "exits": [
+    {
+     "direction": "west",
+     "to": "starport:station_hub"
+    }
+   ],
+   "attrs": {
+    "terrain": "station_deck",
+    "temperature": 22,
+    "indoors": true
+   },
+   "coords": [
+    2,
+    2,
+    4
+   ],
+   "map": {
+    "gravity": 0.8,
+    "map_layer": "building",
+    "oxygen": 100,
+    "pressure": 1,
+    "radiation": 0
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:transfer",
+   "name": "The Transfer Way",
+   "description": "Nothing near, everything far. Ships pass here on their way out.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "starport:high_orbit"
+    },
+    {
+     "direction": "west",
+     "to": "starport:asteroids"
+    },
+    {
+     "direction": "north",
+     "to": "starport:debris"
+    },
+    {
+     "direction": "up",
+     "to": "starport:deep_gate",
+     "travel_time": 6
+    }
+   ],
+   "attrs": {
+    "terrain": "open_space",
+    "size": "huge"
+   },
+   "coords": [
+    0,
+    2,
+    3
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "starport:asteroids",
+   "name": "The Asteroid Field",
+   "description": "Dark rocks turn slowly. Some of them shine like metal.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "radiation": 4
+    }
+   },
+   "exits": [
+    {
+     "direction": "east",
+     "to": "starport:transfer"
+    },
+    {
+     "direction": "north",
+     "to": "starport:asteroid_core"
+    }
+   ],
+   "attrs": {
+    "terrain": "asteroid_field",
+    "size": "huge"
+   },
+   "coords": [
+    -1,
+    2,
+    3
+   ],
+   "map": {
+    "radiation": 4
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:asteroid_core",
+   "name": "Among the Rocks",
+   "description": "A ball of dirty ice the size of a hill hangs between the rocks.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "radiation": 5
+    }
+   },
+   "exits": [
+    {
+     "direction": "south",
+     "to": "starport:asteroids"
+    },
+    {
+     "direction": "west",
+     "to": "starport:nebula"
+    }
+   ],
+   "attrs": {
+    "terrain": "asteroid_field",
+    "size": "huge"
+   },
+   "coords": [
+    -1,
+    3,
+    3
+   ],
+   "map": {
+    "radiation": 5
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:nebula",
+   "name": "The Red Nebula",
+   "description": "Glowing gas in curtains. The sensors show nothing but noise.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "radiation": 15
+    }
+   },
+   "exits": [
+    {
+     "direction": "east",
+     "to": "starport:asteroid_core"
+    }
+   ],
+   "attrs": {
+    "terrain": "nebula",
+    "size": "huge"
+   },
+   "coords": [
+    -2,
+    3,
+    3
+   ],
+   "map": {
+    "radiation": 15
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:debris",
+   "name": "The Debris Field",
+   "description": "Plates, cables and frozen drops. The dark hull of a dead ship turns in the middle.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "starport:transfer"
+    },
+    {
+     "direction": "east",
+     "to": "starport:derelict_lock"
+    },
+    {
+     "direction": "north",
+     "to": "starport:moon_orbit"
+    }
+   ],
+   "attrs": {
+    "terrain": "debris_field",
+    "size": "huge"
+   },
+   "coords": [
+    0,
+    3,
+    3
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "starport:derelict_lock",
+   "name": "The Derelict's Airlock",
+   "description": "Both hatches stand open. Your lamp finds scratches around the handle.",
+   "keywords": [],
+   "flags": [
+    "handholds"
+   ],
+   "props": {
+    "map_attrs": {
+     "map_layer": "orbit",
+     "radiation": 1,
+     "atmosphere": "none",
+     "oxygen": 0,
+     "pressure": 0
+    }
+   },
+   "exits": [
+    {
+     "direction": "west",
+     "to": "starport:debris"
+    },
+    {
+     "direction": "north",
+     "to": "starport:derelict_bridge"
+    },
+    {
+     "direction": "east",
+     "to": "starport:derelict_engine"
+    }
+   ],
+   "attrs": {
+    "terrain": "station_deck",
+    "indoors": true,
+    "temperature": -90
+   },
+   "coords": [
+    1,
+    3,
+    3
+   ],
+   "map": {
+    "map_layer": "orbit",
+    "radiation": 1,
+    "oxygen": 0,
+    "pressure": 0
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:derelict_bridge",
+   "name": "The Derelict's Bridge",
+   "description": "Dead screens. A cup floats where somebody left it.",
+   "keywords": [],
+   "flags": [
+    "dark",
+    "handholds"
+   ],
+   "props": {
+    "map_attrs": {
+     "map_layer": "orbit",
+     "radiation": 1,
+     "atmosphere": "none",
+     "oxygen": 0,
+     "pressure": 0
+    }
+   },
+   "exits": [
+    {
+     "direction": "south",
+     "to": "starport:derelict_lock"
+    }
+   ],
+   "attrs": {
+    "terrain": "station_deck",
+    "indoors": true,
+    "temperature": -90
+   },
+   "coords": [
+    1,
+    4,
+    3
+   ],
+   "map": {
+    "map_layer": "orbit",
+    "radiation": 1,
+    "oxygen": 0,
+    "pressure": 0
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:derelict_engine",
+   "name": "The Derelict's Engine Room",
+   "description": "Half of the machinery still looks usable. Something moves behind it.",
+   "keywords": [],
+   "flags": [
+    "dark",
+    "handholds"
+   ],
+   "props": {
+    "map_attrs": {
+     "map_layer": "orbit",
+     "radiation": 6,
+     "atmosphere": "none",
+     "oxygen": 0,
+     "pressure": 0
+    }
+   },
+   "exits": [
+    {
+     "direction": "west",
+     "to": "starport:derelict_lock"
+    }
+   ],
+   "attrs": {
+    "terrain": "station_deck",
+    "indoors": true,
+    "temperature": -90
+   },
+   "coords": [
+    2,
+    3,
+    3
+   ],
+   "map": {
+    "map_layer": "orbit",
+    "radiation": 6,
+    "oxygen": 0,
+    "pressure": 0
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:moon_orbit",
+   "name": "Moon Orbit",
+   "description": "Grey craters pass below. One small light burns among them.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "starport:debris"
+    },
+    {
+     "direction": "down",
+     "to": "starport:moon_pad"
+    }
+   ],
+   "attrs": {
+    "terrain": "high_orbit",
+    "size": "huge"
+   },
+   "coords": [
+    0,
+    4,
+    3
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "starport:moon_pad",
+   "name": "The Moon Landing Pad",
+   "description": "A square of melted dust with lamps at the corners. A dome stands north of it.",
+   "keywords": [],
+   "flags": [
+    "landing_pad",
+    "charging_station"
+   ],
+   "props": {
+    "map_attrs": {
+     "map_space": "small_moon",
+     "gravity": 0.16,
+     "radiation": 3,
+     "atmosphere": "none",
+     "oxygen": 0,
+     "pressure": 0
+    }
+   },
+   "exits": [
+    {
+     "direction": "east",
+     "to": "starport:crater"
+    },
+    {
+     "direction": "up",
+     "to": "starport:moon_orbit"
+    },
+    {
+     "direction": "north",
+     "to": "starport:outpost_lock",
+     "flags": [
+      "door",
+      "closed"
+     ],
+     "door_name": "outer door"
+    }
+   ],
+   "attrs": {
+    "terrain": "moon_dust",
+    "size": "huge",
+    "temperature": -40
+   },
+   "coords": [
+    0,
+    0,
+    0
+   ],
+   "map": {
+    "map_space": "small_moon",
+    "gravity": 0.16,
+    "radiation": 3,
+    "oxygen": 0,
+    "pressure": 0
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:crater",
+   "name": "The Grey Crater",
+   "description": "Fine dust, sharp shadows, and no sound at all.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "map_space": "small_moon",
+     "gravity": 0.16,
+     "radiation": 8,
+     "atmosphere": "none",
+     "oxygen": 0,
+     "pressure": 0
+    }
+   },
+   "exits": [
+    {
+     "direction": "west",
+     "to": "starport:moon_pad"
+    }
+   ],
+   "attrs": {
+    "terrain": "moon_dust",
+    "size": "huge",
+    "temperature": -40
+   },
+   "coords": [
+    1,
+    0,
+    0
+   ],
+   "map": {
+    "map_space": "small_moon",
+    "gravity": 0.16,
+    "radiation": 8,
+    "oxygen": 0,
+    "pressure": 0
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:outpost_lock",
+   "name": "The Outpost's Airlock",
+   "description": "Dust everywhere, in spite of three brushes. A pump fills suits.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "airlock",
+    "air_station"
+   ],
+   "props": {
+    "map_attrs": {
+     "map_space": "small_moon",
+     "gravity": 0.16,
+     "map_layer": "building",
+     "oxygen": 100,
+     "pressure": 1,
+     "atmosphere": "normal",
+     "radiation": 0
+    }
+   },
+   "exits": [
+    {
+     "direction": "north",
+     "to": "starport:outpost"
+    },
+    {
+     "direction": "south",
+     "to": "starport:moon_pad",
+     "flags": [
+      "door",
+      "closed"
+     ],
+     "door_name": "outer door"
+    }
+   ],
+   "attrs": {
+    "terrain": "station_deck",
+    "temperature": 19,
+    "indoors": true
+   },
+   "coords": [
+    0,
+    1,
+    0
+   ],
+   "map": {
+    "map_space": "small_moon",
+    "gravity": 0.16,
+    "map_layer": "building",
+    "oxygen": 100,
+    "pressure": 1,
+    "radiation": 0
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:outpost",
+   "name": "The Moon Outpost",
+   "description": "A round room with bunks, a stove and tomatoes under a lamp.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "bed"
+   ],
+   "props": {
+    "map_attrs": {
+     "map_space": "small_moon",
+     "gravity": 0.16,
+     "map_layer": "building",
+     "oxygen": 100,
+     "pressure": 1,
+     "atmosphere": "normal",
+     "radiation": 0
+    }
+   },
+   "exits": [
+    {
+     "direction": "south",
+     "to": "starport:outpost_lock"
+    }
+   ],
+   "attrs": {
+    "terrain": "station_deck",
+    "temperature": 21,
+    "indoors": true
+   },
+   "coords": [
+    0,
+    2,
+    0
+   ],
+   "map": {
+    "map_space": "small_moon",
+    "gravity": 0.16,
+    "map_layer": "building",
+    "oxygen": 100,
+    "pressure": 1,
+    "radiation": 0
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:deep_gate",
+   "name": "The Outer Marker",
+   "description": "The last buoy. From here on there is only distance.",
+   "keywords": [],
+   "flags": [
+    "jump_point"
+   ],
+   "props": {
+    "map_attrs": {
+     "radiation": 6
+    }
+   },
+   "exits": [
+    {
+     "direction": "down",
+     "to": "starport:transfer",
+     "travel_time": 6
+    },
+    {
+     "direction": "north",
+     "to": "starport:far_beacon",
+     "travel_time": 120
+    }
+   ],
+   "attrs": {
+    "terrain": "open_space",
+    "size": "huge"
+   },
+   "coords": [
+    0,
+    2,
+    5
+   ],
+   "map": {
+    "radiation": 6
+   }
+  },
+  {
+   "kind": "room",
+   "id": "starport:far_beacon",
+   "name": "The Far Beacon",
+   "description": "A lonely light under strange stars. You are a long way from home.",
+   "keywords": [],
+   "flags": [
+    "jump_point"
+   ],
+   "props": {
+    "map_attrs": {
+     "radiation": 6
+    }
+   },
+   "exits": [
+    {
+     "direction": "south",
+     "to": "starport:deep_gate",
+     "travel_time": 120
+    }
+   ],
+   "attrs": {
+    "terrain": "open_space",
+    "size": "huge"
+   },
+   "coords": [
+    0,
+    12,
+    5
+   ],
+   "map": {
+    "radiation": 6
+   }
+  }
+ ],
+ "prototypes": [
+  {
+   "id": "starport:bolt_pistol",
+   "kind": "item",
+   "data": {
+    "name": "a recoilless pistol",
+    "keywords": [
+     "pistol",
+     "recoilless"
+    ],
+    "description": "It fires bolts of energy and does not push back. Made for places without weight.",
+    "value": 700,
+    "gear": {
+     "category": "weapon",
+     "material": "steel",
+     "weight": 1.4,
+     "durability": 140,
+     "weapon": {
+      "class": "sidearm_recoilless",
+      "profiles": {
+       "fire": {
+        "rooms": 1
+       }
+      }
+     },
+     "props": {
+      "environment": {
+       "weapon": {
+        "works": [
+         "space",
+         "ground",
+         "air"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "starport:chief",
+   "kind": "npc",
+   "data": {
+    "name": "the station chief",
+    "keywords": [
+     "chief",
+     "station"
+    ],
+    "description": "He has not been down for eleven years and does not miss it.",
+    "greeting": "Welcome aboard. If a red lamp comes on, close the door behind you.",
+    "resources": {
+     "health": {
+      "max": 130
+     }
+    }
+   }
+  },
+  {
+   "id": "starport:freighter",
+   "kind": "vehicle",
+   "data": {
+    "name": "the freighter Long Haul",
+    "keywords": [
+     "freighter",
+     "long",
+     "haul"
+    ],
+    "description": "A row of cargo rings behind a small bridge. Somebody has painted a smile on the front.",
+    "stat_profile": "space_freighter",
+    "layout": "space_freighter_frame",
+    "combat": {
+     "anatomy": "starship"
+    },
+    "vehicle": {
+     "category": "space_freighter",
+     "movement": "space_freighter",
+     "power": "ship_reactor",
+     "control": "machine",
+     "damage": "spacecraft",
+     "sensors": "space_suite",
+     "interior": "space_freighter",
+     "autonomy": "copilot",
+     "mass": 400000,
+     "cargo": 60000,
+     "tow": true,
+     "positions": {
+      "captain": {
+       "role": "ship_captain",
+       "room": "bridge",
+       "protection": 0.9,
+       "restraint": true
+      },
+      "gunner": {
+       "role": "gunner",
+       "room": "bridge",
+       "weapons": [
+        "ship_turret"
+       ],
+       "protection": 0.9
+      },
+      "engineer": {
+       "role": "space_engineer",
+       "room": "reactor",
+       "protection": 0.9
+      }
+     },
+     "price": 1500000
+    },
+    "props": {
+     "environment": {
+      "hull": "spacecraft",
+      "life_support": "ship_life_support"
+     }
+    },
+    "equip": [
+     "starport:missile_rack",
+     "starport:oxygen_plant",
+     "starport:jump_core",
+     "starport:point_defense"
+    ]
+   }
+  },
+  {
+   "id": "starport:gravity_belt",
+   "kind": "item",
+   "data": {
+    "name": "a gravity belt",
+    "keywords": [
+     "belt",
+     "gravity"
+    ],
+    "description": "A thick belt that hums. The ground pulls at you as it does at home, whatever the place says.",
+    "value": 4000,
+    "gear": {
+     "category": "clothing",
+     "slots": [
+      [
+       "waist"
+      ]
+     ],
+     "material": "steel",
+     "weight": 2,
+     "durability": 100,
+     "props": {
+      "environment": {
+       "gravity": 1
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "starport:heavy_suit",
+   "kind": "item",
+   "data": {
+    "name": "an armored space suit",
+    "keywords": [
+     "suit",
+     "armored",
+     "space"
+    ],
+    "description": "A walking wall with a small window.",
+    "value": 6000,
+    "gear": {
+     "category": "armor",
+     "slots": [
+      [
+       "chest"
+      ]
+     ],
+     "material": "steel",
+     "weight": 40,
+     "durability": 500,
+     "armor": {
+      "protection": {
+       "chest": 14
+      }
+     },
+     "props": {
+      "environment": {
+       "protects": {
+        "vacuum": 1,
+        "cold": 400,
+        "heat": 150,
+        "pressure": 5,
+        "corrosion": 1
+       },
+       "blocks": {
+        "radiation": 0.9,
+        "toxic": 1
+       },
+       "air": {
+        "seconds": 3600
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "starport:helium",
+   "kind": "item",
+   "data": {
+    "name": "a flask of helium-3",
+    "keywords": [
+     "flask",
+     "helium-3"
+    ],
+    "description": "Reactor fuel, gathered from moon dust grain by grain.",
+    "value": 90,
+    "gear": {
+     "category": "material",
+     "weight": 0.3
+    }
+   }
+  },
+  {
+   "id": "starport:hull_plate",
+   "kind": "item",
+   "data": {
+    "name": "a hull plate",
+    "keywords": [
+     "hull",
+     "plate"
+    ],
+    "description": "A curved plate for ships and domes.",
+    "value": 50,
+    "gear": {
+     "category": "material",
+     "material": "steel",
+     "weight": 5
+    }
+   }
+  },
+  {
+   "id": "starport:ion_drive",
+   "kind": "item",
+   "data": {
+    "name": "a shuttle engine",
+    "keywords": [
+     "shuttle",
+     "engine"
+    ],
+    "description": "Blue at one end, hot at the other.",
+    "value": 5000,
+    "gear": {
+     "category": "component",
+     "slots": [
+      [
+       "ship_engine"
+      ]
+     ],
+     "material": "steel",
+     "weight": 900,
+     "durability": 400,
+     "vehicle": {
+      "kind": "engine",
+      "mass": 900,
+      "thrust": 40,
+      "draw": 5
+     }
+    }
+   }
+  },
+  {
+   "id": "starport:jump_core",
+   "kind": "item",
+   "data": {
+    "name": "a jump core",
+    "keywords": [
+     "jump",
+     "core"
+    ],
+    "description": "A black ball in a cage. You would rather not look at it for long.",
+    "value": 60000,
+    "gear": {
+     "category": "component",
+     "slots": [
+      [
+       "ship_system"
+      ]
+     ],
+     "material": "steel",
+     "weight": 3000,
+     "durability": 300,
+     "vehicle": {
+      "kind": "utility",
+      "mass": 3000,
+      "draw": 4
+     },
+     "props": {
+      "environment": {
+       "drive": "jump_drive"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "starport:lamp",
+   "kind": "item",
+   "data": {
+    "name": "a helmet lamp",
+    "keywords": [
+     "helmet",
+     "lamp"
+    ],
+    "description": "A small, bright lamp.",
+    "value": 25,
+    "flags": [
+     "light"
+    ],
+    "gear": {
+     "category": "tool",
+     "weight": 0.3
+    }
+   }
+  },
+  {
+   "id": "starport:mag_boots",
+   "kind": "item",
+   "data": {
+    "name": "a pair of magnetic boots",
+    "keywords": [
+     "boots",
+     "magnetic",
+     "pair"
+    ],
+    "description": "Click. Click. Click.",
+    "value": 300,
+    "gear": {
+     "category": "clothing",
+     "slots": [
+      [
+       "feet"
+      ]
+     ],
+     "material": "steel",
+     "weight": 4,
+     "durability": 150,
+     "props": {
+      "environment": {
+       "grants": [
+        "magnetic_walk"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "starport:maintenance_drone",
+   "kind": "npc",
+   "data": {
+    "name": "a broken maintenance drone",
+    "keywords": [
+     "drone",
+     "maintenance",
+     "broken"
+    ],
+    "description": "Four arms, one eye, and a program that has gone wrong.",
+    "resources": {
+     "health": {
+      "max": 90
+     }
+    },
+    "flags": [
+     "no_breath",
+     "mechanical"
+    ],
+    "props": {
+     "environment": {
+      "breathes": [
+       "none"
+      ],
+      "grants": [
+       "zero_g"
+      ],
+      "protects": {
+       "vacuum": 1,
+       "cold": 400
+      },
+      "blocks": {
+       "radiation": 1
+      }
+     }
+    },
+    "combat": {
+     "behavior": "defensive",
+     "natural": "natural:strike"
+    }
+   }
+  },
+  {
+   "id": "starport:missile_rack",
+   "kind": "item",
+   "data": {
+    "name": "a missile rack",
+    "keywords": [
+     "missile",
+     "rack"
+    ],
+    "description": "Four missiles that find their own way.",
+    "value": 9000,
+    "gear": {
+     "category": "weapon",
+     "slots": [
+      [
+       "ship_turret"
+      ]
+     ],
+     "material": "steel",
+     "weight": 1200,
+     "durability": 400,
+     "weapon": {
+      "class": "missile_rack",
+      "profiles": {
+       "launch": {
+        "rooms": 4,
+        "effective": 4
+       }
+      }
+     },
+     "vehicle": {
+      "kind": "weapon",
+      "size": "huge",
+      "mass": 1200,
+      "draw": 4,
+      "channel": "weapons"
+     },
+     "props": {
+      "environment": {
+       "weapon": {
+        "works": [
+         "space",
+         "air"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "starport:nickel_iron",
+   "kind": "item",
+   "data": {
+    "name": "a lump of nickel iron",
+    "keywords": [
+     "lump",
+     "nickel",
+     "iron"
+    ],
+    "description": "Heavy, dark and cold.",
+    "value": 14,
+    "gear": {
+     "category": "material",
+     "weight": 3
+    }
+   }
+  },
+  {
+   "id": "starport:outfitter",
+   "kind": "npc",
+   "data": {
+    "name": "the space outfitter",
+    "keywords": [
+     "outfitter"
+    ],
+    "description": "A tall man who checks every seal twice.",
+    "greeting": "A suit is a small ship. Look after it, and refill it before you go, not when you remember.",
+    "resources": {
+     "health": {
+      "max": 90
+     }
+    }
+   }
+  },
+  {
+   "id": "starport:oxygen_plant",
+   "kind": "item",
+   "data": {
+    "name": "an oxygen generator",
+    "keywords": [
+     "oxygen",
+     "generator"
+    ],
+    "description": "Green tanks and a fan. It makes the air aboard.",
+    "value": 1500,
+    "gear": {
+     "category": "component",
+     "slots": [
+      [
+       "ship_system"
+      ]
+     ],
+     "material": "steel",
+     "weight": 200,
+     "durability": 250,
+     "vehicle": {
+      "kind": "utility",
+      "mass": 200,
+      "life_support": 1,
+      "draw": 2,
+      "channel": "life_support"
+     }
+    }
+   }
+  },
+  {
+   "id": "starport:platinum",
+   "kind": "item",
+   "data": {
+    "name": "a piece of platinum ore",
+    "keywords": [
+     "piece",
+     "platinum",
+     "ore"
+    ],
+    "description": "Small, and worth the trip.",
+    "value": 180,
+    "gear": {
+     "category": "material",
+     "weight": 1
+    }
+   }
+  },
+  {
+   "id": "starport:point_defense",
+   "kind": "item",
+   "data": {
+    "name": "a point-defense laser",
+    "keywords": [
+     "point-defense",
+     "laser"
+    ],
+    "description": "It watches the sky with six eyes and shoots at what comes too close.",
+    "value": 4000,
+    "gear": {
+     "category": "component",
+     "slots": [
+      [
+       "ship_system"
+      ]
+     ],
+     "material": "steel",
+     "weight": 150,
+     "durability": 250,
+     "vehicle": {
+      "kind": "utility",
+      "mass": 150,
+      "draw": 2
+     },
+     "props": {
+      "environment": {
+       "point_defense": 0.6
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "starport:respirator",
+   "kind": "item",
+   "data": {
+    "name": "a respirator",
+    "keywords": [
+     "respirator"
+    ],
+    "description": "A half mask with two filters. It helps against bad air, not against none.",
+    "value": 90,
+    "gear": {
+     "category": "clothing",
+     "slots": [
+      [
+       "face"
+      ]
+     ],
+     "material": "leather",
+     "weight": 0.6,
+     "durability": 70,
+     "props": {
+      "environment": {
+       "blocks": {
+        "toxic": 0.95
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "starport:ship_parts",
+   "kind": "item",
+   "data": {
+    "name": "a crate of ship parts",
+    "keywords": [
+     "crate",
+     "ship",
+     "parts"
+    ],
+    "description": "Relays, valves and one thing nobody can name.",
+    "value": 45,
+    "gear": {
+     "category": "material",
+     "weight": 4
+    }
+   }
+  },
+  {
+   "id": "starport:shuttle",
+   "kind": "vehicle",
+   "data": {
+    "name": "the shuttle Kestrel",
+    "keywords": [
+     "shuttle",
+     "kestrel"
+    ],
+    "description": "A small, blunt ship with short wings and a wide window.",
+    "stat_profile": "shuttlecraft",
+    "layout": "shuttle_frame",
+    "combat": {
+     "anatomy": "starship"
+    },
+    "vehicle": {
+     "category": "shuttle",
+     "movement": "shuttle",
+     "power": "ship_reactor",
+     "control": "machine",
+     "damage": "spacecraft",
+     "sensors": "space_suite",
+     "autonomy": "copilot",
+     "mass": 9000,
+     "cargo": 1500,
+     "towable": true,
+     "positions": {
+      "pilot": {
+       "role": "shuttle_pilot",
+       "restraint": true,
+       "protection": 0.8
+      },
+      "cabin": {
+       "role": "passenger",
+       "seats": 6,
+       "restraint": true,
+       "protection": 0.8
+      }
+     },
+     "price": 250000
+    },
+    "props": {
+     "environment": {
+      "hull": "shuttle",
+      "life_support": "cabin_air"
+     }
+    },
+    "equip": [
+     "starport:ion_drive"
+    ]
+   }
+  },
+  {
+   "id": "starport:space_ice",
+   "kind": "item",
+   "data": {
+    "name": "a block of space ice",
+    "keywords": [
+     "block",
+     "space",
+     "ice"
+    ],
+    "description": "Dirty ice. Clean it, and it is water, air and fuel.",
+    "value": 6,
+    "gear": {
+     "category": "material",
+     "weight": 1.5
+    }
+   }
+  },
+  {
+   "id": "starport:space_suit",
+   "kind": "item",
+   "data": {
+    "name": "a white space suit",
+    "keywords": [
+     "suit",
+     "space",
+     "white"
+    ],
+    "description": "Eleven layers, a helmet, and air for forty minutes.",
+    "value": 1200,
+    "gear": {
+     "category": "armor",
+     "slots": [
+      [
+       "chest"
+      ]
+     ],
+     "material": "cloth",
+     "weight": 18,
+     "durability": 200,
+     "armor": {
+      "protection": {
+       "chest": 3
+      }
+     },
+     "props": {
+      "environment": {
+       "protects": {
+        "vacuum": 1,
+        "cold": 320,
+        "heat": 80,
+        "corrosion": 1
+       },
+       "blocks": {
+        "radiation": 0.7,
+        "toxic": 1
+       },
+       "air": {
+        "seconds": 2400
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "starport:survey_drone",
+   "kind": "npc",
+   "data": {
+    "name": "a survey drone",
+    "keywords": [
+     "drone",
+     "survey"
+    ],
+    "description": "A ball of sensors with small thrusters. It needs no air.",
+    "resources": {
+     "health": {
+      "max": 50
+     }
+    },
+    "flags": [
+     "no_breath",
+     "mechanical"
+    ],
+    "props": {
+     "environment": {
+      "breathes": [
+       "none"
+      ],
+      "grants": [
+       "zero_g",
+       "hover"
+      ],
+      "protects": {
+       "vacuum": 1,
+       "cold": 400,
+       "heat": 200
+      },
+      "blocks": {
+       "radiation": 1
+      }
+     }
+    },
+    "combat": {
+     "behavior": "defensive",
+     "natural": "natural:strike"
+    }
+   }
+  },
+  {
+   "id": "starport:tether",
+   "kind": "item",
+   "data": {
+    "name": "a safety tether",
+    "keywords": [
+     "safety",
+     "tether"
+    ],
+    "description": "Forty meters of line with a hook at each end.",
+    "value": 60,
+    "gear": {
+     "category": "clothing",
+     "slots": [
+      [
+       "waist"
+      ]
+     ],
+     "material": "cloth",
+     "weight": 1.5,
+     "durability": 100,
+     "props": {
+      "environment": {
+       "tether": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "starport:thruster_pack",
+   "kind": "item",
+   "data": {
+    "name": "a thruster pack",
+    "keywords": [
+     "pack",
+     "thruster",
+     "thrusters"
+    ],
+    "description": "Two handles, eight small nozzles, and a warning not to use it indoors.",
+    "value": 1500,
+    "gear": {
+     "category": "clothing",
+     "slots": [
+      [
+       "back"
+      ]
+     ],
+     "material": "steel",
+     "weight": 12,
+     "durability": 120,
+     "props": {
+      "environment": {
+       "grants": [
+        "zero_g"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "starport:trainer",
+   "kind": "npc",
+   "data": {
+    "name": "the astronaut trainer",
+    "keywords": [
+     "trainer",
+     "astronaut"
+    ],
+    "description": "She floats when she can and walks when she must.",
+    "greeting": "Do not kick. Push gently, and look where you will arrive.",
+    "resources": {
+     "health": {
+      "max": 120
+     }
+    }
+   }
+  },
+  {
+   "id": "starport:tug",
+   "kind": "vehicle",
+   "data": {
+    "name": "an orbital tug",
+    "keywords": [
+     "tug",
+     "orbital"
+    ],
+    "description": "All engine and arms. It has never touched the ground and never will.",
+    "stat_profile": "shuttlecraft",
+    "layout": "shuttle_frame",
+    "combat": {
+     "anatomy": "starship"
+    },
+    "vehicle": {
+     "category": "shuttle",
+     "movement": "shuttle",
+     "power": "ship_reactor",
+     "control": "machine",
+     "damage": "spacecraft",
+     "sensors": "space_suite",
+     "mass": 15000,
+     "cargo": 300,
+     "tow": true,
+     "positions": {
+      "pilot": {
+       "role": "shuttle_pilot",
+       "restraint": true,
+       "protection": 0.8
+      },
+      "seat": {
+       "role": "passenger",
+       "restraint": true,
+       "protection": 0.8
+      }
+     },
+     "price": 180000
+    },
+    "props": {
+     "environment": {
+      "hull": "deep_space_ship",
+      "life_support": "cabin_air"
+     }
+    },
+    "equip": [
+     "starport:ion_drive"
+    ]
+   }
+  }
+ ],
+ "resets": [
+  {
+   "id": "outfitter1",
+   "type": "npc",
+   "proto": "starport:outfitter",
+   "room": "starport:outfitter",
+   "limit": 1
+  },
+  {
+   "id": "trainer1",
+   "type": "npc",
+   "proto": "starport:trainer",
+   "room": "starport:training",
+   "limit": 1
+  },
+  {
+   "id": "chief1",
+   "type": "npc",
+   "proto": "starport:chief",
+   "room": "starport:station_hub",
+   "limit": 1
+  },
+  {
+   "id": "maintenance_",
+   "type": "npc",
+   "proto": "starport:maintenance_drone",
+   "room": "starport:derelict_engine",
+   "limit": 1
+  }
+ ],
+ "records": {
+  "shop": {
+   "space_outfitter": {
+    "name": "The Space Outfitter",
+    "keeper": "starport:outfitter",
+    "room": "starport:outfitter",
+    "currency": "crowns",
+    "wallet": 50000,
+    "max_stock": 20,
+    "restock_every": 600,
+    "restock_amount": 3,
+    "unlimited": true,
+    "sells": [
+     "starport:space_suit",
+     "starport:heavy_suit",
+     "starport:mag_boots",
+     "starport:thruster_pack",
+     "starport:tether",
+     "starport:respirator",
+     "starport:gravity_belt",
+     "starport:lamp",
+     "starport:bolt_pistol",
+     "starport:hull_plate"
+    ],
+    "buys": [
+     "starport:space_ice",
+     "starport:nickel_iron",
+     "starport:platinum",
+     "starport:helium",
+     "starport:ship_parts"
+    ]
+   }
+  },
+  "map_marker": {
+   "far_beacon": {
+    "name": "Far Beacon",
+    "kind": "landmark",
+    "room": "starport:far_beacon"
+   },
+   "derelict": {
+    "name": "Derelict ship",
+    "kind": "landmark",
+    "room": "starport:derelict_lock"
+   }
+  }
+ }
+}

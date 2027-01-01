@@ -49,7 +49,7 @@ module YamiMUD
       end
 
       def inspect_text(c, h)
-        lines = ["{bwhite}#{h.name}{x} — a #{h.type.name.downcase} (level #{h.level})"]
+        lines = ["{bwhite}#{h.name}{x} — #{Appearance::Grammar.with_article(h.type.name.downcase)} (level #{h.level})"]
         lines << h.description unless h.description.empty?
         lines << "Held by: #{h.controller ? controller_name(h.controller) : 'nobody'} (#{h.state}#{h.suspended? ? ', suspended' : ''}) since #{Time.at(h.st['since'].to_i).utc.strftime('%Y-%m-%d %H:%M')}"
         if (p = parent(h))

@@ -21,6 +21,7 @@ module YamiMUD
       include Ownership
       include Components
       include Power
+      include Shields
       include Movement
       include Interiors
       include Sensors

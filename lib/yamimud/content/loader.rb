@@ -15,7 +15,10 @@ module YamiMUD
 
       attr_reader :loaded
 
-      # (1.0.11) The content pack whose seed files define an area (nil for
+      # Areas the last seeding brought into the world: {key => pack}.
+      def newly_seeded = @newly_seeded || {}
+
+      # The content pack whose seed files define an area (nil for
       # areas builders made): the context in which names resolve
       # (Content::Names).
       def area_pack(key) = key && (@area_packs || {})[key.to_s]
@@ -117,7 +120,7 @@ module YamiMUD
       def check_dir(name, dir)
         raise ContentError, "invalid content pack name #{name.inspect}" unless NAME_PATTERN.match?(name.to_s)
 
-        ctx = PackContext.new(name, File.realpath(dir))
+        ctx = PackContext.new(name, File.realpath(dir), earlier_packs(name))
         file = File.join(ctx.root, "pack.rb")
         ctx.instance_eval(File.read(file, encoding: "UTF-8"), file, 1)
         validate!(ctx)
@@ -151,7 +154,7 @@ module YamiMUD
           problems << "command '#{cname}': invalid name" unless Commands::Registry::NAME_PATTERN.match?(cname)
           problems << "command '#{cname}': no handler" unless block
           existing = @engine.commands.find(cname)
-          if existing && existing.owner != owner && !opts[:override]
+          if existing && existing.owner != owner && !opts[:override] && !Commands::Registry::YIELDING.include?(existing.owner)
             problems << "command '#{cname}' already registered by #{existing.owner} (use override: true)"
           end
           unknown = opts.keys - %i[aliases capability category usage help priority abbrev hidden override]
@@ -224,7 +227,7 @@ module YamiMUD
       def owner_for(name) = "pack:#{name}"
 
       # Copies seed area files from packs into the data directory once.
-      # (1.0.9) A pack's world expansions (World::SeedExpansion): in a world
+      # A pack's world expansions (World::SeedExpansion): in a world
       # that has none of the pack's areas yet, everything is seeded and its
       # expansions count as applied; in a world seeded by an older release,
       # areas an unapplied expansion adds are left for the administrator's
@@ -235,7 +238,9 @@ module YamiMUD
         applied = store.read_json(World::SeedExpansion::APPLIED_FILE) || {}
         changed = false
         expansions_changed = false
+        @newly_seeded = {}
         @loaded.each_key do |name|
+          changed = true if seed_zones(name, store, seeded)
           dir = File.join(pack_dir(name), "world")
           next unless File.directory?(dir)
 
@@ -261,8 +266,10 @@ module YamiMUD
             next if deferred.include?(key)
 
             target = "#{World::AREA_DIR}/#{key}.json"
+            doc = doc.except("parent") if doc["parent"] && !zone_stored?(store, doc["parent"])
             store.write_json(target, doc) unless store.exist?(target)
             seeded[key] = { "pack" => name, "at" => Time.now.utc.iso8601 }
+            @newly_seeded[key] = name
             changed = true
             Log.info("seeded area #{key} from content pack #{name}")
           end
@@ -289,10 +296,52 @@ module YamiMUD
 
       private
 
+      # (1.1.4) Zones a pack brings for its areas: content/<pack>/geography.json,
+      # {"zones": [{"key", "level", "name", "parent", ...}]}. Put into the
+      # world's geography once, like areas: what builders change or remove
+      # afterwards stays so. A zone of a level the game does not have, or
+      # inside one it does not have, is left out.
+      def seed_zones(name, store, seeded)
+        file = File.join(pack_dir(name), "geography.json")
+        return false unless File.file?(file)
+
+        list = Array(JSON.parse(File.read(file, encoding: "UTF-8"), max_nesting: 64)["zones"])
+        fresh = list.select { |z| ID.key?(z["key"].to_s) && !seeded.key?("zone:#{z['key']}") }
+        return false if fresh.empty?
+
+        geo = store.read_json(Geography::FILE) || { "format" => Geography::FORMAT, "zones" => [] }
+        have = Array(geo["zones"])
+        levels = @engine.world.hierarchy || Geography::DEFAULT_LEVELS
+        fresh.each do |z|
+          seeded["zone:#{z['key']}"] = { "pack" => name, "at" => Time.now.utc.iso8601 }
+          next if have.any? { |x| x["key"] == z["key"] }
+          next Log.warn("content pack #{name}: zone #{z['key']} left out: world.hierarchy has no level #{z['level']}") unless levels.include?(z["level"])
+          next Log.warn("content pack #{name}: zone #{z['key']} left out: there is no zone #{z['parent']}") if z["parent"] && have.none? { |x| x["key"] == z["parent"] }
+
+          have << Zone.from_h(z).to_h
+          Log.info("seeded zone #{z['key']} from content pack #{name}")
+        end
+        store.write_json(Geography::FILE, geo.merge("zones" => have))
+        true
+      rescue JSON::ParserError, ValidationError => e
+        Log.error("content pack #{name}: geography.json: #{e.message}")
+        false
+      end
+
+      def zone_stored?(store, key) = Array((store.read_json(Geography::FILE) || {})["zones"]).any? { |z| z["key"] == key }
+
+      # The loaded packs that come before this one (PackContext#pack?): by the
+      # configured order, which a reload doesn't change.
+      def earlier_packs(name)
+        order = Array(@engine.config["game.content_packs"]).map(&:to_s)
+        before = order.include?(name.to_s) ? order.take_while { |n| n != name.to_s } : @loaded.keys.map(&:to_s)
+        before & @loaded.keys.map(&:to_s)
+      end
+
       def build(name, dir: nil)
         dir = dir ? File.realpath(dir) : pack_dir(name)
         Pinning.verify!(@engine.config, name, dir)
-        ctx = PackContext.new(name, dir)
+        ctx = PackContext.new(name, dir, earlier_packs(name))
         file = File.join(dir, "pack.rb")
         ctx.instance_eval(File.read(file, encoding: "UTF-8"), file, 1) # (packs may name things in any script: "₵")
         ctx

@@ -13,11 +13,11 @@
 terrain(:plains)   { name "Plains";   symbol "."; color "green";   movement_cost 1 }
 terrain(:forest)   { name "Forest";   symbol "f"; color "green";   movement_cost 2; lighting(-25); cover 40; visibility 50 }
 terrain(:clearing) { name "Clearing"; symbol "o"; color "bgreen";  movement_cost 1 }
-terrain(:stream)   { name "Stream";   symbol "~"; color "cyan";    movement_cost 2 }
+terrain(:stream)   { name "Stream";   symbol "~"; color "bblue";   movement_cost 2 }
 terrain(:hills)    { name "Hills";    symbol "n"; color "yellow";  movement_cost 2; visibility 80 }
 terrain(:mountain) { name "Mountain"; symbol "^"; color "white";   movement_cost 4; travel_time 1; temperature(-6) }
 terrain(:peak)     { name "Peak";     symbol "A"; color "bwhite";  movement_cost 6; travel_time 2; temperature(-12); hazards :exposure }
-terrain(:water)    { name "Water";    symbol "~"; color "blue";    movement_cost 3; requires :swim }
+terrain(:water)    { name "Water";    symbol "~"; color "blue";    movement_cost 3; requires :swim; layer "water_surface" }
 terrain(:beach)    { name "Beach";    symbol ":"; color "byellow"; movement_cost 1 }
 terrain(:road)     { name "Road";     symbol "="; color "yellow";  movement_cost 1 }
 terrain(:street)   { name "Street";   symbol "+"; color "white";   movement_cost 1 }
@@ -25,8 +25,8 @@ terrain(:plaza)    { name "Plaza";    symbol "*"; color "bwhite";  movement_cost
 terrain(:building) { name "Building"; symbol "#"; color "dim";     indoors true }
 terrain(:corridor) { name "Corridor"; symbol "-"; color "dim";     indoors true }
 terrain(:stairs)   { name "Stairs";   symbol "%"; color "bwhite";  indoors true }
-terrain(:dungeon)  { name "Dungeon";  symbol "#"; color "red";     indoors true; lighting(-40) }
-terrain(:cave)     { name "Cave";     symbol "o"; color "magenta"; indoors true; lighting(-50); temperature(-4) }
+terrain(:dungeon)  { name "Dungeon";  symbol "#"; color "red";     indoors true; lighting(-40); layer "subterranean" }
+terrain(:cave)     { name "Cave";     symbol "o"; color "magenta"; indoors true; lighting(-50); temperature(-4); layer "subterranean" }
 terrain(:swamp)    { name "Swamp";    symbol "&"; color "green";   movement_cost 3; hazards :mire; visibility 40 }
 terrain(:desert)   { name "Desert";   symbol "~"; color "byellow"; movement_cost 2; temperature 12; hazards :heat }
 

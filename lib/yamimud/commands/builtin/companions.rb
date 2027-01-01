@@ -118,7 +118,7 @@ module YamiMUD
             ["#{i + 1}.", c.name, t&.name || "?", s.level(c).to_s, format("%.1f", s.bond(c)), s.mode(c).to_s, where]
           end
           active = all.count { |c| s.status(c) == "active" }
-          # (1.0.0) a card each: name and level, kind and mode, bond; a table
+          # a card each: name and level, kind and mode, bond; a table
           # when there are many, in compact mode and for screen readers
           if all.size <= CARD_LIMIT && !f.style.compact? && !f.sr?
             cards = all.map { |c| companion_card(s, c, me, f) }
@@ -146,7 +146,7 @@ module YamiMUD
                  max: 52)
         end
 
-        # (1.0.0) In sections: who it is and what it is doing; progress
+        # In sections: who it is and what it is doing; progress
         # (level, bond and obedience as bars); condition (its own resources
         # and needs: never its owner's); abilities; equipment; ranks. Only
         # what applies to this companion is shown.
@@ -220,7 +220,7 @@ module YamiMUD
 
         def sub_status(ctx, s, me, w) = ctx.reply(status_text(s, pick(ctx, s, me, w.join(" ")), me))
 
-        # (1.0.16) companion autotech <companion> [on|off|add|remove|enable|disable|priority|condition|target|refresh|clear]:
+        # companion autotech <companion> [on|off|add|remove|enable|disable|priority|condition|target|refresh|clear]:
         # its own automatic techniques (Combat::AutoTech), alongside its behavior mode
         def sub_autotech(ctx, s, me, w)
           ctx.fail!("Usage: companion autotech <companion> [on|off|add <technique>|remove|priority <technique> <n>|condition|target|clear]") if w.empty?
@@ -458,7 +458,7 @@ module YamiMUD
             return ctx.reply("#{c.name} has no further forms.") if opts.empty?
 
             lines = ["#{c.name} could become:"]
-            # (1.0.13) its name and what it means, never an id
+            # its name and what it means, never an id
             opts.each do |e, ok, why|
               lines << "  #{s.defs.template(e['to'])&.name || e.name}#{ok ? ' — ready' : " — #{why}"}#{e['costs'] ? ", costs #{s.costs_text(e['costs'])}" : ''}"
               lines << "      #{e['description']}" unless e["description"].to_s.empty?

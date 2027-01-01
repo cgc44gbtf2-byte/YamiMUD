@@ -16,7 +16,7 @@ module YamiMUD
     module_function
 
     PACKS = %w[example worldkit rpg resources equipment advancement combat appearance effects vehicles economy companions parties notes extraction territory property warfare construction achievements ascension skills skill_combat].freeze
-    SYSTEM_FACADES = %w[rpg combat gear appearance vehicles parties notes extraction territories properties].freeze
+    SYSTEM_FACADES = %w[rpg combat gear appearance vehicles parties notes extraction territories properties map].freeze
 
     def lib(*parts) = File.join(ROOT, "lib", "yamimud", *parts)
     def sources = Dir[File.join(ROOT, "lib", "yamimud", "**", "*.rb")].map { |f| File.read(f, encoding: "utf-8") }

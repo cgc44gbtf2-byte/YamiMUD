@@ -5,7 +5,7 @@ module YamiMUD
     # What one viewer's output looks like (1.0.0): their theme, width,
     # character set, screen-reader mode and level of detail, from their
     # preferences and what their client reported.
-    # (1.0.0) options: the player's display choices that aren't the theme's
+    # options: the player's display choices that aren't the theme's
     # (bars, notices, slots, room, hud, map), each "theme" or a value.
     Style = Struct.new(:theme, :width, :unicode, :screen_reader, :detail, :page, :options, keyword_init: true) do
       def compact? = detail == "compact"
@@ -37,7 +37,7 @@ module YamiMUD
       UNICODE = { rule: "─", bar_full: "█", bar_empty: "░", bullet: "•", yes: "✔", no: "✘", warn: "!", more: "…", up: "▲", down: "▼" }.freeze
       ASCII = { rule: "-", bar_full: "#", bar_empty: "-", bullet: "*", yes: "+", no: "x", warn: "!", more: "...", up: "^", down: "v" }.freeze
 
-      # (1.0.0) Theme styles: frames, bars.
+      # Theme styles: frames, bars.
       BORDERS = {
         "single" => { h: "─", v: "│", tl: "┌", tr: "┐", bl: "└", br: "┘" },
         "double" => { h: "═", v: "║", tl: "╔", tr: "╗", bl: "╚", br: "╝" },
@@ -100,7 +100,7 @@ module YamiMUD
         return text if visible(text) <= n
         return "" if n <= 0
 
-        # (1.0.0) too narrow for the ellipsis: cut to n columns, tags kept whole
+        # too narrow for the ellipsis: cut to n columns, tags kept whole
         more = n <= visible(@glyph[:more]) ? "" : @glyph[:more]
         keep = n - visible(more)
         out = +""
@@ -123,7 +123,7 @@ module YamiMUD
         "#{out}#{more}{x}"
       end
 
-      # (1.0.0) Every line at most n columns: lines that fit are left as they
+      # Every line at most n columns: lines that fit are left as they
       # are (tables, frames, maps); longer ones wrap under their own indent,
       # continuing two columns further in; a word too long is broken.
       def fit(text, n = width)
@@ -142,7 +142,7 @@ module YamiMUD
       end
 
       # Word-wraps to the width (or n), keeping colour tags with their words.
-      # (1.0.0) Lines are never wider than n (at least one column): the
+      # Lines are never wider than n (at least one column): the
       # old floor of 10 let a narrow column wrap wider than itself.
       def wrap(text, n = width, indent: 0)
         n = [n - indent, 1].max
@@ -217,12 +217,12 @@ module YamiMUD
       end
 
       # A screen's title, with optional text at the right.
-      # (1.0.0) Drawn as the theme says: rule (a title in a rule), box (a
+      # Drawn as the theme says: rule (a title in a rule), box (a
       # framed title), underline, bracket ([ Title ]) or plain.
       def header(title, right = nil)
         return [title, right].compact.join(": ") if sr?
 
-        # (1.0.0) never wider than the screen: the right-hand text goes
+        # never wider than the screen: the right-hand text goes
         # first, then the title is shortened
         right = nil if right && visible(title) + visible(right) + 8 > width
         title = truncate(title, [width - 8, 1].max)
@@ -247,7 +247,7 @@ module YamiMUD
           return right ? "#{c(:heading, title)}  #{c(:dim, right)}" : c(:heading, title)
         end
         left = " #{c(:heading, title)} "
-        rt = right ? " #{c(:dim, right)} " : ""
+        rt = right ? " #{c(:dim, right)}" : ""
         return "#{left.strip}#{right ? "  #{c(:dim, right)}" : ''}" if none
 
         fill = [width - visible(left) - visible(rt) - 2, 2].max
@@ -265,11 +265,11 @@ module YamiMUD
         return pairs.map { |k, v| "#{k}: #{ANSI.strip(v.to_s)}" }.join("\n") if sr?
 
         w = pairs.map { |k, _| visible(k) }.max + 1
-        # (1.0.0) long names give way on narrow screens; values wrap under themselves
+        # long names give way on narrow screens; values wrap under themselves
         w = [w, [width / 3, 4].max].min
         room = width - indent - w - 1
         pairs.map do |k, v|
-          # (1.0.12) a label too long for the column takes a line of its
+          # a label too long for the column takes a line of its
           # own, its value under it: never cut short ("Damage receiv…")
           if visible("#{k}:") > w
             sub = indent + 2
@@ -319,12 +319,12 @@ module YamiMUD
           i = widths.index(widths.max)
           widths[i] -= 1
         end
-        # (1.0.0) columns that still don't fit: each row stacked instead
+        # columns that still don't fit: each row stacked instead
         return stacked(rows, headers, indent) if widths.sum > room || room < cols
 
         fmt = lambda do |cells, role = nil|
           if wrapping && role.nil? && visible(cells[last].to_s) > widths[last]
-            # (1.0.0) wrapped to the column's own width (never wider), so the
+            # wrapped to the column's own width (never wider), so the
             # first piece always fits and this recursion ends at once
             first, *more = wrap(cells[last].to_s, widths[last]).split("\n").map { |m| truncate(m, widths[last]) }
             head = fmt.(cells[0...last] + [first.to_s])
@@ -346,7 +346,7 @@ module YamiMUD
 
       TABLE_MIN = 8
 
-      # (1.0.0) A table too wide for the screen, one row at a time: its first
+      # A table too wide for the screen, one row at a time: its first
       # cell on a line, then the others on one line under it as
       # "Heading: value" separated by dots, wrapped to the width. A row
       # with only one cell filled in (a category's title) is that cell alone.
@@ -381,7 +381,7 @@ module YamiMUD
         "#{label ? "#{c(:label, label)} " : ''}#{bar_cells(full, size, role)} #{text}"
       end
 
-      # (1.0.0) A bar shrinks so it and its numbers fit the screen (at least 3 cells).
+      # A bar shrinks so it and its numbers fit the screen (at least 3 cells).
       def bar_size(size, beside)
         frame = @bars == "brackets" ? 2 : 0
         [[size, width - beside - frame - 2].min, 3].max
@@ -394,7 +394,7 @@ module YamiMUD
         @bars == "brackets" ? "#{c(:border, '[')}#{cells}#{c(:border, ']')}" : cells
       end
 
-      # (1.0.0) Progress toward something: "to Steel: ███░ 38.3/45".
+      # Progress toward something: "to Steel: ███░ 38.3/45".
       def progress(value, goal, label: nil, size: 10, role: :good)
         return "#{label ? "#{label}: " : ''}#{fmt_num(value)} of #{fmt_num(goal)}" if sr?
 
@@ -420,7 +420,7 @@ module YamiMUD
       def hint(text) = sr? ? text : fit(c(:dim, text))
       def command(text) = c(:command, text)
 
-      # (1.0.0) A notification: :success, :warning, :error or :info.
+      # A notification: :success, :warning, :error or :info.
       def notice(kind, text)
         case kind.to_sym
         when :success, :ok then success(text)
@@ -453,7 +453,7 @@ module YamiMUD
         lines(*groups.filter_map { |t, items| section(t, items.empty? ? nil : list(Array(items), bullet: bullet)) }.flat_map { |x| [x, ""] })
       end
 
-      # (1.0.0) A card: one thing (an item, a companion) in a frame. head is
+      # A card: one thing (an item, a companion) in a frame. head is
       # its top lines; blocks are its parts, each [title or nil, rows]. A
       # row is a line of text, [left, right] (right aligned: a name and its
       # value) or [:table, rows, headers] (first column left, others right).

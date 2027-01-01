@@ -204,7 +204,7 @@ module YamiMUD
           end.then { |cats| { "categories" => cats } }
         end
 
-        # (1.0.0) Equipment ranks for items worn together ({"items": [...]}, as
+        # Equipment ranks for items worn together ({"items": [...]}, as
         # for resonance), or for a live character or NPC ({"id": ...}), with
         # the live or draft definitions: each track's score, every item's
         # share (armor) or own score and rank (weapons), the rank reached,
@@ -260,7 +260,7 @@ module YamiMUD
           end
         end
 
-        # (1.0.0) Equipment ascension (docs/ASCENSION.md): an item from a
+        # Equipment ascension (docs/ASCENSION.md): an item from a
         # prototype taken from one ascension tier to another: every tier's
         # costs (each level's quote), requirements, capacities and bonuses;
         # the item before and after (with specializations, if given); which
@@ -346,7 +346,7 @@ module YamiMUD
           g["o"] = YamiMUD::Gear.check_item!(o, "preview") unless o.empty?
           lv = levels.reject { |_, n| n.to_i <= 0 }
           g["enh"] = lv unless lv.empty?
-          if p["specializations"].is_a?(Hash) # (1.0.0) {"brutality": 2}
+          if p["specializations"].is_a?(Hash) # {"brutality": 2}
             sp = p["specializations"].to_h { |k, v| [k.to_s, v.to_i.clamp(0, 100)] }.select { |_, v| v.positive? }
             g["spec"] = sp unless sp.empty?
           end

@@ -2,7 +2,7 @@
 
 module YamiMUD
   module Presentation
-    # (1.0.19) The character score sheet: one overview of a character, in
+    # The character score sheet: one overview of a character, in
     # sections, each read from the system that keeps that information (no
     # calculation of its own, nothing changed by looking). The engine's
     # sections are below; packs add, replace or remove sections with
@@ -38,7 +38,7 @@ module YamiMUD
 
         def compact? = @mode == "compact"
         def detailed? = @mode == "detailed"
-        def bar(value, max, size: 14) = @f.bar(value.to_f, max.to_f, size: size)
+        def bar(value, max, size: 14, role: nil) = @f.bar(value.to_f, max.to_f, size: size, role: role)
         def pct(value, max) = max.to_f.positive? ? "#{(100.0 * value.to_f / max.to_f).round}%" : "-"
         def num(v) = v.to_f == v.to_f.round ? v.to_f.round.to_s : v.to_f.round(1).to_s
         def link(cmd, label = cmd) = "{send:#{cmd.to_s.delete("{}\n")}}#{ANSI.escape(label.to_s)}{/send}"
@@ -121,7 +121,7 @@ module YamiMUD
 
         hits = all.select { |s| s.id.start_with?(w) || s.title.downcase.start_with?(w.tr("_", " ")) }
         if hits.empty? && (gone = removed_section(w))
-          # (1.0.21) a section this game took off the sheet: say where it went
+          # a section this game took off the sheet: say where it went
           raise ValidationError, "#{gone.title} is not on the score sheet in this game: see '#{gone.command}'."
         end
         return hits.first if hits.size <= 1
@@ -151,7 +151,7 @@ module YamiMUD
           "order" => Array(h["order"]).map(&:to_s), "mode" => MODES.include?(h["mode"]) ? h["mode"] : "standard" }
       end
 
-      # (1.0.21) Kept tidy: a section that no longer exists (a pack took it
+      # Kept tidy: a section that no longer exists (a pack took it
       # away) is dropped from the choices when they are next changed. Only
       # changing them writes; looking never does.
       def save_prefs(char, h)
@@ -171,7 +171,7 @@ module YamiMUD
       def ordered(p)
         all = sections
         placed = p["order"].filter_map { |id| all.find { |s| s.id == id } }.uniq
-        # (1.0.21) a section the saved order does not name (new since it was
+        # a section the saved order does not name (new since it was
         # saved) goes where the game puts it: after the last one before it
         (all - placed).each do |s|
           at = placed.rindex { |o| o.priority.to_i <= s.priority.to_i }
@@ -288,7 +288,7 @@ module YamiMUD
         end
         return nil if rows.nil?
 
-        # (1.0.21) a section's options may leave rows out by label
+        # a section's options may leave rows out by label
         omit = Array((s.config || {})["omit"]).map(&:to_s)
         rows = Array(rows).reject { |r| r.is_a?(Array) && omit.include?(r[0].to_s) }
         return nil if rows.empty?

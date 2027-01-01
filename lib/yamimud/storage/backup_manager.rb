@@ -75,7 +75,7 @@ module YamiMUD
     # directory check (Fsck) on a temporary copy. Returns the Fsck.
     def check(name)
       info(name)
-      # (1.0.1) the scratch copy goes inside the backup directory: a
+      # the scratch copy goes inside the backup directory: a
       # sandboxed server (Landlock) can write there, not in /tmp. Its
       # name never matches a backup's.
       FileUtils.mkdir_p(@backup_dir, mode: 0o700)
@@ -139,7 +139,7 @@ module YamiMUD
                             "nothing was changed. Details: --check-backup #{name}.\n#{fsck.report}"
       end
 
-      # (1.0.10) a new restore epoch; (1.0.11) and a new, unique recovery
+      # a new restore epoch; (1.0.11) and a new, unique recovery
       # generation, the epoch above every one the universe has had (the live
       # data's included): fallback transactions written before this restore
       # are never replayed into it without an administrator's decision,

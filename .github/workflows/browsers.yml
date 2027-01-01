@@ -1,0 +1,158 @@
+# The web client and the Studio in browsers that a developer's machine may not
+# have. Never needed: nothing in the engine, its tests, its releases or its
+# updates asks for this. It runs only when somebody starts it: "Run workflow"
+# on the repository's page under Actions, or a push to the branch browser-tests.
+# What came of it is on the run's own page, and on the branch browser-results.
+name: browsers
+on:
+  workflow_dispatch:
+  push:
+    branches: [browser-tests, "browser-tests-*"]
+permissions:
+  contents: write # (for the branch browser-results)
+concurrency:
+  group: browsers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The tests that need Playwright, in the engines it brings.
+  engines:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { on: ubuntu-24.04, browser: firefox }
+          - { on: ubuntu-24.04, browser: webkit }
+          - { on: macos-15, browser: webkit }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 40
+    env:
+      YAMIMUD_BROWSER: ${{ matrix.browser }}
+      NAME: engine-${{ matrix.browser }}-${{ matrix.on }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Ruby and Playwright
+        run: |
+          ruby -v; node -v
+          gem install --user-install minitest rake > /dev/null || sudo gem install minitest rake
+          mkdir -p ~/pw && cd ~/pw && npm init -y > /dev/null && npm install playwright
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Tests
+        run: |
+          mkdir -p results; export NODE_PATH=~/pw/node_modules; fail=0
+          for t in webclient_browser mapping_studio_browser environs_studio browsers; do
+            ruby -Ilib -Itest test/integration/test_$t.rb -v -n '/browser|script|sheet/' > results/$t.txt 2>&1 || fail=1
+            tail -4 results/$t.txt
+          done
+          exit $fail
+      - name: Keep the results
+        if: always()
+        run: sh .github/keep-results.sh "$NAME"
+        env:
+          TOKEN: ${{ github.token }}
+
+  # The browsers as people have them, against a real server (test/webclient/real.rb).
+  firefox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Firefox, Chrome and Edge as installed
+        run: |
+          mkdir -p results; fail=0; export CHROME_ARGS=--no-sandbox
+          export PATH="$GECKOWEBDRIVER:$CHROMEWEBDRIVER:$PATH"; firefox --version; google-chrome --version
+          for b in firefox chrome; do RESULTS=results/$b ruby test/webclient/real.rb $b > results/$b.txt 2>&1 || fail=1; cat results/$b.txt; done
+          exit $fail
+      - name: Keep the results
+        if: always()
+        run: sh .github/keep-results.sh real-linux
+        env: { TOKEN: "${{ github.token }}" }
+
+  safari:
+    runs-on: macos-15 # (on GitHub's macos-26 Safari paints nothing, not even a plain page)
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Safari on a Mac
+        run: |
+          mkdir -p results; ruby -v; sudo safaridriver --enable || true
+          RESULTS=results/safari ruby test/webclient/real.rb safari > results/safari.txt 2>&1 && r=0 || r=1; cat results/safari.txt; exit $r
+      - name: Keep the results
+        if: always()
+        run: sh .github/keep-results.sh real-safari
+        env: { TOKEN: "${{ github.token }}" }
+
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Safari on an iPhone and an iPad, in the simulator
+        run: |
+          mkdir -p results; sudo safaridriver --enable || true
+          xcrun simctl list devices available | tee results/devices.txt
+          fail=0
+          for kind in iphone ipad; do
+            name=$([ $kind = ipad ] && echo iPad || echo iPhone)
+            id=$(xcrun simctl list devices available | sed -n '/^-- iOS/,/^-- [^i]/p' | grep "$name" | tail -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}') # (the newest there is)
+            xcrun simctl boot "$id" || true; xcrun simctl bootstatus "$id" -b | tail -1; sleep 60
+            RESULTS=results/$kind ruby test/webclient/real.rb $kind > results/$kind.txt 2>&1 || fail=1; cat results/$kind.txt
+            xcrun simctl io "$id" screenshot results/$kind-screen.png || true
+            xcrun simctl shutdown "$id" || true
+          done
+          exit $fail
+      - name: Keep the results
+        if: always()
+        run: sh .github/keep-results.sh real-iphone
+        env: { TOKEN: "${{ github.token }}" }
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env: { IMAGE: "system-images;android-35;google_apis;x86_64" }
+    steps:
+      - uses: actions/checkout@v5
+      - name: An Android telephone, in the emulator
+        run: |
+          mkdir -p results
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          T=$ANDROID_HOME/cmdline-tools/latest/bin; yes | $T/sdkmanager --licenses > /dev/null || true
+          $T/sdkmanager --install emulator platform-tools "$IMAGE" > /dev/null
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
+          echo no | $T/avdmanager create avd -n phone -k "$IMAGE" -d pixel_6
+          echo "$ANDROID_HOME/emulator" >> $GITHUB_PATH; echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > results/emulator.log 2>&1 &
+          timeout 300 adb wait-for-device; for i in $(seq 120); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done
+          adb root; sleep 5; timeout 120 adb wait-for-device; sleep 15
+          adb shell settings put global window_animation_scale 0
+          adb shell dumpsys package com.android.chrome | grep -m1 versionName | tee results/versions.txt
+          adb shell dumpsys webviewupdate | grep -i current | tee -a results/versions.txt
+      - name: How far it came
+        if: always()
+        run: PATH="$ANDROID_HOME/platform-tools:$PATH"; adb devices > results/devices.txt; adb exec-out screencap -p > results/screen.png || true; sh .github/keep-results.sh real-android-start
+        env: { TOKEN: "${{ github.token }}" }
+      - name: Drivers and apps
+        run: |
+          v=$(adb shell dumpsys package com.android.chrome | grep -m1 versionName | sed 's/.*=//;s/\..*//' | tr -d '\r')
+          mkdir -p ~/d && cd ~/d && npx --yes @puppeteer/browsers install chromedriver@$v || true
+          echo "$(dirname $(find ~/d -name chromedriver -type f | head -1))" >> $GITHUB_PATH; echo "$GECKOWEBDRIVER" >> $GITHUB_PATH
+          f=$(curl -s https://archive.mozilla.org/pub/fenix/releases/ | grep -oE 'releases/[0-9]+(\.[0-9]+)+/' | sort -t/ -k2 -V | tail -1 | cut -d/ -f2); echo "Firefox for Android $f"
+          curl -sfL -o firefox.apk "https://archive.mozilla.org/pub/fenix/releases/$f/android/fenix-$f-android-x86_64/fenix-$f.multi.android-x86_64.apk" && adb install -r firefox.apk || echo "no Firefox"
+          curl -s -H "Authorization: Bearer $TOKEN" https://api.github.com/repos/duckduckgo/Android/releases/latest | grep -oE '"browser_download_url": *"[^"]*apk"' | head -3
+          u=$(curl -s -H "Authorization: Bearer $TOKEN" https://api.github.com/repos/duckduckgo/Android/releases/latest | grep -oE 'https://[^"]*\.apk' | head -1)
+          curl -sfL -o ddg.apk "$u" && adb install -r ddg.apk || echo "no DuckDuckGo"
+        env: { TOKEN: "${{ github.token }}" }
+      - name: Chrome, Firefox and DuckDuckGo on it
+        run: |
+          fail=0; which chromedriver geckodriver
+          for kind in android-chrome android-firefox android-duckduckgo; do
+            RESULTS=results/$kind timeout 600 ruby test/webclient/real.rb $kind > results/$kind.txt 2>&1 || fail=1; cat results/$kind.txt
+            adb exec-out screencap -p > results/$kind-screen.png || true
+          done
+          exit $fail
+      - name: Keep the results
+        if: always()
+        run: sh .github/keep-results.sh real-android
+        env: { TOKEN: "${{ github.token }}" }

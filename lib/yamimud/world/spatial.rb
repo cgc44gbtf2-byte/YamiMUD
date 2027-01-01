@@ -6,7 +6,31 @@ module YamiMUD
     # and shortest paths over exits. Maintained incrementally; nothing here
     # scans the world during play.
     module Spatial
-      def coord_index = (@coord_index ||= Hash.new { |h, k| h[k] = {} })
+      def coord_index
+        refresh_spaces! if @spaces_seen != geo_version
+        @coord_index ||= Hash.new { |h, k| h[k] = {} }
+      end
+
+      # An area whose map space has changed (its zone, a zone's own map_space)
+      # takes its rooms' coordinates along. Looked at once per change of the
+      # world's structure, when coordinates are next asked for.
+      def refresh_spaces!
+        @spaces_seen = geo_version
+        was = (@area_spaces ||= {})
+        @areas.each_value do |a|
+          now = map_space(a)
+          old = was[a.key]
+          was[a.key] = now
+          next if old.nil? || old == now || @coord_index.nil?
+
+          a.rooms.each_value do |r|
+            next unless r.coords && !r.attrs.key?("map_space")
+
+            leave_cell(@coord_index[old], old, r.coords, r.id)
+            enter_cell(@coord_index[now], now, r.coords, r.id)
+          end
+        end
+      end
 
       # Room at coordinates in a map space (see Inheritance#map_space).
       def room_at(space, coords)
@@ -17,14 +41,36 @@ module YamiMUD
       def index_coords(room)
         return unless room.coords && room.area
 
-        coord_index[map_space(room.area)][room.coords] = room.id
+        space = room_space(room)
+        (@own_space ||= {})[room.id] = space if room.attrs.key?("map_space")
+        enter_cell(coord_index[space], space, room.coords, room.id)
+      end
+
+      # Two rooms may have the same coordinates (validation warns of it). The
+      # last one counts; the others are remembered, for when it goes.
+      def enter_cell(cells, space, coords, id)
+        was = cells[coords]
+        ((@coord_doubles ||= {})[[space, coords]] ||= []) << was if was && was != id
+        cells[coords] = id
+      end
+
+      def leave_cell(cells, space, coords, id)
+        others = @coord_doubles&.[]([space, coords])
+        others&.delete(id)
+        if cells[coords] == id
+          back = others&.pop
+          back ? cells[coords] = back : cells.delete(coords)
+        end
+        @coord_doubles.delete([space, coords]) if others && others.empty?
       end
 
       def unindex_coords(room, coords = room.coords)
         return unless coords && room.area
 
-        space = coord_index[map_space(room.area)]
-        space.delete(coords) if space[coords] == room.id
+        # (where it was indexed: its own space may have changed since)
+        index = coord_index
+        space = @own_space&.delete(room.id) || map_space(room.area)
+        leave_cell(index[space], space, coords, room.id)
       end
 
       def coords_changed(room, old)
@@ -34,6 +80,10 @@ module YamiMUD
 
       def rebuild_coord_index!
         @coord_index = nil
+        @own_space = nil
+        @coord_doubles = nil
+        @area_spaces = nil
+        @spaces_seen = nil
         @areas.each_value { |a| a.rooms.each_value { |r| index_coords(r) } }
       end
 
@@ -113,8 +163,8 @@ module YamiMUD
         span = if within
                  from.coords && to.coords && area_span(within)
                else
-                 from.coords && to.coords && from.area && to.area && map_space(from.area) == map_space(to.area) &&
-                   space_span(map_space(from.area))
+                 from.coords && to.coords && from.area && to.area && room_space(from) == room_space(to) &&
+                   space_span(room_space(from))
                end
         # Both rooms in one area whose map space has no usable span (exits
         # leave it, so the space-wide bound fails): A* inside the area, by
@@ -309,7 +359,7 @@ module YamiMUD
           r = room(id) or next true
           passable_exits(r).all? do |ex|
             t = room(ex.to) or next true
-            next false unless t.coords && t.area && map_space(t.area) == space
+            next false unless t.coords && t.area && room_space(t) == space
 
             a = r.coords
             b = t.coords
@@ -453,6 +503,21 @@ module YamiMUD
           end
           p[i] = priority
           v[i] = item
+        end
+
+        # (1.1.2) For queues that leave replaced entries where they are until
+        # their time comes: once there may be many, those the block says no to
+        # go. Asked again only when the queue has doubled since, so it costs
+        # nothing to call after every push. Equal priorities keep their order.
+        SLACK = 1024
+
+        def trim
+          return if @p.size < ((@trimmed || 0) * 2) + SLACK
+
+          kept = @p.each_index.select { |i| yield @v[i] }.sort_by { |i| [@p[i], i] }
+          @p = kept.map { |i| @p[i] }
+          @v = kept.map { |i| @v[i] }
+          @trimmed = @p.size
         end
 
         def pop

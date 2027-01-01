@@ -117,7 +117,7 @@ module YamiMUD
       def compute_points(c, item, v, actor)
         p = c["points"] || {}
         enh = v.enhancements || {}
-        # (1.0.0) with "ascension" points, ascension tracks count only there
+        # with "ascension" points, ascension tracks count only there
         # (never also as levels and tiers): no tier is counted twice
         if p.key?("ascension") || p.key?("specializations")
           asc = enh.select { |tid, _| Gear.ascension_track?(@defs.enhancement(tid)) }
@@ -159,7 +159,7 @@ module YamiMUD
         c["combine"] == "max" ? vals.max : vals.sum
       end
 
-      # (1.0.0) points for ascension: per ascension tier reached (every
+      # points for ascension: per ascension tier reached (every
       # ascension track), and per specialization rank ({id or "*" => n}).
       def ascension_points(p, v)
         a = v.ascension or return 0.0

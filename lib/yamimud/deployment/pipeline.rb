@@ -61,8 +61,19 @@ module YamiMUD
 
       # Downloads (or copies a local source) into staging and records what
       # was staged. tls: {"front", "enabled"} for the classification.
-      def fetch(ref: nil, by: "system", expected_sha256: nil, local_source: nil, tls: {})
+      # A local source without a ref is named by the version it holds
+      # ("v1.1.0"), when name_by_version is asked for (update import).
+      def fetch(ref: nil, by: "system", expected_sha256: nil, local_source: nil, tls: {}, name_by_version: false)
         @layout.ensure_engine_directories!
+        incoming = nil
+        if local_source
+          incoming = File.join(@layout.staging_dir, ".incoming-#{SecureRandom.hex(4)}")
+          progress("reading #{File.basename(local_source)}")
+          art = stage_local(local_source, incoming, expected_sha256)
+          version = Activator.release_facts(incoming)["version"]
+          raise ValidationError, "#{File.basename(local_source)} is not a YamiMUD release (no lib/yamimud/version.rb)" if name_by_version && !version
+          ref = "v#{version}" if name_by_version && ref.to_s.empty?
+        end
         info = local_source ? local_meta(local_source, ref) : @client.latest_update(ref: ref)
         id = @layout.sanitize_release_id(info["tag"] || "#{info['version'] || 'commit'}-#{info['commit'].to_s[0, 8]}")
         if (reg = @activator.registry(id)) && info["commit"] && reg["commit"] && reg["commit"] != info["commit"]
@@ -73,8 +84,8 @@ module YamiMUD
         Manifest.remove_tree!(staged) if File.directory?(staged)
         FileUtils.rm_f([meta_path(id), validation_path(id)])
         art = if local_source
-                progress("copying #{File.basename(local_source)}")
-                stage_local(local_source, staged)
+                File.rename(incoming, staged)
+                art
               else
                 tar = File.join(@layout.staging_dir, ".#{id}.tar.gz")
                 progress("downloading #{info['name']} (#{info['commit'].to_s[0, 12]})")
@@ -120,6 +131,8 @@ module YamiMUD
         )
         AtomicFile.write(meta_path(id), JSON.generate(meta), fsync: true)
         meta
+      ensure
+        Manifest.remove_tree!(incoming) if incoming && File.directory?(incoming)
       end
 
       def validate(release_id:, by: "system", run_tests: nil, skip_reason: nil, snapshot: nil, fingerprint: nil)
@@ -165,8 +178,10 @@ module YamiMUD
 
       def staged_meta!(id)
         id ||= @layout.list_staged.first
-        raise ValidationError, "no staged release found (run 'update fetch' first)" unless id
+        raise ValidationError, "no staged release found (run 'update import' or 'update fetch' first)" unless id
 
+        # ("1.1.0" is "v1.1.0", unless a release is called just that)
+        id = "v#{id}" if staged_meta(id).nil? && id.to_s.match?(/\A\d/) && staged_meta("v#{id}")
         meta = staged_meta(id)
         raise ValidationError, "staged release #{id} has no fetch record; fetch it again" unless meta && File.directory?(@layout.staged_path(id))
 
@@ -189,17 +204,46 @@ module YamiMUD
       end
 
       def local_meta(src, ref)
-        name = ref || File.basename(src.to_s).sub(/\.(tar\.gz|tgz)\z/, "")
+        name = ref || File.basename(src.to_s).sub(/\.(tar\.gz|tgz|tar|zip)\z/i, "")
         { "source" => "local", "channel" => @config["deployment.channel"] || "stable", "ref" => name, "tag" => name,
           "version" => nil, "commit" => nil, "name" => name, "notes" => "Staged from a local archive or directory" }
       end
 
-      def stage_local(src, staged)
-        if File.file?(src) && src.end_with?(".tar.gz", ".tgz")
+      ARCHIVES = /\.(tar\.gz|tgz|tar|zip)\z/i
+
+      # A checksum given by the administrator, or lying beside the
+      # archive (<file>.sha256 or SHA256SUMS), must match it.
+      def check_sha!(src, sha, given)
+        want = given.to_s.strip.downcase
+        if want.empty?
+          name = File.basename(src)
+          ["#{src}.sha256", File.join(File.dirname(src), "SHA256SUMS")].each do |f|
+            next unless File.file?(f) && !File.symlink?(f) && File.size(f) < 1_000_000
+
+            line = File.foreach(f).map { |l| l.strip.split(/\s+\*?/, 2) }.find { |h, n| n.nil? ? f.end_with?(".sha256") : File.basename(n) == name } or next
+            want = line[0].to_s.downcase
+            break
+          end
+        end
+        return if want.empty? || want == sha
+
+        raise ValidationError, "checksum mismatch: #{File.basename(src)} is #{sha[0, 12]}..., expected #{want[0, 12]}..."
+      end
+
+      def stage_local(src, staged, expected_sha256 = nil)
+        if File.file?(src) && src.match?(ARCHIVES)
+          max = (@config["deployment.archive.max_download_bytes"] || 268_435_456).to_i
+          raise ValidationError, "#{File.basename(src)} is too large (> #{max} bytes)" if File.size(src) > max
+
           sha = Digest::SHA256.file(src).hexdigest
-          ex = @client.extract_tarball!(src, staged)
+          check_sha!(src, sha, expected_sha256)
+          ex = Archive.new(Archive.limits_from(@config)).extract!(src, staged)
+          raise ValidationError, "#{File.basename(src)} changed while it was being read" unless Digest::SHA256.file(src).hexdigest == sha
           { "sha256" => sha, "files" => ex["files"] }
         elsif File.directory?(src)
+          raise ValidationError, "a checksum is for an archive, not a directory" unless expected_sha256.to_s.empty?
+
+          check_directory!(src)
           FileUtils.mkdir_p(File.dirname(staged))
           FileUtils.cp_r(src, staged)
           Manifest.walk(File.realpath(staged), "") do |_rel, full, st|
@@ -211,8 +255,30 @@ module YamiMUD
           File.chmod(0o755, launcher) if File.file?(launcher)
           { "sha256" => nil, "files" => Manifest.compute(staged)["files"] }
         else
-          raise ValidationError, "local source not found: #{src}"
+          raise ValidationError, "#{File.basename(src)} is neither a directory nor a .zip, .tar.gz, .tgz or .tar archive"
         end
+      end
+
+      # The same limits an archive has, before anything is copied; links
+      # and special files are refused where they lie.
+      def check_directory!(src)
+        lim = Archive.limits_from(@config)
+        files = bytes = entries = 0
+        Manifest.walk(File.realpath(src), "") do |rel, _full, st|
+          raise ValidationError, "local source contains a symlink (#{rel})" if st.symlink?
+          raise ValidationError, "local source contains a special file (#{rel})" unless st.file? || st.directory?
+
+          entries += 1
+          raise ValidationError, "local source has too many entries (> #{lim['max_entries']})" if entries > lim["max_entries"]
+          next unless st.file?
+
+          files += 1
+          bytes += st.size
+          raise ValidationError, "local source has too many files (> #{lim['max_files']})" if files > lim["max_files"]
+          raise ValidationError, "local source file #{rel} is too large" if st.size > lim["max_file_bytes"]
+          raise ValidationError, "local source is too large (> #{lim['max_bytes']} bytes)" if bytes > lim["max_bytes"]
+        end
+        raise ValidationError, "local source is empty" if files.zero?
       end
     end
   end

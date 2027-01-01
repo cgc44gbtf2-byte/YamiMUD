@@ -97,7 +97,7 @@ module YamiMUD
                  else
                    "{green}[Party] #{c.equal?(speaker) ? 'You' : speaker.name}: #{msg}{x}"
                  end
-          tell(c, line)
+          c.tagged({ "c" => "chat", "ch" => "party" }) { tell(c, line) }
           @engine.gmcp_channel_text(c, "party", speaker.name, ANSI.strip(line)) if @engine.respond_to?(:gmcp_channel_text)
           next if c.equal?(speaker)
 

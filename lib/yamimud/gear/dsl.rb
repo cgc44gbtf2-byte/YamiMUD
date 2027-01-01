@@ -95,7 +95,7 @@ module YamiMUD
         def respond_to_missing?(_name, _private = false) = true
       end
 
-      # (1.0.0) ascension_track's block: the track's own fields (as in an
+      # ascension_track's block: the track's own fields (as in an
       # enhancement block) and its ascension tiers, capacity and reversion.
       class AscensionBuilder < GearBuilder
         def initialize(conf)
@@ -148,7 +148,7 @@ module YamiMUD
         gear_hooks[:formulas][Gear.id!(name, "formula")] = block
       end
 
-      # (1.0.0) An ascension tier's or a specialization's "hook" (docs/ASCENSION.md):
+      # An ascension tier's or a specialization's "hook" (docs/ASCENSION.md):
       # called once the change is final with its kind (:ascended, :applied,
       # :removed) and {actor:, item:, track: | specialization:, tier: | rank:}.
       def ascension_hook(name, &block)
@@ -157,7 +157,7 @@ module YamiMUD
         gear_hooks[:ascension][Gear.id!(name, "ascension hook")] = block
       end
 
-      # (1.0.0) An ascension track: an advancement track (an enhancement)
+      # An ascension track: an advancement track (an enhancement)
       # with ascension tiers, capacities and reversion (docs/ASCENSION.md).
       #   ascension_track :ascension, name: "Ascension" do
       #     applies %w[weapon armor]; service_required true; services %w[master_smithing]

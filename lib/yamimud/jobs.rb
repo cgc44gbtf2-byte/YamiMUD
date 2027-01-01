@@ -60,14 +60,20 @@ module YamiMUD
     end
 
     # Runs jobs (round robin) for up to one slice. Returns jobs finished.
+    # (1.1.4: when the slice is used up the others wait for the next one, and
+    # whoever ran first goes to the back. Before, every job got a turn each
+    # time, so many at once held the loop far longer than a slice, and the
+    # oldest got nearly all of it.)
     def run
       return 0 if @jobs.empty?
 
       deadline = now + (@slice_ms / 1000.0)
       finished = 0
+      ran = 0
       @jobs.dup.each do |job|
-        break if now >= deadline && finished.positive?
+        break if ran.positive? && now >= deadline
 
+        ran += 1
         job.slices += 1
         result = error = nil
         begin
@@ -87,6 +93,7 @@ module YamiMUD
           Log.exception(e, "job #{job.name} completion")
         end
       end
+      @jobs.rotate!(ran - finished) if ran > finished && ran - finished < @jobs.size
       finished
     end
 

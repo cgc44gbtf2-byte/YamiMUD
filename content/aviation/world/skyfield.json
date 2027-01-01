@@ -1,0 +1,1481 @@
+{
+ "format": 2,
+ "key": "skyfield",
+ "name": "Skyfield",
+ "description": "An airfield, the corridors above it, and a highland one can only fly to. An example area of the pack aviation.",
+ "builders": [],
+ "reset_interval": 600,
+ "flags": [],
+ "props": {
+  "map_attrs": {
+   "map_space": "skyfield_air"
+  }
+ },
+ "env": {
+  "climate": "temperate"
+ },
+ "env_map": {
+  "map_space": "skyfield_air"
+ },
+ "rooms": [
+  {
+   "kind": "room",
+   "id": "skyfield:gate",
+   "name": "The Airfield Gate",
+   "description": "A road ends at a gate with a striped barrier. A windsock turns over a low building. The outfitter is east, the flight school west, and the apron north.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "skyfield:school"
+    },
+    {
+     "direction": "east",
+     "to": "skyfield:outfitter"
+    },
+    {
+     "direction": "north",
+     "to": "skyfield:apron"
+    }
+   ],
+   "attrs": {
+    "terrain": "road",
+    "lighting": 65
+   },
+   "coords": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:school",
+   "name": "The Flight School",
+   "description": "Model airplanes hang from the ceiling. A blackboard explains lift, drag and why one watches one's speed.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "east",
+     "to": "skyfield:gate"
+    }
+   ],
+   "attrs": {
+    "terrain": "building",
+    "indoors": true
+   },
+   "coords": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:outfitter",
+   "name": "The Air Outfitter",
+   "description": "Parachutes, leather coats and rows of brass goggles.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "shop"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "skyfield:gate"
+    }
+   ],
+   "attrs": {
+    "terrain": "building",
+    "indoors": true
+   },
+   "coords": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:apron",
+   "name": "The Apron",
+   "description": "Wide, grey tarmac that smells of fuel. The mail airship ties up at a mast here. The hangar is east, the runway north.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "fuel_station",
+    "charging_station",
+    "air_station",
+    "hangar",
+    "landing_pad"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "skyfield:gate"
+    },
+    {
+     "direction": "east",
+     "to": "skyfield:hangar"
+    },
+    {
+     "direction": "north",
+     "to": "skyfield:runway"
+    },
+    {
+     "direction": "airship",
+     "to": "skyfield:highland"
+    }
+   ],
+   "attrs": {
+    "terrain": "tarmac",
+    "size": "huge",
+    "lighting": 65
+   },
+   "coords": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:hangar",
+   "name": "The Aircraft Hangar",
+   "description": "Light falls through high windows on wings and propellers.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "hangar",
+    "garage",
+    "repair"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "skyfield:apron"
+    },
+    {
+     "direction": "northwest",
+     "to": "skyfield:runway"
+    }
+   ],
+   "attrs": {
+    "terrain": "hangar",
+    "indoors": true,
+    "size": "huge"
+   },
+   "coords": [
+    1,
+    1,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:runway",
+   "name": "The Runway",
+   "description": "Two kilometers of straight, flat ground with white lines. Nothing is above you but sky.",
+   "keywords": [],
+   "flags": [
+    "runway",
+    "fuel_station"
+   ],
+   "props": {
+    "map_attrs": {
+     "wind": "north 15"
+    }
+   },
+   "exits": [
+    {
+     "direction": "south",
+     "to": "skyfield:apron"
+    },
+    {
+     "direction": "west",
+     "to": "skyfield:meadow"
+    },
+    {
+     "direction": "up",
+     "to": "skyfield:low"
+    },
+    {
+     "direction": "east",
+     "to": "skyfield:east_field"
+    },
+    {
+     "direction": "southeast",
+     "to": "skyfield:hangar"
+    }
+   ],
+   "attrs": {
+    "terrain": "runway",
+    "size": "huge",
+    "lighting": 65
+   },
+   "coords": [
+    0,
+    2,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:meadow",
+   "name": "The Long Meadow",
+   "description": "Grass and larks beside the runway. A hawk sits on a post.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "east",
+     "to": "skyfield:runway"
+    },
+    {
+     "direction": "northeast",
+     "to": "skyfield:foothills"
+    }
+   ],
+   "attrs": {
+    "terrain": "plains",
+    "size": "huge",
+    "lighting": 65
+   },
+   "coords": [
+    -1,
+    2,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:east_field",
+   "name": "The East Field",
+   "description": "Stubble and rabbits east of the runway.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "skyfield:runway"
+    },
+    {
+     "direction": "up",
+     "to": "skyfield:clouds"
+    }
+   ],
+   "attrs": {
+    "terrain": "plains",
+    "size": "huge",
+    "lighting": 65
+   },
+   "coords": [
+    1,
+    2,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:foothills",
+   "name": "The Foothills",
+   "description": "Pines and boulders. An old path goes back to the meadow.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "skyfield:ravine"
+    },
+    {
+     "direction": "southwest",
+     "to": "skyfield:meadow"
+    },
+    {
+     "direction": "up",
+     "to": "skyfield:low_north"
+    }
+   ],
+   "attrs": {
+    "terrain": "forest",
+    "lighting": 65
+   },
+   "coords": [
+    0,
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:ravine",
+   "name": "The Ravine",
+   "description": "Steep walls on three sides. There is no way up to the highland from here.",
+   "keywords": [],
+   "flags": [],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "skyfield:foothills"
+    },
+    {
+     "direction": "up",
+     "to": "skyfield:ridge"
+    }
+   ],
+   "attrs": {
+    "terrain": "forest",
+    "lighting": 65
+   },
+   "coords": [
+    0,
+    4,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:low",
+   "name": "The Low Corridor",
+   "description": "The runway is a grey line below. Air traffic keeps to this height near the field.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "wind": "north 20",
+     "oxygen": 100
+    }
+   },
+   "exits": [
+    {
+     "direction": "down",
+     "to": "skyfield:runway"
+    },
+    {
+     "direction": "north",
+     "to": "skyfield:low_north"
+    },
+    {
+     "direction": "east",
+     "to": "skyfield:clouds"
+    },
+    {
+     "direction": "up",
+     "to": "skyfield:high"
+    }
+   ],
+   "attrs": {
+    "terrain": "air_corridor",
+    "size": "huge",
+    "elevation": 800,
+    "temperature": 8,
+    "lighting": 65
+   },
+   "coords": [
+    0,
+    2,
+    1
+   ],
+   "map": {
+    "oxygen": 100
+   }
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:low_north",
+   "name": "Over the Foothills",
+   "description": "Forest and broken rock pass under you.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "wind": "north 25",
+     "oxygen": 100
+    }
+   },
+   "exits": [
+    {
+     "direction": "south",
+     "to": "skyfield:low"
+    },
+    {
+     "direction": "north",
+     "to": "skyfield:ridge"
+    },
+    {
+     "direction": "up",
+     "to": "skyfield:high_north"
+    },
+    {
+     "direction": "down",
+     "to": "skyfield:foothills"
+    }
+   ],
+   "attrs": {
+    "terrain": "air_corridor",
+    "size": "huge",
+    "elevation": 1200,
+    "temperature": 6,
+    "lighting": 65
+   },
+   "coords": [
+    0,
+    3,
+    1
+   ],
+   "map": {
+    "oxygen": 100
+   }
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:clouds",
+   "name": "Inside the Clouds",
+   "description": "White on all sides. Water beads on everything.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "wind": "east 10",
+     "humidity": 100,
+     "turbidity": 80,
+     "oxygen": 100
+    }
+   },
+   "exits": [
+    {
+     "direction": "west",
+     "to": "skyfield:low"
+    },
+    {
+     "direction": "down",
+     "to": "skyfield:east_field"
+    }
+   ],
+   "attrs": {
+    "terrain": "cloud",
+    "size": "huge",
+    "elevation": 1000,
+    "temperature": 4,
+    "lighting": 65
+   },
+   "coords": [
+    1,
+    2,
+    1
+   ],
+   "map": {
+    "oxygen": 100
+   }
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:ridge",
+   "name": "The Windy Ridge",
+   "description": "The wind falls over a sharp ridge and shakes everything that flies.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "wind": "south 70",
+     "oxygen": 100
+    }
+   },
+   "exits": [
+    {
+     "direction": "south",
+     "to": "skyfield:low_north"
+    },
+    {
+     "direction": "west",
+     "to": "skyfield:platform"
+    },
+    {
+     "direction": "down",
+     "to": "skyfield:ravine"
+    }
+   ],
+   "attrs": {
+    "terrain": "air_corridor",
+    "size": "huge",
+    "elevation": 1900,
+    "temperature": 2,
+    "lighting": 65
+   },
+   "coords": [
+    0,
+    4,
+    1
+   ],
+   "map": {
+    "oxygen": 100
+   }
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:high",
+   "name": "The High Corridor",
+   "description": "The world is a map below. It is cold up here.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "wind": "north 45",
+     "oxygen": 78
+    }
+   },
+   "exits": [
+    {
+     "direction": "down",
+     "to": "skyfield:low"
+    },
+    {
+     "direction": "north",
+     "to": "skyfield:high_north"
+    },
+    {
+     "direction": "up",
+     "to": "skyfield:upper"
+    }
+   ],
+   "attrs": {
+    "terrain": "air_corridor",
+    "size": "huge",
+    "elevation": 3000,
+    "temperature": -5,
+    "lighting": 65
+   },
+   "coords": [
+    0,
+    2,
+    2
+   ],
+   "map": {
+    "oxygen": 78
+   }
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:high_north",
+   "name": "Over the Highland",
+   "description": "A green table of land lies under you, with cliffs on every side.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "wind": "north 40",
+     "oxygen": 76
+    }
+   },
+   "exits": [
+    {
+     "direction": "down",
+     "to": "skyfield:low_north"
+    },
+    {
+     "direction": "south",
+     "to": "skyfield:high"
+    },
+    {
+     "direction": "north",
+     "to": "skyfield:highland"
+    }
+   ],
+   "attrs": {
+    "terrain": "air_corridor",
+    "size": "huge",
+    "elevation": 3200,
+    "temperature": -6,
+    "lighting": 65
+   },
+   "coords": [
+    0,
+    3,
+    2
+   ],
+   "map": {
+    "oxygen": 76
+   }
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:upper",
+   "name": "The Upper Air",
+   "description": "The sky is dark blue. The air is too thin to breathe.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "wind": "east 90",
+     "oxygen": 35,
+     "pressure": 0.3
+    }
+   },
+   "exits": [
+    {
+     "direction": "down",
+     "to": "skyfield:high"
+    }
+   ],
+   "attrs": {
+    "terrain": "high_air",
+    "size": "huge",
+    "elevation": 9000,
+    "temperature": -45,
+    "lighting": 65
+   },
+   "coords": [
+    0,
+    2,
+    3
+   ],
+   "map": {
+    "oxygen": 35,
+    "pressure": 0.3
+   }
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:highland",
+   "name": "The Highland",
+   "description": "Short grass, wind and a wide view. A straight strip of ground has been mown. The mail airship ties up at a wooden mast.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "runway",
+    "landing_pad"
+   ],
+   "props": {
+    "map_attrs": {
+     "wind": "north 15"
+    }
+   },
+   "exits": [
+    {
+     "direction": "east",
+     "to": "skyfield:village"
+    },
+    {
+     "direction": "west",
+     "to": "skyfield:cliff"
+    },
+    {
+     "direction": "airship",
+     "to": "skyfield:apron"
+    },
+    {
+     "direction": "south",
+     "to": "skyfield:high_north"
+    }
+   ],
+   "attrs": {
+    "terrain": "highland",
+    "size": "huge",
+    "elevation": 2400,
+    "temperature": 7,
+    "lighting": 65
+   },
+   "coords": [
+    0,
+    5,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:village",
+   "name": "The Village in the Sky",
+   "description": "A dozen stone houses. Everything here was carried up by air.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "skyfield:highland"
+    }
+   ],
+   "attrs": {
+    "terrain": "highland",
+    "elevation": 2400,
+    "temperature": 8,
+    "lighting": 65
+   },
+   "coords": [
+    1,
+    5,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:cliff",
+   "name": "The Cliff Path",
+   "description": "A path along the edge. A long way below you see the airfield.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "wind": "south 20"
+    }
+   },
+   "exits": [
+    {
+     "direction": "east",
+     "to": "skyfield:highland"
+    },
+    {
+     "direction": "south",
+     "to": "skyfield:platform"
+    }
+   ],
+   "attrs": {
+    "terrain": "highland",
+    "elevation": 2380,
+    "temperature": 7,
+    "lighting": 65
+   },
+   "coords": [
+    -1,
+    5,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "skyfield:platform",
+   "name": "The Landing Platform",
+   "description": "A round platform on steel legs hangs over the cliff. A painted H marks the middle.",
+   "keywords": [],
+   "flags": [
+    "landing_pad",
+    "fuel_station"
+   ],
+   "props": {
+    "map_attrs": {
+     "wind": "south 25"
+    }
+   },
+   "exits": [
+    {
+     "direction": "north",
+     "to": "skyfield:cliff"
+    },
+    {
+     "direction": "east",
+     "to": "skyfield:ridge"
+    }
+   ],
+   "attrs": {
+    "terrain": "sky_platform",
+    "size": "large",
+    "elevation": 2350,
+    "temperature": 7,
+    "lighting": 65
+   },
+   "coords": [
+    -1,
+    4,
+    0
+   ]
+  }
+ ],
+ "prototypes": [
+  {
+   "id": "skyfield:airship",
+   "kind": "vehicle",
+   "data": {
+    "name": "the airship Cumulus",
+    "keywords": [
+     "airship",
+     "cumulus"
+    ],
+    "description": "A silver cigar as long as a street, with a gondola of wood and glass under it.",
+    "stat_profile": "airship",
+    "layout": "airship_frame",
+    "combat": {
+     "anatomy": "aircraft"
+    },
+    "vehicle": {
+     "category": "airship",
+     "movement": "airship",
+     "power": "aero_engine",
+     "control": "machine",
+     "damage": "aircraft",
+     "sensors": "aircraft",
+     "interior": "airship",
+     "mass": 20000,
+     "cargo": 6000,
+     "positions": {
+      "captain": {
+       "role": "airship_captain",
+       "room": "gondola"
+      },
+      "engineer": {
+       "role": "flight_engineer",
+       "room": "engine_deck"
+      }
+     },
+     "price": 80000
+    },
+    "props": {
+     "environment": {
+      "hull": "airship"
+     }
+    }
+   }
+  },
+  {
+   "id": "skyfield:cloud_water",
+   "kind": "item",
+   "data": {
+    "name": "a flask of cloud water",
+    "keywords": [
+     "flask",
+     "cloud",
+     "water"
+    ],
+    "description": "Very clean, and very cold.",
+    "value": 8,
+    "gear": {
+     "category": "material",
+     "weight": 0.5
+    }
+   }
+  },
+  {
+   "id": "skyfield:courier",
+   "kind": "vehicle",
+   "data": {
+    "name": "the courier plane Swift",
+    "keywords": [
+     "courier",
+     "swift"
+    ],
+    "description": "A closed cabin with small round windows, made for great heights.",
+    "stat_profile": "aircraft",
+    "layout": "aircraft_frame",
+    "combat": {
+     "anatomy": "aircraft"
+    },
+    "vehicle": {
+     "category": "aircraft",
+     "movement": "airplane",
+     "power": "aero_engine",
+     "control": "machine",
+     "damage": "aircraft",
+     "sensors": "aircraft",
+     "mass": 4000,
+     "cargo": 800,
+     "positions": {
+      "pilot": {
+       "role": "aviator",
+       "restraint": true
+      },
+      "copilot": {
+       "role": "copilot",
+       "restraint": true
+      },
+      "cabin": {
+       "role": "passenger",
+       "seats": 6,
+       "restraint": true
+      }
+     },
+     "price": 40000
+    },
+    "props": {
+     "environment": {
+      "hull": "high_flyer",
+      "life_support": "cabin_pressure"
+     }
+    },
+    "equip": [
+     "skyfield:wing_gun"
+    ]
+   }
+  },
+  {
+   "id": "skyfield:dried_meat",
+   "kind": "item",
+   "data": {
+    "name": "a strip of dried meat",
+    "keywords": [
+     "strip",
+     "dried",
+     "meat"
+    ],
+    "description": "Tough and salty.",
+    "value": 3,
+    "gear": {
+     "category": "material",
+     "weight": 0.2
+    }
+   }
+  },
+  {
+   "id": "skyfield:flight_suit",
+   "kind": "item",
+   "data": {
+    "name": "a lined flight suit",
+    "keywords": [
+     "suit",
+     "flight",
+     "lined"
+    ],
+    "description": "Leather and fur. It keeps you warm and holds you together in a tight turn.",
+    "value": 180,
+    "gear": {
+     "category": "clothing",
+     "slots": [
+      [
+       "chest"
+      ]
+     ],
+     "material": "leather",
+     "weight": 4,
+     "durability": 90,
+     "props": {
+      "environment": {
+       "protects": {
+        "cold": 35,
+        "gravity": 1.5
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "skyfield:glider",
+   "kind": "vehicle",
+   "data": {
+    "name": "a white glider",
+    "keywords": [
+     "glider",
+     "white"
+    ],
+    "description": "Long wings and no engine.",
+    "stat_profile": "aircraft",
+    "layout": "aircraft_frame",
+    "combat": {
+     "anatomy": "aircraft"
+    },
+    "vehicle": {
+     "category": "aircraft",
+     "movement": "glider",
+     "control": "machine",
+     "damage": "aircraft",
+     "sensors": "aircraft",
+     "mass": 300,
+     "cargo": 20,
+     "positions": {
+      "seat": {
+       "role": "aviator",
+       "restraint": true
+      }
+     },
+     "price": 3500
+    },
+    "props": {
+     "environment": {
+      "hull": "glider"
+     }
+    }
+   }
+  },
+  {
+   "id": "skyfield:hang_glider",
+   "kind": "item",
+   "data": {
+    "name": "a folding glider",
+    "keywords": [
+     "glider",
+     "folding"
+    ],
+    "description": "Two wings of silk and bamboo that open with a snap.",
+    "value": 400,
+    "gear": {
+     "category": "clothing",
+     "slots": [
+      [
+       "back"
+      ]
+     ],
+     "material": "cloth",
+     "weight": 9,
+     "durability": 50,
+     "props": {
+      "environment": {
+       "grants": [
+        "glide"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "skyfield:hawk",
+   "kind": "npc",
+   "data": {
+    "name": "a field hawk",
+    "keywords": [
+     "field",
+     "hawk"
+    ],
+    "description": "Brown wings, yellow eyes. It looks at you as if you were very slow.",
+    "resources": {
+     "health": {
+      "max": 30
+     }
+    },
+    "layout": "quadruped",
+    "props": {
+     "environment": {
+      "grants": [
+       "fly"
+      ],
+      "protects": {
+       "cold": 25
+      }
+     }
+    },
+    "combat": {
+     "behavior": "defensive",
+     "natural": "natural:bite",
+     "anatomy": "quadruped",
+     "actions": [
+      "bite"
+     ]
+    }
+   }
+  },
+  {
+   "id": "skyfield:helicopter",
+   "kind": "vehicle",
+   "data": {
+    "name": "a red helicopter",
+    "keywords": [
+     "helicopter",
+     "red"
+    ],
+    "description": "A glass cabin under a wide rotor.",
+    "stat_profile": "aircraft",
+    "layout": "aircraft_frame",
+    "combat": {
+     "anatomy": "aircraft"
+    },
+    "vehicle": {
+     "category": "aircraft",
+     "movement": "helicopter",
+     "power": "aero_engine",
+     "control": "machine",
+     "damage": "aircraft",
+     "sensors": "aircraft",
+     "mass": 1500,
+     "cargo": 300,
+     "positions": {
+      "pilot": {
+       "role": "aviator",
+       "restraint": true
+      },
+      "cabin": {
+       "role": "passenger",
+       "seats": 4,
+       "restraint": true
+      }
+     },
+     "price": 15000
+    },
+    "props": {
+     "environment": {
+      "hull": "helicopter"
+     }
+    }
+   }
+  },
+  {
+   "id": "skyfield:instructor",
+   "kind": "npc",
+   "data": {
+    "name": "the flight instructor",
+    "keywords": [
+     "instructor",
+     "flight"
+    ],
+    "description": "A woman with a scarf, steady eyes and grease on her sleeve.",
+    "greeting": "Speed is life. The other thing to remember is where the ground is.",
+    "resources": {
+     "health": {
+      "max": 110
+     }
+    }
+   }
+  },
+  {
+   "id": "skyfield:light_gas",
+   "kind": "item",
+   "data": {
+    "name": "a balloon of light gas",
+    "keywords": [
+     "balloon",
+     "light",
+     "gas"
+    ],
+    "description": "It pulls gently at your hand.",
+    "value": 30,
+    "gear": {
+     "category": "material",
+     "weight": 0.1
+    }
+   }
+  },
+  {
+   "id": "skyfield:outfitter",
+   "kind": "npc",
+   "data": {
+    "name": "the air outfitter",
+    "keywords": [
+     "outfitter",
+     "man"
+    ],
+    "description": "A cheerful man who has never flown.",
+    "greeting": "Parachutes? Every customer who came back was happy with his.",
+    "resources": {
+     "health": {
+      "max": 80
+     }
+    }
+   }
+  },
+  {
+   "id": "skyfield:oxygen_mask",
+   "kind": "item",
+   "data": {
+    "name": "an oxygen mask",
+    "keywords": [
+     "oxygen",
+     "mask"
+    ],
+    "description": "A mask with a small bottle, for great heights.",
+    "value": 150,
+    "gear": {
+     "category": "clothing",
+     "slots": [
+      [
+       "face"
+      ]
+     ],
+     "material": "leather",
+     "weight": 2,
+     "durability": 60,
+     "props": {
+      "environment": {
+       "air": {
+        "seconds": 1200
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "skyfield:parachute",
+   "kind": "item",
+   "data": {
+    "name": "a parachute",
+    "keywords": [
+     "parachute"
+    ],
+    "description": "A canvas pack with a red handle. Check it before you jump, not after.",
+    "value": 120,
+    "gear": {
+     "category": "clothing",
+     "slots": [
+      [
+       "back"
+      ]
+     ],
+     "material": "cloth",
+     "weight": 6,
+     "durability": 60,
+     "props": {
+      "environment": {
+       "parachute": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "skyfield:pressure_armor",
+   "kind": "item",
+   "data": {
+    "name": "a pressurized flight suit",
+    "keywords": [
+     "suit",
+     "pressurized",
+     "flight"
+    ],
+    "description": "A silver suit with a hose for the cabin air. It holds its pressure where the sky is black.",
+    "value": 1500,
+    "gear": {
+     "category": "armor",
+     "slots": [
+      [
+       "chest"
+      ]
+     ],
+     "material": "steel",
+     "weight": 11,
+     "durability": 160,
+     "armor": {
+      "protection": {
+       "chest": 4
+      }
+     },
+     "props": {
+      "environment": {
+       "protects": {
+        "cold": 70,
+        "vacuum": 1,
+        "gravity": 2
+       },
+       "air": {
+        "seconds": 900
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "skyfield:strut",
+   "kind": "item",
+   "data": {
+    "name": "an aluminum strut",
+    "keywords": [
+     "aluminum",
+     "strut"
+    ],
+    "description": "Light, strong, and full of holes that are there on purpose.",
+    "value": 15,
+    "gear": {
+     "category": "material",
+     "material": "steel",
+     "weight": 2
+    }
+   }
+  },
+  {
+   "id": "skyfield:trainer",
+   "kind": "vehicle",
+   "data": {
+    "name": "a yellow training plane",
+    "keywords": [
+     "trainer",
+     "plane",
+     "yellow",
+     "training"
+    ],
+    "description": "Two open seats and two wings. It forgives most mistakes.",
+    "stat_profile": "aircraft",
+    "layout": "aircraft_frame",
+    "combat": {
+     "anatomy": "aircraft"
+    },
+    "vehicle": {
+     "category": "aircraft",
+     "movement": "airplane",
+     "power": "aero_engine",
+     "control": "machine",
+     "damage": "aircraft",
+     "sensors": "aircraft",
+     "mass": 700,
+     "cargo": 80,
+     "positions": {
+      "front": {
+       "role": "aviator",
+       "exposed": true,
+       "restraint": true
+      },
+      "rear": {
+       "role": "copilot",
+       "exposed": true,
+       "restraint": true
+      }
+     },
+     "price": 6000
+    },
+    "props": {
+     "environment": {
+      "hull": "airplane"
+     }
+    }
+   }
+  },
+  {
+   "id": "skyfield:wing_gun",
+   "kind": "item",
+   "data": {
+    "name": "a wing gun",
+    "keywords": [
+     "wing",
+     "gun"
+    ],
+    "description": "A light gun for an airplane's wing.",
+    "value": 1800,
+    "gear": {
+     "category": "weapon",
+     "slots": [
+      [
+       "fighter_gun"
+      ]
+     ],
+     "material": "steel",
+     "weight": 80,
+     "durability": 300,
+     "weapon": {
+      "class": "autocannon",
+      "profiles": {
+       "shoot": {
+        "rooms": 2,
+        "effective": 1
+       }
+      }
+     },
+     "vehicle": {
+      "kind": "weapon",
+      "size": "large",
+      "mass": 80,
+      "channel": "weapons"
+     },
+     "props": {
+      "environment": {
+       "weapon": {
+        "works": [
+         "air",
+         "ground"
+        ]
+       },
+       "arc": [
+        "fore"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "skyfield:wings",
+   "kind": "item",
+   "data": {
+    "name": "a pair of mechanical wings",
+    "keywords": [
+     "wings",
+     "mechanical",
+     "pair"
+    ],
+    "description": "Brass ribs, silk and a humming spring. With them you fly like a heavy bird.",
+    "value": 6000,
+    "gear": {
+     "category": "clothing",
+     "slots": [
+      [
+       "back"
+      ]
+     ],
+     "material": "steel",
+     "weight": 8,
+     "durability": 80,
+     "props": {
+      "environment": {
+       "grants": [
+        "fly",
+        "glide"
+       ]
+      }
+     }
+    }
+   }
+  }
+ ],
+ "resets": [
+  {
+   "id": "instructor1",
+   "type": "npc",
+   "proto": "skyfield:instructor",
+   "room": "skyfield:school",
+   "limit": 1
+  },
+  {
+   "id": "outfitter1",
+   "type": "npc",
+   "proto": "skyfield:outfitter",
+   "room": "skyfield:outfitter",
+   "limit": 1
+  },
+  {
+   "id": "hawk1",
+   "type": "npc",
+   "proto": "skyfield:hawk",
+   "room": "skyfield:meadow",
+   "limit": 1
+  }
+ ],
+ "records": {
+  "shop": {
+   "air_outfitter": {
+    "name": "The Air Outfitter",
+    "keeper": "skyfield:outfitter",
+    "room": "skyfield:outfitter",
+    "currency": "crowns",
+    "wallet": 20000,
+    "max_stock": 20,
+    "restock_every": 600,
+    "restock_amount": 3,
+    "unlimited": true,
+    "sells": [
+     "skyfield:parachute",
+     "skyfield:hang_glider",
+     "skyfield:wings",
+     "skyfield:oxygen_mask",
+     "skyfield:flight_suit",
+     "skyfield:pressure_armor",
+     "skyfield:dried_meat",
+     "skyfield:strut"
+    ],
+    "buys": [
+     "skyfield:cloud_water",
+     "skyfield:light_gas"
+    ]
+   }
+  },
+  "map_marker": {
+   "skyfield_platform": {
+    "name": "Landing platform",
+    "kind": "landmark",
+    "room": "skyfield:platform"
+   }
+  }
+ }
+}

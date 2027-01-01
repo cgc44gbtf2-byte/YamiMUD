@@ -41,8 +41,8 @@ module YamiMUD
 
       def met?(engine, entity, cond, room: nil) = check(engine, entity, cond, room: room)[0]
 
-      # (1.0.13) A faction by its name, never its id: the faction's own name
-      # where the engine knows it, else the id in words ("iron dominion").
+      # A faction by its name, never its id: the faction's own name
+      # where the engine knows it, else the id in words ("iron league").
       def faction_name(engine, id)
         f = engine&.gameplay&.factions&.get(id.to_s) rescue nil # rubocop:disable Style/RescueModifier
         name = f.respond_to?(:name) ? f.name : (f.is_a?(Hash) ? f["name"] : nil)
@@ -118,7 +118,7 @@ module YamiMUD
           log = entity.respond_to?(:quest_log) ? entity.quest_log : { "active" => {}, "completed" => {} }
           state = (cond["state"] || "completed").to_s
           (log[state] || {}).key?(val.to_s) ? [true, nil] : [false, "quest #{val} #{state}"]
-        when "skill" # (1.0.0) {"skill": "swordsmanship", "min": 300} | {"skill": {"swordsmanship": 300, "archery": "Adept"}}
+        when "skill" # {"skill": "swordsmanship", "min": 300} | {"skill": {"swordsmanship": 300, "archery": "Adept"}}
           return [false, "skills are not enabled"] unless rpg.enabled? && rpg.respond_to?(:skills?) && rpg.skills?
 
           want = val.is_a?(Hash) ? val : { val.to_s => cond["min"] || 0 }
@@ -129,12 +129,12 @@ module YamiMUD
             return [false, v ? "#{st.name} #{min} (you have #{fmt(v)})" : st.name] if v.nil? || v + 1e-9 < need
           end
           [true, nil]
-        when "knows" # (1.0.0) a technique learned: {"knows": "quick_slash"} or a list (all of them)
+        when "knows" # a technique learned: {"knows": "quick_slash"} or a list (all of them)
           return [false, "skills are not enabled"] unless rpg.enabled? && rpg.respond_to?(:skills?) && rpg.skills?
 
           missing = Array(val).map(&:to_s).reject { |t| rpg.technique_known?(entity, t) }
           missing.empty? ? [true, nil] : [false, missing.map { |t| rpg.defs.technique(t)&.name || t }.join(", ")]
-        when "wielding" # (1.0.0) worn, working equipment of a weapon class, category or tag: {"wielding": "sword"} or a list (any)
+        when "wielding" # worn, working equipment of a weapon class, category or tag: {"wielding": "sword"} or a list (any)
           g = engine.gear
           return [false, "equipment is not enabled"] unless g.enabled? && Gear.holder?(entity)
 
@@ -144,7 +144,7 @@ module YamiMUD
             want.include?(v.weapon&.[]("class").to_s) || !(want & v.categories).empty? || !(want & v.tags).empty?
           end
           ok ? [true, nil] : [false, "#{want.join(' or ')} in hand"]
-        when "achievement" # (1.0.0) {"achievement": "dragonslayer"}
+        when "achievement" # {"achievement": "dragonslayer"}
           ach = engine.respond_to?(:achievements) ? engine.achievements : nil
           ok = ach&.enabled? && YamiMUD.best_effort("condition: achievement") { ach.earned?(entity, val.to_s) }
           ok ? [true, nil] : [false, "the achievement #{ach&.defs&.achievement(val.to_s)&.name || val}"]
@@ -169,6 +169,10 @@ module YamiMUD
           ok = engine.rpg.guarded("condition #{val}") { hook.call(entity, engine.api) }
           ok ? [true, nil] : [false, val.to_s.tr("_", " ")]
         else
+          # (where one is and what one can do there: Environs::Links)
+          known = engine.respond_to?(:environs) && engine.environs.condition(entity, key, val, room)
+          return known if known
+
           hook = engine.gear.requirement_types[key]
           return [false, "#{key} #{val} (not available in this game yet)"] unless hook
 

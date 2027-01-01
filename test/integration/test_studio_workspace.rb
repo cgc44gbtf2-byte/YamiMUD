@@ -115,7 +115,15 @@ class TestStudioWorkspace < Minitest::Test
       refute_match(/\.innerHTML\s*=|insertAdjacentHTML|outerHTML\s*=/, src, "nodes and text only, never HTML")
       refute_match(/setAttribute\("style"/, src, "styles through the CSSOM, not inline attributes")
     end
+    # the logo's colours and the client's letters, served from here
+    assert_match(/theme: "yamimud"/, js)
+    assert_match(/<symbol id="mark"/, page)
+    code, font = http(:get, "/fonts/JetBrainsMono-Regular.woff")
+    assert_equal [200, "wOFF", "font/woff"], [code, font.byteslice(0, 4), @last["content-type"]]
+    assert_match(/max-age=\d+/, @last["cache-control"])
+    assert_equal 404, http(:get, "/fonts/../studio.js")[0]
     css = http(:get, "/studio.css")[1]
+    assert_includes css, %([data-theme="yamimud"])
     assert_includes css, "prefers-reduced-motion"
     assert_includes css, ":focus-visible"
     %w[light contrast].each { |t| assert_includes css, %([data-theme="#{t}"]) }

@@ -110,7 +110,7 @@ module YamiMUD
           fv ||= FilterView.new(cat_ids, (Array(d["tags"]) + cat_ids).uniq, materials, rarity,
                                 quality ? (quality["rank"] || 0) : 0, d["slots"] ? Array(d["slots"]).map { |a| Array(a) } : [], d)
         end
-        # (1.0.0) ascension (Gear::Ascension): its tiers' and specializations'
+        # ascension (Gear::Ascension): its tiers' and specializations'
         # bonuses, and the item's capacities; nothing for an item it can't take
         asc = depth.zero? && @system.ascension_relevant?(g) ? @system.ascension_parts(item, g, d, mkfv.()) : nil
         cap = asc && asc[:capacity]
@@ -161,7 +161,7 @@ module YamiMUD
           enh[eid] = lvl
           Array(e["levels"]).first(lvl).each { |l| Array(l["mods"]).each { |m| mods << m.merge("label" => e.name) } }
         end
-        # (1.0.0) an attribute capacity: attachments and affixes that would
+        # an attribute capacity: attachments and affixes that would
         # bring the item over it give nothing (dormant) until it has room
         attr_cap = cap && cap["attributes"]
         attr_keys = attr_cap ? mods.map { |m| @system.mod_key(m) }.uniq : nil

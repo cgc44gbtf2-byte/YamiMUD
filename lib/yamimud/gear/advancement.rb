@@ -536,7 +536,7 @@ module YamiMUD
           return false if v.quality_rank > (q["rank"] || 0)
         end
         return false if f.key?("vehicle") && (f["vehicle"] ? v.gear_data["vehicle"].nil? : !v.gear_data["vehicle"].nil?)
-        if (pr = f["props"]) # (1.0.0) {"edged": true} its property set, {"grade": 2} equal
+        if (pr = f["props"]) # {"edged": true} its property set, {"grade": 2} equal
           own = v.gear_data["props"] || {}
           return false unless pr.all? { |k, want| want == true ? ![nil, false].include?(own[k]) : own[k] == want }
         end
@@ -588,7 +588,7 @@ module YamiMUD
         end
         add_money.(t["money"])
         add_money.(tier&.[]("money"))
-        # (1.0.0) the ascension tier entered at this level: its own costs
+        # the ascension tier entered at this level: its own costs
         asc = Gear.ascension_track?(t) ? ascension_quote_extra(t, lvl, vars, ctx) : nil
         if asc
           materials += asc["materials"]
@@ -1134,7 +1134,7 @@ module YamiMUD
       def transfer_check(actor, src, dst, t)
         rules = t["transfer"]
         problems = []
-        # (1.0.0) ascension is the item's own: what it cost is recorded with it
+        # ascension is the item's own: what it cost is recorded with it
         problems << "#{t.name} can't be moved to another item." if Gear.ascension_track?(t)
         problems << "#{t.name} can't be transferred." if rules.nil? || rules["allowed"] == false
         rules ||= {}
@@ -1313,7 +1313,7 @@ module YamiMUD
           change_item(fresh, history: ["transformed", "from #{item.proto_id} #{item.id}"]) do |g|
             g["enh"] = keep unless keep.empty?
             g["own"] = old["own"] if old["own"]
-            # (1.0.0) an ascension kept is kept whole: its record and specializations
+            # an ascension kept is kept whole: its record and specializations
             kept_asc = keep.keys.select { |tid| Gear.ascension_track?(@defs.enhancement(tid)) }
             unless kept_asc.empty?
               rec = Gear.deep_copy(old["asc"] || {})

@@ -52,7 +52,7 @@ module YamiMUD
         @wear_pending = {}.compare_by_identity
         @vital_cache = {}.compare_by_identity
         @engagements = {}
-        @remembered = {}.compare_by_identity # (1.0.11) combatant => [when, the engagement it left]
+        @remembered = {}.compare_by_identity # combatant => [when, the engagement it left]
         @active = {}.compare_by_identity
         @controls = {}.compare_by_identity
         @controlled = {}.compare_by_identity
@@ -92,9 +92,10 @@ module YamiMUD
       #   defeated(entity, ctx)                true when it handled the defeat itself
       #   action_restriction(combatant, d, act) why it can't act now (unpowered, disabled), or nil
       #   weapon_items(entity) / hit_bonus(ctx)
-      #   (1.0.0) ally?(a, b)                  true: on the same side (spared by area attacks without friendly fire)
+      #   ally?(a, b)                  true: on the same side (spared by area attacks without friendly fire)
       #   attack_restriction(controller, target_controller, combatant, target)  why not (a party's friendly fire)
-      #   (1.0.0) pvp_permitted?(controller, target_controller, combatant, target)  true: players may fight here
+      #   locked_on?(combatant, target, rooms)  true: its sensors hold a target it cannot see
+      #   pvp_permitted?(controller, target_controller, combatant, target)  true: players may fight here
       #                                        though the server's PvP rule forbids it (faction warfare)
       #   reward_weights(victim, weights, info)  re-weighted shares of a defeat's rewards (a party's distribution)
       #   distribute_loot(victim, drops, into, weights, defeat)  true when it placed the loot itself
@@ -114,6 +115,7 @@ module YamiMUD
 
       # Labels for guarded sections, built once per name.
       EXT_LABELS = Hash.new { |h, k| h[k] = "extension #{k}".freeze }
+      ENVIRONMENT_STAGES = %i[accuracy damage timing].freeze
       FORMULA_LABELS = Hash.new { |h, k| h[k] = "combat formula #{k}".freeze }
 
       # The first non-nil answer from an extension (guarded).
@@ -264,7 +266,7 @@ module YamiMUD
         end
         ev.subscribe(:character_linkdead, owner: :combat) { |e| linkdead(e[:character]) }
         ev.subscribe(:saving_all, owner: :combat) { |_e| flush_wear }
-        # (1.0.12) skill progress during a fight, for its summary
+        # skill progress during a fight, for its summary
         ev.subscribe(:skill_experience_gained, owner: :combat) { |e| tally_progress(e) if @tallies && !@tallies.empty? }
         ev.subscribe(:transformation_applied, owner: :combat) { |e| transformation_applied(e) }
         ev.subscribe(:before_quit, owner: :combat) do |e|
@@ -278,7 +280,7 @@ module YamiMUD
           ev.subscribe(name, owner: :combat) { |e| equipment_change(e) }
         end
         @engine.scheduler.every(config("protocol_interval", 0.25).to_f.clamp(0.1, 5), owner: :combat, name: "combat protocols") { flush_protocols }
-        # (1.0.12) the feed's own task: condensed lines, effects that ended, abilities ready, summaries
+        # the feed's own task: condensed lines, effects that ended, abilities ready, summaries
         @engine.scheduler.every(0.25, owner: :combat, name: "combat feed") { feed_tick }
         reschedule_corpses
         resume_npcs
@@ -484,12 +486,17 @@ module YamiMUD
       # Pack hooks for a formula stage (each may change the value).
       def formula(stage, value, ctx)
         hooks = @defs.hooks.dig(:formulas, stage)
-        return value if hooks.nil? || hooks.empty?
-
-        hooks.reduce(value) do |v, h|
-          out = guarded(FORMULA_LABELS[stage]) { h.call(v, ctx, api) }
-          out.nil? ? v : out
+        unless hooks.nil? || hooks.empty?
+          value = hooks.reduce(value) do |v, h|
+            out = guarded(FORMULA_LABELS[stage]) { h.call(v, ctx, api) }
+            out.nil? ? v : out
+          end
         end
+        # last, what the surroundings make of it (under water, without weight)
+        env = @engine.environs
+        return value unless ENVIRONMENT_STAGES.include?(stage) && env.fights_differ?
+
+        guarded(FORMULA_LABELS[stage]) { env.combat_formula(stage, value, ctx) } || value
       end
 
       def guarded(what)

@@ -42,13 +42,28 @@ module YamiMUD
         out
       end
 
-      def current_mode(v)
+      def current_mode(v, ms = modes(v))
         m = vd(v)["mm"]
-        ms = modes(v)
         return m if m && ms.key?(m)
 
         d = movement_def(v)&.[]("default")
         ms.key?(d.to_s) ? d.to_s : ms.keys.first
+      end
+
+      # The way it goes into a room. A vessel with a hull (Environs) changes to
+      # another of its ways where the place asks for it: wheels on the runway,
+      # wings above it, motors under water. Any other vehicle keeps the one it
+      # is moving in.
+      # (ms: its ways, when the caller asks for many rooms)
+      def mode_into(v, room, ms = modes(v))
+        cur = current_mode(v, ms)
+        return cur if cur.nil? || room.nil? || @engine.environs.hull_of(v).nil?
+
+        medium = @engine.environs.truly(room).medium
+        return cur if @defs.mode(cur)["medium"] == medium && mode_problem(v, @defs.mode(cur), room).nil?
+
+        fit = ms.keys.select { |m| mode_problem(v, @defs.mode(m), room).nil? }
+        fit.find { |m| @defs.mode(m)["medium"] == medium } || (fit.include?(cur) ? cur : fit.first) || cur
       end
 
       def set_movement_mode(v, mode, by: nil)
@@ -65,8 +80,11 @@ module YamiMUD
       end
 
       # nil when `mode` may be in `room`, else why not.
-      def mode_problem(_v, mode, room)
+      def mode_problem(v, mode, room)
         return "no such movement" unless mode && room
+        if v && (why = @engine.environs.hull_problem(v, mode, room))
+          return why
+        end
 
         terrain = world.terrain_of(room)
         env = world.env(room)
@@ -113,7 +131,7 @@ module YamiMUD
         if r["max_mass"] && engineering(v)["mass"] > r["max_mass"].to_f
           return "#{v.name} is too heavy for the way #{ex.direction}"
         end
-        mode = current_mode(v)
+        mode = mode_into(v, dest)
         return "#{@defs.mode(mode)&.name || mode} can't go #{ex.direction}" if Array(r["deny_modes"]).include?(mode)
         return "#{@defs.mode(mode)&.name || mode} can't go #{ex.direction}" if r["modes"] && !Array(r["modes"]).include?(mode)
         return "#{v.name} can't go #{ex.direction}" if r["categories"] && !Array(r["categories"]).include?(spec(v)["category"])
@@ -140,7 +158,7 @@ module YamiMUD
           raise ValidationError, reason
         end
         dest = world.destination(room, ex, driver) or raise ValidationError, "That way leads nowhere."
-        mode_id = current_mode(v) or raise ValidationError, "#{v.name} can't move by itself."
+        mode_id = mode_into(v, dest) or raise ValidationError, "#{v.name} can't move by itself."
         mode = @defs.mode(mode_id)
         if (why = mode_problem(v, mode, dest))
           raise ValidationError, "#{v.name} can't go #{ex.direction}: #{why}."
@@ -153,6 +171,8 @@ module YamiMUD
         end
         spec_m = modes(v)[mode_id] || {}
         cost = check_cost || timing ? step_cost(v, spec_m) : {}
+        slower, dearer = @engine.environs.step_factors(v, room, ex.direction, dest)
+        cost = cost.transform_values { |n| (n * dearer).round(3) } unless dearer == 1.0
         if check_cost && rpg.resources? && rpg.block(v)
           cost.each do |r, n|
             next unless rpg.block(v).has_resource?(r)
@@ -160,7 +180,7 @@ module YamiMUD
           end
         end
         nxt = next_speed(v, spec_m)
-        Plan.new(vehicle: v, exit: ex, from: room, to: dest, mode: mode_id, seconds: timing ? step_seconds(v, spec_m, mode, ex, dest, nxt) : 0.0,
+        Plan.new(vehicle: v, exit: ex, from: room, to: dest, mode: mode_id, seconds: timing ? step_seconds(v, spec_m, mode, ex, dest, nxt, slower) : 0.0,
                  cost: timing ? cost : {}, terrain: world.terrain_of(dest), speed: nxt)
       end
 
@@ -189,26 +209,35 @@ module YamiMUD
         (0.5 * total / (total + ref)).clamp(0.0, 0.5)
       end
 
-      def step_seconds(v, spec_m, mode, ex, dest, nxt = next_speed(v, spec_m))
+      # What its own condition makes of its speed: power, damage, load. The
+      # same for every step of a route (Mapping::Routes asks once).
+      def drive_factor(v)
         mp = policy("movement")
-        base = (spec_m["time"] || mp["time"]).to_f
-        speed = [nxt, mp["min_speed"].to_f].max
-        mob = mobility_factor(v)
-        prop = channel_factor(v, "propulsion")
-        prop = 1.0 if channels(v).empty?
-        cond = condition_mobility(v)
+        prop = channels(v).empty? ? 1.0 : channel_factor(v, "propulsion")
         load = 1.0
         if stat(v, "payload_capacity").positive? # only vehicles with a payload limit slow down with load
           e = engineering(v)
           load = 1.0 - (mp["load"].to_f * (e["mass"] / e["max_mass"]).clamp(0.0, 1.5)) if e["max_mass"]&.positive?
         end
+        mobility_factor(v) * [prop, 0.05].max * condition_mobility(v) * [load, 0.1].max
+      end
+
+      # slower: what wind, water and gravity make of it (Environs)
+      def step_seconds(v, spec_m, mode, ex, dest, nxt = next_speed(v, spec_m), slower = 1.0, drive = drive_factor(v))
+        # (aboard a ferry it takes as long as the ferry takes: Mapping::Transport)
+        crossing = v.room.is_a?(Room) && v.room.get_exit(ex.direction).equal?(ex) ? world.crossing_hook&.call(v.room, ex) : nil
+        return crossing if crossing
+
+        mp = policy("movement")
+        base = (spec_m["time"] || mp["time"]).to_f
+        speed = [nxt, mp["min_speed"].to_f].max
         weather = 1.0
         if (w = mode&.[]("weather")) && @engine.environment
           f = w[@engine.environment.weather(dest)]
           weather = f.to_f if f.is_a?(Numeric)
         end
-        factor = [speed * mob * [prop, 0.05].max * cond * [load, 0.1].max * weather * (mode&.[]("speed") || 1).to_f, 0.02].max
-        t = base / factor
+        factor = [speed * drive * weather * (mode&.[]("speed") || 1).to_f, 0.02].max
+        t = base * slower / factor
         terrain = world.terrain_of(dest)
         t += terrain.travel_time.to_f * 0.5 + ex.duration.to_f
         t = formula(:move_time, t, v, ex)
@@ -244,13 +273,15 @@ module YamiMUD
 
       # Starts a step: costs are paid at departure (once, op id), the
       # vehicle arrives after plan.seconds unless something stops it.
-      def drive(v, dir, by: nil, quiet: false)
+      #
+      # ordered_by: who sent the autopilot, when nobody is steering by hand.
+      def drive(v, dir, by: nil, quiet: false, ordered_by: nil)
         raise ValidationError, "#{v.name} is already on the move." if moving?(v)
         raise ValidationError, "#{v.name} is locked in a fight here: flee to break away." if melee_locked?(v)
 
         plan = plan_step(v, dir)
         mount_step!(v, by) if by && biological?(v) && !by.equal?(v)
-        ev = events.publish(:vehicle_departing, vehicle: v, plan: plan, by: by)
+        ev = events.publish(:vehicle_departing, vehicle: v, plan: plan, by: by, ordered_by: ordered_by)
         raise ValidationError, (ev.cancel_reason || "#{v.name} can't go that way.") if ev.cancelled?
 
         unless plan.cost.empty?
@@ -277,21 +308,34 @@ module YamiMUD
         @moving.delete(v)
         unless v.world && v.room.equal?(plan.from)
           clear_state(v, "moving", quiet: true) if v.world && @defs.state("moving")
-          return
+          # (taken somewhere else meanwhile: its directions do not count there)
+          return v.world && v.room ? route_blocked(v, ELSEWHERE) : nil
         end
 
         begin
           # Still possible? (the way, the vehicle's state; paid at departure)
           again = plan_step(v, plan.exit.direction, check_cost: false, timing: false)
+          # (by hand, a way that has come to lead somewhere else is taken as
+          # it is; the autopilot goes only where it was going)
+          if (nav = vd(v)["nav"])
+            raise ValidationError, CHANGED unless again.to.equal?(plan.to)
+
+            check_way!(v, nav) if nav["route"]&.first == again.exit.direction
+          end
         rescue ValidationError => e
           tell_occupants(v, "{yellow}#{v.name} is stopped: #{e.message}{x}", controller_too: true)
           vd(v)["spd"] = 0.0
           clear_state(v, "moving", quiet: true) if @defs.state("moving")
           return route_blocked(v, e.message)
         end
+        if again.mode != current_mode(v)
+          vd(v)["mm"] = again.mode
+          publish(:mode_changed, vehicle: v, mode: again.mode, by: by)
+        end
         relocate(v, again.to, direction: again.exit.direction, mode: again.mode)
         if (route = vd(v).dig("nav", "route")) && route.first == again.exit.direction
           route.shift
+          vd(v)["nav"]["rooms"]&.shift
           dirty(v, soft: true)
         end
         @stats[:steps_done] += 1
@@ -342,6 +386,7 @@ module YamiMUD
         riders.each { |o| o.send_text(Commands::Views.arrival(dest, o, engine: @engine)) if o.is_a?(Character) }
         if (c = controller(v)) && c.is_a?(Character) && !riders.include?(c)
           c.send_text("{dim}#{v.name} is now in #{dest.name}.{x}")
+          c.explore!(dest.id) # (whoever steers it from inside sees where it goes)
         end
         interior_rooms(v).each { |r| r.broadcast("{dim}#{v.name} moves #{direction || 'on'}.{x}") } if interior_of(v)
         combat.entered(v, dest, from) if combat.enabled? && v.fighter&.engagement
@@ -356,6 +401,7 @@ module YamiMUD
         nxt = to.nil? ? (cur + delta.to_f) : to.to_f
         vd(v)["thr"] = nxt.clamp(0.0, 1.0).round(2)
         dirty(v, soft: true)
+        publish(:throttled, vehicle: v, throttle: vd(v)["thr"]) unless vd(v)["thr"] == cur
         mark(v)
         vd(v)["thr"]
       end
@@ -376,20 +422,22 @@ module YamiMUD
       # of directions, or nil. A* over room coordinates when both ends have
       # them in the same area (a few rooms off the straight line are
       # searched instead of a whole region); plain breadth-first otherwise.
-      def find_route(v, dest, from: v.room)
+      # only: ->(room) { may it lead through there? }
+      def find_route(v, dest, from: v.room, only: nil)
         return [] if from.equal?(dest)
 
         rp = policy("route")
         max_nodes = rp["max_nodes"].to_i
         max_len = rp["max_length"].to_i
         mode = @defs.mode(current_mode(v))
+        hull = !@engine.environs.hull_of(v).nil?
         # Whether a room can be entered at all is the same from every side:
         # worked out once per room per search; exits with their own
         # vehicle restrictions are checked each.
         need = scale_def(v)&.[]("room_size")
         need_i = need ? Attributes::SIZES.index(need).to_i : nil
         open_room = Hash.new do |h, r|
-          ok = mode_problem(v, mode, r).nil? && !r.flag?("no_vehicles")
+          ok = mode_problem(v, hull ? @defs.mode(mode_into(v, r)) : mode, r).nil? && !r.flag?("no_vehicles")
           if ok && need_i && (size = world.env(r)["size"] || r.attrs["size"])
             ok = Attributes::SIZES.index(size).to_i >= need_i
           end
@@ -422,6 +470,7 @@ module YamiMUD
             to = world.room(ex.to) or next
             next if depth.key?(to)
             next unless open_room[to]
+            next if only && !only.call(to)
             next if ex.respond_to?(:vehicle) && ex.vehicle && fit_problem(v, ex, to)
 
             prev[to] = [room, ex.direction]
@@ -503,7 +552,8 @@ module YamiMUD
         end
         raise ValidationError, "#{v.name} is already there." if path.empty?
 
-        vd(v)["nav"] = { "route" => path, "dest" => targets.last.id, "wp" => targets.map(&:id), "by" => by&.name }
+        vd(v)["nav"] = { "route" => path, "rooms" => rooms_on(v.room, path), "dest" => targets.last.id, "wp" => targets.map(&:id), "by" => by&.name }
+        remember_unknown(vd(v)["nav"], by)
         dirty(v, soft: true)
         publish(:route_set, vehicle: v, route: path, by: by)
         mark(v)
@@ -512,10 +562,85 @@ module YamiMUD
         planned
       end
 
+      # Drives a route worked out elsewhere (Mapping::Travel: only through
+      # places the driver knows). The autopilot takes it step by step, each
+      # checked like any other; it does not look for another way itself: when
+      # it cannot go on it says so (:vehicle_route_failed). rooms: where each
+      # step leads.
+      def follow_route(v, path, dest, by: nil, rooms: nil)
+        raise ValidationError, "#{v.name} is already there." if path.empty?
+        raise ValidationError, "#{v.name} is already on the move." if moving?(v)
+
+        vd(v)["nav"] = { "route" => path.dup, "rooms" => rooms ? rooms.map { |r| r.is_a?(Room) ? r.id : r.to_s } : rooms_on(v.room, path), "dest" => dest.id, "wp" => [dest.id], "by" => by&.name, "retried" => true, "journey" => true }
+        remember_unknown(vd(v)["nav"], by)
+        dirty(v, soft: true)
+        publish(:route_set, vehicle: v, route: path, by: by)
+        mark(v)
+        continue_route(v)
+        path
+      end
+
+      def navigating?(v) = !vd(v)["nav"].nil?
+
+      CHANGED = "The way has changed."
+      ELSEWHERE = "It is no longer on its way."
+
+      # The rooms a list of directions leads through now, by id.
+      def rooms_on(room, path)
+        path.map do |dir|
+          room = room && (ex = room.get_exit(dir)) && world.room(ex.to)
+          room&.id
+        end
+      end
+
+      # A route is directions, and where each of them led when it was made.
+      # Before every step, and again at the end of it: does the next one still
+      # lead there, and is that room still on the map of the player who sent
+      # the vehicle? An exit that was taken away, turned elsewhere or made to
+      # vary since is not driven through, nor one into a house now closed to them.
+      def check_way!(v, nav)
+        complete_route!(v, nav)
+        want = nav["rooms"].first
+        ex = v.room&.get_exit(nav["route"].first)
+        raise ValidationError, CHANGED if want.nil? || ex.nil? || ex.dynamic? || ex.to != want
+
+        room = world.room(want)
+        raise ValidationError, CHANGED if room.nil? || !may_lead?(nav, navigator(nav), room)
+      end
+
+      # Which rooms on the way the player who sent it did not know when it set
+      # off ("navigate" takes a room's id): those stay allowed. No such list:
+      # nobody's map counts (sent by a script, an NPC, or saved before 1.1.5).
+      def remember_unknown(nav, by)
+        return unless by.is_a?(Character)
+
+        nav["unknown"] = nav["rooms"].compact.uniq.reject { |id| (r = world.room(id)) && @engine.mapping.known?(by, r) }
+      end
+
+      def may_lead?(nav, who, room)
+        nav["unknown"].nil? || nav["unknown"].include?(room.id) || (who ? @engine.mapping.known?(who, room) : true)
+      end
+
+      # A route saved by an earlier version is directions only. If they lead to
+      # where it was going, they do so through these rooms.
+      def complete_route!(v, nav)
+        return if nav["rooms"] && nav["rooms"].size == nav["route"].size
+
+        rooms = rooms_on(v.room, nav["route"])
+        raise ValidationError, CHANGED unless rooms.last == nav["dest"]
+
+        nav["rooms"] = rooms
+      end
+
+      # Who sent it, while they are in the game.
+      def navigator(nav) = nav["by"] && world.players.find { |c| c.name == nav["by"] }
+
       def continue_route(v)
         nav = vd(v)["nav"] or return
         route = nav["route"]
         if route.nil? || route.empty?
+          return route_blocked(v, CHANGED) if nav["dest"] && world.room(nav["dest"]) && v.room&.id != nav["dest"] # (it is not where it was to go)
+
           vd(v).delete("nav")
           tell_occupants(v, "#{v.name} has arrived.", controller_too: true)
           publish(:route_done, vehicle: v)
@@ -525,7 +650,8 @@ module YamiMUD
         begin
           # The step leaves the route when it is done (arrive), so a restart
           # in the middle of it resumes from where the vehicle still is.
-          drive(v, dir, quiet: true)
+          check_way!(v, nav)
+          drive(v, dir, quiet: true, ordered_by: nav["journey"] ? navigator(nav) : nil)
         rescue ValidationError, RPG::InsufficientResource => e
           route_blocked(v, e.message)
         end
@@ -534,15 +660,28 @@ module YamiMUD
       def route_blocked(v, why)
         nav = vd(v)["nav"] or return
         dest = world.room(nav["dest"].to_s)
-        if dest && !nav["retried"] && (path = find_route(v, dest))
+        if dest && !nav["retried"] && (path = another_way(v, nav, dest))
           nav["route"] = path
+          nav["rooms"] = rooms_on(v.room, path)
           nav["retried"] = true
           return continue_route(v)
         end
         vd(v).delete("nav")
-        tell_occupants(v, "{yellow}#{v.name}'s autopilot gives up: #{why}{x}", controller_too: true)
-        publish(:route_failed, vehicle: v, reason: why)
+        # (a journey may go on another way: then there is nothing to tell)
+        ev = publish(:route_failed, vehicle: v, reason: why, navigator: navigator(nav), journey: nav["journey"] ? true : false)
+        tell_occupants(v, "{yellow}#{v.name}'s autopilot gives up: #{why}{x}", controller_too: true) unless ev.respond_to?(:cancelled?) && ev.cancelled?
         mark(v)
+      end
+
+      # Another way to where it was going, when the first is blocked. Sent by a
+      # player, only over rooms on their map: a detour tells nobody of places
+      # they do not know. (No longer in the game: then there is no map to go by.)
+      def another_way(v, nav, dest)
+        return find_route(v, dest) if nav["unknown"].nil?
+
+        who = navigator(nav) or return nil
+        path = find_route(v, dest, only: ->(r) { may_lead?(nav, who, r) })
+        path unless path&.empty?
       end
 
       def stop_route(v)

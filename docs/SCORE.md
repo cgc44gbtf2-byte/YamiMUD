@@ -1,9 +1,8 @@
-# The score sheet (1.0.19, Ashen Dominion's refined in 1.0.21)
+# The score sheet (1.0.19)
 
 `score` puts a character on one sheet: who and where they are, their
 vitals, statistics, combat, progression, equipment and companions, and
-whatever the game adds. A game may also take sections away: Ashen
-Dominion's sheet is the character alone ([below](#ashen-dominion)). Every value comes from the system that keeps it, the same
+whatever the game adds. A game may also take sections away: Ashen Dominion's sheet is the character alone ([below](#ashen-dominion)). Every value comes from the system that keeps it, the same
 calls `stats`, `resources`, `equipment`, `wallet` and the rest make. The
 sheet calculates nothing of its own and changes nothing by being looked at.
 Every individual command stays as it was.

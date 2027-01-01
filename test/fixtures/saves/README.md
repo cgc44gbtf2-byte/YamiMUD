@@ -9,6 +9,7 @@ each and checks that nothing was lost.
 | Release | Schema | What is in it |
 |---|---|---|
 | 0.27.0 | 9 | Owner Kira (account Keeper); player Pia (account Pia, password secret123) with 750 crowns in coins, a wielded steel sword, a jeep she owns, a wolf pup (stowed, she was logged out) |
+| 1.0.0 | 10 | The same, written by 1.0.0 |
 
 Content packs when written: example worldkit rpg resources equipment
 advancement combat appearance effects vehicles economy companions; start room

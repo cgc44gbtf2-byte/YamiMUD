@@ -147,6 +147,21 @@ class TestDeploymentCompletedRollback < Minitest::Test
     assert_equal "alpha old", say("alphaver"), "base's packs load: they match their pins"
   end
 
+  # (1.1.5) An older release without a pack that the configuration names would
+  # not start with it: it is not gone back to, and the server runs on.
+  def test_a_rollback_to_a_release_without_a_configured_pack_is_refused
+    release_mode
+    p2 = deploy("p2", "new")
+    FileUtils.rm_rf(File.join(@layout.release_path("base"), "content", "beta"))
+    e = assert_raises(YamiMUD::ValidationError) { @dep.rollback(by: "admin") }
+    assert_match(/base does not have the content packs beta and would not start.*game\.content_packs/, e.message)
+    assert_equal p2, @layout.current_release_id
+    assert_nil @dep.journal.current
+    assert_equal "alpha new", say("alphaver")
+    @cfg["game"]["content_packs"] = %w[example alpha]
+    assert_equal "base", @dep.rollback(by: "admin")["to"]
+  end
+
   def test_a_rollback_that_would_overwrite_edits_or_lacks_its_undo_record_is_refused
     copy_mode
     deploy("p2", "new")

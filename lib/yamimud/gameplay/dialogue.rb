@@ -238,7 +238,7 @@ module YamiMUD
         when "item" then p.items.any? { |i| i.proto_id == value }
         when "money" then compare(p.balance(@system.default_currency), value)
         when "phase" then @engine.environment.clock_for(p.room).phase == value
-        when "skill" # (1.0.0) skill:<id>>=<n> (or just skill:<id>: has it at all; docs/SKILLS.md)
+        when "skill" # skill:<id>>=<n> (or just skill:<id>: has it at all; docs/SKILLS.md)
           sid, op = value.split(/(?=[<>=])/, 2)
           rpg = @engine.rpg
           v = rpg.enabled? && rpg.skills? ? rpg.skill_value(p, sid) : nil

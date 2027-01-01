@@ -6,16 +6,18 @@ module YamiMUD
     # publishing; warnings are advice. Exit targets may be in the area
     # itself or anywhere in the live world.
     class Validator
-      Report = Struct.new(:errors, :warnings) do
+      # infos: unusual but fine, worth a look (they never fail anything).
+      Report = Struct.new(:errors, :warnings, :infos) do
+        def initialize(errors, warnings, infos = []) = super
         def ok? = errors.empty?
 
         def lines
-          errors.map { |e| "{red}error{x}   #{e}" } + warnings.map { |w| "{yellow}warning{x} #{w}" }
+          errors.map { |e| "{red}error{x}   #{e}" } + warnings.map { |w| "{yellow}warning{x} #{w}" } + infos.map { |i| "{dim}note{x}    #{i}" }
         end
       end
 
       BUILTIN_ROOM_FLAGS = %w[dark safe private solitary no_npc no_teleport no_recall no_map no_weather no_build
-                              indoors no_entry].freeze
+                              indoors no_entry isolated vehicle_interior].freeze
 
       def initialize(engine)
         @engine = engine
@@ -32,12 +34,15 @@ module YamiMUD
           s = engine.respond_to?(name) ? engine.public_send(name) : nil
           s.respond_to?(:room_flags) ? Array(s.room_flags).map(&:to_s) : []
         end
-        (BUILTIN_ROOM_FLAGS + content.ids(:room_flag).map(&:to_s) + sys).uniq
+        # (1.1.4: a marker type's flags put its marker on the map: "inn", "dock")
+        marks = engine.respond_to?(:mapping) ? engine.mapping.defs.flag_types.keys : []
+        (BUILTIN_ROOM_FLAGS + content.ids(:room_flag).map(&:to_s) + sys + marks).uniq
       end
 
       def validate(area)
         @errors = []
         @warnings = []
+        @infos = []
         @area = area
         limit = (@engine.config["world.max_draft_rooms"] || 5000).to_i
         @errors << "#{area.rooms.size} rooms exceed world.max_draft_rooms (#{limit})" if area.rooms.size > limit
@@ -51,7 +56,26 @@ module YamiMUD
         check_resets
         check_records
         check_reachability
-        Report.new(@errors, @warnings)
+        check_map
+        sort_findings(Environs::Checks.new(@engine).area(@area))
+        Report.new(@errors, @warnings, @infos)
+      end
+
+      # The maps of an area (Mapping::Checks), and its map records.
+      def check_map
+        checks = Mapping::Checks.new(@world, @engine.mapping.defs, lookup: ->(id) { @area.rooms[id] || @world.room(id) })
+        sort_findings(checks.area(@area))
+        (@area.records || {}).each do |type, recs|
+          next unless Mapping::Schema::RECORD_TYPES.key?(type) && recs.is_a?(Hash)
+
+          recs.each { |id, rec| sort_findings(checks.record(type, id, Records.check(type, rec))) if rec.is_a?(Hash) }
+        rescue ValidationError
+          next # (said by check_records)
+        end
+      end
+
+      def sort_findings(list)
+        list.each { |sev, msg| { "error" => @errors, "warning" => @warnings }.fetch(sev, @infos) << msg }
       end
 
       # A geography (draft or revision) about to become live: the zone tree,
@@ -101,6 +125,13 @@ module YamiMUD
           @errors << "terrain #{id}: #{e.message}"
         end
         check_records(geo.records, "global ")
+        checks = Mapping::Checks.new(@world, @engine.mapping.defs)
+        @infos = []
+        [["global ", geo.records], *geo.zones.each_value.map { |z| ["zone #{z.key}: ", z.records] }].each do |where, recs|
+          Mapping::Schema::KINDS.each { |t| (recs[t] || {}).each { |id, rec| sort_findings(checks.record(t, id, Records.check(t, rec), where)) } }
+        rescue ValidationError
+          next # (said by check_records)
+        end
         rpg_types = RPG::RECORD_TYPES.keys
         if geo.records.any? { |t, recs| rpg_types.include?(t) && recs.is_a?(Hash) && !recs.empty? }
           @engine.rpg.check_records(geo.records).each { |p| @errors << "statistics: #{p}" }
@@ -127,7 +158,7 @@ module YamiMUD
         if geo.records.any? { |t, recs| economy_types.include?(t) && recs.is_a?(Hash) && !recs.empty? }
           @engine.economy.check_records(geo.records).each { |p| @errors << "economy: #{p}" }
         end
-        Report.new(@errors, @warnings)
+        Report.new(@errors, @warnings, @infos)
       ensure
         @geo = nil
       end
@@ -143,7 +174,7 @@ module YamiMUD
           Array(rec["sells"]).each do |ref|
             p = @area.prototypes[ref] || @world.prototype(ref)
             if p.nil? then @warnings << "#{label}: sells #{ref}, which is not a known prototype"
-            # (1.0.6) dealers sell vehicle prototypes (docs/VEHICLES.md, "vehicle buy")
+            # dealers sell vehicle prototypes (docs/VEHICLES.md, "vehicle buy")
             elsif p.kind != "item" && p.kind != "vehicle" then @errors << "#{label}: sells #{ref}, which is not an item or a vehicle"
             elsif (p.kind == "vehicle" ? p["vehicle"]&.[]("price") : p["value"]).to_i.zero? then @warnings << "#{label}: #{ref} has no value (it would be free)"
             end
@@ -182,17 +213,12 @@ module YamiMUD
 
       def check_rooms
         flags = Validator.room_flags(@content, @engine)
-        coords = {}
         @area.rooms.values.each_with_index do |r, i|
           Jobs.checkpoint if (i & 63).zero?
           @errors << "#{r.id}: room has no name" if r.name.strip.empty?
           check_env(r.attrs, r.id)
           unknown = r.flags.to_a - flags
           @warnings << "#{r.id}: unknown room flags #{unknown.join(', ')}" unless unknown.empty?
-          if r.coords
-            @warnings << "#{r.id}: same coordinates as #{coords[r.coords]}" if coords[r.coords]
-            coords[r.coords] ||= r.id
-          end
           r.exits.each_value { |ex| check_exit(r, ex) }
         end
       end
@@ -350,7 +376,8 @@ module YamiMUD
         end
         first = @area.rooms.keys.min
         # (no_entry rooms are meant to be out of reach: holding rooms)
-        orphans = @area.rooms.keys.reject { |id| id == first || incoming[id] || @area.rooms[id].flag?("no_entry") }
+        # and an "isolated" one, reached by other means than a way, is so on purpose)
+        orphans = @area.rooms.keys.reject { |id| id == first || incoming[id] || @area.rooms[id].flag?("no_entry") || @area.rooms[id].flag?("isolated") }
         return if orphans.empty?
 
         # Only rooms with no way in from their own area need the (larger)

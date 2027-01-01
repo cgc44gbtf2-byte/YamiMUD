@@ -6,8 +6,8 @@
 #
 #   bundle exec rake bench:ips                     # everything (about 2 minutes)
 #   bundle exec rake "bench:ips[combat gmcp]"      # some of it
-#   ruby bench/ips.rb --save bench/results/ips-1.0.30.json
-#   ruby bench/ips.rb --compare bench/results/ips-1.0.30.json   # what changed since
+#   ruby bench/ips.rb --save bench/results/ips-1.1.0.json
+#   ruby bench/ips.rb --compare bench/results/ips-1.1.0.json   # what changed since
 #
 # Compare only runs of one machine and one Ruby: a file says which it was.
 require_relative "profiling/scenarios"

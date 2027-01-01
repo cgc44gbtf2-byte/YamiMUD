@@ -143,8 +143,10 @@ module YamiMUD
         register_gmcp_package("External.Discord") { %w[discord_invite discord_application_id discord_status].any? { |k| config["mudlet.#{k}"] } }
         # (masks the web client's input line: only over the GMCP WebSocket)
         register_gmcp_package("Yami.Input") { |client| client.nil? || client.ws_mode == :gmcp }
+        # (the web client's own messages; sent only after its Yami.UI.Hello)
+        register_gmcp_package("Yami.UI") { |client| client.nil? || client.ws_mode == :gmcp }
         [rpg, combat, gear, vehicles, economy, appearance, companions, parties, notes, extraction, territories, properties,
-         warfare, construction, achievements].each(&:register_gmcp)
+         warfare, construction, achievements, mapping, environs].each(&:register_gmcp)
       end
 
       # EXPERIMENTAL: tells a client that has just agreed to GMCP what the
@@ -205,6 +207,7 @@ module YamiMUD
         discord_info(session)
         discord_status(session)
         session.protocols&.msdp_update!
+        webui.entered(session)
       end
 
       def gmcp_room_info(session, room)
@@ -212,7 +215,7 @@ module YamiMUD
         return unless Session.wants_gmcp?(session, "Room.Info") # (0.28.0: built only for a client that takes it)
 
         viewer = session.character
-        exits = room.exits.each_value.select { |ex| viewer ? @world.exit_visible?(room, ex, viewer) : !ex.concealed? }
+        exits = mapping.ways(viewer, room) # (the same ways as every map: 1.1.4)
         exits = exits.to_h { |ex| [Directions::ABBREV.key(ex.direction) || ex.direction, room_num(@world.room(ex.to))] }
         env = @world.env(room)
         terrain = @world.terrain_of(room)
@@ -221,9 +224,16 @@ module YamiMUD
         info = { "num" => room_num(room), "id" => room.id, "name" => ANSI.strip(room.name),
                  "area" => room.area&.name.to_s, "environment" => room["environment"]&.to_s || terrain.name,
                  "terrain" => env["terrain"], "symbol" => terrain.symbol, "exits" => exits,
-                 "details" => room.flags.to_a.sort, "map" => room.area ? @world.map_space(room.area) : nil }
-        coords = room.coords || room["coords"]
+                 "details" => room.flags.to_a.sort, "map" => room.area ? @world.room_space(room) : nil }
+        # What a player cannot see (a room only entered in the dark) or may not
+        # map (no_map) is not told either.
+        dim = viewer && mapping.dim?(viewer, room)
+        info.merge!("name" => Mapping::Knowledge::DARK_NAME, "environment" => "Darkness", "terrain" => nil, "symbol" => nil, "details" => nil) if dim
+        coords = room.flag?("no_map") ? nil : mapping.place_of(room) || room["coords"]
         info["coords"] = coords if coords
+        # (1.1.4) the layer (surface, underground, orbit...) and what the floor is called
+        info["layer"] = mapping.layer_id(room) if room.area
+        info["floor"] = mapping.space(@world.room_space(room)).floor_name(coords[2].to_i) if coords && room.area
         info["zone"] = @world.zone_chain(room.area).map(&:key) unless @world.zone_chain(room.area).empty?
         session.gmcp("Room.Info", info.compact)
       end
@@ -256,6 +266,7 @@ module YamiMUD
           gmcp_room_info(actor.session, e[:room])
           actor.session.protocols&.msdp_update!
         end
+        webui.install
         @scheduler.every(1, name: "msdp updates") do
           @sessions.each_value { |s| s.protocols&.msdp_update! unless s.closed? }
         end

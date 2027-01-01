@@ -2,7 +2,7 @@
 
 module YamiMUD
   module Presentation
-    # (1.0.12) How combat reads (docs/PRESENTATION.md#combat-presentation):
+    # How combat reads (docs/PRESENTATION.md#combat-presentation):
     # display modes, filters, glyphs with their ASCII and screen-reader
     # forms, and the per-reader options combat lines are rendered with.
     #
@@ -29,7 +29,7 @@ module YamiMUD
         "regen" => { values: %w[show hide], default: "show", help: "resources restored over time" },
         "healing" => { values: %w[show hide], default: "show", help: "healing" },
         "cooldowns" => { values: %w[show hide], default: "show", help: "abilities ready again" },
-        # (1.0.14) "A raptor swings at you!" before every plain blow doubled a
+        # "A raptor swings at you!" before every plain blow doubled a
         # fight's lines; a foe's own warnings (heavy blows, telegraphs) still show
         "warnings" => { values: %w[show hide], default: "hide", help: "the warning before each plain attack at you ('... swings at you!')" }
       }.freeze
@@ -54,7 +54,7 @@ module YamiMUD
       # A reader's options: what combat shows them, and how.
       Reader = Struct.new(:mode, :unicode, :sr, :width, :filters, :summary, :hud, :theme, :spacing, :rounds, keyword_init: true) do
         def compact? = mode == "compact"
-        # (1.0.12) blank lines around major events: tight, normal or roomy
+        # blank lines around major events: tight, normal or roomy
         def space
           s = spacing.to_s
           return s if %w[tight normal roomy].include?(s)

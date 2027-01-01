@@ -214,7 +214,7 @@ module YamiMUD
         [items, q.total]
       end
 
-      # (1.0.36) Ammunition and the like come by the stack; the rest at most
+      # Ammunition and the like come by the stack; the rest at most
       # fifty in one purchase.
       def most_at_once(proto)
         g = proto["gear"]

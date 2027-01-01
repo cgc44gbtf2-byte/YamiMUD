@@ -97,7 +97,7 @@ module YamiMUD
         if (s = restricting_state(actor, d, within: declaring ? wait_in_rounds(a) : nil))
           raise ValidationError, "You can't #{d.name.downcase} while #{s}."
         end
-        # (1.0.11) a creature's own attacks are not players' to use
+        # a creature's own attacks are not players' to use
         raise ValidationError, "That isn't something you can do." if d["users"].to_s == "npcs" && actor.is_a?(Character)
         if !@extensions.empty? && (why = ext_value(:action_restriction, actor, d, a))
           raise ValidationError, why
@@ -115,7 +115,7 @@ module YamiMUD
           ok, why = Gear::Conditions.check(@engine, actor, d["requires"])
           raise ValidationError, "You can't: #{why}." unless ok
         end
-        # (1.0.0) an action a skill technique names: learned (or usable with the equipment)
+        # an action a skill technique names: learned (or usable with the equipment)
         if (why = @engine.rpg.technique_check(actor, d.id))
           raise ValidationError, "You can't: #{why}."
         end
@@ -127,7 +127,7 @@ module YamiMUD
         elsif fighter(actor).grapple && fighter(actor).grapple[:role] == "held" && %w[move].include?(a.kind)
           raise ValidationError, "You are held fast."
         end
-        # (1.0.23) a reload that can't happen is refused now, not lost later
+        # a reload that can't happen is refused now, not lost later
         if declaring && d["category"] == "reload"
           why = reload_problem(actor)
           raise ValidationError, why if why
@@ -293,7 +293,7 @@ module YamiMUD
         elsif d["grapple"]
           grapple_action(a)
         elsif d["category"] == "reload"
-          # (1.0.23) a reload that can no longer happen is cancelled with its
+          # a reload that can no longer happen is cancelled with its
           # reason: no performed or completed events, so no practice from it
           if (why = reload!(a))
             return cancel(a, reason: :failed, message: why)
@@ -378,7 +378,7 @@ module YamiMUD
             tell(actor, "{yellow}#{e.message}{x}")
           end
         end
-        # (1.0.35) in rounds everyone is always about something: a creature
+        # in rounds everyone is always about something: a creature
         # decides on the beat, before its ordinary attack takes the round
         # (1.0.36: with basic attacks beside the action, on its beat event)
         if (d = rounds_def(f.engagement)) && ai_controlled?(actor) && !basics_def(d)
@@ -427,7 +427,7 @@ module YamiMUD
         t = f.target
         return retarget(actor) unless t && alive?(t) && hostile?(actor, t)
 
-        # (1.0.16) a player's automatic techniques first (used exactly as
+        # a player's automatic techniques first (used exactly as
         # typed: Combat::AutoTech); with none usable, the basic attack
         if @engine.respond_to?(:autotech)
           used = actor.is_a?(Character) ? guarded("autotech") { @engine.autotech.try!(actor, t) } : guarded("autotech") { @engine.autotech.try_companion!(actor, t) }
@@ -446,7 +446,7 @@ module YamiMUD
 
       # -- cancellation and interruption ---------------------------------------------------
 
-      # (1.0.12) The same refusal again ("You do not have enough stamina",
+      # The same refusal again ("You do not have enough stamina",
       # whatever the numbers) within ten seconds is not told again: an
       # exhausted fighter's every automatic swing said it.
       NOTE_REPEAT = 10.0

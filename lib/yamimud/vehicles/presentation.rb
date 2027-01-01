@@ -50,7 +50,7 @@ module YamiMUD
           lines << r
         end
         unless channels(v).empty?
-          lines << "Power: #{allocation(v).map { |c, n| "#{c} #{n.round}%" }.join(', ')} (balance #{(power_balance(v) * 100).round}%)"
+          lines << "Power: #{allocation(v).map { |c, n| "#{c.to_s.tr('_', ' ')} #{n.round}%" }.join(', ')} (balance #{(power_balance(v) * 100).round}%)"
         end
         crew = occupants_by_position(v).reject { |_, l| l.empty? }
         lines << "Aboard: #{crew.map { |p, l| "#{position_name(v, p)}: #{l.map(&:pn).join(', ')}" }.join('; ')}" unless crew.empty?
@@ -69,6 +69,7 @@ module YamiMUD
           lines << "Trust #{m['trust'].to_f.round}, loyalty #{m['loyalty'].to_f.round}, fear #{m['fear'].to_f.round}, training #{m['train'].to_f.round}"
         end
         lines << "Cargo: #{cargo_items(v).size} item#{'s' unless cargo_items(v).size == 1}" if engineering(v)["cargo_capacity"].positive?
+        lines.concat(@engine.environs.vessel_text(v)) if @engine.environs.vessel?(v)
         g = @engine.gear # (1.0.0: a mount's barding, a mech's plating: its own equipment ranks)
         lines.concat(g.rank_lines(v)) if g.enabled?
         lines << "{dim}You are #{position_of(viewer) ? "at the #{position_name(v, position_of(viewer))} position" : 'not aboard'}.{x}" if viewer
@@ -187,6 +188,8 @@ module YamiMUD
         out["weapons"] = Array(weapon_items(v)).map(&:name) unless biological?(v)
         out["combat"] = combat.enabled? && combat.engaged?(v)
         out["route"] = Array(vd(v).dig("nav", "route")).size if vd(v)["nav"]
+        env = @engine.environs.vessel_payload(v)
+        out["environment"] = env if env
         out
       end
 

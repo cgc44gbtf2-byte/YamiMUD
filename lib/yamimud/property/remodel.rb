@@ -162,7 +162,7 @@ module YamiMUD
 
       def upgrade!(c, p)
         active!
-        t = next_tier(p) or raise ValidationError, "#{p.name} is as grand as a #{p.type.name.downcase} gets."
+        t = next_tier(p) or raise ValidationError, "#{p.name} is as grand as #{Appearance::Grammar.with_article(p.type.name.downcase)} gets."
         raise ValidationError, "Only its owners improve #{p.name}." unless majority?(c, p) || staff?(c)
         if (why = (r = first_room(p)) && outer_refusal(c, r, "construction"))
           raise ValidationError, why

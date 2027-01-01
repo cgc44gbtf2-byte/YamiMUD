@@ -86,6 +86,25 @@ module YamiMUD
       end
     end
 
+    # Accounts with a role above player, the highest first. All accounts are
+    # read once, the first time somebody asks; after that every account saved
+    # is looked at, so that who is promoted or demoted is there or gone at once.
+    # (reading many of them: in a job, which takes turns with the game)
+    def staff
+      @staff ||= {}
+      unless @staff_known
+        each_account do |a|
+          Jobs.checkpoint
+          @staff[a.key] = true unless a.role == "player"
+        end
+        @staff_known = true
+      end
+      list = @staff.keys.filter_map { |k| find(k) }.reject { |a| a.role == "player" || a.banned }
+      list.sort_by { |a| [-Permissions.rank(a.role), a.name.downcase] }
+    end
+
+    def staff_known? = @staff_known == true
+
     def any_owner? = each_account.any? { |a| a.role == "owner" }
 
     def policy = (@policy ||= Password::Policy.from_config(@config))
@@ -122,6 +141,7 @@ module YamiMUD
     end
 
     def save(account, tx = nil)
+      @staff[account.key] = true if @staff && account.role != "player"
       if tx
         tx.write_json(path(account.name), account.to_h)
       else

@@ -7,6 +7,28 @@ module YamiMUD
       module General
         module_function
 
+        # The head of a list about the game itself: its name, the engine's as
+        # in its logo.
+        def branded(ctx, what)
+          name = ctx.engine.config["server.name"].to_s
+          Views.heading(ctx.actor, Presentation::Brand.logo(name) ? Presentation::Brand.name(name) : name, what)
+        end
+
+        STAFF = { "owner" => "Owner", "admin" => "Administrator", "builder" => "Builder" }.freeze
+
+        # Whoever has a role now: the first character of their account, and the
+        # role. Accounts without a character are left out, for the name of an
+        # account is what its owner signs in with.
+        def staff_text(ctx, list)
+          rows = list.reject { |a| a.characters.empty? }.map { |a| [ANSI.escape(a.characters.first), STAFF[a.role]] }
+          f = Views.format_for(ctx.actor)
+          width = rows.map { |name, _| ANSI.visible_length(name) }.max.to_i
+          lines = [branded(ctx, "Staff")]
+          rows.each { |name, role| lines << "  {bwhite}#{name}{x}#{' ' * (width - ANSI.visible_length(name) + 3)}#{f.c(:subheading, role)}" }
+          lines << "Nobody has a staff role yet." if rows.empty?
+          lines.join("\n")
+        end
+
         def register(r)
           r.register("look", aliases: %w[l], priority: 100, usage: "look [target | direction | in <container> | outside]",
                              help: "Describe your surroundings, an exit, or something nearby.") do |ctx|
@@ -37,7 +59,7 @@ module YamiMUD
             end
             ach = ctx.engine.achievements
             titled = ach.active? && ach.policy("who_titles") != false
-            # (1.0.14) packs add columns with `who_detail` definitions: a
+            # packs add columns with `who_detail` definitions: a
             # `text { |char, viewer, api| ... }` hook answering words (nil:
             # nothing), an optional `heading` and `order`
             details = ctx.engine.content.all(:who_detail).sort_by { |d| [d[:order] || 100, d.id.to_s] }
@@ -52,7 +74,7 @@ module YamiMUD
               [titled ? ach.decorated_name(c) : c.name, cols, "#{badge}#{ld}"]
             end
             used = details.each_index.select { |i| rows.any? { |r| !r[1][i].empty? } }
-            lines = ["{bwhite}Players online:{x}"]
+            lines = [General.branded(ctx, "Who is online")]
             if used.empty?
               rows.each { |name, _, tail| lines << "  #{name}#{tail}" }
             else
@@ -67,8 +89,21 @@ module YamiMUD
                 lines << "  #{(pad.(name, nw) + used.each_with_index.map { |i, k| "  #{pad.(cols[i], ws[k])}" }.join).rstrip}#{tail}"
               end
             end
-            lines << "#{players.size} player#{'s' unless players.size == 1} online."
+            staff = players.count { |c| (r = c.session&.account&.role) && r != "player" }
+            lines << "" << "#{players.size} player#{'s' unless players.size == 1} online#{", #{staff} of them staff ('wizlist')" if staff.positive?}."
             ctx.reply(lines.join("\n"))
+          end
+
+          r.register("wizlist", owner: :about, aliases: %w[wiz], abbrev: false, help: "List the staff of this game.") do |ctx|
+            accounts = ctx.engine.accounts
+            next ctx.reply(General.staff_text(ctx, accounts.staff)) if accounts.staff_known?
+
+            # (the first time every account is looked at: beside the game, not instead of it)
+            me = ctx.actor
+            ctx.engine.jobs.start("staff list", work: -> { accounts.staff }, done: lambda { |list, err|
+              Log.exception(err, "staff list") if err
+              me.send_text(list ? General.staff_text(ctx, list) : "The staff list cannot be read now. Try again later.") if me.world
+            })
           end
 
           r.register("color", aliases: %w[colour], usage: "color [on|off|auto|16|256|truecolor]",

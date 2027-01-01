@@ -38,7 +38,7 @@ module YamiMUD
       @spawned_by = spawned_by
     end
 
-    # (1.0.0) The name the game shows everywhere (messages, lists, the
+    # The name the game shows everywhere (messages, lists, the
     # client's panels): the item's own custom or generated name when it
     # has one (Gear::ItemData "name": a named ring, a crafted sword's
     # name), otherwise its base name. Saved as the base name (Entity#to_h

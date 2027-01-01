@@ -54,3 +54,5 @@ include_file "lib/recommend.rb"     # recommendations, quests worth taking
 include_file "lib/guide.rb"         # the beginner guide
 include_file "lib/newcomers.rb"     # protection, guides, channel, mentors
 include_file "lib/aftermath.rb"     # after a defeat, after an absence
+include_file "lib/atlas.rb"         # (1.2.0) maps, marks and the capital's map (data/atlas.yml)
+include_file "lib/web.rb"           # (1.2.0) the web client: look, words, buttons

@@ -59,7 +59,7 @@ module YamiMUD
 
         def effects(ctx)
           words = ctx.argv
-          # (1.0.12) the effects on you (combat states, timed effects,
+          # the effects on you (combat states, timed effects,
           # injuries): alone, or before your equipment's effects
           return ctx.reply(active_block(ctx) || "No effects are on you.") if words.first&.downcase == "active"
 

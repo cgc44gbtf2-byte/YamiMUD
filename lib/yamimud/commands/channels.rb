@@ -51,7 +51,7 @@ module YamiMUD
         @engine.world.players.each do |c|
           next unless can_hear?(c, channel)
 
-          c.send_text(line)
+          c.tagged({ "c" => "chat", "ch" => channel.name, "staff" => channel.capability.to_s == "play" ? nil : true }.compact) { c.send_text(line) }
           @engine.gmcp_channel_text(c, channel.name, speaker.name, line)
         end
       end

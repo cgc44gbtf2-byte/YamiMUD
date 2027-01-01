@@ -27,15 +27,15 @@ module YamiMUD
           reg.("skill", "#{nm.('skill')} <name> | #{nm.('skill')} tree [<name>] | #{nm.('skill')} progress | #{nm.('skill')} requirements <name>",
                "One skill in full (rank, progress, sources, techniques, specializations, passive effects); the tree of " \
                "skills and branches; progress towards the next ranks; what learning a skill needs.") { |ctx| skill(ctx) }
-          # (1.0.16) 'abilities aliases' / 'techniques aliases': with their shortcuts
-          # (1.0.19) a name after any of them: that one in full
+          # 'abilities aliases' / 'techniques aliases': with their shortcuts
+          # a name after any of them: that one in full
           reg.("abilities", "#{nm.('abilities')} [all | aliases | <name>]", "Your abilities: known (shortcut, cost, cooldown, ready), what you can learn now, and (with 'all') locked; a name shows one in full; 'aliases': every technique with its shortcuts.") { |ctx| ctx.arg(0)&.downcase == "aliases" ? aliases(ctx) : techniques(ctx, "ability") }
           reg.("techniques", "#{nm.('techniques')} [all | aliases | <name>]", "Your techniques of every kind: known (shortcut, cost, cooldown, ready), what you can learn now, and (with 'all') locked; a name shows one in full; 'aliases': with their shortcuts.") { |ctx| ctx.arg(0)&.downcase == "aliases" ? aliases(ctx) : techniques(ctx, nil) }
           reg.("spells", "#{nm.('spells')} [all | <name>]", "Your spells: known, what you can learn now and (with 'all') locked; a name shows one in full.") { |ctx| techniques(ctx, "spell") }
           reg.("train", "#{nm.('train')} [<skill or technique>]",
                "With a trainer here: what they teach and for what, or train a skill or learn a technique from them.") { |ctx| train(ctx) }
           reg.("learn", "#{nm.('learn')} <technique | book or scroll>", "Learn a technique open to you, or study a book or scroll you carry.") { |ctx| learn(ctx) }
-          reg.("practice", "#{nm.('practice')} <skill>", "Practise a skill with training equipment here (or alone, where the skill allows).") { |ctx| practice(ctx) }
+          reg.("practice", "#{nm.('practice')} <skill>", "Practice a skill with training equipment here, or without it if the skill allows that.") { |ctx| practice(ctx) }
           reg.("masteries", nm.("masteries"), "The skills you have mastered and the specializations you have learned.") { |ctx| masteries(ctx) }
           reg.("teach", "#{nm.('teach')} <who> <skill>", "Teach another player here some of a skill you know well.") { |ctx| teach(ctx) }
         end
@@ -95,11 +95,11 @@ module YamiMUD
           end
           return ctx.reply("You have no skills#{want ? ' there' : ''} yet. 'skill tree' shows what there is to learn.") if ids.empty?
 
-          # (1.0.11) categories are shown by name: two packs' "Combat" are one heading
+          # categories are shown by name: two packs' "Combat" are one heading
           label = ->(cid) { cats[cid]&.name || cid.to_s.capitalize }
           groups = ids.group_by { |id| label.(l.defs.skill(id).category) }
           order = ->(name) { cats.values.select { |c| c.name == name }.map(&:order).min || 0 }
-          # (1.0.19) one table: a header once, each category a heading in it,
+          # one table: a header once, each category a heading in it,
           # the columns lined up across them
           tables = groups.sort_by { |name, _| [order.(name), name] }.map do |name, list|
             rows = list.sort_by { |id| l.defs.skill(id).name }.map do |id|
@@ -157,8 +157,9 @@ module YamiMUD
           else
             info << ["Status", "not learned"]
             why = l.skill_problems(ch, st.id)
-            info << ["Needs", why.empty? ? "nothing more: find a way to learn it" : why.join(" ")]
+            info << ["Needs", why.empty? ? "nothing more" : why.join(" ")]
           end
+          info << ["To increase it", ways(ctx, st).join(" ")]
           if (p = st.skill["parent"]) && (ps = l.defs.skill(p))
             info << ["Branch of", ps.name]
           end
@@ -179,6 +180,9 @@ module YamiMUD
           end
           ctx.reply(f.card(head, [[nil, info], ["Techniques", tech_rows], ["Specializations", spec_rows], ["Passive effects", passive_rows]]))
         end
+
+        # What raises it, in the words of its help page.
+        def ways(ctx, st) = ctx.engine.presentation.help.reference.skill_ways(st, st.skill || {}).compact
 
         def source_name(ctx, src)
           src == "permanent" ? "Learned" : Presentation::Sources.label(ctx.engine, src, entity: ctx.actor)
@@ -244,12 +248,9 @@ module YamiMUD
             ok, why = Gear::Conditions.check(ctx.engine, ch, h["requires"])
             rows << [f.status(ok, ok ? "other requirements" : why.to_s), ""]
           end
-          methods = Array(h["methods"] || l.skill_policy("methods")) - %w[script admin]
           out = [f.header("#{st.name}: requirements")]
           out << (rows.empty? ? "  Nothing to meet first." : f.table(rows.map { |a, b| [a, b] }, headers: %w[Requirement You]))
-          out << "  Learned through: #{methods.join(', ')}."
-          trainers = l.defs.trainers.values.select { |t| t.skills.key?(st.id) }
-          out << "  Taught by: #{trainers.map(&:name).join(', ')}." unless trainers.empty?
+          out.concat(ways(ctx, st).map { |x| f.wrap(x, indent: 2) })
           out << "  #{f.c(:good, 'You have learned it.')}" if l.learned_skill?(ch, st.id)
           f.lines(*out)
         end
@@ -264,7 +265,7 @@ module YamiMUD
           ctx.reply(Shortcuts.all_list(sc, ctx.actor))
         end
 
-        # (1.0.19) What you know as a table (shortcut, cost, cooldown, ready
+        # What you know as a table (shortcut, cost, cooldown, ready
         # now), by skill; what you can go and learn now and how; the rest
         # counted. A name: that one in full.
         def techniques(ctx, kind)
@@ -382,7 +383,7 @@ module YamiMUD
             names = hits.map { |t, _, _| t.name }.sort.first(8)
             ctx.fail!("'#{phrase}' could be #{names.join(', ')}#{hits.size > 8 ? ' ...' : ''}.")
           end
-          # (1.0.36) the same page as 'help <name>'
+          # the same page as 'help <name>'
           ref = ctx.engine.presentation.help.reference
           t = hits.first.first
           ctx.reply(ref.page(f, Presentation::Reference::Hit.new("technique", t.id, t.name, t), ctx.actor))

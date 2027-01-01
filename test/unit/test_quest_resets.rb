@@ -38,6 +38,10 @@ class TestQuestResets < Minitest::Test
     @q.accept(@c, q)
     @q.complete(@c, q)
     assert_match(/can be taken again in 1 hour/, @q.refusal(@c, q))
+    { 3 => "1 hour(s)", 45 => "1 hour(s)", 75 => "59 minute(s)", 3550 => "1 minute(s)" }.each do |ago, left|
+      @c.quest_log["last"][q.key] = (Time.now - ago).utc.iso8601
+      assert_includes @q.refusal(@c, q), "again in #{left}", "#{ago} seconds ago"
+    end
     @c.quest_log["last"][q.key] = (Time.now - 3601).utc.iso8601
     assert_nil @q.refusal(@c, q), "after the reset period"
     @q.accept(@c, q)

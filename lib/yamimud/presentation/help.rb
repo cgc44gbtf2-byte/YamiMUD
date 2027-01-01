@@ -40,7 +40,7 @@ module YamiMUD
       }.freeze
 
       Entry = Struct.new(:id, :title, :aliases, :category, :summary, :text, :syntax, :arguments, :requirements,
-                         :examples, :related, :keywords, :permission, :kind, :source, :commands, keyword_init: true) do
+                         :examples, :related, :keywords, :permission, :kind, :source, :commands, :details, keyword_init: true) do
         def command? = kind == :command
         def names = [id, title.to_s.downcase, *aliases].map { |n| n.to_s.downcase.tr(" ", "_") }.uniq
       end
@@ -52,7 +52,7 @@ module YamiMUD
 
       # -- the index ------------------------------------------------------------------------------------
 
-      # (1.0.36) Statistics, resources, skills, techniques, states.
+      # Statistics, resources, skills, techniques, states.
       def reference = (@reference ||= Reference.new(@p))
 
       def categories
@@ -71,7 +71,7 @@ module YamiMUD
       def category_title(id) = categories.dig(id.to_s, "title") || id.to_s.tr("_", " ").capitalize
 
       def entries
-        sig = [@engine.content.all(:help_topic).map(&:object_id), @p.records.object_id, @engine.commands.version]
+        sig = [@engine.content.all(:help_topic).map(&:object_id), @engine.content.all(:help_details).map(&:object_id), @p.records.object_id, @engine.commands.version]
         return @entries[1] if @entries && @entries[0] == sig
 
         out = {}
@@ -83,8 +83,23 @@ module YamiMUD
         out
       end
 
+      # (1.1.2) What a pack says beyond the first line (PackContext#help_details).
+      # Where several packs speak of one thing, the last of them in the
+      # configuration's order is heard: a game's words for an engine pack's
+      # skill (1.2.0).
+      def details(kind, id)
+        list = @engine.content.all(:help_details)
+        sig = [list.size, list.first&.object_id, list.last&.object_id]
+        unless @details && @details[0] == sig
+          order = Array(@engine.config["game.content_packs"])
+          @details = [sig, list.sort_by.with_index { |d, i| [order.index(d.pack.to_s) || order.size, i] }.to_h { |d| [d[:subject], d[:text].to_s] }]
+        end
+        t = @details[1]["#{kind}:#{id}"].to_s
+        t.empty? ? nil : t
+      end
+
       # What a role may see.
-      # (1.0.26) what a player could ask 'help' for: topics' titles and
+      # what a player could ask 'help' for: topics' titles and
       # aliases (commands are named by themselves), for suggestions
       def topic_names(role)
         visible(role).reject(&:command?).flat_map { |e| [e.title.to_s.downcase, *Array(e.aliases).map { |a| a.to_s.downcase.tr("_", " ") }] }.uniq
@@ -97,7 +112,7 @@ module YamiMUD
         return nil if w.empty?
 
         list = visible(role)
-        # (1.0.17) a topic before a command of the same word ('help
+        # a topic before a command of the same word ('help
         # autotech': the guide, with the command's use under it), by its
         # own name or a declared alias; by its title only after commands
         topics = list.reject(&:command?)
@@ -124,7 +139,7 @@ module YamiMUD
 
         visible(role).filter_map do |e|
           hay = { names: e.names.join(" "), title: e.title.to_s.downcase, keywords: Array(e.keywords).join(" ").downcase,
-                  summary: e.summary.to_s.downcase, body: [e.text, Array(e.syntax).join(" "), Array(e.examples).flatten.join(" "), Array(e.commands).flatten.join(" ")].join(" ").downcase }
+                  summary: e.summary.to_s.downcase, body: [e.text, e.details, Array(e.syntax).join(" "), Array(e.examples).flatten.join(" "), Array(e.commands).flatten.join(" ")].join(" ").downcase }
           score = 0
           ok = words.all? do |w|
             s = 0
@@ -142,7 +157,7 @@ module YamiMUD
 
       # -- pages ------------------------------------------------------------------------------------
 
-      # (1.0.17) Pages laid out like the handbook: a short contents page,
+      # Pages laid out like the handbook: a short contents page,
       # a page per category, and every category, topic and command a link
       # ({send:...}: clickable where the client shows links, the same words
       # to type elsewhere).
@@ -221,7 +236,7 @@ module YamiMUD
         list = in_category(cat, role)
         topics = list.reject(&:command?)
         cmds = list.select(&:command?)
-        parts = [f.header(category_title(cat), "#{list.size} entries")]
+        parts = [f.header(category_title(cat), "#{list.size} #{list.size == 1 ? 'entry' : 'entries'}")]
         if also
           parts << f.wrap("#{f.c(:label, 'Command:')} #{command_link(f, also)} - " \
                           "#{also.summary.to_s.sub(/\.\z/, '')}. #{f.hint("'help command #{also.id}' for more.")}")
@@ -288,13 +303,15 @@ module YamiMUD
                                        (f.hint("#{refs.size - 12} more: add words to narrow the search.") if refs.size > 12)].compact))
       end
 
-      # (1.0.19) A page reads top to bottom: title, what it is in a line,
+      # A page reads top to bottom: title, what it is in a line,
       # how to type it, a few short paragraphs, the commands that go with
       # it in a table, examples that say what they do, where to go next.
       def entry_page(f, e, role, nav: true)
         title = e.command? ? e.id.to_s : label_of(e, role)
         parts = [f.header(title)]
-        parts << f.wrap(f.c(:dim, e.summary.to_s)) unless e.summary.to_s.empty? || e.text.to_s.strip.start_with?(e.summary.to_s.strip)
+        lead = e.summary.to_s.empty? || e.text.to_s.strip.start_with?(e.summary.to_s.strip) ? "" : e.summary.to_s
+        lead = [lead, e.details].compact.reject(&:empty?).join(" ")
+        parts << f.wrap(f.c(:dim, lead)) unless lead.empty?
         if (syn = Array(e.syntax)).any?
           parts += ["", f.subheader("Usage"), syntax_lines(f, syn, e.command? ? e.id : nil)]
         end
@@ -456,7 +473,7 @@ module YamiMUD
         end
         # a topic first, then a category ('help combat': the subject), then a command
         e = find(q, role)
-        # (1.0.36) statistics, resources, skills, techniques, states: by name,
+        # statistics, resources, skills, techniques, states: by name,
         # before a command it only abbreviates; beside a topic or command of
         # the same name, a line says how to ask for them
         refs = reference.find(q, actor)
@@ -549,9 +566,10 @@ module YamiMUD
           e.aliases = (Array(e.aliases) + prev.aliases).uniq
           e.category ||= prev.category
           e.related = (Array(e.related) + Array(prev.related)).uniq
+          e.details ||= prev.details
         end
         if prev
-          # (1.0.0) an override never lowers who may read: the stricter of the two permissions stands,
+          # an override never lowers who may read: the stricter of the two permissions stands,
           # so a topic, a pack's or a Studio record can't open a staff command's page to players
           strict = Help.stricter(prev.permission, e.permission)
           unless strict == e.permission
@@ -581,7 +599,8 @@ module YamiMUD
         Entry.new(id: c.name, title: c.name, aliases: c.aliases, category: meta[:category] || cat, summary: summary,
                   text: [body, meta[:text]].compact.join("\n\n"), syntax: meta[:syntax] || [c.usage.to_s.empty? ? c.name : c.usage.to_s], arguments: args,
                   requirements: meta[:requirements], examples: meta[:examples] || [], related: meta[:related] || [],
-                  keywords: meta[:keywords] || [], permission: c.capability.to_s, kind: :command, source: "command", commands: meta[:commands] || [])
+                  keywords: meta[:keywords] || [], permission: c.capability.to_s, kind: :command, source: "command", commands: meta[:commands] || [],
+                  details: details(:command, c.name) || HelpDetails.command(c.name))
       end
 
       def topic_entry(id, h, source)
@@ -593,8 +612,10 @@ module YamiMUD
                   syntax: Array(g.(:syntax)), arguments: g.(:arguments).is_a?(Hash) ? g.(:arguments).transform_keys(&:to_s) : {},
                   requirements: g.(:requirements), examples: Array(g.(:examples)), related: Array(g.(:related)).map(&:to_s),
                   keywords: Array(g.(:keywords)).map(&:to_s), permission: (g.(:permission) || "play").to_s, kind: :topic, source: source,
-                  commands: g.(:commands).is_a?(Hash) ? g.(:commands).to_a : Array(g.(:commands)))
+                  commands: g.(:commands).is_a?(Hash) ? g.(:commands).to_a : Array(g.(:commands)),
+                  details: g.(:details) || details(:topic, id.to_s.downcase) || (HelpDetails.topic(id) if source == "engine"))
       end
+
     end
   end
 end

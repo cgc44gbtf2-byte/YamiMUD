@@ -35,7 +35,7 @@ module YamiMUD
         @specs.clear
         @engine.events.unsubscribe_owner(self)
         @engine.events.subscribe(:actor_left, owner: self) { |e| get_up(e[:actor], e[:direction] && "You get up.") }
-        # (1.0.33) nobody fights lying down
+        # nobody fights lying down
         @engine.events.subscribe(:combat_participant_joined, owner: self) { |e| get_up(e[:actor], "{yellow}You get to your feet.{x}") }
         @world.each_item { |i| attach(i) }
         self
@@ -195,6 +195,7 @@ module YamiMUD
           end
         end
         @world.exit_changed(room, ex)
+        @engine.events.publish(:door_changed, room: room, exit: ex, actor: nil)
       end
 
       # -- durability ------------------------------------------------------------------
@@ -290,7 +291,7 @@ module YamiMUD
         settle(actor, item, position)
       end
 
-      # (1.0.33) Sits, rests or sleeps where one is, without furniture. In a
+      # Sits, rests or sleeps where one is, without furniture. In a
       # room with a bed (flag "bed") it is as good as furniture.
       def use_ground(actor, position)
         raise ValidationError, "You can sit, rest or sleep." unless GROUND.include?(position)

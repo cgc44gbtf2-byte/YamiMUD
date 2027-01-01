@@ -113,7 +113,7 @@ module YamiMUD
           in_background([:diff, key, live&.def_version, d.area.def_version, d.area.object_id], "comparing #{d.area.rooms.size} rooms", &diff)
         end
 
-        # (1.0.0) One entity of a draft beside its live version, for review:
+        # One entity of a draft beside its live version, for review:
         # {area, kind, id} -> {live, draft, changed}. Read only.
         #
         # Area drafts: kind room, prototype, "area" (the area's own settings)
@@ -169,7 +169,7 @@ module YamiMUD
           record_sides(ctx, kind, rid, sides)
         end
 
-        # (1.0.0) The id a record of this area is stored under, from what was
+        # The id a record of this area is stored under, from what was
         # asked: the id itself, or "<area>:<id>" for this area. Anything else
         # is refused: a malformed id, another area's prefix, or (from data
         # that predates the id rule) a stored id that the prefixed form
@@ -332,7 +332,7 @@ module YamiMUD
 
               ah = JSON.parse(a)
               bh = JSON.parse(b)
-              changed = (ah.keys | bh.keys).reject { |k| ah[k] == bh[k] }
+              changed = Attributes.changed_fields(ah, bh)
               lines << "~ room #{id}: #{changed.join(', ')}"
               counts["rooms_changed"] += 1
             end
@@ -357,7 +357,7 @@ module YamiMUD
           end
           lm = live ? live.meta_h.except("rooms", "prototypes", "version") : {}
           dm = draft.meta_h.except("rooms", "prototypes", "version")
-          (lm.keys | dm.keys).each { |k| lines << "~ area #{k}" if lm[k] != dm[k] }
+          Attributes.changed_fields(lm, dm).each { |k| lines << "~ area #{k}" }
           { "lines" => lines, "counts" => counts }
         end
 
@@ -387,7 +387,7 @@ module YamiMUD
           [202, { "pending" => true, "message" => "validating #{d.area.rooms.size} rooms in the background" }]
         end
 
-        def report_json(r) = { "ok" => r.errors.empty?, "errors" => r.errors.first(500), "warnings" => r.warnings.first(500) }
+        def report_json(r) = { "ok" => r.errors.empty?, "errors" => r.errors.first(500), "warnings" => r.warnings.first(500), "infos" => r.infos.first(500) }
 
         # What publishing would do: the diff, validation, whether the live
         # area changed meanwhile, and who would be moved out of removed rooms.
@@ -493,7 +493,7 @@ module YamiMUD
             area.load_extras(h)
             area.name = h["name"]
             area.reset_interval = h["reset_interval"]
-            area.props = h["props"] || {}
+            area.props = Attributes.bare(h["props"])
             area.builders.replace(Array(h["builders"]))
             area.flags.replace(Set.new(Array(h["flags"])))
             area.resets.replace(Array(h["resets"]))

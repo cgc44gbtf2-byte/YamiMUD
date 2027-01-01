@@ -2,7 +2,7 @@
 
 module YamiMUD
   module Combat
-    # (1.0.12) The combat feed (mixed into Combat::System;
+    # The combat feed (mixed into Combat::System;
     # docs/PRESENTATION.md#combat-presentation): what each reader is told,
     # after the combat system has resolved it.
     #
@@ -70,7 +70,7 @@ module YamiMUD
         return CT::DEFAULT_READER unless listener.is_a?(Character)
 
         prefs = listener.respond_to?(:setting) ? listener.setting(::YamiMUD::Presentation::Prefs::KEY) : nil
-        # (1.0.12) the window's width as the client reports it now (NAWS):
+        # the window's width as the client reports it now (NAWS):
         # a resized window is laid out for its new width at once
         proto = listener.session.respond_to?(:protocols) ? listener.session.protocols : nil
         key = [prefs.object_id, listener.session.object_id, @pres_config&.first, @engine.presentation.themes.object_id,
@@ -102,7 +102,7 @@ module YamiMUD
         cb = combatant_of(reader)
         ctl = controller_of(actor)
         return :party if same_party?(reader, ctl)
-        # (1.0.12) a companion is on its owner's side: the owner's party's
+        # a companion is on its owner's side: the owner's party's
         if (own = owner_of_companion(actor)) && (own.equal?(reader) || same_party?(reader, own))
           return :party
         end
@@ -322,7 +322,7 @@ module YamiMUD
         r = reader_of(listener)
         buf[:groups].map do |group, g|
           rows = g[:who].sort_by { |_, (h, _, d)| [-d, -h] }
-          # (1.0.12) the six who did most, the rest counted: a line, not a list
+          # the six who did most, the rest counted: a line, not a list
           extra = rows.size > CONDENSE_NAMES ? rows.size - CONDENSE_NAMES : 0
           shown = rows.first(CONDENSE_NAMES)
           title = group == "companions" ? term("companions") : (g[:numbers] ? term("party_damage") : term("allies"))
@@ -416,20 +416,20 @@ module YamiMUD
         mine[:flush] = staged
         tell(actor, mine)
         act_others = build.(facts.(false, "cinematic"))
-        # (1.0.12) the build-up under every heading, not only in cinematic
+        # the build-up under every heading, not only in cinematic
         act_std = build.(facts.(false, "standard"))
         lines_of = ->(*l) { [l.first, *l.drop(1).compact].join("\n") }
         # (an attack already telegraphed is not announced again as it lands,
         # but for an area attack: the heading its results are told under)
         foe = a.data[:telegraphed] && !area_action?(a) ? false : "{!enemy} {@enemy_ability}#{title_name(actor)} — #{name.upcase}{x}"
-        # (1.0.12) other players' techniques are headed in every mode, as
+        # other players' techniques are headed in every mode, as
         # one line (the activation sentence too in cinematic): what a party
         # member unleashes is worth seeing, unlike their ordinary blows
         friend = "{!ability} {@ally}#{actor.pn} — #{name.upcase}{x}"
         friend_short = "{!ability} {@ally}#{actor.pn}: #{name}{x}"
         friendly = { "standard" => lines_of.(friend, act_std), "cinematic" => [friend, act_others].compact.join("\n"), "compact" => friend_short }
         if companion?(actor)
-          # (1.0.12) a companion's technique: a short heading for its owner,
+          # a companion's technique: a short heading for its owner,
           # nothing for the rest of the room (its blows are condensed there)
           owner = owner_of_companion(actor)
           own_head = lines_of.("{!companion} {@companion}#{title_name(actor)} — #{name.upcase}{x}", act_std)
@@ -448,7 +448,7 @@ module YamiMUD
         Log.exception(e, "combat: ability header")
       end
 
-      # (1.0.35) An ordinary attack that took a round to prepare comes.
+      # An ordinary attack that took a round to prepare comes.
       def announce_execution(a)
         return unless staged?(a) && Combatant.player?(a.controller)
 
@@ -481,11 +481,10 @@ module YamiMUD
         actor = a.actor
         room = actor.room or return
         verb = a.defn["messages"]&.[]("prepare")
-        # (1.0.12) a technique by its name ("Oda readies Puppet Strings."),
-        # an ordinary move as a thing ("Ashmaw readies a bite.")
+        # a technique by its name ("Oda readies Puppet Strings."),
+        # an ordinary move as a thing ("Grimjaw readies a bite.")
         named = ability_action?(a.defn) ? a.name.to_s : article(a.name.to_s.downcase)
         line = verb ? "#{actor.pn} #{verb}." : "#{actor.pn} readies #{named}."
-        rank = combat_rank(actor)
         area = area_action?(a)
         left = [a.exec_start.to_f - clock_now, 0].max
         rnd = a.data[:timing]&.dig(:rounds)&.first # (1.0.35)
@@ -496,7 +495,6 @@ module YamiMUD
         end
         wait = rnd ? "#{rnd} round#{'s' unless rnd == 1}" : "#{tech_num(left.round(1))}s"
         targets = Array(a.targets)
-        big = rank || area
         a.data[:telegraphed] = true
         build = lambda do |reader|
           aimed = targets.any? { |t| listeners(t).any? { |l| l.equal?(reader) } }
@@ -591,7 +589,7 @@ module YamiMUD
       end
 
       # The banner for one reader:
-      #   ━━━━ WORLD BOSS: ASHMAW ━━━━━━━━━━━━━━━━━
+      #   ━━━━ WORLD BOSS: GRIMJAW ━━━━━━━━━━━━━━━━━
       #   Health    [████████░░░░░░░░░░░░] 40%
       #   Phase     II — Enraged
       #   Target    Kael
@@ -743,7 +741,7 @@ module YamiMUD
           return if actor.equal?(target) && kind == :buff && !ok
 
           if ok
-            # (1.0.12) a line of its own, not a result line: an ability with
+            # a line of its own, not a result line: an ability with
             # a wind-up takes effect after others' lines, and "↳ Rampart
             # Stance" under someone else's blow read as theirs
             if actor.equal?(target)
@@ -767,7 +765,7 @@ module YamiMUD
         Log.exception(e, "combat: effect")
       end
 
-      # (1.0.12) An area attack's blows on others, for one onlooker: "Ashmaw's
+      # An area attack's blows on others, for one onlooker: "Grimjaw's
       # Quake catches Vex, Darius and 9 others; Oda and Yami avoid it."
       AREA_COUNTS = { 2 => "two", 3 => "three", 4 => "four", 5 => "five", 6 => "six", 7 => "seven", 8 => "eight", 9 => "nine" }.freeze
 
@@ -852,7 +850,7 @@ module YamiMUD
       end
 
       # Buffs given to others this moment, one line per buff: "You give
-      # Bulwark of Kharn (20s) to Vex, Darius and 4 others."
+      # Bulwark of Iron (20s) to Vex, Darius and 4 others."
       def flush_given
         return if @given.nil? || @given.empty?
 
@@ -1090,8 +1088,8 @@ module YamiMUD
       end
 
       # An ability is told by its own verb, a spell by what it looses ("lance
-      # of frost"), else by its name ("Riving Cut").
-      # (1.0.12) How hard a blow sounds is its share of the defender's
+      # of frost"), else by its name ("Crescent Strike").
+      # How hard a blow sounds is its share of the defender's
       # health, up to a reference (combat_presentation severity_health,
       # default 200): a 56-point cut into a boss of 4,000 is a real wound,
       # not a scratch, though it is no more than that. Words only.
@@ -1105,7 +1103,7 @@ module YamiMUD
         mv = (a.defn["messages"] || {})["verb"]
         return mv.to_s if mv
 
-        # (1.0.12) what a pack calls it (presentation: { noun: }), before
+        # what a pack calls it (presentation: { noun: }), before
         # what it is loosed as: a drone strike carried as a beam is still
         # a drone strike
         pn = a.defn["presentation"].is_a?(Hash) ? a.defn["presentation"]["noun"] : nil

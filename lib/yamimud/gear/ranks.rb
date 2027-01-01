@@ -224,7 +224,7 @@ module YamiMUD
       def compute_rank_score(t, item, v, actor)
         f = t["factors"] || {}
         enh = v.enhancements || {}
-        # (1.0.0) with an "ascension" factor, ascension tracks score only
+        # with an "ascension" factor, ascension tracks score only
         # there (and through "tracks" when named): never twice
         enh = enh.reject { |tid, _| Gear.ascension_track?(@defs.enhancement(tid)) && !(f["tracks"] || {}).key?(tid) } if f.key?("ascension")
         s = f["base"].to_f

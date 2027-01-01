@@ -2,9 +2,9 @@
 
 # Configuration Reference
 
-Every setting of YamiMUD 1.0.42, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
+Every setting of YamiMUD 1.2.0, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
 
-[server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [parties](#parties) · [extraction](#extraction) · [territory](#territory) · [warfare](#warfare) · [achievements](#achievements) · [construction](#construction) · [property](#property) · [notes](#notes) · [gear](#gear) · [localization](#localization) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [tls](#tls) · [websocket](#websocket) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging) · [deployment](#deployment)
+[server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [parties](#parties) · [extraction](#extraction) · [territory](#territory) · [warfare](#warfare) · [achievements](#achievements) · [construction](#construction) · [property](#property) · [notes](#notes) · [gear](#gear) · [localization](#localization) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [mapping](#mapping) · [environments](#environments) · [tls](#tls) · [websocket](#websocket) · [webclient](#webclient) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging) · [deployment](#deployment)
 
 ## server
 
@@ -12,10 +12,14 @@ Every setting of YamiMUD 1.0.42, from the annotated [config/yamimud.yml](../../c
 |---|---|---|
 | `server.name` | `"Ashen Dominion"` |  |
 | `server.pulse` | `0.1` | max seconds the loop sleeps between wake-ups |
-| `server.prompt_quiet` | `0.8` | (1.0.14) output nobody typed for (a fight) shares one prompt, once quiet this long (0: a prompt after every line) |
-| `server.prompt_hold` | `3` | (1.0.14) ...and at least this often while it goes on |
-| `server.banner_file` | `content/ashen_dominion/banner.txt` | text shown before login (%{name}, %{version}, %{online}); null: a plain line |
+| `server.prompt_quiet` | `0.8` | output nobody typed for (a fight) shares one prompt, once quiet this long (0: a prompt after every line) |
+| `server.prompt_hold` | `3` | ...and at least this often while it goes on |
+| `server.banner_file` | `content/ashen_dominion/banner.txt` | text shown before login (%{name}, %{version}, %{online}, %{logo}); null: the greeting below |
+| `server.banner_art` | `true` | greet with the YamiMUD logo in text while the name above begins with YamiMUD; false, or another name: one line |
 | `server.motd_file` | `content/ashen_dominion/motd.txt` | text shown after entering the game; null: none |
+| `server.policy_file` | `null` | the policies and terms of service that 'policies' shows; null: docs/POLICIES.md, while the name above begins with YamiMUD |
+| `server.policy_contact` | `null` | whom to ask about personal data, e.g. "privacy@example.org"; shown in their section on privacy |
+| `server.policy_retention` | `null` | how long which data are kept, in a sentence; shown there too |
 
 ## network
 
@@ -50,7 +54,7 @@ Every setting of YamiMUD 1.0.42, from the annotated [config/yamimud.yml](../../c
 | `storage.durable_ack` | `true` | players only see results that are already on disk |
 | `storage.failure_policy` | `"hold"` | if saving fails: hold = never acknowledge unsaved work (players are told); |
 | `storage.fallback_dir` | `"data-fallback"` | release = keep acknowledging (availability first). Admins: `storage release`. second write-ahead journal used when the data directory fails. |
-| `storage.legacy_fallback_dirs` | `[]` | Put it on ANOTHER disk/filesystem (e.g. /var/lib/yamimud-fallback); null disables. (1.0.9) Each universe gets a dedicated directory inside it, named after its data directory and universe id; nothing is replayed across universes. (1.0.9) other places earlier versions of this universe journalled |
+| `storage.legacy_fallback_dirs` | `[]` | Put it on ANOTHER disk/filesystem (e.g. /var/lib/yamimud-fallback); null disables. Each universe gets a dedicated directory inside it, named after its data directory and universe id; nothing is replayed across universes. other places earlier versions of this universe journalled |
 | `storage.snapshot_delay` | `0.25` | group-commit delay when durable_ack is off |
 | `storage.pretty_json` | `false` | true = indented data files (slower) |
 
@@ -107,10 +111,10 @@ Every setting of YamiMUD 1.0.42, from the annotated [config/yamimud.yml](../../c
 |---|---|---|
 | `game.start_room` | `"ad_meridian:hab_ring"` | never used in play: every character starts in their civilization's capital |
 | `game.content_dir` | `"auto"` | auto: the current release's content under bin/yamimud-supervisor, else content/ |
-| `game.content_packs` |  |  |
+| `game.content_packs` |  | The 24 engine packs, in their documented order, then the game. |
 | `game.strict_content` | `false` | true = refuse to boot if any pack fails to load |
 | `game.content_pinning` | `"auto"` | auto: if data/content.lock exists, refuse changed packs (bin/yamimud --pin-content) |
-| `game.suggestions` | `true` | required: refuse any unpinned pack; off: never check (1.0.26) a mistyped command or name is answered with near ones ("Did you mean 'equipment'?"); never run |
+| `game.suggestions` | `true` | required: refuse any unpinned pack; off: never check a mistyped command or name is answered with near ones ("Did you mean 'equipment'?"); never run |
 
 ## appearance
 
@@ -229,7 +233,7 @@ Every setting of YamiMUD 1.0.42, from the annotated [config/yamimud.yml](../../c
 
 | Setting | Default | |
 |---|---|---|
-| `presentation.theme` | `default` | default (the game's own: with the Ashen Dominion, ashen), or ashen, classic, modern_dark, minimal, high_contrast, monochrome, muted, plain, or a pack's or the Studio's |
+| `presentation.theme` | `default` | default (the game's own if a pack names one, else yamimud while the game is called YamiMUD, else classic), yamimud (the logo's colours), classic, modern_dark, minimal, high_contrast, monochrome, muted, plain, or a pack's or the Studio's |
 | `presentation.width` | `auto` | auto (the client's window, else 80) or 40-250 columns |
 | `presentation.detail` | `standard` | compact \| standard \| detailed |
 | `presentation.prompt` | `classic` | off \| classic (rpg.prompt) \| minimal \| standard \| detailed \| custom |
@@ -239,14 +243,14 @@ Every setting of YamiMUD 1.0.42, from the annotated [config/yamimud.yml](../../c
 | `presentation.screenreader` | `auto` | auto (the client says, MTTS) \| on \| off |
 | `presentation.autolook` | `"on"` | the room when arriving |
 | `presentation.brief` | `"off"` | arriving shows rooms without their description |
-| `presentation.hud` | `"off"` | (1.0.0) a status line above the prompt: off \| compact \| full |
-| `presentation.map` | `"off"` | (1.0.0) a small map with the room: off \| on |
-| `presentation.bars` | `theme` | (1.0.0) progress bars: theme \| blocks \| shades \| dots \| ascii \| brackets |
-| `presentation.slots` | `filled` | (1.0.0) equipment shows filled \| all slots |
-| `presentation.notices` | `theme` | (1.0.0) success/warning/error marks: theme \| symbols \| words \| brackets |
-| `presentation.room` | `classic` | (1.0.0) rooms: classic lines \| sections (grouped by kind) |
-| `presentation.gap` | `"on"` | (1.0.0) a blank line between output and the prompt: on \| off |
-| `presentation.fallback_width` | `80` | (1.0.0) columns when the client doesn't report its size |
+| `presentation.hud` | `"off"` | a status line above the prompt: off \| compact \| full |
+| `presentation.map` | `"off"` | a small map with the room: off \| on |
+| `presentation.bars` | `theme` | progress bars: theme \| blocks \| shades \| dots \| ascii \| brackets |
+| `presentation.slots` | `filled` | equipment shows filled \| all slots |
+| `presentation.notices` | `theme` | success/warning/error marks: theme \| symbols \| words \| brackets |
+| `presentation.room` | `classic` | rooms: classic lines \| sections (grouped by kind) |
+| `presentation.gap` | `"on"` | a blank line between output and the prompt: on \| off |
+| `presentation.fallback_width` | `80` | columns when the client doesn't report its size |
 
 ## rpg
 
@@ -273,7 +277,7 @@ Every setting of YamiMUD 1.0.42, from the annotated [config/yamimud.yml](../../c
 | `rpg.prompt_resources` | `[health, stamina, energy]` |  |
 | `rpg.bar_width` | `10` |  |
 | `rpg.unrestricted_commands` | `[look, quit, help, resources, stats, score, who, save, stand, rest, sleep, sit]` |  |
-| `rpg.skill_commands` |  | (1.0.0) skills' players' commands (docs/SKILLS.md): their names and aliases |
+| `rpg.skill_commands` |  | skills' players' commands (docs/SKILLS.md): their names and aliases |
 | `rpg.skill_commands.skills` | `skills` |  |
 | `rpg.skill_commands.skills_aliases` | `[]` |  |
 | `rpg.skill_commands.skill` | `skill` |  |
@@ -336,7 +340,7 @@ Every setting of YamiMUD 1.0.42, from the annotated [config/yamimud.yml](../../c
 
 | Setting | Default | |
 |---|---|---|
-| `world.hierarchy` | `[universe, world, continent, region]` | zone levels above areas, outermost first |
+| `world.hierarchy` | `[universe, galaxy, star_system, world, planet, continent, region, zone]` | zone levels above areas, outermost first: use those the game needs. Packs add their own with world_level. |
 | `world.defaults` |  |  |
 | `world.defaults.lighting` | `null` | null: rooms are lit unless a zone, area or room says otherwise |
 | `world.time_scale` | `12` | default calendar: game seconds per real second (12 = a game day every 2 hours) |
@@ -350,6 +354,48 @@ Every setting of YamiMUD 1.0.42, from the annotated [config/yamimud.yml](../../c
 | `world.npc_step_seconds` | `3` | default NPC walking pace; prototype "speed" overrides |
 | `world.currency` | `drams` | name of the money unit for shops and quest rewards (Ashen Dominion's drams) |
 | `world.gameplay` | `true` | engine runs shops, factions and quests from records (false: data only) |
+
+## mapping
+
+| Setting | Default | |
+|---|---|---|
+| `mapping.travel` | `true` | may players travel automatically ('travel')? Routes are shown either way |
+| `mapping.travel_pace` | `0.5` | seconds between the steps of automatic travel, at least; terrain and speed add theirs |
+| `mapping.route_rooms` | `20000` | a search for a route looks at no more rooms than this |
+| `mapping.max_searches` | `32` | routes being looked for at one time |
+| `mapping.gmcp` | `true` | Yami.Map for Mudlet and other clients |
+| `mapping.requests_per_second` | `5` | Yami.Map.* requests a client may make |
+| `mapping.max_marks` | `100` | what each character may keep: markers of their own, |
+| `mapping.max_notes` | `100` | notes about places, |
+| `mapping.max_bookmarks` | `100` | bookmarks |
+| `mapping.max_routes` | `30` | and saved routes |
+
+## environments
+
+| Setting | Default | |
+|---|---|---|
+| `environments.enabled` | `true` | false: attributes such as gravity are shown on maps and do nothing |
+| `environments.aquatic` | `true` | swimming, diving, currents, waves |
+| `environments.aviation` | `true` | flying, falling, height limits, wind |
+| `environments.space` | `true` | weightlessness, orbit, drives |
+| `environments.oxygen` | `true` | breath, air supplies, drowning, suffocation |
+| `environments.atmosphere` | `true` | poisonous and corrosive air or water |
+| `environments.gravity` | `true` | weight, effort, falls and blows by gravity |
+| `environments.radiation` | `true` |  |
+| `environments.pressure` | `true` | the deep, thin air, vacuum, depth limits of hulls |
+| `environments.temperature` | `true` | cold and heat |
+| `environments.buoyancy` | `true` | what floats and what sinks |
+| `environments.flooding` | `true` | water in damaged hulls |
+| `environments.vehicle_damage` | `true` | breaches, crushing, crashes |
+| `environments.life_support` | `true` | air, warmth and gravity aboard, and what they use |
+| `environments.combat` | `true` | weapons under water and without weight |
+| `environments.severity` | `death` | how far places may harm anyone: warn, penalty, damage (never the last point) or death |
+| `environments.sinking` | `wreck` | a sinking vessel, unless its hull says: event, strand, wreck (lies on the bottom) or destroy |
+| `environments.npcs` | `companions` | who besides players is affected: companions, all or none |
+| `environments.offline` | `false` | does exposure go on for someone whose connection is lost? |
+| `environments.interval` | `2.0` | seconds between looks at someone who is exposed; nobody else is looked at |
+| `environments.vehicle_interval` | `4.0` | the same for a vessel with a leak, a fire in its life support or people breathing its air |
+| `environments.gmcp` | `true` | Char.Environment |
 
 ## tls
 
@@ -378,9 +424,23 @@ Every setting of YamiMUD 1.0.42, from the annotated [config/yamimud.yml](../../c
 | `websocket.max_frame` | `65536` | largest WebSocket frame accepted (bytes) |
 | `websocket.max_message` | `262144` | largest reassembled message (bytes) |
 | `websocket.serve_client` | `true` | a plain GET on the port serves the built-in web client |
-| `websocket.client_file` | `null` | another web client to serve instead of public/webclient.html |
+| `websocket.client_file` | `null` | another web client (one HTML file) to serve instead of the engine's |
 | `websocket.trusted_proxies` | `[]` | honour X-Forwarded-For from these addresses |
 | `websocket.public_url` | `"ws://yamimud.duckdns.org:4080/"` | advertised to MUD listings via MSSP, e.g. wss://mud.example.org:4080/ |
+
+## webclient
+
+The web client (docs/WEB_CLIENT.md). Content packs give a game its look and words (web_client, web_theme); what is set here comes before them.
+
+| Setting | Default | |
+|---|---|---|
+| `webclient.title` | `null` | shown at the top of the client; null: server.name |
+| `webclient.tagline` | `null` | a line under the title on the sign-in screen |
+| `webclient.theme` | `null` | the theme for players who chose none, e.g. minimalist, or a pack's |
+| `webclient.terms` | `{}` | this game's words for panels, e.g. {inventory: Pack, party: Fellowship} |
+| `webclient.refresh` | `1.0` | seconds between looks at what changed around a player (at least 0.25) |
+| `webclient.requests_per_second` | `5` | maps, routes and searches one client may ask for |
+| `webclient.resume_minutes` | `15` | after a lost connection, come back without the password for this long; 0: never |
 
 ## protocols
 
@@ -438,12 +498,13 @@ Mudlet-specific GMCP extras.
 
 ## deployment
 
-GitHub-integrated live update and deployment system (docs/DEPLOYMENT.md). (1.0.23) On in every release: staff can 'update check', 'update fetch' and apply from this game's repository. Nothing happens on its own: auto_check and automatic_deploy stay off. Never put tokens in this file (use token_env or a 0600 token_file).
+GitHub-integrated live update and deployment system (docs/DEPLOYMENT.md). Updates (docs/DEPLOYMENT.md). On in every release of this game: staff can 'update check', 'update fetch' from its repository, 'update import' a release from this machine (a folder, .zip, .tar.gz or .tar), validate, apply and roll back. Nothing happens on its own: auto_check and automatic_deploy stay off. Never put tokens in this file (use token_env or a 0600 token_file).
 
 | Setting | Default | |
 |---|---|---|
 | `deployment.enabled` | `true` |  |
-| `deployment.repository` | `"cgc44gbtf2-byte/YamiMUD"` |  |
+| `deployment.local_sources` | `[]` | folders besides deployment/engine/inbox that 'update import' may read, e.g. ["/srv/releases"] |
+| `deployment.repository` | `"cgc44gbtf2-byte/YamiMUD"` | optional: a GitHub repository for 'update check' and 'update fetch'; null: updates from this machine only |
 | `deployment.branch` | `"main"` |  |
 | `deployment.channel` | `"stable"` | stable \| development |
 | `deployment.auto_check` | `false` |  |

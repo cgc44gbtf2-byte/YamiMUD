@@ -8,7 +8,7 @@ module YamiMUD
     # into the primary (in order) once it recovers, or at the next boot.
     #
     # Ownership (1.0.9, hardened in 1.0.10). Several universes (configurations,
-    # e.g. the default world and Ashen Dominion) may share a fallback
+    # e.g. two games on one machine) may share a fallback
     # location; nothing is ever replayed into a universe unless it provably
     # belongs to it.
     #
@@ -102,7 +102,7 @@ module YamiMUD
       # restore are never replayed into it without an administrator's
       # decision.
       #
-      # (1.0.11) The generation is a fresh random id every time, and the
+      # The generation is a fresh random id every time, and the
       # epoch is one more than the highest the universe has had (the backup's
       # own, the live data's being replaced, and `seen`), so restoring the
       # same backup twice never yields the same recovery identity (1.0.10
@@ -130,7 +130,7 @@ module YamiMUD
         note!(root, u, { "event" => "restored", "backup" => backup, "epoch" => u["epoch"], "generation" => u["generation"] })
       end
 
-      # (1.0.11) Whether something tagged with (epoch, generation) belongs
+      # Whether something tagged with (epoch, generation) belongs
       # to the universe's current recovery generation. Before a universe's
       # first 1.0.11 restore it has no generation, and neither have its
       # journalled operations: the epoch decides, as in 1.0.10.

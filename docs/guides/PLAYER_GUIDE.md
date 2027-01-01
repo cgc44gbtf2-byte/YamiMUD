@@ -21,6 +21,14 @@ Any MUD client works (Mudlet, TinTin++, MUSHclient, a plain telnet), as does the
 
 Type `help newplayer`. In short: `look` (`l`) describes where you are; walk by typing a direction (`north`, `n`); `exits` and `map` show the ways out; `inventory` (`i`) and `equipment` show what you carry and use; `say`, `tell` and `chat` talk. Commands can be shortened while they stay unambiguous.
 
+## Finding your way
+
+The map fills in as you explore. `map` shows the rooms around you, `map area` the whole area, `map world` the areas you know, `map find bank` where a bank is. `route bank` shows the way there and `travel bank` walks it, one ordinary step at a time; type a direction to take over. `map mark old camp` marks a place, and `travel old camp` brings you back. In the browser, Alt+M opens the full map. `help maps` and `help navigation` explain everything ([Maps and navigation](../MAPPING.md)).
+
+## Water, air and space
+
+In a game that has them, `environment` tells what a place is like and what it does to you, and which ways of moving you have. In water, `swim north`, `dive`, `surface` and `float` do what they say; look at your breath and your stamina. Buy a tank before you dive deep, warm clothes before you climb high, and a suit before you open an airlock. Boats, planes and ships are vehicles: `board`, `pilot`, `start`, then a direction. `help swimming`, `help sailing`, `help flying`, `help spacecraft` and `help vessel combat` say more.
+
 ## Finding help
 
 | Type | |
@@ -40,7 +48,7 @@ More: [the help system](../HELP.md). Every command, by role: [COMMANDS.md](../CO
 
 | | |
 |---|---|
-| `theme <name>` | colours and layout: `classic` (also `default`), `modern_dark`, `minimal`, `high_contrast`, `monochrome`, `muted`, `plain` (none), and any the game adds; `theme` shows samples |
+| `theme <name>` | colours and layout: `yamimud` (the logo's colours; `default` while the game is called YamiMUD), `classic`, `modern_dark`, `minimal`, `high_contrast`, `monochrome`, `muted`, `plain` (none), and any the game adds; `theme` shows samples |
 | `prefs width 100` | lines this long (`auto`: your window) |
 | `prefs detail compact` | shorter screens; `detailed` also lays out people you look at, with each visible effect on its own line and their equipment by slot |
 | `prefs charset ascii` | plain `-` and `#` instead of lines and blocks |

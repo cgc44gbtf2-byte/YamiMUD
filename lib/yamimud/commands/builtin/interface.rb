@@ -9,6 +9,11 @@ module YamiMUD
         module_function
 
         def register(r)
+          r.register("policies", owner: :about, aliases: %w[rules tos], abbrev: false, category: "general", usage: "policies [number | words of a title | all]",
+                                 help: "Read the policies and terms of service of this game.") do |ctx|
+            show(ctx, ctx.engine.presentation.policies.text(fmt(ctx), ctx.args, word: ctx.verb.to_s.empty? ? "policies" : ctx.verb.downcase))
+          end
+
           r.register("help", aliases: %w[?], priority: 10, category: "general",
                              usage: "help [topic | command | category | search <words> | topics]",
                              help: "The help index, a topic, a command, a category, or a search of all help.") do |ctx|
@@ -43,11 +48,11 @@ module YamiMUD
           end
 
           r.register("theme", aliases: %w[themes], category: "general", usage: "theme [<name>]",
-                              help: "List the colour themes, or use one.") do |ctx|
+                              help: "List the color themes, or use one.") do |ctx|
             theme(ctx)
           end
 
-          # (1.0.0) Every display choice in one place (the same preferences
+          # Every display choice in one place (the same preferences
           # 'prefs', 'theme', 'prompt' and 'color' set).
           r.register("display", category: "general",
                                 usage: "display [themes | theme <name> | mode <compact|standard|detailed> | color [auto|off|16|256|truecolor] | " \

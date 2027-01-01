@@ -78,7 +78,7 @@ module YamiMUD
                  when "changes" then pipe.changes(ref: p["ref"], current_commit: p["current_commit"])
                  when "fetch"
                    pipe.fetch(ref: p["ref"], by: doc["by"], expected_sha256: p["expected_sha256"], local_source: p["local_source"],
-                              tls: p["tls"] || {}).except("manifest", "diff")
+                              tls: p["tls"] || {}, name_by_version: p["name_by_version"] == true).except("manifest", "diff")
                  when "validate"
                    pipe.validate(release_id: p["release_id"], by: doc["by"], run_tests: p["run_tests"], skip_reason: p["skip_reason"],
                                  snapshot: p["snapshot"], fingerprint: p["fingerprint"])

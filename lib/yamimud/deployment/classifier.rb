@@ -15,7 +15,7 @@ module YamiMUD
     module Classifier
       # The files that read and write saved data. A change of the data format
       # itself is known by the schema number, whatever files changed.
-      # (1.0.27) lib/yamimud/*/schema.rb is not among them: those describe
+      # lib/yamimud/*/schema.rb is not among them: those describe
       # definitions in packs (a weapon's fields), not saved data, and a new
       # field there made an ordinary update ask for a data migration. The
       # candidate still boots on a copy of the production data first.
@@ -171,7 +171,7 @@ module YamiMUD
         }
       end
 
-      # (1.0.30) The top-level files a source tree has and no release does:
+      # The top-level files a source tree has and no release does:
       # GitHub leaves them out of its archives (.gitattributes, export-ignore).
       # A server running from a source tree has them; that a release lacks
       # them is no change of its own.

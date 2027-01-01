@@ -75,7 +75,7 @@ module YamiMUD
           bs.sort_by { |b| [b["order"].to_i, b.name] }.each do |b|
             ok = YamiMUD.best_effort("construction: can plan") { plan_refusal(c, b).nil? }
             stages = Registry.stages_of(b)
-            # (1.0.11) by name, as players type it; a name other packs share
+            # by name, as players type it; a name other packs share
             # shows the namespaced id that picks this one
             out << format("  %-34s %-10s%s", blueprint_label(b, shared), b["kind"], ok ? "" : " {dim}(not here){x}")
             out << "    {dim}#{stages.size == 1 ? stage_text(stages.first, c.room) : "#{stages.size} stages"}{x}"
@@ -180,7 +180,7 @@ module YamiMUD
         out = ["{bold}#{st['name']}{x} {dim}(#{st['id']}; #{bp&.name || st['blueprint']}){x} #{state_of(st)}"]
         p = property_of(st)
         out << (p ? "Part of #{p.name} (#{props.owners_text(p)})." : "Owned by #{owners_of(st).map { |r| owner_name(r) }.join(', ')}#{st['public'] ? ' - a public work' : ''}.")
-        out << "At #{site_of(st)&.name || st['site']}#{st['dir'] ? ", #{st['dir']}" : ''}#{Array(st['rooms']).empty? ? '' : "; #{Array(st['rooms']).size} rooms"}."
+        out << "At #{site_of(st)&.name || st['site']}#{st['dir'] ? ", #{st['dir']}" : ''}#{Array(st['rooms']).empty? ? '' : "; #{Array(st['rooms']).size} room#{'s' unless Array(st['rooms']).size == 1}"}."
         out << "Durability: #{st['durability']}/#{st['max']} (#{condition_of(st)}%), quality #{st['quality'].to_f.round}#{bp&.[]('material') ? ", #{bp['material']}" : ''}."
         fns = functions_of(st).keys
         out << "Functions: #{fns.map { |f| f.tr('_', ' ') }.join(', ')}#{working?(st) ? '' : ' {yellow}(not working){x}'}" unless fns.empty?

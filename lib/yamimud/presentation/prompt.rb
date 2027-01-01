@@ -83,7 +83,7 @@ module YamiMUD
       NBSP = "\u00A0"
       GLUE = / (?=(?:\{[^{}\s]*\})*[+-]?\d)/
 
-      # (1.0.0) A prompt wider than the screen wraps between its parts (never
+      # A prompt wider than the screen wraps between its parts (never
       # inside a number), the rest indented under it, and still ends in its
       # space for typing. Prompts that fit are left exactly as they are.
       def fit(text, f)
@@ -98,7 +98,7 @@ module YamiMUD
         "#{f.fit(body, [f.width - tail.length, 1].max).tr(NBSP, ' ')}#{tail}"
       end
 
-      # (1.0.12) display combat_hud on: a combat line above the prompt
+      # display combat_hud on: a combat line above the prompt
       # while fighting (Combat::Presentation#hud_line).
       def with_combat_line(char, session, text)
         return text unless char && Prefs.get(@engine, char, "combat_hud") == "on"
@@ -128,7 +128,7 @@ module YamiMUD
       # (nothing is kept).
       def preview(session, tpl) = "#{fill(Prompt.check!(tpl), session.character, @p.format_for(session)).rstrip} "
 
-      # (1.0.0) One token's value for a character (the HUD reads these).
+      # One token's value for a character (the HUD reads these).
       def value(name, char, f, arg = nil) = token(name, arg, char, f).to_s
 
       # A template filled in for a character.

@@ -1,0 +1,630 @@
+{
+ "format": 2,
+ "key": "showcase",
+ "name": "The Crossways",
+ "builders": [],
+ "reset_interval": 300,
+ "flags": [],
+ "props": {},
+ "rooms": [
+  {
+   "kind": "room",
+   "id": "showcase:crossways",
+   "name": "The Crossways",
+   "description": "Four broad passages meet under a painted dome, and every road in the world begins at one of them.\nNorth is the Hall of Trades: smiths, shops and houses. West is the Hall of Arms: training, beasts and vehicles. South is the Hall of Lands: the wilds, the frontier and the war. East lies the Hall of Arrival.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "showcase:trades",
+     "flags": []
+    },
+    {
+     "direction": "west",
+     "to": "showcase:arms",
+     "flags": []
+    },
+    {
+     "direction": "south",
+     "to": "showcase:lands",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "showcase:trades",
+   "name": "The Hall of Trades",
+   "description": "Guild banners hang over five doorways.\nNorth: the Smithy. Northwest: the Forgehall. Northeast: Market Square. East: the Dressing Room and the barber. Southeast: Tanners' Lane, where property is sold. The Crossways lie south.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "showcase:crossways",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "showcase:arms",
+   "name": "The Hall of Arms",
+   "description": "Old shields line the walls between five doorways.\nNorth: the Training Grounds, where skills are taught. Northwest: the Training Arena. West: the Hall of Laurels. Southwest: the Motor Pool. South: the Kennels and Stables. The Crossways lie east.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "east",
+     "to": "showcase:crossways",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "showcase:lands",
+   "name": "The Hall of Lands",
+   "description": "A great map is set into the floor, worn smooth by travelers.\nEast: Fallow Reach, where anyone may build. Southeast: the Marches. South: the Contested Front. Southwest: the Wilds, for gathering. The Crossways lie north.\nA rack by the wall holds canoes: take one if you mean to cross water.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "showcase:crossways",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "showcase:lounge",
+   "name": "The Visitor Lounge",
+   "description": "A warm, low-lit lounge for guests and anyone passing through. A fire crackles in a wide hearth, and deep rugs soften every step.\nNorth: the Hall of Arrival. East: the Cafeteria. West: the Viewing Gallery. South: the Guest Rooms.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "east",
+     "to": "showcase:cafeteria",
+     "flags": []
+    },
+    {
+     "direction": "west",
+     "to": "showcase:gallery",
+     "flags": []
+    },
+    {
+     "direction": "south",
+     "to": "showcase:guestrooms",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "showcase:cafeteria",
+   "name": "The Cafeteria",
+   "description": "Long tables, clattering trays and the smell of fresh bread. A chalkboard over the counter says 'Guests eat free: type menu'.\nWest: the Visitor Lounge. North: the Walled Garden. East: the Terrace.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "showcase:lounge",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "showcase:terrace",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "showcase:gallery",
+   "name": "The Viewing Gallery",
+   "description": "Tiered benches face a wall of enchanted glass that looks out over the Training Arena.\nA brass plate reads 'Type watch to see the fighting'. The Visitor Lounge lies east.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "east",
+     "to": "showcase:lounge",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "showcase:guestrooms",
+   "name": "The Guest Rooms",
+   "description": "Curtained bunks line a quiet corridor, each with clean linen and a small lamp.\nNorth: the Visitor Lounge. East: the Bath House.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "showcase:lounge",
+     "flags": []
+    },
+    {
+     "direction": "east",
+     "to": "showcase:baths",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "showcase:baths",
+   "name": "The Bath House",
+   "description": "Steam curls from a tiled pool of hot water. Folded towels are stacked by the door. The Guest Rooms lie west.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "showcase:guestrooms",
+     "flags": []
+    }
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "showcase:terrace",
+   "name": "The Terrace",
+   "description": "A sunny terrace with wicker chairs, potted lemon trees and a long view of the hills. The Cafeteria lies west.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "showcase:cafeteria",
+     "flags": []
+    }
+   ]
+  }
+ ],
+ "prototypes": [
+  {
+   "id": "showcase:sofa",
+   "kind": "item",
+   "data": {
+    "name": "a long leather sofa",
+    "keywords": [
+     "sofa",
+     "leather",
+     "couch"
+    ],
+    "description": "Deep, worn and very comfortable.",
+    "flags": [
+     "no_take"
+    ],
+    "mechanism": {
+     "furniture": {
+      "capacity": 4,
+      "positions": [
+       "sit",
+       "rest",
+       "sleep"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "showcase:armchairs",
+   "kind": "item",
+   "data": {
+    "name": "a ring of armchairs",
+    "keywords": [
+     "armchairs",
+     "armchair",
+     "chair",
+     "chairs"
+    ],
+    "description": "Six high-backed chairs drawn up around the fire.",
+    "flags": [
+     "no_take"
+    ],
+    "mechanism": {
+     "furniture": {
+      "capacity": 6,
+      "positions": [
+       "sit",
+       "rest"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "showcase:tables",
+   "kind": "item",
+   "data": {
+    "name": "a long dining bench",
+    "keywords": [
+     "table",
+     "tables",
+     "dining",
+     "bench"
+    ],
+    "description": "Benches run down both sides of a scrubbed oak table.",
+    "flags": [
+     "no_take"
+    ],
+    "mechanism": {
+     "furniture": {
+      "capacity": 12,
+      "positions": [
+       "sit"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "showcase:benches",
+   "kind": "item",
+   "data": {
+    "name": "a row of tiered benches",
+    "keywords": [
+     "benches",
+     "bench",
+     "row",
+     "seats"
+    ],
+    "description": "Padded benches with a fine view of the arena.",
+    "flags": [
+     "no_take"
+    ],
+    "mechanism": {
+     "furniture": {
+      "capacity": 20,
+      "positions": [
+       "sit",
+       "rest"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "showcase:bunks",
+   "kind": "item",
+   "data": {
+    "name": "a curtained bunk",
+    "keywords": [
+     "bunk",
+     "bunks",
+     "bed"
+    ],
+    "description": "Clean sheets and a thick blanket. There are plenty of them.",
+    "flags": [
+     "no_take"
+    ],
+    "mechanism": {
+     "furniture": {
+      "capacity": 12,
+      "positions": [
+       "sit",
+       "rest",
+       "sleep"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "showcase:pool",
+   "kind": "item",
+   "data": {
+    "name": "the tiled ledge of the steaming pool",
+    "keywords": [
+     "pool",
+     "ledge",
+     "bath",
+     "water"
+    ],
+    "description": "A wide ledge just under the surface. The water is just the right side of too hot.",
+    "flags": [
+     "no_take"
+    ],
+    "mechanism": {
+     "furniture": {
+      "capacity": 10,
+      "positions": [
+       "sit",
+       "rest"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "showcase:wicker",
+   "kind": "item",
+   "data": {
+    "name": "a set of wicker chairs",
+    "keywords": [
+     "wicker",
+     "chairs",
+     "chair",
+     "set"
+    ],
+    "description": "Light chairs with faded cushions, turned towards the hills.",
+    "flags": [
+     "no_take"
+    ],
+    "mechanism": {
+     "furniture": {
+      "capacity": 8,
+      "positions": [
+       "sit",
+       "rest"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "showcase:guide",
+   "kind": "npc",
+   "data": {
+    "name": "Marrow the guide",
+    "keywords": [
+     "guide",
+     "marrow"
+    ],
+    "description": "A cheerful guide with a map tucked under one arm.",
+    "behaviors": [
+     "visitor_guide"
+    ]
+   }
+  },
+  {
+   "id": "showcase:cook",
+   "kind": "npc",
+   "data": {
+    "name": "the cook",
+    "keywords": [
+     "cook",
+     "server"
+    ],
+    "description": "A broad, smiling cook with a ladle in hand."
+   }
+  },
+  {
+   "id": "showcase:stew",
+   "kind": "item",
+   "data": {
+    "name": "a bowl of hearty stew",
+    "keywords": [
+     "stew",
+     "bowl"
+    ],
+    "description": "Thick beef stew, steaming hot.",
+    "flags": [
+     "food"
+    ],
+    "value": 0
+   }
+  },
+  {
+   "id": "showcase:bread",
+   "kind": "item",
+   "data": {
+    "name": "a warm bread roll",
+    "keywords": [
+     "bread",
+     "roll"
+    ],
+    "description": "Fresh from the oven.",
+    "flags": [
+     "food"
+    ],
+    "value": 0
+   }
+  },
+  {
+   "id": "showcase:pie",
+   "kind": "item",
+   "data": {
+    "name": "a slice of apple pie",
+    "keywords": [
+     "pie",
+     "apple",
+     "slice"
+    ],
+    "description": "Golden crust, plenty of cinnamon.",
+    "flags": [
+     "food"
+    ],
+    "value": 0
+   }
+  },
+  {
+   "id": "showcase:salad",
+   "kind": "item",
+   "data": {
+    "name": "a garden salad",
+    "keywords": [
+     "salad"
+    ],
+    "description": "Crisp leaves from the Walled Garden.",
+    "flags": [
+     "food"
+    ],
+    "value": 0
+   }
+  },
+  {
+   "id": "showcase:tea",
+   "kind": "item",
+   "data": {
+    "name": "a mug of hot tea",
+    "keywords": [
+     "tea",
+     "mug"
+    ],
+    "description": "Strong and sweet.",
+    "flags": [
+     "drink"
+    ],
+    "value": 0
+   }
+  },
+  {
+   "id": "showcase:coffee",
+   "kind": "item",
+   "data": {
+    "name": "a cup of black coffee",
+    "keywords": [
+     "coffee",
+     "cup"
+    ],
+    "description": "It smells like morning.",
+    "flags": [
+     "drink"
+    ],
+    "value": 0
+   }
+  },
+  {
+   "id": "showcase:juice",
+   "kind": "item",
+   "data": {
+    "name": "a glass of cold juice",
+    "keywords": [
+     "juice",
+     "glass"
+    ],
+    "description": "Pressed today.",
+    "flags": [
+     "drink"
+    ],
+    "value": 0
+   }
+  },
+  {
+   "id": "showcase:canoe",
+   "kind": "item",
+   "data": {
+    "name": "a light canoe",
+    "keywords": [
+     "canoe",
+     "boat"
+    ],
+    "description": "Light enough to carry. With this along, you can cross water.",
+    "flags": [
+     "boat"
+    ]
+   }
+  }
+ ],
+ "resets": [
+  {
+   "id": "sofa1",
+   "type": "item",
+   "proto": "showcase:sofa",
+   "room": "showcase:lounge",
+   "limit": 1
+  },
+  {
+   "id": "armchairs1",
+   "type": "item",
+   "proto": "showcase:armchairs",
+   "room": "showcase:lounge",
+   "limit": 1
+  },
+  {
+   "id": "tables1",
+   "type": "item",
+   "proto": "showcase:tables",
+   "room": "showcase:cafeteria",
+   "limit": 1
+  },
+  {
+   "id": "benches1",
+   "type": "item",
+   "proto": "showcase:benches",
+   "room": "showcase:gallery",
+   "limit": 1
+  },
+  {
+   "id": "bunks1",
+   "type": "item",
+   "proto": "showcase:bunks",
+   "room": "showcase:guestrooms",
+   "limit": 1
+  },
+  {
+   "id": "pool1",
+   "type": "item",
+   "proto": "showcase:pool",
+   "room": "showcase:baths",
+   "limit": 1
+  },
+  {
+   "id": "wicker1",
+   "type": "item",
+   "proto": "showcase:wicker",
+   "room": "showcase:terrace",
+   "limit": 1
+  },
+  {
+   "id": "guide1",
+   "type": "npc",
+   "proto": "showcase:guide",
+   "room": "showcase:lounge",
+   "limit": 1
+  },
+  {
+   "id": "cook1",
+   "type": "npc",
+   "proto": "showcase:cook",
+   "room": "showcase:cafeteria",
+   "limit": 1
+  },
+  {
+   "id": "canoe1",
+   "type": "item",
+   "proto": "showcase:canoe",
+   "room": "showcase:lands",
+   "limit": 3
+  }
+ ]
+}

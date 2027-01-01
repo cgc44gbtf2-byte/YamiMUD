@@ -141,7 +141,9 @@ A `movement_mode` says where it goes: terrains (or any), denied terrains, terrai
 
 A step: the exit exists and is open, its conditions pass, the destination's terrain suits the mode, the vehicle fits (the scale's `room_size` against the room's size, `no_vehicles` rooms, exits with a `vehicle` restriction: `max_scale max_mass modes deny_modes categories`), what it tows fits too, and it can pay. The cost is paid at departure (one RPG operation id), and it arrives after the step's time: base time ÷ (speed toward the throttle × the vehicle's mobility × propulsion power × condition × load × weather), plus terrain and exit delays, bounded by policy. Occupants, cargo, towed vehicles and docked vehicles go with it.
 
-`navigate` plans a route the vehicle can actually take (A* over room coordinates when both ends have them in one area, breadth-first otherwise; bounded by `route.max_nodes` and `route.max_length`) and drives it step by step; a blocked step replans once, then gives up and says why. A direction typed at the controls moves the vehicle; inside an interior, the interior's own exits are walked.
+`navigate` plans a route the vehicle can actually take (A* over room coordinates when both ends have them in one area, breadth-first otherwise; bounded by `route.max_nodes` and `route.max_length`) and drives it step by step; a blocked step replans once, then gives up and says why. Before each step, and again when it is complete, it checks that the exit still leads to the room it led to when the route was made, and that this room is still on the map of the player who gave the order (rooms that were not on it when they gave it stay allowed) *(1.1.5)*. A player's vehicle replans only over rooms on their map. It says that it has arrived only at its goal, and a vehicle that was taken somewhere else meanwhile does not follow its old directions from there. A direction typed at the controls moves the vehicle; inside an interior, the interior's own exits are walked.
+
+`route <place>` and `travel <place>` *(1.1.4)* look for the way with the same rules, over places the driver knows, with their modes (`short`, `fast`, `safe`, `economical`), and give it to the autopilot ([Maps](MAPPING.md#vehicles-and-mounts)). With `travel`, tolls, fares and the conditions of a transport service are the traveler's, not the owner's *(1.1.5)*.
 
 ## Scale
 
@@ -152,10 +154,11 @@ Size matters only through the scale policy (`vehicle_policy scale: {...}`): a we
 There is no separate vehicle combat engine: vehicles are combatants of the Combat system, which asks a registered extension for vehicle answers (who may act and on which channel, how many channels, the vital resource, the statistic map, scale, damage and hit factors, weapon items, occupants, listeners, defeat, action restrictions, injuries, costs). Mounted, vehicle, mech, aerial, naval and space fights are the same engagements, ranges, projectiles and areas.
 
 - The controller acts through the vehicle; projectiles and hits keep the vehicle as their attacker and the pilot as controller (`act.actor`, `act.controller`).
-- `gun <target> [hardpoint]`: a hardpoint weapon on its own channel; turrets work independently.
+- `gun <target> [hardpoint] [at <part>]`: a hardpoint weapon on its own channel; turrets work independently. `gun corvette at engines` aims at one part of the target *(1.1.5)*.
 - `ram`: a collision (the `ram` combat action if one is defined, else the collision policy: mass and speed, both sides take damage).
 - Boarding actions: into an enemy's hatch from alongside.
-- `lockon`: sensors lock a contact; aimed attacks at it get the locked bonus.
+- `lockon`: sensors lock a contact; aimed attacks at it get the locked bonus, and need no light *(1.1.5)*: a locked target can be fired at in the dark, in fog or in murky water while that sensor reaches it.
+- **Shields** *(1.1.5)*: a machine with the resource `shield` loses that before its vital resource, and neither its parts nor its people feel what the shield took. Its strength is the share of power that reaches the channel `shields`; without power it holds nothing. It fills with the power tick when nothing has hit it for `wait` seconds, for `energy` per point. The crew is told, and `vehicle_shield_hit` is sent. Falls, collisions and pressure go past it. Versions before had the resource and its help page, but damage went straight to the hull.
 - Component targeting: hits land on anatomy parts (`hit_anatomy :mech` — cockpit, head, torso, reactor, arms, legs), and the components covering that part lose durability.
 - **Enclosed and exposed** (0.15.1): someone at a position that isn't `exposed` is out of reach: they can't strike out (only work the vehicle: drive, gun), can't be targeted (attacking them means attacking the vehicle, and an engagement started against them is with the vehicle), and area attacks hit the vehicle, not them (occupant damage policy only). Riders, gunners on open mounts and anyone walking about an interior are exposed. Climbing inside mid-fight hands the fight to the vehicle.
 - **Mounted combat** (1.0.0): who fights when someone holds a living mount's reins. Machines (vehicles, mechs) are not affected: their pilots always fight through them. A rider picks a mode with `mounted [auto|rider|mount]`. The choice is kept on the character (prop `mounted_combat`) from mount to mount, and limited to what the mount's control policy allows:
@@ -180,6 +183,13 @@ There is no separate vehicle combat engine: vehicles are combatants of the Comba
   The Studio's control-policy list shows the settings. Its live vehicle table shows, for a ridden mount, the rider's mode and who is fighting.
 - **Breaking off** (0.15.1): a vehicle fighting someone in the same room can't simply drive away; `flee` (combat's flee rules and roll) takes it out through an exit it can actually use, with everyone aboard. Pursuit by an autonomous vehicle moves it the same way.
 - **A pilot knocked out or killed** lets go of the controls (the seat is kept); `pilot` takes them back once able. A dead pilot is moved on by the death policy and leaves the vehicle.
+
+### On water, in the air, in space (1.1.5)
+
+A vehicle whose prototype names a hull, life support or a drive in `props.environment` is also a vessel: [ENVIRONMENTS.md](ENVIRONMENTS.md#vessels) has depth and weather limits, flooding and sinking, air and pressure in each compartment, airlocks, aircraft, orbits and jump drives. The vehicle itself stays what this document describes. Two things of it changed for all vehicles:
+
+- A vehicle changes its movement mode by itself when the next room needs another one it has (`mode_into`): a submarine dives, a shuttle leaves the air. Routes work out each step's time with that mode.
+- `vehicle_throttled` is sent when somebody changes the throttle.
 
 ## Damage and destruction
 
@@ -239,7 +249,7 @@ None of these can be abbreviated, so no existing command's short form changes.
 | `navigate`/`autopilot <room ...> \| stop \| resume` | routes and waypoints |
 | `dock <carrier>`, `undock`, `land`, `takeoff` | carriers and flight |
 | `sensors`, `lockon <contact>` | sensors |
-| `gun <target> [hardpoint]`, `ram <target>` | vehicle weapons and collisions (and every combat command, through the vehicle) |
+| `gun <target> [hardpoint] [at <part>]`, `ram <target>` | vehicle weapons and collisions (and every combat command, through the vehicle) |
 | `vehicle [status \| history \| mode <m> \| move <mode> \| list \| buy \| rent \| sell \| share \| revoke \| transfer \| register \| repair \| salvage \| shutdown]` | the vehicle |
 | `crew [position]` | who is where; change position |
 | `cargo [put \| get <item>]` | the hold |
@@ -272,6 +282,7 @@ Every kind has `<kind>`, `configure_<kind>` and `remove_<kind>`: `vehicle_scale`
 | `power` | `tick 2.0` | seconds between power ticks |
 | `vital` | `"hull"` | machines' vital resource |
 | `sensors` | `max_rooms 12, lock 2.0, acquire_ref 0.5` | |
+| `shield` | `resource "shield", share 1.0, regen 0.02, wait 10, energy 0.2` | what a shield takes of a blow, what it regains a second (share of its maximum), after how long, and for how much energy a point; `resource: false`: none *(1.1.5)* |
 | `autonomy` | `interval 3, max_active 5000` | think interval and cap |
 | `collision` | `damage 1, mass_ref 1000, self 0.5` | ramming without a `ram` action |
 | `channels` | `max 4` | concurrent weapon channels |
@@ -281,7 +292,7 @@ Every kind has `<kind>`, `configure_<kind>` and `remove_<kind>`: `vehicle_scale`
 
 `api.vehicles` (Vehicles::System): `vehicle(id)`, `vehicles`, `controllable?`, `spec`, `board`, `leave`, `eject`, `controller`, `vehicle_of`, `position_of`, `occupants_of`, `drive`, `navigate`, `find_route`, `relocate`, `power_on`, `power_off`, `set_state`, `restriction`, `install`, `uninstall`, `engineering`, `components`, `dock`, `undock`, `scan`, `lockon`, `gun`, `ram`, `wreck!`, `set_owner`, `share`, `order`, `set_mode`, `tame`, `feed`, `start_project`, `preview`, `payload`, `summary`.
 
-Events (`vehicle_<name>`): `boarding` (cancellable), `departing` (cancellable), `boarded`, `left`, `moved`, `route_set`, `route_done`, `route_failed`, `powered`, `state_changed`, `refuelled`, `docked`, `undocked`, `destroyed`, `owner_changed`, `bought`, `rented`, `sold`, `tamed`, `fed`, `ordered`, `mode_set`, `remote`, `locked`, `rammed`, `constructed`, `construction_started`, `construction_stage`, `construction_cancelled`.
+Events (`vehicle_<name>`): `boarding` (cancellable), `departing` (cancellable), `boarded`, `left`, `moved`, `route_set`, `route_done`, `route_failed`, `powered`, `state_changed`, `refuelled`, `docked`, `undocked`, `destroyed`, `owner_changed`, `bought`, `rented`, `sold`, `tamed`, `fed`, `ordered`, `mode_set`, `remote`, `locked`, `rammed`, `constructed`, `construction_started`, `construction_stage`, `construction_cancelled`. `departing` carries `plan`, `by` (whoever steers by hand) and `ordered_by` (whoever sent the autopilot with `travel`). `route_failed` carries `reason`, `navigator` and `journey`; a handler that finds another way calls `e.cancel!`, and the occupants are not told that the autopilot gives up *(1.1.5)*.
 
 ## World Building Studio
 
@@ -301,7 +312,7 @@ Routes: `GET /api/vehicles/defs`, `POST /api/vehicles/preview`, `GET /api/vehicl
 
 A vehicle is saved once, in its room's area state, with its components and cargo inside it, its statistics, resources, ownership, occupants, history and states. Interiors are areas. Occupants carry `aboard`. Loading registers vehicles with `on_conflict: :dedupe`, so a vehicle written in two places by a crash between two area saves comes back once (tested); the index is rebuilt from what is loaded, and the seats and NPC crews are reconciled. Copyover and restarts resume power ticks, routes, autonomy and state expiries.
 
-Restarts (0.15.1): a step under way when the server stopped is not resumed (the vehicle is where it was, at rest); an autopilot route resumes from where the vehicle is (a step leaves the route only on arrival); movement operation ids are unique across restarts; remote control by a character ends with their session (the vehicle returns to its autonomy; through a copyover, where the session carries on, it is kept), an NPC operator resumes. A wrecked carrier puts its docked vehicles outside with their crews still aboard, and moves whatever lay in its rooms out with them.
+Restarts (0.15.1): a step under way when the server stopped is not resumed (the vehicle is where it was, at rest); an autopilot route resumes from where the vehicle is (a step leaves the route only on arrival), after checking that its directions still lead there *(1.1.5)*; movement operation ids are unique across restarts; remote control by a character ends with their session (the vehicle returns to its autonomy; through a copyover, where the session carries on, it is kept), an NPC operator resumes. A wrecked carrier puts its docked vehicles outside with their crews still aboard, and moves whatever lay in its rooms out with them.
 
 Crash recovery (0.15.4) is tested against the real launcher killed with SIGKILL (`test/integration/test_vehicle_crash.rb`), with a carrier and a fighter docked in its bay, a jeep driving a route, a drone under remote control and a vehicle being built with its materials reserved. Afterwards, read from the data files and through commands: nothing is saved twice (vehicles, components, materials); the fighter is still in the carrier's bay; the route carries on; remote control has lapsed and can be taken again; the reserved materials are still reserved and the build finishes exactly once, consuming them. A driver in an outside seat (a jeep, a motorcycle) whose session went down with the server is treated as having logged out at that moment: they step off where they were saved, and the vehicle's crew list and their own link agree; occupants inside an interior stay aboard. A second test kills the server the moment a build finishes: one vehicle, no materials returned or still reserved.
 

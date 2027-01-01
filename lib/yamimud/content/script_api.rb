@@ -64,7 +64,7 @@ module YamiMUD
       # Tells every player in the game, marked as an announcement.
       def announce(message) = @engine.announce(message)
 
-      # (1.0.30) A text in the game's language, by its key; the English given
+      # A text in the game's language, by its key; the English given
       # here when there is no translation (docs/LOCALIZATION.md).
       #
       #   api.t("my_pack.shop.sold", "You sell %{item}.", item: item.name)
@@ -123,7 +123,7 @@ module YamiMUD
       # Makes an entity from a prototype and puts it in a room, a container or an
       # actor. Returns the entity.
       #
-      #   api.spawn("ad_catalog:glow_lantern", into: character)
+      #   api.spawn("mygame:glow_lantern", into: character)
       #
       # Raises ValidationError when there is no such prototype. Saved with the
       # world.
@@ -298,8 +298,10 @@ module YamiMUD
       def construction = @engine.construction # blueprints, projects, structures, utilities (docs/CONSTRUCTION.md)
       def achievements = @engine.achievements # records, achievements, titles, leaderboards, hall of fame (docs/ACHIEVEMENTS.md)
       def properties = @engine.properties # property ownership, real estate, leases (docs/PROPERTY.md)
+      def environs = @engine.environs # what places are like and do, swimming, flying, hulls, life support (docs/ENVIRONMENTS.md)
+      def map = @engine.mapping # maps, places a character knows, routes, travel (docs/MAPPING.md)
 
-      # (1.0.0) Output laid out for one viewer (docs/PRESENTATION.md#formatting):
+      # Output laid out for one viewer (docs/PRESENTATION.md#formatting):
       # api.format(player).header("Bounty board"), .table(rows, headers: [...]),
       # .kv(pairs), .bar(v, max), .section(title, lines), .notice(:warning, text)...
       # In the viewer's theme, width, character set and screen-reader mode;

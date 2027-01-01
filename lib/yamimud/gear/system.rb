@@ -21,7 +21,7 @@ module YamiMUD
 
       attr_reader :defs, :stats, :engine
 
-      # (1.0.9) Where crafting, loot, workshop and advancement/ascension
+      # Where crafting, loot, workshop and advancement/ascension
       # rolls take their seeds when no seed is given: nil (the default) is
       # the clock, as in play. Tests and simulations set a callable for
       # controlled, repeatable outcomes; chances themselves are unchanged.
@@ -38,6 +38,9 @@ module YamiMUD
         init_protocols
         init_crafting
       end
+
+      # ->(actor) { factor on the weight carried }, or nil
+      attr_accessor :weight_hook
 
       def world = @engine.world
       def api = @engine.api

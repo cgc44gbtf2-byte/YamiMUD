@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "support"
+require_relative "webui_support"
 require "rbconfig"
 require "timeout"
 
@@ -15,10 +15,12 @@ class TestCopyover < Minitest::Test
     FileUtils.cp_r(File.join(YamiMUD::ROOT, "content"), @root)
     @port = free_port
     @tls_port = free_port
+    @web_port = free_port
     @log = File.join(@root, "server.log")
     cfg = {
       "network" => { "host" => "127.0.0.1", "port" => @port, "linkdead_timeout" => 60 },
       "tls" => { "enabled" => true, "host" => "127.0.0.1", "port" => @tls_port },
+      "websocket" => { "enabled" => true, "host" => "127.0.0.1", "port" => @web_port },
       "storage" => { "fsync" => false },
       "security" => { "pbkdf2_iterations" => 1000, "scrypt_n" => 1024, "min_password_length" => 6,
                       "dev_first_account_owner" => true, "connections_per_minute" => 1000 },
@@ -146,6 +148,34 @@ class TestCopyover < Minitest::Test
   # (1.0.34) The hash workers of the new process started with the players'
   # sockets open in them: `quit` closed the server's copy and the client
   # stayed connected to a game that had said goodbye.
+  # The web client stays connected through a hot reboot, is told of its
+  # character anew once, and is given a key that works afterwards.
+  def test_a_web_client_goes_on_through_a_hot_reboot
+    c = WebTestClient.new(@web_port)
+    @clients << c
+    c.create("Webby", "Webby")
+    c.cmd("east", "Walled Garden")
+    old = c.last("Yami.UI.Resume")["key"]
+    from = c.mark
+    c.line("copyover")
+    c.message("Yami.UI.Character", since: from, timeout: 30)
+    c.message("Yami.UI.Room", since: from, timeout: 10)
+    c.settle(0.5)
+    assert_equal 1, c.events.drop(from).count { |_, n, _| n == "Yami.UI.Character" }
+    assert_equal "Walled Garden", c.last("Yami.UI.Here")["room"]
+    key = c.last("Yami.UI.Resume")["key"]
+    refute_equal old, key
+    from = c.mark
+    c.cmd("say still here", "You say, 'still here'")
+    assert_equal 1, c.events.drop(from).count { |k, n, d| k == :gmcp && n == "Comm.Channel.Text" && d["channel"] == "say" }
+    c.drop!
+    sleep 0.3
+    back = WebTestClient.new(@web_port, hello: { "resume" => key })
+    @clients << back
+    assert_equal true, back.message("Yami.UI.Resumed")["ok"]
+    assert_equal "Walled Garden", back.message("Yami.UI.Here")["room"]
+  end
+
   def test_quit_disconnects_after_a_hot_reboot
     alice = create("Alice", "Aria")
     bob = create("Bobby", "Brom")

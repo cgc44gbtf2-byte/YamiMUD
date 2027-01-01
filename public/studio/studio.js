@@ -73,9 +73,9 @@ $("login-form").addEventListener("submit", async (ev) => {
 });
 // The saved theme applies from the first paint, sign-in screen included.
 function applyTheme() {
-  const t = UI.prefs.get("theme") || "dark";
+  const t = UI.prefs.get("theme") || "yamimud";
   const root = document.documentElement;
-  if (root && root.setAttribute) root.setAttribute("data-theme", t === "system" ? (prefersLight() ? "light" : "dark") : t);
+  if (root && root.setAttribute) root.setAttribute("data-theme", t === "system" ? (prefersLight() ? "light" : "yamimud") : t);
 }
 async function boot() {
   applyTheme();
@@ -102,7 +102,7 @@ $("btn-logout").addEventListener("click", async () => {
 function applyLayout() {
   const p = UI.prefs.all();
   const root = document.documentElement;
-  if (root && root.setAttribute) root.setAttribute("data-theme", p.theme === "system" ? (prefersLight() ? "light" : "dark") : p.theme);
+  if (root && root.setAttribute) root.setAttribute("data-theme", p.theme === "system" ? (prefersLight() ? "light" : "yamimud") : p.theme);
   UI.setVar("--ui-scale", String(p.scale || 1));
   UI.setVar("--nav-w", `${p.navW}px`); UI.setVar("--explorer-w", `${p.explorerW}px`);
   UI.setVar("--inspector-w", `${p.inspectorW}px`); UI.setVar("--activity-h", `${p.activityH}px`);
@@ -116,6 +116,7 @@ function applyLayout() {
   $("btn-activity").setAttribute("aria-pressed", String(!!p.activity));
   if ($("activity")) { UI.setClass($("activity"), "closed", !p.activity); UI.setClass(app, "activity-open", !!p.activity); }
   placeSplitters();
+  if ($("mapsvg") && S.mapData) renderMap();
 }
 function prefersLight() { return typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: light)").matches; }
 const narrow = () => (window.innerWidth || 1400) <= 1100;
@@ -181,7 +182,7 @@ function placeSplitters() {
 
 function settingsDialog() {
   const p = UI.prefs.all();
-  const theme = el("select", { id: "set-theme" }, ...[["dark", "Dark"], ["light", "Light"], ["contrast", "High contrast"], ["system", "Follow the system"]].map(([v, l]) => el("option", { value: v, selected: p.theme === v ? true : null }, l)));
+  const theme = el("select", { id: "set-theme" }, ...[["yamimud", "YamiMUD"], ["dark", "Slate"], ["light", "Light"], ["contrast", "High contrast"], ["system", "Follow the system"]].map(([v, l]) => el("option", { value: v, selected: p.theme === v ? true : null }, l)));
   const scale = el("select", { id: "set-scale" }, ...[[0.9, "Small"], [1, "Normal"], [1.15, "Large"], [1.3, "Larger"]].map(([v, l]) => el("option", { value: String(v), selected: Number(p.scale) === v ? true : null }, l)));
   UI.openModal([el("h2", {}, "Studio settings"), el("p", { class: "muted" }, "Kept in this browser only."),
     el("div", { class: "fields" }, el("label", { for: "set-theme" }, "Theme"), theme, el("label", { for: "set-scale" }, "Text size"), scale),
@@ -230,6 +231,7 @@ async function runValidation() {
   body.append(el("div", { class: errs.length ? "error" : "ok" }, errs.length ? `${errs.length} error(s), ${warns.length} warning(s) in ${S.area}` : `No errors in ${S.area}${warns.length ? ` · ${warns.length} warning(s)` : ""}.`));
   for (const e of errs) body.append(el("div", { class: "entry" }, el("span", {}, ""), UI.status("error", "err"), el("span", {}, e)));
   for (const w of warns) body.append(el("div", { class: "entry" }, el("span", {}, ""), UI.status("warning", "warn"), el("span", {}, w)));
+  for (const i of v.infos || []) body.append(el("div", { class: "entry" }, el("span", {}, ""), UI.status("note", "info"), el("span", {}, i)));
   // (1.0.11) names several content packs define: players get each pack's own in its areas, and are asked elsewhere
   const n = await get("/api/content/names");
   for (const c of n.names) body.append(el("div", { class: "entry" }, el("span", {}, ""), UI.status(c.severity === "warning" ? "warning" : "name", c.severity === "warning" ? "warn" : ""), el("span", {}, c.message)));
@@ -363,23 +365,26 @@ async function showZone(key) {
 // editors. TABS keeps the order and labels every older caller knows.
 const TABS = [["map", "Map"], ["objects", "Objects"], ["npcs", "NPCs"], ["dialogue", "Dialogue"], ["quests", "Quests"],
   ["mechanisms", "Mechanisms"], ["environment", "Environment"], ["statistics", "Statistics"], ["skills", "Skills"],
-  ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["vehicles", "Vehicles & Mounts"], ["economy", "Economy"],
+  ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["vehicles", "Vehicles & Mounts"], ["environs", "Water, Air & Space"], ["economy", "Economy"],
   ["appearance", "Appearance"], ["companions", "Companions"], ["parties", "Parties"], ["notes", "Notes & Boards"], ["extraction", "Extraction"], ["territory", "Territory"], ["property", "Property"], ["warfare", "Faction Warfare"], ["construction", "Construction"], ["achievements", "Achievements & Rankings"], ["presentation", "Presentation"], ["drafts", "Drafts"], ["deployment", "Updates & Deployment"]];
 const VIEWS = { map: () => viewMap(), objects: () => viewObjects(), npcs: () => viewNpcs(), dialogue: () => viewDialogue(), quests: () => viewQuests(),
   mechanisms: () => viewMechanisms(), environment: () => viewEnvironment(), statistics: () => viewStatistics(), skills: () => viewSkills(), resources: () => viewResources(),
-  equipment: () => viewEquipment(), combat: () => viewCombat(), vehicles: () => viewVehicles(), economy: () => viewEconomy(),
+  equipment: () => viewEquipment(), combat: () => viewCombat(), vehicles: () => viewVehicles(), environs: () => viewEnvirons(), economy: () => viewEconomy(),
   appearance: () => viewAppearance(), companions: () => viewCompanions(), parties: () => viewParties(), notes: () => viewNotes(), extraction: () => viewExtraction(), territory: () => viewTerritory(), property: () => viewProperty(), warfare: () => viewWarfare(), construction: () => viewConstruction(), achievements: () => viewAchievements(), presentation: () => viewPresentation(), drafts: () => viewDrafts(), deployment: () => viewDeployment() };
 const NAV = [
   ["World building", [["map", "◫", "Rooms, exits and placements on the map"], ["environment", "☁", "Terrains, climates, calendars"], ["mechanisms", "⚙", "Doors, levers, traps and machines"]]],
   ["Content creation", [["objects", "◇", "Object prototypes"], ["npcs", "☺", "NPC prototypes and live NPCs"], ["dialogue", "❝", "Conversation trees"], ["quests", "✦", "Quest definitions"], ["notes", "✎", "Notes, boards and moderation"]]],
   ["Character systems", [["statistics", "Σ", "Statistics, ranks and modifiers"], ["skills", "⚔", "Skills, techniques, trainers and progression"], ["appearance", "☻", "Appearance, effects and scenes"], ["companions", "♞", "Companions, bonds and growth"], ["parties", "⚇", "Parties and shared rewards"], ["achievements", "★", "Achievements, titles, records, leaderboards and seasons"]]],
-  ["Combat and gameplay", [["combat", "⚔", "Attacks, defences and simulation"], ["equipment", "⛨", "Equipment, sets, upgrades and loot"], ["vehicles", "⛵", "Vehicles and mounts"]]],
+  ["Combat and gameplay", [["combat", "⚔", "Attacks, defences and simulation"], ["equipment", "⛨", "Equipment, sets, upgrades and loot"], ["vehicles", "⛵", "Vehicles and mounts"], ["environs", "≈", "What places do to people; hulls, air, gravity and older areas"]]],
   ["Economy and resources", [["economy", "¤", "Currencies, shops and markets"], ["resources", "♦", "Resources and pools"], ["extraction", "⛏", "Deposits, gathering and yields"]]],
   ["Organizations and warfare", [["territory", "⚑", "Territories, claims and objectives"], ["property", "⌂", "Properties, estates and permissions"], ["warfare", "⚔", "Factions, diplomacy, wars, objectives and supplies"], ["construction", "⌂", "Blueprints, projects, structures and their owners"]]],
   ["Presentation", [["presentation", "▣", "Themes, messages, help, prompts and previews"]]],
   ["Administration", [["drafts", "⇪", "Drafts, review, publishing and history"], ["deployment", "↻", "GitHub live updates, staged validation, copyover and rollback"]]]
 ];
 const TAB_LABEL = Object.fromEntries(TABS);
+// A symbol as a letter: iPhones, iPads and Macs draw some of them as colored
+// pictures unless this invisible mark follows.
+const plain = (symbol) => (/^[^\x00-\u02ff]$/u.test(symbol) ? `${symbol}\ufe0e` : symbol);
 const TAB_INFO = Object.fromEntries(NAV.flatMap(([cat, items]) => items.map(([id, icon, desc]) => [id, { cat, icon, desc }])));
 function renderTabs() { renderNav(); }
 function renderNav() {
@@ -406,7 +411,7 @@ function navItem(id) {
   const fav = favs.includes(id);
   return el("button", { class: `nav-item${S.tab === id ? " active" : ""}`, "data-tab": id, title: `${TAB_LABEL[id]} — ${info.desc}`, "aria-current": S.tab === id ? "page" : null,
     onclick: () => showTab(id), onkeydown: navKeys },
-  el("span", { class: "ico", "aria-hidden": "true" }, info.icon), el("span", { class: "lbl" }, TAB_LABEL[id]),
+  el("span", { class: "ico", "aria-hidden": "true" }, plain(info.icon)), el("span", { class: "lbl" }, TAB_LABEL[id]),
   el("span", { class: `fav${fav ? " on" : ""}`, role: "button", tabindex: "-1", title: fav ? "Remove from favourites" : "Add to favourites", "aria-label": fav ? `Remove ${TAB_LABEL[id]} from favourites` : `Add ${TAB_LABEL[id]} to favourites`,
     onclick: (ev) => { ev.stopPropagation(); toggleFavorite(id); } }, fav ? "★" : "☆"));
 }
@@ -604,8 +609,11 @@ async function viewMap() {
     return;
   }
   const o = mapOpts();
-  const tools = [["select", "Select / move", "V"], ["room", "Add room", "R"], ["link", "Link exit", "L"]];
+  const tools = [["select", "Select / move", "V"], ["room", "Add room", "R"], ["link", "Link exit", "L"], ["paint", "Paint", "P"], ["marker", "Marker", "M"]];
+  if (S.mapInfo && S.mapInfo.area !== S.area) { S.mapInfo = null; S.space = null; }
   const floor = el("select", { id: "floor", "aria-label": "Floor", onchange: () => { S.z = Number(floor.value); S.fitted = false; S.mapData = null; drawMap(true); } }, el("option", { value: String(S.z) }, `Floor ${S.z}`));
+  const space = el("select", { id: "map-space", "aria-label": "Map space", class: "hidden", onchange: () => { S.space = space.value; S.z = 0; S.fitted = false; S.mapData = null; drawMap(true); } });
+  const tint = el("select", { id: "map-tint", "aria-label": "Colors show", title: "What the rooms' colors show", onchange: () => { setMapOpt("tint", tint.value); renderMap(); } }, ...[["terrain", "Colors: terrain"], ["layer", "Colors: layers"]].map(([v2, t]) => el("option", { value: v2, selected: (o.tint || "terrain") === v2 ? true : null }, t)));
   const search = el("input", { type: "search", id: "map-search", placeholder: "Find rooms on the map", "aria-label": "Find rooms on the map", value: S.mapSearch || "" });
   search.addEventListener("input", () => { S.mapSearch = search.value.trim(); renderMap(); });
   search.addEventListener("keydown", (ev) => {
@@ -614,20 +622,37 @@ async function viewMap() {
   const toggle = (k, label, title) => el("button", { class: `ghost${o[k] ? " active" : ""}`, "aria-pressed": String(!!o[k]), title, onclick: () => { setMapOpt(k, !mapOpts()[k]); k === "overlays" ? drawMap() : viewMap(); } }, label);
   const bar = el("div", { class: "toolbar", role: "toolbar", "aria-label": "Map tools" },
     ...tools.map(([id, label, key]) => el("button", { class: "tool" + (S.tool === id ? " active" : ""), "aria-pressed": String(S.tool === id), title: `${label} (${key})`, onclick: () => { S.tool = id; viewMap(); } }, label)),
-    floor,
+    floor, space,
     el("button", { class: "icon", title: "Zoom out (-)", "aria-label": "Zoom out", onclick: () => zoomBy(0.8) }, "−"),
     el("button", { class: "icon", title: "Zoom in (+)", "aria-label": "Zoom in", onclick: () => zoomBy(1.25) }, "+"),
     el("button", { title: "Fit the area (F)", onclick: fitMap }, "Fit"),
     el("button", { title: "Zoom to the selection (Z)", onclick: () => zoomTo([...S.sel]) }, "Zoom to selection"),
     search, el("span", { id: "map-hits", class: "muted" }),
     toggle("labels", "Labels", "Room names when zoomed in"), toggle("overlays", "Overlays", "Territories, properties and deposits"),
-    toggle("grid", "Grid", "The grid rooms snap to"), toggle("legend", "Legend", "What the colours and lines mean"));
+    toggle("grid", "Grid", "The grid rooms snap to"), toggle("legend", "Legend", "What the colors and lines mean"), tint,
+    el("button", { id: "map-more", title: "Moving, copying and checking the whole map", onclick: (ev) => mapMenu(ev) }, "Map…"));
   const selBar = el("div", { class: "toolbar", id: "map-selbar" });
   const svg = el("svg:svg", { class: `map${S.draft ? " draft" : ""}`, id: "mapsvg", tabindex: "0", role: "application", "aria-label": `Map of ${S.area}, floor ${S.z}. Arrow keys pan, plus and minus zoom.` });
   const wrap = el("div", { class: "map-wrap" }, svg, el("div", { id: "map-legend", class: `legend${o.legend ? "" : " hidden"}` }));
   v.append(bar, selBar, wrap, el("div", { id: "map-info", class: "muted", role: "status" }));
   installMapInput(svg);
+  await loadMapInfo();
   await drawMap(true);
+}
+// The map spaces, layers and markers of the area, and rooms on one place.
+async function loadMapInfo() {
+  if (!S.area) return;
+  const area = S.area;
+  try { const d = await api(`/api/map/info?${q({ area })}`, undefined, { quiet: true }); if (S.area === area) S.mapInfo = d; } catch (e) { S.mapInfo = null; }
+  const box = $("map-space"), i = S.mapInfo;
+  if (!box || !i) return;
+  if (!i.spaces.some((s) => s.id === S.space)) S.space = i.spaces.length ? i.spaces[0].id : null;
+  clear(box).append(...i.spaces.map((s) => el("option", { value: s.id, selected: s.id === S.space ? true : null }, `${s.name} (${s.rooms})`)));
+  box.setAttribute("class", i.spaces.length > 1 ? "" : "hidden");
+}
+function floorLabel(z) {
+  const s = S.mapInfo && S.mapInfo.spaces.find((x) => x.id === S.space), f = s && s.floors.find((x) => x.z === z);
+  return f && !/^(Floor|Ground)/.test(f.name) ? `Floor ${z}: ${f.name}` : `Floor ${z}`;
 }
 function mapHits() {
   const t = (S.mapSearch || "").toLowerCase();
@@ -639,13 +664,20 @@ function svgSize() { const svg = $("mapsvg"); return { w: (svg && svg.clientWidt
 // Fetches the window around the view (with a margin, so panning has rooms
 // to show at once), then draws.
 let mapFetch = 0;
+// The map takes what is left of the window under its tools.
+function fitMapHeight() {
+  const svg = $("mapsvg"), foot = $("activity"); if (!svg || !svg.style || !svg.getBoundingClientRect || narrow()) return;
+  const open = foot && !UI.hasClass(foot, "closed") && foot.getBoundingClientRect().height > 0;
+  const below = open ? foot.getBoundingClientRect().top : window.innerHeight;
+  svg.style.height = `${Math.max(280, Math.round(below - svg.getBoundingClientRect().top - 10))}px`;
+}
 async function drawMap(center) {
   const svg = $("mapsvg"); if (!svg) return;
   const { w, h } = svgSize(), s = S.view.scale;
   const mx = w / s * 0.75, my = h / s * 0.75;
   const win = { x0: Math.floor(S.view.x - w / s / 2 - mx), x1: Math.ceil(S.view.x + w / s / 2 + mx), y0: Math.floor(S.view.y - h / s / 2 - my), y1: Math.ceil(S.view.y + h / s / 2 + my) };
   const ticket = ++mapFetch;
-  const data = await get("/api/map", { area: S.area, z: S.z, ...win, overlays: mapOpts().overlays ? 1 : null });
+  const data = await get("/api/map", { area: S.area, z: S.z, ...win, space: S.space || null, overlays: mapOpts().overlays ? 1 : null });
   if (ticket !== mapFetch) return; // a newer request is on its way
   // The server leaves out empty lists and false flags.
   for (const r of data.rooms) {
@@ -655,7 +687,7 @@ async function drawMap(center) {
   S.mapData = data;
   const floor = $("floor");
   if (floor && floor.tagName && floor.tagName.toLowerCase() === "select") {
-    clear(floor).append(...[...new Set([...(data.floors || []), S.z])].sort((a, b) => a - b).map((z) => el("option", { value: String(z), selected: z === S.z ? true : null }, `Floor ${z}`)));
+    clear(floor).append(...[...new Set([...(data.floors || []), S.z])].sort((a, b) => a - b).map((z) => el("option", { value: String(z), selected: z === S.z ? true : null }, floorLabel(z))));
   }
   if (center && !S.fitted && data.bounds) { S.fitted = true; return fitMap(); }
   renderMap();
@@ -700,6 +732,7 @@ function zoomBy(f, cx, cy) {
 // room names.
 function renderMap() {
   const svg = $("mapsvg"), data = S.mapData; if (!svg || !data) return;
+  fitMapHeight();
   const { w, h } = svgSize(), s = S.view.scale, o = mapOpts();
   const px = (x) => (x - S.view.x) * s + w / 2, py = (y) => h / 2 - (y - S.view.y) * s;
   clear(svg);
@@ -717,6 +750,11 @@ function renderMap() {
   const searching = !!S.mapSearch;
   const half = Math.max(4, s * 0.3);
   const drawn = new Set();
+  const info = S.mapInfo || { layers: [], markers: [], kinds: [], clashes: [] };
+  const layerColor = Object.fromEntries(info.layers.map((l) => [l.id, COLORS[l.color] || "#9aa"])), byLayer = o.tint === "layer";
+  const marks = {}; for (const m of info.markers) (marks[m.room] = marks[m.room] || []).push(m);
+  const kindOf = Object.fromEntries(info.kinds.map((k) => [k.id, k]));
+  const clash = new Set((info.clashes || []).flat());
   for (const r of data.rooms) {
     for (const ex of r.exits) {
       const t = byId[ex.to];
@@ -736,15 +774,16 @@ function renderMap() {
         const [dx, dy] = d ? d[0].split(",").map(Number) : [0.4, 0.4];
         g.append(el("svg:line", { class: cls, x1: px(r.x), y1: py(r.y), x2: px(r.x + dx * 0.45), y2: py(r.y + dy * 0.45) },
           el("svg:title", {}, `${ex.dir} → ${ex.to}${ex.other_area ? " (another area)" : " (another floor or off-window)"}`)));
+        if (ex.other_area && s >= 24) g.append(el("svg:text", { class: "away", x: px(r.x + dx * 0.5) + (d ? 0 : 4), y: py(r.y + dy * 0.5) + (!d ? 3 : dy > 0 ? -3 : dy < 0 ? 10 : 3), "text-anchor": dx > 0 ? "start" : dx < 0 ? "end" : "middle" }, ex.to.split(":")[0]));
       }
     }
   }
   for (const r of data.rooms) {
     const size = Math.max(4, s * 0.6);
-    const cls = `room${S.sel.has(r.id) ? " sel" : ""}${r.auto ? " auto" : ""}${hits.has(r.id) ? " hit" : ""}${searching && !hits.has(r.id) ? " dim" : ""}`;
+    const cls = `room${S.sel.has(r.id) ? " sel" : ""}${r.auto ? " auto" : ""}${clash.has(r.id) ? " clash" : ""}${r.moved ? " moved" : ""}${S.painted && S.painted.has(r.id) ? " painted" : ""}${hits.has(r.id) ? " hit" : ""}${searching && !hits.has(r.id) ? " dim" : ""}`;
     const grp = el("svg:g", { class: cls, "data-id": r.id, transform: `translate(${px(r.x) - size / 2},${py(r.y) - size / 2})` },
-      el("svg:rect", { class: "body", width: size, height: size, fill: terrColor(r) }),
-      el("svg:title", {}, `${r.name}\n${r.id} · ${r.terrain}${r.auto ? " (position from exits; drag to give it coordinates)" : ""}${r.placed.length ? "\nplaced: " + r.placed.map((p) => p.proto).join(", ") : ""}${r.overlay ? overlayText(r.overlay) : ""}`));
+      el("svg:rect", { class: "body", width: size, height: size, fill: byLayer ? layerColor[r.layer] || "#9aa" : terrColor(r) }),
+      el("svg:title", {}, `${r.name}\n${r.id} · ${r.terrain} · ${r.layer || "surface"}${r.auto ? " (position from exits; drag to give it coordinates)" : ""}${r.moved ? "\nits place was taken: shown beside it" : ""}${clash.has(r.id) ? "\nshares its coordinates with another room" : ""}${(marks[r.id] || []).map((m) => `\nmarker: ${m.name} (${m.kind})`).join("")}${r.placed.length ? "\nplaced: " + r.placed.map((p) => p.proto).join(", ") : ""}${r.overlay ? overlayText(r.overlay) : ""}`));
     if (s >= 24) grp.append(el("svg:text", { class: "sym", x: size / 2 - 4, y: size / 2 + 4 }, r.symbol || "."));
     if (r.overlay && o.overlays) {
       if (r.overlay.territory) grp.append(el("svg:rect", { class: "terr", x: -3, y: -3, width: size + 6, height: size + 6, stroke: hashColor(r.overlay.territory[r.overlay.territory.length - 1].id) }));
@@ -760,6 +799,7 @@ function renderMap() {
       if (npcs) grp.append(el("svg:circle", { class: "badge-dot", cx: size - 3, cy: 3, r: 3, fill: "#ffd24a" }));
       if (objs) grp.append(el("svg:circle", { class: "badge-dot", cx: size - 3, cy: size - 3, r: 3, fill: "#9cc3ff" }));
     }
+    if (marks[r.id] && s >= 14) { const k = kindOf[marks[r.id][0].kind] || { icon: "•" }; grp.append(el("svg:text", { class: "mark-t", x: -3, y: 6, fill: COLORS[k.color] || "#ffe070" }, plain(k.icon))); }
     if (o.labels && s >= 44) {
       const max = Math.max(4, Math.floor(s * 0.95 / 6));
       grp.append(el("svg:text", { class: "label", x: size / 2, y: size + 12, "text-anchor": "middle" }, r.name.length > max ? `${r.name.slice(0, max - 1)}…` : r.name));
@@ -788,20 +828,31 @@ function drawLegend(data) {
   clear(box);
   if (!mapOpts().legend) return;
   const terrains = [...new Map(data.rooms.map((r) => [r.terrain, r])).values()].slice(0, 14);
+  if (mapOpts().tint === "layer") {
+    const used = new Set(data.rooms.map((r) => r.layer)), l = ((S.mapInfo || {}).layers || []).filter((x) => used.has(x.id));
+    box.append(el("div", { class: "kind" }, "Layers"), ...l.map((x) => el("div", { class: "li" }, el("span", { class: "sw", style: `background:${COLORS[x.color] || "#9aa"}` }), x.name)));
+  }
   // (swatches coloured through the CSSOM: no inline style attributes)
-  box.append(el("div", { class: "kind" }, "Terrain"), ...terrains.map((r) => el("div", { class: "li" }, el("span", { class: "sw", style: `background:${terrColor(r)}` }), (S.terrains[r.terrain] && S.terrains[r.terrain].name) || r.terrain)));
+  else box.append(el("div", { class: "kind" }, "Terrain"), ...terrains.map((r) => el("div", { class: "li" }, el("span", { class: "sw", style: `background:${terrColor(r)}` }), (S.terrains[r.terrain] && S.terrains[r.terrain].name) || r.terrain)));
   box.append(el("div", { class: "kind" }, "Exits"),
     ...[["", "two-way"], ["oneway", "one way (arrow)"], ["secret", "hidden or secret"], ["cond", "has requirements"], ["cross", "to another area"]].map(([c, l]) => el("div", { class: "li" }, el("span", { class: `ln ${c}` }), l)),
     el("div", { class: "li" }, el("span", { class: "vert" }, "▲▼"), "up and down"),
+    ...((S.mapInfo || {}).clashes || []).length ? [el("div", { class: "li" }, el("span", { class: "sw clash" }), "two rooms on one place")] : [],
+    ...data.rooms.some((r) => r.moved) ? [el("div", { class: "li" }, el("span", { class: "sw moved" }), "drawn beside its place")] : [],
     el("div", { class: "kind" }, "Placed"), el("div", { class: "li" }, "● yellow: NPCs · ● blue: objects"));
-  if (mapOpts().overlays) box.append(el("div", { class: "kind" }, "Overlays"), el("div", { class: "li" }, "coloured outline: territory"), el("div", { class: "li" }, "dashed outline: property"), el("div", { class: "li" }, "◆ resource deposit"), el("div", { class: "li" }, "inner outline: a room players built"), el("div", { class: "li" }, "▣ a structure stands here · ▢ one is being built"));
+  if (mapOpts().overlays) box.append(el("div", { class: "kind" }, "Overlays"), el("div", { class: "li" }, "colored outline: territory"), el("div", { class: "li" }, "dashed outline: property"), el("div", { class: "li" }, "◆ resource deposit"), el("div", { class: "li" }, "inner outline: a room players built"), el("div", { class: "li" }, "▣ a structure stands here · ▢ one is being built"));
 }
 function drawSelBar() {
   const bar = $("map-selbar"); if (!bar) return;
   clear(bar);
+  if (S.tool === "paint") { bar.append(...paintBar()); return; }
+  if (S.tool === "marker") { bar.append(el("span", { class: "muted" }, "Click a room to put a marker on players' maps there, or to take one away.")); return; }
+  if (S.tool === "room") { bar.append(el("span", { class: "muted" }, "Click an empty place to add a room."), el("label", {}, el("input", { type: "checkbox", checked: mapOpts().autolink !== false ? true : null, onchange: (ev) => setMapOpt("autolink", ev.target.checked) }), " link it, both ways, to the selected room beside it")); return; }
+  if (S.tool === "link") { bar.append(el("span", { class: "muted" }, "Drag from one room to another to join them both ways. Drag to an empty place to make a new room there.")); return; }
   if (!S.sel.size) { bar.append(el("span", { class: "muted" }, "Click a room to inspect it · Shift-click or Shift-drag to select several · Right-click for actions")); return; }
   bar.append(el("strong", {}, `${S.sel.size} selected`),
     el("button", { onclick: bulkDialog }, "Bulk edit…"),
+    el("button", { title: "By so many places, or to another floor", onclick: moveDialog }, "Move by…"),
     el("button", { onclick: () => zoomTo([...S.sel]) }, "Zoom to"),
     S.sel.size === 1 ? el("button", { onclick: () => cloneRoom([...S.sel][0]) }, "Duplicate") : "",
     el("button", { class: "danger", onclick: deleteSelected }, "Delete…"),
@@ -822,8 +873,14 @@ function installMapInput(svg) {
     const g = ev.target.closest && ev.target.closest("g.room"), id = g && g.getAttribute("data-id");
     if (S.tool === "room" && !id) {
       const [x, y] = toCell(ev);
-      api("/api/room/create", { area: S.area, name: "A new room", x, y, z: S.z }).then((r) => { refreshBadge(); drawMap(); selectRoom(r.id); });
+      newRoomAt(x, y, mapOpts().autolink !== false && S.sel.size === 1 ? [...S.sel][0] : null);
       return;
+    }
+    if (S.tool === "marker") { if (id) markerDialog(id); return; }
+    if (S.tool === "paint") {
+      S.painted = new Set(id ? [id] : []); drag = { paint: true, start: [ev.clientX, ev.clientY] };
+      if (svg.setPointerCapture) svg.setPointerCapture(ev.pointerId);
+      redraw(); return;
     }
     if (svg.setPointerCapture) svg.setPointerCapture(ev.pointerId);
     const [lx, ly] = local(ev);
@@ -831,19 +888,28 @@ function installMapInput(svg) {
   });
   svg.addEventListener("pointermove", (ev) => {
     if (!drag) return;
+    if (drag.paint) { const c = toCell(ev), hit = S.mapData && S.mapData.rooms.find((r) => r.x === c[0] && r.y === c[1]); if (hit && !S.painted.has(hit.id)) { S.painted.add(hit.id); redraw(); } return; }
     const dx = ev.clientX - drag.start[0], dy = ev.clientY - drag.start[1];
     if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
     if (drag.box) { const [lx, ly] = local(ev); S.box = { x0: drag.local[0], y0: drag.local[1], x1: lx, y1: ly }; redraw(); return; }
     if (!drag.id) { S.view.x = drag.view.x - dx / S.view.scale; S.view.y = drag.view.y + dy / S.view.scale; redraw(); return; }
     if (S.tool === "select" && drag.moved && drag.node) {
-      const t = drag.node.getAttribute("transform").match(/translate\(([-\d.]+),([-\d.]+)\)/);
-      if (t && !drag.base) drag.base = [Number(t[1]), Number(t[2])];
-      if (drag.base) drag.node.setAttribute("transform", `translate(${drag.base[0] + dx},${drag.base[1] + dy})`);
+      // (a room of the selection takes the others along)
+      if (!drag.nodes) {
+        const all = S.sel.has(drag.id) && S.sel.size > 1 ? [...svg.querySelectorAll("g.room.sel")] : [drag.node];
+        drag.nodes = all.map((n) => { const t = n.getAttribute("transform").match(/translate\(([-\d.]+),([-\d.]+)\)/); return t && [n, Number(t[1]), Number(t[2])]; }).filter(Boolean);
+      }
+      for (const [n, x0, y0] of drag.nodes) n.setAttribute("transform", `translate(${x0 + dx},${y0 + dy})`);
     }
   });
   svg.addEventListener("pointerup", async (ev) => {
     if (!drag) return;
     const d = drag; drag = null;
+    if (d.paint) {
+      const ids = [...(S.painted || [])]; S.painted = null;
+      if (ids.length) { const [field, value] = paintWith(); try { await api("/api/bulk", { area: S.area, ids, field, value }); refreshBadge(); } catch (e) { /* toast */ } loadMapInfo(); drawMap(); } else renderMap();
+      return;
+    }
     if (d.box) {
       const b = S.box; S.box = null;
       if (b && S.mapData) {
@@ -855,7 +921,9 @@ function installMapInput(svg) {
       renderMap(); return;
     }
     if (!d.id) { if (!d.moved) { S.sel.clear(); renderMap(); } else refetchSoon(); return; }
-    const to = toCell(ev), target = ev.target.closest && ev.target.closest("g.room"), tid = target && target.getAttribute("data-id");
+    const to = toCell(ev), target = ev.target.closest && ev.target.closest("g.room"), under = S.mapData && S.mapData.rooms.find((r) => r.x === to[0] && r.y === to[1]);
+    // (the map holds the pointer while it is down, so the event itself often names no room)
+    const tid = (target && target.getAttribute("data-id")) || (under && under.id) || null;
     if (S.tool === "link" && tid && tid !== d.id) {
       const a = S.mapData.rooms.find((r) => r.id === d.id), b = S.mapData.rooms.find((r) => r.id === tid);
       const key = `${Math.sign(b.x - a.x)},${Math.sign(b.y - a.y)}`;
@@ -864,11 +932,11 @@ function installMapInput(svg) {
       if (dir) { await api("/api/exit/create", { room: d.id, dir, to: tid }); refreshBadge(); drawMap(); selectRoom(d.id); }
       return;
     }
+    if (S.tool === "link" && !tid && d.moved) { newRoomAt(to[0], to[1], d.id, true); return; }
     if (S.tool === "select" && d.moved && (to[0] !== d.cell[0] || to[1] !== d.cell[1])) {
       // grid snapping: rooms land on whole cells
-      const r = S.mapData.rooms.find((x) => x.id === d.id);
-      try { await api("/api/room/move", { id: d.id, x: r.x + to[0] - d.cell[0], y: r.y + to[1] - d.cell[1], z: S.z }); refreshBadge(); } catch (e) { /* toast */ }
-      drawMap(); return;
+      const ids = S.sel.has(d.id) && S.sel.size > 1 ? [...S.sel] : [d.id];
+      await moveRooms(ids, to[0] - d.cell[0], to[1] - d.cell[1], 0); return;
     }
     if (ev.shiftKey || ev.ctrlKey || ev.metaKey) { S.sel.has(d.id) ? S.sel.delete(d.id) : S.sel.add(d.id); } else { S.sel.clear(); S.sel.add(d.id); }
     renderMap(); selectRoom(d.id);
@@ -895,10 +963,123 @@ function installMapInput(svg) {
     if (pan) { ev.preventDefault(); S.view.x += pan[0]; S.view.y += pan[1]; renderMap(); refetchSoon(); }
     else if (ev.key === "+" || ev.key === "=") { ev.preventDefault(); zoomBy(1.25); }
     else if (ev.key === "-") { ev.preventDefault(); zoomBy(0.8); }
-    else if (ev.key === "v" || ev.key === "r" || ev.key === "l") { S.tool = { v: "select", r: "room", l: "link" }[ev.key]; viewMap(); }
+    else if ("vrlpm".includes(ev.key) && ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey) { S.tool = { v: "select", r: "room", l: "link", p: "paint", m: "marker" }[ev.key]; viewMap(); }
   });
 }
 function drawMapThrottled() { refetchSoon(); }
+
+// ---- tools of the map: new rooms, moving, painting, markers, spaces, floors, links, checks
+// A new room at a place; `from`: joined both ways to that room, by the
+// direction it lies in (or a word, when it is not beside it).
+async function newRoomAt(x, y, from, ask) {
+  const a = from && S.mapData && S.mapData.rooms.find((r) => r.id === from);
+  const body = { area: S.area, name: "A new room", x, y, z: S.z };
+  if (a) {
+    const dx = x - a.x, dy = y - a.y, near = Math.abs(dx) <= 1 && Math.abs(dy) <= 1;
+    let dir = near ? DIRS[`${dx},${dy}`] : null;
+    if (!dir && ask) dir = (dx === 0 || dy === 0 || Math.abs(dx) === Math.abs(dy)) ? DIRS[`${Math.sign(dx)},${Math.sign(dy)}`] : prompt("Exit name (a direction or any word):", "path");
+    if (dir && !a.exits.some((e) => e.dir === dir)) { body.from = from; body.dir = dir; } else if (ask && dir) { toast(`${a.name} has a way ${dir} already`, true); return; }
+  }
+  try { const r = await api("/api/room/create", body); refreshBadge(); S.sel.clear(); S.sel.add(r.id); loadMapInfo(); drawMap(); selectRoom(r.id); } catch (e) { /* toast */ }
+}
+// Moves rooms by whole places. Says first when that would put two on one.
+async function moveRooms(ids, dx, dy, dz) {
+  const body = { area: S.area, ids, dx, dy, dz };
+  try {
+    const c = await api("/api/map/move", { ...body, check: true });
+    if (c.clashes.length && !(await UI.confirm(`Put ${c.clashes.length} room${c.clashes.length === 1 ? "" : "s"} where another one is?`, "Two rooms with the same coordinates are drawn beside each other on players' maps. Nothing is lost; undo takes it back.", { confirm: "Move anyway", details: el("pre", {}, c.clashes.slice(0, 15).map(([a, b]) => `${a} onto ${b}`).join("\n")) }))) { drawMap(); return; }
+    await api("/api/map/move", body); refreshBadge();
+  } catch (e) { /* toast */ }
+  S.coords = {}; loadMapInfo(); drawMap();
+}
+function moveDialog(all) {
+  const whole = all === true;
+  if (!whole && !S.sel.size) return toast("Select rooms first (Shift-click adds)", true);
+  formModal(whole ? "Move the whole area" : `Move ${S.sel.size} room${S.sel.size === 1 ? "" : "s"}`, [["east", "0"], ["north", "0"], ["up", "0"]], async (v) => {
+    const n = [v.east, v.north, v.up].map((x) => Number(x || 0)); if (n.some((x) => !Number.isInteger(x))) throw new Error("Whole numbers, please");
+    if (n.every((x) => x === 0)) throw new Error("Nothing to do: every number is 0");
+    if (whole) { await api("/api/map/move", { area: S.area, all: true, dx: n[0], dy: n[1], dz: n[2] }); refreshBadge(); S.fitted = false; loadMapInfo(); drawMap(true); } else await moveRooms([...S.sel], ...n);
+  }, { help: "How many places to the east, north and up. Negative numbers go west, south and down. Exits stay as they are.", submit: "Move" });
+}
+// What painting sets: a terrain or a layer.
+function paintWith() { const o = mapOpts(); return o.paint === "layer" ? ["map_layer", o.paintLayer || "surface"] : ["terrain", o.paintTerrain || Object.keys(S.terrains || {})[0] || "default"]; }
+function paintBar() {
+  const o = mapOpts(), layers = ((S.mapInfo || {}).layers || []);
+  const what = el("select", { id: "paint-what", "aria-label": "Paint what", onchange: () => { setMapOpt("paint", what.value); if (what.value === "layer") setMapOpt("tint", "layer"); viewMap(); } }, ...[["terrain", "Terrain"], ["layer", "Layer"]].map(([v, t]) => el("option", { value: v, selected: (o.paint || "terrain") === v ? true : null }, t)));
+  const layer = o.paint === "layer", key = layer ? "paintLayer" : "paintTerrain";
+  const list = layer ? layers.map((l) => [l.id, l.name]) : Object.entries(S.terrains || {}).map(([id, t]) => [id, t.name || id]);
+  const pick = el("select", { id: "paint-value", "aria-label": "Color of the brush", onchange: () => setMapOpt(key, pick.value) }, ...list.map(([v, t]) => el("option", { value: v, selected: o[key] === v ? true : null }, t)));
+  if (!o[key] && list.length) setMapOpt(key, list[0][0]);
+  return [el("span", {}, "Paint"), what, pick, el("span", { class: "muted" }, "Drag over the rooms. One stroke is one step to undo.")];
+}
+async function markerDialog(id) {
+  const info = S.mapInfo || { markers: [], kinds: [] }, here = info.markers.filter((m) => m.room === id);
+  const kind = el("select", { id: "mk-kind", "aria-label": "Kind" }, ...info.kinds.map((k) => el("option", { value: k.id, selected: k.id === "place" ? true : null }, `${k.icon} ${k.name}`)));
+  const name = el("input", { id: "mk-name", "aria-label": "Name", value: ((S.mapData.rooms.find((r) => r.id === id) || {}).name || "") });
+  const shown = el("select", { id: "mk-shown", "aria-label": "Who sees it" }, el("option", { value: "visited" }, "those who have been here"), el("option", { value: "everyone" }, "everyone, as a place they have heard of"));
+  const err = el("p", { class: "error", role: "alert" });
+  const done = async () => { closeModal(); refreshBadge(); await loadMapInfo(); renderMap(); };
+  UI.openModal([el("h2", {}, "Marker on players' maps"), el("p", { class: "muted" }, id),
+    ...here.map((m) => el("div", { class: "row" }, el("span", {}, `${m.name} (${m.kind})${m.flag ? `, from the room flag ${m.flag}` : ""}`), el("span", { class: "spacer" }), m.record ? el("button", { class: "danger", onclick: async () => { try { await api("/api/record/delete", { where: S.area, type: "map_marker", id: m.id }); await done(); } catch (e) { err.textContent = e.message; } } }, "Remove") : "")),
+    el("div", { class: "fields" }, el("label", { for: "mk-kind" }, "kind"), kind, el("label", { for: "mk-name" }, "name"), name, el("label", { for: "mk-shown" }, "shown to"), shown), err,
+    el("p", { class: "muted" }, "A marker of a lair says where it is, not whether anyone is home. 'Everyone' makes the room known to every player; use it for places all the world knows."),
+    el("div", { class: "actions" }, el("button", { onclick: closeModal }, "Cancel"), el("button", { class: "primary", onclick: async () => {
+      const base = id.split(":").pop().slice(0, 24); let rid = base, n = 2; const used = new Set(info.markers.map((m) => m.id)); while (used.has(rid)) rid = `${base}_${n++}`;
+      try { await api("/api/record/create", { where: S.area, type: "map_marker", id: rid, data: { name: name.value.trim() || base, kind: kind.value, room: id, shown: shown.value } }); await done(); } catch (e) { err.textContent = e.message; }
+    } }, "Add marker"))], { narrow: true, label: "Marker" });
+}
+function mapMenu(ev) {
+  const box = ev.currentTarget.getBoundingClientRect();
+  UI.menu([{ label: "Move the whole area…", run: () => moveDialog(true) },
+    { label: "Give coordinates to all rooms…", run: settleDialog }, { label: "Copy this floor…", run: floorDialog }, "-",
+    { label: "Map spaces…", run: spacesDialog }, { label: "Ways into other areas…", run: linksDialog }, "-", { label: "Check the map", run: checkDialog }], box.left, box.bottom + 4);
+}
+async function settleDialog() {
+  const n = (S.mapInfo || {}).auto || 0;
+  if (!n) return toast("Every room has coordinates already");
+  if (!(await UI.confirm(`Give ${n} room${n === 1 ? "" : "s"} coordinates?`, "They keep the places the map shows them at now, whatever is linked to them later. Undo takes it back.", { confirm: "Give coordinates" }))) return;
+  try { const r = await api("/api/map/settle", { area: S.area }); toast(`${r.settled} rooms have coordinates now`); refreshBadge(); } catch (e) { /* toast */ }
+  loadMapInfo(); drawMap();
+}
+function floorDialog() {
+  formModal(`Copy floor ${S.z}`, [["to floor", String(S.z + 1)], ["join by stairs (yes or no)", "yes"]], async (v) => {
+    const to = Number(v["to floor"]); if (!Number.isInteger(to)) throw new Error("The floor is a whole number");
+    const r = await api("/api/map/floor", { area: S.area, space: S.space, z: S.z, to, link: /^y/i.test(v["join by stairs (yes or no)"]), ids: S.sel.size > 1 ? [...S.sel] : undefined });
+    toast(`${r.created.length} rooms copied to floor ${to}`); refreshBadge(); S.z = to; S.sel.clear(); S.fitted = false; S.mapData = null; await loadMapInfo(); drawMap(true);
+  }, { help: `${S.sel.size > 1 ? "The selected rooms" : "Every room of this floor"} with ${S.sel.size > 1 ? "their" : "its"} descriptions, flags and the ways between them. Ways to other floors and areas, and what is placed in the rooms, are not copied.`, submit: "Copy" });
+}
+// The map spaces rooms can be in, and putting the selected ones into one.
+function spacesDialog() {
+  const i = S.mapInfo || { spaces: [], all_spaces: [] }, sel = S.sel.size;
+  const pick = el("select", { "aria-label": "Map space" }, el("option", { value: "" }, "(that of the area)"), ...i.all_spaces.map((s) => el("option", { value: s }, s)));
+  const err = el("p", { class: "error", role: "alert" });
+  UI.openModal([el("h2", {}, "Map spaces"), el("p", { class: "muted" }, "A map space is a map of its own: the same coordinates in two spaces are two places. Use one for tunnels under a town, the inside of a tower, or another world. Zones and areas can set map_space for all their rooms."),
+    el("table", { class: "grid" }, el("tr", {}, ...["Space", "Rooms", "Floors", "Bounds"].map((h) => el("th", {}, h))), ...i.spaces.map((s) => el("tr", {}, el("td", {}, `${s.name} `, el("span", { class: "muted" }, s.id)), el("td", {}, String(s.rooms)), el("td", {}, s.floors.map((f) => f.z).join(", ")), el("td", {}, s.bounds ? Object.entries(s.bounds).map(([k, v]) => `${k} ${v[0]}–${v[1]}`).join(", ") : "none")))),
+    el("p", {}, sel ? `Put the ${sel} selected room${sel === 1 ? "" : "s"} into` : "Select rooms on the map to put them into a space."), sel ? pick : "", err,
+    el("div", { class: "actions" }, el("button", { onclick: () => { closeModal(); newSpaceDialog(); } }, "New map space…"), el("button", { onclick: closeModal }, "Close"), sel ? el("button", { class: "primary", onclick: async () => {
+      try { const r = await api("/api/bulk", { area: S.area, ids: [...S.sel], field: "map_space", value: pick.value }); toast(`${r.changed} rooms changed`); closeModal(); refreshBadge(); S.space = pick.value || null; S.fitted = false; await loadMapInfo(); drawMap(true); } catch (e) { err.textContent = e.message; }
+    } }, "Put them there") : "")], { label: "Map spaces" });
+}
+function newSpaceDialog() {
+  formModal("New map space", [["id", ""], ["name", ""], ["layer", "subterranean"], ["scale", ""]], async (v) => {
+    await api("/api/record/create", { where: S.area, type: "map_space", id: v.id, data: { name: v.name || v.id, layer: v.layer || undefined, scale: v.scale || undefined } });
+    refreshBadge(); await loadMapInfo(); if (S.mapInfo && !S.mapInfo.all_spaces.includes(v.id)) S.mapInfo.all_spaces.push(v.id); toast(`Map space ${v.id} is in the draft: it counts once the draft is published`);
+  }, { help: "A record of this area (type map_space). Bounds and names for floors can be added to it under Records.", submit: "Make it" });
+}
+async function linksDialog() {
+  const d = await get("/api/map/links", { area: S.area });
+  const line = (l, inward) => el("tr", {}, el("td", {}, `${l.from}${l.name ? ` (${l.name})` : ""}`), el("td", {}, l.dir), el("td", {}, `${l.to}${l.to_name ? ` (${l.to_name})` : ""}`), el("td", {}, l.missing ? UI.status("missing", "err") : l.back === false ? UI.status("one way", "warn") : ""),
+    el("td", {}, el("button", { class: "ghost", onclick: () => { const id = inward ? l.to : l.from; closeModal(); S.sel.clear(); S.sel.add(id); selectRoom(id).then(() => zoomTo([id])); } }, "Show")));
+  const table = (rows, inward) => (rows.length ? el("table", { class: "grid" }, ...rows.map((l) => line(l, inward))) : el("p", { class: "muted" }, "None."));
+  UI.openModal([el("h2", {}, "Ways into other areas"), el("h3", {}, `Out of ${S.area}`), table(d.out, false), el("h3", {}, `Into ${S.area}`), table(d.in, true), el("div", { class: "actions" }, el("button", { onclick: closeModal }, "Close"))], { label: "Ways into other areas" });
+}
+async function checkDialog() {
+  const d = await get("/api/map/check", { area: S.area });
+  const kind = { error: "err", warning: "warn", note: "info" };
+  UI.openModal([el("h2", {}, `The map of ${S.area}`), d.findings.length ? el("div", {}, ...d.findings.map((f) => el("div", { class: "row" }, UI.status(f.severity, kind[f.severity]), el("span", {}, f.message), el("span", { class: "spacer" }),
+    f.rooms.length ? el("button", { class: "ghost", onclick: () => { closeModal(); S.sel = new Set(f.rooms); selectRoom(f.rooms[0]).then(() => zoomTo(f.rooms)); } }, "Show") : ""))) : el("p", {}, "Nothing to say about it."),
+    el("p", { class: "muted" }, "Errors stop publishing. Notes are unusual but fine: crooked ways, portals, parts that hang together with nothing."), el("div", { class: "actions" }, el("button", { onclick: closeModal }, "Close"))], { label: "Map check" });
+}
 
 async function deleteSelected() {
   if (!S.sel.size) return toast("Select rooms first (Shift-click adds)", true);
@@ -912,7 +1093,7 @@ async function deleteSelected() {
 function bulkDialog() {
   if (!S.sel.size) return toast("Select rooms first (Shift-click adds)", true);
   const terr = Object.keys(S.terrains || {});
-  const field = el("select", { id: "bulk-field", "aria-label": "Field" }, ...["terrain", "flags", "climate", "lighting", "indoors", "description", "keywords"].map((f) => el("option", {}, f)));
+  const field = el("select", { id: "bulk-field", "aria-label": "Field" }, ...["terrain", "map_layer", "map_space", "flags", "climate", "lighting", "indoors", "elevation", "water_depth", "hazards", "description", "keywords"].map((f) => el("option", {}, f)));
   const value = el("input", { id: "bulk-value", "aria-label": "Value", list: "bulk-terrains" });
   const err = el("p", { class: "error", role: "alert" });
   UI.openModal([el("h2", {}, `Bulk edit ${S.sel.size} rooms`),
@@ -2648,6 +2829,135 @@ async function vehLive(body) {
         el("td", {}, el("button", { onclick: async () => { await api("/api/vehicles/restore", { id: v.id }); showTab("vehicles"); } }, "Restore"))))));
 }
 
+// ---------------------------------------------------------------- environments and vessels
+// Definitions are global records in the geography draft; the values of rooms
+// and what equipment says are fields in their area's draft: undo, review,
+// publishing and rollback are the ones everything else has.
+const ENV_NEW = { gravity_profile: { min: 0, max: 1 }, exposure: { when: { medium: "ground" }, stages: [{ at: 0, message: "" }] }, environment_type: { medium: "ground" }, movement_capability: { media: ["ground"] },
+  vehicle_drive: { charge: 10 }, hull_profile: { media: ["water"] }, life_support_system: { reserve: 120 }, combat_environment: { media: ["ground"] }, environment_trait: {}, atmosphere: { env: { oxygen: 100 } } };
+const ENV_WORD = { environment_type: "kind of environment", atmosphere: "atmosphere", gravity_profile: "gravity profile", movement_capability: "way of moving", exposure: "exposure", environment_trait: "trait", hull_profile: "hull",
+  life_support_system: "life support system", vehicle_drive: "long-distance drive", combat_environment: "rule for weapons" };
+async function viewEnvirons() {
+  const v = clear($("view")); S.envView = S.envView || "definitions";
+  const views = [["definitions", "Definitions"], ["places", "Places"], ["protos", "Equipment and vessels"], ["preview", "Preview"], ["live", "Live (admin)"]];
+  v.append(el("div", { class: "toolbar" }, ...views.map(([id, label]) => el("button", { class: "tool" + (S.envView === id ? " active" : ""), "aria-pressed": String(S.envView === id), onclick: () => { S.envView = id; showTab("environs"); } }, label))));
+  const body = el("div"); v.append(body);
+  const d = S.envDefs = await get("/api/environs/defs");
+  if (!d.active) body.append(el("p", { class: "warn" }, "Environments are not in use: water, air and space are only colors on the map. Add the \"environments\" pack to game.content_packs, or definitions of your own here."));
+  await ({ definitions: envDefinitions, places: envPlaces, protos: envProtos, preview: envPreview, live: envLive })[S.envView](body, d);
+}
+const envPairs = (h) => Object.entries(h || {}).map(([k, x]) => `${k.replace(/_/g, " ")} ${x}`).join(", ");
+function envSummary(type, x) {
+  const list = (l) => (Array.isArray(l) ? l.join("/") : "");
+  return ({
+    environment_type: () => [x.medium, envPairs(x.env), (x.needs || []).length && `needs ${x.needs.join(" or ")}`],
+    atmosphere: () => [Object.entries(x.composition || {}).map(([g, n]) => `${g.replace(/_/g, " ")} ${n}%`).join(", "), envPairs(x.env)],
+    gravity_profile: () => [`${x.min ?? "…"} to ${x.max ?? "…"} g`, x.cost != null && `cost ×${x.cost}`, x.falls != null && `falls ×${x.falls}`],
+    movement_capability: () => [list(x.media), x.everyone ? "everyone" : "only with a flag, equipment or a trait", x.max_depth && `to ${x.max_depth} m deep`, x.max_altitude && `to ${x.max_altitude} m high`, x.skill && `skill ${x.skill}`],
+    exposure: () => [x.measure ? `${x.measure.attribute} ${x.measure.above != null ? `above ${x.measure.above}` : `below ${x.measure.below}`}` : envPairs(Object.fromEntries(Object.entries(x.when || {}).map(([k, y]) => [k, JSON.stringify(y)]))), `up to ${x.severity || "damage"}`, `${(x.stages || []).length} stages`, x.enabled === false && "switched off"],
+    environment_trait: () => [list(x.breathes) && `breathes ${list(x.breathes)}`, (x.grants || []).length && `can ${x.grants.join(", ")}`, envPairs(x.protects)],
+    hull_profile: () => [list(x.media), x.max_depth && `to ${x.max_depth} m deep`, x.max_altitude && `to ${x.max_altitude} m high`, x.engine === false && "no engine", x.sealed && "sealed"],
+    life_support_system: () => [x.resource && `uses ${x.resource}`, x.reserve && `${x.reserve} s reserve`, envPairs(x.env)],
+    vehicle_drive: () => [x.range && `range ${x.range}`, x.charge && `charges ${x.charge} s`, envPairs(x.cost)],
+    combat_environment: () => [list(x.media), `${(x.weapons || []).length} rules`]
+  }[type] || (() => [x.description]))().filter(Boolean).join(" · ");
+}
+function envDefinitions(body, d) {
+  const defs = d.draft || d.live;
+  body.append(el("p", { class: "muted" }, `definitions version ${d.live.version}` + (d.draft ? " · showing the geography draft (publish or discard it in Drafts → Geography draft)" : " · live (edits start a geography draft)") + (d.can_edit ? "" : " · read-only: definitions are global records (admins)")));
+  if ((defs.problems || []).length) body.append(el("ul", {}, ...defs.problems.map((p) => el("li", { class: "error" }, p))));
+  const off = Object.entries(d.switches || {}).filter(([, on]) => !on).map(([k]) => k);
+  if (d.active) body.append(el("p", { class: "muted" }, off.length ? `Switched off in the configuration (environments.*): ${off.join(", ")}` : "Every mechanic is on (configuration: environments.*)."));
+  for (const type of Object.keys(d.record_types)) {
+    const list = defs[type] || []; const word = ENV_WORD[type] || type.replace(/_/g, " ");
+    const det = el("details", { open: type === (S.envOpen || "environment_type"), ontoggle: (ev) => { if (ev.target.open) S.envOpen = type; } }, el("summary", {}, `${word}${/s$/.test(word) ? "" : "s"} (${list.length})`));
+    if (d.can_edit) det.append(el("button", { onclick: () => formModal(`New ${word}`, [["id", ""]], (val) => statRecord(type, val.id.trim(), { name: val.id.trim().replace(/_/g, " "), ...(ENV_NEW[type] || {}) }), { help: "Lower-case letters, digits and _. It goes into the geography draft." }) }, "+ new"));
+    det.append(el("table", {}, ...list.map((x) => { const { id, origin, ...data } = x;
+      return el("tr", { title: x.description || "" }, el("td", {}, x.name || id), el("td", { class: "muted" }, id), el("td", { class: "muted" }, envSummary(type, x)), el("td", {}, el("span", { class: "chip" }, origin || "?")),
+        el("td", {}, d.can_edit ? el("button", { "aria-label": `Edit ${id}`, onclick: () => statRecord(type, id, data) }, "Edit") : "")); })));
+    body.append(det);
+  }
+}
+async function envAreaSelect(change) {
+  const r = await get("/api/environs/areas"); S.envArea = S.envArea && r.areas.some((a) => a.key === S.envArea) ? S.envArea : (r.areas.find((a) => Object.keys(a.unusual).length) || r.areas[0] || {}).key;
+  return el("select", { "aria-label": "Area", onchange: (ev) => { S.envArea = ev.target.value; change(); } }, ...r.areas.map((a) => el("option", { value: a.key, selected: a.key === S.envArea }, `${a.name} (${a.key})${Object.keys(a.unusual).length ? ` — ${Object.entries(a.unusual).map(([k, n]) => `${n} ${k.toLowerCase()}`).join(", ")}` : ""}${a.ordinary ? " — older, not in use" : ""}`)));
+}
+async function envPlaces(body, d) {
+  const out = el("div"); const odd = el("input", { type: "checkbox", checked: S.envOdd !== false, onchange: (ev) => { S.envOdd = ev.target.checked; draw(); } });
+  const draw = async () => {
+    const r = await get("/api/environs/places", { area: S.envArea }); clear(out);
+    if (r.ordinary) out.append(el("p", { class: "warn" }, "This area is older than the environments of this game. Its rooms stay ordinary ones until an admin switches it on (Live)."));
+    const normal = { temperature: 15, pressure: 1, oxygen: 100, gravity: 1, radiation: 0, toxicity: 0, corrosion: 0 };
+    const rows = r.rooms.filter((x) => S.envOdd === false || x.medium !== "ground" || Object.entries(x.values).some(([k, [val]]) => k in normal && val !== normal[k]));
+    const cols = d.place_fields.filter((f) => ["map_layer", "temperature", "pressure", "oxygen", "gravity"].includes(f) || rows.some((x) => x.values[f]));
+    out.append(el("p", { class: "muted" }, `${rows.length} of ${r.total} rooms. Values in bold are the room's own; the rest come from its area, its atmosphere or its kind of place. Choose a value to change it; an empty value takes the room's own away.`),
+      el("div", { class: "dt-scroll" }, el("table", {}, el("tr", {}, el("th", {}, "room"), ...cols.map((c) => el("th", {}, c.replace("map_layer", "kind").replace(/_/g, " ")))),
+        ...rows.map((x) => el("tr", {}, el("td", {}, el("button", { class: "ghost", title: "Preview this place", onclick: () => { S.envRoom = x.id; S.envView = "preview"; showTab("environs"); } }, x.name), el("span", { class: "muted" }, ` ${x.id.split(":")[1]}`)),
+          ...cols.map((c) => { const [val, from] = x.values[c] || ["", ""]; const set = () => formModal(`${c.replace(/_/g, " ")} of ${x.name}`, [["value", from === "room" ? String(val) : ""]], async (n) => { await api("/api/room/set", { id: x.id, field: c, value: n.value.trim() || "none" }); draw(); },
+            { help: from && from !== "room" ? `Now ${val}, from its ${from}.` : "An empty value takes the room's own value away." });
+            return el("td", {}, el("button", { class: "ghost", "aria-label": `${c} of ${x.name}: ${val === "" ? "not set" : val}`, title: from ? `from the ${from}` : "not set", onclick: set }, from === "room" ? el("strong", {}, String(val)) : el("span", { class: "muted" }, val === "" ? "–" : String(val)))); }))))));
+  };
+  body.append(el("div", { class: "toolbar" }, await envAreaSelect(draw), el("label", {}, odd, " only unusual rooms"))); body.append(out); if (S.envArea) await draw();
+}
+async function envProtos(body, d) {
+  const kind = el("select", { "aria-label": "Kind", onchange: () => draw() }, ...[["", "All"], ["item", "Items"], ["npc", "NPCs"], ["vehicle", "Vehicles"]].map(([k, l]) => el("option", { value: k }, l)));
+  const all = el("input", { type: "checkbox", onchange: () => draw() }); const out = el("div");
+  const say = (h) => Object.entries(h).map(([k, x]) => `${k.replace(/_/g, " ")}: ${typeof x === "object" && !Array.isArray(x) ? envPairs(x) : Array.isArray(x) ? x.join(", ") : x}`).join(" · ");
+  const draw = async () => {
+    const r = await get("/api/environs/protos", { kind: kind.value, all: all.checked ? 1 : "" }); clear(out);
+    out.append(el("table", {}, el("tr", {}, ...["prototype", "name", "kind", "what it says", ""].map((h) => el("th", {}, h))), ...r.protos.map((p) => el("tr", {}, el("td", {}, p.id), el("td", {}, p.name), el("td", {}, p.kind), el("td", { class: "muted" }, say(p.environment) || "–"),
+      el("td", {}, el("button", { "aria-label": `Edit ${p.id}`, onclick: () => envProtoForm(p, d, draw) }, "Edit"))))));
+  };
+  body.append(el("p", { class: "muted" }, "What equipment, creatures and vehicles bring: protection, air, ways of moving, hulls, life support, firing arcs. It is kept in the prototype's area draft."),
+    el("div", { class: "toolbar" }, el("label", {}, "Show ", kind), el("label", {}, all, " also those that say nothing"))); body.append(out); await draw();
+}
+function envProtoForm(p, d, done) {
+  const h = JSON.parse(JSON.stringify(p.environment)); const live = d.draft || d.live; const err = el("p", { class: "error", role: "alert" });
+  const row = (label, input, help) => [el("label", { title: help || "" }, label), el("div", { class: "field" }, (() => { input.setAttribute("aria-label", label); return input; })(), help ? el("p", { class: "help" }, `e.g. ${help}`) : "")];
+  const text = (k) => el("input", { value: h[k] == null ? "" : typeof h[k] === "object" ? (Array.isArray(h[k]) ? h[k].join(", ") : Object.entries(h[k]).map(([a, b]) => `${a}=${b}`).join(", ")) : String(h[k]), oninput: (ev) => { const t = ev.target.value.trim(); h[k] = t === "" ? null : ENV_KIND[k] === "list" ? t.split(/[\s,]+/) : ENV_KIND[k] === "pairs" ? Object.fromEntries(t.split(/,/).map((x) => x.split("=").map((y) => y.trim())).filter((x) => x[0]).map(([a, b]) => [a, Number(b)])) : Number(t); } });
+  const pick = (k, type) => el("select", { onchange: (ev) => { h[k] = ev.target.value || null; } }, el("option", { value: "" }, "–"), ...(live[type] || []).map((x) => el("option", { value: x.id, selected: h[k] === x.id }, `${x.name || x.id} (${x.id})`)));
+  const tick = (k) => el("input", { type: "checkbox", checked: h[k] === true, onchange: (ev) => { h[k] = ev.target.checked ? true : null; } });
+  const f = p.kind === "item"
+    ? [row("Protects (what=how much)", text("protects"), "cold=30, pressure=5, vacuum=1"), row("Blocks (what=share 0 to 1)", text("blocks"), "radiation=0.7"), row("Gives ways of moving", text("grants"), "swim, dive, fly, glide, zero_g"), row("Lets one breathe", text("breathes"), "air, water, none"),
+      row("Air for (seconds)", el("input", { value: h.air ? h.air.seconds : "", oninput: (ev) => { h.air = ev.target.value.trim() ? { seconds: Number(ev.target.value) } : null; } })), row("Buoyancy", text("buoyancy")), row("Swimming speed ×", text("swim")), row("Parachute", tick("parachute")), row("Tether", tick("tether")), row("Its own gravity (g)", text("gravity")),
+      row("As a weapon it works in", el("input", { value: h.weapon ? (h.weapon.works || []).join(", ") : "", oninput: (ev) => { const l = ev.target.value.trim(); h.weapon = l ? { works: l.split(/[\s,]+/) } : null; } }), "ground, water, underwater, air, space"), row("Firing arcs", text("arc"), "fore, starboard, aft, port, up, down"), row("Point defense (0 to 1)", text("point_defense")), row("Long-distance drive", pick("drive", "vehicle_drive"))]
+    : [row("Hull", pick("hull", "hull_profile")), row("Life support", pick("life_support", "life_support_system")), row("Built-in drive", pick("drive", "vehicle_drive")), row("Breathes", text("breathes")), row("Ways of moving", text("grants")), row("Protects (what=how much)", text("protects")), row("Blocks (what=share 0 to 1)", text("blocks")), row("Not harmed by", text("immune")), row("Swimming speed ×", text("swim")), row("Rules apply although it is no companion", tick("exposed"))];
+  const save = async () => { err.textContent = ""; try { await api("/api/environs/proto", { id: p.id, environment: h }, { quiet: true }); toast(`${p.id} changed in the draft`); closeModal(); done(); } catch (e) { err.textContent = e.message || String(e); } };
+  UI.openModal([el("h2", {}, `Environment data of ${p.name}`), el("p", { class: "muted" }, p.id), el("div", { class: "fields" }, ...f.flat()), err, el("div", { class: "toolbar" }, el("button", { class: "primary", onclick: save }, "Save to the draft"), el("button", { onclick: closeModal }, "Cancel"))]);
+}
+const ENV_KIND = { protects: "pairs", blocks: "pairs", grants: "list", breathes: "list", immune: "list", arc: "list" };
+function envPreview(body, d) {
+  const room = UI.picker("room", S.envRoom || (S.envArea ? `${S.envArea}:` : ""), (v) => { S.envRoom = v; }, { label: "Room" }); const items = el("textarea", { rows: 3, cols: 50, placeholder: "what they wear: item prototypes, one per line", "aria-label": "Equipment" }, S.envItems || "");
+  const skills = el("input", { value: S.envSkills || "", placeholder: "diving=200, zero_gravity_maneuvering=100", "aria-label": "Proficiencies" }); const flags = el("input", { value: S.envFlags || "", placeholder: "flags: wings gills", "aria-label": "Flags" });
+  const values = el("input", { value: S.envValues || "", placeholder: "other values: temperature=-40, water_depth=60, atmosphere=toxic", "aria-label": "Other values" }); const useDraft = el("input", { type: "checkbox", checked: !!d.draft, disabled: !d.draft }); const out = el("div", { role: "status" });
+  const pairs = (t, num) => Object.fromEntries(t.split(",").map((x) => x.split("=").map((y) => y.trim())).filter((x) => x[0] && x[1] !== undefined && x[1] !== "").map(([k, x]) => [k, num || /^-?\d+(\.\d+)?$/.test(x) ? Number(x) : x]));
+  const run = async () => {
+    S.envRoom = room.querySelector("input").value.trim().toLowerCase();
+    [S.envItems, S.envSkills, S.envFlags, S.envValues] = [items, skills, flags, values].map((x) => x.value.trim()); clear(out); let r;
+    try { r = await api("/api/environs/preview", { room: S.envRoom, items: S.envItems.split(/[\s,]+/).filter(Boolean), skills: pairs(S.envSkills, true), flags: S.envFlags.split(/[\s,]+/).filter(Boolean), values: pairs(S.envValues), draft: useDraft.checked }, { quiet: true }); }
+    catch (e) { out.append(el("p", { class: "error" }, e.message || String(e))); return; }
+    const dur = (n) => (n >= 60 ? `${Math.round(n / 6) / 10} min` : `${n} s`);
+    out.append(el("h3", {}, `${r.name}: ${r.can_go ? "they can go there" : "they cannot go there"}`), r.refusal ? el("p", { class: "warn" }, r.refusal) : "",
+      el("p", {}, { natural: "They can breathe.", thin: "The air is thin.", supply: `They breathe from what they carry, for ${dur(r.air || 0)}.`, none: "They cannot breathe there." }[r.breathing] || r.breathing),
+      el("table", {}, ...r.readings.map(([l, t, w]) => el("tr", {}, el("td", {}, l), el("td", { class: w ? "warn" : "" }, t)))),
+      el("h3", {}, "What it does to them"), r.exposures.length ? el("table", {}, el("tr", {}, ...["exposure", "strength", "goes as far as", "when", "first harm"].map((h) => el("th", {}, h))), ...r.exposures.map((x) => el("tr", {}, el("td", {}, x.name), el("td", {}, `×${x.strength}`), el("td", {}, x.severity),
+        el("td", {}, [x.holds ? `held off for ${dur(x.holds)}` : "", ...x.stages.map((s) => `${dur(s.after)}: ${s.name || "effects"}${s.takes ? ` (${envPairs(s.takes)}${s.every ? ` every ${s.every} s` : ""})` : ""}`)].filter(Boolean).join("; ")), el("td", {}, x.harm_after != null ? dur(x.harm_after) : "–")))) : el("p", { class: "muted" }, "Nothing."),
+      el("h3", {}, "How they can move there"), el("table", {}, ...r.ways.map((w) => el("tr", {}, el("td", {}, w.name), el("td", { class: "muted" }, w.problem || "yes")))));
+  };
+  body.append(el("p", { class: "muted" }, "Somebody with ordinary, full resources. Nothing is created and nobody goes there. Times are those of the definitions; proficiencies that raise Breath are not counted."),
+    el("div", { class: "toolbar" }, room, values), el("div", { class: "toolbar" }, items), el("div", { class: "toolbar" }, skills, flags, el("label", {}, useDraft, " use the draft's definitions"), el("button", { class: "primary", onclick: run }, "Work it out"))); body.append(out); if (S.envRoom) run();
+}
+async function envLive(body) {
+  let r; try { r = await get("/api/environs/live"); } catch (e) { body.append(el("p", { class: "error" }, e.message || String(e))); return; }
+  const areas = (await get("/api/environs/areas")).areas; const put = async (area, on) => { await api("/api/environs/switch", { area, on }); toast(on ? "Environments apply there now" : "Its rooms are ordinary ones now"); showTab("environs"); };
+  body.append(el("p", {}, `${r.summary.exposed} exposed · ${r.summary.vessels} vessels being looked after · ${r.summary.charging} drives charging`),
+    el("h3", {}, "Older areas"), el("p", { class: "muted" }, "Areas that were in the world before environments were stay as they are: every room in them is an ordinary one. Switch one on when it is ready. This takes effect at once."),
+    el("table", {}, ...areas.filter((a) => a.ordinary || Object.keys(a.unusual).length).map((a) => el("tr", {}, el("td", {}, a.name), el("td", { class: "muted" }, a.key), el("td", { class: "muted" }, Object.entries(a.unusual).map(([k, n]) => `${n} ${k.toLowerCase()}`).join(", ") || "nothing unusual"), el("td", {}, el("button", { onclick: () => put(a.key, !!a.ordinary) }, a.ordinary ? "Switch on" : "Switch off"))))),
+    el("h3", {}, "Exposed now"), r.exposed.length ? el("table", {}, ...r.exposed.map((x) => el("tr", {}, el("td", {}, x.name), el("td", { class: "muted" }, x.room || "-"), el("td", {}, x.exposures.join(", ") || "recovering")))) : el("p", { class: "muted" }, "Nobody."),
+    el("h3", {}, "Vessels"), el("table", {}, el("tr", {}, ...["vessel", "where", "hull", "life support", "water", "compartments"].map((h) => el("th", {}, h))), ...r.vessels.map((x) => el("tr", {}, el("td", {}, `${x.name} `, el("span", { class: "muted" }, x.id)), el("td", {}, x.room || "-"), el("td", {}, (x.hull || {}).name || "-"),
+      el("td", {}, x.life_support ? `${x.life_support.state} ${x.life_support.level}%` : "-"), el("td", {}, x.sunk ? "sunk" : x.flooding ? `${x.flooding}%` : "-"), el("td", { class: "muted" }, (x.compartments || []).map((c) => `${c.name}: ${[c.breach && "breached", c.water && `${c.water}% water`, c.pressure != null && `${c.pressure} atm`, c.oxygen != null && `oxygen ${c.oxygen}%`].filter(Boolean).join(", ")}`).join("; ") || "-")))));
+}
+
 // ---------------------------------------------------------------- economy
 // Definitions are global records (drafts, revisions, publish, rollback as
 // everywhere); money itself (balances, transactions, escrow) is never a
@@ -2906,7 +3216,7 @@ function fxPreviewOne(box, d) {
   const items = d.prototypes.filter((p) => p.role === "item");
   const effSel = el("select", {}, ...effects.map((x) => el("option", { value: x.id, selected: x.id === S.fxEffect }, x.name || x.id)));
   const itemSel = el("select", {}, el("option", { value: "" }, "(no item)"), ...items.map((p) => el("option", { value: p.id, selected: p.id === S.fxItem }, `${p.name} (${p.id})`)));
-  const colors = el("input", { placeholder: "colours, e.g. azure gold", value: S.fxColors || "" });
+  const colors = el("input", { placeholder: "colors, e.g. azure gold", value: S.fxColors || "" });
   const style = el("input", { placeholder: "style", value: S.fxStyle || "", size: 10 });
   const useDraft = el("input", { type: "checkbox", checked: !!d.draft, disabled: !d.draft });
   const out = el("div");
@@ -2921,7 +3231,7 @@ function fxPreviewOne(box, d) {
     } catch (e) { out.append(el("p", { class: "error" }, e.message || String(e))); return; }
     const modes = Object.keys(r.texts);
     const keys = [...new Set(modes.flatMap((m) => Object.keys(r.texts[m])))];
-    out.append(el("p", { class: "muted" }, `seen: ${r.visibility} · colours: ${(r.colors || []).join(", ") || "none"}`),
+    out.append(el("p", { class: "muted" }, `seen: ${r.visibility} · colors: ${(r.colors || []).join(", ") || "none"}`),
       el("table", {}, el("tr", {}, el("th", {}, ""), ...modes.map((m) => el("th", {}, m))),
         ...keys.map((k) => el("tr", {}, el("td", {}, k), ...modes.map((m) => el("td", {}, r.texts[m][k] || ""))))));
     if (r.on_item) out.append(el("p", {}, r.on_item.active ? "Showing on this item." : `Not showing on this item: ${r.on_item.why.join("; ")}.`));
@@ -3204,7 +3514,7 @@ function notesPreview(body, d) {
   const view = el("select", {}, el("option", { value: "note" }, "a note"), el("option", { value: "board" }, "the board's list"));
   const width = el("input", { type: "number", value: 80, size: 4 });
   const subject = el("input", { value: "A sample note", size: 30 });
-  const text = el("textarea", { rows: 5, cols: 60 }, "What a note looks like.\nColour codes like {r this} show as typed unless the board allows colours.");
+  const text = el("textarea", { rows: 5, cols: 60 }, "What a note looks like.\nColor codes like {r this} show as typed unless the board allows colors.");
   const out = el("div");
   const run = async () => {
     clear(out);
@@ -3261,7 +3571,7 @@ async function notesModeration(body) {
 // new ones as their area's own records (extraction_deposit), drafted and published like the rest.
 async function roomDeposits(box, roomId) {
   let r;
-  try { r = await get("/api/extraction/room", { id: roomId }); } catch (e) { return; }
+  try { r = await api(`/api/extraction/room?${q({ id: roomId })}`, undefined, { quiet: true }); } catch (e) { return; }
   if (!r.enabled) return;
   box.append(el("h3", {}, "Resource deposits"));
   for (const d of r.deposits) {
@@ -3383,7 +3693,7 @@ async function exAdmin(body) {
 // on their border; admins add the room to a territory or take it out (audited).
 async function roomTerritories(box, roomId) {
   let r;
-  try { r = await get("/api/territory/room", { id: roomId }); } catch (e) { return; }
+  try { r = await api(`/api/territory/room?${q({ id: roomId })}`, undefined, { quiet: true }); } catch (e) { return; }
   if (!r.enabled) return;
   box.append(el("h3", {}, "Territories"));
   for (const t of r.territories) {
@@ -3513,7 +3823,7 @@ async function trAudit(body) {
 // entrance; admins open it or add the room to a property (audited).
 async function roomProperty(box, roomId) {
   let r;
-  try { r = await get("/api/property/room", { id: roomId }); } catch (e) { return; }
+  try { r = await api(`/api/property/room?${q({ id: roomId })}`, undefined, { quiet: true }); } catch (e) { return; }
   if (!r.enabled) return;
   box.append(el("h3", {}, "Property"));
   if (r.property) {
@@ -3883,12 +4193,12 @@ function presOptions(d, onchange) {
   const detail = el("select", {}, ...["compact", "standard", "detailed"].map((c) => el("option", { value: c, selected: c === o.detail }, c)));
   const sr = el("input", { type: "checkbox", checked: o.screenreader });
   // (1.0.0) the colours a client shows: true colour, 256, 16 or none
-  const color = el("select", { "aria-label": "colour depth" }, ...[["truecolor", "true colour"], ["256", "256 colours"], ["16", "16 colours"], ["none", "no colour"]].map(([v, l]) => el("option", { value: v, selected: v === (o.color || "truecolor") }, l)));
+  const color = el("select", { "aria-label": "color depth" }, ...[["truecolor", "true color"], ["256", "256 colors"], ["16", "16 colors"], ["none", "no color"]].map(([v, l]) => el("option", { value: v, selected: v === (o.color || "truecolor") }, l)));
   const widths = el("select", { "aria-label": "common widths", onchange: () => { if (widths.value) { width.value = widths.value; changed(); } } }, el("option", { value: "" }, "…"), ...[40, 60, 80, 100, 120].map((n) => el("option", { value: String(n) }, `${n}`)));
   const changed = () => { Object.assign(o, { theme: theme.value, width: Number(width.value), charset: charset.value, detail: detail.value, screenreader: sr.checked, color: color.value }); onchange(); };
   [theme, width, charset, detail, sr, color].forEach((x) => x.addEventListener("change", changed));
   return el("div", { class: "row" }, el("label", {}, "theme ", theme), el("label", {}, " width ", width, widths), el("label", {}, " characters ", charset),
-    el("label", {}, " colours ", color), el("label", {}, " detail ", detail), el("label", {}, " screen reader ", sr));
+    el("label", {}, " colors ", color), el("label", {}, " detail ", detail), el("label", {}, " screen reader ", sr));
 }
 async function presRender(out, req) {
   clear(out);
@@ -3974,7 +4284,7 @@ function presThemes(body, d) {
   body.append(presOptions(d, run), el("div", { class: "row" }, el("label", {}, "theme ", sel), el("label", {}, " preview on ", screen),
     d.can_edit ? el("button", { onclick: () => statRecord("presentation_theme", S.presTheme) }, "Save as record…") : "",
     d.can_edit ? el("button", { onclick: () => formModal("New theme", [["id", ""]], (v) => statRecord("presentation_theme", v.id.trim().toLowerCase())) }, "+ new theme") : ""),
-  el("p", { class: "muted" }, "Each role is colour tags ({bold}{red}, {#ff8800}, {c208}); layout sets headers, borders, bars and spacing. Edit them here to try them on any screen; a record keeps only what it changes from its base (roles and style)."),
+  el("p", { class: "muted" }, "Each role is color tags ({bold}{red}, {#ff8800}, {c208}); layout sets headers, borders, bars and spacing. Edit them here to try them on any screen; a record keeps only what it changes from its base (roles and style)."),
   el("div", { class: "split" }, grid, out));
   load();
 }
@@ -3988,7 +4298,7 @@ function presMessages(body, d) {
     ...Object.entries(d.messages).map(([id, m]) => el("tr", {}, el("td", {}, id), el("td", {}, el("span", { class: "chip" }, m.source)),
       el("td", { class: "muted" }, m.text), el("td", {}, el("button", { onclick: () => { current = id; text.value = m.text; run(); } }, "Try"),
         d.can_edit ? el("button", { onclick: () => statRecord("message_template", m.record) }, m.source === "studio" ? "Edit" : "Override") : "")))),
-  el("h4", {}, "Try a message"), el("p", { class: "muted" }, "%{name} values are filled with samples; {@role} takes the theme's colour."), text, out);
+  el("h4", {}, "Try a message"), el("p", { class: "muted" }, "%{name} values are filled with samples; {@role} takes the theme's color."), text, out);
 }
 function presPrompt(body, d) {
   const tpl = el("input", { size: 90, value: S.presPrompt || d.prompt.presets.standard });
@@ -4014,7 +4324,7 @@ function presOutput(body, d) {
   };
   kind.onchange = run; sample.onchange = run; input.addEventListener("input", run);
   body.append(presOptions(d, run), el("div", { class: "row" }, el("label", {}, "show ", kind), sample),
-    el("p", { class: "muted" }, "sample: the game's screens (character sheet, equipment, item, room, combat in every verbosity, HUD) with made-up values. command: a read-only screen (help ..., commands). text: any text with colour tags. theme: every role."), input, out);
+    el("p", { class: "muted" }, "sample: the game's screens (character sheet, equipment, item, room, combat in every verbosity, HUD) with made-up values. command: a read-only screen (help ..., commands). text: any text with color tags. theme: every role."), input, out);
   run();
 }
 
@@ -4654,6 +4964,7 @@ async function viewDeployment() {
     }
   };
 
+  const localInput = el("input", { placeholder: "file or folder in the inbox", "aria-label": "Local release", style: "width:16em" });
   const refInput = el("input", { placeholder: "tag, branch or commit (optional)", "aria-label": "GitHub ref" });
   const shaInput = el("input", { placeholder: "expected archive SHA-256 (optional)", "aria-label": "Expected SHA-256", style: "width:16em" });
   const delayInput = el("input", { type: "number", value: "60", min: "0", style: "width:5em", "aria-label": "Delay seconds" });
@@ -4667,6 +4978,9 @@ async function viewDeployment() {
   const validatePayload = () => skipTests.checked ? { run_tests: false, test_exception: exceptionInput.value.trim() } : {};
 
   v.append(
+    el("div", { class: "toolbar" },
+      localInput,
+      el("button", { onclick: () => run("/api/deployment/import", { source: localInput.value.trim() }) }, "Import Local Release")),
     el("div", { class: "toolbar" },
       refInput, shaInput,
       el("button", { onclick: () => run("/api/deployment/check", refInput.value ? { ref: refInput.value.trim() } : {}) }, "Check GitHub"),

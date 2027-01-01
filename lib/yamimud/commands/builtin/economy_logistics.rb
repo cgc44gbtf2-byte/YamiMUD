@@ -45,7 +45,7 @@ module YamiMUD
           { "offer" => "offer", "accept" => "accept", "cancel" => "cancel" }.each do |verb, sub|
             r.register(verb, **opts, usage: "#{verb}#{' <item | amount>' if verb == 'offer'}",
                                      help: "In a trade: #{verb} (the same as 'trade #{sub}').") do |ctx|
-              # (1.0.35) in a fight: 'cancel action', 'cancel queue'
+              # in a fight: 'cancel action', 'cancel queue'
               next Combat.run(ctx, "cancel") if verb == "cancel" && Combat.cancel_meant?(ctx)
 
               ctx.fail!("You aren't trading with anyone ('trade <player>' first).") unless ctx.engine.economy.trades.of(ctx.actor)

@@ -37,7 +37,7 @@ regen_policy :focus, rate: 0.25, delay: 4, rest: { rest: 2, sleep: 3 }, offline:
 rpg_resource :health do
   name "Health"
   abbrev "HP"
-  description "How much harm the body can take before it fails. Recovers slowly, faster while resting."
+  description "How much more damage you can take."
   max 100
   color "red"
   order 1
@@ -51,7 +51,7 @@ end
 rpg_resource :stamina do
   name "Stamina"
   abbrev "STA"
-  description "Physical endurance for exertion: travelling, running, labour. Recovers quickly when not exerting."
+  description "Your endurance for physical effort: fighting, traveling and hard work."
   max 100
   color "yellow"
   order 2
@@ -66,11 +66,13 @@ end
 rpg_resource :energy do
   name "Energy"
   abbrev "ENG"
-  description "The reserve that special abilities draw on. Its capacity is its own: it is not set by Energy Control or Ability Output."
+  description "The power you use for spells and special abilities."
   max 100
-  color "cyan"
+  color "bblue"
   order 3
   regen :focus
   capacity_policy :value
   threshold :drained, below: "10%", name: "drained", flags: %w[drained]
 end
+
+include_file "help.rb"

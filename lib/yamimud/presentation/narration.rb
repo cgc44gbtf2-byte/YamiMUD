@@ -2,7 +2,7 @@
 
 module YamiMUD
   module Presentation
-    # (1.0.12) Combat narration (docs/PRESENTATION.md#narration): one
+    # Combat narration (docs/PRESENTATION.md#narration): one
     # sentence for an exchange the combat system has already resolved,
     # from the facts of its outcome: the attack, its damage type, how hard
     # it landed against the defender's health, the body part, a critical
@@ -15,7 +15,7 @@ module YamiMUD
     # a weapon class), an attacking or attacked creature, a damage type,
     # or for every attack of a pack:
     #
-    #   combat_narration :ashmaw_bite, when: { creature: "ad_catalog:ashmaw", contact: :hit },
+    #   combat_narration :grimjaw_bite, when: { creature: "example:grimjaw", contact: :hit },
     #                    text: ["%{attacker} clamp%{s} %{attackers} jaws on %{location}!"]
     #
     # or as combat_narration records in the Studio, or as an action's own
@@ -24,7 +24,7 @@ module YamiMUD
     # Tokens: %{attacker} %{attackers} (the attacker as subject, and its
     # possessive: "you", "your" for the attacker's own reader), %{target}
     # %{targets} %{defender} (the one attacked), %{location} (target and
-    # body part: "Ashmaw's flank"), %{part}, %{at} (" across the flank"),
+    # body part: "Grimjaw's flank"), %{part}, %{at} (" across the flank"),
     # %{weapon} (what the attack is called), %{item} (the weapon's name),
     # %{ability} (the action's name), %{verb} (a verb for the severity, for
     # the attacker as subject), %{verb3} (the same, for a noun subject),
@@ -64,7 +64,7 @@ module YamiMUD
       NO_PART = %w[psychic spiritual].freeze
       PREPOSITION = { "slashing" => "across", "piercing" => "in", "blunt" => "on" }.freeze
 
-      # Attacks a person can be the subject of ("Kael slashes Ashmaw").
+      # Attacks a person can be the subject of ("Kael slashes Grimjaw").
       NOUN_VERBS = {
         "slash" => "slash", "chop" => "chop", "hew" => "hew", "stab" => "stab", "thrust" => "stab", "bash" => "bash",
         "smash" => "smash", "strike" => "strike", "lash" => "lash", "punch" => "punch", "kick" => "kick", "claw" => "rake",
@@ -94,7 +94,7 @@ module YamiMUD
                          :crit, :action, :weapon_key, :creature, :target_creature, :shield, :form, :env, :size_diff,
                          :basic, :melee, :seed, :att_you, :def_you, :mode, :category, :hits, :area, :kind, :own, keyword_init: true)
 
-      # (1.0.12) An action's own messages may give a line a severity range:
+      # An action's own messages may give a line a severity range:
       # { text:, min_severity:, max_severity: } (0 a scratch, 5 devastating).
       def self.check_own!(msgs, where = "messages")
         return msgs unless msgs.is_a?(Hash)
@@ -216,7 +216,7 @@ module YamiMUD
       # An ability's activation line ("You unleash a sweeping arc..."):
       # its own, a builder's, or (1.0.12) one for what kind of action it
       # is: every technique has a build-up, never only its name.
-      # (1.0.35) An action's own line for one of its stages.
+      # An action's own line for one of its stages.
       def line(text, f) = fill(text, f)
 
       def activation(f, own: nil)
@@ -266,7 +266,7 @@ module YamiMUD
         best(f, f.crit && contact == "hit" ? "crit" : contact) || (f.crit && contact == "hit" ? best(f, "hit") : nil)
       end
 
-      # (1.0.12) An ability's own lines for one outcome: plain texts, or
+      # An ability's own lines for one outcome: plain texts, or
       # { text:, min_severity:, max_severity: } so a line that boasts of
       # a devastating blow is told only for one. Severity is 0 (a
       # scratch) to 5 (devastating), as the damage verbs climb.
@@ -345,7 +345,7 @@ module YamiMUD
 
       def person_verb(f) = f.basic && !f.ability && NOUN_VERBS[f.weapon.to_s.downcase]
 
-      # (1.0.12) A verb that would echo its noun ("Your slash slashes",
+      # A verb that would echo its noun ("Your slash slashes",
       # "the blast blasts") gives way to another of the same weight.
       ECHO_ALTERNATIVES = {
         "slash" => "rake", "cut" => "open", "strike" => "hit", "batter" => "pound", "smash" => "crash into", "crush" => "pulverize",

@@ -121,7 +121,8 @@ Built in *(1.0.0: the five named themes first)*:
 
 | Theme | |
 |---|---|
-| `classic` | the engine's colours (what `default` names too, unless a pack says which theme is the game's: `presentation_theme …, default: true`, 1.0.36; the Ashen Dominion's is `ashen`) |
+| `yamimud` *(1.1.3)* | the YamiMUD logo's colours: white titles, ruby headings and room names, rose commands and exits, on black. What `default` names while the game is called YamiMUD |
+| `classic` | the engine's colours before 1.1.3 (what `default` names for a game with its own name, unless a pack says which theme is the game's: `presentation_theme …, default: true`, 1.0.36) |
 | `modern_dark` | a restrained true-colour palette (clients with fewer colours get the nearest), shaded bars, ruled tables, the standard prompt |
 | `minimal` | little colour, no frames, ASCII bars, compact spacing and detail, the minimal prompt |
 | `high_contrast` | bold and bright, heavy rules, words for notices |
@@ -150,6 +151,14 @@ presentation_theme :ember, base: :modern_dark, description: "Warm tones",
   roles: { "heading" => "{#ffb060}{bold}", "border" => "{#7a3b10}", "good" => "{#9ccc65}" },
   style: { header: :box, bars: :dots }
 ```
+
+**Palette** *(1.1.3)*: much is written with plain colours (`{cyan}`, `{bgreen}`), not roles. A theme's `palette` says what those look like, so that all of a game's text follows it:
+
+```ruby
+presentation_theme :ember, base: :modern_dark, palette: { cyan: "#ffb060", bcyan: "#ff8a3c", blue: "#7a8fb0" }
+```
+
+It is used for clients that show 256 colours or more. With sixteen, a client's own stay, but `yamimud` takes bright red for its ruby and white for its rose. The names are the sixteen of `ANSI::CODES`, from `black` to `bwhite`. The [web client](WEB_CLIENT.md#for-the-games-maker) has its own for each of its themes (`text` in `web_theme`), and shows the player's.
 
 Roles are colour tags only (`{red}`, `{bold}`, `{#rrggbb}`, `{c208}`, `{bg_blue}`); anything else is refused when the pack loads or the record is saved. Colour depth follows each client (16, 256 or truecolor), and `color off` still turns all colour off.
 
@@ -286,7 +295,7 @@ Companions and living mounts (a tamed griffin as much as a companion warhorse): 
 
 *(1.0.12)* How fights read: display modes, narration, ability headers, a damage breakdown, filters and condensed party lines, boss announcements and telegraphs, effects, cooldowns, encounter summaries and a combat HUD, in any client. It is built on the combat messages above (who may learn what is unchanged) and lives in `combat/feed.rb`, `combat/summary.rb`, `presentation/combat_text.rb` and `presentation/narration.rb`.
 
-**Nothing here changes a fight.** The feed reads an outcome after the combat system has resolved it and never draws on its random numbers. `test/unit/test_combat_feed.rb` runs the same seeded fight twice (six players, companions, a healer and Ashmaw for a minute): once with every reader compact and every filter hiding, once in every mode with every option. Every strike, resource, cooldown, state, target, AI action and reward must come out the same. A deliberate change that made narration draw one combat random number made that test fail.
+**Nothing here changes a fight.** The feed reads an outcome after the combat system has resolved it and never draws on its random numbers. `test/unit/test_combat_feed.rb` runs the same seeded fight twice (six players, companions, a healer and Grimjaw for a minute): once with every reader compact and every filter hiding, once in every mode with every option. Every strike, resource, cooldown, state, target, AI action and reward must come out the same. A deliberate change that made narration draw one combat random number made that test fail.
 
 ### Modes
 
@@ -294,12 +303,12 @@ Companions and living mounts (a tamed griffin as much as a companion warhorse): 
 
 | Mode | What it says |
 |---|---|
-| `compact` | one line per event: `> Ashmaw -27`, `< Ashmaw -31`, `Kael > Ashmaw: hit` |
+| `compact` | one line per event: `> Grimjaw -27`, `< Grimjaw -31`, `Kael > Grimjaw: hit` |
 | `standard` | a narrated sentence and, for those involved, its result on a line of its own: `  ↳ 27 slashing damage [CRITICAL]` |
 | `cinematic` | standard, with fuller narration (the attacker's transformation, size, the surroundings), the activation line under others' ability headers, the boss banner again at each phase, framed victories |
 | `detailed` | standard, with your chances and a breakdown of each number you are entitled to |
 
-Other players' techniques are headed in every mode (`◆ Vex — RIVING CUT`; compact `◆ Vex: Riving Cut`), and their blows are told one by one, never folded into a condensed party line. Filters for allies' attacks cover basic attacks only.
+Other players' techniques are headed in every mode (`◆ Vex — CRESCENT STRIKE`; compact `◆ Vex: Crescent Strike`), and their blows are told one by one, never folded into a condensed party line. Filters for allies' attacks cover basic attacks only.
 
 ### Layout and spacing (1.0.12)
 
@@ -309,14 +318,14 @@ How the feed is laid out is separate from how much it says.
 
 ```
 ◆ Ren — CONTROLLED BURST
-  Ren's Controlled Burst pierces Ashmaw's legs.
+  Ren's Controlled Burst pierces Grimjaw's legs.
     ↳ 28 piercing damage
-  Ren's Controlled Burst goes wide of Ashmaw.
+  Ren's Controlled Burst goes wide of Grimjaw.
 
-◇ ASHMAW — QUAKE
-  Ashmaw's Quake clips your arms.
+◇ GRIMJAW — QUAKE
+  Grimjaw's Quake clips your arms.
     ↳ 8 blunt damage
-  Ashmaw's Quake smashes a bulwark hound's head.
+  Grimjaw's Quake smashes a bulwark hound's head.
     ↳ 18 blunt damage
   ✷ Also caught: Vex, Darius and 13 more; Oda avoids it.
 ```
@@ -384,16 +393,16 @@ A pack or the server sets the default for players who haven't chosen (`combat_pr
 
 `Presentation::Narration` writes the sentence from the facts of the outcome: the attack's name, its main damage type and how hard it landed against the defender's health (six tiers, a critical one tier higher), the body part, the defence that stopped it, and in the cinematic mode the attacker's transformation, relative size and the surroundings (a storm, darkness). It never says more than the outcome holds: a parry is never told as a dodge, a graze never as a wound. Variety comes from going round each attacker's choices; it never uses chance.
 
-Verbs follow the damage type: a slashing blow nicks, cuts, slashes, carves into or cleaves through; a blunt one taps, strikes, batters, smashes or crushes; fire singes, burns, sears or engulfs. Types without verbs of their own keep the old words (grazes, hits, wounds, badly wounds, devastates). Ordinary weapon attacks may be told with the attacker as subject ("Kael slashes Ashmaw across the flank"). Abilities are told by their name ("Your Riving Cut splits Ashmaw's flank open"), by their own verb (`messages: { verb: }`), by what a pack calls them (`presentation: { noun: }`), or by what they loose ("Mage's lance of frost").
+Verbs follow the damage type: a slashing blow nicks, cuts, slashes, carves into or cleaves through; a blunt one taps, strikes, batters, smashes or crushes; fire singes, burns, sears or engulfs. Types without verbs of their own keep the old words (grazes, hits, wounds, badly wounds, devastates). Ordinary weapon attacks may be told with the attacker as subject ("Kael slashes Grimjaw across the flank"). Abilities are told by their name ("Your Crescent Strike splits Grimjaw's flank open"), by their own verb (`messages: { verb: }`), by what a pack calls them (`presentation: { noun: }`), or by what they loose ("Mage's lance of frost").
 
 A builder's message templates (`combat.hit.you` and the rest, [below](#message-templates)) still win over narration when they are set. So do, in order of precedence:
 
 1. an action's own lines: `messages: { hit:, crit:, miss:, avoid:, activate:, prepare: }`;
-   a line may carry a severity range so that it is told only for blows that hard: `hit: [{ text: "%{attackers} Riving Cut skims %{location}.", max_severity: 1 }, { text: "%{attacker} carve%{s} a devastating arc through %{location}.", min_severity: 5 }]`. Severity is the blow's share of the defender's maximum health, counted against at most 200 health (`combat_presentation severity_health: 200`; so a 56-point cut into a boss reads as a wound, not a scratch), 0 (a scratch) to 5 (devastating), as the damage verbs climb; when no line fits, the built-in narration is used. Out-of-range values are refused when the pack loads;
+   a line may carry a severity range so that it is told only for blows that hard: `hit: [{ text: "%{attackers} Crescent Strike skims %{location}.", max_severity: 1 }, { text: "%{attacker} carve%{s} a devastating arc through %{location}.", min_severity: 5 }]`. Severity is the blow's share of the defender's maximum health, counted against at most 200 health (`combat_presentation severity_health: 200`; so a 56-point cut into a boss reads as a wound, not a scratch), 0 (a scratch) to 5 (devastating), as the damage verbs climb; when no line fits, the built-in narration is used. Out-of-range values are refused when the pack loads;
 2. templates for an action, a weapon (an item prototype or a weapon class), an attacking or attacked creature, or a damage type, as packs (`combat_narration`) or Studio records (`combat_narration`) define them; the most specific one applies.
 
 ```ruby
-combat_narration :ashmaw_bite, when: { creature: "ad_catalog:ashmaw", action: "bite", contact: :hit },
+combat_narration :grimjaw_bite, when: { creature: "example:grimjaw", action: "bite", contact: :hit },
                  text: ["%{attackers} glass teeth rake %{location}!"]
 ```
 
@@ -414,17 +423,17 @@ The line is the action's own `activate:` message, else a builder's `activate` te
 An ability is an action a technique uses, one with a cooldown, a special action, or one whose `presentation: { kind: }` says so. It gets a header as it is used:
 
 ```
-◆ TECHNIQUE — RIVING CUT
-You unleash a sweeping arc against Ashmaw.
-You carve a devastating arc through Ashmaw's flank.
+◆ TECHNIQUE — CRESCENT STRIKE
+You unleash a sweeping arc against Grimjaw.
+You carve a devastating arc through Grimjaw's flank.
   ↳ 84 slashing damage [CRITICAL]
   4 stamina · cooldown 5s          (detailed)
 ```
 
 - **Header word.** `presentation: { kind: technique|spell|tech|ultimate|ability|defense }`, else a pack's word for its category (`labels: { categories: { heavy_attack: "technique" } }`), else what it is.
-- **Header audience.** The user always gets the header. Foes get `◇ ASHMAW — SAND BLAST`, unless the attack was already telegraphed. Allies and onlookers get it in the cinematic mode.
+- **Header audience.** The user always gets the header. Foes get `◇ GRIMJAW — SAND BLAST`, unless the attack was already telegraphed. Allies and onlookers get it in the cinematic mode.
 - **Healing and effects.** A technique's healing is told with the amount actually restored ("Your Font of Life restores 42 health to Kael"). Effects it gives are told with their duration ("Fortified (12s)"), and one that took no hold is told as such.
-- **Interruptions.** Told to both sides ("You interrupt Ashmaw's crushing blow!").
+- **Interruptions.** Told to both sides ("You interrupt Grimjaw's crushing blow!").
 - **Recognised in compact.** It keeps its name.
 
 ### Damage breakdown
@@ -451,7 +460,7 @@ An opponent's statistics and protections are never shown.
 | `ticks` | `show`, `hide` | damage over time (bleeding) |
 | `regen` | `show`, `hide` | resources recovering during a fight (a resource's rising thresholds) |
 | `healing` | `show`, `hide` | healing others give you |
-| `cooldowns` | `show`, `hide` | "Riving Cut is ready." |
+| `cooldowns` | `show`, `hide` | "Crescent Strike is ready." |
 | `warnings` (1.0.14) | `show`, `hide` (default) | "A rock raptor swings at you!" before each plain attack. A foe's own warnings (a heavy blow's wind-up, a telegraph) always show |
 
 Filters only ever hold back routine lines. Critical hits, abilities, telegraphs, phases, victories, defeats, interruptions, blows that land on you and changes to your own states are always told. Your resources stay in the prompt and the HUD whatever you filter.
@@ -481,7 +490,7 @@ A pack says which creatures are elites, bosses and world bosses: `combat_rank { 
 
 ```
 The dunes heave. Something vast is moving beneath the sand.
-━━━━ WORLD BOSS: ASHMAW ━━━━━━━━━━━━━━━━━━━━━━
+━━━━ WORLD BOSS: GRIMJAW ━━━━━━━━━━━━━━━━━━━━━━
 Health    [████████░░░░░░░░░░░░] 40%
 Phase     II — Enraged
 Target    Kael
@@ -491,7 +500,7 @@ Target    Kael
 - **Health.** A ranked foe's health is shown as a percentage. Every other foe is still a condition word.
 - **Phase and notes.** These come from the pack's `combat_boss_status { |entity, api| { phase:, label:, notes: } }`, which reports what the encounter actually does.
 - **Target.** Shown when the reader can see who it is.
-- **Telegraphs.** An attack being wound up is telegraphed from the action itself: the time its preparation actually takes, whether it covers the area or is aimed at you, and whether a staggering hit can still interrupt it. A ranked foe's attack, an area attack or an ability stands out (`⚠ ASHMAW — QUAKE`); an ordinary one stays one line ("The bandit readies a heavy attack. (at you)").
+- **Telegraphs.** An attack being wound up is telegraphed from the action itself: the time its preparation actually takes, whether it covers the area or is aimed at you, and whether a staggering hit can still interrupt it. A ranked foe's attack, an area attack or an ability stands out (`⚠ GRIMJAW — QUAKE`); an ordinary one stays one line ("The bandit readies a heavy attack. (at you)").
 - **Phases.** A pack calls `combat.present_phase(boss, say:, phase:, label:, summons:)` as a phase begins, and the feed tells it with any reinforcements.
 - **Victory.** A ranked foe's defeat is a victory line, framed in the cinematic mode. It is told in the room and to everyone who struck it, wherever they are by then (a fighter knocked out and carried off still hears it).
 
@@ -519,10 +528,10 @@ When a fight ends, a summary (`combat summary on|boss|off`; `boss`, the default,
   Damage absorbed:  240
   Healing received: 380
   Critical strikes: 12
-  Defeated:         Ashmaw
+  Defeated:         Grimjaw
   Skill progress:   Weapon Mastery +5.3, Evasion +3.3
-  Rewards:          120 drams; 7 items on Ashmaw
-  Party (Ashmaw):   Kael 31% (1,204 dmg) · Sela 22% (380 support) · ...
+  Rewards:          120 coins; 7 items on Grimjaw
+  Party (Grimjaw):   Kael 31% (1,204 dmg) · Sela 22% (380 support) · ...
 ```
 
 - **Sources.** The numbers come from the same outcomes the combat log records. The party's contributions are the reward system's own figures, shown only to its members.
@@ -538,7 +547,7 @@ When a fight ends, a summary (`combat summary on|boss|off`; `boss`, the default,
   - `cooldown_names` (the names of the actions in `cooldowns`).
 
   The web client draws a boss bar, effect and cooldown chips that count down, and its party's vitals and companions' health from `Party.Members` and `Companion.Status`. It never reads narration for numbers. It also has text size and line spacing buttons, kept in the browser.
-- **Telnet.** `combat hud on` puts a combat line above the prompt while you fight (`⚔ Ashmaw ████░░░░░░ 40% II — Enraged | Bleeding 6s x2 | Riving Cut 4s`). `combat hud` prints the whole HUD: the boss banner, your resources, target, effects, cooldowns, companions, vehicle and party.
+- **Telnet.** `combat hud on` puts a combat line above the prompt while you fight (`⚔ Grimjaw ████░░░░░░ 40% II — Enraged | Bleeding 6s x2 | Crescent Strike 4s`). `combat hud` prints the whole HUD: the boss banner, your resources, target, effects, cooldowns, companions, vehicle and party.
 
 ### Accessibility
 
@@ -579,10 +588,10 @@ combat_presentation labels: { spell: "AETHER ART", boss: "REGIONAL BOSS", catego
 combat_rank { |entity, api| entity.props&.[]("rank") }
 combat_boss_status { |entity, api| { phase: 2, label: "Enraged" } }
 combat_narration :id, when: { ... }, text: [...]
-combat_action :riving_cut, ..., presentation: { kind: :technique },
+combat_action :crescent_strike, ..., presentation: { kind: :technique },
               messages: { activate: "%{attacker} unleash%{es} a sweeping arc against %{target}." }
 combat_state :aether_form, ..., transform: true, presentation: { phrase: "Wreathed in aether", announce: "..." }
-presentation_theme :ashen, roles: { telegraph: "{bold}{#f2a65a}", boss: "{bold}{#d9534f}" }
+presentation_theme :ember, roles: { telegraph: "{bold}{#f2a65a}", boss: "{bold}{#d9534f}" }
 ```
 
 - **Studio records.** The same are `combat_narration` and `combat_presentation` records in the Studio's Presentation tab. They are checked when saved, and the Studio's record wins over a pack's.

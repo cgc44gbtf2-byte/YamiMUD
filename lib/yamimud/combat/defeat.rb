@@ -368,7 +368,7 @@ module YamiMUD
                   else eligible.transform_values { |n| [n, 0.0001].max }
                   end
         weights = eligible.transform_values { 1.0 } if weights.empty?
-        # (1.0.0) a party shares its members' part as it has chosen
+        # a party shares its members' part as it has chosen
         unless @extensions.empty?
           body = @corpses.values.find { |x| x.world && x["corpse"]&.[]("defeat") == defeat_id }
           where = victim.room || body&.room || (body&.location.is_a?(Room) ? body.location : nil)
@@ -426,14 +426,14 @@ module YamiMUD
         publish(:combat_reward_distributed, victim: victim, defeat: defeat_id, shares: weights.transform_keys(&:id),
                                             given: given.transform_keys(&:id), damage: dmg.transform_keys(&:id),
                                             contribution: parts.to_h { |c, h| [c.id, h.to_h] })
-        # (1.0.12) for encounter summaries: read after the rewards were given, never before
+        # for encounter summaries: read after the rewards were given, never before
         tally_reward(victim: victim, defeat: defeat_id, shares: weights.transform_keys(&:id), given: given.transform_keys(&:id),
                      contribution: parts.to_h { |c, h| [c.id, h.to_h] })
       end
 
       # Who is rewarded for a combatant's share: its controller, or whom an
       # extension names (a companion's owner); nobody is rewarded twice.
-      # (1.0.11) The support that counts towards this victim's defeat:
+      # The support that counts towards this victim's defeat:
       # given to those who fought it (struck it or were struck by it), by
       # someone who isn't on its side; healing counted up to the harm the
       # ally suffered in the fight (healing what was never lost, or a fight

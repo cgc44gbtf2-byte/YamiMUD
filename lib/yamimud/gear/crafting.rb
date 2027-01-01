@@ -96,7 +96,7 @@ module YamiMUD
         type = r["station"] or return [nil, nil]
         cands = stations_near(actor).select { |s| station_data(s)["type"] == type }
         cands = cands.select { |s| s.id == wanted || s.name.downcase.include?(wanted.to_s.downcase) } if wanted
-        return [nil, "You need a #{@defs.station(type)&.name&.downcase || type} for that."] if cands.empty?
+        return [nil, "You need #{Appearance::Grammar.with_article(@defs.station(type)&.name&.downcase || type)} for that."] if cands.empty?
 
         st = cands.find { |s| station_access?(actor, station_data(s)) }
         return [nil, "You may not use #{cands.first.name}."] unless st
@@ -163,7 +163,7 @@ module YamiMUD
         st, why = find_station(actor, r, station)
         problems << why if why
         tools = find_tools(actor, Array(r["tools"]))
-        tools.each { |tag, t| problems << "You need a #{tag.tr('_', ' ')}." unless t }
+        tools.each { |tag, t| problems << "You need #{Appearance::Grammar.with_article(tag.tr('_', ' '))}." unless t }
         # (goods an open economy unit has already set aside are spoken for:
         # choosing them again would spend them twice)
         pool = (inventory || actor.items).select { |i| gear?(i) || i.proto_id }

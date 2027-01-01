@@ -44,6 +44,21 @@ module YamiMUD
         true
       end
 
+      # A connection that only fetched a page of the web client is not one to
+      # play with, and does not count against the limit; up to PAGES times
+      # as many of them a minute, after which they do.
+      PAGES = 6
+
+      def page_served(ip)
+        now = @clock.call
+        list = (@pages ||= Hash.new { |h, k| h[k] = [] })[ip]
+        list.shift while list.first && list.first < now - 60
+        return if list.size >= @conn_limit * PAGES
+
+        list << now
+        @connections[ip].pop if @connections.key?(ip)
+      end
+
       # Seconds until a login attempt is allowed, or nil if allowed now.
       def login_blocked(ip:, account:)
         now = @clock.call
@@ -106,6 +121,7 @@ module YamiMUD
       def prune!
         now = @clock.call
         @connections.delete_if { |_, l| l.empty? || l.last < now - 60 }
+        @pages&.delete_if { |_, l| l.empty? || l.last < now - 60 }
         @ip_fail.delete_if { |_, l| l.empty? || l.last < now - @ip_window }
         @ip_blocked_until.delete_if { |_, t| t < now }
         @acct_locked_until.delete_if { |_, t| t < now }

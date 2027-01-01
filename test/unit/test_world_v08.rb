@@ -235,6 +235,38 @@ class TestWorldV08Unit < Minitest::Test
     Jobs.checkpoint # outside a job: nothing happens
   end
 
+  # (1.1.4) Many jobs share the slice: the loop is not held longer because
+  # there are more of them, and each gets its turn.
+  def test_many_jobs_take_turns_within_one_slice
+    jobs = Jobs.new(slice_ms: 2)
+    spin = lambda do |ms|
+      t = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      nil while (Process.clock_gettime(Process::CLOCK_MONOTONIC) - t) * 1000 < ms
+    end
+    ran = Hash.new(0)
+    30.times { |i| jobs.start("j#{i}", work: lambda {
+      40.times do
+        spin.call(1)
+        ran[i] += 1
+        Jobs.checkpoint
+      end
+    }, done: ->(_, _) {}) }
+    held = Array.new(45) do
+      t = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      jobs.run
+      (Process.clock_gettime(Process::CLOCK_MONOTONIC) - t) * 1000
+    end
+    assert_operator held.sort[22], :<, 10, "about a slice, not a turn for each of thirty"
+    assert_equal 30, ran.size, "all of them have had a turn"
+    assert_operator ran.values.max - ran.values.min, :<=, 8, "and none much more than another: #{ran}"
+    done = 0
+    while jobs.pending? && done < 100_000
+      jobs.run
+      done += 1
+    end
+    assert_equal [40], ran.values.uniq
+  end
+
   # -- geography ------------------------------------------------------------------------
 
   def test_geography_validation

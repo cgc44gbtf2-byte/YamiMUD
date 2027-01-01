@@ -20,6 +20,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [0.9.0 re-check](CAPACITY.md#090-re-check) · YamiMUD Capacity
 - [1. Architecture](AUTONOMY.md#1-architecture) · YamiMUD 0.9.0: Autonomous NPCs and an Interactive World
 - [1. Architecture](WORLD_BUILDING.md#1-architecture) · YamiMUD World Building (0.8.0)
+- [1. Community Conduct](POLICIES.md#1-community-conduct) · YamiMUD: Official Policies & Terms of Service
 - [1. Storage failures and acknowledged progress (Medium): fixed](HARDENING.md#1-storage-failures-and-acknowledged-progress-medium-fixed) · YamiMUD Milestone 2: Engine Hardening Report
 - [1.0.11: branches, boss recognition, names and playtest fixes](games/ASHEN_DOMINION.md#1011-branches-boss-recognition-names-and-playtest-fixes) · Ashen Dominion
 - [1.0.12: balance](games/ASHEN_DOMINION.md#1012-balance) · Ashen Dominion
@@ -31,40 +32,56 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [1.0.39: aim, not muscle](games/ASHEN_DOMINION.md#1039-aim-not-muscle) · Ashen Dominion
 - [1.0.42: the whole roster](games/ASHEN_DOMINION.md#1042-the-whole-roster) · Ashen Dominion
 - [10. Mapping and GMCP](WORLD_BUILDING.md#10-mapping-and-gmcp) · YamiMUD World Building (0.8.0)
+- [10. Persistence and Character Wipes](POLICIES.md#10-persistence-and-character-wipes) · YamiMUD: Official Policies & Terms of Service
 - [10. Persistence and crash recovery](AUTONOMY.md#10-persistence-and-crash-recovery) · YamiMUD 0.9.0: Autonomous NPCs and an Interactive World
 - [11. Content pack DSL reference](WORLD_BUILDING.md#11-content-pack-dsl-reference) · YamiMUD World Building (0.8.0)
 - [11. Performance](AUTONOMY.md#11-performance) · YamiMUD 0.9.0: Autonomous NPCs and an Interactive World
+- [11. Privacy and Player Data](POLICIES.md#11-privacy-and-player-data) · YamiMUD: Official Policies & Terms of Service
+- [12. Monetization](POLICIES.md#12-monetization) · YamiMUD: Official Policies & Terms of Service
 - [12. Persistence, durability and migration](WORLD_BUILDING.md#12-persistence-durability-and-migration) · YamiMUD World Building (0.8.0)
 - [12. Tests](AUTONOMY.md#12-tests) · YamiMUD 0.9.0: Autonomous NPCs and an Interactive World
+- [13. Intellectual Property](POLICIES.md#13-intellectual-property) · YamiMUD: Official Policies & Terms of Service
 - [13. Limitations](AUTONOMY.md#13-limitations) · YamiMUD 0.9.0: Autonomous NPCs and an Interactive World
 - [13. Performance](WORLD_BUILDING.md#13-performance) · YamiMUD World Building (0.8.0)
+- [14. Disciplinary Actions](POLICIES.md#14-disciplinary-actions) · YamiMUD: Official Policies & Terms of Service
 - [14. Tests](WORLD_BUILDING.md#14-tests) · YamiMUD World Building (0.8.0)
+- [15. Appeals](POLICIES.md#15-appeals) · YamiMUD: Official Policies & Terms of Service
 - [15. Limitations](WORLD_BUILDING.md#15-limitations) · YamiMUD World Building (0.8.0)
+- [16. Policy Amendments](POLICIES.md#16-policy-amendments) · YamiMUD: Official Policies & Terms of Service
+- [2. Accounts and Characters](POLICIES.md#2-accounts-and-characters) · YamiMUD: Official Policies & Terms of Service
 - [2. Autonomous NPCs](AUTONOMY.md#2-autonomous-npcs) · YamiMUD 0.9.0: Autonomous NPCs and an Interactive World
 - [2. Geography: hierarchy and inheritance](WORLD_BUILDING.md#2-geography-hierarchy-and-inheritance) · YamiMUD World Building (0.8.0)
 - [2. Sandboxing native Ruby content (Medium): mitigated](HARDENING.md#2-sandboxing-native-ruby-content-medium-mitigated) · YamiMUD Milestone 2: Engine Hardening Report
 - [3. Concurrent player capacity (Medium): measured](HARDENING.md#3-concurrent-player-capacity-medium-measured) · YamiMUD Milestone 2: Engine Hardening Report
 - [3. Dialogue](AUTONOMY.md#3-dialogue) · YamiMUD 0.9.0: Autonomous NPCs and an Interactive World
+- [3. Fair Play](POLICIES.md#3-fair-play) · YamiMUD: Official Policies & Terms of Service
 - [3. Rooms, attributes and terrain](WORLD_BUILDING.md#3-rooms-attributes-and-terrain) · YamiMUD World Building (0.8.0)
+- [4. Automation and Clients](POLICIES.md#4-automation-and-clients) · YamiMUD: Official Policies & Terms of Service
 - [4. Economy](AUTONOMY.md#4-economy) · YamiMUD 0.9.0: Autonomous NPCs and an Interactive World
 - [4. Exits and movement](WORLD_BUILDING.md#4-exits-and-movement) · YamiMUD World Building (0.8.0)
 - [4. Global output barriers (Medium): fixed](HARDENING.md#4-global-output-barriers-medium-fixed) · YamiMUD Milestone 2: Engine Hardening Report
 - [5. Dynamic environment](WORLD_BUILDING.md#5-dynamic-environment) · YamiMUD World Building (0.8.0)
 - [5. Interactive objects](AUTONOMY.md#5-interactive-objects) · YamiMUD 0.9.0: Autonomous NPCs and an Interactive World
 - [5. Metrics HTTP partial writes (Low): fixed](HARDENING.md#5-metrics-http-partial-writes-low-fixed) · YamiMUD Milestone 2: Engine Hardening Report
+- [5. PvP and Faction Warfare](POLICIES.md#5-pvp-and-faction-warfare) · YamiMUD: Official Policies & Terms of Service
 - [6. Natural resources](AUTONOMY.md#6-natural-resources) · YamiMUD 0.9.0: Autonomous NPCs and an Interactive World
 - [6. NPC routines](WORLD_BUILDING.md#6-npc-routines) · YamiMUD World Building (0.8.0)
+- [6. Roleplay](POLICIES.md#6-roleplay) · YamiMUD: Official Policies & Terms of Service
 - [6. TLS front operations (Low): reduced](HARDENING.md#6-tls-front-operations-low-reduced) · YamiMUD Milestone 2: Engine Hardening Report
+- [7. Character Progression](POLICIES.md#7-character-progression) · YamiMUD: Official Policies & Terms of Service
 - [7. Environmental simulation](AUTONOMY.md#7-environmental-simulation) · YamiMUD 0.9.0: Autonomous NPCs and an Interactive World
 - [7. Online creation](WORLD_BUILDING.md#7-online-creation) · YamiMUD World Building (0.8.0)
 - [8. Builder commands and editors](AUTONOMY.md#8-builder-commands-and-editors) · YamiMUD 0.9.0: Autonomous NPCs and an Interactive World
 - [8. Shops, factions and quests](WORLD_BUILDING.md#8-shops-factions-and-quests) · YamiMUD World Building (0.8.0)
+- [8. Staff Conduct](POLICIES.md#8-staff-conduct) · YamiMUD: Official Policies & Terms of Service
 - [9. Content pack DSL and API](AUTONOMY.md#9-content-pack-dsl-and-api) · YamiMUD 0.9.0: Autonomous NPCs and an Interactive World
+- [9. Development and Testing](POLICIES.md#9-development-and-testing) · YamiMUD: Official Policies & Terms of Service
 - [9. Procedural generation](WORLD_BUILDING.md#9-procedural-generation) · YamiMUD World Building (0.8.0)
 
 ## A
 
 - [A fight, as its player reads it](COMBAT.md#a-fight-as-its-player-reads-it) · Universal Combat and Projectile System (0.14.0)
+- [A game of its own](guides/CONTENT_PACK_DEVELOPMENT.md#a-game-of-its-own) · Content Pack Development
 - [A system through a pack](ENGINE_API.md#a-system-through-a-pack) · Engine API
 - [A topic page (1.0.19)](HELP.md#a-topic-page-1019) · The help system
 - [Abilities](COMPANIONS.md#abilities) · Companions, pets and summons
@@ -79,7 +96,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Acquisition](COMPANIONS.md#acquisition) · Companions, pets and summons
 - [Acquisition](SKILLS.md#acquisition) · Skills
 - [Actions and timing](COMBAT.md#actions-and-timing) · Universal Combat and Projectile System (0.14.0)
-- [Activation modes](DEPLOYMENT.md#activation-modes) · GitHub-Integrated Live Update & Deployment
+- [Activation modes](DEPLOYMENT.md#activation-modes) · Updating a server
 - [Adding a system](guides/ENGINE_DEVELOPMENT.md#adding-a-system) · Engine Development
 - [Admins](COMMANDS.md#admins) · Commands
 - [Admins: Administration](COMMANDS.md#admins-administration) · Commands
@@ -88,6 +105,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Admins: Staff](COMMANDS.md#admins-staff) · Commands
 - [After a defeat, after an absence](games/ASHEN_DOMINION.md#after-a-defeat-after-an-absence) · Ashen Dominion
 - [ai](reference/CONFIGURATION.md#ai) · Configuration Reference
+- [Aircraft](ENVIRONMENTS.md#aircraft) · Environments: water, air and space
+- [Airlocks and bulkheads](ENVIRONMENTS.md#airlocks-and-bulkheads) · Environments: water, air and space
 - [API reference](STUDIO.md#api-reference) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Appearance](ASCENSION.md#appearance) · Equipment ascension
 - [Appearance](COMPANIONS.md#appearance) · Companions, pets and summons
@@ -107,13 +126,14 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Architecture](STUDIO.md#architecture) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Architecture](guides/ENGINE_DEVELOPMENT.md#architecture) · Engine Development
 - [Architecture changes](HARDENING.md#architecture-changes) · YamiMUD Milestone 2: Engine Hardening Report
-- [Archives and HTTP](DEPLOYMENT.md#archives-and-http) · GitHub-Integrated Live Update & Deployment
+- [Archives and HTTP](DEPLOYMENT.md#archives-and-http) · Updating a server
 - [Area attacks](COMBAT.md#area-attacks) · Universal Combat and Projectile System (0.14.0)
 - [Ascension tracks and tiers](ASCENSION.md#ascension-tracks-and-tiers) · Equipment ascension
-- [Ashen Dominion](SCORE.md#ashen-dominion) · The score sheet (1.0.19, Ashen Dominion's refined in 1.0.21)
+- [Ashen Dominion](SCORE.md#ashen-dominion) · The score sheet (1.0.19)
 - [Attachment points](EFFECTS.md#attachment-points) · Appearance effects
 - [Auditing gems](DEVELOPMENT.md#auditing-gems) · Development tools
 - [Automatic techniques (1.0.16)](COMBAT.md#automatic-techniques-1016) · Universal Combat and Projectile System (0.14.0)
+- [Automatic travel](MAPPING.md#automatic-travel) · Maps and navigation (1.1.4)
 - [Autonomy and drones](VEHICLES.md#autonomy-and-drones) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 
 ## B
@@ -121,6 +141,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Backups and restores](OPERATIONS.md#backups-and-restores) · Running a server
 - [Banks run by players](ECONOMY.md#banks-run-by-players) · Economy
 - [Basic attacks beside techniques (1.0.36)](COMBAT.md#basic-attacks-beside-techniques-1036) · Universal Combat and Projectile System (0.14.0)
+- [Become owner](INSTALL.md#become-owner) · Installing on a fresh server
 - [Behaviour and commands](COMPANIONS.md#behaviour-and-commands) · Companions, pets and summons
 - [Benchmarks](OPERATIONS.md#benchmarks) · Running a server
 - [Blueprints](CONSTRUCTION.md#blueprints) · Player construction and base building
@@ -133,11 +154,13 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Books, scrolls, training equipment and instructors](SKILLS.md#books-scrolls-training-equipment-and-instructors) · Skills
 - [Bosses](PRESENTATION.md#bosses) · Presentation
 - [Breaking a preparation](COMBAT.md#breaking-a-preparation) · Universal Combat and Projectile System (0.14.0)
+- [Browsers](WEB_CLIENT.md#browsers) · The web client
 - [Build examples](games/ASHEN_DOMINION.md#build-examples) · Ashen Dominion
 - [Builder workflows](STUDIO.md#builder-workflows) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Builders](COMMANDS.md#builders) · Commands
 - [Builders: Building](COMMANDS.md#builders-building) · Commands
 - [Builders: Communication](COMMANDS.md#builders-communication) · Commands
+- [Building a coast, step by step](ENVIRONMENTS.md#building-a-coast-step-by-step) · Environments: water, air and space
 - [Building wars](WARFARE.md#building-wars) · Faction Warfare
 - [Building worlds](README.md#building-worlds) · Documentation
 - [Built-in sources](ACHIEVEMENTS.md#built-in-sources) · Achievements, titles, records and leaderboards
@@ -147,7 +170,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 ## C
 
-- [Candidate isolation](DEPLOYMENT.md#candidate-isolation) · GitHub-Integrated Live Update & Deployment
+- [Candidate isolation](DEPLOYMENT.md#candidate-isolation) · Updating a server
 - [Capacities](ASCENSION.md#capacities) · Equipment ascension
 - [Capacity](guides/SERVER_ADMINISTRATION.md#capacity) · Server Administration
 - [Cards](PRESENTATION.md#cards) · Presentation
@@ -158,6 +181,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Channel and mentors](games/ASHEN_DOMINION.md#channel-and-mentors) · Ashen Dominion
 - [Character creation](games/ASHEN_DOMINION.md#character-creation) · Ashen Dominion
 - [Checking a pack](guides/CONTENT_PACK_DEVELOPMENT.md#checking-a-pack) · Content Pack Development
+- [Checking a release before it is made](DEPLOYMENT.md#checking-a-release-before-it-is-made) · Updating a server
 - [Checking packs before using them](CONTENT_PACKS.md#checking-packs-before-using-them) · Content packs and the DSL
 - [Choosing a language](LOCALIZATION.md#choosing-a-language) · Translations
 - [Choosing it](COMBAT.md#choosing-it) · Universal Combat and Projectile System (0.14.0)
@@ -174,15 +198,17 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Combat roles](PRESENTATION.md#combat-roles) · Presentation
 - [Combinations](SKILLS.md#combinations) · Skills
 - [Combined effects](EFFECTS.md#combined-effects) · Appearance effects
+- [Coming back after a lost connection](WEB_CLIENT.md#coming-back-after-a-lost-connection) · The web client
 - [Commands](ACHIEVEMENTS.md#commands) · Achievements, titles, records and leaderboards
 - [Commands](ADVANCEMENT.md#commands) · Equipment Advancement (0.23.0)
 - [Commands](APPEARANCE.md#commands) · Appearance and Identity
 - [Commands](ASCENSION.md#commands) · Equipment ascension
 - [Commands](COMPANIONS.md#commands) · Companions, pets and summons
 - [Commands](CONSTRUCTION.md#commands) · Player construction and base building
-- [Commands](DEPLOYMENT.md#commands) · GitHub-Integrated Live Update & Deployment
+- [Commands](DEPLOYMENT.md#commands) · Updating a server
 - [Commands](ECONOMY.md#commands) · Economy
 - [Commands](EFFECTS.md#commands) · Appearance effects
+- [Commands](ENVIRONMENTS.md#commands) · Environments: water, air and space
 - [Commands](EXTRACTION.md#commands) · Resource extraction and regeneration
 - [Commands](NOTES.md#commands) · Notes and boards
 - [Commands](PARTIES.md#commands) · Parties
@@ -209,7 +235,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Conditions](EFFECTS.md#conditions) · Appearance effects
 - [Configuration](ACHIEVEMENTS.md#configuration) · Achievements, titles, records and leaderboards
 - [Configuration](CONSTRUCTION.md#configuration) · Player construction and base building
-- [Configuration](DEPLOYMENT.md#configuration) · GitHub-Integrated Live Update & Deployment
+- [Configuration](DEPLOYMENT.md#configuration) · Updating a server
+- [Configuration](ENVIRONMENTS.md#configuration) · Environments: water, air and space
 - [Configuration](EXTRACTION.md#configuration) · Resource extraction and regeneration
 - [Configuration](NOTES.md#configuration) · Notes and boards
 - [Configuration](OPERATIONS.md#configuration) · Running a server
@@ -225,7 +252,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [construction](reference/CONFIGURATION.md#construction) · Configuration Reference
 - [Content](ECONOMY.md#content) · Economy
 - [Content packs](HARDENING.md#content-packs) · YamiMUD Milestone 2: Engine Hardening Report
-- [Content transactions](DEPLOYMENT.md#content-transactions) · GitHub-Integrated Live Update & Deployment
+- [Content transactions](DEPLOYMENT.md#content-transactions) · Updating a server
 - [Content-pack DSL](COMBAT.md#content-pack-dsl) · Universal Combat and Projectile System (0.14.0)
 - [Content-pack DSL](EQUIPMENT.md#content-pack-dsl) · Equipment, Crafting and Item Sets (0.13.0)
 - [Content-pack DSL](RESOURCES.md#content-pack-dsl) · Universal Resource System (0.12.0)
@@ -239,23 +266,24 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Contents](CONSTRUCTION.md#contents) · Player construction and base building
 - [Contents](EFFECTS.md#contents) · Appearance effects
 - [Contents](EQUIPMENT.md#contents) · Equipment, Crafting and Item Sets (0.13.0)
+- [Contents](MAPPING.md#contents) · Maps and navigation (1.1.4)
 - [Contents](RESOURCES.md#contents) · Universal Resource System (0.12.0)
 - [Contents](RPG.md#contents) · Universal RPG Library: statistics (0.11.0)
-- [Contents](SCORE.md#contents) · The score sheet (1.0.19, Ashen Dominion's refined in 1.0.21)
+- [Contents](SCORE.md#contents) · The score sheet (1.0.19)
 - [Contents](STUDIO.md#contents) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Contents](VEHICLES.md#contents) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Contents](WARFARE.md#contents) · Faction Warfare
 - [Contents](games/ASHEN_DOMINION.md#contents) · Ashen Dominion
-- [Continuous integration](DEPLOYMENT.md#continuous-integration) · GitHub-Integrated Live Update & Deployment
 - [Contracts](ECONOMY.md#contracts) · Economy
 - [Contribution](WARFARE.md#contribution) · Faction Warfare
 - [Controller, combatant, target](COMBAT.md#controller-combatant-target) · Universal Combat and Projectile System (0.14.0)
 - [Controllers](TERRITORY.md#controllers) · Territorial claims and sovereignty
-- [Copyover: what is preserved](DEPLOYMENT.md#copyover-what-is-preserved) · GitHub-Integrated Live Update & Deployment
+- [Coordinates and layout](MAPPING.md#coordinates-and-layout) · Maps and navigation (1.1.4)
+- [Copyover: what is preserved](DEPLOYMENT.md#copyover-what-is-preserved) · Updating a server
 - [Coverage](DEVELOPMENT.md#coverage) · Development tools
 - [Crafting](EQUIPMENT.md#crafting) · Equipment, Crafting and Item Sets (0.13.0)
 - [Creation settings and older characters (1.0.12)](games/ASHEN_DOMINION.md#creation-settings-and-older-characters-1012) · Ashen Dominion
-- [Credentials](DEPLOYMENT.md#credentials) · GitHub-Integrated Live Update & Deployment
+- [Credentials](DEPLOYMENT.md#credentials) · Updating a server
 - [Customization and unlocks](EFFECTS.md#customization-and-unlocks) · Appearance effects
 
 ## D
@@ -275,6 +303,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Defenses](COMBAT.md#defenses) · Universal Combat and Projectile System (0.14.0)
 - [Definitions](COMPANIONS.md#definitions) · Companions, pets and summons
 - [Definitions](EFFECTS.md#definitions) · Appearance effects
+- [Definitions](ENVIRONMENTS.md#definitions) · Environments: water, air and space
 - [Definitions](EXTRACTION.md#definitions) · Resource extraction and regeneration
 - [Definitions](NOTES.md#definitions) · Notes and boards
 - [Definitions](PARTIES.md#definitions) · Parties
@@ -284,6 +313,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [deployment](reference/CONFIGURATION.md#deployment) · Configuration Reference
 - [Deposits](EXTRACTION.md#deposits) · Resource extraction and regeneration
 - [Descriptions](APPEARANCE.md#descriptions) · Appearance and Identity
+- [Descriptions (1.1.2)](HELP.md#descriptions-112) · The help system
 - [Design](ECONOMY.md#design) · Economy
 - [Design](PRESENTATION.md#design) · Presentation
 - [Design decisions](games/ASHEN_DOMINION.md#design-decisions) · Ashen Dominion
@@ -307,6 +337,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 ## E
 
+- [Eating and drinking](SHOWCASE.md#eating-and-drinking) · The showcase
 - [Economy](EQUIPMENT.md#economy) · Equipment, Crafting and Item Sets (0.13.0)
 - [Economy and extraction](games/ASHEN_DOMINION.md#economy-and-extraction) · Ashen Dominion
 - [Economy, storage and towing](VEHICLES.md#economy-storage-and-towing) · Mounts, Vehicles and Mechanical Entities (0.15.0)
@@ -331,6 +362,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [env](reference/CONFIGURATION.md#env) · Configuration Reference
 - [Environment](COMBAT.md#environment) · Universal Combat and Projectile System (0.14.0)
 - [Environmental effects](EXTRACTION.md#environmental-effects) · Resource extraction and regeneration
+- [environments](reference/CONFIGURATION.md#environments) · Configuration Reference
+- [Environments (1.1.5)](STUDIO.md#environments-115) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Equipment and clothing layers](APPEARANCE.md#equipment-and-clothing-layers) · Appearance and Identity
 - [Equipment and crafting](games/ASHEN_DOMINION.md#equipment-and-crafting) · Ashen Dominion
 - [Equipment attribute scaling](ADVANCEMENT.md#equipment-attribute-scaling) · Equipment Advancement (0.23.0)
@@ -355,33 +388,40 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Execution](EQUIPMENT.md#execution) · Equipment, Crafting and Item Sets (0.13.0)
 - [Exit codes](RECOVERY.md#exit-codes) · Deployment Recovery and Migrations
 - [Expanding an existing world](games/ASHEN_DOMINION.md#expanding-an-existing-world) · Ashen Dominion
+- [Expansions, recovery and releases since 1.0.9](TESTING.md#expansions-recovery-and-releases-since-109) · Testing
 - [Expansions, recovery and the Ashen Dominion (1.0.10)](TESTING.md#expansions-recovery-and-the-ashen-dominion-1010) · Testing
 - [Explorer and map](STUDIO.md#explorer-and-map) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Extension hooks](NOTES.md#extension-hooks) · Notes and boards
 - [Extension points](WARFARE.md#extension-points) · Faction Warfare
 - [Extraction](EXTRACTION.md#extraction) · Resource extraction and regeneration
 - [extraction](reference/CONFIGURATION.md#extraction) · Configuration Reference
+- [Extraction, crafting, building](ENVIRONMENTS.md#extraction-crafting-building) · Environments: water, air and space
 
 ## F
 
 - [Factions](WARFARE.md#factions) · Faction Warfare
 - [Factions, territory and warfare](games/ASHEN_DOMINION.md#factions-territory-and-warfare) · Ashen Dominion
 - [Fault isolation](ARCHITECTURE.md#fault-isolation) · Architecture
+- [Fighting](ENVIRONMENTS.md#fighting) · Environments: water, air and space
 - [Filters](PRESENTATION.md#filters) · Presentation
 - [Finding help](guides/PLAYER_GUIDE.md#finding-help) · Player Guide
 - [Finding the way](games/ASHEN_DOMINION.md#finding-the-way) · Ashen Dominion
-- [First update](DEPLOYMENT.md#first-update) · GitHub-Integrated Live Update & Deployment
+- [Finding your way](guides/PLAYER_GUIDE.md#finding-your-way) · Player Guide
+- [First update](DEPLOYMENT.md#first-update) · Updating a server
 - [For administrators](AUTOMATION.md#for-administrators) · Technique shortcuts and automatic techniques (1.0.16)
 - [For builders](AUTOMATION.md#for-builders) · Technique shortcuts and automatic techniques (1.0.16)
 - [For client authors](AUTOMATION.md#for-client-authors) · Technique shortcuts and automatic techniques (1.0.16)
-- [For content packs](SCORE.md#for-content-packs) · The score sheet (1.0.19, Ashen Dominion's refined in 1.0.21)
+- [For content packs](SCORE.md#for-content-packs) · The score sheet (1.0.19)
 - [For players](ACHIEVEMENTS.md#for-players) · Achievements, titles, records and leaderboards
 - [For players](AUTOMATION.md#for-players) · Technique shortcuts and automatic techniques (1.0.16)
 - [For players](CONSTRUCTION.md#for-players) · Player construction and base building
-- [For players](SCORE.md#for-players) · The score sheet (1.0.19, Ashen Dominion's refined in 1.0.21)
+- [For players](SCORE.md#for-players) · The score sheet (1.0.19)
 - [For players](WARFARE.md#for-players) · Faction Warfare
+- [For players](WEB_CLIENT.md#for-players) · The web client
+- [For the game's maker](WEB_CLIENT.md#for-the-games-maker) · The web client
 - [Formatting](PRESENTATION.md#formatting) · Presentation
 - [Formulas](ADVANCEMENT.md#formulas) · Equipment Advancement (0.23.0)
+- [Free food](SHOWCASE.md#free-food) · The showcase
 - [Functions](CONSTRUCTION.md#functions) · Player construction and base building
 - [Furnishing](PROPERTY.md#furnishing) · Property ownership and real estate
 - [Fusion, augmentation and breeding](COMPANIONS.md#fusion-augmentation-and-breeding) · Companions, pets and summons
@@ -397,6 +437,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [GMCP](COMPANIONS.md#gmcp) · Companions, pets and summons
 - [GMCP](CONSTRUCTION.md#gmcp) · Player construction and base building
 - [GMCP](EFFECTS.md#gmcp) · Appearance effects
+- [GMCP](ENVIRONMENTS.md#gmcp) · Environments: water, air and space
 - [GMCP](EXTRACTION.md#gmcp) · Resource extraction and regeneration
 - [GMCP](NOTES.md#gmcp) · Notes and boards
 - [GMCP](PARTIES.md#gmcp) · Parties
@@ -415,7 +456,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 - [Headless (bench/combat_sim.rb)](COMBAT.md#headless-benchcombat_simrb) · Universal Combat and Projectile System (0.14.0)
 - [Headless simulation and balance](COMBAT.md#headless-simulation-and-balance) · Universal Combat and Projectile System (0.14.0)
-- [Health](DEPLOYMENT.md#health) · GitHub-Integrated Live Update & Deployment
+- [Health](DEPLOYMENT.md#health) · Updating a server
 - [Heirlooms and Legacy](games/ASHEN_DOMINION.md#heirlooms-and-legacy) · Ashen Dominion
 - [Help files, themes and messages](guides/BUILDER_GUIDE.md#help-files-themes-and-messages) · Builder Guide
 - [Help, themes and messages](guides/CONTENT_PACK_DEVELOPMENT.md#help-themes-and-messages) · Content Pack Development
@@ -425,13 +466,16 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Hooks](WARFARE.md#hooks) · Faction Warfare
 - [Hot reboot (copyover)](OPERATIONS.md#hot-reboot-copyover) · Running a server
 - [How a resource works](RESOURCES.md#how-a-resource-works) · Universal Resource System (0.12.0)
+- [How it fits together](ENVIRONMENTS.md#how-it-fits-together) · Environments: water, air and space
 - [How it is built](ASCENSION.md#how-it-is-built) · Equipment ascension
-- [How it is built](SCORE.md#how-it-is-built) · The score sheet (1.0.19, Ashen Dominion's refined in 1.0.21)
+- [How it is built](SCORE.md#how-it-is-built) · The score sheet (1.0.19)
 - [How it is built](SKILLS.md#how-it-is-built) · Skills
+- [How it is built](WEB_CLIENT.md#how-it-is-built) · The web client
 - [How long an action takes](COMBAT.md#how-long-an-action-takes) · Universal Combat and Projectile System (0.14.0)
 - [How much to run](TESTING.md#how-much-to-run) · Testing
 - [How values are calculated](RPG.md#how-values-are-calculated) · Universal RPG Library: statistics (0.11.0)
 - [HUD](PRESENTATION.md#hud) · Presentation
+- [Hulls](ENVIRONMENTS.md#hulls) · Environments: water, air and space
 
 ## I
 
@@ -439,6 +483,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [In a pack](LOCALIZATION.md#in-a-pack) · Translations
 - [In-game help](CONTENT_PACKS.md#in-game-help) · Content packs and the DSL
 - [Inheritance](WORLD_BUILDING.md#inheritance) · YamiMUD World Building (0.8.0)
+- [Install](INSTALL.md#install) · Installing on a fresh server
+- [Installing](guides/SERVER_ADMINISTRATION.md#installing) · Server Administration
 - [Instances](PARTIES.md#instances) · Parties
 - [Integration](PROPERTY.md#integration) · Property ownership and real estate
 - [Integration](SKILLS.md#integration) · Skills
@@ -460,7 +506,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 ## K
 
-- [Known limitations](DEPLOYMENT.md#known-limitations) · GitHub-Integrated Live Update & Deployment
+- [Known limitations](DEPLOYMENT.md#known-limitations) · Updating a server
 
 ## L
 
@@ -468,7 +514,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Later systems](TERRITORY.md#later-systems) · Territorial claims and sovereignty
 - [Launcher options](OPERATIONS.md#launcher-options) · Running a server
 - [Launcher options](reference/API_REFERENCE.md#launcher-options) · API Reference
-- [Layout](DEPLOYMENT.md#layout) · GitHub-Integrated Live Update & Deployment
+- [Layers and terrain](MAPPING.md#layers-and-terrain) · Maps and navigation (1.1.4)
+- [Layout](DEPLOYMENT.md#layout) · Updating a server
 - [Layout](games/ASHEN_DOMINION.md#layout) · Ashen Dominion
 - [Layout (1.0.12)](EFFECTS.md#layout-1012) · Appearance effects
 - [Layout and spacing (1.0.12)](PRESENTATION.md#layout-and-spacing-1012) · Presentation
@@ -478,6 +525,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Legacy purses](ECONOMY.md#legacy-purses) · Economy
 - [Letters](NOTES.md#letters) · Notes and boards
 - [Levels and hints](games/ASHEN_DOMINION.md#levels-and-hints) · Ashen Dominion
+- [Life support](ENVIRONMENTS.md#life-support) · Environments: water, air and space
 - [Lifecycle](ADVANCEMENT.md#lifecycle) · Equipment Advancement (0.23.0)
 - [Limitations](ACHIEVEMENTS.md#limitations) · Achievements, titles, records and leaderboards
 - [Limitations](ADVANCEMENT.md#limitations) · Equipment Advancement (0.23.0)
@@ -494,13 +542,16 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Limitations](VEHICLES.md#limitations) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Limitations](WARFARE.md#limitations) · Faction Warfare
 - [Limitations resolved in 0.4.0](HARDENING.md#limitations-resolved-in-040) · YamiMUD Milestone 2: Engine Hardening Report
+- [Limits](ENVIRONMENTS.md#limits) · Environments: water, air and space
 - [Limits and sanitising](NOTES.md#limits-and-sanitising) · Notes and boards
 - [Live world](STUDIO.md#live-world) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Live: the bench world with fights (bench/combat.rb)](COMBAT.md#live-the-bench-world-with-fights-benchcombatrb) · Universal Combat and Projectile System (0.14.0)
 - [Living worlds](guides/BUILDER_GUIDE.md#living-worlds) · Builder Guide
+- [Local releases](DEPLOYMENT.md#local-releases) · Updating a server
 - [localization](reference/CONFIGURATION.md#localization) · Configuration Reference
 - [logging](reference/CONFIGURATION.md#logging) · Configuration Reference
 - [Logistics](WARFARE.md#logistics) · Faction Warfare
+- [Long ways](ENVIRONMENTS.md#long-ways) · Environments: water, air and space
 - [Loot](PARTIES.md#loot) · Parties
 - [Loot and item generation](EQUIPMENT.md#loot-and-item-generation) · Equipment, Crafting and Item Sets (0.13.0)
 
@@ -511,6 +562,13 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Maintenance and abandonment](CONSTRUCTION.md#maintenance-and-abandonment) · Player construction and base building
 - [Making it yours](guides/PLAYER_GUIDE.md#making-it-yours) · Player Guide
 - [Map](ENGINE_API.md#map) · Engine API
+- [Map spaces](MAPPING.md#map-spaces) · Maps and navigation (1.1.4)
+- [mapping](reference/CONFIGURATION.md#mapping) · Configuration Reference
+- [Maps](guides/BUILDER_GUIDE.md#maps) · Builder Guide
+- [Maps and routes](ENVIRONMENTS.md#maps-and-routes) · Environments: water, air and space
+- [Maps and the web client (1.2.0)](games/ASHEN_DOMINION.md#maps-and-the-web-client-120) · Ashen Dominion
+- [Markers](MAPPING.md#markers) · Maps and navigation (1.1.4)
+- [Markers, bookmarks, notes](MAPPING.md#markers-bookmarks-notes) · Maps and navigation (1.1.4)
 - [Marketplaces and auctions](ECONOMY.md#marketplaces-and-auctions) · Economy
 - [Mastery and specialization](SKILLS.md#mastery-and-specialization) · Skills
 - [Materials, quality, rarity, condition](EQUIPMENT.md#materials-quality-rarity-condition) · Equipment, Crafting and Item Sets (0.13.0)
@@ -521,7 +579,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Message templates](PRESENTATION.md#message-templates) · Presentation
 - [Metrics](HARDENING.md#metrics) · YamiMUD Milestone 2: Engine Hardening Report
 - [metrics](reference/CONFIGURATION.md#metrics) · Configuration Reference
-- [Migrations](DEPLOYMENT.md#migrations) · GitHub-Integrated Live Update & Deployment
+- [Migrations](DEPLOYMENT.md#migrations) · Updating a server
 - [Migrations](RECOVERY.md#migrations) · Deployment Recovery and Migrations
 - [Mistyped commands (1.0.26)](HELP.md#mistyped-commands-1026) · The help system
 - [Model](VEHICLES.md#model) · Mounts, Vehicles and Mechanical Entities (0.15.0)
@@ -537,8 +595,10 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Mounts, vehicles and mechs](EFFECTS.md#mounts-vehicles-and-mechs) · Appearance effects
 - [Movement](VEHICLES.md#movement) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Movement and actions](EFFECTS.md#movement-and-actions) · Appearance effects
+- [Moving](ENVIRONMENTS.md#moving) · Environments: water, air and space
 - [Moving together](PARTIES.md#moving-together) · Parties
 - [mssp](reference/CONFIGURATION.md#mssp) · Configuration Reference
+- [Mudlet](MAPPING.md#mudlet) · Maps and navigation (1.1.4)
 - [Mudlet](PROTOCOLS.md#mudlet) · Client protocols
 - [mudlet](reference/CONFIGURATION.md#mudlet) · Configuration Reference
 - [MudVault and other MUD listings](PROTOCOLS.md#mudvault-and-other-mud-listings) · Client protocols
@@ -564,6 +624,9 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Objectives](WARFARE.md#objectives) · Faction Warfare
 - [Observers and disguises](EFFECTS.md#observers-and-disguises) · Appearance effects
 - [Offline characters](RESOURCES.md#offline-characters) · Universal Resource System (0.12.0)
+- [Older areas](ENVIRONMENTS.md#older-areas) · Environments: water, air and space
+- [On water, in the air, in space (1.1.5)](VEHICLES.md#on-water-in-the-air-in-space-115) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [Open the ports](INSTALL.md#open-the-ports) · Installing on a fresh server
 - [Operations](WARFARE.md#operations) · Faction Warfare
 - [Operations and transactions](RESOURCES.md#operations-and-transactions) · Universal Resource System (0.12.0)
 - [Optimization history](CAPACITY.md#optimization-history) · YamiMUD Capacity
@@ -571,6 +634,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Other 0.10.0 changes](STUDIO.md#other-0100-changes) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Outcomes](EQUIPMENT.md#outcomes) · Equipment, Crafting and Item Sets (0.13.0)
 - [Output](guides/ENGINE_DEVELOPMENT.md#output) · Engine Development
+- [Overlays](MAPPING.md#overlays) · Maps and navigation (1.1.4)
 - [Owner](COMMANDS.md#owner) · Commands
 - [Owner: Administration](COMMANDS.md#owner-administration) · Commands
 - [Owners](PROPERTY.md#owners) · Property ownership and real estate
@@ -591,6 +655,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Pages for everything in the game (1.0.36)](HELP.md#pages-for-everything-in-the-game-1036) · The help system
 - [parties](reference/CONFIGURATION.md#parties) · Configuration Reference
 - [Parties and members](PARTIES.md#parties-and-members) · Parties
+- [Party and companions](MAPPING.md#party-and-companions) · Maps and navigation (1.1.4)
 - [Party combat](PRESENTATION.md#party-combat) · Presentation
 - [Passive effects](SKILLS.md#passive-effects) · Skills
 - [Passives](games/ASHEN_DOMINION.md#passives) · Ashen Dominion
@@ -601,6 +666,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Performance](CONSTRUCTION.md#performance) · Player construction and base building
 - [Performance](ECONOMY.md#performance) · Economy
 - [Performance](EFFECTS.md#performance) · Appearance effects
+- [Performance](ENVIRONMENTS.md#performance) · Environments: water, air and space
 - [Performance](WARFARE.md#performance) · Faction Warfare
 - [Performance (measured)](COMBAT.md#performance-measured) · Universal Combat and Projectile System (0.14.0)
 - [Performance (measured)](EQUIPMENT.md#performance-measured) · Equipment, Crafting and Item Sets (0.13.0)
@@ -635,6 +701,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Persistence, reload and copyover](games/ASHEN_DOMINION.md#persistence-reload-and-copyover) · Ashen Dominion
 - [Person references](APPEARANCE.md#person-references) · Appearance and Identity
 - [Personality](COMPANIONS.md#personality) · Companions, pets and summons
+- [Places](ENVIRONMENTS.md#places) · Environments: water, air and space
 - [Players](COMMANDS.md#players) · Commands
 - [Players and NPCs](RESOURCES.md#players-and-npcs) · Universal Resource System (0.12.0)
 - [Players and NPCs](RPG.md#players-and-npcs) · Universal RPG Library: statistics (0.11.0)
@@ -688,6 +755,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Projects](CONSTRUCTION.md#projects) · Player construction and base building
 - [Prompts](PRESENTATION.md#prompts) · Presentation
 - [property](reference/CONFIGURATION.md#property) · Configuration Reference
+- [Protection](ENVIRONMENTS.md#protection) · Environments: water, air and space
 - [Protection and balancing](WARFARE.md#protection-and-balancing) · Faction Warfare
 - [Protocols](ECONOMY.md#protocols) · Economy
 - [protocols](reference/CONFIGURATION.md#protocols) · Configuration Reference
@@ -719,7 +787,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Remaining concerns addressed in 0.5.0](HARDENING.md#remaining-concerns-addressed-in-050) · YamiMUD Milestone 2: Engine Hardening Report
 - [Remodelling](PROPERTY.md#remodelling) · Property ownership and real estate
 - [Representations](ECONOMY.md#representations) · Economy
-- [Requests and concurrency](DEPLOYMENT.md#requests-and-concurrency) · GitHub-Integrated Live Update & Deployment
+- [Requests and concurrency](DEPLOYMENT.md#requests-and-concurrency) · Updating a server
 - [Requirements](EQUIPMENT.md#requirements) · Equipment, Crafting and Item Sets (0.13.0)
 - [Requirements](VEHICLES.md#requirements) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Requirements and costs](ASCENSION.md#requirements-and-costs) · Equipment ascension
@@ -736,11 +804,12 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Rewards and consequences](WARFARE.md#rewards-and-consequences) · Faction Warfare
 - [Roles](EFFECTS.md#roles) · Appearance effects
 - [Roles](PARTIES.md#roles) · Parties
-- [Rollback](DEPLOYMENT.md#rollback) · GitHub-Integrated Live Update & Deployment
+- [Rollback](DEPLOYMENT.md#rollback) · Updating a server
 - [Room attributes](WORLD_BUILDING.md#room-attributes) · YamiMUD World Building (0.8.0)
 - [Rooms and exits](CONSTRUCTION.md#rooms-and-exits) · Player construction and base building
 - [Rounds](games/ASHEN_DOMINION.md#rounds) · Ashen Dominion
 - [Rounds (1.0.35)](COMBAT.md#rounds-1035) · Universal Combat and Projectile System (0.14.0)
+- [Routes](MAPPING.md#routes) · Maps and navigation (1.1.4)
 - [rpg](reference/CONFIGURATION.md#rpg) · Configuration Reference
 - [Ruby API](ADVANCEMENT.md#ruby-api) · Equipment Advancement (0.23.0)
 - [Ruby API](COMBAT.md#ruby-api) · Universal Combat and Projectile System (0.14.0)
@@ -772,9 +841,10 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Script API](reference/API_REFERENCE.md#script-api) · API Reference
 - [Script safeguards](HARDENING.md#script-safeguards) · YamiMUD Milestone 2: Engine Hardening Report
 - [scripts](reference/CONFIGURATION.md#scripts) · Configuration Reference
+- [Scripts and events](MAPPING.md#scripts-and-events) · Maps and navigation (1.1.4)
 - [Search](HELP.md#search) · The help system
 - [Seasons](ACHIEVEMENTS.md#seasons) · Achievements, titles, records and leaderboards
-- [Sections](SCORE.md#sections) · The score sheet (1.0.19, Ashen Dominion's refined in 1.0.21)
+- [Sections](SCORE.md#sections) · The score sheet (1.0.19)
 - [Secure trading](ECONOMY.md#secure-trading) · Economy
 - [Security](HARDENING.md#security) · YamiMUD Milestone 2: Engine Hardening Report
 - [Security](NOTES.md#security) · Notes and boards
@@ -785,6 +855,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Security](STUDIO.md#security) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Security](TERRITORY.md#security) · Territorial claims and sovereignty
 - [Security](VEHICLES.md#security) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [Security](WEB_CLIENT.md#security) · The web client
 - [Security](guides/SERVER_ADMINISTRATION.md#security) · Server Administration
 - [security](reference/CONFIGURATION.md#security) · Configuration Reference
 - [Security and exploit prevention](COMBAT.md#security-and-exploit-prevention) · Universal Combat and Projectile System (0.14.0)
@@ -794,15 +865,17 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Session](STUDIO.md#session) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Sets](ASCENSION.md#sets) · Equipment ascension
 - [Settings](ASCENSION.md#settings) · Equipment ascension
+- [Settings](SHOWCASE.md#settings) · The showcase
 - [Settings](SKILLS.md#settings) · Skills
 - [Settings (data/assistance.yml)](games/ASHEN_DOMINION.md#settings-dataassistanceyml) · Ashen Dominion
 - [Shortcuts and automatic techniques (1.0.16)](games/ASHEN_DOMINION.md#shortcuts-and-automatic-techniques-1016) · Ashen Dominion
 - [Siege](WARFARE.md#siege) · Faction Warfare
 - [Slots, bodies and wearing](EQUIPMENT.md#slots-bodies-and-wearing) · Equipment, Crafting and Item Sets (0.13.0)
-- [Snapshots](DEPLOYMENT.md#snapshots) · GitHub-Integrated Live Update & Deployment
+- [Snapshots](DEPLOYMENT.md#snapshots) · Updating a server
 - [Source layout](ARCHITECTURE.md#source-layout) · Architecture
 - [Sources](EFFECTS.md#sources) · Appearance effects
 - [Sources and sinks](ECONOMY.md#sources-and-sinks) · Economy
+- [Spacecraft](ENVIRONMENTS.md#spacecraft) · Environments: water, air and space
 - [Specializations](ASCENSION.md#specializations) · Equipment ascension
 - [Speed and memory](DEVELOPMENT.md#speed-and-memory) · Development tools
 - [Stability](guides/CONTENT_PACK_DEVELOPMENT.md#stability) · Content Pack Development
@@ -817,10 +890,11 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Staff in the game](guides/SERVER_ADMINISTRATION.md#staff-in-the-game) · Server Administration
 - [Staff tools, who and the title screen (1.0.14)](games/ASHEN_DOMINION.md#staff-tools-who-and-the-title-screen-1014) · Ashen Dominion
 - [Staff: giving, reviewing, taking back](ACHIEVEMENTS.md#staff-giving-reviewing-taking-back) · Achievements, titles, records and leaderboards
+- [Start](INSTALL.md#start) · Installing on a fresh server
 - [Start here](guides/CONTENT_PACK_DEVELOPMENT.md#start-here) · Content Pack Development
 - [Starter settlements](games/ASHEN_DOMINION.md#starter-settlements) · Ashen Dominion
 - [Starting](OPERATIONS.md#starting) · Running a server
-- [Starting the right copy](DEPLOYMENT.md#starting-the-right-copy) · GitHub-Integrated Live Update & Deployment
+- [Starting the right copy](DEPLOYMENT.md#starting-the-right-copy) · Updating a server
 - [States](EFFECTS.md#states) · Appearance effects
 - [States](TERRITORY.md#states) · Territorial claims and sovereignty
 - [Statistics](COMBAT.md#statistics) · Universal Combat and Projectile System (0.14.0)
@@ -838,6 +912,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Studio](COMPANIONS.md#studio) · Companions, pets and summons
 - [Studio](ECONOMY.md#studio) · Economy
 - [Studio](EFFECTS.md#studio) · Appearance effects
+- [Studio](ENVIRONMENTS.md#studio) · Environments: water, air and space
 - [Studio](EXTRACTION.md#studio) · Resource extraction and regeneration
 - [Studio](NOTES.md#studio) · Notes and boards
 - [Studio](PARTIES.md#studio) · Parties
@@ -845,7 +920,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Studio](SKILLS.md#studio) · Skills
 - [Studio](TERRITORY.md#studio) · Territorial claims and sovereignty
 - [studio](reference/CONFIGURATION.md#studio) · Configuration Reference
-- [Subprocesses](DEPLOYMENT.md#subprocesses) · GitHub-Integrated Live Update & Deployment
+- [Studio tools](MAPPING.md#studio-tools) · Maps and navigation (1.1.4)
+- [Subprocesses](DEPLOYMENT.md#subprocesses) · Updating a server
 - [Summary](HARDENING.md#summary) · YamiMUD Milestone 2: Engine Hardening Report
 - [Summary](PRESENTATION.md#summary) · Presentation
 - [Summoning](COMPANIONS.md#summoning) · Companions, pets and summons
@@ -889,6 +965,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Tests](PROPERTY.md#tests) · Property ownership and real estate
 - [Tests](RESOURCES.md#tests) · Universal Resource System (0.12.0)
 - [Tests](RPG.md#tests) · Universal RPG Library: statistics (0.11.0)
+- [Tests](SHOWCASE.md#tests) · The showcase
 - [Tests](SKILLS.md#tests) · Skills
 - [Tests](TERRITORY.md#tests) · Territorial claims and sovereignty
 - [Tests](VEHICLES.md#tests) · Mounts, Vehicles and Mechanical Entities (0.15.0)
@@ -896,9 +973,11 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Tests](guides/ENGINE_DEVELOPMENT.md#tests) · Engine Development
 - [Tests and the internet](DEVELOPMENT.md#tests-and-the-internet) · Development tools
 - [Text, display modes and accessibility](EFFECTS.md#text-display-modes-and-accessibility) · Appearance effects
+- [The atlas in the browser](MAPPING.md#the-atlas-in-the-browser) · Maps and navigation (1.1.4)
 - [The campaign and encounters (1.0.10)](games/ASHEN_DOMINION.md#the-campaign-and-encounters-1010) · Ashen Dominion
 - [The default resources](RESOURCES.md#the-default-resources) · Universal Resource System (0.12.0)
-- [The deployment, step by step](DEPLOYMENT.md#the-deployment-step-by-step) · GitHub-Integrated Live Update & Deployment
+- [The demonstration areas](ENVIRONMENTS.md#the-demonstration-areas) · Environments: water, air and space
+- [The deployment, step by step](DEPLOYMENT.md#the-deployment-step-by-step) · Updating a server
 - [The display command](PRESENTATION.md#the-display-command) · Presentation
 - [The DSL](guides/CONTENT_PACK_DEVELOPMENT.md#the-dsl) · Content Pack Development
 - [The eight default statistics](RPG.md#the-eight-default-statistics) · Universal RPG Library: statistics (0.11.0)
@@ -912,14 +991,18 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [The gems](DEVELOPMENT.md#the-gems) · Development tools
 - [The guide](games/ASHEN_DOMINION.md#the-guide) · Ashen Dominion
 - [The hall of fame](ACHIEVEMENTS.md#the-hall-of-fame) · Achievements, titles, records and leaderboards
+- [The hierarchy](MAPPING.md#the-hierarchy) · Maps and navigation (1.1.4)
+- [The map](MAPPING.md#the-map) · Maps and navigation (1.1.4)
 - [The principles](RECOVERY.md#the-principles) · Deployment Recovery and Migrations
 - [The progression framework (1.0.13)](games/ASHEN_DOMINION.md#the-progression-framework-1013) · Ashen Dominion
 - [The Studio](ACHIEVEMENTS.md#the-studio) · Achievements, titles, records and leaderboards
 - [The Studio](CONSTRUCTION.md#the-studio) · Player construction and base building
 - [The Studio](PRESENTATION.md#the-studio) · Presentation
 - [The Studio](WARFARE.md#the-studio) · Faction Warfare
-- [The supervisor watchdog](DEPLOYMENT.md#the-supervisor-watchdog) · GitHub-Integrated Live Update & Deployment
+- [The supervisor watchdog](DEPLOYMENT.md#the-supervisor-watchdog) · Updating a server
+- [The Viewing Gallery](SHOWCASE.md#the-viewing-gallery) · The showcase
 - [The workspace (1.0.0)](STUDIO.md#the-workspace-100) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
+- [The world](SHOWCASE.md#the-world) · The showcase
 - [The world](games/ASHEN_DOMINION.md#the-world) · Ashen Dominion
 - [The world](guides/BUILDER_GUIDE.md#the-world) · Builder Guide
 - [Themes](PRESENTATION.md#themes) · Presentation
@@ -941,16 +1024,22 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Transfer](ADVANCEMENT.md#transfer) · Equipment Advancement (0.23.0)
 - [Transformations](APPEARANCE.md#transformations) · Appearance and Identity
 - [Translating](LOCALIZATION.md#translating) · Translations
+- [Transport services](MAPPING.md#transport-services) · Maps and navigation (1.1.4)
 - [Turning it on](APPEARANCE.md#turning-it-on) · Appearance and Identity
 - [Typical players: one command every 10 s](CAPACITY.md#typical-players-one-command-every-10-s) · YamiMUD Capacity
 
 ## U
 
+- [Update](INSTALL.md#update) · Installing on a fresh server
 - [Updates and deployment (admin)](STUDIO.md#updates-and-deployment-admin) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
+- [Updating](guides/SERVER_ADMINISTRATION.md#updating) · Server Administration
 - [Upgrades](CONSTRUCTION.md#upgrades) · Player construction and base building
 - [Upgrades, backups, content and docs (0.29.0)](TESTING.md#upgrades-backups-content-and-docs-0290) · Testing
 - [Upgrading](AUTOMATION.md#upgrading) · Technique shortcuts and automatic techniques (1.0.16)
+- [Upgrading](ENVIRONMENTS.md#upgrading) · Environments: water, air and space
 - [Upgrading](OPERATIONS.md#upgrading) · Running a server
+- [Upgrading from 1.0.0](OPERATIONS.md#upgrading-from-100) · Running a server
+- [Upgrading from 1.1.3](MAPPING.md#upgrading-from-113) · Maps and navigation (1.1.4)
 - [Upkeep](TERRITORY.md#upkeep) · Territorial claims and sovereignty
 - [Using and running](README.md#using-and-running) · Documentation
 - [Using help](HELP.md#using-help) · The help system
@@ -962,12 +1051,18 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 ## V
 
-- [Validation](DEPLOYMENT.md#validation) · GitHub-Integrated Live Update & Deployment
+- [Validating a release](DEVELOPMENT.md#validating-a-release) · Development tools
+- [Validation](DEPLOYMENT.md#validation) · Updating a server
+- [Validation](ENVIRONMENTS.md#validation) · Environments: water, air and space
+- [Validation](MAPPING.md#validation) · Maps and navigation (1.1.4)
 - [vehicles](reference/CONFIGURATION.md#vehicles) · Configuration Reference
 - [Vehicles and mechs](games/ASHEN_DOMINION.md#vehicles-and-mechs) · Ashen Dominion
+- [Vehicles and mounts](MAPPING.md#vehicles-and-mounts) · Maps and navigation (1.1.4)
 - [Vehicles, mechs and companions](PRESENTATION.md#vehicles-mechs-and-companions) · Presentation
 - [Vehicles, mechs and mounts](ADVANCEMENT.md#vehicles-mechs-and-mounts) · Equipment Advancement (0.23.0)
 - [Versions](PROTOCOLS.md#versions) · Client protocols
+- [Vessels](ENVIRONMENTS.md#vessels) · Environments: water, air and space
+- [Vessels in a fight](ENVIRONMENTS.md#vessels-in-a-fight) · Environments: water, air and space
 - [Visibility and senses](APPEARANCE.md#visibility-and-senses) · Appearance and Identity
 - [visible_condition (record visible_condition)](APPEARANCE.md#visible_condition-record-visible_condition) · Appearance and Identity
 
@@ -978,34 +1073,45 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [warfare](reference/CONFIGURATION.md#warfare) · Configuration Reference
 - [Wars](WARFARE.md#wars) · Faction Warfare
 - [Watching GMCP](PROTOCOLS.md#watching-gmcp) · Client protocols
+- [Water in the hull](ENVIRONMENTS.md#water-in-the-hull) · Environments: water, air and space
+- [Water, air and space](guides/BUILDER_GUIDE.md#water-air-and-space) · Builder Guide
+- [Water, air and space](guides/PLAYER_GUIDE.md#water-air-and-space) · Player Guide
 - [Weapons, armor, shields, damage types](EQUIPMENT.md#weapons-armor-shields-damage-types) · Equipment, Crafting and Item Sets (0.13.0)
+- [webclient](reference/CONFIGURATION.md#webclient) · Configuration Reference
 - [websocket](reference/CONFIGURATION.md#websocket) · Configuration Reference
 - [WebSocket listener](HARDENING.md#websocket-listener) · YamiMUD Milestone 2: Engine Hardening Report
 - [What changed in 0.8.0](WORLD_BUILDING.md#what-changed-in-080) · YamiMUD World Building (0.8.0)
 - [What is backed up, and when](OPERATIONS.md#what-is-backed-up-and-when) · Running a server
+- [What is kept](ENVIRONMENTS.md#what-is-kept) · Environments: water, air and space
 - [What is not done yet](ECONOMY.md#what-is-not-done-yet) · Economy
 - [What is not public](STABILITY.md#what-is-not-public) · Stability (1.0)
+- [What is on it](MAPPING.md#what-is-on-it) · Maps and navigation (1.1.4)
 - [What is promised](STABILITY.md#what-is-promised) · Stability (1.0)
 - [What is public](ENGINE_API.md#what-is-public) · Engine API
 - [What is public](STABILITY.md#what-is-public) · Stability (1.0)
 - [What is recovered automatically](RECOVERY.md#what-is-recovered-automatically) · Deployment Recovery and Migrations
 - [What it does](STUDIO.md#what-it-does) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
+- [What it does not do](WEB_CLIENT.md#what-it-does-not-do) · The web client
 - [What members see of each other](PARTIES.md#what-members-see-of-each-other) · Parties
+- [What places do](ENVIRONMENTS.md#what-places-do) · Environments: water, air and space
 - [What takes a place in the rounds](COMBAT.md#what-takes-a-place-in-the-rounds) · Universal Combat and Projectile System (0.14.0)
+- [What the server sends](WEB_CLIENT.md#what-the-server-sends) · The web client
 - [What the server supports](PROTOCOLS.md#what-the-server-supports) · Client protocols
 - [When the system stops for you](RECOVERY.md#when-the-system-stops-for-you) · Deployment Recovery and Migrations
 - [When things end](COMBAT.md#when-things-end) · Universal Combat and Projectile System (0.14.0)
 - [Where an item's effects come from](EFFECTS.md#where-an-items-effects-come-from) · Appearance effects
 - [Where automation may land (1.0.18)](COMBAT.md#where-automation-may-land-1018) · Universal Combat and Projectile System (0.14.0)
 - [Where to build](guides/BUILDER_GUIDE.md#where-to-build) · Builder Guide
+- [Who may do what aboard](ENVIRONMENTS.md#who-may-do-what-aboard) · Environments: water, air and space
 - [Who may use an action](COMBAT.md#who-may-use-an-action) · Universal Combat and Projectile System (0.14.0)
 - [Who sees what](EFFECTS.md#who-sees-what) · Appearance effects
+- [With a GitHub repository](DEPLOYMENT.md#with-a-github-repository) · Updating a server
 - [Workflows](WORLD_BUILDING.md#workflows) · YamiMUD World Building (0.8.0)
 - [world](reference/CONFIGURATION.md#world) · Configuration Reference
 - [World Building Studio](COMBAT.md#world-building-studio) · Universal Combat and Projectile System (0.14.0)
 - [World Building Studio](EQUIPMENT.md#world-building-studio) · Equipment, Crafting and Item Sets (0.13.0)
 - [World Building Studio](VEHICLES.md#world-building-studio) · Mounts, Vehicles and Mechanical Entities (0.15.0)
-- [World expansions](DEPLOYMENT.md#world-expansions) · GitHub-Integrated Live Update & Deployment
+- [World expansions](DEPLOYMENT.md#world-expansions) · Updating a server
 - [World expansions](WORLD_BUILDING.md#world-expansions) · YamiMUD World Building (0.8.0)
 - [World model](ARCHITECTURE.md#world-model) · Architecture
 - [Worst case: everyone in one room (--crowded)](CAPACITY.md#worst-case-everyone-in-one-room---crowded) · YamiMUD Capacity

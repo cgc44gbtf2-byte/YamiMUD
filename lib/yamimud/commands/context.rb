@@ -34,7 +34,7 @@ module YamiMUD
 
       def fail!(message) = raise(CommandError, message)
 
-      # (1.0.26) with nothing given, asks for it first: "Inspect what?"
+      # with nothing given, asks for it first: "Inspect what?"
       def usage!
         ask = args.empty? ? Suggestions.question(command) : nil
         fail!([ask, "Usage: #{command.usage}"].compact.join("\n"))

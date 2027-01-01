@@ -89,7 +89,7 @@ appearance_effect :moonlit, name: "Moonlit", category: :glow, auto: true, applie
 # Machines: a reactor's glow on the vehicle itself (independent of who
 # pilots it), and a hum only those nearby hear (in the dark too).
 appearance_effect :reactor_glow, name: "Reactor glow", category: :glow, auto: true, applies: %w[component],
-                                 colors: %w[azure], ansi: %w[bcyan], short: "glowing {color}",
+                                 colors: %w[azure], ansi: %w[bblue], short: "glowing {color}",
                                  text: "{His} fusion core glows {color} through the vents.", room: "its vents glowing {color}",
                                  when: { proto: "motorpool:fusion_core", worn: true }
 appearance_effect :reactor_hum, name: "Reactor hum", category: :hum, auto: true, applies: %w[component],

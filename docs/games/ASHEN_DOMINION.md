@@ -35,6 +35,7 @@ ruby -Ilib -Itest test/unit/test_ashen_dominion.rb             # the game's regr
 - [Economy and extraction](#economy-and-extraction)
 - [Factions, territory and warfare](#factions-territory-and-warfare)
 - [Construction](#construction)
+- [Maps and the web client](#maps-and-the-web-client-120)
 - [Starter settlements](#starter-settlements)
 - [The Frontier Survival Handbook](#the-frontier-survival-handbook)
 - [PvE, protection and progression](#pve-protection-and-progression)
@@ -951,6 +952,22 @@ There are five construction zones, all in the waste, fields or reach; none is in
 - scrap wall (a barrier).
 
 Built rooms are indoors, so they are shelter. Structures decay faster in storms. Building needs a multitool (a hammer). Ownership, permissions, maintenance and taxation are the bundled construction, property and territory systems'.
+
+## Maps and the web client (1.2.0)
+
+The game uses the engine's maps ([MAPPING.md](../MAPPING.md)) and its web client ([WEB_CLIENT.md](../WEB_CLIENT.md)).
+
+**The atlas** (`data/atlas.yml`, `lib/atlas.rb`) gives each of the 200 rooms its place. In every area each way is drawn straight in the direction it is named, so no map has to say that a room is not in its true place. They are for drawing only ([`map_sketch`](../MAPPING.md#coordinates-and-layout)): nothing in the world or in what is saved changes, worlds that already exist have them from the next start on, and a room to which a builder gives coordinates is drawn there.
+
+**Marks.** Besides what the engine finds by itself (shops, banks, trainers, quests, stations, garages, lairs), maps show water, healers, storage and practice grounds. `map find water` lists the places with water a character knows, `travel water` goes to the nearest.
+
+**Their own capital.** A newcomer's map has the whole of their capital, faintly until they have been there; its guides hand it out. That is the same knowledge `guide route` always gave directions from. Nothing else is told: the desert, the other cities, lairs and hidden places have to be found.
+
+**Directions and travel.** `guide route <place>` gives the way as before, and the command that walks it (`travel ...`) where every room of it is on the character's map and nothing bars it. Travel makes ordinary moves and stops for a fight.
+
+**The web client** (`lib/web.rb`) has the game's name, its words and the theme *Ashen*, in the colours of rust, sand and aether. Food, canteens, shelter kits and the heirloom offer their own commands in the inventory.
+
+**Not used:** the engine's packs for water, air and space ([ENVIRONMENTS.md](../ENVIRONMENTS.md)). The game has its own survival (heat, thirst, aether, fumes: [Survival](#survival)), and two systems for the same would contradict each other.
 
 ## Starter settlements
 

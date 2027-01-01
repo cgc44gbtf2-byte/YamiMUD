@@ -95,7 +95,7 @@ module YamiMUD
 
       def members_text(f)
         rows = f["members"].map { |cid, m| [m, online(cid)] }.sort_by { |m, _| [-rank_level(f, m["rank"]), m["name"]] }
-        (["{bwhite}#{f['name']}: #{rows.size} members{x}"] +
+        (["{bwhite}#{f['name']}: #{rows.size} member#{'s' unless rows.size == 1}{x}"] +
           rows.map { |m, c| format("  %-20s %-12s %s", m["name"], rank_def(f, m["rank"])&.[]("name") || m["rank"], c ? "{green}online{x}" : "") }).join("\n")
       end
 

@@ -1,0 +1,712 @@
+{
+  "format": 2,
+  "key": "tidegate",
+  "name": "Tidegate Harbor",
+  "parent": "tidegate_bay",
+  "description": "A small harbor town, made to show maps, routes and travel.",
+  "builders": [],
+  "reset_interval": 600,
+  "flags": [],
+  "props": {},
+  "env": {
+    "terrain": "harbor_stone"
+  },
+  "rooms": [
+    {
+      "kind": "room",
+      "id": "tidegate:road",
+      "name": "The Coast Road",
+      "description": "A paved road along the cliffs. The Hall of Lands lies back to the east; west, the road goes down to a harbor town.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "west",
+          "to": "tidegate:gate",
+          "flags": []
+        }
+      ],
+      "coords": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:gate",
+      "name": "The Town Gate",
+      "description": "An open arch in an old wall. The road from the east ends here and the streets of Tidegate begin.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "east",
+          "to": "tidegate:road",
+          "flags": []
+        },
+        {
+          "direction": "west",
+          "to": "tidegate:square",
+          "flags": []
+        }
+      ],
+      "coords": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:square",
+      "name": "Bell Square",
+      "description": "A bell as tall as a man hangs in a frame in the middle of the square. The fish market is north, a narrow lane goes south, and a bridge leads west to the quay.",
+      "keywords": [],
+      "flags": [
+        "landmark"
+      ],
+      "props": {},
+      "exits": [
+        {
+          "direction": "east",
+          "to": "tidegate:gate",
+          "flags": []
+        },
+        {
+          "direction": "north",
+          "to": "tidegate:market",
+          "flags": []
+        },
+        {
+          "direction": "south",
+          "to": "tidegate:lane",
+          "flags": [],
+          "vehicle": {
+            "max_mass": 400
+          }
+        },
+        {
+          "direction": "west",
+          "to": "tidegate:bridge",
+          "flags": []
+        }
+      ],
+      "coords": [
+        -2,
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:market",
+      "name": "The Fish Market",
+      "description": "Long tables under a slate roof. The inn is the building to the east.",
+      "keywords": [],
+      "flags": [
+        "safe"
+      ],
+      "props": {},
+      "exits": [
+        {
+          "direction": "south",
+          "to": "tidegate:square",
+          "flags": []
+        },
+        {
+          "direction": "east",
+          "to": "tidegate:inn",
+          "flags": [
+            "door",
+            "closed"
+          ],
+          "door_name": "inn door"
+        }
+      ],
+      "coords": [
+        -2,
+        1,
+        0
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:inn",
+      "name": "The Drowned Bell",
+      "description": "A low taproom with a fire. Stairs go up to the rooms and down to the cellar.",
+      "keywords": [],
+      "flags": [
+        "inn",
+        "safe"
+      ],
+      "props": {},
+      "exits": [
+        {
+          "direction": "west",
+          "to": "tidegate:market",
+          "flags": [
+            "door",
+            "closed"
+          ],
+          "door_name": "inn door"
+        },
+        {
+          "direction": "up",
+          "to": "tidegate:landing",
+          "flags": []
+        },
+        {
+          "direction": "down",
+          "to": "tidegate:cellar",
+          "flags": []
+        }
+      ],
+      "attrs": {
+        "indoors": true,
+        "terrain": "harbor_boards"
+      },
+      "map": {
+        "map_layer": "building"
+      },
+      "coords": [
+        -1,
+        1,
+        0
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:landing",
+      "name": "The Upstairs Landing",
+      "description": "A short passage over the taproom. One guest room is north and another east.",
+      "keywords": [],
+      "flags": [
+        "safe"
+      ],
+      "props": {},
+      "exits": [
+        {
+          "direction": "down",
+          "to": "tidegate:inn",
+          "flags": []
+        },
+        {
+          "direction": "north",
+          "to": "tidegate:north_room",
+          "flags": [
+            "door",
+            "closed"
+          ],
+          "door_name": "door"
+        },
+        {
+          "direction": "east",
+          "to": "tidegate:east_room",
+          "flags": [
+            "door",
+            "closed"
+          ],
+          "door_name": "door"
+        }
+      ],
+      "attrs": {
+        "indoors": true,
+        "terrain": "harbor_boards"
+      },
+      "map": {
+        "map_layer": "building"
+      },
+      "coords": [
+        -1,
+        1,
+        1
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:north_room",
+      "name": "The North Room",
+      "description": "A bed, a chair and a window over the market roof.",
+      "keywords": [],
+      "flags": [
+        "safe"
+      ],
+      "props": {},
+      "exits": [
+        {
+          "direction": "south",
+          "to": "tidegate:landing",
+          "flags": [
+            "door",
+            "closed"
+          ],
+          "door_name": "door"
+        }
+      ],
+      "attrs": {
+        "indoors": true,
+        "terrain": "harbor_boards"
+      },
+      "map": {
+        "map_layer": "building"
+      },
+      "coords": [
+        -1,
+        2,
+        1
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:east_room",
+      "name": "The East Room",
+      "description": "Two beds and a view back along the coast road.",
+      "keywords": [],
+      "flags": [
+        "safe"
+      ],
+      "props": {},
+      "exits": [
+        {
+          "direction": "west",
+          "to": "tidegate:landing",
+          "flags": [
+            "door",
+            "closed"
+          ],
+          "door_name": "door"
+        }
+      ],
+      "attrs": {
+        "indoors": true,
+        "terrain": "harbor_boards"
+      },
+      "map": {
+        "map_layer": "building"
+      },
+      "coords": [
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:cellar",
+      "name": "The Cellar of the Inn",
+      "description": "Barrels stand along the walls. A cold draft comes from behind those in the east.",
+      "keywords": [],
+      "flags": [
+        "safe"
+      ],
+      "props": {},
+      "exits": [
+        {
+          "direction": "up",
+          "to": "tidegate:inn",
+          "flags": []
+        },
+        {
+          "direction": "east",
+          "to": "undertide:drain",
+          "flags": [
+            "secret"
+          ]
+        }
+      ],
+      "attrs": {
+        "indoors": true,
+        "terrain": "harbor_boards"
+      },
+      "map": {
+        "map_layer": "subterranean"
+      },
+      "coords": [
+        -1,
+        1,
+        -1
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:lane",
+      "name": "Ropewalk Lane",
+      "description": "The lane is only wide enough for people and hand carts. A cottage stands at its south end.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "north",
+          "to": "tidegate:square",
+          "flags": [],
+          "vehicle": {
+            "max_mass": 400
+          }
+        },
+        {
+          "direction": "south",
+          "to": "tidegate:cottage",
+          "flags": [
+            "door",
+            "closed"
+          ],
+          "door_name": "blue door"
+        }
+      ],
+      "coords": [
+        -2,
+        -1,
+        0
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:cottage",
+      "name": "The Harbor Master's Cottage",
+      "description": "A tidy room with a desk, a lamp and a chart of the bay on the wall.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "north",
+          "to": "tidegate:lane",
+          "flags": [
+            "door",
+            "closed"
+          ],
+          "door_name": "blue door"
+        },
+        {
+          "direction": "up",
+          "to": "tidegate:loft",
+          "flags": []
+        }
+      ],
+      "attrs": {
+        "indoors": true,
+        "terrain": "harbor_boards"
+      },
+      "map": {
+        "map_layer": "building"
+      },
+      "coords": [
+        -2,
+        -2,
+        0
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:loft",
+      "name": "The Cottage Loft",
+      "description": "A bed under the roof and a round window that faces the sea.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "down",
+          "to": "tidegate:cottage",
+          "flags": []
+        }
+      ],
+      "attrs": {
+        "indoors": true,
+        "terrain": "harbor_boards"
+      },
+      "map": {
+        "map_layer": "building"
+      },
+      "coords": [
+        -2,
+        -2,
+        1
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:bridge",
+      "name": "The Swing Bridge",
+      "description": "An iron bridge over the channel. A ladder goes down to the mud below it.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "east",
+          "to": "tidegate:square",
+          "flags": []
+        },
+        {
+          "direction": "west",
+          "to": "tidegate:quay",
+          "flags": []
+        },
+        {
+          "direction": "down",
+          "to": "tidegate:mudflat",
+          "flags": []
+        }
+      ],
+      "attrs": {
+        "elevation": 4
+      },
+      "coords": [
+        -3,
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:mudflat",
+      "name": "Under the Bridge",
+      "description": "Wet mud and green stones, with the bridge overhead. The tide covers this place twice a day.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "up",
+          "to": "tidegate:bridge",
+          "flags": []
+        }
+      ],
+      "attrs": {
+        "terrain": "harbor_sand",
+        "elevation": -1
+      },
+      "map": {
+        "map_layer": "water_surface",
+        "water_depth": 0.5,
+        "current": "west 1"
+      },
+      "coords": [
+        -3,
+        0,
+        -1
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:quay",
+      "name": "The Long Quay",
+      "description": "Boats of every size lie along the quay. The lighthouse is north, the ferry pier south and a slipway west.",
+      "keywords": [],
+      "flags": [
+        "dock"
+      ],
+      "props": {},
+      "exits": [
+        {
+          "direction": "east",
+          "to": "tidegate:bridge",
+          "flags": []
+        },
+        {
+          "direction": "north",
+          "to": "tidegate:lighthouse",
+          "flags": []
+        },
+        {
+          "direction": "south",
+          "to": "tidegate:pier",
+          "flags": []
+        },
+        {
+          "direction": "west",
+          "to": "tidegate:slipway",
+          "flags": []
+        }
+      ],
+      "coords": [
+        -4,
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:lighthouse",
+      "name": "The Foot of the Lighthouse",
+      "description": "A white tower. The door stands open and an iron stair winds up inside.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "south",
+          "to": "tidegate:quay",
+          "flags": []
+        },
+        {
+          "direction": "up",
+          "to": "tidegate:lamp",
+          "flags": []
+        }
+      ],
+      "coords": [
+        -4,
+        1,
+        0
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:lamp",
+      "name": "The Lamp Room",
+      "description": "A great lamp behind thick glass. From here you see the whole bay and an island in the west.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "down",
+          "to": "tidegate:lighthouse",
+          "flags": []
+        }
+      ],
+      "attrs": {
+        "indoors": true,
+        "elevation": 30,
+        "terrain": "harbor_stone"
+      },
+      "map": {
+        "map_layer": "building"
+      },
+      "coords": [
+        -4,
+        1,
+        1
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:pier",
+      "name": "The Ferry Pier",
+      "description": "A wooden pier with a bell and a bench. The ferry to Lantern Isle stops here: type 'ferry' when it is in.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "north",
+          "to": "tidegate:quay",
+          "flags": []
+        },
+        {
+          "direction": "ferry",
+          "to": "tidegate_isle:landing",
+          "flags": [],
+          "leave_msg": "goes on board the ferry."
+        }
+      ],
+      "attrs": {
+        "terrain": "harbor_boards"
+      },
+      "coords": [
+        -4,
+        -1,
+        0
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:slipway",
+      "name": "The Slipway",
+      "description": "Stone ramps where boats are pulled out of the water. A path goes south to the beach.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "east",
+          "to": "tidegate:quay",
+          "flags": []
+        },
+        {
+          "direction": "south",
+          "to": "tidegate:beach",
+          "flags": []
+        }
+      ],
+      "coords": [
+        -5,
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate:beach",
+      "name": "Smugglers' Beach",
+      "description": "A small beach below the cliff. The mouth of a wooden chute sticks out of the rock, too steep and smooth to climb.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "north",
+          "to": "tidegate:slipway",
+          "flags": []
+        }
+      ],
+      "attrs": {
+        "terrain": "harbor_sand"
+      },
+      "coords": [
+        -5,
+        -1,
+        0
+      ]
+    }
+  ],
+  "prototypes": [
+    {
+      "id": "tidegate:innkeeper",
+      "kind": "npc",
+      "data": {
+        "name": "the innkeeper",
+        "keywords": [
+          "innkeeper",
+          "keeper"
+        ],
+        "description": "She has an answer for every guest and a cloth over one shoulder.",
+        "greeting": "Rooms are up the stairs. Leave the barrels in the cellar alone, there is only an old drain behind them."
+      }
+    },
+    {
+      "id": "tidegate:ferryman",
+      "kind": "npc",
+      "data": {
+        "name": "the ferryman",
+        "keywords": [
+          "ferryman"
+        ],
+        "description": "He sits on the bench until the ferry is in.",
+        "greeting": "The ferry goes to Lantern Isle and back all day. Type 'ferry' when it is in. 'map transport' tells you when it leaves."
+      }
+    }
+  ],
+  "resets": [
+    {
+      "id": "innkeeper",
+      "type": "npc",
+      "proto": "tidegate:innkeeper",
+      "room": "tidegate:inn",
+      "limit": 1
+    },
+    {
+      "id": "ferryman",
+      "type": "npc",
+      "proto": "tidegate:ferryman",
+      "room": "tidegate:pier",
+      "limit": 1
+    }
+  ]
+}

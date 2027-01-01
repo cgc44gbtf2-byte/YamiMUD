@@ -166,7 +166,7 @@ module YamiMUD
     def dynamic? = !@targets.empty?
     def conditional? = !@requires.empty?
     def temporary? = !expires_at.nil?
-    def expired?(now = Time.now.to_f) = temporary? && now >= expires_at.to_f
+    def expired?(now = nil) = !expires_at.nil? && (now || Time.now.to_f) >= expires_at.to_f
     def name = door_name || "door"
 
     # Short labels for builders (stat, exit lists).

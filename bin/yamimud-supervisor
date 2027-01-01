@@ -35,6 +35,10 @@ while i < ARGV.size
   when "--once" then once = true
   when "--status" then action = :status
   when "--clear-intervention" then action = :clear
+  when "--help", "-h"
+    # (before, the server was started to answer this, and a baseline registered)
+    puts File.readlines(__FILE__).drop_while { |l| !l.start_with?("# Usage:") }.take_while { |l| l.start_with?("#") }.map { |l| l.sub(/\A# ?/, "") }, "", "Server options: bin/yamimud --help"
+    exit 0
   when "--config", "-c"
     config_path = ARGV[i + 1]
     i += 1
@@ -51,7 +55,7 @@ end
 default_config = File.expand_path("../config/yamimud.yml", __dir__)
 config_path ||= File.file?(default_config) ? default_config : nil
 root ||= config_path ? File.expand_path("..", File.dirname(File.expand_path(config_path))) : Dir.pwd
-# (1.0.27) The server is always told which configuration and root these are.
+# The server is always told which configuration and root these are.
 # It runs from releases/<id>/ and would otherwise take that directory's own:
 # a supervisor started without options opened a new, empty world there.
 root = File.expand_path(root)

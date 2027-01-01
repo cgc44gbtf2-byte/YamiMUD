@@ -75,7 +75,7 @@ module YamiMUD
         [true, "schema #{data}"]
       end
 
-      # (1.0.10) Expansions applied to the world that a release's packs
+      # Expansions applied to the world that a release's packs
       # don't know (packs the release doesn't ship are left out: rollback
       # doesn't change them). `packs` ({name => pack dir}) replaces the
       # release's own pack directories: in copy mode a rollback puts back
@@ -130,7 +130,7 @@ module YamiMUD
 
       def last_known_good = read_json(@layout.last_known_good_path)
 
-      # (1.0.3) A deployment is complete once it is recorded as last known
+      # A deployment is complete once it is recorded as last known
       # good: that write is the commit point of its verification. Every
       # later step (journal, content commit, supervisor state, migration
       # record) only finishes it, and recovery finishes it too; nothing
@@ -146,7 +146,7 @@ module YamiMUD
 
       def confirmed?(dep_id) = self.class.confirmed?(@layout, dep_id)
 
-      # (1.0.4) Everything after the commit point is done too (the content
+      # Everything after the commit point is done too (the content
       # commit, the migration record, the supervisor's state): written by
       # the supervisor as its last step, so the server never finalizes a
       # deployment the supervisor is still finishing.
@@ -291,7 +291,10 @@ module YamiMUD
       def handle(req)
         case req["kind"]
         when "activate" then activate!(req["release_id"], digest: req["digest"], deployment: req["deployment"])
-        when "rollback" then rollback!(req["release_id"], deployment: req["deployment"], reason: req["reason"])
+        when "rollback"
+          res = rollback!(req["release_id"], deployment: req["deployment"], reason: req["reason"])
+          # (1.1.0: by whoever moved the link; a sandboxed server can't)
+          res.merge("recorded" => ContentUndo.record_target!(self, @layout, res["release_id"]))
         when "restore" then restore!(deployment: req["deployment"], reason: req["reason"])
         when "maintenance" then { "ok" => true, "maintenance" => true, "release_id" => req["release_id"] }
         else { "ok" => false, "error" => "unknown request #{req['kind']}" }

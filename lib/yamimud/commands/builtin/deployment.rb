@@ -3,8 +3,11 @@
 module YamiMUD
   module Commands
     module Builtin
-      # GitHub-integrated live update and deployment administrative commands.
+      # Live update and deployment administrative commands. Releases come from
+      # this machine (import) or, where a repository is set, from GitHub.
       #
+      #   update import                            what the approved directories hold
+      #   update import <file|directory> [as <id>] [--sha256 HEX]   (background)
       #   update check [ref]                       (background)
       #   update status
       #   update versions [limit]
@@ -31,9 +34,9 @@ module YamiMUD
             capability: "admin",
             category: "admin",
             abbrev: false,
-            usage: "update <check|status|versions|changes|fetch|validate|ops|cancel-op|diff|apply|hotboot|schedule|cancel|rollback|" \
+            usage: "update <status|import|check|versions|changes|fetch|validate|ops|cancel-op|diff|apply|hotboot|schedule|cancel|rollback|" \
                    "history|logs|reset-attempts|config> [args]",
-            help: "Manage GitHub-integrated updates: background fetch and validation, digest-bound approval, supervised " \
+            help: "Manage updates: releases from this machine (import) or an optional GitHub repository, background staging and validation, digest-bound approval, supervised " \
                   "activation, copyover or transactional content reload, health verification and rollback (docs/DEPLOYMENT.md)."
           ) do |ctx|
             sub = ctx.arg(0)&.downcase
@@ -52,6 +55,7 @@ module YamiMUD
               when "status" then cmd_status(ctx, dep)
               when "versions" then cmd_versions(ctx, dep, rest)
               when "changes" then cmd_changes(ctx, dep, rest)
+              when "import" then cmd_import(ctx, dep, by, rest)
               when "fetch" then cmd_fetch(ctx, dep, by, rest)
               when "validate" then cmd_validate(ctx, dep, by, rest)
               when "diff" then cmd_diff(ctx, dep, rest)
@@ -118,7 +122,7 @@ module YamiMUD
             "  version     #{st['current_version']} (data schema #{st['current_schema'].inspect})",
             "  release     #{st['current_release'] || '(unmanaged root)'} (running #{st['running_release'] || 'unmanaged tree'})",
             "  activation  #{st['activation_mode']}#{st['sandboxed'] ? ' (Landlock sandbox active)' : ''}",
-            "  repository  #{st['repository'] || '(unset)'} [#{st['branch']} / #{st['channel']}]",
+            "  sources     #{st['repository'] ? "GitHub #{st['repository']} [#{st['branch']} / #{st['channel']}] and " : ''}this machine (update import)",
             "  players     #{st['connected_players']} connected",
             "  copyover    #{st['copyover_available'] ? 'available' : 'unavailable (not started with bin/yamimud)'}",
             "  locked      #{st['locked']}",
@@ -200,6 +204,22 @@ module YamiMUD
           started(ctx, op, "Fetch")
         end
 
+        # A release from this machine.
+        def cmd_import(ctx, dep, by, rest)
+          sha = (i = rest.index("--sha256")) ? rest[i + 1] : nil
+          words = i ? rest[0...i] + rest.drop(i + 2) : rest.dup
+          id = words.size >= 3 && words[-2].casecmp?("as") ? words.pop(2).last : nil
+          if words.empty?
+            list = dep.local_releases
+            where = dep.local_source_dirs.map { |d| "  #{ANSI.escape(d)}" }.join("\n")
+            return ctx.reply("Nothing to import. Put a release (a folder, .zip, .tar.gz or .tar) in:\n#{where}") if list.empty?
+
+            rows = list.map { |r| [r["name"], r["kind"], r["bytes"] ? "#{(r['bytes'] / 1024.0).ceil} KB" : "", File.dirname(r["path"])] }
+            return ctx.reply("#{Views.table(rows, %w[name kind size in])}\n'update import <name>' stages one.")
+          end
+          started(ctx, dep.import_async(words.join(" "), by: by, as: id, expected_sha256: sha), "Import")
+        end
+
         def cmd_validate(ctx, dep, by, rest)
           ex = (i = rest.index("--exception")) ? rest.drop(i + 1).join(" ") : nil
           args = (i ? rest.take(i) : rest)
@@ -277,7 +297,8 @@ module YamiMUD
           hotboot = rest.include?("--hotboot")
           rel = rest.find { |a| !a.start_with?("--") }
           res = dep.rollback(target_release_id: rel, by: by, hotboot: hotboot, confirm_data_loss: rest.include?("--confirm-data-loss"))
-          ctx.reply("Rolled back from #{res['from'] || '(none)'} to #{ANSI.escape(res['to'])}.")
+          ctx.reply("Rolled back from #{res['from'] || '(none)'} to #{ANSI.escape(res['to'])}." \
+                    "#{hotboot ? '' : " The game still runs #{res['from'] || 'the other one'} until its next restart or 'copyover' ('update rollback --hotboot' does both at once)."}")
         end
 
         def cmd_history(ctx, dep, rest)

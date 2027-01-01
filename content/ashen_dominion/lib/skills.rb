@@ -91,12 +91,22 @@ end
 # -- the proficiencies ------------------------------------------------------------------
 # Bundled skills used under another name or category: only those fields
 # (and practice, where this setting adds its own) are changed.
+#
+# (1.2.0) Fire, ice, lightning and stone asked for 100 in Elemental Magic,
+# which nobody in this world teaches (it is out of play, below): only who
+# chose one of them at creation had it, and every trainer turned the others
+# away. They ask for their statistics, as the other arts do.
+AD_ELEMENTS = %w[fire_manipulation ice_manipulation lightning_manipulation earth_manipulation].freeze
 ADLib::PROFS.each_with_index do |(id, p), i|
   category = :"ad_#{p['category']}"
   if p["reuse"]
     name = p["name"]
     practice = AD_PRACTICE.(p)
     configure_rpg_skill p["reuse"].to_sym, **{ name: name, category: category, order: 100 + i }.compact do
+      if AD_ELEMENTS.include?(p["reuse"])
+        prereq :elemental_magic, nil
+        parent nil
+      end
       Array(practice).each { |r| practice(**r.transform_keys(&:to_sym)) }
       mastery "Master" # (as the others)
     end
@@ -396,6 +406,11 @@ skill_policy out_of_play: %w[
 ]
 
 # -- trainers -------------------------------------------------------------------------------
+# (1.2.0) The engine's own example trainers stand in its training area, where
+# nobody in this world can go, and help pages sent people to them. The
+# trainers below teach all they did.
+%i[village_swordsman guard_captain wandering_blade hermit physician].each { |id| remove_skill_trainer id }
+
 # One trainer hall per capital: it teaches every proficiency its
 # civilization's trainers teach, up to the depth in the data. Outsiders
 # may train there too once the civilization thinks well enough of them

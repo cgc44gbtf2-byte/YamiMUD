@@ -187,7 +187,7 @@ module YamiMUD
           end
         end
         ::Thread.singleton_class.prepend(thread)
-        # (0.27.0) Signal handlers are the engine's (graceful shutdown,
+        # Signal handlers are the engine's (graceful shutdown,
         # reload); and threads other than its own, and its own thread's
         # life, are not content's to end: killing the loop thread stops the
         # server, killing the watchdog lifts every time limit.
@@ -295,7 +295,7 @@ module YamiMUD
       def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
       def discard_stale_interrupt
-        # (1.0.30) asked without a class: Ruby 3.1 crashes (segmentation fault)
+        # asked without a class: Ruby 3.1 crashes (segmentation fault)
         # when one is given and what waits is an exception object, as the
         # watchdog's is. Anything else pending is left as it was.
         return unless Thread.pending_interrupt?

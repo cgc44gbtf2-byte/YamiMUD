@@ -37,7 +37,7 @@ module YamiMUD
       attr_reader :client_name, :client_version, :terminal_type, :mtts, :width, :height, :environ,
                   :gmcp_supports, :charset, :ttype_values, :msdp_reported
 
-      # (1.0.29) Called with (:out or :in, package, data) for each GMCP
+      # Called with (:out or :in, package, data) for each GMCP
       # message while staff watch this connection (GmcpWatch); nil otherwise.
       attr_accessor :gmcp_tap
 
@@ -81,6 +81,13 @@ module YamiMUD
       end
 
       # -- capability queries ------------------------------------------------
+
+      # (1.2.0) The width of a window that is told of another way than NAWS
+      # (the web client's text area). Nothing narrower than 40 columns is laid
+      # out for: a narrower one is given that.
+      def columns=(n)
+        @width = n.to_i.clamp(40, 250)
+      end
 
       def gmcp? = ws_mode == :gmcp || @telnet.local_enabled?(T::GMCP)
       def msdp? = @telnet.local_enabled?(T::MSDP)

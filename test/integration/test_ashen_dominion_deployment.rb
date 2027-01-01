@@ -256,7 +256,7 @@ class TestAshenDominionDeployment < Minitest::Test
     alice.send_line("update hotboot v#{NEW}")
     alice.expect("Hot reboot complete.", timeout: 90)
     assert_equal "v#{NEW}", layout.current_release_id
-    who = alice.cmd("who", /online\./, timeout: 20)
+    who = alice.cmd("who", /online[.,]/, timeout: 20)
     assert_match(/Aria\s+Iron Dominion\s+\S/, YamiMUD::ANSI.strip(who), "the new columns, for a character made before them")
     if release == "1.0.15"
       box = YamiMUD::ANSI.strip(alice.cmd("autotech", /AUTOMATIC TECHNIQUES/, timeout: 20) + alice.drain(0.5))

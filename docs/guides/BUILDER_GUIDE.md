@@ -23,6 +23,14 @@ Other guides: [Player](PLAYER_GUIDE.md) · [Content packs](CONTENT_PACK_DEVELOPM
 
 Geography and inheritance, rooms and terrain, exits, time and weather, NPC routines, shops, factions and quests, procedural generation and maps: [World Building](../WORLD_BUILDING.md) ([geography](../WORLD_BUILDING.md#2-geography-hierarchy-and-inheritance), [rooms](../WORLD_BUILDING.md#3-rooms-attributes-and-terrain), [exits](../WORLD_BUILDING.md#4-exits-and-movement), [environment](../WORLD_BUILDING.md#5-dynamic-environment), [online creation](../WORLD_BUILDING.md#7-online-creation)).
 
+## Maps
+
+Coordinates, map spaces, layers, markers, ferries, and the Studio's tools to move, paint, copy and check: [Maps and navigation](../MAPPING.md#for-builders). In the game: `help building maps`.
+
+## Water, air and space
+
+Lakes, seas and what lies under them, heights, orbits, stations and moons, and what these places do to people and vessels: [Environments](../ENVIRONMENTS.md), with [a coast built step by step](../ENVIRONMENTS.md#building-a-coast-step-by-step) and [vessels](../ENVIRONMENTS.md#vessels). Areas that were there before the packs stay as they are until staff [switch them on](../ENVIRONMENTS.md#older-areas).
+
 ## Living worlds
 
 Autonomous NPCs with needs and occupations, dialogue, mechanisms and spreading conditions: [Autonomy](../AUTONOMY.md).

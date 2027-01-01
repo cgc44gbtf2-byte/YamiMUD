@@ -2,7 +2,7 @@
 
 module YamiMUD
   module Combat
-    # (1.0.12) Encounter summaries (mixed into Combat::System;
+    # Encounter summaries (mixed into Combat::System;
     # docs/PRESENTATION.md#combat-summary): what a player did in a fight,
     # told when it ends (combat_summary: on, boss, off) and kept for
     # 'combat summary'. A tally only reads outcomes after they happen: it
@@ -145,7 +145,7 @@ module YamiMUD
         end
       end
 
-      # (1.0.12) Messages held while a character fights (an achievement
+      # Messages held while a character fights (an achievement
       # earned mid-fight): given after the fight's summary, in order, under
       # one heading. Released too if a fight goes on past NOTICE_HOLD.
       NOTICE_HOLD = 300.0
@@ -222,7 +222,7 @@ module YamiMUD
         t.currency.each { |cur, n| rew << (eco.respond_to?(:fmt) ? YamiMUD.best_effort("summary money") { eco.fmt(cur, n) } || "#{n} #{cur}" : "#{n} #{cur}") }
         t.loot.each { |n, who| rew << "#{n} item#{n == 1 ? '' : 's'} on #{who.sub(/\A(an?|the) /i, 'the ')}" }
         rows << ["Rewards", rew.join("; ")] unless rew.empty?
-        # (1.0.12) on a narrow screen, short labels: every value on the line
+        # on a narrow screen, short labels: every value on the line
         # with its name
         if f.width < 60
           short = { "Damage dealt" => "Dealt", "Damage received" => "Taken", "Damage absorbed" => "Absorbed",

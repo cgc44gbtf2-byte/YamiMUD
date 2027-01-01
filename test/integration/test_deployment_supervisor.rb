@@ -39,6 +39,24 @@ class TestDeploymentSupervisor < Minitest::Test
     alice.cmd("look", "Walled Garden")
     assert_equal "healthy", until_true(10) { history.find { |h| h.dig("target", "release_id") == "v1.0.1" }&.dig("state") }
     refute File.exist?(File.join(layout.releases_dir, "v1.0.1", "pwned"))
+
+    # (1.1.0) back again without disconnecting anyone. The sandboxed server
+    # stopped half way here: it tried to write the supervisor's record.
+    until_true(20, "the deployment lock is released") { !layout.locked? }
+    alice.send_line("update rollback --hotboot")
+    alice.expect("Hot reboot complete.", timeout: 60)
+    assert_equal baseline, layout.current_release_id
+    assert_equal pid, server_pid
+    until_true(30, "the rollback is finished") { history.first&.dig("category") == "rollback" && history.first["state"] == "rolled_back" }
+    assert_equal baseline, lkg["release_id"], "an automatic rollback later never goes back to what was rolled away from"
+    alice.cmd("i", "a brass lantern")
+    until_true(20, "the lock is released again") { !layout.locked? }
+    # and nothing is left in the way of the next update
+    FileUtils.rm_rf(File.join(@root, "src1"))
+    stage_and_validate(alice, "v1.0.1", build_release(File.join(@root, "src1"), version: "1.0.1"))
+    alice.cmd("update hotboot v1.0.1", /is being prepared/, timeout: 20)
+    alice.expect("Hot reboot complete.", timeout: 60)
+    until_true(30, "deployed again") { lkg && lkg["release_id"] == "v1.0.1" }
   end
 
   # (1.0.27) An ordinary installation: one folder, relative paths, the

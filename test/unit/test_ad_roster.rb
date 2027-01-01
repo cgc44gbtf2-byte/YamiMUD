@@ -214,8 +214,8 @@ class TestAdRoster < Minitest::Test
       @engine.dispatcher.dispatch(s, line)
       ANSI.strip(s.lines.join(" ")).gsub(/\s+/, " ")
     end
-    assert_match(/Ability Output and Energy Control for damage/, page.call("help charged bolt"))
-    assert_match(/Strength for damage/, page.call("help cleave"))
+    assert_match(/Ability Output and Energy Control add to the damage/, page.call("help charged bolt"))
+    assert_match(/Strength adds to the damage/, page.call("help cleave"))
     assert_match(/up to 20% more at Master/, page.call("help axe mastery"))
     assert_match(/about 1 slashing damage/, page.call("help hamstring"))
   end

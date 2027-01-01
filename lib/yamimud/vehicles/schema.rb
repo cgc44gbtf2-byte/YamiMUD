@@ -145,6 +145,7 @@ module YamiMUD
       "boarding" => { "seconds" => 0.0 },
       "eject" => { "damage" => 5.0 },
       "power" => { "tick" => 2.0 },
+      "shield" => { "resource" => "shield", "share" => 1.0, "regen" => 0.02, "wait" => 10.0, "energy" => 0.2 },
       "vital" => "hull",
       "sensors" => { "max_rooms" => 12, "lock" => 2.0, "acquire_ref" => 0.5 },
       "commands" => {},
@@ -159,7 +160,7 @@ module YamiMUD
       "storage" => { "fee" => 0 },
       "economy" => { "sell_factor" => 0.5 }
     }.freeze
-    MERGED_POLICY = %w[scale occupants movement route control boarding eject power sensors autonomy behavior collision
+    MERGED_POLICY = %w[scale occupants movement route control boarding eject power shield sensors autonomy behavior collision
                        channels registration rent storage economy].freeze
 
     KIND_BY_RECORD = KINDS.to_h { |k, v| [v[:record], k] }.freeze

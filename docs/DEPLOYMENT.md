@@ -1,10 +1,12 @@
-# GitHub-Integrated Live Update & Deployment
+# Updating a server
 
-YamiMUD can discover, stage, validate, back up, activate, verify and roll back engine and content updates from GitHub (`lib/yamimud/deployment/`), without an in-place `git pull` over the running server. This document describes what 1.0.1 and 1.0.2 actually do, including what it can't do. Recovery from interruptions, and migrations in detail, are in [RECOVERY.md](RECOVERY.md); the 1.0.1 release report is [reports/1.0.1-deployment-reliability.md](reports/1.0.1-deployment-reliability.md).
+YamiMUD can stage, validate, back up, activate, verify and roll back engine and content updates (`lib/yamimud/deployment/`) without copying files over the running server. A release comes from this machine: a folder, a `.zip`, a `.tar.gz` or a `.tar` (1.1.0: [local releases](#local-releases)). Nothing needs the internet. A GitHub repository can be configured as a further source; it is off by default.
+
+This document describes what the system actually does, including what it can't do. Recovery from interruptions, and migrations in detail, are in [RECOVERY.md](RECOVERY.md).
 
 The rules it enforces:
 
-- **Off the game loop.** Long work runs in bounded background workers (one at a time), with progress, cancellation and timeouts. This covers GitHub requests, downloads, archive checks, hashing, snapshots and their verification, backups and their checks, content preparation, candidate tests and release cleanup. The loop only makes the final, quick changes.
+- **Off the game loop.** Long work runs in bounded background workers (one at a time), with progress, cancellation and timeouts. This covers reading archives, GitHub requests, downloads, archive checks, hashing, snapshots and their verification, backups and their checks, content preparation, candidate tests and release cleanup. The loop only makes the final, quick changes.
 - **Bound to the validated tree.** A release is identified by the **digest of its tree**, and validation, approval, content pin approval, scheduling and activation are all bound to it. A staged tree that changed after validation is refused. A promoted release id is never overwritten with different content. A validation stops counting if production changes (data schema, configuration, pins, packs).
 - **Success means a full health window.** Moving the `current` link is not success. A deployment is `healthy`, and the release becomes *last known good*, only after the new server has passed its health checks for the whole verification window.
 - **Durable transactions.** Every deployment, content update and migration is recorded on disk before each step that changes something. It is undone or finished after any interruption, or it stops for an administrator.
@@ -25,7 +27,7 @@ yamimud/
   deployment/
     engine/                        # the only deployment directory the server may write
       staging/<id>/                # fetched trees (+ <id>.meta.json, <id>.validation.json)
-      inbox/                       # local archives an admin may stage (update fetch --local)
+      inbox/                       # releases an admin may import (update import)
       ops/                         # background operations (state, progress, child processes, result)
       requests/                    # activation requests to the supervisor (+ .lock, .cancel)
       snapshots/                   # consistent data snapshots (removed after use)
@@ -81,11 +83,48 @@ For a server unpacked into one folder and started by hand:
 
 1. In the game: `save`, `shutdown`.
 2. In the folder, inside `tmux` or from `contrib/yamimud-supervisor.service`: `ruby bin/yamimud-supervisor`. From now on start only this; it starts the server.
-3. In the game, one after the other, waiting for each to finish: `update fetch vX.Y.Z`, `update validate vX.Y.Z`, `update hotboot vX.Y.Z`.
+3. Put the release in `deployment/engine/inbox/`. In the game, one after the other, waiting for each to finish: `update import <file>`, `update validate vX.Y.Z`, `update hotboot vX.Y.Z`.
 
 A release that changes the format of saved data, or adds to the world, says so and is installed with `update apply` and the approval it names.
 
 A configuration from before 1.0.27 has `game.content_dir: "content"`. Under the sandbox the server can't write there, so set it to `"auto"` (or, on 1.0.26 and earlier, `"current/content"`) and restart the supervisor.
+
+## Local releases
+
+*(1.1.0)* `deployment.enabled: true` is all it needs; `repository` may stay `null`. The game's own configurations (`config/yamimud.yml`, `config/ashen_dominion.yml`) ship with deployment on and its repository set (1.0.23). `auto_check` and `automatic_deploy` stay off: nothing is fetched or applied until staff ask.
+
+1. Copy the release into `deployment/engine/inbox/`: a folder, or a `.zip`, `.tar.gz`, `.tgz` or `.tar`. Other folders can be approved with `deployment.local_sources`:
+
+   ```yaml
+   deployment:
+     enabled: true
+     local_sources: ["/srv/yamimud-releases"]
+   ```
+
+2. In the game (admins only):
+
+   | Type | It does |
+   |---|---|
+   | `update import` | lists what the approved folders hold |
+   | `update import YamiMUD-Engine-v1.1.0.zip` | stages it, named by the version it holds (`v1.1.0`); `as <id>` gives another name, `--sha256 HEX` a checksum it must match |
+   | `update validate 1.1.0` | tests it on a copy of a snapshot of your data |
+   | `update hotboot 1.1.0` | installs it without disconnecting anyone, or `update apply 1.1.0` |
+   | `update status`, `update history` | where things stand |
+   | `update rollback --hotboot` | goes back to the release before, without disconnecting anyone (without `--hotboot`, at the next restart or `copyover`) |
+
+The Studio's **Updates & Deployment** has the same (*Import Local Release*).
+
+**What is refused, before anything is staged:**
+
+- anything outside the inbox and the approved folders, after following every link on the way; a release that is itself a link;
+- an archive or folder with a symbolic link, a hard link, a special file, an absolute path or `..` in it, the same name twice, or more or larger files than [the limits](#archives-and-http);
+- a ZIP that is encrypted, split, ZIP64 or uses a method other than stored and deflate, whose headers disagree, whose entries overlap, or with a file that fails its checksum;
+- a file that doesn't match its checksum: the one given, or one lying beside it in `<file>.sha256` or `SHA256SUMS`;
+- something that isn't YamiMUD, and a different tree under the id of a release that is already installed.
+
+A checksum shows that a file arrived whole, not who made it: only put releases there that you trust. Validation runs a release's code, isolated as [described below](#candidate-isolation).
+
+Don't import the folder of a running server: its data would come along. Use a clean copy or an archive made with `rake release`.
 
 ## Starting the right copy
 
@@ -414,14 +453,15 @@ A hung or unresponsive server is stopped (TERM, then KILL) and handled as a cras
 
 Interrupted at any point, the next supervisor resumes from the recorded state (the apply is idempotent, all-or-nothing); a failure after the data changed stops for an administrator with the backup named ([RECOVERY.md](RECOVERY.md#migrations)). **Rollback** to a release (or, in copy mode, to packs) that doesn't know an applied expansion is refused: the world can't go back except by restoring the pre-expansion backup offline. Content pinning, builder protection and every other safeguard apply unchanged.
 
-Tested end to end with real processes in `test/integration/test_ashen_dominion_deployment.rb`: Ashen Dominion universes made by 1.0.8 and 1.0.9 (their packs as shipped; optionally seeded by those releases' own engines, `YAMIMUD_RELEASE_TREE_1_0_8=<dir>`), upgraded to this release's world.
+Tested in `test/unit/test_seed_expansion.rb`.
 
 ## Rollback
 
 `update rollback [id] [--hotboot]` (or automatically) targets last known good, or a release you name. It is refused when:
 
 - that release's schema differs from the production data's;
-- the production schema can't be read.
+- the production schema can't be read;
+- `game.content_packs` names a pack that release does not have: it would not start with it (1.1.5). Take the pack out, restart, and roll back then.
 
 It puts back an open content transaction first. `--confirm-data-loss` no longer overrides anything.
 
@@ -447,22 +487,13 @@ The supervisor's policy (`deployment.rollback_policy`):
 - `auto_on_crash` rolls back a crash, hang or failure during the window when the schema allows.
 - `manual` stops for an administrator. A failed copyover deployment's content is then *held*, not reverted, until the administrator decides.
 
-## Continuous integration
+## Checking a release before it is made
 
-`.github/workflows/ci.yml` runs on every push and pull request. Its required checks:
+`rake validate` runs every check on this machine: [DEVELOPMENT.md](DEVELOPMENT.md#validating-a-release). No outside service takes part.
 
-- Ruby syntax;
-- unit tests (Ruby 3.1, 3.2 and 3.3; Ubuntu 22.04 and 24.04);
-- integration tests (epoll and IO.select reactors);
-- content pack validation;
-- persistence integrity;
-- deployment regressions (two kernels, for Landlock with and without network rules);
-- public API compatibility (the recorded manifest must match the code);
-- the release archive, built and extracted with the deployment system's own extractor and compared file by file.
+### With a GitHub repository
 
-The `release` job publishes a tag only when every required check passed. Nothing beyond Ruby and its bundled gems is installed; Node, when present, adds the Studio front-end tests.
-
-The deployment system reads the commit's CI when it fetches (`deployment.ci`): every page of its check runs and (1.0.3) its commit statuses, for CI systems that report statuses instead.
+Only for servers that set one. The deployment system reads the commit's checks when it fetches (`deployment.ci`): every page of its check runs and (1.0.3) its commit statuses, for CI systems that report statuses instead.
 
 - **Automatic deployments** only promote commits whose CI passed (`require_for_automatic`, default on). This is checked when the release is fetched and again at its scheduled apply.
 - **Manual applies** can be required to pass too (`require_for_manual`).
@@ -475,6 +506,7 @@ All commands need the `admin` capability and are audited. Long operations reply 
 
 | Command | Purpose |
 |---|---|
+| `update import [<file or folder>] [as <id>] [--sha256 HEX]` | Stage a release from this machine; alone, list what there is ([local releases](#local-releases)) |
 | `update check [ref]` / `versions` / `changes [ref]` | Background GitHub queries |
 | `update fetch [ref] [--sha256 HEX] [--local FILE]` | Background fetch; `--local` takes an archive or directory from `deployment/engine/inbox/` |
 | `update validate [id] [--skip-tests --exception REASON]` | Background validation on a snapshot copy |
@@ -484,7 +516,7 @@ All commands need the `admin` capability and are audited. Long operations reply 
 | `update apply [id] [--approve DIGEST] [--approve-migration] [--approve-content-pins]` | Deploy (background preparation, then activation) |
 | `update hotboot [id] ...` | Deploy through a copyover |
 | `update schedule <seconds> [id] [--approve DIGEST]` / `update cancel` | Countdown (bound to the validated digest) |
-| `update rollback [id] [--hotboot]` | Roll back (schema-compatible only) |
+| `update rollback [id] [--hotboot]` | Roll back (schema-compatible only); without `--hotboot` it takes effect at the next restart or `copyover` |
 | `update history` / `logs` / `config` / `reset-attempts` | History (in-flight first), logs, redacted config, attempt counter |
 
 The Studio's **Administration → Updates & Deployment** uses the same service and shows the same status (*Transactions & Recovery*). Its routes are listed in [STUDIO.md](STUDIO.md).
@@ -518,12 +550,10 @@ The GitHub token comes from `YAMIMUD_GITHUB_TOKEN` or a 0600 `token_file` under 
 
 ## Configuration
 
-Since 1.0.23 the bundled configurations (`config/yamimud.yml`,
-`config/ashen_dominion.yml`) ship with deployment on and this game's
-repository set, so installing a release by hand no longer turns it off.
-`auto_check` and `automatic_deploy` stay off: nothing is fetched or applied
-until staff ask. A fork sets its own `repository`; a server that wants it
-off sets `enabled: false` (and keeps that change when installing).
+Deployment ships off (`enabled: false`, no repository). Set `enabled: true`
+and your own `repository`, and keep that change when installing a release by
+hand. `auto_check` and `automatic_deploy` stay off: nothing is fetched or
+applied until staff ask.
 
 ```yaml
 deployment:

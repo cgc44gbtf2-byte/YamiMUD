@@ -22,7 +22,7 @@ module YamiMUD
         "turn_based" => { type: :bool }, "turn_seconds" => { type: :num, min: 0.5, max: 600 },
         "actions_per_turn" => { type: :int, min: 1, max: 10 }, "initiative" => { type: :hash }, "order" => { type: :int },
         "default_stance" => { type: :choice, in: %w[dodge block parry none] },
-        # (1.0.35) round-based combat (Combat::Rounds): everyone acts on the
+        # round-based combat (Combat::Rounds): everyone acts on the
         # same beat, and an action takes whole rounds
         "rounds" => { type: :bool }, "round_seconds" => { type: :num, min: 0.5, max: 30 },
         "queue_limit" => { type: :int, min: 1, max: 5 }, "queue_full" => { type: :choice, in: %w[replace refuse] },
@@ -75,7 +75,7 @@ module YamiMUD
         "duration" => { type: :num, min: 0, max: 86_400 }, "restricts" => { type: :ids }, "excludes" => { type: :ids },
         "mods" => { type: :list }, "flags" => { type: :ids }, "message" => { type: :string },
         "ends" => { type: :string }, "helpless" => { type: :bool },
-        # (1.0.12) presentation only: transform (a transformation, announced
+        # presentation only: transform (a transformation, announced
         # and named in narration); presentation: { kind: buff|debuff|
         # transformation, phrase: "Wreathed in flame", announce: "..." }
         "transform" => { type: :bool }, "presentation" => { type: :hash }, "order" => { type: :int }
@@ -108,7 +108,7 @@ module YamiMUD
         "min_share" => { type: :num, min: 0, max: 100 }, "purse" => { type: :bool }, "mint" => { type: :hash },
         "loot" => { type: :bool }, "lock" => { type: :num, min: 0, max: 86_400 }, "faction" => { type: :hash },
         "quest" => { type: :bool }, "players_only" => { type: :bool },
-        # (1.0.10) what counts as contribution: {"damage": 1, "taken": 0, "support": 0}
+        # what counts as contribution: {"damage": 1, "taken": 0, "support": 0}
         # damage done to the victim, damage taken from it (defence), support given
         # to allies in the fight (healing, protection); defaults keep damage only
         "contribution" => { type: :hash }
@@ -140,23 +140,23 @@ module YamiMUD
         "crit" => { type: :num, min: -1, max: 1 }, "stagger" => { type: :num, min: 0, max: 1 },
         "aim" => { type: :num, min: 0, max: 1 }, "nonlethal" => { type: :bool }, "stats" => { type: :hash },
         "mult" => { type: :num, min: 0, max: 100 },
-        # (1.0.11) who may use it: anyone (default), or only non-player
+        # who may use it: anyone (default), or only non-player
         # combatants (a creature's special attack)
         "users" => { type: :choice, in: %w[any npcs] },
-        # (1.0.12) presentation only: { kind: technique|spell|tech|ultimate|
+        # presentation only: { kind: technique|spell|tech|ultimate|
         # ability|defense|basic } (its header), noun: what narration calls
         # it ("Ren's Drone Strike peppers..."), never how it resolves
         "presentation" => { type: :hash },
         "order" => { type: :int },
-        # (1.0.16) short words players may type for it (Combat::Shortcuts)
+        # short words players may type for it (Combat::Shortcuts)
         "aliases" => { type: :list }, "does" => { type: :list }, # (1.0.36: what scripts add to it, in words, for its help page)
-        # (1.0.16) automatic use (Combat::AutoTech): allowed (default),
+        # automatic use (Combat::AutoTech): allowed (default),
         # permission (an ultimate: only with 'autotech ultimates on'), never
         "automation" => { type: :choice, in: %w[allowed permission never] },
         # whom it is for when used automatically: enemy, ally (or yourself),
         # self (only), area (its own targeting); inferred from kind if unset
         "auto_target" => { type: :choice, in: %w[enemy ally self area] },
-        # (1.0.35) in a rounds mode (docs/COMBAT.md#rounds-1035)
+        # in a rounds mode (docs/COMBAT.md#rounds-1035)
         "preparation_rounds" => { type: :int, min: 0, max: 10 }, "execution_rounds" => { type: :int, min: 1, max: 10 },
         "recovery_rounds" => { type: :int, min: 0, max: 10 }, "reaction" => { type: :bool },
         "cooldown_from" => { type: :choice, in: %w[preparation execution completion] },
@@ -296,7 +296,7 @@ module YamiMUD
       "aggressive" => { type: :bool }, "hostile" => { type: :ids }, "mode" => { type: :id },
       "assist" => { type: :ids }, "allies" => { type: :ids }, "scale" => { type: :num, min: 0.01, max: 100_000 },
       "immune" => { type: :ids }, "sensor_rooms" => { type: :int, min: 0, max: 50 },
-      "practice" => { type: :bool } # (1.0.26) a target to train on
+      "practice" => { type: :bool } # a target to train on
     }.freeze
 
     module_function

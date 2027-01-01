@@ -67,7 +67,7 @@ module YamiMUD
         st
       end
 
-      # (1.0.36) What a shop has begun to sell since its state was saved (an
+      # What a shop has begun to sell since its state was saved (an
       # update of the game, an edit) opens with its starting stock too,
       # rather than with nothing.
       def take_in(shop, st)
@@ -226,7 +226,7 @@ module YamiMUD
         if limited?(shop)
           amount = (shop["restock_amount"] || 1).to_i * times
           shop["stock"].each_key do |proto|
-            # (1.0.36) What it keeps in bulk (ammunition) comes back in bulk.
+            # What it keeps in bulk (ammunition) comes back in bulk.
             bulk = shop["stock"][proto].to_i > shop["max_stock"].to_i && shop["max_stock"] ? (shop["stock"][proto].to_i * times / 4.0).ceil : 0
             st["stock"][proto] = [st["stock"][proto].to_i + [amount, bulk].max, max_stock(shop, proto)].min
           end

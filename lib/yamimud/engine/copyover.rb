@@ -31,7 +31,7 @@ module YamiMUD
 
       def preflight!
         Config.load(@engine.config.path, root: @engine.config.root) if @engine.config.path
-        # (1.0.13) every pack is checked as before; between packs a sliced
+        # every pack is checked as before; between packs a sliced
         # job (the copyover command's) hands the loop back to players
         @engine.loader.loaded.each_key do |name|
           @engine.loader.check(name)
@@ -46,7 +46,7 @@ module YamiMUD
         true
       end
 
-      # (1.0.10) Expansions the packs on disk bring that this world hasn't applied.
+      # Expansions the packs on disk bring that this world hasn't applied.
       def pending_expansions
         packs = Array(@engine.config["game.content_packs"]).filter_map do |n|
           dir = @engine.loader.pack_dir(n.to_s)

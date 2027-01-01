@@ -172,7 +172,9 @@ module YamiMUD
           key = key!(p)
           area = view_area(ctx, key)
           z = int(p, "z", 0)
-          pos = positions(area)
+          layout = map_layout(area)
+          space = map_space_of(area, p)
+          pos = layout.pos.select { |id, _| layout.space_of(id) == space }
           x0, y0, x1, y1 = %w[x0 y0 x1 y1].map { |k| int(p, k) }
           window = x0 && y0 && x1 && y1
           sel = pos.select { |_, c| c[2] == z && (!window || (c[0].between?(x0, x1) && c[1].between?(y0, y1))) }
@@ -196,6 +198,8 @@ module YamiMUD
                        e
                      end }
             room["auto"] = true if r.coords.nil?
+            room["moved"] = true if layout.moved.key?(id)
+            room["layer"] = layer_of(area, r)
             room["flags"] = r.flags.to_a unless r.flags.empty?
             room["placed"] = placed_by_proto[id] if placed_by_proto.key?(id)
             if overlay && (o = overlay.(id))
@@ -206,11 +210,21 @@ module YamiMUD
           floors = pos.values.map { |c| c[2] }.uniq.sort
           bounds = pos.values.select { |c| c[2] == z }
           { "area" => key, "z" => z, "floors" => floors, "rooms" => rooms, "truncated" => truncated,
-            "unplaced" => area.rooms.size - pos.size, "draft" => !ws.draft(key).nil?,
+            "unplaced" => 0, "space" => space, "draft" => !ws.draft(key).nil?,
             "bounds" => bounds.empty? ? nil : [bounds.map { |c| c[0] }.min, bounds.map { |c| c[1] }.min, bounds.map { |c| c[0] }.max, bounds.map { |c| c[1] }.max] }
         end
 
-        # (1.0.0) With overlays=1, each room shown also says what holds it:
+        # The layer a room of the draft will be on: its own, its area's, its
+        # space's, its terrain's (Mapping::Spaces#layer_id asks the live world).
+        def layer_of(area, room)
+          own = room.attrs["map_layer"] || area.env["map_layer"] || world.zone_chain(area).filter_map { |z| z.env["map_layer"] }.first
+          return own if own
+
+          t = world.terrain(room.attrs["terrain"] || area.env["terrain"] || "default")
+          @engine.mapping.space(world.room_space(room)).layer || t.layer || (room.attrs["indoors"] || t.indoors || area.env["indoors"] ? "building" : "surface")
+        end
+
+        # With overlays=1, each room shown also says what holds it:
         # territories (outermost first), its property and how many resource
         # deposits are there. Only for rooms that are live (a room new in a
         # draft belongs to none yet); rooms with none are left plain. Builders
@@ -247,65 +261,6 @@ module YamiMUD
             end
             o.empty? ? nil : o
           end
-        end
-
-        DELTA = { "north" => [0, 1, 0], "south" => [0, -1, 0], "east" => [1, 0, 0], "west" => [-1, 0, 0],
-                  "northeast" => [1, 1, 0], "northwest" => [-1, 1, 0], "southeast" => [1, -1, 0], "southwest" => [-1, -1, 0],
-                  "up" => [0, 0, 1], "down" => [0, 0, -1] }.freeze
-
-        # Coordinates where set; positions derived from exits for the rest.
-        # Cached per area until its definition changes (def_version), so
-        # panning a large map does not recompute the layout.
-        def positions(area)
-          hit = area.instance_variable_get(:@studio_positions)
-          return hit[1] if hit && hit[0] == area.def_version
-
-          pos = compute_positions(area)
-          area.instance_variable_set(:@studio_positions, [area.def_version, pos])
-          pos
-        end
-
-        def compute_positions(area)
-          pos = {}
-          taken = {}
-          maxx = nil
-          put = lambda do |id, c|
-            pos[id] = c
-            taken[c] = true
-            maxx = c[0] if maxx.nil? || c[0] > maxx
-          end
-          spread = lambda do |queue|
-            until queue.empty?
-              room = queue.shift
-              room.exits.each_value do |ex|
-                nxt = area.rooms[ex.to] or next
-                next if pos.key?(nxt.id) || (d = DELTA[ex.direction]).nil?
-
-                c = pos[room.id]
-                np = [c[0] + d[0], c[1] + d[1], c[2] + d[2]]
-                next if taken[np]
-
-                put.(nxt.id, np)
-                queue << nxt
-              end
-            end
-          end
-          placed = area.rooms.each_value.select(&:coords)
-          placed.each { |r| put.(r.id, r.coords) }
-          spread.(placed.dup)
-          # Rooms not reachable from placed ones (or whose spot was taken)
-          # start clusters of their own to the right of everything so far.
-          if pos.size < area.rooms.size
-            area.rooms.keys.sort.each do |id|
-              next if pos.key?(id)
-
-              c = [maxx.nil? ? 0 : maxx + 2, 0, 0]
-              c = [c[0], c[1] + 1, 0] while taken[c]
-              put.(id, c)
-              spread.([area.rooms[id]])
-            end
-          end
-          pos
         end
 
         # -- rooms ------------------------------------------------------------------------------

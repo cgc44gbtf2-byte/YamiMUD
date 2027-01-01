@@ -3,7 +3,7 @@
 module YamiMUD
   module Commands
     module Builtin
-      # (1.0.16) 'alias': a player's own short words for techniques
+      # 'alias': a player's own short words for techniques
       # (Combat::Shortcuts). The list of every technique with its shortcuts
       # is 'abilities aliases' (and 'alias all').
       module Shortcuts

@@ -73,7 +73,7 @@ module YamiMUD
           r.register(names["seal"], aliases: al.("seal"), priority: 30, category: "objects", usage: "#{names['seal']} <item>",
                                     help: "Seal a letter or document you hold (it can't be read until the seal is broken).") { |ctx| doc_act(ctx, :seal_doc, "You seal") }
           r.register(names["unseal"], aliases: al.("unseal"), priority: 30, category: "objects", usage: "#{names['unseal']} <item>",
-                                      help: "Break the seal on something you hold (it shows).") { |ctx| doc_act(ctx, :unseal_doc, "You break the seal on") }
+                                      help: "Open a sealed letter. Everyone can see that it was opened.") { |ctx| doc_act(ctx, :unseal_doc, "You break the seal on") }
           r.register(names["copy"], aliases: al.("copy"), priority: 30, category: "objects", usage: "#{names['copy']} <item> to <blank item>",
                                     help: "Copy what is written on one item onto a blank one.") { |ctx| copy(ctx) }
           r.register(names["notemod"], aliases: al.("notemod"), priority: 30, category: "staff", capability: "admin",

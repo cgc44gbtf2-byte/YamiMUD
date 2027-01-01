@@ -118,12 +118,14 @@ module YamiMUD
 
       # Can a viewer make out this target, n rooms away (0: same room)?
       # Light, weather, the room's visibility, concealment and a sensor
-      # range (the combatant's own, by default the policy's).
+      # range (the combatant's own, by default the policy's). A machine whose
+      # sensors hold a target needs no light for it (an extension's locked_on?).
       def visible_in?(viewer, target, rooms)
         room = target.room or return false
         return false if target.respond_to?(:flag?) && (target.flag?("hidden") || target.flag?("invisible"))
         return false if has_state?(target, "hidden")
         return true if rooms.zero?
+        return true if !@extensions.empty? && ext_value(:locked_on?, combatant_of(viewer), target, rooms)
 
         sees = (proto_combat(combatant_of(viewer))["sensor_rooms"] || policy("awareness")["see"]).to_i
         sees = (sees * (1.0 - env_penalty(room))).floor
@@ -172,6 +174,7 @@ module YamiMUD
       def validate_reach!(a)
         attacker = a.actor
         prof = a.profile || {}
+        @engine.environs.check_weapon!(a)
         a.targets.each do |t|
           if t.room.equal?(attacker.room)
             in_room_reach!(a, t, prof)
@@ -204,10 +207,10 @@ module YamiMUD
         r = prof["range"]
         raise ValidationError, "#{t.pn} is out of reach." unless r
 
-        max = max_rooms_of(prof)
+        max = @engine.environs.shot_rooms(a, max_rooms_of(prof)).clamp(0, policy("max_rooms").to_i)
         arcing = projectile_def(a)&.[]("behavior") == "arcing"
         hit = locate(a.actor, t, policy("max_rooms").to_i, arcing: arcing)
-        raise ValidationError, "You can't see #{t.pn} from here." unless hit
+        raise ValidationError, "You can't see #{t.pn} from here.#{" 'lockon' aims by the sensors." if a.actor.is_a?(Vehicle)}" unless hit
 
         dir, path, rooms = hit
         raise ValidationError, "#{t.pn} is too far away." if rooms > max
@@ -221,6 +224,7 @@ module YamiMUD
         min = (r["min"] || 0).to_i
         raise ValidationError, "#{t.pn} is too close for that." if rooms < min
 
+        @engine.environs.check_arc!(a, dir)
         a.dir = dir
         a.data[:rooms] = rooms
         a.data[:meters] = meters
@@ -231,6 +235,7 @@ module YamiMUD
 
         steps = trajectory(a.actor.room, a.dir, 1, viewer: controller_of(a.actor))
         raise ValidationError, "There is no way #{a.dir}." if steps.empty?
+        @engine.environs.check_arc!(a, a.dir)
         raise ValidationError, "#{steps.first.why.to_s.capitalize} is in the way." unless steps.first.effect
       end
 

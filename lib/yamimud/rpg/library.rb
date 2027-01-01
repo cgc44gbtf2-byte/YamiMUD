@@ -255,7 +255,7 @@ module YamiMUD
       def ensure_stats(entity, values = nil)
         return nil unless enabled? && entity
         b = block(entity)
-        # (1.0.6) A character's block can be opened empty before its first
+        # A character's block can be opened empty before its first
         # ensure (when NPCs get resources by default, reading any entity
         # opens one). A character with no base values of its own has never
         # been given its starting values: give them now.
@@ -277,7 +277,7 @@ module YamiMUD
       def starting_values(entity)
         out = {}
         if entity.is_a?(Character)
-          # (1.0.6) a character's own statistics: a profile-only one (a
+          # a character's own statistics: a profile-only one (a
           # vehicle's) is never a character's, and a skill starts when learned
           @defs.stats.each_value { |s| out[s.id] = s.start unless s.profile_only? || s.skill? }
         end
@@ -527,7 +527,7 @@ module YamiMUD
 
       def queued_expiries = @expiry.size
 
-      # (1.0.12) A player's timed effect from a technique or an item ended:
+      # A player's timed effect from a technique or an item ended:
       # told once (Combat::Feed gathers what ends together into one line),
       # when nothing else from the same source is left on them.
       def ended_effect(entity, m, b)

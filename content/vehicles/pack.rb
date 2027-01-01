@@ -37,8 +37,8 @@ help_topic :mounts, summary: "Taming, riding and feeding mounts.",
 TEXT
 
 terrain(:runway) { name "Runway"; symbol "="; color "bwhite"; movement_cost 1 }
-terrain(:sky) { name "Open sky"; symbol " "; color "bcyan"; movement_cost 1 }
-terrain(:orbit) { name "Orbit"; symbol "."; color "blue"; movement_cost 1; temperature(-100) }
+terrain(:sky) { name "Open sky"; symbol " "; color "bblue"; movement_cost 1; layer "atmosphere" }
+terrain(:orbit) { name "Orbit"; symbol "."; color "blue"; movement_cost 1; temperature(-100); layer "orbit" }
 terrain(:hangar) { name "Hangar"; symbol "H"; color "dim"; movement_cost 1 }
 
 # Room flags vehicles read: where they are stored, repaired and refuelled,
@@ -51,19 +51,19 @@ terrain(:hangar) { name "Hangar"; symbol "H"; color "dim"; movement_cost 1 }
 stat_category :mechanical, name: "Mechanical", order: 10,
                            description: "What a machine is built to do. Raised by upgrades, never by training."
 {
-  actuator_strength: ["Actuator Strength", "ACT", "Force of arms, manipulators and actuators: melee power, lifting, breaking."],
-  mobility: ["Mobility", "MOB", "How quickly the frame carries out movement and actions once begun."],
-  structural_durability: ["Structural Durability", "STR", "How well the frame withstands impact and strain."],
-  responsiveness: ["Responsiveness", "RSP", "How fast the control system answers: reactions, defense timing."],
-  sensor_performance: ["Sensor Performance", "SEN", "Quality of sensors: detection, tracking, accuracy assist."],
-  energy_efficiency: ["Energy Efficiency", "EFF", "How little energy movement and systems use."],
-  reactor_output: ["Reactor Output", "RCT", "Power available to systems and weapons."],
-  processing_power: ["Processing Power", "CPU", "Targeting, autopilot and drone autonomy."],
-  maneuverability: ["Maneuverability", "MAN", "Turning and evasion at speed."],
-  max_speed: ["Maximum Speed", "VMX", "Top speed of the frame."],
-  acceleration: ["Acceleration", "ACC", "How fast speed builds."],
-  payload: ["Payload", "PAY", "What it can carry."],
-  signature: ["Signature", "SIG", "How easily sensors find it."]
+  actuator_strength: ["Actuator Strength", "ACT", "How strong the machine's arms are: hitting, lifting and breaking."],
+  mobility: ["Mobility", "MOB", "How fast the machine moves its parts."],
+  structural_durability: ["Structural Durability", "STR", "How well the machine withstands damage."],
+  responsiveness: ["Responsiveness", "RSP", "How soon the machine reacts to its pilot."],
+  sensor_performance: ["Sensor Performance", "SEN", "How well the machine finds and follows other vehicles."],
+  energy_efficiency: ["Energy Efficiency", "EFF", "How well the machine saves energy."],
+  reactor_output: ["Reactor Output", "RCT", "How much power the reactor makes for the other systems."],
+  processing_power: ["Processing Power", "CPU", "How well the machine's computer works."],
+  maneuverability: ["Maneuverability", "MAN", "How well the vehicle turns."],
+  max_speed: ["Maximum Speed", "VMX", "The highest speed the vehicle can reach."],
+  acceleration: ["Acceleration", "ACC", "How quickly the vehicle gets faster."],
+  payload: ["Payload", "PAY", "How much weight the vehicle can carry."],
+  signature: ["Signature", "SIG", "How easily sensors can find the vehicle."]
 }.each_with_index do |(id, (name, abbrev, description)), i|
   statistic id, name: name, abbrev: abbrev, category: :mechanical, description: description, scope: :profile,
                 start: 10, min: 0, max: 1000, ranks: :letters, order: 100 + i
@@ -76,7 +76,7 @@ rpg_resource :hull do
   players false # (0.28.0: a machine's, not a player's)
   name "Hull"
   abbrev "HUL"
-  description "Structural integrity. At zero the machine is wrecked."
+  description "How much damage the machine can take. At 0 it is a wreck."
   max 200
   color "white"
   order 20
@@ -87,7 +87,7 @@ rpg_resource :fuel do
   players false # (0.28.0: a machine's, not a player's)
   name "Fuel"
   abbrev "FUL"
-  description "What engines burn. Refuelled at stations or from cans."
+  description "Fuel for the engine. You fill it at a station or from a can."
   max 100
   color "yellow"
   order 21
@@ -97,9 +97,9 @@ rpg_resource :battery do
   players false # (0.28.0: a machine's, not a player's)
   name "Battery"
   abbrev "BAT"
-  description "Stored electric charge. Recharged at charging stations."
+  description "Stored electricity. You fill it at a charging station."
   max 100
-  color "cyan"
+  color "blue"
   order 22
   capacity_policy :value
 end
@@ -107,9 +107,9 @@ rpg_resource :reactor_energy do
   players false # (0.28.0: a machine's, not a player's)
   name "Reactor Energy"
   abbrev "RCT"
-  description "Energy a reactor makes available to systems; regenerates while the reactor runs."
+  description "Energy that the reactor makes for the other systems."
   max 200
-  color "bcyan"
+  color "bblue"
   order 23
   capacity_policy :value
 end
@@ -117,7 +117,7 @@ rpg_resource :heat do
   players false # (0.28.0: a machine's, not a player's)
   name "Heat"
   abbrev "HT"
-  description "Waste heat. Too much and systems overheat, then shut down."
+  description "How hot the machine is. If it gets too hot, its systems stop working."
   max 100
   start 0
   color "red"
@@ -128,7 +128,7 @@ rpg_resource :shield do
   players false # (0.28.0: a machine's, not a player's)
   name "Shield"
   abbrev "SHD"
-  description "Energy shielding; absorbs damage before the hull."
+  description "An energy shield around the machine."
   max 100
   color "bblue"
   order 25
@@ -138,7 +138,7 @@ rpg_resource :oxygen do
   players false # (0.28.0: a machine's, not a player's)
   name "Oxygen"
   abbrev "O2"
-  description "Breathable air aboard a sealed vehicle."
+  description "Air to breathe inside a closed vehicle."
   max 100
   color "bwhite"
   order 26
@@ -487,3 +487,30 @@ vehicle_blueprint :scout_mech, name: "Scout mech", chassis: "motorpool:mech_fram
 end
 
 vehicle_policy collision: { damage: 1.0, mass_ref: 2000, self: 0.4 }
+
+# -- machines' statistics and resources, on their help pages -----------------------------------------
+help_details :statistic,
+             acceleration: "It decides how quickly a vehicle gets faster. This matters more than its top speed in a fight and in narrow streets. Weight makes it worse, so an empty vehicle is quicker.",
+             actuator_strength: "It works for a machine as Strength does for a person. It does not depend on the Strength of the pilot. Mechs need it most, and other vehicles hardly use it.",
+             energy_efficiency: "With a high value you go farther on the same battery or tank, and your shields and weapons can stay on longer. It is most useful on long trips.",
+             maneuverability: "A machine with a high value turns quickly and is harder to hit while it moves. Large and heavily loaded vehicles turn slowly, even with a strong engine.",
+             max_speed: "The vehicle cannot go faster than this, however good the pilot is. How soon it gets there depends on its Acceleration, and it needs enough open space.",
+             mobility: "It works for a machine as Speed does for a person. It is not how fast the machine travels, but how fast it moves its arms, turns its turret and acts.",
+             payload: "It counts passengers, cargo, armor and extra parts together. If you load more than this, the vehicle becomes slow and uses more fuel, or it does not move at all.",
+             processing_power: "A machine uses it to aim, to steer by itself and to help the pilot. Drones depend on it completely, because nobody sits inside them.",
+             reactor_output: "Shields, weapons, engines and sensors share this power, and there is often not enough for all of them. Use 'power' to decide which system gets how much.",
+             responsiveness: "It works for a machine as Reflexes do for a person: how soon it moves after the pilot gives an order. Even a good pilot cannot make a slow machine react faster.",
+             sensor_performance: "It decides how far away and how clearly you can see others, also in the dark and through smoke. Targets with a low Signature are harder to find. Use 'sensors' to see them.",
+             signature: "A low value is better. Heat, power, size and shooting make you easier to find. Turn off the systems you do not need if you want to stay hidden.",
+             structural_durability: "It works for a machine as Durability does for a person. With a high value the hull and the parts take less damage when the machine crashes or is hit."
+help_details :resource,
+             battery: "It powers the electrical systems and, in some machines, the engine. Speed, shields and weapons use it up faster. When it is empty, those systems stop. Use 'recharge' to fill it.",
+             fuel: "Speed, weight and rough ground use more of it. When it is gone, the engine stops where you are, so check it before you leave. Use 'refuel' to fill it.",
+             heat: "Engines, reactors and weapons make heat, and it goes down slowly by itself. If it gets too high, stop shooting, slow down or turn something off. Good cooling helps.",
+             hull: "It is the health of the machine. It does not come back by itself. Repair it with 'vehicle repair' at a workshop, or with the right materials.",
+             oxygen: "You need it under water, in space and wherever you cannot breathe the air outside. Everyone aboard uses it, and a hole in the hull makes it run out faster. Fill it before you leave.",
+             reactor_energy: "It fills up while the reactor runs and goes down while systems use it. If shields, weapons and engines use more than the reactor makes, it runs out. Turn something off to let it fill up again.",
+             shield: "It takes the damage before the hull does. It comes back by itself if nothing hits it for a while and there is enough power. When it is gone, every hit damages the hull."
+
+help_details :topic,
+             vehicles: "Get in, take the controls and start it; then a direction moves the vehicle instead of you. It needs fuel or charge, wears out, and can be repaired, improved and shared."
