@@ -80,11 +80,17 @@ const document = {
 };
 const requests = [];
 const errors = [];
+let waiting = 0; // answers the page still waits for
 async function fakeFetch(path, init = {}) {
   const headers = Object.assign({}, init.headers || {}, { Cookie: COOKIE });
   if (init.method === "POST") headers["X-CSRF-Token"] = CSRF;
   requests.push({ path, method: init.method || "GET", body: init.body ? JSON.parse(init.body) : undefined });
-  return fetch(BASE + path, Object.assign({}, init, { headers }));
+  waiting += 1;
+  try {
+    const res = await fetch(BASE + path, Object.assign({}, init, { headers }));
+    res.clone().arrayBuffer().catch(() => {}).then(() => { waiting -= 1; });
+    return res;
+  } catch (e) { waiting -= 1; throw e; }
 }
 const sandbox = {
   document, fetch: fakeFetch, console, setTimeout, clearTimeout, setInterval: () => 0, clearInterval: () => {},
@@ -105,6 +111,12 @@ sandbox.findNode = function findNode(root, pred) {
 vm.createContext(sandbox);
 const run = (code) => vm.runInContext(code, sandbox);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// (1.2.0) A step's own pause is for what takes time by itself; what the page
+// asked of the server is waited for, however slow the machine is (not for
+// ever: an answer that never comes is the test's to find).
+const answered = async (most = 30000) => {
+  for (let quiet = 0, t = 0; quiet < 5 && t < most; t += 20) { await sleep(20); quiet = waiting ? 0 : quiet + 1; }
+};
 
 (async () => {
   const out = { steps: [], requests, errors };
@@ -121,6 +133,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       try {
         await run(`(async () => { ${step.code} })()`);
         await sleep(step.wait || 400);
+        await answered();
       } catch (e) { errors.push(`${step.name}: ${e && e.stack ? e.stack : e}`); }
       out.steps.push({ name: step.name, view: byId.view ? byId.view.textContent : "", inspector: byId.inspector ? byId.inspector.textContent : "",
                        toast: byId.toast ? byId.toast.textContent : "", requests: requests.slice(),
