@@ -235,7 +235,8 @@ desc "Known vulnerabilities in the locked gems (needs bundler-audit and the inte
 task :audit do
   gems = ENV["BUNDLE_GEMFILE"] || "contrib/dev/Gemfile"
   abort "no #{gems}.lock: run bundle install first (docs/DEVELOPMENT.md)" unless File.file?("#{gems}.lock")
-  cmd = %w[bundle-audit check]
+  # (its lock file is looked for in the folder it is given, not where bundler has it)
+  cmd = ["bundle-audit", "check", File.dirname(gems), "--gemfile-lock", "#{File.basename(gems)}.lock"]
   cmd << "--update" unless ENV["UPDATE"] == "0"
   sh "bundle", "exec", *cmd do |ok, status|
     abort(status.exitstatus == 127 ? "bundler-audit is not installed: bundle install" : "see docs/DEVELOPMENT.md#auditing-gems for what to do") unless ok

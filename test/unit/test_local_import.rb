@@ -23,6 +23,14 @@ class TestLocalImport < Minitest::Test
     super
   end
 
+  # (zlib 1.2.11 raises when one that was never used is closed)
+  def deflated(body)
+    z = Zlib::Deflate.new(9, -Zlib::MAX_WBITS)
+    z.deflate(body, Zlib::FINISH)
+  ensure
+    z&.close
+  end
+
   # A ZIP, byte by byte. files: {name => content | {content:, mode:, method:,
   # flags:, crc:, size:, local_name:}}
   def zip(files, comment: "", tail: "")
@@ -32,9 +40,7 @@ class TestLocalImport < Minitest::Test
       spec = { content: spec } unless spec.is_a?(Hash)
       body = spec[:content].to_s.b
       method = spec[:method] || 8
-      z = Zlib::Deflate.new(9, -Zlib::MAX_WBITS)
-      packed = method == 8 ? z.deflate(body, Zlib::FINISH) : body
-      z.close
+      packed = method == 8 ? deflated(body) : body
       crc = spec[:crc] || Zlib.crc32(body)
       size = spec[:size] || body.bytesize
       at = spec[:at] || out.bytesize
