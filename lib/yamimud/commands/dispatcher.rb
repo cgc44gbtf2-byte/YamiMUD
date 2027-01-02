@@ -6,6 +6,17 @@ module YamiMUD
     # an isolation boundary. Whatever a command does wrong, only that player
     # sees an error message; the server and every other player carry on.
     class Dispatcher
+      # (1.1.2) A failure that names what was typed, when nothing was: "There is
+      # no contract ." asks "Which contract?" instead.
+      NAMELESS = /\A(?:There is no|No|You aren't carrying)(?: (?<what>[a-z][a-z ]*?))?(?: called)? \.\z/
+
+      def self.whole(message)
+        m = NAMELESS.match(message.to_s) or return message
+        return "Who?" if m[:what] == "one"
+
+        "Which #{m[:what] || 'item'}?"
+      end
+
       SHORTCUTS = { "'" => "say", '"' => "say", ":" => "emote" }.freeze
 
       def initialize(engine)
@@ -20,7 +31,7 @@ module YamiMUD
 
         verb, args = split(line)
         role = session.account&.role || "player"
-        # (1.0.16) a command's name or alias; else a technique's shortcut
+        # a command's name or alias; else a technique's shortcut
         # (the player's own, then a default); else a command's
         # abbreviation, an exit, a technique's name
         cmd = @engine.commands.lookup_exact(verb, role)
@@ -42,7 +53,7 @@ module YamiMUD
           cmd, args = hit if hit
         end
         unless cmd
-          # (1.0.26) a near spelling is named (never run)
+          # a near spelling is named (never run)
           hint = YamiMUD.best_effort("command suggestion") { @suggest.unknown(actor, role, line) }
           session.send_line(hint || "Huh? (Type 'help' for a list of commands.)")
           return
@@ -60,13 +71,16 @@ module YamiMUD
       def execute(ctx)
         t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         @engine.metrics&.increment("commands.executed")
-        # (1.0.11) names of content definitions resolve in the pack of the place the actor is in
+        # names of content definitions resolve in the pack of the place the actor is in
         area = ctx.actor.respond_to?(:room) ? ctx.actor.room&.area : nil
         pack = area && @engine.respond_to?(:loader) ? @engine.loader&.area_pack(area.key) : nil
         Content::Names.with_context(pack) do
-          Targeting.as(ctx.actor) { Security::Guard.section("command #{ctx.command.name}") { ctx.command.call(ctx) } }
+          run = -> { Targeting.as(ctx.actor) { Security::Guard.section("command #{ctx.command.name}") { ctx.command.call(ctx) } } }
+          # (what staff commands say is marked: a web client keeps it out of logs)
+          staff = ctx.command.capability.to_s != "play" && ctx.actor.respond_to?(:tagged)
+          staff ? ctx.actor.tagged({ "c" => "staff" }, &run) : run.call
         end
-        # (1.0.26) it did what was asked (:command comes before it runs)
+        # it did what was asked (:command comes before it runs)
         after(:command_completed, ctx)
       rescue ScriptTimeout => e
         incident = Log.exception(e, "command '#{ctx.command.name}' timed out")
@@ -74,7 +88,7 @@ module YamiMUD
       rescue CommandError, ValidationError => e
         @engine.metrics&.increment("commands.failed")
         hint = YamiMUD.best_effort("name suggestion") { @suggest.for_failure(ctx, e.message) }
-        ctx.reply("{yellow}#{e.message}#{hint ? "\n#{hint}" : ''}{x}")
+        ctx.reply("{yellow}#{self.class.whole(e.message.gsub(WebUI::Reference::IN_TEXT, 'that'))}#{hint ? "\n#{hint}" : ''}{x}")
         after(:command_failed, ctx, message: e.message)
       rescue PermissionDenied
         ctx.reply("{yellow}You are not permitted to do that.{x}")
@@ -88,7 +102,7 @@ module YamiMUD
 
       private
 
-      # (1.0.26) command_completed (actor, command, args) and command_failed
+      # command_completed (actor, command, args) and command_failed
       # (also message: the refusal the player read), for guidance and the
       # like. A listener's error never reaches the player.
       def after(event, ctx, **more)

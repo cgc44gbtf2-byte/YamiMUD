@@ -18,6 +18,7 @@ concurrency:
 
 env:
   BUNDLE_WITH: "presentation:localization"
+  BUNDLE_GEMFILE: ${{ github.workspace }}/contrib/dev/Gemfile # (1.2.0: where the engine line put it)
 
 jobs:
   gems:

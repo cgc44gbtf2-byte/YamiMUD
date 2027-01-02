@@ -2,7 +2,7 @@
 
 module YamiMUD
   module Deployment
-    # (1.0.29) bin/yamimud started by hand in a folder whose game is
+    # bin/yamimud started by hand in a folder whose game is
     # installed as releases. The folder's own copy is the version it was
     # first unpacked with: started directly it ran old code against the
     # current release's content, without the packs that need newer code. Or a

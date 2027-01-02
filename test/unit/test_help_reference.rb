@@ -1,19 +1,20 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
-require_relative "../ashen_dominion_support"
+require_relative "../bundled_support"
 
 # (1.0.36) Help for every statistic, resource, skill, technique, state and
 # passive: made from the definitions, for whoever reads it.
 class TestHelpReference < Minitest::Test
-  include AshenDominionSupport
+  include BundledSupport
 
   def setup
-    @root = tmpdir
-    FileUtils.cp_r(File.join(ROOT, "content"), @root)
-    @t = 0
-    ad_boot
-    @me = prepare!(ad_char("Yami", profs: %w[swordsmanship heavy_weapons]))
+    full_setup
+    own_pack!(TEST_PACK + %(help_topic :thick_hide, "Hard to hurt. (+2 Durability)", title: "Thick Hide", reference: "passive"\n))
+    full_boot(%w[bundledtest], { "combat" => { "mode" => "rounds", "basic_attacks" => true } })
+    @me = prepare!(full_char("Yami"))
+    @rpg.learn_skill(@me, "swordsmanship", force: true)
+    @rpg.learn_technique(@me, "quick_slash", force: true)
     @ref = @engine.presentation.help.reference
   end
 
@@ -32,7 +33,7 @@ class TestHelpReference < Minitest::Test
     assert_operator @ref.all("skill").size, :>=, 60
     assert_equal d.stats.values.count { |s| !s.skill? }, @ref.all("statistic").size
     assert_equal d.resources.size, @ref.all("resource").size
-    assert_operator @ref.all("passive").size, :>=, 40
+    assert_equal 1, @ref.all("passive").size, "a pack's own kind"
     @ref.kinds.each do |k|
       @ref.all(k).each do |h|
         page = ANSI.strip(@ref.page(f, h, @me))
@@ -44,36 +45,31 @@ class TestHelpReference < Minitest::Test
     end
   end
 
-  def test_every_skill_and_state_is_described
-    empty = @rpg.defs.skills.values.select { |s| s.description.to_s.strip.empty? }.map(&:id)
-    assert_empty empty
-    assert_empty @c.defs.all(:state).values.select { |s| s["description"].to_s.strip.empty? }.map(&:id)
+  def test_every_technique_is_described
     assert_empty @rpg.defs.techniques.values.select { |t| t.description.to_s.strip.empty? }.map(&:id)
+    assert_empty @rpg.defs.skills.map { |s| s.is_a?(Array) ? s.last : s }.select { |s| s.description.to_s.strip.empty? }.map(&:id)
   end
 
   def test_a_technique_in_full
-    page = help("help riving cut")
-    ["Swordsmanship Novice", "A committed overhead cut", "Use: rc [target]", "every 5 seconds", "4 stamina", "a round to recover",
-     "a sword in hand", "Strength for damage", "As you master it", "APPRENTICE (200)", "You know it."].each { |x| assert_includes page, x }
-    assert_match(/Strikes for about \d+ to \d+ slashing damage/, page)
-    assert_equal page, help("help rc"), "by its shortcut"
-    assert_equal page, help("techniques riving cut")
-    assert_match(/bleeding for 8 seconds/, help("help bleeding line"), "what scripts do for it")
-    help("alias zap riving cut")
-    assert_includes help("help zap"), "Riving Cut"
+    page = help("help quick slash")
+    ["Swordsmanship", "Use: ", "2 stamina", "What it does", "Which statistics help", "You know it."].each { |x| assert_includes page, x }
+    assert_match(/Hits for about \d+ to \d+ slashing damage/, page)
+    assert_equal page, help("techniques quick slash")
+    help("alias zap quick slash")
+    assert_includes help("help zap"), "Quick Slash", "by their own word for it"
   end
 
   # The damage a page promises is what the fight's own rules give.
   def test_the_numbers_are_the_fights_own
-    act = @ref.sample(@c.action_def("ad_riving_cut"), @me)
+    act = @ref.sample(@c.action_def("quick_slash"), @me)
     said = @ref.damage_of(act).sum { |x| x[:hi] }
-    @world.place_character(@me, @world.room("ad_wastes:old_highway"))
-    foe = @world.spawn("ad_catalog:ashmaw", into: @me.room)
+    @world.place_character(@me, @world.room("arena:yard"))
+    foe = @world.spawn("bundledtest:grimjaw", into: @me.room)
     top = 0.0
-    @engine.events.subscribe(:combat_damage_calculated) { |e| (o = e[:outcome]) && o.act.defn.id == "ad_riving_cut" && !o.crit && top = [top, Array(o.components).sum { |c| c["raw"].to_f }].max }
-    help("kill ashmaw")
+    @engine.events.subscribe(:combat_damage_calculated) { |e| (o = e[:outcome]) && o.act.defn.id == "quick_slash" && !o.crit && top = [top, Array(o.components).sum { |c| c["raw"].to_f }].max }
+    help("kill grimjaw")
     240.times do
-      help("riving cut")
+      help("quick slash")
       advance(0.5)
       @c.run_timeline
       [@me, foe].each { |x| @rpg.set_resource(x, :health, @rpg.resource_max(x, :health)) if x.world && @c.alive?(x) }
@@ -85,20 +81,20 @@ class TestHelpReference < Minitest::Test
   end
 
   def test_statistics_skills_and_the_rest
-    assert_match(/How many basic attacks you make each round/, help("help speed"))
     assert_match(/Yours:\s+\d+ \(rank/, help("help strength"))
     assert_match(/Comes back:.*a minute/, help("help health"))
+    assert_match(/how many basic attacks you make each round/, help("help speed"), "the mode the configuration chose")
     page = help("help swordsmanship")
-    assert_match(/It grows by landing blows with a sword/, page)
-    assert_match(/Grandmaster \(1000\)\s+Last Cut of Kharn/, page)
+    assert_match(/This skill increases when you hit an opponent with a sword\./, page)
+    assert_match(/Adept \(400\)\n    Sword parrying \(\+2 Reflexes\)\n(    .*\n)*    Crescent Strike/, page)
     assert_match(/can't: use heavy techniques/, help("help staggered"))
     assert_match(/\+2 Durability/, help("help thick hide"))
-    assert_match(/Healing/, help("help proficiency healing"))
+    assert_match(/Parrying/, help("help skill parrying"))
   end
 
   def test_a_topic_or_command_of_the_name_comes_first_and_says_so
     assert_match(/Also: help/, help("help parrying")) if @engine.presentation.help.find("parrying", "player")
-    assert_match(/Riving Cut \(technique\)/, help("help search riving"))
+    assert_match(/Quick Slash \(technique\)/, help("help search quick slash"))
     assert_match(/No help found/, help("help flibbertigibbet"))
   end
 end

@@ -24,14 +24,14 @@ module YamiMUD
         "you_hit" => "your attacks", "hit_you" => "attacks on you", "others" => "other combatants",
         "companion" => "your companions' actions", "critical" => "critical hits", "avoid" => "dodges, blocks and parries",
         "status" => "states and conditions", "heal" => "healing", "defeat" => "defeat and recovery",
-        # (1.0.12) combat presentation (docs/PRESENTATION.md#combat-presentation)
+        # combat presentation (docs/PRESENTATION.md#combat-presentation)
         "dmg_out" => "damage you deal (the numbers)", "dmg_in" => "damage you take (the numbers)",
         "ally" => "your party's and allies' attacks", "miss" => "attacks that miss", "dodge" => "dodges", "parry" => "parries",
         "block" => "blocks", "absorb" => "damage absorbed", "environment" => "damage from the surroundings",
         "ability" => "your abilities", "enemy_ability" => "enemies' abilities", "telegraph" => "boss telegraphs and warnings",
         "transform" => "transformations", "interrupt" => "interruptions", "reward" => "victories and rewards",
         "boss" => "bosses and elites", "vehicle" => "vehicles and mechs",
-        # (1.0.0) game meanings: every system colours the same thing the same way
+        # game meanings: every system colours the same thing the same way
         "text" => "ordinary text", "error" => "errors (bad is also danger and low)", "command" => "commands in help and hints",
         "health" => "health", "stamina" => "stamina", "energy" => "energy and other reserves",
         "physical" => "physical damage", "magical" => "energy, elemental and other non-physical damage",
@@ -64,7 +64,7 @@ module YamiMUD
         "tier_5" => "{bred}", "tier_6" => "{bcyan}"
       }.freeze
 
-      # (1.0.0) What a theme lays out besides colour. Each theme may set
+      # What a theme lays out besides colour. Each theme may set
       # any of these ("style" in packs and records); unset, the default.
       STYLE = {
         "header" => { values: %w[rule box underline bracket plain], default: "rule", help: "how screen titles are drawn" },
@@ -76,7 +76,7 @@ module YamiMUD
         "density" => { values: %w[compact standard detailed], default: "standard", help: "detail for players who have not chosen" },
         "prompt" => { values: %w[classic minimal standard detailed], default: "classic", help: "prompt for players who have not chosen" },
         "separator" => { pattern: /\A[^{}\n]{1,5}\z/, default: " | ", help: "between parts of a line (prompts, HUD)" },
-        # (1.0.0) none: no colour reaches the player at all, from the theme or
+        # none: no colour reaches the player at all, from the theme or
         # from anything else (prompts, messages, content); weight and
         # underline still do
         "colour" => { values: %w[full none], default: "full", help: "full colour, or none at all (bold and underline only)" }
@@ -105,8 +105,29 @@ module YamiMUD
         "style.prompt" => "standard"
       ).freeze
 
+      # The sixteen plain colours beside the black, white and ruby of the
+      # YamiMUD logo: the cyans of titles and commands become its ruby and
+      # rose, the others stay what they are called. The web client's
+      # yamimud theme has the same (public/client/js/settings.js).
+      YAMIMUD_PALETTE = {
+        "black" => "#3a3a42", "red" => "#ff7a63", "green" => "#86cf95", "yellow" => "#e2c48d", "blue" => "#86a9dc",
+        "magenta" => "#cfa3e6", "cyan" => "#ff9fae", "white" => "#bcbcc6", "bblack" => "#85858f", "bred" => "#ff6a45",
+        "bgreen" => "#a9e5b4", "byellow" => "#ffcf5c", "bblue" => "#a9c6f2", "bmagenta" => "#e3c2f5", "bcyan" => "#ff3b57",
+        "bwhite" => "#ffffff",
+        # with sixteen colours: red for ruby, white for rose, no dark blue
+        basic: { "bcyan" => "bred", "cyan" => "bwhite", "blue" => "bblue" }.freeze
+      }.freeze
+
       BUILTIN = {
-        # (1.0.0) the five named themes
+        # the engine's own look: white titles, ruby headings, rose commands.
+        # Its colours are plain names, so that a client that has its own
+        # sixteen (the web client's themes) shows it in them.
+        "yamimud" => CLASSIC.merge(
+          "border" => "{dim}{bcyan}", "label" => "{white}", "link" => "{cyan}", "command" => "{cyan}", "exit" => "{cyan}",
+          "energy" => "{blue}", "avoid" => "{blue}", "dodge" => "{blue}", "parry" => "{blue}", "block" => "{blue}",
+          "companion" => "{bblue}", "ally" => "{bblue}", "info" => "{bblue}", "palette" => YAMIMUD_PALETTE
+        ).freeze,
+        # the five named themes
         "classic" => CLASSIC,
         "modern_dark" => MODERN,
         "minimal" => CLASSIC.merge(DEFAULT.keys.to_h { |k| [k, ""] }).merge(
@@ -131,7 +152,7 @@ module YamiMUD
                                          "you_hit" => "{bold}{bgreen}", "hit_you" => "{bold}{bred}", "dmg_in" => "{bold}{bred}",
                                          "dmg_out" => "{bold}{bgreen}", "telegraph" => "{bold}{byellow}", "miss" => "{white}",
                                          "style.border" => "heavy", "style.notices" => "words"),
-        # (1.0.0) no colour, but weight and underline still mark what matters
+        # no colour, but weight and underline still mark what matters
         "monochrome" => CLASSIC.merge(DEFAULT.keys.to_h { |k| [k, ""] }).merge(
           "heading" => "{bold}", "subheading" => "{bold}", "emphasis" => "{bold}", "accent" => "{bold}", "link" => "{underline}",
           "command" => "{underline}", "warn" => "{bold}", "bad" => "{bold}", "error" => "{bold}", "hit_you" => "{bold}",
@@ -140,7 +161,7 @@ module YamiMUD
           "reward" => "{bold}", "miss" => "", "absorb" => "{underline}",
           "tier_6" => "{bold}{underline}", "style.notices" => "words", "style.bars" => "ascii", "style.colour" => "none"
         ).freeze,
-        # (1.0.12) for colour-blind players: the Okabe-Ito palette (blue and
+        # for colour-blind players: the Okabe-Ito palette (blue and
         # orange, never red against green); every combat line also says in
         # words what its colour means
         "colorblind" => CLASSIC.merge(

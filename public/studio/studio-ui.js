@@ -38,7 +38,7 @@
   // ------------------------------------------------------------ preferences
   // Kept in the browser only (layout, theme, favourites, recent editors).
   const PREF_KEY = "yamimud.studio.prefs";
-  const DEFAULTS = { theme: "dark", scale: 1, nav: "open", explorer: true, inspector: true, activity: false,
+  const DEFAULTS = { theme: "yamimud", scale: 1, nav: "open", explorer: true, inspector: true, activity: false,
                      navW: 216, explorerW: 248, inspectorW: 360, activityH: 180, favorites: [], recent: [], groups: {},
                      sections: {}, tables: {}, map: { labels: true, overlays: false, legend: true, grid: true } };
   let prefCache = null;
@@ -396,7 +396,7 @@
     const braces = value.startsWith("{");
     const hex = value.replace(/[{}]/g, "");
     const c = el("input", { type: "color", value: hex, "aria-label": "colour" });
-    const t = el("input", { value, "aria-label": "colour code" });
+    const t = el("input", { value, "aria-label": "color code" });
     c.addEventListener("input", () => { t.value = braces ? `{${c.value}}` : c.value; change(t.value); });
     t.addEventListener("input", () => { const m = t.value.match(/#[0-9a-f]{6}/i); if (m) c.value = m[0]; change(t.value); });
     return el("span", { class: "ctl" }, c, t);

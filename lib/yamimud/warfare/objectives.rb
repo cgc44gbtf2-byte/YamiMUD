@@ -129,7 +129,7 @@ module YamiMUD
         out
       end
 
-      # (1.0.26) Why a character counts for nothing at objectives now (a
+      # Why a character counts for nothing at objectives now (a
       # pack's war_participant hooks: a newcomer under protection), or nil.
       def participant_refusal(c, what)
         (@defs.hooks[:participants] || {}).each do |id, hook|

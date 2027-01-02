@@ -285,7 +285,7 @@ module YamiMUD
         c = e[:actor]
         room = e[:room]
         item = e[:item]
-        return unless c.is_a?(Character) && (p = at(room)) && !e.cancelled?
+        return unless c.is_a?(Character) && at(room) && !e.cancelled?
 
         # (what is held is the held guard's: its owner takes it back freely)
         return if [item, *ancestors(item)].any? { |x| x["p_hold"] == c.id }

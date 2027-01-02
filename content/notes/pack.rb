@@ -120,3 +120,6 @@ help_topic :writing, summary: "Books, letters, scrolls, signs and the editor.", 
 
   A line starting with '.' is typed as '..'.
 TEXT
+
+help_details :topic,
+             journal: "Use it for what your character would write down: people met, clues, plans, prices. Entries can be searched, and pages can be sealed or given to others only as real letters."

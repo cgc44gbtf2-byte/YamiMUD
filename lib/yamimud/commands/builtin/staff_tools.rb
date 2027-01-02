@@ -3,7 +3,7 @@
 module YamiMUD
   module Commands
     module Builtin
-      # (1.0.14) Staff travel and care: 'goto' anything by name, 'where' to
+      # Staff travel and care: 'goto' anything by name, 'where' to
       # find people and things, 'rooms' to search rooms by name, 'restore'
       # to put someone back on their feet. Rooms have no numbers: a search
       # that finds several things numbers them, and 'goto #2' goes to the
@@ -205,7 +205,7 @@ module YamiMUD
           # and any carried over in a fight)
           t.combat_data.delete("cd") if t.respond_to?(:combat_data) && t.combat_data.is_a?(Hash)
           t.fighter&.clear_inherited! if t.respond_to?(:fighter)
-          # a game's own timers (Ashen Dominion: set powers, companion habits)
+          # a game's own timers (set powers, companion habits)
           eng.events.publish(:staff_restored, entity: t, by: ctx.actor)
           ctx.world.mark_dirty(t)
           t.send_text("{bgreen}You feel restored.{x}") unless t.equal?(ctx.actor) || !t.respond_to?(:send_text)

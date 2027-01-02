@@ -10,7 +10,7 @@ Start with the guide for what you are doing; each links to the detailed document
 | [Builder Guide](guides/BUILDER_GUIDE.md) | building in a running game and the Studio: the world, systems, help files, themes, messages |
 | [Content Pack Development](guides/CONTENT_PACK_DEVELOPMENT.md) | writing packs: the DSL, systems' definitions, help and presentation, checking |
 | [Engine Development](guides/ENGINE_DEVELOPMENT.md) | working on the engine: architecture, systems, output, tests, compatibility |
-| [Ashen Dominion](games/ASHEN_DOMINION.md) | a complete game built as a content pack: the 24 bundled packs plus one |
+| [Ashen Dominion](games/ASHEN_DOMINION.md) | a complete game built as a content pack: the 24 engine packs plus one |
 | [Server Administration](guides/SERVER_ADMINISTRATION.md) | running a server: operation, configuration, clients, security, capacity |
 
 ## References
@@ -27,6 +27,8 @@ Start with the guide for what you are doing; each links to the detailed document
 | Document | |
 |---|---|
 | [PRESENTATION.md](PRESENTATION.md) | the formatting framework, themes, player preferences, prompts, combat message modes, message templates, Studio, clients and accessibility (1.0.0) |
+| [WEB_CLIENT.md](WEB_CLIENT.md) | the browser client: playing with it, a game's look and words, its messages, reconnecting, security (1.1.3) |
+| [MAPPING.md](MAPPING.md) | maps and navigation: the map in text and in the browser, markers, routes, automatic travel, map spaces and layers, transport services, Studio tools, validation, `Yami.Map` for clients (1.1.4) |
 | [HELP.md](HELP.md) | the help system: categories, entries, search, permissions, writing help files (1.0.0) |
 
 ## Using and running
@@ -34,6 +36,8 @@ Start with the guide for what you are doing; each links to the detailed document
 | Document | |
 |---|---|
 | [COMMANDS.md](COMMANDS.md) | every command, by role and purpose (generated from the code) |
+| [POLICIES.md](POLICIES.md) | YamiMUD's official policies and terms of service, as `policies` shows them in the game (1.1.5) |
+| [INSTALL.md](INSTALL.md) | from an empty server to a running game: installing, starting by itself, ports, becoming owner, updating |
 | [OPERATIONS.md](OPERATIONS.md) | starting, launcher options, configuration, hot reboot, benchmarks, backups and restores, upgrading |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | GitHub-integrated live updates, isolated release directories, staged validation, copyover deployment, Studio panel, and rollback |
 | [PROTOCOLS.md](PROTOCOLS.md) | client protocols, Mudlet, MUD directories |
@@ -45,6 +49,8 @@ Start with the guide for what you are doing; each links to the detailed document
 
 | Document | |
 |---|---|
+| [PACKS.md](PACKS.md) | the 28 engine packs and what each needs |
+| [SHOWCASE.md](SHOWCASE.md) | the optional pack that joins the demonstration areas, and its settings |
 | [WORLD_BUILDING.md](WORLD_BUILDING.md) | geography, terrain, exits, time and weather, routines, drafts and revisions, generation, shops, factions, quests |
 | [AUTONOMY.md](AUTONOMY.md) | autonomous NPCs, dialogue, economy, mechanisms, resources and conditions |
 | [STUDIO.md](STUDIO.md) | the World Building Studio |
@@ -63,6 +69,7 @@ Each is a content pack; each document covers design, configuration, the DSL, com
 | [ADVANCEMENT.md](ADVANCEMENT.md) | `advancement` | advancement tracks, tiers and formulas, equipment attribute scaling, progression resources, services, transfer, resonance, vehicle components, lifecycle, transactions and events, commands, Studio (0.23.0) |
 | [COMBAT.md](COMBAT.md) | `combat` | combat and projectiles |
 | [VEHICLES.md](VEHICLES.md) | `vehicles` | mounts, vehicles, mechs, ships, drones |
+| [ENVIRONMENTS.md](ENVIRONMENTS.md) | `environments`, `aquatic`, `aviation`, `space` | water, air and space (1.1.5): what places are like and do, swimming, diving, flying, weightlessness, protection, hulls, flooding and sinking, life support, airlocks, aircraft, spacecraft, jump drives, crews, weapons under water and in space, conditions for extraction and construction, configuration, older areas, commands, events, GMCP, Studio |
 | [EFFECTS.md](EFFECTS.md) | `effects` | appearance effects of equipment, characters, NPCs, companions, mounts, vehicles and mechs: categories, effects and scores, conditions, roles, attachment points, intensity, states, movement and action lines, stacking, combined set and resonance effects, who sees what, display modes and accessibility, customization and unlocks, temporary effects, events, GMCP, Studio (0.24.0; entities 0.25.0) |
 | [COMPANIONS.md](COMPANIONS.md) | `companions` | companions, pets and summons: definitions and inheritance, acquisition (taming, capture, eggs, buying, building, contracts, rescue, quests), ownership and capacity groups, care, personality, bond, progression, abilities, evolution, rebirth and ascension, fusion, augmentation and breeding, modes and orders, combat and recovery, summoning, synchronization, mounts, appearance, storage, persistence, events, GMCP, commands, Studio (0.26.0) |
 | [EXTRACTION.md](EXTRACTION.md) | `extraction` | resource extraction and regeneration: resources, categories and qualities as definitions; deposits in rooms, areas and objects with shared quantities, composition, quality distributions, visibility, extractor limits, ownership, licences and fees; eight regeneration models worked out from elapsed time (no timers per deposit); timed, repeatable, interruptible activities with tools (hand, mounted, vehicle), requirements, costs, criticals, hazards, byproducts, rare finds, contamination and wear; surveying, prospecting, detection, maps and party sharing; environmental effects and restoration; automated machines; overflow policies; snapshot-atomic persistence; commands, events, GMCP and the Studio (1.0.0) |

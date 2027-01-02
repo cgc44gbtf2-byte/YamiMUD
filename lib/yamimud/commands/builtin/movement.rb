@@ -65,7 +65,9 @@ module YamiMUD
 
           if plan.duration >= 0.5
             start_travel(ctx.engine, ctx.actor, plan, ctx.builder?)
-            ctx.reply("You set off #{plan.exit.direction}#{" through the #{plan.terrain.name.downcase}" if plan.terrain.id != "default"}...")
+            service = ctx.engine.mapping.service_for(room, plan.exit.direction)
+            aboard = service && "You go on board #{service.name}. It arrives in #{YamiMUD::Mapping.seconds(plan.duration)}."
+            ctx.reply(aboard || "You set off #{plan.exit.direction}#{" through the #{plan.terrain.name.downcase}" if plan.terrain.id != "default"}...")
           else
             arrive(ctx.engine, ctx.actor, plan, ctx.builder?)
           end
@@ -135,7 +137,7 @@ module YamiMUD
 
         def has_key?(actor, key) = key && actor.items.any? { |i| i.proto_id == key }
 
-        # (1.0.0) :before_door lets other systems refuse (a property's doors)
+        # :before_door lets other systems refuse (a property's doors)
         # or vouch for a key (has_key: a property's own keys, its owners).
         def toggle_door(ctx, ex, action)
           name = ex.name
@@ -176,6 +178,7 @@ module YamiMUD
             (target = ctx.world.room(ex.to)) && target.area&.room_changed(target)
           end
           ctx.room.area&.room_changed(ctx.room)
+          ctx.engine.events.publish(:door_changed, room: ctx.room, exit: ex, actor: ctx.actor)
         end
 
         def toggle_container(ctx, item, action)

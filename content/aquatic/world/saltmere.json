@@ -1,0 +1,2270 @@
+{
+ "format": 2,
+ "key": "saltmere",
+ "name": "Saltmere",
+ "description": "A small harbor, its bay, an island, and what lies under the water. An example area of the pack aquatic.",
+ "builders": [],
+ "reset_interval": 600,
+ "flags": [],
+ "props": {
+  "map_attrs": {
+   "map_space": "saltmere_sea"
+  }
+ },
+ "env": {
+  "climate": "temperate",
+  "terrain": "street"
+ },
+ "env_map": {
+  "map_space": "saltmere_sea"
+ },
+ "rooms": [
+  {
+   "kind": "room",
+   "id": "saltmere:gate",
+   "name": "The Harbor Road",
+   "description": "A paved road comes down from the hills and ends at a harbor. The swimming school is west, the quay is north.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "saltmere:quay"
+    },
+    {
+     "direction": "west",
+     "to": "saltmere:school"
+    }
+   ],
+   "attrs": {
+    "terrain": "road",
+    "lighting": 65
+   },
+   "coords": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:quay",
+   "name": "The Long Quay",
+   "description": "Ropes, crates and gulls. North, steps go down into the harbor basin, where the boats lie. A sign at the ferry's landing gives its times. A pump beside it fills air tanks and fuel cans.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "dock",
+    "air_station",
+    "fuel_station",
+    "charging_station"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "south",
+     "to": "saltmere:gate"
+    },
+    {
+     "direction": "west",
+     "to": "saltmere:chandlery"
+    },
+    {
+     "direction": "east",
+     "to": "saltmere:boatyard"
+    },
+    {
+     "direction": "north",
+     "to": "saltmere:basin"
+    },
+    {
+     "direction": "ferry",
+     "to": "saltmere:heron_beach"
+    }
+   ],
+   "attrs": {
+    "terrain": "street",
+    "lighting": 65
+   },
+   "coords": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:chandlery",
+   "name": "The Ship Chandler",
+   "description": "Everything for the sea hangs from the beams: fins, tanks, ropes and lamps.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "shop"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "east",
+     "to": "saltmere:quay"
+    }
+   ],
+   "attrs": {
+    "terrain": "building",
+    "indoors": true
+   },
+   "coords": [
+    -1,
+    1,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:boatyard",
+   "name": "The Boatyard",
+   "description": "A slipway runs down into the water. Half a hull stands on blocks, and it smells of tar.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "slipway",
+    "shipyard",
+    "repair"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "west",
+     "to": "saltmere:quay"
+    },
+    {
+     "direction": "northwest",
+     "to": "saltmere:basin"
+    }
+   ],
+   "attrs": {
+    "terrain": "street",
+    "lighting": 65
+   },
+   "coords": [
+    1,
+    1,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:school",
+   "name": "The Swimming School",
+   "description": "Wet footprints lead to a door in the west wall. A board explains how to float: lie back, breathe, and keep still.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "east",
+     "to": "saltmere:gate"
+    },
+    {
+     "direction": "west",
+     "to": "saltmere:pool"
+    }
+   ],
+   "attrs": {
+    "terrain": "building",
+    "indoors": true
+   },
+   "coords": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:pool",
+   "name": "The Training Pool",
+   "description": "A pool of warm, clear water with a rail along each side. You can see the bottom.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {
+    "map_attrs": {
+     "water_depth": 3,
+     "waves": 0
+    }
+   },
+   "exits": [
+    {
+     "direction": "east",
+     "to": "saltmere:school"
+    },
+    {
+     "direction": "down",
+     "to": "saltmere:pool_floor"
+    }
+   ],
+   "attrs": {
+    "terrain": "lake_water",
+    "indoors": true,
+    "temperature": 27
+   },
+   "coords": [
+    -2,
+    0,
+    0
+   ],
+   "map": {
+    "water_depth": 3
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:pool_floor",
+   "name": "The Floor of the Pool",
+   "description": "Blue tiles. Rings and coins lie here for pupils to bring up.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {
+    "map_attrs": {
+     "water_depth": 3
+    }
+   },
+   "exits": [
+    {
+     "direction": "up",
+     "to": "saltmere:pool"
+    }
+   ],
+   "attrs": {
+    "terrain": "midwater",
+    "indoors": true,
+    "temperature": 27
+   },
+   "coords": [
+    -2,
+    0,
+    -1
+   ],
+   "map": {
+    "water_depth": 3
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:basin",
+   "name": "The Harbor Basin",
+   "description": "Calm water behind a stone wall. Boats lie at their moorings.",
+   "keywords": [],
+   "flags": [
+    "dock"
+   ],
+   "props": {
+    "map_attrs": {
+     "water_depth": 8,
+     "waves": 0,
+     "salinity": 20
+    }
+   },
+   "exits": [
+    {
+     "direction": "south",
+     "to": "saltmere:quay"
+    },
+    {
+     "direction": "down",
+     "to": "saltmere:basin_floor"
+    },
+    {
+     "direction": "west",
+     "to": "saltmere:marsh"
+    },
+    {
+     "direction": "north",
+     "to": "saltmere:mouth"
+    },
+    {
+     "direction": "southeast",
+     "to": "saltmere:boatyard"
+    }
+   ],
+   "attrs": {
+    "terrain": "harbor_water",
+    "temperature": 16,
+    "lighting": 65
+   },
+   "coords": [
+    0,
+    2,
+    0
+   ],
+   "map": {
+    "water_depth": 8
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:basin_floor",
+   "name": "Under the Harbor",
+   "description": "Mud, old anchors and a lost boot. The hulls of the boats are dark shapes above you.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "water_depth": 8,
+     "turbidity": 50,
+     "salinity": 20
+    }
+   },
+   "exits": [
+    {
+     "direction": "up",
+     "to": "saltmere:basin"
+    }
+   ],
+   "attrs": {
+    "terrain": "sea_floor",
+    "temperature": 14
+   },
+   "coords": [
+    0,
+    2,
+    -1
+   ],
+   "map": {
+    "water_depth": 8
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:marsh",
+   "name": "The Salt Marsh",
+   "description": "Reeds stand in warm, shallow water. A stream comes in from the west.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "water_depth": 1,
+     "turbidity": 60,
+     "salinity": 12
+    }
+   },
+   "exits": [
+    {
+     "direction": "east",
+     "to": "saltmere:basin"
+    },
+    {
+     "direction": "west",
+     "to": "saltmere:river"
+    }
+   ],
+   "attrs": {
+    "terrain": "marsh_water",
+    "temperature": 18,
+    "lighting": 65
+   },
+   "coords": [
+    -1,
+    2,
+    0
+   ],
+   "map": {
+    "water_depth": 1
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:river",
+   "name": "The River Mouth",
+   "description": "A brown river pushes out to sea. It is hard to swim against it.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "water_depth": 3,
+     "current": "east 3",
+     "salinity": 2,
+     "turbidity": 40
+    }
+   },
+   "exits": [
+    {
+     "direction": "east",
+     "to": "saltmere:marsh"
+    }
+   ],
+   "attrs": {
+    "terrain": "river_water",
+    "temperature": 14,
+    "lighting": 65
+   },
+   "coords": [
+    -2,
+    2,
+    0
+   ],
+   "map": {
+    "water_depth": 3,
+    "current": "east 3"
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:mouth",
+   "name": "The Harbor Mouth",
+   "description": "Two lights mark the way out. You feel the swell of the open bay.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "water_depth": 15,
+     "current": "north 1",
+     "waves": 0.5,
+     "salinity": 30
+    }
+   },
+   "exits": [
+    {
+     "direction": "south",
+     "to": "saltmere:basin"
+    },
+    {
+     "direction": "north",
+     "to": "saltmere:bay"
+    }
+   ],
+   "attrs": {
+    "terrain": "harbor_water",
+    "temperature": 15,
+    "lighting": 65
+   },
+   "coords": [
+    0,
+    3,
+    0
+   ],
+   "map": {
+    "water_depth": 15,
+    "current": "north 1"
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:bay",
+   "name": "The Bay",
+   "description": "Wide, green water. A buoy marks the place where a ship went down.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "water_depth": 40,
+     "waves": 1,
+     "salinity": 34
+    }
+   },
+   "exits": [
+    {
+     "direction": "south",
+     "to": "saltmere:mouth"
+    },
+    {
+     "direction": "east",
+     "to": "saltmere:strait"
+    },
+    {
+     "direction": "down",
+     "to": "saltmere:bay_floor"
+    }
+   ],
+   "attrs": {
+    "terrain": "open_sea",
+    "temperature": 14,
+    "lighting": 65
+   },
+   "coords": [
+    0,
+    4,
+    0
+   ],
+   "map": {
+    "water_depth": 40
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:strait",
+   "name": "The Strait",
+   "description": "The tide runs fast here between the bay and the open sea.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "water_depth": 60,
+     "current": "east 4",
+     "waves": 1,
+     "salinity": 34
+    }
+   },
+   "exits": [
+    {
+     "direction": "west",
+     "to": "saltmere:bay"
+    },
+    {
+     "direction": "east",
+     "to": "saltmere:open_sea"
+    },
+    {
+     "direction": "down",
+     "to": "saltmere:wreck_deck"
+    }
+   ],
+   "attrs": {
+    "terrain": "open_sea",
+    "temperature": 13,
+    "lighting": 65
+   },
+   "coords": [
+    1,
+    4,
+    0
+   ],
+   "map": {
+    "water_depth": 60,
+    "current": "east 4"
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:open_sea",
+   "name": "The Open Sea",
+   "description": "No land in the north or east, only long, slow waves.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "water_depth": 900,
+     "waves": 2,
+     "salinity": 35
+    }
+   },
+   "exits": [
+    {
+     "direction": "west",
+     "to": "saltmere:strait"
+    },
+    {
+     "direction": "south",
+     "to": "saltmere:heron_beach"
+    },
+    {
+     "direction": "down",
+     "to": "saltmere:deep"
+    }
+   ],
+   "attrs": {
+    "terrain": "open_sea",
+    "temperature": 12,
+    "lighting": 65
+   },
+   "coords": [
+    2,
+    4,
+    0
+   ],
+   "map": {
+    "water_depth": 900
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:heron_beach",
+   "name": "Heron Beach",
+   "description": "White sand under pines. The ferry lands at a short wooden pier.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "dock",
+    "slipway"
+   ],
+   "props": {},
+   "exits": [
+    {
+     "direction": "north",
+     "to": "saltmere:open_sea"
+    },
+    {
+     "direction": "east",
+     "to": "saltmere:lagoon"
+    },
+    {
+     "direction": "ferry",
+     "to": "saltmere:quay"
+    }
+   ],
+   "attrs": {
+    "terrain": "beach",
+    "lighting": 65
+   },
+   "coords": [
+    2,
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:lagoon",
+   "name": "The Lagoon",
+   "description": "Warm water, so clear that you see the reef below.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "water_depth": 5,
+     "waves": 0,
+     "salinity": 35
+    }
+   },
+   "exits": [
+    {
+     "direction": "west",
+     "to": "saltmere:heron_beach"
+    },
+    {
+     "direction": "down",
+     "to": "saltmere:reef"
+    }
+   ],
+   "attrs": {
+    "terrain": "lake_water",
+    "temperature": 27,
+    "lighting": 65
+   },
+   "coords": [
+    3,
+    3,
+    0
+   ],
+   "map": {
+    "water_depth": 5
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:reef",
+   "name": "The Reef",
+   "description": "Corals in every color. Small fish dart between them and stop to look at you.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "water_depth": 9,
+     "salinity": 35
+    }
+   },
+   "exits": [
+    {
+     "direction": "up",
+     "to": "saltmere:lagoon"
+    },
+    {
+     "direction": "north",
+     "to": "saltmere:reef_wall"
+    }
+   ],
+   "attrs": {
+    "terrain": "reef",
+    "temperature": 25
+   },
+   "coords": [
+    3,
+    3,
+    -1
+   ],
+   "map": {
+    "water_depth": 9
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:reef_wall",
+   "name": "The Edge of the Reef",
+   "description": "The reef breaks off here. Oysters cling to the rock, and below you the water turns dark blue.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "water_depth": 20,
+     "salinity": 35
+    }
+   },
+   "exits": [
+    {
+     "direction": "south",
+     "to": "saltmere:reef"
+    },
+    {
+     "direction": "west",
+     "to": "saltmere:deep"
+    }
+   ],
+   "attrs": {
+    "terrain": "reef",
+    "temperature": 20
+   },
+   "coords": [
+    3,
+    4,
+    -1
+   ],
+   "map": {
+    "water_depth": 20
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:bay_floor",
+   "name": "The Floor of the Bay",
+   "description": "Kelp grows from the sand to the light above. A dark hull lies east of here.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "water_depth": 18,
+     "salinity": 34
+    }
+   },
+   "exits": [
+    {
+     "direction": "up",
+     "to": "saltmere:bay"
+    },
+    {
+     "direction": "east",
+     "to": "saltmere:wreck_deck"
+    }
+   ],
+   "attrs": {
+    "terrain": "kelp",
+    "temperature": 12
+   },
+   "coords": [
+    0,
+    4,
+    -1
+   ],
+   "map": {
+    "water_depth": 18
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:wreck_deck",
+   "name": "The Deck of the Wreck",
+   "description": "The mast has fallen over the side. An open hatch leads down into the hold.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "water_depth": 30,
+     "salinity": 34
+    }
+   },
+   "exits": [
+    {
+     "direction": "west",
+     "to": "saltmere:bay_floor"
+    },
+    {
+     "direction": "down",
+     "to": "saltmere:wreck_hold"
+    },
+    {
+     "direction": "up",
+     "to": "saltmere:strait"
+    },
+    {
+     "direction": "east",
+     "to": "saltmere:deep"
+    }
+   ],
+   "attrs": {
+    "terrain": "submerged_ruin",
+    "temperature": 11
+   },
+   "coords": [
+    1,
+    4,
+    -1
+   ],
+   "map": {
+    "water_depth": 30
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:wreck_hold",
+   "name": "The Hold of the Wreck",
+   "description": "Broken crates, silt and silence. It is dark here.",
+   "keywords": [],
+   "flags": [
+    "dark"
+   ],
+   "props": {
+    "map_attrs": {
+     "water_depth": 34,
+     "salinity": 34,
+     "turbidity": 60
+    }
+   },
+   "exits": [
+    {
+     "direction": "up",
+     "to": "saltmere:wreck_deck"
+    }
+   ],
+   "attrs": {
+    "terrain": "submerged_ruin",
+    "temperature": 10
+   },
+   "coords": [
+    1,
+    4,
+    -2
+   ],
+   "map": {
+    "water_depth": 34
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:deep",
+   "name": "The Blue Deep",
+   "description": "Blue above, black below. Nothing tells you how far it is to the bottom.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "water_depth": 150,
+     "salinity": 35,
+     "current": "east 1"
+    }
+   },
+   "exits": [
+    {
+     "direction": "west",
+     "to": "saltmere:wreck_deck"
+    },
+    {
+     "direction": "up",
+     "to": "saltmere:open_sea"
+    },
+    {
+     "direction": "down",
+     "to": "saltmere:sea_floor"
+    },
+    {
+     "direction": "east",
+     "to": "saltmere:reef_wall"
+    }
+   ],
+   "attrs": {
+    "terrain": "midwater",
+    "temperature": 9
+   },
+   "coords": [
+    2,
+    4,
+    -1
+   ],
+   "map": {
+    "water_depth": 150,
+    "current": "east 1"
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:sea_floor",
+   "name": "The Sea Floor",
+   "description": "Grey sand under a great weight of water. Lights shine in the east: a station stands there. North, the floor drops away.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "water_depth": 300,
+     "salinity": 35
+    }
+   },
+   "exits": [
+    {
+     "direction": "up",
+     "to": "saltmere:deep"
+    },
+    {
+     "direction": "north",
+     "to": "saltmere:trench"
+    },
+    {
+     "direction": "east",
+     "to": "saltmere:station_lock",
+     "flags": [
+      "door",
+      "closed"
+     ],
+     "door_name": "outer door"
+    }
+   ],
+   "attrs": {
+    "terrain": "sea_floor",
+    "temperature": 5
+   },
+   "coords": [
+    2,
+    4,
+    -2
+   ],
+   "map": {
+    "water_depth": 300
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:trench",
+   "name": "The Saltmere Trench",
+   "description": "Black rock falls away on both sides. Lumps of metal ore lie on the ground like potatoes.",
+   "keywords": [],
+   "flags": [],
+   "props": {
+    "map_attrs": {
+     "water_depth": 700,
+     "salinity": 35
+    }
+   },
+   "exits": [
+    {
+     "direction": "south",
+     "to": "saltmere:sea_floor"
+    }
+   ],
+   "attrs": {
+    "terrain": "trench",
+    "temperature": 3
+   },
+   "coords": [
+    2,
+    5,
+    -3
+   ],
+   "map": {
+    "water_depth": 700
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:station_lock",
+   "name": "The Station's Airlock",
+   "description": "The water drains away through a grating. Suits hang on the wall, and a pump fills air tanks.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "airlock",
+    "air_station"
+   ],
+   "props": {
+    "map_attrs": {
+     "map_layer": "building",
+     "oxygen": 100,
+     "pressure": 1
+    }
+   },
+   "exits": [
+    {
+     "direction": "west",
+     "to": "saltmere:sea_floor",
+     "flags": [
+      "door",
+      "closed"
+     ],
+     "door_name": "outer door"
+    },
+    {
+     "direction": "east",
+     "to": "saltmere:station_lab",
+     "flags": [
+      "door",
+      "closed"
+     ],
+     "door_name": "inner door"
+    }
+   ],
+   "attrs": {
+    "terrain": "corridor",
+    "indoors": true,
+    "temperature": 18
+   },
+   "coords": [
+    3,
+    4,
+    -2
+   ],
+   "map": {
+    "map_layer": "building",
+    "oxygen": 100,
+    "pressure": 1
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:station_lab",
+   "name": "The Research Laboratory",
+   "description": "Tanks with strange fish glow in the dark blue light of the windows.",
+   "keywords": [],
+   "flags": [
+    "safe"
+   ],
+   "props": {
+    "map_attrs": {
+     "map_layer": "building",
+     "oxygen": 100,
+     "pressure": 1
+    }
+   },
+   "exits": [
+    {
+     "direction": "north",
+     "to": "saltmere:station_quarters"
+    },
+    {
+     "direction": "west",
+     "to": "saltmere:station_lock",
+     "flags": [
+      "door",
+      "closed"
+     ],
+     "door_name": "inner door"
+    }
+   ],
+   "attrs": {
+    "terrain": "corridor",
+    "indoors": true,
+    "temperature": 18
+   },
+   "coords": [
+    4,
+    4,
+    -2
+   ],
+   "map": {
+    "map_layer": "building",
+    "oxygen": 100,
+    "pressure": 1
+   }
+  },
+  {
+   "kind": "room",
+   "id": "saltmere:station_quarters",
+   "name": "The Station's Quarters",
+   "description": "Six bunks, a table and a calendar with most of the days crossed out.",
+   "keywords": [],
+   "flags": [
+    "safe",
+    "bed"
+   ],
+   "props": {
+    "map_attrs": {
+     "map_layer": "building",
+     "oxygen": 100,
+     "pressure": 1
+    }
+   },
+   "exits": [
+    {
+     "direction": "south",
+     "to": "saltmere:station_lab"
+    }
+   ],
+   "attrs": {
+    "terrain": "corridor",
+    "indoors": true,
+    "temperature": 18
+   },
+   "coords": [
+    4,
+    5,
+    -2
+   ],
+   "map": {
+    "map_layer": "building",
+    "oxygen": 100,
+    "pressure": 1
+   }
+  }
+ ],
+ "prototypes": [
+  {
+   "id": "saltmere:air_scrubber",
+   "kind": "item",
+   "data": {
+    "name": "an air scrubber",
+    "keywords": [
+     "air",
+     "scrubber"
+    ],
+    "description": "It takes the stale air of a submarine and makes it fresh.",
+    "value": 900,
+    "gear": {
+     "category": "component",
+     "slots": [
+      [
+       "ship_system"
+      ]
+     ],
+     "material": "steel",
+     "weight": 120,
+     "durability": 200,
+     "vehicle": {
+      "kind": "utility",
+      "mass": 120,
+      "life_support": 1,
+      "draw": 1,
+      "channel": "life_support"
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:bilge_pump",
+   "kind": "item",
+   "data": {
+    "name": "a bilge pump",
+    "keywords": [
+     "bilge",
+     "pump"
+    ],
+    "description": "It never stops, and nobody thanks it.",
+    "value": 300,
+    "gear": {
+     "category": "component",
+     "slots": [
+      [
+       "ship_system"
+      ]
+     ],
+     "material": "steel",
+     "weight": 90,
+     "durability": 200,
+     "vehicle": {
+      "kind": "utility",
+      "mass": 90
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:chandler",
+   "kind": "npc",
+   "data": {
+    "name": "the ship chandler",
+    "keywords": [
+     "ship",
+     "chandler"
+    ],
+    "description": "A thin man with a pencil behind his ear.",
+    "greeting": "Fins, tanks, suits. What the sea wants from you, I sell.",
+    "resources": {
+     "health": {
+      "max": 80
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:deck_gun",
+   "kind": "item",
+   "data": {
+    "name": "a deck gun",
+    "keywords": [
+     "deck",
+     "gun"
+    ],
+    "description": "A naval gun on a turning mount.",
+    "value": 5000,
+    "gear": {
+     "category": "weapon",
+     "slots": [
+      [
+       "deck_gun"
+      ]
+     ],
+     "material": "steel",
+     "weight": 1500,
+     "durability": 600,
+     "weapon": {
+      "class": "naval_gun",
+      "profiles": {
+       "shoot": {
+        "rooms": 3,
+        "effective": 2
+       }
+      }
+     },
+     "vehicle": {
+      "kind": "weapon",
+      "size": "huge",
+      "mass": 1500,
+      "channel": "weapons"
+     },
+     "props": {
+      "environment": {
+       "weapon": {
+        "works": [
+         "water",
+         "air",
+         "ground"
+        ]
+       },
+       "arc": [
+        "fore",
+        "port",
+        "starboard"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:decoy_launcher",
+   "kind": "item",
+   "data": {
+    "name": "a decoy launcher",
+    "keywords": [
+     "decoy",
+     "launcher"
+    ],
+    "description": "It drops noisy decoys that torpedoes like better than ships.",
+    "value": 1400,
+    "gear": {
+     "category": "component",
+     "slots": [
+      [
+       "ship_system"
+      ]
+     ],
+     "material": "steel",
+     "weight": 80,
+     "durability": 200,
+     "vehicle": {
+      "kind": "utility",
+      "mass": 80,
+      "draw": 1
+     },
+     "props": {
+      "environment": {
+       "point_defense": 0.5
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:deep_suit",
+   "kind": "item",
+   "data": {
+    "name": "a deep-sea suit",
+    "keywords": [
+     "suit",
+     "deep-sea",
+     "deep"
+    ],
+    "description": "A suit of steel and glass with joints that hiss. It takes the weight of the sea for you.",
+    "value": 2500,
+    "gear": {
+     "category": "armor",
+     "slots": [
+      [
+       "chest"
+      ]
+     ],
+     "material": "steel",
+     "weight": 30,
+     "durability": 400,
+     "armor": {
+      "protection": {
+       "chest": 8
+      }
+     },
+     "props": {
+      "environment": {
+       "protects": {
+        "pressure": 90,
+        "cold": 60
+       },
+       "air": {
+        "seconds": 1800
+       },
+       "buoyancy": 6,
+       "swim": 0.6
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:fins",
+   "kind": "item",
+   "data": {
+    "name": "a pair of fins",
+    "keywords": [
+     "fins",
+     "pair"
+    ],
+    "description": "Long black swimming fins.",
+    "value": 25,
+    "gear": {
+     "category": "clothing",
+     "slots": [
+      [
+       "feet"
+      ]
+     ],
+     "material": "leather",
+     "weight": 0.8,
+     "durability": 60,
+     "props": {
+      "environment": {
+       "swim": 1.5
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:freighter",
+   "kind": "vehicle",
+   "data": {
+    "name": "the freighter Meridian",
+    "keywords": [
+     "freighter",
+     "meridian",
+     "ship"
+    ],
+    "description": "A rusty, reliable cargo ship with a high bridge.",
+    "stat_profile": "seagoing_ship",
+    "layout": "ship_hull",
+    "combat": {
+     "anatomy": "watercraft"
+    },
+    "vehicle": {
+     "category": "ship",
+     "movement": "ship",
+     "power": "marine_engine",
+     "control": "machine",
+     "damage": "watercraft",
+     "sensors": "ship_watch",
+     "interior": "freighter",
+     "mass": 2000000,
+     "cargo": 50000,
+     "tow": true,
+     "positions": {
+      "captain": {
+       "role": "captain",
+       "room": "bridge",
+       "protection": 0.8
+      },
+      "engineer": {
+       "role": "ship_engineer",
+       "room": "engine_room",
+       "protection": 0.8
+      }
+     },
+     "price": 300000
+    },
+    "props": {
+     "environment": {
+      "hull": "ship"
+     }
+    },
+    "equip": [
+     "saltmere:bilge_pump"
+    ]
+   }
+  },
+  {
+   "id": "saltmere:harbor_master",
+   "kind": "npc",
+   "data": {
+    "name": "the harbor master",
+    "keywords": [
+     "harbor",
+     "master"
+    ],
+    "description": "A broad woman in an oilskin coat. She knows every hull in the basin.",
+    "greeting": "The boats in the basin are for visitors. Bring them back in one piece.",
+    "resources": {
+     "health": {
+      "max": 120
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:harpoon_gun",
+   "kind": "item",
+   "data": {
+    "name": "a harpoon gun",
+    "keywords": [
+     "harpoon",
+     "gun"
+    ],
+    "description": "It shoots a barbed steel shaft, under water as well as above.",
+    "value": 220,
+    "gear": {
+     "category": "weapon",
+     "material": "steel",
+     "weight": 4,
+     "durability": 120,
+     "weapon": {
+      "class": "harpoon_gun",
+      "profiles": {
+       "shoot": {
+        "rooms": 1
+       }
+      }
+     },
+     "props": {
+      "environment": {
+       "weapon": {
+        "works": [
+         "underwater",
+         "water"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:kelp",
+   "kind": "item",
+   "data": {
+    "name": "a bundle of kelp",
+    "keywords": [
+     "bundle",
+     "kelp"
+    ],
+    "description": "Wet, brown and salty.",
+    "value": 2,
+    "gear": {
+     "category": "material",
+     "weight": 0.8
+    }
+   }
+  },
+  {
+   "id": "saltmere:lamp",
+   "kind": "item",
+   "data": {
+    "name": "a diving lamp",
+    "keywords": [
+     "diving",
+     "lamp"
+    ],
+    "description": "A yellow lamp that shines under water too.",
+    "value": 35,
+    "flags": [
+     "light"
+    ],
+    "gear": {
+     "category": "tool",
+     "weight": 0.7
+    }
+   }
+  },
+  {
+   "id": "saltmere:launch",
+   "kind": "vehicle",
+   "data": {
+    "name": "a harbor launch",
+    "keywords": [
+     "launch",
+     "motorboat"
+    ],
+    "description": "A fast motorboat with a towing hook.",
+    "stat_profile": "boat",
+    "layout": "boat_hull",
+    "combat": {
+     "anatomy": "watercraft"
+    },
+    "vehicle": {
+     "category": "boat",
+     "movement": "motorboat",
+     "power": "marine_engine",
+     "control": "machine",
+     "damage": "watercraft",
+     "sensors": "ship_watch",
+     "mass": 1800,
+     "cargo": 400,
+     "tow": true,
+     "towable": true,
+     "positions": {
+      "helm": {
+       "role": "helmsman",
+       "exposed": true
+      },
+      "deck": {
+       "role": "passenger",
+       "seats": 6,
+       "exposed": true
+      }
+     },
+     "price": 4000
+    },
+    "props": {
+     "environment": {
+      "hull": "motorboat"
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:life_vest",
+   "kind": "item",
+   "data": {
+    "name": "an orange life vest",
+    "keywords": [
+     "orange",
+     "life",
+     "vest"
+    ],
+    "description": "It keeps your head above water, whether you like it or not.",
+    "value": 30,
+    "gear": {
+     "category": "clothing",
+     "slots": [
+      [
+       "back"
+      ]
+     ],
+     "material": "cloth",
+     "weight": 1,
+     "durability": 50,
+     "props": {
+      "environment": {
+       "buoyancy": 20,
+       "swim": 0.8,
+       "protects": {
+        "treading": 1
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:manganese",
+   "kind": "item",
+   "data": {
+    "name": "a manganese nodule",
+    "keywords": [
+     "manganese",
+     "nodule"
+    ],
+    "description": "A heavy, dark lump of ore from the deep.",
+    "value": 25,
+    "gear": {
+     "category": "material",
+     "weight": 2
+    }
+   }
+  },
+  {
+   "id": "saltmere:mask",
+   "kind": "item",
+   "data": {
+    "name": "a diving mask",
+    "keywords": [
+     "diving",
+     "mask"
+    ],
+    "description": "A round window for your face.",
+    "value": 15,
+    "gear": {
+     "category": "clothing",
+     "slots": [
+      [
+       "face"
+      ]
+     ],
+     "material": "leather",
+     "weight": 0.4,
+     "durability": 40
+    }
+   }
+  },
+  {
+   "id": "saltmere:otter",
+   "kind": "npc",
+   "data": {
+    "name": "a river otter",
+    "keywords": [
+     "river",
+     "otter"
+    ],
+    "description": "It watches you with bright eyes and a fish in its paws. Nobody here has ever seen it come up for air.",
+    "resources": {
+     "health": {
+      "max": 35
+     }
+    },
+    "layout": "quadruped",
+    "props": {
+     "environment": {
+      "breathes": [
+       "air",
+       "water"
+      ],
+      "grants": [
+       "swim",
+       "dive"
+      ],
+      "protects": {
+       "cold": 20,
+       "pressure": 3,
+       "treading": 1
+      },
+      "swim": 1.6
+     }
+    },
+    "combat": {
+     "behavior": "defensive",
+     "natural": "natural:bite",
+     "anatomy": "quadruped",
+     "actions": [
+      "bite"
+     ]
+    }
+   }
+  },
+  {
+   "id": "saltmere:pearl",
+   "kind": "item",
+   "data": {
+    "name": "a pearl",
+    "keywords": [
+     "pearl"
+    ],
+    "description": "Small, round and full of light.",
+    "value": 90,
+    "gear": {
+     "category": "gem",
+     "weight": 0.1
+    }
+   }
+  },
+  {
+   "id": "saltmere:plate",
+   "kind": "item",
+   "data": {
+    "name": "a pressure plate",
+    "keywords": [
+     "pressure",
+     "plate"
+    ],
+    "description": "A curved steel plate for hulls and domes.",
+    "value": 40,
+    "gear": {
+     "category": "material",
+     "material": "steel",
+     "weight": 6
+    }
+   }
+  },
+  {
+   "id": "saltmere:raft",
+   "kind": "vehicle",
+   "data": {
+    "name": "a log raft",
+    "keywords": [
+     "raft",
+     "log"
+    ],
+    "description": "Six logs and a lot of rope.",
+    "stat_profile": "boat",
+    "layout": "boat_hull",
+    "combat": {
+     "anatomy": "watercraft"
+    },
+    "vehicle": {
+     "category": "boat",
+     "movement": "rowboat",
+     "control": "machine",
+     "damage": "watercraft",
+     "sensors": "vehicle",
+     "mass": 300,
+     "cargo": 150,
+     "towable": true,
+     "positions": {
+      "helm": {
+       "role": "driver",
+       "exposed": true
+      },
+      "aboard": {
+       "role": "passenger",
+       "seats": 3,
+       "exposed": true
+      }
+     },
+     "price": 40
+    },
+    "props": {
+     "environment": {
+      "hull": "raft"
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:rebreather",
+   "kind": "item",
+   "data": {
+    "name": "a rebreather",
+    "keywords": [
+     "rebreather"
+    ],
+    "description": "It cleans the air you breathe out and gives it back to you. Smaller than a tank, and it lasts longer.",
+    "value": 600,
+    "gear": {
+     "category": "clothing",
+     "slots": [
+      [
+       "face"
+      ]
+     ],
+     "material": "steel",
+     "weight": 3,
+     "durability": 80,
+     "props": {
+      "environment": {
+       "air": {
+        "seconds": 2400
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:reef_fish",
+   "kind": "item",
+   "data": {
+    "name": "a reef fish",
+    "keywords": [
+     "reef",
+     "fish"
+    ],
+    "description": "A bright fish, good to eat.",
+    "value": 6,
+    "gear": {
+     "category": "material",
+     "weight": 0.5
+    }
+   }
+  },
+  {
+   "id": "saltmere:rowboat",
+   "kind": "vehicle",
+   "data": {
+    "name": "a green rowboat",
+    "keywords": [
+     "rowboat",
+     "boat",
+     "green"
+    ],
+    "description": "A sturdy boat with two oars and a bucket.",
+    "stat_profile": "boat",
+    "layout": "boat_hull",
+    "combat": {
+     "anatomy": "watercraft"
+    },
+    "vehicle": {
+     "category": "boat",
+     "movement": "rowboat",
+     "control": "machine",
+     "damage": "watercraft",
+     "sensors": "vehicle",
+     "mass": 150,
+     "cargo": 200,
+     "towable": true,
+     "positions": {
+      "oars": {
+       "role": "driver",
+       "exposed": true
+      },
+      "bench": {
+       "role": "passenger",
+       "seats": 3,
+       "exposed": true
+      }
+     },
+     "price": 150
+    },
+    "props": {
+     "environment": {
+      "hull": "rowboat"
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:shark",
+   "kind": "npc",
+   "data": {
+    "name": "a reef shark",
+    "keywords": [
+     "reef",
+     "shark"
+    ],
+    "description": "Grey, slim and quick. It circles you without hurry.",
+    "resources": {
+     "health": {
+      "max": 70
+     }
+    },
+    "props": {
+     "environment": {
+      "breathes": [
+       "water"
+      ],
+      "grants": [
+       "swim",
+       "dive"
+      ],
+      "protects": {
+       "pressure": 60,
+       "cold": 30,
+       "treading": 1
+      }
+     }
+    },
+    "combat": {
+     "behavior": "defensive",
+     "natural": "natural:bite",
+     "anatomy": "quadruped",
+     "actions": [
+      "bite"
+     ]
+    },
+    "flags": [
+     "aquatic"
+    ]
+   }
+  },
+  {
+   "id": "saltmere:sloop",
+   "kind": "vehicle",
+   "data": {
+    "name": "the sloop Petrel",
+    "keywords": [
+     "sloop",
+     "petrel",
+     "sailboat"
+    ],
+    "description": "A small sailing boat with a white hull and a red sail.",
+    "stat_profile": "boat",
+    "layout": "boat_hull",
+    "combat": {
+     "anatomy": "watercraft"
+    },
+    "vehicle": {
+     "category": "boat",
+     "movement": "sailboat",
+     "control": "machine",
+     "damage": "watercraft",
+     "sensors": "ship_watch",
+     "mass": 2500,
+     "cargo": 800,
+     "towable": true,
+     "positions": {
+      "helm": {
+       "role": "helmsman",
+       "exposed": true
+      },
+      "deck": {
+       "role": "deckhand",
+       "seats": 5,
+       "exposed": true
+      }
+     },
+     "price": 1800
+    },
+    "props": {
+     "environment": {
+      "hull": "sailboat"
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:submarine",
+   "kind": "vehicle",
+   "data": {
+    "name": "the submarine Narwhal",
+    "keywords": [
+     "submarine",
+     "narwhal"
+    ],
+    "description": "A long grey hull with a short tower. Its hatch stands open while it lies in the harbor.",
+    "stat_profile": "submarine",
+    "layout": "submarine_hull",
+    "combat": {
+     "anatomy": "watercraft"
+    },
+    "vehicle": {
+     "category": "submarine",
+     "movement": "submarine",
+     "power": "submarine_power",
+     "control": "machine",
+     "damage": "watercraft",
+     "sensors": "submarine_suite",
+     "interior": "submarine",
+     "mass": 800000,
+     "cargo": 4000,
+     "positions": {
+      "captain": {
+       "role": "captain",
+       "room": "control",
+       "protection": 0.9
+      },
+      "gunner": {
+       "role": "gunner",
+       "room": "torpedo_room",
+       "weapons": [
+        "torpedo_tube"
+       ],
+       "protection": 0.9
+      },
+      "engineer": {
+       "role": "ship_engineer",
+       "room": "engine_room",
+       "protection": 0.9
+      }
+     },
+     "price": 900000
+    },
+    "props": {
+     "environment": {
+      "hull": "submarine",
+      "life_support": "submarine_air"
+     }
+    },
+    "equip": [
+     "saltmere:torpedo_tube",
+     "saltmere:air_scrubber",
+     "saltmere:decoy_launcher"
+    ]
+   }
+  },
+  {
+   "id": "saltmere:sunken_goods",
+   "kind": "item",
+   "data": {
+    "name": "a sealed crate",
+    "keywords": [
+     "sealed",
+     "crate"
+    ],
+    "description": "A small crate from the hold of the wreck, still sealed with wax.",
+    "value": 40,
+    "gear": {
+     "category": "material",
+     "weight": 3
+    }
+   }
+  },
+  {
+   "id": "saltmere:swimming_teacher",
+   "kind": "npc",
+   "data": {
+    "name": "the swimming teacher",
+    "keywords": [
+     "teacher",
+     "swimming"
+    ],
+    "description": "She has a whistle around her neck and wet hair.",
+    "greeting": "First you float. Then you swim. Then, if you like, you dive.",
+    "resources": {
+     "health": {
+      "max": 100
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:tank",
+   "kind": "item",
+   "data": {
+    "name": "an air tank",
+    "keywords": [
+     "air",
+     "tank"
+    ],
+    "description": "A steel bottle on two straps, with a gauge.",
+    "value": 120,
+    "gear": {
+     "category": "clothing",
+     "slots": [
+      [
+       "back"
+      ]
+     ],
+     "material": "steel",
+     "weight": 8,
+     "durability": 150,
+     "props": {
+      "environment": {
+       "air": {
+        "seconds": 900
+       },
+       "buoyancy": 1
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:timber",
+   "kind": "item",
+   "data": {
+    "name": "a tarred beam",
+    "keywords": [
+     "tarred",
+     "beam"
+    ],
+    "description": "Good wood, tarred against the sea.",
+    "value": 6,
+    "gear": {
+     "category": "material",
+     "material": "wood",
+     "weight": 4
+    }
+   }
+  },
+  {
+   "id": "saltmere:torpedo_tube",
+   "kind": "item",
+   "data": {
+    "name": "a torpedo tube",
+    "keywords": [
+     "torpedo",
+     "tube"
+    ],
+    "description": "A launcher for a submarine's bow.",
+    "value": 6000,
+    "gear": {
+     "category": "weapon",
+     "slots": [
+      [
+       "torpedo_tube"
+      ]
+     ],
+     "material": "steel",
+     "weight": 900,
+     "durability": 500,
+     "weapon": {
+      "class": "torpedo_launcher",
+      "profiles": {
+       "launch": {
+        "rooms": 3,
+        "effective": 3
+       }
+      }
+     },
+     "vehicle": {
+      "kind": "weapon",
+      "size": "huge",
+      "mass": 900,
+      "draw": 1,
+      "channel": "weapons"
+     },
+     "props": {
+      "environment": {
+       "weapon": {
+        "works": [
+         "underwater",
+         "water"
+        ]
+       },
+       "arc": [
+        "fore"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:trident",
+   "kind": "item",
+   "data": {
+    "name": "a fishing trident",
+    "keywords": [
+     "fishing",
+     "trident"
+    ],
+    "description": "Three barbed points on a long shaft.",
+    "value": 60,
+    "gear": {
+     "category": "weapon",
+     "material": "steel",
+     "weight": 2.5,
+     "durability": 100,
+     "weapon": {
+      "class": "spear",
+      "profiles": {
+       "thrust": {}
+      }
+     },
+     "props": {
+      "environment": {
+       "weapon": {
+        "works": [
+         "underwater",
+         "water"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "saltmere:wetsuit",
+   "kind": "item",
+   "data": {
+    "name": "a wetsuit",
+    "keywords": [
+     "wetsuit"
+    ],
+    "description": "Thick, tight and warm.",
+    "value": 80,
+    "gear": {
+     "category": "clothing",
+     "slots": [
+      [
+       "chest"
+      ]
+     ],
+     "material": "leather",
+     "weight": 2.5,
+     "durability": 80,
+     "props": {
+      "environment": {
+       "protects": {
+        "cold": 14
+       },
+       "buoyancy": 2
+      }
+     }
+    }
+   }
+  }
+ ],
+ "resets": [
+  {
+   "id": "harbor_maste",
+   "type": "npc",
+   "proto": "saltmere:harbor_master",
+   "room": "saltmere:quay",
+   "limit": 1
+  },
+  {
+   "id": "chandler1",
+   "type": "npc",
+   "proto": "saltmere:chandler",
+   "room": "saltmere:chandlery",
+   "limit": 1
+  },
+  {
+   "id": "swimming_tea",
+   "type": "npc",
+   "proto": "saltmere:swimming_teacher",
+   "room": "saltmere:school",
+   "limit": 1
+  },
+  {
+   "id": "shark1",
+   "type": "npc",
+   "proto": "saltmere:shark",
+   "room": "saltmere:reef_wall",
+   "limit": 1
+  },
+  {
+   "id": "otter1",
+   "type": "npc",
+   "proto": "saltmere:otter",
+   "room": "saltmere:marsh",
+   "limit": 1
+  }
+ ],
+ "records": {
+  "shop": {
+   "chandler": {
+    "name": "The Ship Chandler",
+    "keeper": "saltmere:chandler",
+    "room": "saltmere:chandlery",
+    "currency": "crowns",
+    "wallet": 20000,
+    "max_stock": 20,
+    "restock_every": 600,
+    "restock_amount": 3,
+    "sells": [
+     "saltmere:fins",
+     "saltmere:life_vest",
+     "saltmere:wetsuit",
+     "saltmere:mask",
+     "saltmere:lamp",
+     "saltmere:tank",
+     "saltmere:rebreather",
+     "saltmere:deep_suit",
+     "saltmere:trident",
+     "saltmere:harpoon_gun",
+     "saltmere:timber",
+     "saltmere:plate"
+    ],
+    "buys": [
+     "saltmere:reef_fish",
+     "saltmere:pearl",
+     "saltmere:kelp",
+     "saltmere:manganese",
+     "saltmere:sunken_goods"
+    ],
+    "unlimited": true
+   }
+  },
+  "map_marker": {
+   "wreck_buoy": {
+    "name": "Wreck buoy",
+    "kind": "landmark",
+    "room": "saltmere:bay",
+    "description": "The buoy over the old wreck."
+   },
+   "station": {
+    "name": "Research station",
+    "kind": "landmark",
+    "room": "saltmere:station_lock"
+   }
+  }
+ }
+}

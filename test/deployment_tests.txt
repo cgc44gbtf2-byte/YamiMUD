@@ -3,6 +3,7 @@
 # deployment.test_timeout (120 s) on a small server, without network and
 # without reading /proc (the candidate sandbox allows neither). The
 # full suite is run before a release is made (docs/TESTING.md).
+test/unit/test_ad_release_smoke.rb
 test/unit/test_release_smoke.rb
 test/unit/test_core.rb
 test/unit/test_storage.rb

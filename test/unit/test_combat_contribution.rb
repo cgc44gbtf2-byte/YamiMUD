@@ -150,7 +150,6 @@ class TestCombatContribution < Minitest::Test
     assert_in_delta 10, part(y, hal, "support"), 0.01, "no more support than the enemy took damage"
   end
 
-  # (Refreshing a buff: test/unit/test_ashen_dominion_campaign.rb, with a real technique.)
 
   # -- companions, parties, disconnects ---------------------------------------------------------------------
 

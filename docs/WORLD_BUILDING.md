@@ -56,7 +56,7 @@ Contents:
 
 ### Zones
 
-Zones sit above areas. The default levels are `universe > world > continent > region`; set `world.hierarchy` to anything, e.g. `[galaxy, system, planet, continent]`. A zone may be the child of any zone at a higher level (levels can be skipped). Areas may sit in any zone (`aedit set parent <zone>`) or outside every zone.
+Zones sit above areas. The default levels are `universe > galaxy > star_system > world > planet > continent > region > zone` (1.1.4; four of them before); use those the game needs, set `world.hierarchy` to anything, or let a pack add one ([Maps](MAPPING.md#the-hierarchy)). A zone may be the child of any zone at a higher level (levels can be skipped). Areas may sit in any zone (`aedit set parent <zone>`) or outside every zone.
 
 A zone has a name, description, level and parent, plus:
 - `owners`: accounts that may build anywhere inside the zone;
@@ -70,10 +70,11 @@ Several universes can live side by side. Each has its own calendar, climates, ru
 ### Inheritance
 
 ```
-world.defaults < universe < world < continent < region < area < terrain defaults < room attributes
+world.defaults < map space < universe < world < continent < region < area < terrain defaults < room attributes
 ```
 
 - Plain values (temperature, climate, calendar, lighting, ...) are overridden by the more specific level.
+- A map space may have an `env` of its own ([Maps](MAPPING.md#map-spaces)), such as no gravity in orbit; anything below overrides it. *(1.1.4)*
 - `hazards` accumulate down the chain.
 - `rules` merge, more specific winning; `restrictions` accumulate.
 - Terrain fields `visibility`, `cover` and `indoors` are defaults the room can override. Terrain `lighting` and `temperature` *adjust* the inherited values: a forest dims daylight; it does not fix the light level.
@@ -114,8 +115,12 @@ With `world.require_review: true`, area builders can draft but only admins or ow
 | hazards | list | accumulates | Hazard ids (data for content packs) |
 | resources | id=amount | no | Resource amounts (data for content packs) |
 | owner | text | yes | In-world owner (a guild, a player, ...) |
+| map_space | id | yes | The map it is drawn on ([Maps](MAPPING.md#map-spaces)) *(1.1.4)* |
+| map_layer | id | yes | What kind of place it is: surface, subterranean, orbit, ... *(1.1.4)* |
+| water_depth, current, pressure, gravity, radiation, oxygen | number (current: text) | yes | Shown on overlays *(1.1.4)*. With the pack `environments` they do something to people and vessels ([Environments](ENVIRONMENTS.md#places)) *(1.1.5)* |
+| atmosphere, wind, waves, humidity, toxicity, corrosion, salinity, turbidity | id, text or number | yes | The same *(1.1.5)* |
 
-Rooms also have **coordinates** (`x y [z]`, optional). They place rooms on maps and guide pathfinding, and are indexed per *map space*: the nearest world-level zone, so separate universes never collide.
+Rooms also have **coordinates** (`x y [z]`, optional). They place rooms on maps and guide pathfinding, and are indexed per *map space*: `map_space` where it is set, else the nearest world-level zone, so separate universes never collide.
 
 **Room flags.** Built in:
 - `dark`, `safe`, `private`, `solitary` (capacity 1);
@@ -149,6 +154,7 @@ Terrains come from content packs (the DSL, with optional hooks) or from builders
 | temperature | Temperature modifier |
 | indoors | Sheltered from sky and weather |
 | hazards | Hazard ids |
+| layer | The map layer of its rooms, such as `underwater` *(1.1.4)* |
 | requires | Movement requirements (e.g. `swim`) |
 | flags | Free flags |
 | description | Description |
@@ -393,7 +399,7 @@ Item prototypes get a `value` (`oedit <proto> set value 10`). Players use `list`
 
 **Branches (1.0.11).** Quests with the same `branch` (a group id) are opposing paths: a character takes only one. `branch_lock: accept` (the default) records the choice when the quest is taken, and abandoning it doesn't free the other paths; `branch_lock: complete` records it on completion, abandoning frees them, and meanwhile no second path can be taken. Completion checks everything again, so nothing pays for two paths. Characters saved with opposing quests (possible before 1.0.11) are reconciled at login: the path completed first, or else taken first, stands; the others are set aside in `quest_log["suspended"]` (kept, not deleted); no reward is taken back. Events: `quest_branch_chosen`, `quest_suspended`. `collect` and `deliver` count stacks by their quantity, and a delivery splits a stack, taking exactly what the objective asks (before 1.0.10 a stack of five counted as one).
 
-**Resets** (1.0.10): `respawn: <seconds>` on a reset refills a slot only that long after its occupant left (killed, taken, despawned); a slot never filled fills at once. The vacancies are saved (`world/respawns.json`), so a restart doesn't skip them. A cancellable `before_reset_spawn` event (area, reset, room, prototype) lets a pack hold a spawn back (Ashen Dominion's world bosses wait for their conditions).
+**Resets** (1.0.10): `respawn: <seconds>` on a reset refills a slot only that long after its occupant left (killed, taken, despawned); a slot never filled fills at once. The vacancies are saved (`world/respawns.json`), so a restart doesn't skip them. A cancellable `before_reset_spawn` event (area, reset, room, prototype) lets a pack hold a spawn back (a game's world bosses, say, wait for their conditions).
 
 Players `talk <npc>` (greeting from the prototype's `greeting` field, quests ready to hand in, quests on offer), then `quest accept`, `quest list`, `quest info`, `quest complete` and `quest abandon`. `visit` and `talk` objectives are recorded as they happen while the quest is active; the others are checked when completing. Completion happens at the giver, checks everything first and then takes deliveries and pays rewards in one step, all within one command, so its acknowledgement waits for durability like any other change. Every form is validated when typed (`qedit welcome set objectives fly:moon` → "kinds are visit, talk, ..."), and `draft validate` also checks that referenced rooms and prototypes exist.
 
@@ -426,11 +432,9 @@ All generators take `seed` (the same seed and parameters always give the same ar
 
 ## 10. Mapping and GMCP
 
-- `map [radius]` shows the surroundings. Players see rooms they have explored, `?` for unexplored rooms next to them, and terrain symbols in terrain colours. Rooms with up or down exits are highlighted, and a legend explains the symbols.
-- `map floor +1` / `map floor -1` shows other floors.
-- `map area [area] [z]` maps a whole area (builders); `draft map` maps a draft.
+Since 1.1.4 maps have a document of their own: [Maps and navigation](MAPPING.md) (what players see, map spaces, layers, markers, routes, automatic travel, transport services, Studio tools, validation, GMCP). For builders, `map area [area] [z]` maps a whole area, and `draft map` maps a draft.
 
-**Layout.** Rooms with coordinates in the same map space are placed exactly. Otherwise positions come from exit directions, and rooms that would overlap are left out rather than drawn over each other.
+**Layout.** Rooms with coordinates in the same map space are placed exactly. Otherwise positions come from exit directions, and a room whose place is taken is drawn beside it. (Before 1.1.4 it was left out.)
 
 **Exploration history** (rooms visited) and discovered secret exits are saved with each character.
 

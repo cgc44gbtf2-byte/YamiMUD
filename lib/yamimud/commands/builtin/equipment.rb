@@ -71,7 +71,7 @@ module YamiMUD
 
         def fmt(ctx) = ctx.engine.presentation.format_for(ctx.session || ctx.actor)
 
-        # (1.0.0) Slot by slot, on the formatter. Item names in their
+        # Slot by slot, on the formatter. Item names in their
         # rarity's tier colour, with enhancement levels (+3), condition when
         # not pristine, appearance effects and any reason it isn't working.
         # 'detailed' adds quality, rarity and condition columns; 'compact'
@@ -190,7 +190,7 @@ module YamiMUD
           ctx.reply(describe(g, item, ctx.actor))
         end
 
-        # (1.0.0) An item as a card: at the top its rarity and quality, its
+        # An item as a card: at the top its rarity and quality, its
         # name in its tier's colour, its weapon rank, what it is made of and
         # what it is; then only the parts that apply to it: condition and
         # fit, attack profiles side by side, defence, bonuses (equal
@@ -301,7 +301,7 @@ module YamiMUD
             max = sd && (sd["max"] || sd["pieces"].size)
             have = worn.dig(sid, "count").to_i
             on = Array(worn.dig(sid, "thresholds")).map(&:to_i)
-            # (1.0.12) each bonus at its piece count, what is active in colour
+            # each bonus at its piece count, what is active in colour
             rows = (sd ? sd["bonuses"] : {}).map do |c, b|
               desc = Array(b["mods"]).map { |m| "#{fmt_mod(m)} #{(m['stat'] || m['resource']).to_s.tr('_', ' ')}" }
               desc << (b["description"].to_s[/\A[^:]+/] || b["description"]) if b["description"]
@@ -329,7 +329,7 @@ module YamiMUD
           f.card(head, blocks, max: staff ? 100 : 64)
         end
 
-        # (1.0.0) An ascended item's card parts: its tiers, capacities and
+        # An ascended item's card parts: its tiers, capacities and
         # what is dormant; its appearance (what the owner can perceive).
         def ascension_blocks(g, item, v, f, cap)
           asc = v.ascension
@@ -558,14 +558,14 @@ module YamiMUD
 
         def fmt_op(m) = { "percent" => "%", "mult" => "x", "override" => "=" }[m["op"]] || "+"
 
-        # (1.0.0) Each set: completion (a bar), pieces worn and missing, every
+        # Each set: completion (a bar), pieces worn and missing, every
         # bonus marked on or off, abilities unlocked, and the next bonus.
         def sets(ctx)
           g = sys(ctx)
           f = fmt(ctx)
           info = g.state(ctx.actor).sets || {}
           wanted = ctx.args.to_s.strip
-          list = wanted.empty? ? info.keys : [g.defs.find(:set, wanted)&.id || ctx.fail!("There is no set #{wanted}.")]
+          list = wanted.empty? ? info.keys : [g.defs.find(:set, wanted)&.id || ctx.fail!("There is no equipment set called '#{wanted}'.")]
           ctx.fail!("You wear no pieces of any set.") if list.empty?
           parts = []
           list.each do |sid|
@@ -588,7 +588,7 @@ module YamiMUD
               parts << "  #{on ? '{green}' : '{dim}'}#{c} pieces: #{desc.join(', ')}{x}#{on ? '' : f.c(:dim, ' (inactive)')}"
             end
             parts << "  #{f.c(:dim, s['description'])}" if s["description"] && !s["description"].to_s.empty? # (1.0.12)
-            if (sa = s["ascension"]) # (1.0.0) bonuses for ascended pieces
+            if (sa = s["ascension"]) # bonuses for ascended pieces
               ai = i["ascension"] || { "thresholds" => [], "pieces" => 0, "points" => 0 }
               parts << "  {bwhite}Ascended{x}: #{ai['pieces']} pieces, #{ai['points']} tiers in all"
               sa["thresholds"].each do |th|

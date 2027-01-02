@@ -108,7 +108,7 @@ module YamiMUD
         out
       end
 
-      # (1.0.12) A whole effect line in the effect's colour (its colour
+      # A whole effect line in the effect's colour (its colour
       # words keep theirs): "lines" layout, a colour display.
       def line_paint(t, a, mode, how = :full)
         return t if t.nil? || t.to_s.empty? || %w[text simple].include?(mode)
@@ -121,7 +121,7 @@ module YamiMUD
 
       def lines_layout? = policy("effect_layout").to_s != "prose"
 
-      # (1.0.12) What a person is known by in a room: an effect they chose
+      # What a person is known by in a room: an effect they chose
       # or earned for themselves (a halo, glowing eyes) before one that
       # comes on its own (an aura from their gear, their gear's rank); then
       # the higher priority; then of the person before about them before
@@ -187,7 +187,7 @@ module YamiMUD
         return nil if mode == "off"
 
         seen = visible_effects(e, observer, level: level).select { |_, how| how == :full }
-        # (1.0.12) what is most their own first: an effect of the person
+        # what is most their own first: an effect of the person
         # (a halo), then one about them (an aura), then their gear's
         a = signature_effect(seen.map(&:first).select { |x| x.defn["room"] })
         a && fx_text(a, "room", mode: mode == "color" ? "full" : mode, pronoun: look_pronoun(e))

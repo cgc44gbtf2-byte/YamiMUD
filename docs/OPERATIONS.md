@@ -5,7 +5,7 @@ Starting, configuring, restarting without disconnecting players, backups and rec
 ## Starting
 
 ```sh
-bin/yamimud                       # config/yamimud.yml (Ashen Dominion, 1.0.13): telnet :4000, TLS :4443, WebSocket :4080
+bin/yamimud                       # config/yamimud.yml (Ashen Dominion): telnet :4000, TLS :4443, WebSocket :4080
 ```
 
 **Becoming owner:** on first start the server prints a one-time token (also in `data/bootstrap_token`). Log in with any account and type `bootstrap <token>`. Alternatively, with the server stopped, run `bin/yamimud --create-owner NAME`. Accounts never become owner just by being first.
@@ -56,6 +56,7 @@ ruby bench/studio.rb WORLD_DIR                       # the Studio at that size (
 ruby bench/autosave.rb WORLD_DIR                     # autosave latency by phase
 ruby bench/stats.rb WORLD_DIR [--baseline] [--no-resources]   # statistics and resources (RPG.md, RESOURCES.md)
 ruby bench/gear.rb WORLD_DIR                         # equipment and crafting (EQUIPMENT.md)
+ruby bench/environments.rb                           # water, air and space: seas, sectors, ships, people exposed, routes (ENVIRONMENTS.md)
 ruby bench/combat.rb WORLD_DIR                       # live combat (COMBAT.md)
 ruby bench/combat_sim.rb                             # headless battle simulation (COMBAT.md)
 ruby bench/vehicles.rb [--active 1000]               # mounts and vehicles, self-contained world (VEHICLES.md)
@@ -65,7 +66,11 @@ ruby bench/vehicles.rb [--active 1000]               # mounts and vehicles, self
 
 Everything is in `config/yamimud.yml` (loaded with `YAML.safe_load`; every key is documented there). Content packs are listed under `game.content_packs` in load order; see [CONTENT_PACKS.md](CONTENT_PACKS.md).
 
-The title screen is `server.banner_file` (colour tags allowed; 1.0.14: `%{name}`, `%{version}` and `%{online}`, how many players are in the game, are filled in), and `server.motd_file` is shown after entering the game. Both bundled configs use Ashen Dominion's (`content/ashen_dominion/banner.txt` and `motd.txt`); with `null` the banner is one plain line. A config of your own keeps what it says: add the two lines to use them.
+The title screen is `server.banner_file` (colour tags allowed; 1.0.14: `%{name}`, `%{version}` and `%{online}`, how many players are in the game, are filled in), and `server.motd_file` is shown after entering the game. `config/yamimud.yml` and `config/ashen_dominion.yml` use Ashen Dominion's (`content/ashen_dominion/banner.txt` and `motd.txt`); with `null` the banner is one plain line.
+
+Without a `banner_file`, a game that goes by the engine's name greets with the YamiMUD logo in text, the version and how many are online *(1.1.5)*; `server.banner_art: false`, or a name of your own in `server.name`, makes it one line. `%{logo}` puts the logo into a file of your own. `who` and `wizlist` are headed by the same name. `wizlist` lists whoever holds the role builder, admin or owner now (`setrole <account> <role>`); there is no list to keep.
+
+**Policies and terms of service** *(1.1.5)*. `policies` (also `rules`, `tos`) shows them in the game, section by section, and typed instead of an account name it shows them to somebody who has no account yet. The text is [POLICIES.md](POLICIES.md) while the game goes by the engine's name. For a game of your own, name a file in `server.policy_file`: plain text with `## ` before the title of each section. Two things in it only you can say: `server.policy_contact` (whom to ask about personal data) and `server.policy_retention` (how long which data are kept, in a sentence). Until they are set, the section on privacy says that they are not published yet. The server does not ask anybody to accept the policies, and keeps no record of who has read them.
 
 **Staff tools (1.0.14).** `goto` takes builders and admins to a room by id or name, a player (or the start of a name), an NPC or an object (`goto npc sentry`, `goto 2.sentry`). Rooms have no numbers: when several things match, the list is numbered and `goto #2` goes to the second. `where` shows where everyone online is, or every player, NPC and object of a name; `rooms <words | area>` searches rooms. Admins: `restore <player | here | all>` refills every resource, heals injuries, clears combat states and every cooldown (1.0.15), for them and their companions, audited; a pack clears its own timers on the `staff_restored` event. Ashen Dominion adds `max` and `profset` (`help ashen_staff`).
 
@@ -159,7 +164,22 @@ The manual procedure, without the deployment system:
 5. **(1.0.9) Expand the world if a pack says so.** Seed areas are copied into a world only once, so a pack release that adds to its world declares a *world expansion*. A server that finds one pending logs it and does not seed the new areas on its own. With the server stopped:
    - `bin/yamimud --expand-seeds` shows what would be added and any conflicts, and changes nothing;
    - `bin/yamimud --expand-seeds --apply` backs the data up, verifies the backup (the same check results as the data, file by file identical), then applies the expansion in one transaction and records it.
-   It only adds: rooms, exits into the new rooms, prototypes, resets and records the release lists. It never changes or removes a room, NPC, item, structure, property, territory, character or account. Applying it twice adds nothing. A conflict refuses the whole apply and leaves the data untouched. Conflicts are: an id already taken, a direction an existing room already uses for somewhere else, coordinates another room holds, or an addition leading nowhere. `--skip-conflicts` leaves out exactly the conflicting parts. To undo, stop the server and `--restore` the `-pre-expansion` backup the command named. Ashen Dominion 1.0.9 is the first such expansion ([its procedure](games/ASHEN_DOMINION.md#expanding-an-existing-world)).
+   It only adds: rooms, exits into the new rooms, prototypes, resets and records the release lists. It never changes or removes a room, NPC, item, structure, property, territory, character or account. Applying it twice adds nothing. A conflict refuses the whole apply and leaves the data untouched. Conflicts are: an id already taken, a direction an existing room already uses for somewhere else, coordinates another room holds, or an addition leading nowhere. `--skip-conflicts` leaves out exactly the conflicting parts. To undo, stop the server and `--restore` the `-pre-expansion` backup the command named.
+
+### Upgrading from 1.0.0
+
+1.1 saves data in the same format (schema 10) as 1.0.0, so nothing is migrated.
+
+1. In the game: `backup`, then `shutdown`. Keep a copy of the whole folder.
+2. Unpack it into a new folder. Copy your `config/yamimud.yml`, `data/`, `backups/`, and packs of your own from `content/` into it. If you changed a bundled pack, bring your change over by hand.
+3. In your configuration, set `game.content_dir: "auto"` if you want to use in-game updates. New settings have defaults; `ruby bin/yamimud --check-config` checks the file.
+4. `ruby bin/yamimud --fsck` checks the data; `ruby bin/yamimud` starts the game.
+
+What you may notice:
+
+- Fights look different, not play differently: they are told by the new combat presentation. `combat compact` is the shortest. Round-based combat is off unless you choose it (`combat: { mode: rounds }`).
+- A journal in a shared `storage.fallback_dir` that still holds transactions nobody can be shown to own stops the start with what to do (`--fallback-status`). Nothing is thrown away or replayed into another game's world.
+- The data can still be opened by 1.0.0, since the format is the same. 1.0.0 doesn't know what 1.1 added (aliases, automatic techniques, score choices), so restore your copy if you go back for good.
 
 There is **no downgrade across a schema bump**. An older engine refuses data with a newer schema rather than load it and silently drop what it doesn't know. To go back, stop the server, restore the `-pre-migration` backup and run the old release. Anything done since the upgrade is lost.
 

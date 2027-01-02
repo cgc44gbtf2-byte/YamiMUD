@@ -57,7 +57,7 @@ module YamiMUD
       # Who an event is about, when a tracker doesn't say.
       WHO_KEYS = %w[actor character owner by entity buyer].freeze
 
-      # (1.0.26) a practice target, whose blows and hurts are no record
+      # a practice target, whose blows and hurts are no record
       def training?(e) = !!(e && @engine.combat.respond_to?(:practice_withholds?) && @engine.combat.practice_withholds?(e, "records"))
 
       # -- time ------------------------------------------------------------------------------------

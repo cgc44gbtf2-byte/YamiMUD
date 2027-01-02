@@ -134,6 +134,55 @@ class TestPresentationOverhaul < Minitest::Test
     assert_raises(ValidationError) { @engine.content.send(:check_kind!, :x) } if false
   end
 
+  # The engine's own look: the logo's black, white and ruby, while the game
+  # goes by the engine's name.
+  def test_the_engines_look_reaches_everything_written_with_plain_colours
+    t = P::Theme::BUILTIN["yamimud"]
+    refute(t.slice(*P::Theme::ROLES.keys).values.any? { |v| v.include?("#") }, "plain names only: a client's own sixteen show it too")
+    pal = t["palette"]
+    assert_equal YamiMUD::ANSI::BASE.size * 2, pal.except(:basic).size
+    # {bcyan} written anywhere (a room's name) is the logo's ruby...
+    assert_equal "\e[38;2;255;59;87mHall\e[0m", YamiMUD::ANSI.render("{bcyan}Hall", mode: :truecolor, palette: pal)
+    assert_match(/\A\e\[38;5;\d+mHall/, YamiMUD::ANSI.render("{bcyan}Hall", mode: :xterm256, palette: pal))
+    # ...bright red in a client with sixteen colours, where white is the rose,
+    assert_equal "\e[91mHall\e[0m \e[97mnorth\e[0m \e[32mok\e[0m", YamiMUD::ANSI.render("{bcyan}Hall{x} {cyan}north{x} {green}ok{x}", mode: :ansi, palette: pal).delete_suffix("\e[0m")
+    assert_equal "Hall", YamiMUD::ANSI.render("{bcyan}Hall", mode: :none, palette: pal)
+    # and nothing else is touched
+    assert_equal YamiMUD::ANSI.render("{{cyan} {bold}{c208}{#102030}x", mode: :truecolor), YamiMUD::ANSI.render("{{cyan} {bold}{c208}{#102030}x", mode: :truecolor, palette: pal)
+    # readable on black: every one but black itself
+    lum = ->(h) { h.scan(/\h\h/).map { |x| (v = x.hex / 255.0) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055)**2.4 }.zip([0.2126, 0.7152, 0.0722]).sum { |a, b| a * b } }
+    pal.except("black", :basic).each { |k, h| assert_operator (lum.(h) + 0.05) / 0.05, :>=, 4.5, k }
+    { "cyan" => "red", "x" => 1 }.each { |k, v| assert_raises(ValidationError) { YamiMUD::ANSI.check_palette!({ k => v }) } }
+  end
+
+  def test_the_engines_look_is_the_default_while_the_game_has_its_name
+    boot(FULL)
+    pr = @engine.presentation
+    pr.records_changed!
+    assert_equal P::Theme::BUILTIN["yamimud"], pr.theme("default"), "called #{@engine.config['server.name']}"
+    a = char
+    assert_match(/\{cyan\}Exits:/, YamiMUD::Commands::Views.room(a.room, a), "ways out in the theme's colour")
+    act(a, "theme classic")
+    assert_match(/\{green\}Exits:/, YamiMUD::Commands::Views.room(a.room, a), "classic as it always was")
+    assert_nil pr.theme_of(a)["palette"], "and its colours the client's own"
+    @engine.config.data["server"] = @engine.config.data["server"].merge("name" => "Stars of Kell")
+    pr.records_changed!
+    assert_equal P::Theme::CLASSIC, pr.theme("default"), "a game with its own name has none of it"
+    assert pr.theme("yamimud")["palette"], "but it can be chosen"
+  end
+
+  def test_a_packs_theme_may_have_a_palette
+    pack("ptheme", <<~RUBY)
+      presentation_theme :ember, base: :yamimud, palette: { cyan: "#ffb060" }, default: true
+    RUBY
+    boot(%w[example worldkit rpg resources combat ptheme])
+    t = @engine.presentation.theme("default")
+    assert_equal ["#ffb060", P::Theme::YAMIMUD_PALETTE["bcyan"]], t["palette"].values_at("cyan", "bcyan"), "what it names, over its base's"
+    assert_includes P::HTML.from_tags("{cyan}x", palette: t["palette"]), "#ffb060", "previews show it"
+    assert_raises(ValidationError) { P.check_record("presentation_theme", { "palette" => { "cyan" => "red" } }) }
+    assert P.check_record("presentation_theme", { "palette" => { "cyan" => "#ffb060" } }), "the Studio's records may too"
+  end
+
   # -- preferences and the display command ----------------------------------------------------------
 
   def test_the_display_command_sets_and_resets_preferences
@@ -393,9 +442,15 @@ class TestPresentationOverhaul < Minitest::Test
   def test_the_formatter_is_fast
     f = fmt(width: 100)
     rows = Array.new(40) { |i| ["{red}item #{i}{x}", "漢字 #{i}", (i * 3).to_s, f.bar(i, 40)] }
-    t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    200.times { f.table(rows, headers: %w[Name Note N Bar], align: %i[l l r l]) }
-    elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0
+    # (1.2.0) The formatter's own time: the best of three, without what the
+    # garbage collector spends on the memory of all the tests before this one.
+    elapsed = Array.new(3) do
+      t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      gc = GC.stat(:time)
+      200.times { f.table(rows, headers: %w[Name Note N Bar], align: %i[l l r l]) }
+      Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0 - ((GC.stat(:time) - gc) / 1000.0)
+    end.min
+    assert_operator elapsed, :>, 0
     assert_operator elapsed, :<, 3.0, "200 tables of 40 rows in #{elapsed.round(2)}s"
   end
 

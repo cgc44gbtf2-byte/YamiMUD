@@ -156,7 +156,7 @@ module YamiMUD
         :dead
       end
 
-      # (1.0.34) In a worker: closes every socket it was forked with. After a
+      # In a worker: closes every socket it was forked with. After a
       # copyover the players' connections and the listening ports are open
       # from the start, and a worker's copy would keep them so. A worker
       # talks through pipes only. (Beyond FD_SCAN open files the end of the
@@ -221,7 +221,7 @@ module YamiMUD
           nil
         end
         Process.kill("TERM", worker.pid)
-        # (1.0.32) one that was only just started, on a busy machine, may not
+        # one that was only just started, on a busy machine, may not
         # act on it in time: a copyover must not leave it behind
         until Process.wait(worker.pid, Process::WNOHANG)
           Process.kill("KILL", worker.pid) if (waited = waited.to_i + 1) == KILL_AFTER

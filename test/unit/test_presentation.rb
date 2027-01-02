@@ -379,7 +379,7 @@ class TestPresentation < Minitest::Test
     P::Prefs.set(@engine, r, "prompt", "detailed")
     assert_includes ANSI.strip(@engine.presentation.prompt(sess)), "[fighting a grey wolf", "the prompt follows the mount's fight"
     run_for(10)
-    t = P::Theme::DEFAULT
+    t = @engine.presentation.theme("default") # (the game's theme)
     plain = rl.map { |l| ANSI.strip(l) }
     ours = rl.select { |l| ANSI.strip(l).sub(/\A[◦o] /, "").start_with?("A black warhorse's") } # (1.0.12: marked as your companion's)
     refute_empty ours, plain.inspect
@@ -496,7 +496,7 @@ class TestPresentation < Minitest::Test
     assert_equal P::Messages::DEFAULTS["combat.critical"], d["messages"]["combat.critical"]["text"]
     opts = { "width" => 60, "charset" => "ascii", "theme" => "high_contrast" }
     r = api.presentation_preview(b, opts.merge("kind" => "help", "query" => "combat"))
-    assert_match(/\A-- Combat -+ \d+ entries \n/, r["plain"])
+    assert_match(/\A-- Combat -+ \d+ entries\n/, r["plain"])
     assert_includes r["html"], "<span style=", "rendered colour"
     r = api.presentation_preview(b, opts.merge("kind" => "entry", "record" => { "id" => "fishing", "text" => "Cast <b>.", "summary" => "Fish.", "examples" => ["fish"] }))
     assert_includes r["html"], "Cast &lt;b&gt;.", "escaped"

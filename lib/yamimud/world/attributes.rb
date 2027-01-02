@@ -26,9 +26,36 @@ module YamiMUD
       "cover" => { type: :int, range: 0..100, inherit: true, doc: "concealment offered" },
       "hazards" => { type: :list, inherit: :union, doc: "hazard ids present (data for content packs)" },
       "resources" => { type: :counts, inherit: false, doc: "resource id => amount" },
-      "owner" => { type: :string, inherit: true, doc: "in-world owner (organisation, player, ...)" }
+      "owner" => { type: :string, inherit: true, doc: "in-world owner (organisation, player, ...)" },
+      # Maps (docs/MAPPING.md)
+      "map_space" => { type: :id, inherit: true, doc: "map space the room is in (its own coordinates, bounds and floors)" },
+      "map_layer" => { type: :id, inherit: true, doc: "environmental layer (surface, underwater, subterranean, orbit, ...)" },
+      # Told and shown on maps. They do something to people and vehicles only
+      # with environment definitions (docs/ENVIRONMENTS.md).
+      "water_depth" => { type: :num, range: 0..100_000, inherit: true, doc: "depth of the water here, or how deep below its surface this is" },
+      "current" => { type: :string, inherit: true, doc: "current of the water or air, e.g. 'north 2'" },
+      "pressure" => { type: :num, range: 0..1_000_000, inherit: true, doc: "ambient pressure (1 = one atmosphere)" },
+      "gravity" => { type: :num, range: 0..1000, inherit: true, doc: "gravity (1 = that of the Earth, 0 = weightless)" },
+      "radiation" => { type: :num, range: 0..1_000_000, inherit: true, doc: "radiation level" },
+      "oxygen" => { type: :num, range: 0..100, inherit: true, doc: "breathable oxygen in percent (100 = normal air)" },
+      "atmosphere" => { type: :id, inherit: true, doc: "atmosphere definition (what the air is made of)" },
+      "humidity" => { type: :num, range: 0..100, inherit: true, doc: "humidity in percent" },
+      "wind" => { type: :string, inherit: true, doc: "wind, e.g. 'west 40' (from where it pushes to, km/h)" },
+      "toxicity" => { type: :num, range: 0..100, inherit: true, doc: "poison in the air or water (0 none .. 100)" },
+      "corrosion" => { type: :num, range: 0..100, inherit: true, doc: "how strongly it eats at things (0 none .. 100)" },
+      "salinity" => { type: :num, range: 0..400, inherit: true, doc: "salt in the water (35 = the sea)" },
+      "waves" => { type: :num, range: 0..20, inherit: true, doc: "height of the waves in meters" },
+      "turbidity" => { type: :num, range: 0..100, inherit: true, doc: "how cloudy the water is (0 clear .. 100)" }
     }.freeze
 
+    # Attributes that came with 1.1.4. They are saved beside the others, in a
+    # part of the document that earlier versions pass over, so that a game can
+    # go back to one (docs/MAPPING.md, "Upgrading").
+    MAPPING = %w[map_space map_layer water_depth current pressure gravity radiation oxygen].freeze
+    # Those that came with 1.1.5. 1.1.4 refuses a document that has them among
+    # its own, so they are saved in the copy (COPY) alone.
+    ENVIRONMENT = %w[atmosphere humidity wind toxicity corrosion salinity waves turbidity].freeze
+    NEWER = (MAPPING + ENVIRONMENT).freeze
     INHERITABLE = SCHEMA.select { |_, s| s[:inherit] }.keys.freeze
     ID = /\A[a-z][a-z0-9_]{0,31}\z/
     MAX_LIST = 32
@@ -38,6 +65,85 @@ module YamiMUD
 
     def known?(key) = SCHEMA.key?(key.to_s)
     def inheritable?(key) = INHERITABLE.include?(key.to_s)
+
+    # [the attributes every version knows, those of 1.1.4, the copy of all
+    # newer ones], for saving.
+    def split(hash)
+      return [hash, nil, nil] if hash.none? { |k, _| NEWER.include?(k) }
+
+      own = hash.slice(*MAPPING)
+      [hash.except(*NEWER), own.empty? ? nil : own, hash.slice(*NEWER)]
+    end
+
+    # Versions before 1.1.4 leave out "map" and "env_map" when they save a
+    # room, area or zone. What was in them is therefore kept a second time
+    # among its props, which every version keeps, under this name (1.1.5). It
+    # is taken out again when read: builders and packs never see it.
+    COPY = "map_attrs"
+
+    # The attributes of a saved room ("attrs" and "map"), area or zone ("env"
+    # and "env_map"). What 1.1.4 knows counts from the copy only where the
+    # original is missing.
+    def read(doc, older, newer)
+      kept = copied(doc["props"].is_a?(Hash) ? doc["props"][COPY] : nil)
+      own = doc[newer].is_a?(Hash) ? doc[newer].merge(kept&.slice(*ENVIRONMENT) || {}) : kept
+      own ? (doc[older] || {}).merge(own) : doc[older] || {}
+    end
+
+    # (someone may have edited it as an ordinary property meanwhile: what is
+    # not valid is left out, and the rest of the world loads)
+    def copied(copy)
+      return nil unless copy.is_a?(Hash)
+
+      copy.select do |k, v|
+        NEWER.include?(k) && !check(k, v).nil?
+      rescue ValidationError => e
+        Log.warn("#{COPY}: #{e.message}; left out")
+        false
+      end
+    end
+
+    # A document's props without the copy, and with it for saving.
+    def bare(props) = props.is_a?(Hash) && props.key?(COPY) ? props.except(COPY) : props || {}
+    def with_copy(props, newer) = newer ? props.merge(COPY => newer) : props
+
+    # A whole area or geography document to be read. An earlier version than
+    # 1.1.4 leaves none of the originals in it. So where one is left, 1.1.4 or
+    # later saved the document, and an entry with only the copy is one whose
+    # attributes were taken away since (1.1.4 does not know of the copies).
+    def settled(doc)
+      return doc unless doc.is_a?(Hash)
+
+      parts = { "rooms" => "map", "zones" => "env_map" }.filter_map { |k, newer| [k, newer, doc[k]] if doc[k].is_a?(Array) }
+      return doc unless doc["env_map"].is_a?(Hash) || parts.any? { |_, newer, l| l.any? { |x| x.is_a?(Hash) && x[newer].is_a?(Hash) } }
+
+      parts.reduce(settle(doc, "env_map")) do |d, (k, newer, l)|
+        l.any? { |x| outdated?(x, newer) } ? d.merge(k => l.map { |x| settle(x, newer) }) : d
+      end
+    end
+
+    def outdated?(doc, newer)
+      copy = doc.is_a?(Hash) && !doc[newer].is_a?(Hash) && doc["props"].is_a?(Hash) && doc["props"][COPY]
+      copy.is_a?(Hash) && MAPPING.any? { |k| copy.key?(k) }
+    end
+
+    def settle(doc, newer)
+      return doc unless outdated?(doc, newer)
+
+      rest = doc["props"][COPY].slice(*ENVIRONMENT)
+      doc.merge("props" => rest.empty? ? bare(doc["props"]) : doc["props"].merge(COPY => rest))
+    end
+
+    # Was it saved without the copy (by 1.1.4)?
+    def uncopied?(doc, newer) = doc[newer].is_a?(Hash) && !(doc["props"].is_a?(Hash) && doc["props"].key?(COPY))
+
+    # The fields in which two saved documents differ. Of the copy only what
+    # is nowhere else counts, as "environment".
+    def changed_fields(one, other)
+      list = (one.keys | other.keys).reject { |k| k == "props" ? bare(one[k]) == bare(other[k]) : one[k] == other[k] }
+      a, b = [one, other].map { |d| (c = d["props"].is_a?(Hash) && d["props"][COPY]).is_a?(Hash) ? c.slice(*ENVIRONMENT) : {} }
+      a == b ? list : list + ["environment"]
+    end
 
     # Validates and normalises one value; nil means "unset".
     def check(key, value)

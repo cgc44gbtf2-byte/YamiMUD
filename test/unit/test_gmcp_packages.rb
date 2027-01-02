@@ -83,7 +83,8 @@ class TestGmcpPackages < Minitest::Test
     %w[Char.Vitals Char.Skills Client.GUI Client.Map Client.Media External.Discord].each { |n| refute_includes names, n }
     @engine.shutdown!
 
-    all = YAML.safe_load(File.read(File.join(ROOT, "config", "ashen_dominion.yml"))).dig("game", "content_packs")
+    all = %w[example worldkit rpg resources equipment combat vehicles economy advancement appearance effects ranks skills
+             skill_combat ascension companions parties notes extraction territory property warfare construction achievements environments aquatic aviation space]
     boot({}, packs: all)
     full = names
     %w[Char.Vitals Char.Skills Char.Combat Char.Equipment Char.Vehicle War.Status Achievements.Titles Economy.Trade].each { |n| assert_includes full, n }

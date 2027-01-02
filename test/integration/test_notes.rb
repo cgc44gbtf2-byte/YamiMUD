@@ -99,6 +99,31 @@ class TestNotes < Minitest::Test
     assert_equal 1, ev[:note_deleted].size
   end
 
+  # (1.1.0) "Saved." and a backup include what was written a moment ago
+  # (boards and journals keep their own files, written seconds later).
+  def test_a_full_save_includes_what_was_just_written
+    nboot
+    p = player("Alice", role: "owner")
+    %w[saveall backup].each_with_index do |cmd, i|
+      act(p, "journal write Day #{i} = Entry number #{i}.")
+      files = -> { Dir.glob(File.join(@root, "data", "notes", "people", "*.json")).map { |f| File.read(f) }.join }
+      refute_includes files.call, "Entry number #{i}."
+      act(p, cmd)
+      @engine.store.writer&.flush
+      @engine.completions.drain
+      assert_includes files.call, "Entry number #{i}.", cmd
+    end
+    # and one that can't be saved is never "Saved."
+    act(p, "journal write Lost = Not on disk.")
+    @ns.define_singleton_method(:flush) { |force: false| @forced_failure = "disk full" if force }
+    err = nil
+    @engine.snapshot_everything(reason: "test") { |e| err = e }
+    @engine.store.writer&.flush
+    @engine.completions.drain
+    assert_match(/not notes \(disk full\)/, err.message)
+    @ns.singleton_class.remove_method(:flush)
+  end
+
   def test_only_the_author_edits_and_deletes
     nboot
     a = player("Alice")

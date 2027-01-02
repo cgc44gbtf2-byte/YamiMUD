@@ -16,9 +16,10 @@ module YamiMUD
       def self.detached_area(doc)
         raise ValidationError, "not an area document" unless doc.is_a?(Hash)
 
+        doc = Attributes.settled(doc)
         area = Area.new(key: doc.fetch("key"), name: doc["name"] || doc["key"], builders: doc["builders"] || [],
                         reset_interval: doc["reset_interval"] || 600, flags: doc["flags"] || [],
-                        props: doc["props"] || {})
+                        props: Attributes.bare(doc["props"]))
         area.load_extras(doc)
         Array(doc["prototypes"]).each do |ph|
           proto = Prototype.from_h(ph)
@@ -205,10 +206,11 @@ module YamiMUD
         live.keywords = draft.keywords
         live.replace_flags(draft.flags)
         live.replace_props(draft.props)
+        moved = live.coords != draft.coords || live.attrs["map_space"] != draft.attrs["map_space"]
+        unindex_coords(live) if moved
         live.load_attrs(draft.attrs)
-        old = live.coords
         live.load_coords(draft.coords)
-        coords_changed(live, old) if old != live.coords
+        index_coords(live) if moved
         live.exits.replace(draft.exits)
       end
     end

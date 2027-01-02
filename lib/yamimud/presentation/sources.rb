@@ -2,10 +2,10 @@
 
 module YamiMUD
   module Presentation
-    # (1.0.11) What a modifier, an effect or a skill's access comes from,
-    # in words a player knows: "the Kharn Greatblade", "the Bastion
+    # What a modifier, an effect or a skill's access comes from,
+    # in words a player knows: "the Iron Greatblade", "the Bastion
     # Warplate set", "your weapon rank", "Second Heart", never
-    # "item:i-mxsgj19k0272f" or "ad_passive". Used by every command that
+    # "item:i-mxsgj19k0272f" or "my_passive". Used by every command that
     # shows sources to players (stats, resources, skills, effects).
     #
     # Built in: item:<id>, ascension:<id>, set:<id>, technique:<id> and
@@ -13,7 +13,7 @@ module YamiMUD
     # spell:<id>, modification:<id>, encumbrance. A content pack names its
     # own sources:
     #
-    #   modifier_source_label(:ad_passive) { |source, modifier_id, entity, api| "Second Heart" }
+    #   modifier_source_label(:my_passive) { |source, modifier_id, entity, api| "Second Heart" }
     #
     # (the hook answers nil to fall back). Anything else is shown with its
     # words: "spell:slow" as "slow", "admin" as "admin".
@@ -46,7 +46,7 @@ module YamiMUD
         when "injury" then (n = defn(engine.combat, :injury, id)) && "an injury (#{n.downcase})"
         when "modification" then defn(engine.appearance, :modification, id)
         when "encumbrance" then "what you carry"
-        # (1.0.12) appearance effects' own sources, in words
+        # appearance effects' own sources, in words
         when "entity" then id ? words(id) : "your choice"
         when "auto" then "your equipment"
         when "condition" then "something you earned"

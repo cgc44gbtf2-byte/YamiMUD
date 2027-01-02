@@ -76,15 +76,17 @@ A pack's packages go when it is unloaded and are replaced when it is reloaded. T
 
 Names cover the messages under them: `Char.Login` is `Char.Login.Default`, `.Credentials` and `.Result`. `Core` (`Hello`, `Supports`, `Ping`, `Goodbye`) is always there and isn't listed.
 
-With the bundled configurations (both run the stock packs and Ashen Dominion), 57:
+With every bundled pack loaded, 60:
 
 | From | Packages (all version 1) |
 |---|---|
-| Engine | `Char.Name`, `Char.Login`, `Room.Info`, `Comm.Channel`, `Yami.Input` (GMCP WebSocket only, so 56 over Telnet) |
+| Engine | `Char.Name`, `Char.Login`, `Room.Info`, `Comm.Channel`, `Yami.Input` and `Yami.UI` (GMCP WebSocket only, so 57 over Telnet) |
+| Maps | `Yami.Map` ([Maps and navigation](MAPPING.md#gmcp)) |
 | Statistics, resources, skills | `Char.Stats`, `Char.Vitals`, `Char.Resources`, `Char.Skills` |
 | Combat | `Char.Combat`, `Char.Techniques`, `Char.Autotech` |
 | Equipment | `Char.Equipment`, `Char.Inventory`, `Char.Crafting` |
-| Vehicles | `Char.Vehicle` |
+| Vehicles | `Char.Vehicle` (with `environment` for vessels, 1.1.5) |
+| Environments | `Char.Environment` ([what it says](ENVIRONMENTS.md#gmcp)), only with the pack `environments` *(1.1.5)* |
 | Economy | `Char.Wallet`, `Economy.Notice`, `Economy.Shop`, `Economy.Market`, `Economy.Business`, `Economy.Trade`, `Economy.Shipment` |
 | Appearance | `Room.Occupants`, `Char.Appearance`, `Char.Look` |
 | Companions | `Companion.List`, `Companion.Status`, `Companion.Stats`, `Companion.Resources`, `Companion.Abilities`, `Companion.Equipment`, `Companion.Bond`, `Companion.Progression`, `Companion.Appearance` |
@@ -96,9 +98,9 @@ With the bundled configurations (both run the stock packs and Ashen Dominion), 5
 | Construction | `Construction.Here`, `Construction.Projects`, `Construction.Structures` |
 | Achievements | `Achievements.Summary`, `Achievements.Earned`, `Achievements.Progress`, `Achievements.Titles`, `Achievements.Season` |
 
-Listed only when configured under `mudlet:`: `Client.GUI` (`gui_url`), `Client.Map` (`map_url`), `Client.Media` (`media_url`), `External.Discord` (`discord_invite`, `discord_application_id` or `discord_status`). A pack that plays sounds without `media_url` registers `Client.Media` itself. A system switched off, without content, or with its `gmcp`/`protocol` setting off is left out.
+`Yami.UI` is the [web client's](WEB_CLIENT.md#what-the-server-sends): sent only to a client that asks for it.
 
-Ashen Dominion adds no packages of its own: its survival, techniques, companions and wars travel in the systems' packages above.
+Listed only when configured under `mudlet:`: `Client.GUI` (`gui_url`), `Client.Map` (`map_url`), `Client.Media` (`media_url`), `External.Discord` (`discord_invite`, `discord_application_id` or `discord_status`). A pack that plays sounds without `media_url` registers `Client.Media` itself. A system switched off, without content, or with its `gmcp`/`protocol` setting off is left out.
 
 ## Watching GMCP
 

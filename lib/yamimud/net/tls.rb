@@ -26,7 +26,7 @@ module YamiMUD
       raise ConfigError, "TLS setup failed: #{e.message}"
     end
 
-    # (1.0.25) The names a self-signed certificate is for: a domain name
+    # The names a self-signed certificate is for: a domain name
     # goes in as DNS, an IP address (v4 or v6) as IP, as clients check them.
     # Several may be given, separated by commas or spaces.
     def subject_alt_names(hostname)
@@ -63,7 +63,7 @@ module YamiMUD
       key_file = File.join(dir, "self_signed.key")
       sans = subject_alt_names(hostname)
       have = File.file?(cert_file) && File.file?(key_file)
-      # (1.0.25) a certificate made for other names (tls.hostname changed,
+      # a certificate made for other names (tls.hostname changed,
       # or made before IP addresses were recorded as such) is made again
       if have && names_in(cert_file) != canonical(sans)
         Log.info("the self-signed TLS certificate in #{dir} is for other names; making one for #{sans.join(', ')}")

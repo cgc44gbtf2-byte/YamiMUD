@@ -105,7 +105,7 @@ module YamiMUD
 
     # -- initiating negotiation -------------------------------------------
 
-    # (1.0.0) An offer made while a withdrawal of the same option still
+    # An offer made while a withdrawal of the same option still
     # waits for the client's DONT (echo turned back on, then off again for
     # a retried password) is queued and sent once that DONT arrives: before,
     # it was dropped and the retry was echoed in plain sight.

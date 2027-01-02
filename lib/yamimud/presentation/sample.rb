@@ -38,7 +38,7 @@ module YamiMUD
         )
       end
 
-      # (1.0.0) More sample screens for the Studio: the game's own screens
+      # More sample screens for the Studio: the game's own screens
       # laid out by the same formatter, with made-up values (touching
       # nothing). Each takes the preview's theme, width, character set,
       # screen-reader mode and detail.
@@ -97,7 +97,7 @@ module YamiMUD
         exits = "#{f.c(:label, 'Exits:')} #{%w[east north].map { |e| f.c(:exit, e) }.join(' ')}"
         unless sections
           return f.lines(f.c(:subheading, "A Wolf Den Clearing"), f.wrap(desc), f.c(:dim, "A cold wind stirs the pines."),
-                         "{green}Exits: east north{x}", "  a battered shield", "{bwhite}Marla is here.{x}", "{yellow}A wolf cub is here.{x}")
+                         f.c(:exit, "Exits: east north"), "  a battered shield", "{bwhite}Marla is here.{x}", "{yellow}A wolf cub is here.{x}")
         end
         f.lines("#{title}  #{f.c(:dim, 'Kennels and Workshop')}", f.wrap(desc), f.c(:dim, "A cold wind stirs the pines."), "",
                 f.section("Players", ["  {bwhite}Marla is here.{x}"]),
@@ -106,7 +106,7 @@ module YamiMUD
                 f.section("Objects", ["  a battered shield"]), exits)
       end
 
-      # (1.0.12) The combat feed in each mode, as players read it: the same
+      # The combat feed in each mode, as players read it: the same
       # made-up fight (a party against a sand wyrm), told compact, standard,
       # cinematic and detailed, with a boss banner and the HUD line.
       def combat(f)
@@ -122,7 +122,7 @@ module YamiMUD
                     "{@label}Target   {x} Kael", "{@boss}#{r.rule(w)}{x}"]
                  end
         standard = ["{@ally}Kael slashes the sand wyrm across the flank.{x}", "  {!result} {@ally}27 slashing damage{x}",
-                    "{!ability} {@ability}TECHNIQUE — RIVING CUT{x}", "{@you_hit}You carve a devastating arc through the sand wyrm's flank.{x}",
+                    "{!ability} {@ability}TECHNIQUE — CRESCENT STRIKE{x}", "{@you_hit}You carve a devastating arc through the sand wyrm's flank.{x}",
                     "  {!result} {@dmg_out}84 slashing damage{x} {@critical}[CRITICAL]{x}",
                     "{!telegraph} {@telegraph}THE SAND WYRM — DEVOUR{x}", "{@enemy_ability}The sand wyrm opens its jaws as the ground trembles.{x}",
                     "  {@warn}Incoming area attack!{x} {@dim}(2s, can be interrupted){x}",

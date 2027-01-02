@@ -299,7 +299,7 @@ module YamiMUD
       def technique_status(e, tid)
         t = technique!(tid)
         known = technique_known?(e, t.id)
-        # (1.0.13) learn_requires is for learning: a learned technique never asks it again
+        # learn_requires is for learning: a learned technique never asks it again
         return [:learned, technique_problems(e, t, learning: false) + technique_use_problems(e, t)] if known
 
         why = technique_problems(e, t)
@@ -369,7 +369,7 @@ module YamiMUD
         @defs.techniques.values.select { |t| kind.nil? || t.kind == kind.to_s }.map { |t| [t, *technique_status(e, t.id)] }
       end
 
-      # (1.0.31) The three below answer what a list of a thousand techniques
+      # The three below answer what a list of a thousand techniques
       # is asked again and again, without working out why each one is locked:
       # the skills it needs are looked at first, each skill's value once
       # (memo: a Hash kept for one list), and most stop there. They agree
@@ -567,7 +567,7 @@ module YamiMUD
         return unless done.positive? || act.defn["sets_state"] # (1.0.36: a stance taken counts too)
 
         target = Array(act.targets).first
-        return if Array(act.targets).any? { |x| @engine.combat.practice_withholds?(x, "skills") } # (1.0.26) training, not practice
+        return if Array(act.targets).any? { |x| @engine.combat.practice_withholds?(x, "skills") } # training, not practice
 
         award_rules(actor, "technique", "tech:#{act.id}", true, { "techniques" => [t.id] },
                     repeat_key: target && !target.equal?(actor) ? "t:#{target.respond_to?(:id) ? target.id : target.object_id}" : "self:#{t.id}")
@@ -602,7 +602,7 @@ module YamiMUD
                 tx.remove(spec["id"]) if refreshed # (refreshed, never stacked)
                 tx.apply(spec)
               end
-              # (1.0.11) refreshing an effect the ally already has is no new support
+              # refreshing an effect the ally already has is no new support
               note_support(actor, e, SUPPORT_EFFECT_POINTS, kind: "aid") unless refreshed
               present_effect(actor, e, kind: :buff, name: t.name, duration: spec["duration"])
               1
@@ -610,7 +610,7 @@ module YamiMUD
               c = @engine.combat
               had = c.respond_to?(:has_state?) && c.has_state?(e, x["state"])
               ok = c.respond_to?(:set_state) && c.set_state(e, x["state"], source: "technique:#{t.id}", duration: x["duration"])
-              # (1.0.11) a protective state newly given to an ally is support too
+              # a protective state newly given to an ally is support too
               note_support(actor, e, SUPPORT_EFFECT_POINTS, kind: "aid") if ok && !had
               sd = c.respond_to?(:defs) ? c.defs.state(x["state"].to_s) : nil
               present_effect(actor, e, kind: :state, name: sd&.name || x["state"].to_s.tr("_", " "),
@@ -622,11 +622,11 @@ module YamiMUD
         end
       end
 
-      # (1.0.10) Support points for an effect that isn't healing (a buff,
+      # Support points for an effect that isn't healing (a buff,
       # a protective state) given to an ally in a fight.
       SUPPORT_EFFECT_POINTS = 10
 
-      # (1.0.12) Told through the combat feed (Combat::Feed#present_effect):
+      # Told through the combat feed (Combat::Feed#present_effect):
       # words only, after the effect was applied.
       def present_effect(actor, target, **kw)
         c = @engine.combat
@@ -1160,7 +1160,7 @@ module YamiMUD
         ev.subscribe(:combat_defense_succeeded, owner: :skills) { |x| from_defense(x) }
         ev.subscribe(:combat_action_completed, owner: :skills) { |x| technique_used(x[:act], x[:actor]) }
         ev.subscribe(:item_crafted, owner: :skills) { |x| from_event(x[:actor], "craft", "craft:#{x[:job]}", x[:outcome].to_s != "failure", "disciplines" => discipline_of(x[:recipe]), "recipes" => [x[:recipe].to_s]) }
-        ev.subscribe(:resource_extracted, owner: :skills) { |x| from_event(x[:character], "extract", "ext:#{x[:deposit]}:#{x[:resource]}", true, "resources" => [x[:resource].to_s], "deposits" => [x[:deposit].to_s]) }
+        ev.subscribe(:resource_extracted, owner: :skills) { |x| from_event(x[:character], "extract", "ext:#{x[:deposit]}:#{x[:resource]}", true, "resources" => [x[:resource].to_s], "deposits" => [x[:deposit].to_s], "categories" => category_of(x)) }
         ev.subscribe(:harvested, owner: :skills) { |x| from_event(x[:actor], "harvest", "harv:#{x[:node]&.id}", true, {}) }
         ev.subscribe(:combat_injury_treated, owner: :skills) { |x| from_treat(x) }
         ev.subscribe(:actor_entered, owner: :skills) { |x| from_explore(x) }
@@ -1205,6 +1205,12 @@ module YamiMUD
         g.enabled? ? [g.defs.recipe(rid.to_s)&.[]("discipline").to_s] : []
       end
 
+      # The kind of thing taken from a deposit (ore, timber, fish).
+      def category_of(event)
+        x = @engine.extraction
+        [(event[:category] || (x.enabled? && x.defs.resource(event[:resource].to_s)&.[]("category"))).to_s]
+      end
+
       def practice_rules(on)
         key = [@defs.version, on]
         (@practice_idx ||= {})[key] ||= begin
@@ -1219,7 +1225,7 @@ module YamiMUD
         out = { "action_kinds" => [act.defn["kind"].to_s], "action_categories" => [act.defn["category"].to_s],
                 "uses" => [act.defn["uses"].to_s], "ranged" => [%w[ranged throw].include?(act.defn["uses"].to_s).to_s] }
         g = @engine.gear
-        # (1.0.32) An ordinary attack names no weapon of its own: what it is
+        # An ordinary attack names no weapon of its own: what it is
         # made with is in the profile decided when it was declared.
         weapon = act.weapon || ((id = act.profile&.[]("item")) && world&.find(id))
         if weapon && g.enabled? && g.gear?(weapon)
@@ -1231,7 +1237,7 @@ module YamiMUD
           out["weapon_categories"] = []
           out["weapon_tags"] = []
           out["weapon_classes"] = []
-          # (1.0.36) An ordinary attack with empty hands is unarmed, though
+          # An ordinary attack with empty hands is unarmed, though
           # its action says "weapon" (whatever is held).
           out["uses"] |= ["unarmed"] if act.defn["uses"].to_s == "weapon" && act.profile && act.profile["item"].nil? && act.defn["kind"].to_s == "attack"
         end
@@ -1248,7 +1254,7 @@ module YamiMUD
 
         key = "t:#{target.respond_to?(:id) ? target.id : target.object_id}"
         award_rules(actor, on, "#{on}:#{act.id}:#{x[:hit]}:#{target.object_id}", true, combat_attrs(act), repeat_key: key)
-        # (1.0.36) A technique that lands is practised, though harm is all it
+        # A technique that lands is practised, though harm is all it
         # does (technique_used counts what others change; once for either).
         t = act.actor.equal?(actor) && technique_for_action(actor, act.defn.id) or return
         award_rules(actor, "technique", "tech:#{act.id}", true, { "techniques" => [t.id] }, repeat_key: key)
@@ -1409,7 +1415,7 @@ module YamiMUD
         end
       end
 
-      # (1.0.12) Progress told during a fight ("You have learned...", "You
+      # Progress told during a fight ("You have learned...", "You
       # can now use...", a rank, a milestone) waits for its end with the
       # fight's other news; what a technique does now is told now.
       def tell(e, text, progress: false)

@@ -15,10 +15,22 @@ module YamiMUD
       def projectiles = @projectiles.values
       def projectiles_in(room) = (@projectiles_by_room[room.id] || {}).values
 
+      # A weapon shoots what it (or its ammunition) says; the action's own
+      # projectile is for weapons that say nothing. An action that uses no
+      # weapon (a spell) has its own.
       def projectile_def(a)
-        id = a.defn["projectile"] || (a.profile || {})["projectile"]
-        id ||= a.data.dig(:ammo, "ammo", "projectile") if a.data[:ammo]
-        @defs.projectile(id)
+        own = (a.profile || {})["projectile"]
+        own ||= a.data.dig(:ammo, "ammo", "projectile") if a.data[:ammo]
+        id = a.defn["uses"] == "ranged" ? own || a.defn["projectile"] : a.defn["projectile"] || own
+        @defs.projectile(id) || @defs.projectile(a.defn["projectile"])
+      end
+
+      # What it is called: a cannon that says nothing of its projectile still
+      # fires a shell, not the action's arrow.
+      def projectile_noun(a, pd)
+        prof = a.profile || {}
+        said = a.defn["uses"] == "ranged" && pd && pd.id == a.defn["projectile"].to_s && prof["projectile"].nil? && a.data.dig(:ammo, "ammo", "projectile").nil? && prof["noun"]
+        said || pd&.[]("noun") || prof["item_name"] || "projectile"
       end
 
       # Projectiles in the air are bounded (policy projectiles: per_actor,
@@ -77,13 +89,13 @@ module YamiMUD
         behavior = pd&.[]("behavior") || "instant"
         target = a.target
         dir = a.dir
-        max = max_rooms_of(a.profile || {})
+        max = @engine.environs.shot_rooms(a, max_rooms_of(a.profile || {})) # (farther in space, less far under water)
         max = [max, pp["max_rooms"].to_i].min
         max = 1 if max.zero?
         path = trajectory(attacker.room, dir, max, viewer: controller_of(attacker), arcing: behavior == "arcing")
         room_time = projectile_room_time(pd, a)
         p = {
-          id: "p#{@proj_seq += 1}", act: a, behavior: behavior, def: pd&.id, noun: pd&.[]("noun") || (a.profile || {})["item_name"] || "projectile",
+          id: "p#{@proj_seq += 1}", act: a, behavior: behavior, def: pd&.id, noun: projectile_noun(a, pd),
           controller: a.controller.id, controller_entity: a.controller, combatant: attacker.id, combatant_entity: attacker,
           weapon: (a.profile || {})["item"], origin: attacker.room.id, room: attacker.room.id, dir: dir,
           path: path.map { |s| s.room.id }, exits: path.map(&:exit), steps: path, index: -1,
@@ -229,6 +241,11 @@ module YamiMUD
 
       def impact(p, who, room)
         a = p[:act]
+        if p[:intercept] && p[:travelled].positive? && @engine.environs.shot_down?(p, who)
+          publish(:combat_projectile_intercepted, interceptor: who, target: who, act: a, projectile: p)
+          expire(p, :intercepted)
+          return true
+        end
         via = projectile_via(p, who, room)
         o = strike(a, who, hit: p[:hits], via: via, rooms: p[:travelled])
         p[:hits] += 1

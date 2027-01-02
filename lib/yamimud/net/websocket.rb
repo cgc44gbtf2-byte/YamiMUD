@@ -33,17 +33,25 @@ module YamiMUD
     PONG = 10
 
     # Listener configuration.
-    Options = Struct.new(:path, :allowed_origins, :max_frame, :max_message, :client_html, :trusted_proxies,
+    # client_html: a page of the game's own (websocket.client_file), served
+    # instead of the engine's client; assets: the engine's (WebUI::Assets).
+    Options = Struct.new(:path, :allowed_origins, :max_frame, :max_message, :client_html, :trusted_proxies, :assets, :on_page,
                          keyword_init: true) do
-      def self.from_config(config, _engine = nil)
+      def self.from_config(config, engine = nil)
         html = nil
+        assets = nil
+        path = config["websocket.path"] || "/"
         if config["websocket.serve_client"]
-          file = config.path_for("websocket.client_file") || File.join(ROOT, "public", "webclient.html")
-          html = File.read(file) if File.file?(file)
+          if (file = config.path_for("websocket.client_file"))
+            html = File.read(file) if File.file?(file)
+          else
+            assets = WebUI::Assets.new(path: path)
+          end
         end
-        new(path: config["websocket.path"] || "/", allowed_origins: Array(config["websocket.allowed_origins"]),
+        new(path: path, allowed_origins: Array(config["websocket.allowed_origins"]),
             max_frame: config["websocket.max_frame"], max_message: config["websocket.max_message"],
-            client_html: html, trusted_proxies: Array(config["websocket.trusted_proxies"]))
+            client_html: html, trusted_proxies: Array(config["websocket.trusted_proxies"]), assets: assets,
+            on_page: assets && engine ? ->(host) { engine.rate_limiter&.page_served(host) } : nil)
       end
     end
 
@@ -136,10 +144,14 @@ module YamiMUD
                   headers["connection"].to_s.downcase.split(",").map(&:strip).include?("upgrade")
         unless upgrade
           return serve_client(events) if @options.client_html && path == @options.path
+          if (asset = @options.assets&.fetch(path))
+            return serve_asset(events, asset, headers["if-none-match"], headers["host"], lasting: asset.csp.nil? && target.include?("?v"))
+          end
 
           return reject(events, 426, "Upgrade Required")
         end
-        return reject(events, 404, "Not Found") unless path == @options.path
+        # (the classic client connects to the address it was served from)
+        return reject(events, 404, "Not Found") unless path == @options.path || @options.assets&.fetch(path)&.csp == :inline
         return reject(events, 400, "Bad Request") unless headers["sec-websocket-version"] == "13"
 
         key = headers["sec-websocket-key"].to_s
@@ -177,6 +189,23 @@ module YamiMUD
                   "Content-Security-Policy: default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " \
                   "connect-src ws: wss:\r\nConnection: close\r\n\r\n"
         events << [:write, headers.b + body] << [:close]
+        @state = :closed
+      end
+
+      # A file of the web client. An unchanged one (its ETag) is answered
+      # with 304 and no body; one asked for by its version (as the page asks)
+      # is kept by the browser, so that opening the client again takes one
+      # connection for the page and one to play.
+      def serve_asset(events, asset, known, host, lasting: false)
+        fresh = known.to_s.split(",").any? { |t| t.strip.delete_prefix("W/") == asset.etag }
+        head = +"HTTP/1.1 #{fresh ? '304 Not Modified' : '200 OK'}\r\nETag: #{asset.etag}\r\n" \
+               "Cache-Control: #{lasting ? 'private, max-age=31536000, immutable' : 'no-cache'}\r\n"
+        head << "Content-Type: #{asset.type}\r\nContent-Length: #{asset.body.bytesize}\r\n" unless fresh
+        head << "X-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\n" \
+                "Cross-Origin-Resource-Policy: same-origin\r\n"
+        head << "Content-Security-Policy: #{WebUI::Assets.policy(asset.csp, host)}\r\n" if asset.csp
+        head << "Connection: close\r\n\r\n"
+        events << [:write, fresh ? head.b : head.b + asset.body] << [:page] << [:close]
         @state = :closed
       end
 

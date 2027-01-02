@@ -300,7 +300,12 @@ Creatures, companions and summoned ones keep the same rules; a creature decides 
 
 ### Basic attacks beside techniques (1.0.36)
 
-With `basic_attacks: true` (or a hash of the fields below) everyone who fights strikes with what they hold every round by themselves, whatever technique they prepare, use or recover from. The one action a round is for techniques, chosen defences and movement. The Ashen Dominion fights this way; the bundled `rounds` mode doesn't.
+With `basic_attacks: true` (or a hash of the fields below) everyone who fights strikes with what they hold every round by themselves, whatever technique they prepare, use or recover from. The one action a round is for techniques, chosen defences and movement. The Ashen Dominion fights this way; the bundled `rounds` mode does it only when asked: `basic_attacks` in a mode of your own, or for a server
+
+```yaml
+combat: { mode: rounds, basic_attacks: true }
+```
+
 
 How many a round is the weapon's own pace (its interval, execution and recovery, quickened by whatever quickens it: a specialist's proficiency) times `density + stat_gain x statistic`. It needn't be whole: 1.5 is one, then two. Each blow is worth what it stands for, so the damage per second is that of the other modes in fewer, weightier blows.
 
@@ -489,7 +494,12 @@ seen through but not shot through; `opaque` blocks sight; `barrier` and
 reveal nothing beyond them. Accuracy falls off per room (`per_room`),
 weapons have `rooms`, `effective` and `falloff`. `scan [dir]` shows what
 you can see; NPCs shot from out of reach answer by pursuing, taking cover
-or shooting back.
+or shooting back. A vehicle that is locked on to its target aims without
+seeing it, as far as that sensor reaches *(1.1.5)*.
+
+A weapon's own `projectile` counts, whatever action fires it: a torpedo
+tube launches torpedoes *(1.1.5; before, the projectile of the action took
+its place, and ship guns shot arrows)*.
 
 ## Projectiles
 
@@ -630,7 +640,10 @@ with damage and taunts and decays; a target is switched only past
 
 Darkness (lighting), weather (`weather` per condition), cover in the room
 or taken, elevation, room size, safe rooms and the `nofire` exit flag all
-feed detection, accuracy and damage.
+feed detection, accuracy and damage. With the pack `environments`, so do
+water, vacuum and gravity: which weapons work there, how far, how fast and
+how well ([Environments](ENVIRONMENTS.md#fighting)) *(1.1.5)*. All six
+modes ask the same rules.
 
 ## PvP, safe rooms, logging out
 
@@ -655,7 +668,7 @@ An NPC to train on: `combat: { practice: true }` in its prototype, or `npc["prac
 
 - It can be struck in a `safe` room, by typed and area attacks; everything else there stays safe.
 - It gives nothing: no skill or technique practice, no damage records or achievements, no bond or ability mastery to a companion set on it; weapons and armour don't wear. A game may let some through: `npc["practice"] = ["skills"]` (`"skills"`: practice, and a companion's ability mastery; `"bond"`: a companion's bond, apart from skills since 1.0.32; `"records"`).
-- It is an ordinary combatant otherwise, so damage, armour, accuracy, costs and cooldowns are the real ones. Keep it standing by restoring its health on `combat_damage_applied`, as Ashen Dominion does.
+- It is an ordinary combatant otherwise, so damage, armour, accuracy, costs and cooldowns are the real ones. Keep it standing by restoring its health on `combat_damage_applied`.
 
 A player character is never a practice target. Ruby: `api.combat.practice_target?(entity)`, `practice_withholds?(entity, "skills")`.
 

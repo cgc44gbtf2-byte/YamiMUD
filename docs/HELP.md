@@ -32,7 +32,7 @@ Every category, topic and command on them is a link: clickable in clients
 that show MXP links, and otherwise the very words to type. A topic is shown
 by its title ("Automatic techniques"), and typing the title finds it; where
 two topics share a title, or a title would find something else, its own
-name is shown instead ("Ashen equipment"). A link is never cut by word
+name is shown instead ("Ember equipment"). A link is never cut by word
 wrap, at any width; a screen reader hears each list as one line.
 
 A word that is a topic's own name or one of its aliases shows the topic,
@@ -94,6 +94,22 @@ A help topic or a command of the same name comes first, with a line saying how t
 - A technique's, skill's or state's `description` is the page's first line.
 - `does:` (a list, on a `combat_action`) says in words what a pack's own code does.
 - `help_topic ..., reference: "passive"` files a page under a kind of its own: `help passive <name>`.
+
+## Descriptions (1.1.2)
+
+A page begins with what its subject is, in three lines or more on a screen of 80 columns: the one line that lists and search results show, and then what it leaves out, such as when to use it and what to expect. `test/unit/test_help_descriptions.rb` checks every page of the engine and its packs.
+
+- The engine's commands: `lib/yamimud/presentation/help_details.rb`.
+- A pack's own, in `pack.rb` or a file it includes. Of several packs' texts for one page the last pack's is shown, so a game can use its own words for an engine pack's skill *(1.2.0)*:
+
+```ruby
+help_details :command, ponder: "Everyone in the room can see that you are lost in thought. It has no other effect."
+help_details :skill, parrying: "You need a weapon in your hands. You cannot parry arrows, bullets or an attack you do not see."
+```
+
+**How to write them** (1.1.3). Say what the thing does, what you need for it and what to type, in short sentences and everyday words. Leave out sayings, pictures and hints the reader has to work out. "You defend yourself by pushing the attacker's weapon away with your own", not "Turning a blow aside".
+
+The kinds are `command`, `topic`, `statistic`, `resource`, `skill`, `technique`, `state`, and a pack's own kinds of reference page. A pack's text for a command takes the place of the engine's.
 
 ## Categories
 

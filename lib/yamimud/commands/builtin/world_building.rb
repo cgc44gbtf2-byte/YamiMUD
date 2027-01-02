@@ -513,7 +513,7 @@ module YamiMUD
           walk = lambda do |zone, depth|
             lines << "#{'  ' * depth}{bcyan}#{zone.key}{x} #{zone.level} \"#{zone.name}\"#{" owners: #{zone.owners.join(',')}" unless zone.owners.empty?}"
             Array(areas_by_parent[zone.key]).sort_by(&:key).each do |a|
-              lines << "#{'  ' * (depth + 1)}{green}#{a.key}{x} area \"#{a.name}\" (#{a.rooms.size} rooms)"
+              lines << "#{'  ' * (depth + 1)}{green}#{a.key}{x} area \"#{a.name}\" (#{a.rooms.size} room#{'s' unless a.rooms.size == 1})"
             end
             geo.children(zone.key).each { |c| walk.(c, depth + 1) }
           end
@@ -521,7 +521,7 @@ module YamiMUD
           loose = Array(areas_by_parent[nil]) + world.areas.values.select { |a| a.parent && !geo.key?(a.parent) }
           unless loose.empty?
             lines << "{dim}(areas outside any zone){x}"
-            loose.sort_by(&:key).each { |a| lines << "  {green}#{a.key}{x} area \"#{a.name}\" (#{a.rooms.size} rooms)" }
+            loose.sort_by(&:key).each { |a| lines << "  {green}#{a.key}{x} area \"#{a.name}\" (#{a.rooms.size} room#{'s' unless a.rooms.size == 1})" }
           end
           lines << "Levels: #{geo.levels.join(' > ')}"
           lines.join("\n")
@@ -655,7 +655,7 @@ module YamiMUD
             ctx.reply("Draft of #{key} discarded.")
           when "map"
             d = ws.draft(key) or ctx.fail!("No draft of #{key}.")
-            ctx.reply(YamiMUD::Mapping::Renderer.new(ctx.world).area_map(d.area, z: (ctx.arg(2) || 0).to_i))
+            ctx.reply(YamiMUD::Mapping::Renderer.new(ctx.world, places: ctx.engine.mapping).area_map(d.area, z: (ctx.arg(2) || 0).to_i))
           else ctx.usage!
           end
         rescue ValidationError => e
@@ -992,7 +992,7 @@ module YamiMUD
           name = words.join(" ")
           name = nil if name.empty?
           area = Generation.generate(type, key: key, name: name, seed: seed, params: params, content: ctx.engine.content)
-          map = YamiMUD::Mapping::Renderer.new(ctx.world).area_map(area)
+          map = YamiMUD::Mapping::Renderer.new(ctx.world, places: ctx.engine.mapping).area_map(area)
           stats = "#{area.rooms.size} rooms, #{area.rooms.values.sum { |r| r.exits.size }} exits, seed #{seed}"
           return ctx.reply("#{map}\n#{stats}. (preview only: nothing was created)") if preview
 

@@ -90,7 +90,7 @@ module YamiMUD
     # excluding it: players, NPCs) or "profile" (only entities whose
     # statistic profile lists it: a vehicle's Mobility, a mech's Reactor
     # Output).
-    # (1.0.0) "skill": a skill (docs/SKILLS.md), which an entity has only
+    # "skill": a skill (docs/SKILLS.md), which an entity has only
     # once it has learned it or something grants it access.
     SCOPES = %w[all profile skill].freeze
 
@@ -107,7 +107,7 @@ module YamiMUD
       end
     end
 
-    # (1.0.0) A technique, spell, ability, stance or anything else a game
+    # A technique, spell, ability, stance or anything else a game
     # calls one, that skills open (docs/SKILLS.md#techniques): what it
     # needs (skills at a value or rank, AND/OR, any condition), how it is
     # learned (auto, trainer, book, quest, equipment, script) and the
@@ -125,7 +125,7 @@ module YamiMUD
       end
     end
 
-    # (1.0.0) What an NPC trainer teaches (docs/SKILLS.md#trainers):
+    # What an NPC trainer teaches (docs/SKILLS.md#trainers):
     # skills (up to a value, for a fee and materials, under conditions),
     # techniques, and the NPC prototypes that offer it.
     Trainer = Struct.new(:id, :name, :npcs, :skills, :techniques, :requires, :fee, :materials, :order, :origin,
@@ -304,11 +304,11 @@ module YamiMUD
       "statistic" => { "name" => :string, "abbrev" => :string, "description" => :text, "category" => :id,
                        "start" => :num, "min" => :num, "max" => :num, "ranks" => :id, "decimals" => :int,
                        "order" => :int, "scope" => :id, "enabled" => :bool, "notes" => :text,
-                       "skill" => :hash }, # (1.0.0) a skill's own fields (docs/SKILLS.md)
+                       "skill" => :hash }, # a skill's own fields (docs/SKILLS.md)
       "stat_profile" => { "name" => :string, "description" => :text, "stats" => :hash, "resources" => :hash,
                           "caps" => :hash, "progression" => :id, "exclusive" => :bool, "enabled" => :bool, "notes" => :text },
       "stat_category" => { "name" => :string, "description" => :text, "order" => :int, "enabled" => :bool, "skill" => :bool },
-      # (1.0.0) skills (docs/SKILLS.md)
+      # skills (docs/SKILLS.md)
       "skill_technique" => { "name" => :string, "kind" => :id, "description" => :text, "skills" => :hash, "any_skills" => :list,
                              "requires" => :json, "mode" => :id, "action" => :id, "quest" => :id, "equipment" => :hash,
                              "effects" => :list, "order" => :int, "enabled" => :bool, "notes" => :text },

@@ -36,7 +36,7 @@ module YamiMUD
         def counted? = kind == "kill"
       end
 
-      # (1.0.11) When a quest's branch is chosen: on acceptance (the choice
+      # When a quest's branch is chosen: on acceptance (the choice
       # stands even if the quest is abandoned) or on completion (abandoning
       # frees it; meanwhile no other branch can be taken alongside).
       BRANCH_LOCKS = %w[accept complete].freeze

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module YamiMUD
-  # (1.0.29) GMCP as it goes back and forth, shown to staff: the `gmcp`
+  # GMCP as it goes back and forth, shown to staff: the `gmcp`
   # command (docs/PROTOCOLS.md#watching-gmcp). For finding out what a client
   # sends and takes, not for reading what players write: passwords are never
   # shown, and of anything a person wrote only the length is.
@@ -71,7 +71,7 @@ module YamiMUD
 
     # What of a message's data may be shown.
     def self.shown(package, data)
-      return "(hidden)" if package.to_s.match?(/\Achar\.login\.credentials/i)
+      return "(hidden)" if package.to_s.match?(/\A(?:char\.login\.credentials|yami\.ui\.(?:hello|resume)\z)/i) # (keys to sign in with)
       return "(#{data.size} characters, not JSON)" if data.is_a?(String)
 
       data.nil? ? nil : JSON.generate(clean(data))

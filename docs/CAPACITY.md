@@ -70,7 +70,7 @@ How to read these:
 - **Disconnections:** no connections were lost in any 0.28.0 run.
 - **The save log is bounded.** Over four minutes at 500 players the data directory stayed at 0.68 MB, and the journal stays below its 1 MB checkpoint. Memory grew from 92 to 96 MB in those four minutes. A longer run would tell whether that levels off.
 - **One unexplained spike.** One GMCP run at 1,000 had a single command take 3.3 s. A 30-second rerun had a worst case of 162 ms and no slow server iterations. The cause wasn't found, so the table shows the rerun.
-- **Where the time goes:** `bench/load.rb --timing FILE` reports CPU per command, event handler and scheduled task inside the server, and CPU per thread. What changed, with these numbers before and after, is in [reports/0.28.0-performance.md](reports/0.28.0-performance.md).
+- **Where the time goes:** `bench/load.rb --timing FILE` reports CPU per command, event handler and scheduled task inside the server, and CPU per thread.
 
 ## Reading the numbers
 

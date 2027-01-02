@@ -97,7 +97,12 @@ module YamiMUD
       def board(actor, v, position: nil, want: nil, by: nil, silent: false)
         raise ValidationError, "#{v.name} can't be boarded." unless controllable?(v)
         raise ValidationError, "You can't board yourself." if actor.equal?(v)
-        raise ValidationError, "#{v.name} is wrecked." if destroyed?(v)
+        if destroyed?(v)
+          raise ValidationError, "#{v.name} is wrecked." unless @engine.environs.open_wreck?(v)
+
+          reachable!(actor, v)
+          return inside?(actor, v) ? raise(ValidationError, "Nothing works here any more.") : enter_interior(actor, v) && nil
+        end
 
         if (cur = vehicle_of(actor))
           raise ValidationError, "You are already aboard #{v.name}." if cur.equal?(v) && position.nil?
@@ -109,6 +114,13 @@ module YamiMUD
         raise ValidationError, "#{actor.name} can't ride anything." if controllable?(actor) && !actor.is_a?(Mobile)
 
         reachable!(actor, v)
+        # (out of the water or the void one comes in through the airlock, not
+        # straight to a seat: Environs)
+        if !inside?(actor, v) && @engine.environs.by_hatch?(v)
+          enter_interior(actor, v)
+          return nil
+        end
+
         pos = choose_position(actor, v, position, want)
         check_position!(actor, v, pos)
         check_access!(actor, v, controls?(v, pos) ? "drive" : "board")

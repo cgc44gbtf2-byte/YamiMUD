@@ -3,7 +3,7 @@
 module YamiMUD
   module Commands
     module Builtin
-      # (1.0.16) 'autotech': a player's automatic techniques (Combat::AutoTech).
+      # 'autotech': a player's automatic techniques (Combat::AutoTech).
       module AutoTechCommands
         module_function
 

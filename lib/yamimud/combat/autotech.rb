@@ -2,7 +2,7 @@
 
 module YamiMUD
   module Combat
-    # (1.0.16) Automatic techniques: a player chooses techniques to be used
+    # Automatic techniques: a player chooses techniques to be used
     # for them in a fight, in an order, when conditions hold and resources
     # allow. Each is used exactly as if typed: the combat system's own
     # automatic attack, when it comes round (the fighter idle, in a fight,
@@ -63,7 +63,7 @@ module YamiMUD
           o = e[:outcome]
           @defended[o.defender.id] = [o.defense.to_s, now] if o&.defender
         end
-        # (1.0.18) Char.Techniques again when what it says changes: a
+        # Char.Techniques again when what it says changes: a
         # technique learned or unlocked, a cooldown begun (clients count it
         # down themselves), cooldowns cleared by staff.
         # A cooldown begun only marks the player: the combat system's
@@ -155,7 +155,7 @@ module YamiMUD
         false
       end
 
-      # (1.0.16) A companion's automatic techniques, from its owner's
+      # A companion's automatic techniques, from its owner's
       # settings for it: its own resources, cooldowns and checks (Combat#act
       # on the companion). The owner must be connected; the companion's
       # behavior mode still decides whether it fights at all (a passive
@@ -236,7 +236,7 @@ module YamiMUD
         return [:active, defn, t] if !e["refresh"] && already?(defn, t || char)
 
         if dry
-          # (1.0.18) a companion keeps the owner's reserves back from its own pools
+          # a companion keeps the owner's reserves back from its own pools
           st, why = dry_run(char, defn, t, d, e)
           return [st, defn, why || t] if st
         end
@@ -247,7 +247,7 @@ module YamiMUD
         defn["automation"].to_s == "never" || Array(config("restricted", [])).map(&:to_s).include?(defn.id)
       end
 
-      # (1.0.18) PvP off: never at a combatant another player stands
+      # PvP off: never at a combatant another player stands
       # behind: their character, what they control, their companion. The
       # acting side is its player too (a companion's owner).
       def pvp_barred?(char, t)
@@ -270,7 +270,7 @@ module YamiMUD
         nil
       end
 
-      # (1.0.18) Where an automatic area attack lands, only those already
+      # Where an automatic area attack lands, only those already
       # fighting the user's side, never one barred by the PvP setting: an
       # area pattern alone could reach someone not in the fight (and so
       # start one) or another player's companion.

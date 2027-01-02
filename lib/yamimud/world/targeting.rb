@@ -2,7 +2,8 @@
 
 module YamiMUD
   # Resolves player target specs against entity lists:
-  #   "sword", "2.sword" (second match), "all", "all.sword"
+  #   "sword", "2.sword" (second match), "all", "all.sword",
+  #   "@4f0c2b91d3aa" (exactly one thing: WebUI::Reference)
   module Targeting
     module_function
 
@@ -20,6 +21,9 @@ module YamiMUD
     def viewer = Thread.current[:yamimud_viewer]
 
     def match?(e, word, viewer = self.viewer)
+      # (an exact reference, as a client was given: WebUI::Reference)
+      return WebUI::Reference.match?(viewer, e, word) if word.start_with?("@")
+
       app = viewer && viewer.world&.appearance
       return e.matches?(word) unless app&.active? && (e.is_a?(Actor) || e.is_a?(Vehicle))
 

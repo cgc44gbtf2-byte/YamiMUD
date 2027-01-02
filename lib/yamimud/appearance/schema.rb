@@ -76,8 +76,8 @@ module YamiMUD
         "conflict" => { type: :choice, in: %w[replace refuse stack] }, "duration" => { type: :num, min: 0, max: 31_536_000 },
         "permanent" => { type: :bool }, "message_on" => { type: :string }, "message_off" => { type: :string },
         "fx" => { type: :ids }, "order" => { type: :int },
-        "skills" => { type: :hash }, # (1.0.0) skill access while transformed {"flying": 0} (docs/SKILLS.md)
-        # (1.0.12) words in a fight: "In wolf form" before narrated blows, and
+        "skills" => { type: :hash }, # skill access while transformed {"flying": 0} (docs/SKILLS.md)
+        # words in a fight: "In wolf form" before narrated blows, and
         # its announcement when it takes hold during one (presentation only)
         "combat_phrase" => { type: :string }, "combat_announce" => { type: :string }
       } },
@@ -153,7 +153,7 @@ module YamiMUD
         "flying_terrains" => { type: :ids }, "swimming_terrains" => { type: :ids }, "injured_below" => { type: :num, min: 0, max: 100 },
         "exhausted_below" => { type: :num, min: 0, max: 100 }, "movement_flourish" => { type: :num, min: 0, max: 86_400 },
         "action_flourish" => { type: :num, min: 0, max: 86_400 }, "disguise_hides_effects" => { type: :bool },
-        # (1.0.12) how effects are laid out: "lines" (each on a line of its
+        # how effects are laid out: "lines" (each on a line of its
         # own, in its colour, under a divider) or "prose" (in the paragraph)
         "effect_layout" => { type: :choice, in: %w[lines prose] }, "max_effect_lines" => { type: :int, min: 0, max: 20 },
         "room_effect_people" => { type: :int, min: 0, max: 20 }, "room_effect_lines" => { type: :int, min: 0, max: 6 }
@@ -182,7 +182,7 @@ module YamiMUD
       "effects" => true, "max_item_effects" => 3, "max_wearer_effects" => 6, "max_effect_sentences" => 2,
       "effect_display" => "full", "palette" => {}, "customization" => true, "custom_text_max" => 120,
       "combat_flourish" => 10.0, "max_unlocked" => 500,
-      # (1.0.12) effects each on a line of their own, in their colour; in a
+      # effects each on a line of their own, in their colour; in a
       # room, the people with effects get their lines indented under them
       # while there are this few of them (more: one coloured line each)
       "effect_layout" => "lines", "max_effect_lines" => 6, "room_effect_people" => 3, "room_effect_lines" => 3,

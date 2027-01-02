@@ -81,6 +81,7 @@ jobs:
           ruby-version: "3.3"
       - run: STRICT=1 rake content:check
       - run: STRICT=1 CONFIG=config/ashen_dominion.yml rake content:check   # all 25 packs, zero warnings (1.0.9)
+      - run: STRICT=1 CONFIG=config/showcase.yml rake content:check   # the engine's own world, its 28 packs and the showcase (1.2.0)
 
   persistence:
     name: Persistence integrity

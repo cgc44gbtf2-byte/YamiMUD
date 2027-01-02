@@ -1,20 +1,20 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
-require "ashen_dominion_support"
+require "bundled_support"
 
 # Sitting, resting and sleeping without furniture (1.0.33).
 class TestPosture < Minitest::Test
-  include AshenDominionSupport
+  include BundledSupport
 
   def setup
     super
     @root = tmpdir
     FileUtils.cp_r(File.join(ROOT, "content"), @root)
     @t = 0
-    ad_boot
-    @me = prepare!(ad_char("Restless"))
-    @road = @world.room("ad_wastes:old_highway")
+    full_boot
+    @me = prepare!(full_char("Restless"))
+    @road = @world.room("sanctum:garden")
     @world.place_character(@me, @road)
     @sys = @engine.interactions
   end
@@ -47,7 +47,7 @@ class TestPosture < Minitest::Test
   end
 
   def test_others_see_it
-    other = ad_char("Watcher")
+    other = full_char("Watcher")
     @world.place_character(other, @road)
     assert_match(/Restless is here/, run_line(other, "look"))
     run_line(@me, "sleep")
@@ -81,7 +81,7 @@ class TestPosture < Minitest::Test
 
   def test_walking_off_and_fighting_get_you_up
     run_line(@me, "rest")
-    way = @road.exits.keys.first
+    way = @road.exits.find { |_, e| @world.room(e.to) && !e.closed? && e.flags.empty? }.first
     @me.heard.clear
     run_line(@me, way.to_s)
     refute @me.room.equal?(@road), "walked #{way}"
@@ -89,7 +89,7 @@ class TestPosture < Minitest::Test
     assert_includes @me.heard.join("\n"), "You get up."
 
     @world.place_character(@me, @road)
-    foe = @world.spawn("ad_catalog:ashmaw", into: @road)
+    foe = @world.spawn("arena:wolf", into: @road)
     run_line(@me, "sleep")
     @me.heard.clear
     @c.engage(foe, @me)

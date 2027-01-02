@@ -88,7 +88,16 @@ module YamiMUD
       return false if explored.include?(room_id)
 
       explored << room_id
+      @first_seen = room_id
       world&.mark_dirty(self, soft: true)
+      true
+    end
+
+    # Is this the room they were last in for the first time? (asked once)
+    def first_time?(room_id)
+      return false unless @first_seen == room_id
+
+      @first_seen = nil
       true
     end
 
@@ -121,7 +130,13 @@ module YamiMUD
       s.send_line(message)
     end
 
-    # (1.0.11) Text sent to this character inside the block is held back
+    # What they are told inside the block is of one kind (Session#tagged).
+    def tagged(tag, &) = web_client? ? session.tagged(tag, &) : yield
+
+    # Are they playing in the web client (WebUI::System)?
+    def web_client? = session.respond_to?(:web_ui) && !session.web_ui.nil?
+
+    # Text sent to this character inside the block is held back
     # and returned, in order, instead of being shown (a game shows it
     # later, after something more important). Nested calls share the hold.
     def deferring_text

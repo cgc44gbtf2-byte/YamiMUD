@@ -18,7 +18,7 @@ module YamiMUD
       ORDER = %i[scale category mode movement role interior sensor sensors control state damage power blueprint behavior
                  autonomy].freeze
       MODE_KEYS = %w[time cost accel max].freeze
-      ROOM_KEYS = %w[name description attrs exits flags].freeze
+      ROOM_KEYS = %w[name description attrs exits flags doors].freeze
       EFFECT_KEYS = %w[below state disable mobility leak heat mods message sensors weapons].freeze
       STAGE_KEYS = %w[name seconds materials recipe station components].freeze
 
@@ -29,7 +29,7 @@ module YamiMUD
         @overridden = {}
         raw = KINDS.keys.to_h { |k| [k, {}] }
         policy = {}
-        @origins = {} # (1.0.11) kind => {id => the pack that defined it}
+        @origins = {} # kind => {id => the pack that defined it}
         ops.each do |pack, (kind, verb, id, attrs)|
           (@origins[kind] ||= {})[id.to_s] = pack if verb == :define
           next unless KINDS.key?(kind)
@@ -72,7 +72,7 @@ module YamiMUD
         define_method(kind) { |id| @defs[kind][id.to_s] if id }
       end
 
-      # (1.0.11) Content::Names: exact ids, namespaced ids (pack:id),
+      # Content::Names: exact ids, namespaced ids (pack:id),
       # names; across packs the current context's, else Ambiguous.
       def find(kind, word)
         Content::Names.pick(@defs.fetch(kind), word, origins: origins_of(kind), what: kind.to_s)
@@ -267,6 +267,10 @@ module YamiMUD
           (r["exits"] || {}).each do |dir, to|
             raise ValidationError, "rooms.#{key}.exits: #{dir} is not an exit name" unless Directions.valid_name?(dir)
             raise ValidationError, "rooms.#{key}.exits.#{dir}: no room #{to}" unless rooms.key?(to.to_s)
+          end
+          (r["doors"] || {}).each do |dir, spec|
+            raise ValidationError, "rooms.#{key}.doors: no way #{dir}" unless (r["exits"] || {}).key?(dir)
+            raise ValidationError, "rooms.#{key}.doors.#{dir} must be an object (name, closed)" unless spec.is_a?(Hash) && (spec.keys - %w[name closed]).empty?
           end
         end
         hatch = data["hatch"] || rooms.keys.first

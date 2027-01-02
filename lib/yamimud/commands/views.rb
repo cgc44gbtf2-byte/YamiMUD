@@ -26,7 +26,7 @@ module YamiMUD
 
       # brief: without the room's description.
       #
-      # (1.0.0) Two layouts, from the same perceived contents (what the
+      # Two layouts, from the same perceived contents (what the
       # appearance system lets this viewer see: darkness, concealment,
       # disguises and names are decided once, before layout):
       #   classic   the room's lines as before
@@ -63,8 +63,8 @@ module YamiMUD
         return nil unless engine && viewer.respond_to?(:setting) && Presentation::Prefs.get(engine, viewer, "map") == "on"
         return nil if room.flag?("no_map") && !builder
 
-        unicode = engine.presentation.style_for(viewer).unicode
-        YamiMUD.best_effort("minimap") { Mapping::Renderer.new(room.world, unicode: unicode).minimap(room, viewer: viewer, builder: builder) }
+        style = engine.presentation.style_for(viewer)
+        YamiMUD.best_effort("minimap") { Mapping::Renderer.new(room.world, unicode: style.unicode, mapping: engine.mapping, width: style.width).minimap(room, viewer: viewer, builder: builder) }
       end
 
       # What the viewer perceives in a room, decided once for both layouts:
@@ -85,7 +85,7 @@ module YamiMUD
 
             next [a, line, :aboard]
           end
-          # (1.0.0) what the viewer can truly tell about them: someone seen
+          # what the viewer can truly tell about them: someone seen
           # only vaguely (dim light, from inside a vehicle) or in a disguise
           # they haven't seen through is not told apart as a player or an
           # NPC, by colour or by the link-dead mark
@@ -93,7 +93,7 @@ module YamiMUD
           tag = clear && a.is_a?(Character) && a.linkdead? ? " {dim}(link-dead){x}" : ""
           color = clear && a.is_a?(Mobile) ? "{yellow}" : "{bwhite}"
           line = app ? (app.room_line(a, viewer) || "Someone is here.") : "#{a.name} is here."
-          # (1.0.0) the title they wear, for a viewer who sees them under their own name
+          # the title they wear, for a viewer who sees them under their own name
           if a.is_a?(Character) && (ach = engine_of(a)&.achievements)&.active?
             titled = ach.title_line(line, a, viewer)
             line = titled == line ? line : "#{titled}{bwhite}"
@@ -105,13 +105,12 @@ module YamiMUD
         { items: items, vehicles: vehicles, actors: actors }
       end
 
-      # (1.0.12) Effects in a room, as the lines layout shows them: each
+      # Effects in a room, as the lines layout shows them: each
       # person in the colour of their strongest effect; while few people
       # here have effects, those effects on lines of their own under them;
       # a companion listed beside its owner ("A bulwark hound is here beside
       # Kael.").
       def room_effects(actors, app, viewer)
-        world = viewer.world
         cs = engine_of(viewer)&.companions
         owner = lambda do |a|
           next nil unless cs.respond_to?(:companion?) && YamiMUD.best_effort("room companion") { cs.companion?(a) }
@@ -165,7 +164,7 @@ module YamiMUD
         actors
       end
 
-      # (1.0.12) Under a companion's name: whose it is, what it has become,
+      # Under a companion's name: whose it is, what it has become,
       # its level and bond ("Kael's companion · Ironjaw hound · level 46 ·
       # bond 100/100"). Words only, what its owner's 'companion' shows.
       def companion_status(target, viewer)
@@ -224,7 +223,7 @@ module YamiMUD
         lines.join("\n")
       end
 
-      # (1.0.30) The description at the client's own width, when it is known:
+      # The description at the client's own width, when it is known:
       # some clients cut long lines in the middle of a word. Without a known
       # width the client wraps, as before.
       def classic_prose(viewer, lines)
@@ -243,7 +242,7 @@ module YamiMUD
         groups = Hash.new { |h, k| h[k] = [] }
         combat = engine&.combat
         seen[:actors].each do |a, line, how, bare, tag, clear|
-          # (1.0.0) grouped only by what the viewer can tell: someone seen
+          # grouped only by what the viewer can tell: someone seen
           # vaguely or in a disguise not seen through is one of the Others;
           # hostility is shown only when they are fighting the viewer (never
           # from a creature's hidden aggressive nature)
@@ -281,8 +280,16 @@ module YamiMUD
         body = room_header_lines(room, viewer, builder, brief).map { |l| f.wrap(l) } # (prose wraps flush, not hanging)
         order = ["Players", "Others", "Companions", "Mounts and vehicles", "Objects", "Features"]
         secs = order.filter_map { |k| groups[k].empty? ? nil : f.section(k, groups[k].map { |l| "  #{l}" }) }
-        # (1.0.0) within the viewer's width (classic is left to the client's wrapping, as before)
+        # within the viewer's width (classic is left to the client's wrapping, as before)
         f.fit(f.lines(head, *body, "", *secs.flat_map { |x| [x] }, exits(room, builder, viewer, f: f)))
+      end
+
+      # The colour of ways out in the viewer's theme.
+      def exit_colour(viewer)
+        engine = viewer && engine_of(viewer)
+        (engine&.presentation&.theme_of(viewer) || Presentation::Theme::CLASSIC)["exit"]
+      rescue StandardError
+        Presentation::Theme::CLASSIC["exit"]
       end
 
       # Exits the viewer can see; builders see all, marked: * hidden,
@@ -304,7 +311,7 @@ module YamiMUD
           end
           "{send:#{dir}}#{label}{/send}"
         end
-        return "{green}Exits: #{names.empty? ? 'none' : names.join(' ')}{x}" unless f
+        return "#{exit_colour(viewer)}Exits: #{names.empty? ? 'none' : names.join(' ')}{x}" unless f
 
         "#{f.c(:label, 'Exits:')} #{names.empty? ? f.c(:dim, 'none') : names.map { |n| f.c(:exit, n) }.join(' ')}"
       end

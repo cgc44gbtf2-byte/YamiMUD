@@ -64,7 +64,7 @@ module YamiMUD
         @distance = {}                     # "id|id" => band index (same room)
         @threat = {}.compare_by_identity   # actor => {actor => value}
         @damage = {}.compare_by_identity   # victim => {attacker => damage}
-        @support = {}.compare_by_identity  # (1.0.11) supporter => {ally => {"heal" => points, "aid" => points}}
+        @support = {}.compare_by_identity  # supporter => {ally => {"heal" => points, "aid" => points}}
         @log = []
         @rolls = 0
         @last_activity = started
@@ -103,7 +103,7 @@ module YamiMUD
         t[toward] = (t[toward] || 0.0) + amount.to_f
       end
 
-      # (1.0.11) Support is recorded per ally (1.0.10 recorded it per side,
+      # Support is recorded per ally (1.0.10 recorded it per side,
       # so it counted against every enemy of the engagement, and was lost
       # when engagements merged). kind: "heal" (restored, capped at the harm
       # the ally suffered when rewards are worked out) or "aid" (a buff or

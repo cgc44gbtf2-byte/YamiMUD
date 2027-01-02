@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# What bench/ips.rb and bench/memory.rb measure (1.0.30): the Ashen
-# Dominion, all 25 packs, booted on a copy of the content in a temporary
+# What bench/ips.rb and bench/memory.rb measure (1.0.30): all
+# 24 bundled packs, booted on a copy of the content in a temporary
 # directory. Nothing listens on a port, nothing is loaded by a server, and
 # the same seeds are used each time, so two runs do the same work.
 #
@@ -13,10 +13,10 @@ $LOAD_PATH.unshift(File.expand_path("../../lib", __dir__), File.expand_path("../
 require "minitest"
 Minitest.define_singleton_method(:autorun) { nil } # (the tests' helpers are used, no test is run)
 require "test_helper"
-require "ashen_dominion_support"
+require "bundled_support"
 
 class BenchScenarios < Minitest::Test
-  include AshenDominionSupport
+  include BundledSupport
 
   # name => what one unit is
   UNITS = {
@@ -35,7 +35,7 @@ class BenchScenarios < Minitest::Test
     "equipment" => "a weapon taken off and put on, everything worked out again",
     "npc_spawning" => "a creature made, readied and removed",
     "sessions" => "one screen laid out for a client (the score sheet)",
-    "content_loading" => "the Ashen Dominion pack read and checked (seconds each)"
+    "content_loading" => "the companions pack read and checked (seconds each)"
   }.freeze
 
   def self.open
@@ -55,9 +55,10 @@ class BenchScenarios < Minitest::Test
     FileUtils.cp_r(File.join(ROOT, "content"), @root)
     @t = 0
     Kernel.srand(1)
-    ad_boot
-    @hero = prepare!(ad_char("Aria", profs: %w[swordsmanship mining]))
-    @road = @world.room("ad_wastes:old_highway")
+    own_pack!
+    full_boot(%w[bundledtest])
+    @hero = prepare!(full_char("Aria"))
+    @road = @world.room("wilds:trailhead")
     @world.place_character(@hero, @road)
     quiet(@hero)
   end
@@ -112,7 +113,7 @@ class BenchScenarios < Minitest::Test
   end
 
   def scenario_movement
-    walker = quiet(ad_char("Walker"))
+    walker = quiet(full_char("Walker"))
     ex = @road.exits.values.find { |e| @world.room(e.to) && !e.closed? }
     rooms = [@world.room(ex.to), @road]
     @world.place_character(walker, @road)
@@ -122,11 +123,11 @@ class BenchScenarios < Minitest::Test
 
   def scenario_statistics
     v = 20
-    -> { @rpg.set_base(@hero, :strength, v = v == 20 ? 21 : 20); ADVANCED_STATS.each { |s| @rpg.value(@hero, s.to_sym) } }
+    -> { @rpg.set_base(@hero, :strength, v = v == 20 ? 21 : 20); STATS.each { |s| @rpg.value(@hero, s.to_sym) } }
   end
 
   def foe
-    m = @world.spawn("ad_catalog:ashmaw", into: @road)
+    m = @world.spawn("bundledtest:grimjaw", into: @road)
     @rpg.ensure_stats(m)
     m
   end
@@ -135,7 +136,7 @@ class BenchScenarios < Minitest::Test
     boss = foe
     @c.engage(@hero, boss)
     full = @rpg.resource_max(boss, :health)
-    drained = %i[health stamina energy hydration].select { |x| @rpg.resource_max(@hero, x).to_f.positive? }
+    drained = %i[health stamina energy].select { |x| @rpg.resource_max(@hero, x).to_f.positive? }
     @top_up = lambda do
       @rpg.set_resource(boss, :health, full)
       drained.each { |x| @rpg.set_resource(@hero, x, @rpg.resource_max(@hero, x)) }
@@ -149,10 +150,7 @@ class BenchScenarios < Minitest::Test
   end
 
   def scenario_technique
-    # (one that heals over time: effects, a cap, timed state)
-    lib = @c.defs.hooks.dig(:formulas, :damage).first.binding.eval("ADLib")
-    id = lib.const_get(:PROFS).values.flat_map { |p| Array(p["abilities"]) }.find { |a| a.dig("ad", "regen") }&.fetch("id")
-    raise "no technique with a lasting effect" unless id
+    id = "regenerative_aura"
 
     -> { @engine.events.publish(:technique_used, entity: @hero, technique: id, action: id, act: nil) }
   end
@@ -161,7 +159,7 @@ class BenchScenarios < Minitest::Test
     # (the packs' own NPCs keep routines; these are given minds: a home, work)
     proto = @world.create_prototype(@road.area, "bench_resident", "npc", "name" => "a resident")
     proto["mind"] = { "home" => @road.id, "work" => @road.id }
-    minds = Array.new(20) { @world.spawn("ad_wastes:bench_resident", into: @road) }
+    minds = Array.new(20) { @world.spawn("wilds:bench_resident", into: @road) }
     raise "the residents have no minds" unless minds.all? { |n| @engine.brain.attach(n) }
 
     i = -1
@@ -169,11 +167,12 @@ class BenchScenarios < Minitest::Test
   end
 
   def scenario_companion_ai
-    owner = quiet(ad_char("Keeper"))
+    owner = quiet(full_char("Keeper"))
     ex = @road.exits.values.find { |e| @world.room(e.to) && !e.closed? }
     rooms = [@world.room(ex.to), @road]
     @world.place_character(owner, @road)
     cs = @engine.companions
+    cs.grant!(owner, "wolf_pup", source: "bench")
     pet = cs.companions_of(owner).first or raise "no companion"
     pet.move_to(@road)
     i = -1
@@ -190,13 +189,16 @@ class BenchScenarios < Minitest::Test
 
   def scenario_extraction
     ex = @engine.extraction
-    miner = quiet(ad_char("Digger", civ: "meridian_collective", profs: %w[mining prospecting]))
-    @world.place_character(miner, @world.room("ad_fields:iron_teeth_quarry"))
+    miner = quiet(full_char("Digger"))
+    pick = @world.spawn("wilds:pickaxe", into: miner)
+    @g.inventory_changed(miner)
+    @world.place_character(miner, @world.room("wilds:quarry"))
     act = ex.activities_for_command("mine").first
     kit = miner.items.map(&:id)
     deposits = ex.deposits_in(miner.room).map(&:id)
     lambda do
       deposits.each { |d| ex.restore(d, 50) } # (so that it never runs out)
+      YamiMUD::Gear::ItemData.change(pick) { |g| g.delete("dur") } # (nor the pick wears out)
       %i[stamina energy].each { |x| @rpg.set_resource(miner, x, @rpg.resource_max(miner, x)) }
       ex.begin_activity(miner, act, "", cycles: 1)
       ex.finish_cycle(ex.project_of(miner)) if ex.busy?(miner)
@@ -210,13 +212,14 @@ class BenchScenarios < Minitest::Test
   def scenario_persistence = -> { JSON.generate(@hero.to_h) }
 
   def scenario_equipment
-    sword = @g.worn_items(@hero).keys.find { |i| @g.view(i).weapon }
-    -> { @g.unequip(@hero, sword); @g.equip(@hero, sword, force: true) }
+    wearer = quiet(prepare!(full_char("Wearer")))
+    sword = @g.worn_items(wearer).keys.find { |i| @g.view(i).weapon }
+    -> { @g.unequip(wearer, sword); @g.equip(wearer, sword, force: true) }
   end
 
   def scenario_npc_spawning
     lambda do
-      m = @world.spawn("ad_catalog:sand_jackal", into: @road)
+      m = @world.spawn("bundledtest:jackal", into: @road)
       @rpg.ensure_stats(m)
       @world.destroy(m)
     end
@@ -227,5 +230,5 @@ class BenchScenarios < Minitest::Test
     -> { sess.lines.clear; @engine.dispatcher.dispatch(sess, "score") }
   end
 
-  def scenario_content_loading = -> { @engine.loader.check("ashen_dominion") }
+  def scenario_content_loading = -> { @engine.loader.check("companions") }
 end

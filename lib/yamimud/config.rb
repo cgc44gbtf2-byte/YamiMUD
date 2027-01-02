@@ -12,10 +12,14 @@ module YamiMUD
         "name" => "YamiMUD",
         "pulse" => 0.1,
         "banner_file" => nil,
-        "motd_file" => nil
+        "banner_art" => true,            # the logo in text at sign-in, while the name is the engine's
+        "motd_file" => nil,
+        "policy_file" => nil,            # the policies and terms of service; nil: docs/POLICIES.md while the name is the engine's
+        "policy_contact" => nil,         # what stands behind "Privacy contact:" there
+        "policy_retention" => nil        # and behind "Data retention:"
       },
       "localization" => {
-        "locale" => "en"                 # (1.0.30) the game's language (docs/LOCALIZATION.md)
+        "locale" => "en"                 # the game's language (docs/LOCALIZATION.md)
       },
       "network" => {
         "host" => "0.0.0.0",
@@ -45,7 +49,7 @@ module YamiMUD
         "durable_ack" => true,            # hold output until the change it reports is on disk
         "failure_policy" => "hold",       # hold | release: what to do with held output if saving fails
         "fallback_dir" => "data-fallback", # second journal location (ideally another disk); null disables
-        # (1.0.9) where earlier versions of this universe may have journalled;
+        # where earlier versions of this universe may have journalled;
         # pending transactions there with no recorded owner block the boot
         "legacy_fallback_dirs" => [],
         "snapshot_delay" => 0.25,         # group-commit delay after transfers (durable_ack off)
@@ -96,7 +100,7 @@ module YamiMUD
         "content_packs" => [],
         "strict_content" => false,
         "content_pinning" => "auto",    # auto | required | off (see Content::Pinning)
-        "suggestions" => true           # (1.0.26) near spellings for a mistyped command or name
+        "suggestions" => true           # near spellings for a mistyped command or name
       },
       "studio" => {
         "enabled" => false,             # browser world-building studio (docs/STUDIO.md)
@@ -181,7 +185,7 @@ module YamiMUD
           "advancement" => "advancement", "advancement_aliases" => ["upgrades"],
           "ranks" => "ranks", "ranks_aliases" => ["equipranks"] # (1.0.0: equipment ranks)
         },
-        # (1.0.0) equipment ascension's players' commands (docs/ASCENSION.md)
+        # equipment ascension's players' commands (docs/ASCENSION.md)
         "ascension_commands" => {
           "ascension" => "ascension", "ascension_aliases" => [], "ascend" => "ascend", "ascend_aliases" => [],
           "specializations" => "specializations", "specializations_aliases" => ["specs"],
@@ -194,7 +198,7 @@ module YamiMUD
         "theme" => "default", "width" => "auto", "detail" => "standard", "prompt" => "classic",
         "combat" => "standard", "charset" => "auto", "page" => "0", "screenreader" => "auto",
         "autolook" => "on", "brief" => "off",
-        # (1.0.0) display
+        # display
         "hud" => "off", "map" => "off", "bars" => "theme", "slots" => "filled", "notices" => "theme", "room" => "classic", "gap" => "on",
         "fallback_width" => 80          # columns when the client doesn't say (no NAWS) and the player chose auto
       },
@@ -220,7 +224,7 @@ module YamiMUD
         "prompt_resources" => %w[health stamina energy],
         "bar_width" => 10,
         "unrestricted_commands" => %w[look quit help resources stats score who save stand rest sleep sit],
-        # (1.0.0) skills' players' commands (docs/SKILLS.md): their names and aliases
+        # skills' players' commands (docs/SKILLS.md): their names and aliases
         "skill_commands" => {
           "skills" => "skills", "skills_aliases" => [], "skill" => "skill", "skill_aliases" => [],
           "abilities" => "abilities", "abilities_aliases" => [], "techniques" => "techniques", "techniques_aliases" => ["techs"],
@@ -235,7 +239,8 @@ module YamiMUD
         "max_active" => 5000            # spreading stops beyond this many simulated conditions
       },
       "world" => {
-        "hierarchy" => %w[universe world continent region], # zone levels above areas, outermost first
+        # zone levels above areas, outermost first; all optional
+        "hierarchy" => %w[universe galaxy star_system world planet continent region zone],
         "defaults" => { "lighting" => nil },                 # environment attributes before any zone sets them
         "time_scale" => 12,             # default calendar: game seconds per real second
         "weather" => true,              # simulate weather where a climate is set
@@ -269,10 +274,45 @@ module YamiMUD
         "allowed_origins" => [],       # e.g. ["https://play.example.org"]; empty = any
         "max_frame" => 65_536,
         "max_message" => 262_144,
-        "serve_client" => true,        # plain GET on `path` serves public/webclient.html
+        "serve_client" => true,        # plain GET on `path` serves the web client
         "client_file" => nil,
         "trusted_proxies" => [],       # honour X-Forwarded-For from these addresses
         "public_url" => nil            # advertised via MSSP WEBSOCKET, e.g. wss://mud.example.org:4080/
+      },
+      # The web client (docs/WEB_CLIENT.md). title, tagline, theme and terms
+      # override what the content packs say (web_client, web_theme).
+      "webclient" => {
+        "title" => nil,                # shown at the top; defaults to server.name
+        "tagline" => nil,
+        "theme" => nil,                # the theme for players who chose none
+        "terms" => {},                 # e.g. {"inventory": "Pack"}
+        "refresh" => 1.0,              # seconds between looks at what changed around a player
+        "requests_per_second" => 5,    # maps, routes and searches a client may ask for
+        "resume_minutes" => 15         # reconnecting without the password after a lost connection; 0 = never
+      },
+      # Maps, routes and automatic travel (docs/MAPPING.md)
+      "mapping" => {
+        "travel_pace" => 0.5,          # seconds between the steps of automatic travel, at least
+        "travel" => true,              # may players travel automatically?
+        "route_rooms" => 20_000,       # a search for a route looks at no more rooms than this
+        "max_searches" => 32,          # routes being looked for at one time
+        "requests_per_second" => 5,    # Yami.Map.* requests a client may make
+        "gmcp" => true,                # Yami.Map for clients other than the web client
+        "max_marks" => 100, "max_notes" => 100, "max_bookmarks" => 100, "max_routes" => 30 # per character
+      },
+      # Environments (docs/ENVIRONMENTS.md); they need a pack with definitions
+      "environments" => {
+        "enabled" => true,
+        "aquatic" => true, "aviation" => true, "space" => true,                          # whole mechanics
+        "oxygen" => true, "atmosphere" => true, "gravity" => true, "radiation" => true, "pressure" => true, "temperature" => true,
+        "buoyancy" => true, "flooding" => true, "vehicle_damage" => true, "life_support" => true, "combat" => true,
+        "severity" => "death",         # how far places may harm: warn, penalty, damage, death
+        "sinking" => "wreck",          # what sinking means where a hull does not say: event, strand, wreck, destroy
+        "npcs" => "companions",        # who besides players: companions, all, none
+        "offline" => false,            # does exposure go on while the connection is lost?
+        "interval" => 2.0,             # seconds between looks at someone who is exposed
+        "vehicle_interval" => 4.0,     # and at a vessel that needs it
+        "gmcp" => true                 # Char.Environment
       },
       "protocols" => {
         "gmcp" => true, "msdp" => true, "mssp" => true, "mccp" => true, "mxp" => true,
@@ -301,8 +341,9 @@ module YamiMUD
         "stdout" => true
       },
       "deployment" => {
-        "enabled" => false,               # GitHub-integrated live update and deployment system (docs/DEPLOYMENT.md)
-        "repository" => nil,              # GitHub owner/repo slug, e.g. "org/YamiMUD"
+        "enabled" => false,               # live update and deployment system (docs/DEPLOYMENT.md)
+        "local_sources" => [],            # directories besides deployment/engine/inbox that "update import" may read
+        "repository" => nil,              # optional: GitHub owner/repo slug, e.g. "org/YamiMUD"
         "branch" => "main",
         "channel" => "stable",            # stable | development
         "auto_check" => false,            # periodically check GitHub for updates
@@ -418,7 +459,7 @@ module YamiMUD
       validate!
     end
 
-    # (0.28.0) keys are split once: some are read thousands of times a
+    # keys are split once: some are read thousands of times a
     # second. Only the path is remembered, never a value, so changes to the
     # configuration are seen at once. Bounded: keys come from code.
     PATHS = {} # rubocop:disable Style/MutableConstant
@@ -445,7 +486,7 @@ module YamiMUD
       v.nil? ? default : v
     end
 
-    # (1.0.27) Where the current release's content is, when a deployment
+    # Where the current release's content is, when a deployment
     # supervisor manages this installation: set by it, and passed on to the
     # servers and offline steps it starts.
     MANAGED_CONTENT_ENV = "YAMIMUD_MANAGED_CONTENT"
@@ -466,7 +507,7 @@ module YamiMUD
       value && File.expand_path(value.to_s, @root)
     end
 
-    # (1.0.9) A list of paths, resolved like path_for.
+    # A list of paths, resolved like path_for.
     def paths_for(dotted) = Array(self[dotted]).map { |v| File.expand_path(v.to_s, @root) }
 
     private
@@ -502,6 +543,20 @@ module YamiMUD
       integer("websocket.port", 0, 65_535)
       integer("websocket.max_frame", 125, 16 * 1024 * 1024)
       integer("websocket.max_message", 125, 64 * 1024 * 1024)
+      number("webclient.refresh", 0.25)
+      number("webclient.requests_per_second", 1)
+      number("webclient.resume_minutes", 0)
+      number("mapping.travel_pace", 0.1)
+      number("mapping.requests_per_second", 1)
+      integer("mapping.route_rooms", 100, 1_000_000)
+      integer("mapping.max_searches", 1, 1000)
+      %w[marks notes bookmarks routes].each { |k| integer("mapping.max_#{k}", 0, 1000) }
+      number("environments.interval", 0.25)
+      number("environments.vehicle_interval", 0.5)
+      { "severity" => Environs::Schema::SEVERITIES, "sinking" => Environs::Schema::SINKING, "npcs" => %w[companions all none] }.each do |k, list|
+        raise ConfigError, "environments.#{k} must be one of #{list.join(', ')}" unless list.include?(self["environments.#{k}"].to_s)
+      end
+      raise ConfigError, "webclient.terms must be a mapping" unless self["webclient.terms"].is_a?(Hash)
       unless %w[TLS1 TLS1_1 TLS1_2 TLS1_3].include?(self["tls.min_version"].to_s)
         raise ConfigError, "tls.min_version must be TLS1_2 or TLS1_3"
       end
@@ -540,6 +595,10 @@ module YamiMUD
       raise ConfigError, "game.start_room must look like 'area:room'" unless ID.ref?(self["game.start_room"])
       raise ConfigError, "storage.data_dir is required" if self["storage.data_dir"].to_s.empty?
       raise ConfigError, "storage.legacy_fallback_dirs must be a list of paths" unless self["storage.legacy_fallback_dirs"].nil? || self["storage.legacy_fallback_dirs"].is_a?(Array)
+      sources = self["deployment.local_sources"]
+      unless sources.nil? || (sources.is_a?(Array) && sources.all? { |d| d.is_a?(String) && !d.strip.empty? && File.expand_path(d, @root || "/") != "/" })
+        raise ConfigError, "deployment.local_sources must be a list of directories (not /)"
+      end
       unless %w[stable development].include?(self["deployment.channel"].to_s)
         raise ConfigError, "deployment.channel must be stable or development"
       end

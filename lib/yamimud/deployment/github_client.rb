@@ -52,7 +52,7 @@ module YamiMUD
 
       def repository
         repo = @config["deployment.repository"].to_s.strip
-        raise ValidationError, "deployment.repository is not configured" if repo.empty?
+        raise ValidationError, "no GitHub repository is configured (deployment.repository): use 'update import' for a release on this machine" if repo.empty?
         raise ValidationError, "invalid GitHub repository slug: #{repo}" unless ConfigHelpers.valid_repo_slug?(repo)
 
         repo

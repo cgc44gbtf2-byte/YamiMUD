@@ -36,7 +36,7 @@ module YamiMUD
           w = word.to_s.strip.downcase
           e = opts.find { |x| x.id == word || x["to"] == word || @defs.template(x["to"])&.name.to_s.downcase == w } ||
               opts.find { |x| x.name.to_s.downcase.include?(w) || @defs.template(x["to"])&.name.to_s.downcase&.include?(w) }
-          # (1.0.13) a form it can't take is refused, never swapped for another:
+          # a form it can't take is refused, never swapped for another:
           # evolving is for good
           unless e
             forms = opts.map { |x| @defs.template(x["to"])&.name || x.name }

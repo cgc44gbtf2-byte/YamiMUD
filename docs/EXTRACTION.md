@@ -457,7 +457,7 @@ Pack hooks:
 |---|---|
 | `extraction_started`, `extraction_stopped` | character, activity, deposit, cycles; reason (done, stopped, interrupted, disconnected, failed, hazard) |
 | `before_extract` (cancellable) | character, deposit, activity, room |
-| `resource_extracted` | character, deposit, resource, amount, quality, purity, contaminated, activity, items |
+| `resource_extracted` | character, deposit, resource, category, amount, quality, purity, contaminated, activity, items |
 | `extraction_failed` | character, activity, deposit, resource |
 | `rare_extraction` | character, deposit, resource, item, amount |
 | `extraction_hazard` | character, deposit, resource, hazard |

@@ -119,7 +119,7 @@ module YamiMUD
 
       def on_combat_event(name, priority: 0, &block) = on(:"combat_#{name}", priority: priority, &block)
 
-      # (1.0.12) How this pack's combat reads (docs/PRESENTATION.md#packs-and-builders):
+      # How this pack's combat reads (docs/PRESENTATION.md#packs-and-builders):
       #   combat_presentation labels: { technique: "ART", boss: "REGIONAL BOSS", categories: { heavy_attack: "technique" } },
       #                       terms: { party_damage: "Squad damage" }, defaults: { combat: "cinematic" },
       #                       bosses: { "zone:dragon" => { announce: "The sky darkens.", victory: "The dragon falls." } },
@@ -131,7 +131,7 @@ module YamiMUD
         raise ContentError, e.message
       end
 
-      # (1.0.12) Which creatures are elites and bosses: "elite", "boss",
+      # Which creatures are elites and bosses: "elite", "boss",
       # "world_boss" or nil (the first hook to answer wins; else the
       # prototype's combat data, rank: boss).
       def combat_rank(&block)
@@ -140,7 +140,7 @@ module YamiMUD
         combat_hooks[:ranks] << block
       end
 
-      # (1.0.12) A boss's phase as its pack runs it: { phase: 2, label:
+      # A boss's phase as its pack runs it: { phase: 2, label:
       # "Enraged", notes: ["Empowered by the sandstorm"] }. Only what the
       # encounter actually does: presentation never invents mechanics.
       def combat_boss_status(&block)

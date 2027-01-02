@@ -26,7 +26,7 @@ module YamiMUD
   class TLSFront
     Client = Struct.new(:tcp, :ssl, :local, :listener, :host, :state, :to_local, :to_remote, :deadline,
                         :hs_write, :drain_until, keyword_init: true)
-    # (1.0.12) How long a client is given to receive what the engine sent
+    # How long a client is given to receive what the engine sent
     # before it closed (a page larger than one TLS record).
     DRAIN_SECONDS = 10
 
@@ -246,7 +246,7 @@ module YamiMUD
       close_client(c, "engine read error")
     end
 
-    # (1.0.12) The engine closed: what it sent still goes to the client,
+    # The engine closed: what it sent still goes to the client,
     # then the connection closes. Closing at once cut short anything larger
     # than one write (one TLS record, 16 KB): the web client page.
     def engine_closed(c)

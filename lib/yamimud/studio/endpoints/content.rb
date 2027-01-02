@@ -452,7 +452,7 @@ module YamiMUD
           end }
         end
 
-        # (1.0.11) Names several content packs define (Content::Names): a
+        # Names several content packs define (Content::Names): a
         # warning where no place tells them apart, a note where each pack's
         # areas do.
         def content_names(_ctx, _p)

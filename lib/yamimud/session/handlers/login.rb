@@ -8,7 +8,7 @@ module YamiMUD
         def enter(session)
           @step = :name
           @attempts = 0
-          session.send_line(session.engine.banner)
+          session.send_line(session.engine.banner(session))
         end
 
         def prompt(_session)
@@ -33,12 +33,15 @@ module YamiMUD
             name = line.strip
             return if name.empty?
             return session.close("Goodbye.") if name.casecmp?("quit")
+            return policies(session, $1) if name =~ /\Apolicies(?:\s+(.+))?\z/i && !accounts.exists?("policies")
 
             unless session.secure? || engine.config["security.allow_plaintext_login"]
               tls = engine.server.port("tls")
               return session.close("This server only accepts logins over an encrypted connection#{tls ? " (TLS port #{tls})" : ''}.")
             end
             unless accounts.valid_name?(name)
+              return session.send_line("The name '#{name}' is reserved. Choose another account name.") if Account.valid_name?(name)
+
               return session.send_line("Account names are 3-20 letters or digits and start with a letter.")
             end
 
@@ -63,6 +66,7 @@ module YamiMUD
           when :confirm_new
             if line.strip.downcase.start_with?("y")
               @step = :new_password
+              session.send_line("Please read the policies of this game too: 'policies' shows them once you are in it.") if engine.presentation.policies.any?
               session.send_line("Passwords must be at least #{engine.config['security.min_password_length']} characters.")
               session.echo_off!
             else
@@ -103,6 +107,9 @@ module YamiMUD
         # account or a character; a character name logs straight into the game.
         def gmcp_login(session, name, password)
           engine = session.engine
+          # (as at the "Account name:" prompt)
+          return gmcp_failed(session, name, :insecure) unless session.secure? || engine.config["security.allow_plaintext_login"]
+
           char_name = nil
           account_name = name
           if !engine.accounts.exists?(name) && engine.players.exists?(name)
@@ -122,7 +129,23 @@ module YamiMUD
           end
         end
 
+        # A web client that lost its connection comes back with its one-time
+        # key (WebUI::System#resume has checked it).
+        def resume_login(session, account, char_name)
+          session.echo_on!
+          login(session, account)
+          session.engine.enter_game(session, char_name) if account.owns_character?(char_name)
+        end
+
         private
+
+        # Before there is an account: what one agrees to live with. In whole
+        # sections, because there are no pages yet.
+        def policies(session, asked)
+          p = session.engine.presentation
+          asked = nil if asked.to_s.strip.casecmp?("all")
+          session.send_line("#{p.policies.text(p.format_for(session), asked)}\n")
+        end
 
         def login_failed(session, reason)
           @attempts += 1
@@ -140,7 +163,8 @@ module YamiMUD
         def gmcp_failed(session, name, reason)
           @attempts += 1
           Log.warn("failed GMCP login for #{name} from #{session.host} (#{@attempts}, #{reason})")
-          message = { banned: "Account banned", blocked: "Too many attempts; try later" }[reason] || "Invalid credentials"
+          message = { banned: "Account banned", blocked: "Too many attempts; try later",
+                      insecure: "This server only accepts logins over an encrypted connection" }[reason] || "Invalid credentials"
           session.gmcp("Char.Login.Result", { "success" => false, "message" => message })
           session.close("Too many failed attempts.") if @attempts >= session.engine.config["security.max_login_attempts"] || reason == :blocked
         end

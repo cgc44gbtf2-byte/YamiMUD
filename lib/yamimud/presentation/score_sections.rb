@@ -3,7 +3,7 @@
 module YamiMUD
   module Presentation
     class Score
-      # (1.0.19) The engine's sections. Each reads what its system already
+      # The engine's sections. Each reads what its system already
       # keeps (the same calls 'stats', 'resources', 'equipment', 'wallet'
       # and the rest make), changes nothing, and is left out when its system
       # is off or there is nothing to show. A pack replaces any of them by
@@ -106,7 +106,7 @@ module YamiMUD
 
         # -- vitals ------------------------------------------------------------------
 
-        # (a pack may leave some out: Ashen Dominion tells water and aether in Survival)
+        # (a pack may leave some out, to tell them in a section of its own)
         def resource_rows(v)
           skip = Array(v.config["skip"]).map(&:to_s)
           v.engine.rpg.resource_sheet(v.char).to_a.reject { |r| skip.include?(r["id"].to_s) }
@@ -122,7 +122,10 @@ module YamiMUD
             extra << v.dim("#{v.num(r['reserved'])} reserved") if r["reserved"].to_f.positive?
             names = Array(r["thresholds"]).filter_map { |t| d.thresholds.find { |x| x.id == t }&.name }
             extra << v.warn(names.join(", ")) unless names.empty?
-            value = "#{v.bar(r['value'], r['max'])} #{v.dim(v.pct(r['value'], r['max']))}"
+            # (health, stamina and energy in their own colours, as in the HUD)
+            role = Theme::ROLES.key?(r["id"].to_s) ? r["id"].to_s : nil
+            role = :bad if role && r["value"].to_f < r["max"].to_f * 0.33
+            value = "#{v.bar(r['value'], r['max'], role: role)} #{v.dim(v.pct(r['value'], r['max']))}"
             value = "#{value}  #{extra.join('  ')}" unless extra.empty?
             [d.name, value]
           end
@@ -144,7 +147,7 @@ module YamiMUD
         def stats(v)
           rows = stat_rows(v)
           cells = rows.map do |r|
-            # (1.0.21) effective and rank; natural and the modifiers' sum when they differ
+            # effective and rank; natural and the modifiers' sum when they differ
             mods = r["effective"].to_f - r["natural"].to_f
             val = "#{v.num(r['effective'])} #{v.dim(r['effective_rank'])}".strip
             val += " #{v.dim('(')}#{v.num(r['natural'])} #{v.signed(mods)}#{v.dim(')')}" if mods.abs > 1e-9
@@ -323,7 +326,7 @@ module YamiMUD
         def progression_compact(v)
           rows = skill_rows(v)
           best = rows.max_by { |_, lv, _| lv["value"].to_f }
-          ["#{rows.size} skills#{best ? ", best #{best[0].name} (#{best[1]['rank']})" : ''}, #{technique_count(v)} techniques"]
+          ["#{rows.size} skill#{'s' unless rows.size == 1}#{best ? ", best #{best[0].name} (#{best[1]['rank']})" : ''}, #{technique_count(v)} techniques"]
         end
 
         # Every skill under its category, with progress to the next rank.
@@ -383,11 +386,11 @@ module YamiMUD
            ["Condition", condition_of_gear(v)], ["Load", load(v)]]
         end
 
-        def equipment_compact(v) = ["#{worn(v).size} items worn#{(s = sets(v)).empty? ? '' : ", #{s.join(', ')}"}"]
+        def equipment_compact(v) = ["#{worn(v).size} item#{'s' unless worn(v).size == 1} worn#{(s = sets(v)).empty? ? '' : ", #{s.join(', ')}"}"]
 
         def equipment_detailed(v)
           out = equipment(v)
-          # (1.0.21) config items: false leaves the worn list to 'equipment'
+          # config items: false leaves the worn list to 'equipment'
           return out if (v.config || {})["items"] == false
 
           worn(v).sort_by(&:name).each do |i|

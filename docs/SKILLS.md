@@ -43,7 +43,7 @@ A character *has* a skill only when they have learned it, or while something len
 ## Categories and hierarchy
 
 - **Categories.** A skill category is a statistic category marked `skill: true` (`skill_category :combat, name: "Combat"`). Categories are content, so a game can have two categories or twenty.
-- **Branches.** A skill names its `parent` to become a branch, and `prereqs` to need other skills at given levels first. A skill can have several prerequisites, and branches can fork without forming a class tree.
+- **Branches.** A skill names its `parent` to become a branch, and `prereqs` to need other skills at given levels first. `prereq :other, nil` in `configure_rpg_skill` takes the prerequisites of an earlier pack's skill away *(1.2.0)*. A skill can have several prerequisites, and branches can fork without forming a class tree.
 - **No inheritance downward.** A parent's progress never gives its branches anything. Mastering *Weapon Mastery* teaches no *Swordsmanship*.
 - **Upward share.** A branch can pass a share of its own gains up to its parent (`parent_share: 0.25`). Gains never flow the other way.
 - **Validation.** Definitions are checked when they load. A missing parent or prerequisite, a circular dependency (`skills: circular dependency a -> b -> a`) or a rank name the skill's ladder does not have is reported as a problem. Strict content refuses the pack. Otherwise the broken skills, and everything that depends on them, are left out, and the rest loads.
@@ -154,12 +154,16 @@ Skills improve through meaningful use. Each skill's `practice` rules name a sour
 | `combat_hit` | `combat_damage_applied` | `weapon_classes`, `weapon_categories`, `weapon_tags`, `uses`, `action_kinds`, `action_categories`, `ranged` |
 | `combat_defense` | `combat_defense_succeeded` | the above, and `defense` (`dodged`, `parried`, `blocked`, `partial`, or the kind of defence) |
 | `craft` | `item_crafted` | `disciplines`, `recipes` |
-| `extract` | `resource_extracted` | `resources`, `deposits` |
+| `extract` | `resource_extracted` | `resources`, `deposits`, `categories` (1.1.3: `ore`, `wood`, `fish`…) |
 | `harvest` | `harvested` | |
 | `treat` | `combat_injury_treated` | |
 | `explore` | `actor_entered` | `terrains` |
 | `technique` | a technique's effects changed something | `techniques` |
 | `custom` | a pack's `practice_event` | its own `attrs` |
+
+A rule only reaches those who have the skill, so give a skill with practice and nobody to teach it `auto: true`. In the example pack every weapon class, each craft, mining, logging, fishing, gathering, dodging, parrying, blocking and exploring raises its own skill from the first time on (1.1.3).
+
+**On the skill's help page** (`help skill parrying`) and its card (`skill parrying`) "How it increases" is worked out from these rules, the trainers and the grants, so it says what is so: "This skill increases when you hit an opponent with an axe." A skill nothing raises says that there is no way to learn it yet (1.1.3).
 
 The `custom` source is for a pack's own events (`practice_event(:spell_cast) { |payload, api| { actor:, target:, key:, success:, attrs: } }`).
 

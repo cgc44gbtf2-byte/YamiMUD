@@ -29,6 +29,10 @@ List them in `game.content_packs` in this order (each builds on the ones before 
 | `property` | property ownership (1.0.0): switches the property system on and demonstrates it on Tanners' Lane: Rose Cottage (a two-room house with tiers and room to extend), the Corner Shop (business premises), the Old Warehouse, the Coach House (vehicles and mounts) and an empty plot, sold by the estate clerk; keys, codes, guests, furniture, weekly leases, taxes to the territory the lane is in, maintenance and insurance. Works with any other packs (best after `economy` and `territory`) | [PROPERTY.md](PROPERTY.md) |
 | `appearance` | attributes for people, beasts and vehicles; humanoid, human, elf, dwarf, beast, horse, wolf, vehicle and mech templates; wings, tails, horns, prosthetics and implants; masks, hoods, wigs, makeup, voice modulators and glamours; vampirism, wolf shape, demonic taint, mutation, cybernetic conversion and a polymorph; haircuts, dye, tattoos, piercings, scars and prosthetics; visible conditions; the `wardrobe` area with layered clothes and a barber | [APPEARANCE.md](APPEARANCE.md) |
 | `economy` | two example currencies (coins and credits), banks, regions, taxes, merchants (dynamic prices, a pawnbroker, a harbour), market boards and a credit exchange, premises for a business, a farm, mill and bakery production chain, a warehouse with insured freight, a fish-cart trade route paying a lane toll, the `market` area | [ECONOMY.md](ECONOMY.md) |
+| `environments` | places and what they do (1.1.5): kinds of environment, gravity, fourteen ways of moving, fourteen exposures from cold to radiation, traits, weapon rules, the resource Breath, six skills | [ENVIRONMENTS.md](ENVIRONMENTS.md) |
+| `aquatic` | water (1.1.5): terrains, eight skills, hulls from raft to deep-sea vessel, diving equipment, harpoon guns and torpedoes, an otter, pearls and wrecks, jetties and domes, a ferry, and Saltmere | [ENVIRONMENTS.md](ENVIRONMENTS.md) |
+| `aviation` | air (1.1.5): flight skills, planes, a glider, a helicopter, an airship, wings, parachutes, a hawk, gases of the upper air, hangars, and Skyfield | [ENVIRONMENTS.md](ENVIRONMENTS.md) |
+| `space` | space (1.1.5): six skills, spacecraft with reactor, life support, shields and drives, suits, magnetic boots and thrusters, survey drones, asteroids and derelicts, moon habitats, and the Starport | [ENVIRONMENTS.md](ENVIRONMENTS.md) |
 
 Each pack may ship seed areas in `content/<pack>/world/*.json`, copied into the data directory once; builders then edit them online.
 
@@ -107,9 +111,9 @@ warning area broken              1 room(s) nothing leads to: broken:b
 
 ## Names several packs define
 
-(1.0.11, `Content::Names`) Packs often define things with the same name: the bundled construction pack and the Ashen Dominion both have a "Watch Tower". Whatever a player or builder types for a definition (a blueprint, a recipe, a skill or technique, a companion, a vehicle, a set, an achievement... every registry's `find`) resolves the same way:
+(1.0.11, `Content::Names`) Packs often define things with the same name: the bundled construction pack and a game's own pack may both have a "Watch Tower". Whatever a player or builder types for a definition (a blueprint, a recipe, a skill or technique, a companion, a vehicle, a set, an achievement... every registry's `find`) resolves the same way:
 
-1. an exact id (`ad_watch_tower`), or a namespaced one, `<pack>:<id or name>` (`construction:watch_tower`, `ashen_dominion:watch tower`);
+1. an exact id (`my_watch_tower`), or a namespaced one, `<pack>:<id or name>` (`construction:watch_tower`, `mygame:watch tower`);
 2. exact names, else names and ids starting with the words;
 3. matches from one pack: as before;
 4. matches from several packs: the one from the pack whose area the player stands in;

@@ -1,0 +1,212 @@
+{
+  "format": 2,
+  "key": "tidegate_isle",
+  "name": "Lantern Isle",
+  "parent": "tidegate_bay",
+  "description": "An island in Tidegate Bay that two sides want.",
+  "builders": [],
+  "reset_interval": 600,
+  "flags": [],
+  "props": {},
+  "env": {
+    "terrain": "harbor_grass"
+  },
+  "rooms": [
+    {
+      "kind": "room",
+      "id": "tidegate_isle:landing",
+      "name": "The Isle Landing",
+      "description": "A stone jetty with a lantern on a pole. The ferry back to Tidegate stops here: type 'ferry' when it is in.",
+      "keywords": [],
+      "flags": [
+        "dock"
+      ],
+      "props": {},
+      "exits": [
+        {
+          "direction": "north",
+          "to": "tidegate_isle:camp",
+          "flags": []
+        },
+        {
+          "direction": "west",
+          "to": "tidegate_isle:path",
+          "flags": []
+        },
+        {
+          "direction": "ferry",
+          "to": "tidegate:pier",
+          "flags": [],
+          "leave_msg": "goes on board the ferry."
+        }
+      ],
+      "attrs": {
+        "terrain": "harbor_boards"
+      },
+      "coords": [
+        -10,
+        -1,
+        0
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate_isle:camp",
+      "name": "The Watch Camp",
+      "description": "Tents around a fire pit, with banners of the Wardens. Someone has cut one of them down.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "south",
+          "to": "tidegate_isle:landing",
+          "flags": []
+        }
+      ],
+      "coords": [
+        -10,
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate_isle:path",
+      "name": "The Lantern Path",
+      "description": "A path between posts with lanterns. It goes on west to the cliff and north to a circle of stones.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "east",
+          "to": "tidegate_isle:landing",
+          "flags": []
+        },
+        {
+          "direction": "north",
+          "to": "tidegate_isle:stones",
+          "flags": []
+        },
+        {
+          "direction": "west",
+          "to": "tidegate_isle:cliff",
+          "flags": []
+        }
+      ],
+      "coords": [
+        -11,
+        -1,
+        0
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate_isle:stones",
+      "name": "The Standing Stones",
+      "description": "Seven stones in a circle. The air between two of them shimmers: type 'enter shimmer'.",
+      "keywords": [],
+      "flags": [
+        "landmark"
+      ],
+      "props": {},
+      "exits": [
+        {
+          "direction": "south",
+          "to": "tidegate_isle:path",
+          "flags": []
+        },
+        {
+          "direction": "shimmer",
+          "to": "tidegate_isle:between",
+          "flags": [
+            "one_way"
+          ]
+        }
+      ],
+      "coords": [
+        -11,
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate_isle:cliff",
+      "name": "The Western Cliff",
+      "description": "The island ends here. Steps go up to a lookout.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "east",
+          "to": "tidegate_isle:path",
+          "flags": []
+        },
+        {
+          "direction": "up",
+          "to": "tidegate_isle:lookout",
+          "flags": []
+        }
+      ],
+      "coords": [
+        -12,
+        -1,
+        0
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate_isle:lookout",
+      "name": "The Lookout",
+      "description": "Nothing but sea in the west. The lighthouse of Tidegate is a white point in the east.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "down",
+          "to": "tidegate_isle:cliff",
+          "flags": []
+        }
+      ],
+      "attrs": {
+        "elevation": 45
+      },
+      "coords": [
+        -12,
+        -1,
+        1
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "tidegate_isle:between",
+      "name": "Between the Stones",
+      "description": "There is no ground here and no sky, only a door of light in front of you: type 'enter light'.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "light",
+          "to": "tidegate:square",
+          "flags": [
+            "one_way"
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "harbor_void"
+      },
+      "map": {
+        "map_space": "between_stones",
+        "map_layer": "interdimensional"
+      }
+    }
+  ],
+  "prototypes": [],
+  "resets": []
+}

@@ -41,13 +41,21 @@ module YamiMUD
         "/studio" => ["index.html", "text/html; charset=utf-8"],
         "/studio.js" => ["studio.js", "text/javascript; charset=utf-8"],
         "/studio-ui.js" => ["studio-ui.js", "text/javascript; charset=utf-8"], # (1.0.0: shared components)
-        "/studio.css" => ["studio.css", "text/css; charset=utf-8"]
+        "/studio.css" => ["studio.css", "text/css; charset=utf-8"],
+        # the web client's own letters (public/client/fonts)
+        "/fonts/InstrumentSans-Regular.woff" => ["../client/fonts/InstrumentSans-Regular.woff", "font/woff"],
+        "/fonts/InstrumentSans-Bold.woff" => ["../client/fonts/InstrumentSans-Bold.woff", "font/woff"],
+        "/fonts/JetBrainsMono-Regular.woff" => ["../client/fonts/JetBrainsMono-Regular.woff", "font/woff"],
+        "/fonts/JetBrainsMono-Bold.woff" => ["../client/fonts/JetBrainsMono-Bold.woff", "font/woff"],
+        "/fonts/Tektur-Medium.woff" => ["../client/fonts/Tektur-Medium.woff", "font/woff"]
       }.freeze
       MAX_CONNECTIONS = 64
       SECURITY_HEADERS = "Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; " \
                          "script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n" \
                          "X-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n" \
                          "Cache-Control: no-store\r\n"
+      # (letters hold nothing private and don't change: kept for a day)
+      FONT_HEADERS = SECURITY_HEADERS.sub("no-store", "private, max-age=86400").freeze
 
       attr_reader :api, :sessions
 
@@ -183,7 +191,7 @@ module YamiMUD
 
       def finish(p, status, body, type = "application/json; charset=utf-8", extra = "")
         p.out = "HTTP/1.1 #{status} #{STATUS[status] || 'Status'}\r\nContent-Type: #{type}\r\n" \
-                "Content-Length: #{body.bytesize}\r\n#{SECURITY_HEADERS}#{extra}Connection: close\r\n\r\n".b + body.b
+                "Content-Length: #{body.bytesize}\r\n#{type == "font/woff" ? FONT_HEADERS : SECURITY_HEADERS}#{extra}Connection: close\r\n\r\n".b + body.b
         p.deadline = Time.now + WRITE_DEADLINE
         p.busy = false
         @pending[p.io] = p

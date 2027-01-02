@@ -25,7 +25,7 @@ module YamiMUD
 
           @quests.note(actor, "visit", ev[:room].id)
         end
-        # (1.0.11) characters holding opposing branches are reconciled when they come in
+        # characters holding opposing branches are reconciled when they come in
         engine.events.subscribe(:character_login, owner: :gameplay) do |ev|
           actor = ev[:character]
           @quests.reconcile_branches!(actor) if actor.is_a?(Character) && !quests_by_branch.empty?

@@ -16,7 +16,7 @@ module YamiMUD
     # across restarts). Requirements may be negated ("!quest:x") for
     # branching questlines: taking one branch closes the other.
     #
-    # (1.0.11) Branches. Quests sharing a "branch" (a group id) are
+    # Branches. Quests sharing a "branch" (a group id) are
     # mutually exclusive: one character takes only one of them. The choice
     # is recorded (quest_log["branches"][group]) on acceptance or, with
     # branch_lock "complete", on completion; an abandoned quest keeps an
@@ -135,7 +135,7 @@ module YamiMUD
         return "You are already on #{quest.name}." if active?(actor, quest)
         return "You have already completed #{quest.name}." if completions(actor, quest).positive? && !quest["repeatable"]
         if (wait = reset_remaining(actor, quest)).positive?
-          return "#{quest.name} can be taken again in #{wait >= 3600 ? "#{(wait / 3600.0).ceil} hour(s)" : "#{(wait / 60.0).ceil} minute(s)"}."
+          return "#{quest.name} can be taken again in #{wait > 59 * 60 ? "#{(wait / 3600.0).ceil} hour(s)" : "#{(wait / 60.0).ceil} minute(s)"}."
         end
         return "You already have #{MAX_ACTIVE} quests." if actor.quest_log["active"].size >= MAX_ACTIVE
         if (why = branch_refusal(actor, quest, "take"))
@@ -161,7 +161,7 @@ module YamiMUD
 
       def met?(actor, req)
         if req.negated
-          # (1.0.11) "!quest:x": x neither taken (active) nor completed
+          # "!quest:x": x neither taken (active) nor completed
           if req.kind == "quest" && (q = get(req.ref))
             return !(active?(actor, q) || completions(actor, q).positive?)
           end
@@ -219,7 +219,7 @@ module YamiMUD
 
       def abandon(actor, quest)
         actor.quest_log["active"].delete(quest.key) or raise ValidationError, "You are not on #{quest.name}."
-        # (1.0.11) an acceptance-locked branch stays chosen; a completion-locked one was never recorded
+        # an acceptance-locked branch stays chosen; a completion-locked one was never recorded
         actor.quests_changed!
         @engine.events.publish(:quest_abandoned, actor: actor, quest: quest.key, record: quest.data)
       end
@@ -312,7 +312,7 @@ module YamiMUD
           raise ValidationError, "Return to #{proto_name(quest['giver'])} to complete #{quest.name}."
         end
 
-        # (1.0.11) checked again at completion: an opposing branch, or a
+        # checked again at completion: an opposing branch, or a
         # requirement that no longer holds, pays nothing (holding both
         # branches from before 1.0.11, the first taken stands)
         reconcile_branches!(actor) if branch_of(quest)
@@ -354,7 +354,7 @@ module YamiMUD
         nil
       end
 
-      # (1.0.10) Stacks count by their quantity (ten ore in one stack are ten
+      # Stacks count by their quantity (ten ore in one stack are ten
       # ore; before, a stack counted as one and a quest asking for ten could
       # never be finished with stacked materials), and a delivery takes
       # exactly what is asked, splitting a stack if it holds more.

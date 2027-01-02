@@ -641,7 +641,7 @@ module YamiMUD
         units = got[:delivered] + got[:dropped]
         consume!(dep, units, by: by)
         if units.positive?
-          publish(:resource_extracted, character: c, deposit: dep.id, resource: res.id, amount: units, quality: quality&.id,
+          publish(:resource_extracted, character: c, deposit: dep.id, resource: res.id, category: res["category"], amount: units, quality: quality&.id,
                                        purity: purity, contaminated: contaminated, activity: activity&.id, items: got[:items])
         end
         { units: units, dropped: got[:dropped], refused: got[:refused], quality: quality, purity: purity, ref: ref }

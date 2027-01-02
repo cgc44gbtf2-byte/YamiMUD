@@ -356,7 +356,8 @@ module ADRoutes
     if (alt = safer(c, way, api))
       rows << ["Safer", "#{directions(alt.steps)} (#{rooms_word(alt.steps.size)})"]
     end
-    f.lines(f.header("The way", what), f.kv(rows), note && f.wrap(note))
+    walk = ADAtlas.travel_words(c, api, way) # (1.2.0) the engine's automatic travel
+    f.lines(f.header("The way", what), f.kv(rows), note && f.wrap(note), walk && f.wrap("#{f.command(walk)} walks you there, room by room."))
   end
 end
 

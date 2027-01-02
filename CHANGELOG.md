@@ -2,6 +2,340 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.2.0 — Ashen Dominion on the new engine
+
+The engine line 1.1.0 to 1.1.7 and Ashen Dominion 1.0.42 are one again. The game has the web client, the maps, the fuller help and every correction of 1.1.x, and everything it had itself. What 1.1.x brought is in the sections below. Worlds, characters, settings and the data format stay as they are; from 1.0.42 it hot-boots, without anyone being disconnected.
+
+**In the browser**
+
+- The new web client at `http://<server>:4080/` has the game's name, its words and a look of its own, *Ashen*: rust, sand and aether. The earlier client is still at `/classic`. Telnet and Mudlet work as before.
+- **On a phone, pages fit the screen.** The client tells the server how many characters fit on a line; score, help, techniques and directions were laid out for 80 and broken at 40.
+- The first buttons of a fight are the techniques you have learned. They were Attack, Shoot, Throw, Reload and the like, whatever you carry.
+- Food, canteens, shelter kits and the heirloom offer *Eat*, *Drink*, *Fill*, *Pitch* and *Lineage* in the inventory.
+
+**Maps**
+
+- **All 200 rooms have a true place.** The ways of each area are drawn straight, and none crosses another. Without that, half of a city was "not in its true place, for want of room".
+- Maps also show water, healers, storage and practice grounds: `map find water`, `travel water`.
+- **A newcomer has their own capital on the map**, faintly until they have been there. Nothing else is told: the rest has to be found.
+- `guide route <place>` also gives the command that walks there.
+- Lists of places are numbered from 1 (`travel #2`). They showed ten-digit room numbers.
+
+**Proficiencies**
+
+- **Pyrokinesis, Cryokinesis, Electrokinesis and Geokinesis can be learned from trainers.** They asked for 100 in Elemental Magic, which nobody in this world teaches. Only who chose one of them when making a character had it; everyone else was turned away.
+- **A sandstorm no longer costs a new character an ability.** The first abilities follow statistics, and a storm over the starting place lowered Perception by 30% at that very moment: a marksman began without *Marked Target*. They are chosen from what the character is, not from the weather.
+
+**Help**
+
+- Every command, proficiency, resource and condition of the game is described in three lines or more, with when to use it and an example.
+- Help pages no longer name trainers of the engine's example world, where nobody here can go.
+
+**Engine**
+
+- `map_sketch` *(DSL)* says where an area's rooms are drawn, for maps only. Coordinates also decide what can be built where, so a pack could not tidy its maps without changing the world.
+- `help_details`: the last pack's text for a page is shown, so a game can describe an engine pack's skill in its own words. `prereq :skill, nil` in `configure_rpg_skill` takes an earlier pack's requirements away.
+- Resources that start empty, such as heat or aether exposure, carry `load` in `Char.Resources`. The web client called them "low" in red when all was well.
+- Text maps: a long way is drawn through the empty places it crosses, and where rooms have places of their own the next area is drawn as far as it fits beside them. `map find garage` also finds garages whose room is not called so.
+- Combat simulator (Studio and tests): a technique's weakening that was still running at the end of a battle stayed on that fighter for good, so results depended on what had been simulated before. Every battle begins with whole fighters now. Real fights were never affected.
+- Web client: a pack's theme with an accent color but no button color left *Send* and *Sign in* without a background. Names in the equipment panel are not broken inside a word.
+- `config/showcase.yml` runs the engine's own example world of 1.1.x, with data and ports of its own.
+
+**Left out on purpose:** the packs for water, air and space stay off in this game. It has its own survival, and two systems for air, heat and thirst would contradict each other.
+
+## 1.1.7 — Real browsers
+
+The web client and the Studio were tried in real Firefox, real Safari and on telephones, against a real server. What that found is corrected here, and one more point from the review of 1.1.6. How it was checked: [docs/reports/1.1.7-release.md](docs/reports/1.1.7-release.md).
+
+**Fixed**
+
+- *Web client: questions were hidden.* Whatever asks something other than the game's own prompt was not shown in the browser: the questions when one makes an account, a new password, the lines of an editor, a conversation's choices. One could only guess that an answer was waited for. They are ordinary lines now.
+- *iPad and other tablets.* The page was enlarged when one touched the command line, because its text was 15 px. Safari does that with anything under 16.
+- *Studio map.* In an area whose rooms have no coordinates, a room that was dragged seemed to come back: the others were laid out around it again. They now keep the places where the map shows them, in the same step, which *Undo* takes back as one. A place where such a room is shown counts as taken.
+- On telephones and tablets the buttons at the top were 33 px high. They are 36 now.
+- Apple's browsers drew some symbols of maps and of the Studio's menu as colored pictures.
+- `jump` listed places that no vehicle may enter (`no_vehicles`, `no_entry`, `no_teleport` on a room, its area or a zone above), and then refused them. The list and the jump now ask the same.
+
+**For developers**
+
+- `test/webclient/real.rb` walks through the game and the Studio in the browsers people have: Firefox, Safari, Chrome, an iPhone, an iPad, Android ([how](docs/WEB_CLIENT.md#browsers)). It needs only the browser and its driver.
+- `.github/workflows/browsers.yml` runs that on GitHub's machines, when somebody starts it. Nothing in the engine, its tests, its releases or its updates needs it.
+
+**Upgrading from 1.1.3 to 1.1.6:** put this archive in `deployment/engine/inbox`, then `update import YamiMUD-1.1.7-ready.zip`, `update validate 1.1.7`, `update hotboot 1.1.7`. Configuration and data stay as they are. Browsers that are open take the new client when their page is loaded again.
+
+## 1.1.6 — Range and pumps
+
+Corrections to drives and pumps that a review of 1.1.5 asked for. How they were checked: [docs/reports/1.1.6-release.md](docs/reports/1.1.6-release.md).
+
+**Fixed**
+
+- *Range.* A drive with a range, such as the warp drive, took a vessel to any place it knew when one of the two rooms had no coordinates or was on another map. It now refuses, and says why: too far, and by how much; no position on the map; on another map. It is asked again when the drive has charged. A jump that is refused or fails costs no energy and no time to cool down.
+- A pack can have distances measured otherwise: `distance: :exits` counts moves through exits, `distance: :map_or_any` lets places through whose distance is not known ([how](docs/ENVIRONMENTS.md#long-ways)).
+- `level`, which keeps a drive within one galaxy or the like, let it through when neither place belonged to any.
+- A drive without `to` could take a ship into another vehicle, even into its own bridge.
+- *Pumps.* Without any power in `life_support` the pumps of a running vessel worked at full strength, faster than with a little. Now nothing in is nothing out. `vehicle` and `pumps on` say so when that is the reason.
+- A power system whose own default gives `life_support` nothing ran it as if it had its full share.
+- A quest that can be taken again in an hour said "in 60 minute(s)" for its first minute.
+
+**Upgrading from 1.1.3, 1.1.4 or 1.1.5:** put this archive in `deployment/engine/inbox`, then `update import YamiMUD-1.1.6-ready.zip`, `update validate 1.1.6`, `update hotboot 1.1.6`. Configuration and data stay as they are. Coming from 1.1.4 or earlier, read about 1.1.5 below as well.
+
+## 1.1.5 — Water, air and space
+
+Four new packs and one framework under them: people swim, dive, fly and float without weight; boats, submarines, aircraft and spacecraft go where cars do not; and places do something to whoever is not prepared. [docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md). Pure Ruby, no new service, and nothing changes in a game that does not use it. With it come the corrections to maps and navigation that a review of 1.1.4 asked for. How it was checked, and what was not: [docs/reports/1.1.5-release.md](docs/reports/1.1.5-release.md).
+
+**For players**
+
+- *Water.* `swim`, `dive`, `surface`, `float`, `sink`, `depth`, `water`. Breath that runs out, tanks and rebreathers, cold and pressure, currents that carry one off, equipment that floats or pulls down, a slow way up and a fast one.
+- *Air.* Wings, hang gliders, flying mounts and spells; falls and parachutes; heights where the air gets thin; wind.
+- *Space.* Orbits, a station, asteroids, a derelict ship, a moon. Weightlessness, thrusters, magnetic boots, tethers and suits.
+- *Vessels.* Rafts, boats under oars and sail, launches, freighters, submarines, planes, gliders, helicopters, airships, shuttles, freighters and tugs. Hulls that leak, compartments with doors to shut, pumps, ballast, anchors, sinking, wrecks to dive to and to raise; life support, airlocks, shields, jump drives.
+- *Fights* under water, on the sea, in the air and in space, in all six modes: harpoons, torpedoes, missiles, lasers; guns that point one way; target locks that need no light; `gun <target> at engine`; decoys and defense lasers.
+- `environment` tells what a place is like and what it does, `gait` how one moves. 22 proficiencies with trainers. Otters, hawks and drones as companions, each with limits of its own.
+- Three areas to try it: Saltmere, Skyfield, the Starport, from the Hall of Lands.
+- The web client has a panel *Surroundings* and shows a vessel's state; both appear only where there is something to say. Seven more overlays on maps. Routes go only where the traveler can go.
+- 15 new help pages.
+- `policies` (or `rules`) shows YamiMUD's [policies and terms of service](docs/POLICIES.md), section by section; at the sign-in prompt too, for somebody who has no account yet. A game with its own name has its own file ([how](docs/OPERATIONS.md#configuration)).
+- `wizlist` lists the staff: name and position. It is made from the roles accounts have now: whoever is promoted, demoted or banned is there or gone at once.
+- The greeting shows the YamiMUD logo in text, with the version and how many are online. `who` is headed by the game's name and says how many of those online are staff. A game with a name of its own has that instead of the logo.
+
+**License**
+
+- [LICENSE](LICENSE) is now the YamiMUD Proprietary Software License, Version 1.0. YamiMUD stays private and all rights stay with LaWaylon Battles (Yami).
+
+**For builders**
+
+- Places: `atmosphere`, `wind`, `waves`, `humidity`, `toxicity`, `corrosion`, `salinity`, `turbidity` beside the attributes of 1.1.4, all inherited.
+- Definitions: `environment_type`, `atmosphere`, `gravity_profile`, `movement_capability`, `exposure`, `environment_trait`, `hull_profile`, `life_support_system`, `vehicle_drive`, `combat_environment`, `environment_policy`.
+- Any requirement of the game can ask for `medium`, `environment`, `gravity`, `pressure`, `depth`, `altitude`, `capability`, `transformation`, `combat_state`, `aboard`. Blueprints ask it of their site. Extraction has gases, liquids and frozen volatiles.
+- The Studio tab *Water, Air & Space*: definitions, places, equipment and vessels, a preview, and what goes on now.
+- Validation of all of it, in the game, the Studio and `--check-content`.
+
+**For existing worlds**
+
+- The new packs are off until you add them to `game.content_packs`. When you do, the areas you have stay as they are: `environment areas` lists them and switches single ones on ([older areas](docs/ENVIRONMENTS.md#older-areas)).
+- Every mechanic has a switch, and `environments.severity` says how far a place may go: warnings, weaknesses, damage, death.
+
+**For packs and clients**
+
+- `api.environs`; 36 events, among them `exposure_started`, `hull_breached`, `vessel_sinking`, `vessel_sunk`, `drive_jumped`. GMCP `Char.Environment`, and `environment` in `Char.Vehicle`.
+- `vehicle_throttled`, `vehicle_shield_hit`; `vehicle_departing` carries `ordered_by`; `vehicle_route_failed` carries `navigator` and `journey` and can be cancelled by a handler that finds another way.
+
+**Fixed: maps and navigation**
+
+- *Going back to 1.1.3.* Editing an area, zone or terrain while 1.1.3 ran lost its layers, map spaces, depths and the other attributes that came with 1.1.4. They are now also saved where 1.1.3 keeps them, and come back with the update forward. The first save after this update writes that copy for the whole world ([details](docs/MAPPING.md#upgrading-from-113)).
+- *Services in routes.* A route asked only whether a service takes travelers on foot, on a mount or in a vehicle. It now asks everything that boarding asks: passes, flags, time, season, weather. A service that would refuse is left out, and when there is no other way the answer says what it wants, in words.
+- *Vehicles on their way.* The autopilot had directions only, and drove through an exit wherever it had come to lead. It now knows which room each step is to reach. Before every step, and again when the step is complete, it checks that the exit still leads there and that the room is still on the map of the player who sent it. If not, it looks for another way, only over places they know, or stops and says why.
+- With `pay`, `route` could offer a way that cost more than the traveler carried. Such ways are left out, and a cheaper one is tried.
+- `travel` waits for the next ferry when this one is full. It used to stop there.
+- On a journey by `travel` in a borrowed vehicle, tolls were taken from the vehicle's owner, and a service asked the vehicle for its conditions. Both are now the traveler's.
+- A vehicle that was taken somewhere else while it drove by itself stood there with its autopilot on, for good. It now looks for a way from there, or stops.
+- The autopilot could say "has arrived" in a room that was not its goal.
+- `route` for a vehicle that tows another looks at both.
+- Rooms that players build are on the map they were built on.
+
+**Fixed: vehicles and combat**
+
+- *Shields did nothing.* Machines had the resource, and its help page said that it takes the damage before the hull, but every hit went to the hull. Now it does what the page says ([VEHICLES.md](docs/VEHICLES.md#combat)). A vehicle of yours with the resource `shield` stands more than before; `vehicle_policy shield: { resource: false }` keeps the old behavior.
+- A mounted weapon fired the projectile of the action, not its own, so that cannons shot arrows in the text and by the numbers of arrows.
+- A crew could not aim at night or in fog, whatever its sensors showed. A locked target needs no light.
+- `pilot <name>` and the like did not find the vehicle one was inside when it was dark outside.
+- A lamp gave no light in places darker than night, such as a dark forest at midnight.
+
+**Fixed: Firefox, DuckDuckGo and iPhones**
+
+- In Firefox nothing could be dragged that is a button: techniques and items to the hotbar, slots, panels by their titles. Dragging no longer uses the browser's own way and is the same everywhere; `Esc` lets go.
+- On iPhones the page was enlarged whenever a field with small text was touched, and text was selected while dragging in the Studio's map.
+- In Firefox a sign-in button could stay gray after a reload.
+- The Studio's inspector could not be hidden in Firefox before 121.
+- [How each browser was checked](docs/WEB_CLIENT.md#browsers), and how to run the tests in Firefox and WebKit.
+
+**Fixed: installing and updates**
+
+- [Installing on a fresh server](docs/INSTALL.md): the whole way from an empty Ubuntu or Debian machine, with a service that starts the game by itself.
+- A reserved account name, such as Yami, was refused with the rule for names, which it keeps. It is now called reserved.
+- `bin/yamimud-supervisor --help` registered a release and started a server. It shows its options now.
+- `update rollback` to a version that lacks a content pack named in the configuration cut everybody off, because that version does not start with it. It is refused now, with the names of the packs.
+
+**Upgrading from 1.1.3 or 1.1.4:** put this archive in `deployment/engine/inbox`, then `update import YamiMUD-1.1.5-ready.zip`, `update validate 1.1.5`, `update hotboot 1.1.5`. Configuration and data stay as they are, and `update rollback` goes back ([details](docs/ENVIRONMENTS.md#upgrading)).
+
+## 1.1.4 — Maps and navigation
+
+Maps that draw themselves, an atlas in the browser, routes and automatic travel: [docs/MAPPING.md](docs/MAPPING.md). One mapping system, in pure Ruby, for the text map, the browser, GMCP, the Studio and vehicles. How it was checked, and what was not: [docs/reports/1.1.4-release.md](docs/reports/1.1.4-release.md).
+
+**For players**
+
+- `map` draws rooms with the ways between them, one-way exits, floors above and below, ways into other areas, markers and your route; compact, expanded, or in words (`map text`). Also `map area`, `map world`, `map floor`, `map layer`, `map find`, `map legend`.
+- Markers for shops, banks, trainers, stations, lairs and more; your own markers, bookmarks and notes, kept with your character on the server.
+- `route <place>` shows the way: short, safe, fast or economical, with what to avoid, its length, time and tolls. `travel <place>` walks it by ordinary moves, stops for a fight or a closed way, gives way to you as soon as you move, and pays tolls only with your word. In a vehicle the autopilot drives it.
+- An atlas over the whole browser window (Alt+M): local, area, region, world, transport and territories; floors, layers and spaces; twenty overlays; search; drag, wheel and pinch; the way to a chosen room. The small map is drawn anew, and *Go there* uses `travel`.
+- Ferries, trains, lifts and other services with timetables, places and fares, for passengers and, where they allow it, mounts and vehicles.
+- Party members, companions, mounts and own vehicles on the map. `map share <marker>` shows a marker of yours to your party, `map share off` hides you from it.
+- Help pages: maps, navigation, map places, map levels, transport, web map.
+
+**For builders**
+
+- Map spaces (maps of their own), ten layers, named floors, bounds and scale; `map_space`, `map_layer`, `water_depth`, `current`, `pressure`, `gravity`, `radiation`, `oxygen` on zones, areas and rooms (shown, not simulated). More levels of the world's hierarchy.
+- The Studio's map moves many rooms at once, links to a new room in one drag, paints terrain and layers, places markers, copies floors, moves areas, lists ways into other areas, and shows rooms on one place.
+- Checks of maps: errors, warnings, and notes for what is unusual but fine. `--check-content --strict` never fails for a note.
+- Rooms whose place is taken are drawn beside it. They used to be left out.
+- The showcase has a demonstration: Tidegate Harbor, the Undertide, Lantern Isle.
+
+**For packs and clients**
+
+- `map_space`, `map_layer`, `map_marker_type`, `map_marker`, `map_overlay`, `transport_service`, `world_level`; `layer:` of a terrain; zones as data in `content/<pack>/geography.json`; `api.map`; events `map_revealed`, `travel_started`, `travel_paused`, `travel_finished`, `travel_stopped`.
+- GMCP `Yami.Map`, for any client that asks. `Room.Info` gains `layer` and `floor`.
+
+**Fixed**
+
+- What a character knows is decided in one place, for every map. Before, a room only passed through in the dark showed its name and ground on the browser's map, and the browser kept the rooms of a house after the right to enter it had ended, until the page was loaded again.
+- In the Studio, linking two rooms by dragging did nothing in real browsers: the map did not see on which room the mouse was let go.
+- A new room in a draft no longer brings three error messages in the Studio.
+- Many background jobs at once held the game loop longer than one slice, and the oldest got nearly all of the time. They now share one slice and take turns.
+- When two rooms had the same coordinates and one moved away, the other was missing from the index of coordinates until a restart.
+- Looking for tolls remembered every exit it was asked about, without end.
+
+**Upgrading from 1.1.3:** put this archive in `deployment/engine/inbox`, then `update import YamiMUD-1.1.4-ready.zip`, `update validate 1.1.4`, `update hotboot 1.1.4`. Configuration and data stay as they are, and `update rollback` goes back ([details](docs/MAPPING.md#upgrading-from-113)).
+
+## 1.1.3 — A new web client
+
+The browser client is now a full game interface: [docs/WEB_CLIENT.md](docs/WEB_CLIENT.md). Still pure Ruby, with nothing to build or install. How it was checked, and what was not: [docs/reports/1.1.3-release.md](docs/reports/1.1.3-release.md).
+
+**The client**
+
+- Panels for resources, statistics, effects, equipment, inventory, map, people and things, target, party, companions, mounts and vehicles, quests and proficiencies, techniques and money. Each can be moved, resized, folded or hidden.
+- A display for fights: the round and the time to the next, what you are doing and its stage, what is next, reactions, target, a boss's health and phase. Every line of a fight has a sign and a colour for what it is.
+- Hotbars with pages, drag and drop, keys, cooldowns, costs and reasons; a map that is explored, searched, marked and walked; communication tabs with unread counts and search; history, completion, aliases and writing several lines; logs that stay in the browser.
+- A layout for phones: large labelled bars, a direction pad and swipeable buttons that turn to techniques in a fight; the keyboard hides neither the command line nor the newest text.
+- The YamiMUD logo, with a theme of its black, ruby and white, while a game goes by the engine's name; five neutral themes; typefaces served with it (JetBrains Mono, Instrument Sans, Tektur; SIL Open Font License); every colour and font adjustable, settings for each character; screen reader, keyboard, colour vision, contrast and motion options.
+- It comes back by itself after a lost connection and sends nothing twice.
+- The earlier client is still served, at `/classic`.
+
+**The YamiMUD look everywhere**
+
+- A presentation theme `yamimud`: rooms, help pages, score, fights and every other screen in the logo's black, ruby and white, in Telnet clients as in the browser. It is what `default` means while the game is called YamiMUD. A game with its own name, or a pack's `default: true` theme, stays as it was; `theme classic` brings back the old colours for a player, `presentation.theme: classic` for all.
+- A theme can have a `palette`: what the sixteen plain colours look like, so that text written with `{cyan}` follows the theme too. In the web client the game's text takes the colours of whichever theme the player chooses.
+- The Studio has the same look and logo, the client's typefaces, and gives an editor the whole width while there is nothing to inspect. Its former theme is called Slate.
+- On the score sheet health, stamina and energy have their own colours, as in the HUD. Exits have the theme's.
+
+**Help, in plain words**
+
+- All 140 skills, 21 techniques, the statistics, resources and combat states, and 90 command pages are rewritten in short, plain sentences: what a thing does, what you need and what to type. So are the lines the pages make up themselves.
+- A skill's page has "How it increases", worked out from the game's rules: "This skill increases when you hit an opponent with an axe." It used to say "It grows with use" of skills that nothing raised. Those now say so.
+
+**Skills that rise with use** (example pack `skills`)
+
+- New: axes, staffs, whips, thrown weapons and guns; weaponsmithing, armorsmithing, leatherworking, tailoring, jewelcrafting, alchemy, cooking, carpentry and engineering; logging and fishing. Polearms count for Spearmanship, maces for Hammer Mastery.
+- Parrying, Blocking, Blacksmithing, Archery and four others had rules but nobody to teach them, so they never began. They begin with the first use.
+- Blacksmithing rose with cooking, and Mining with fishing. Each now rises with its own work only.
+- Monster Knowledge was tied to an achievement that doesn't exist. It comes with "First Victory".
+
+**For packs:** `web_theme` and `web_client` give a game its look, name and words as checked data; the event `web_actions` adds commands for items.
+
+**In the engine**
+
+- `Yami.UI.*` GMCP messages, only for clients that ask. Other clients see no difference.
+- `@4f0c2b91d3aa` in place of a name means exactly one thing (`WebUI::Reference`).
+- Settings: the `webclient` section.
+- A companion's, achievements' and other panels' data are sent again when a web client reconnects to a character still in the world; they came only with the next change.
+- Fetching the page no longer uses up `security.connections_per_minute`.
+
+**Fixed**
+
+- `Char.Login.Credentials` let a client log in over an unencrypted connection with `security.allow_plaintext_login: false`. It is refused, as at the prompt.
+
+**Upgrading from 1.1.2:** put this archive in `deployment/engine/inbox`, then `update import YamiMUD-1.1.3-ready.zip`, `update validate 1.1.3`, `update hotboot 1.1.3`. Configuration and data stay as they are. A server with its own `websocket.client_file` goes on serving that.
+
+## 1.1.2 — The showcase as a pack of its own, and fair eating
+
+The ready-to-play release: all 24 packs, round-based combat, the Studio (this machine only), updates from local archives and strict content checking are on. How it was checked, and what was not: [docs/reports/1.1.2-release.md](docs/reports/1.1.2-release.md).
+
+**Fixed in the engine**
+
+- Outside rounds mode, several of one action queued in advance skipped its cooldown: only the first had to be ready. Each now has to be when its turn comes.
+
+- Queues of an NPC's next decision and of a resource's next threshold kept every entry that had been replaced until its time came: in long fights they grew, and held on to characters who had left. They are cleared as they grow.
+- `feed` with a number far too large for a list failed inside.
+- "You need a anvil", "1 members", "There is no contract ." and the like: articles, plurals and missing names are right.
+- Two lines said to a whole room gave away the names of people who are known only by their looks.
+
+**Help**
+
+- Every page describes its subject in three lines or more: 390 commands and topics, 140 skills, 21 techniques, the statistics, resources and combat states. Packs add theirs with `help_details` ([docs/HELP.md](docs/HELP.md#descriptions-112)).
+- All 140 skills say what they are; none did.
+
+**The demonstration world**
+
+- The rooms and ways that joined the example areas are an optional pack, `showcase` ([docs/SHOWCASE.md](docs/SHOWCASE.md)). The ready-made 1.1.1 had put them into the engine's own packs, which then couldn't be used without each other. Every room and what it does is still there.
+- In a fight, `eat` and `drink` are a combat action: prepared, interruptible, with recovery and a cooldown, by the rules of the fight's mode. They were done at once, as often as typed. Out of a fight nothing changed. The item goes only once what it gives has been given.
+- The Cafeteria counts a guest's servings wherever they are, and by the hour; they are bound to their guest, can't be sold, and spoil. All of it can be set. Dropping or storing food got around the old limit.
+- The Viewing Gallery's `watch` follows the engine's rules of perception and recognition. It named everyone, the hidden and invisible too.
+- The newcomer's purse is given once to each new character. Characters from older saves had been given it as well.
+
+**New**
+
+- [docs/PACKS.md](docs/PACKS.md): what each pack needs, held true by a test that checks and boots each.
+- For packs: `pack?(:combat)` tells whether another pack is on.
+- `config/yamimud.yml`: the `showcase` section; `strict_content` is on.
+
+**Tidied:** the change notes for 1.0.35 and earlier, old release reports and old benchmark output are left out, and version tags are gone from code comments.
+
+**Upgrading from 1.1.0 or 1.1.1:** put this archive in `deployment/engine/inbox`, then `update import YamiMUD-1.1.2-ready.zip`, `update validate 1.1.2`, `update hotboot 1.1.2`. Your configuration and data stay as they are; the showcase and strict checking come on when you add them to your own configuration.
+
+## 1.1.1 — The engine's part of 1.0.36
+
+What 1.0.36 changed in the engine, without the game it came with.
+
+**Fixed**
+
+- Whoever stood in the world when the server started had none of what they should wear and wield, until killed once and back. They have it from the start, in a world saved before too.
+- A technique that only does harm gave its skill no practice; it does when it lands.
+- Shops refused an item's full name: `buy bone arrow` and `buy 100 pistol rounds` work. Up to 200 of what stacks in one purchase.
+- What a shop has begun to sell since the world was made starts with its stock instead of none. A starting stock above `max_stock` is kept, and a quarter of it comes back each restock.
+- `list` at a vehicle dealer said "Nothing for sale". It shows the vehicles, and `buy <vehicle>` works.
+- `board training mech` boards it: its last word was taken for a seat. A machine that is switched off says that `start` powers it up.
+- In rounds, a technique typed between beats is chosen for the next round and says so; "is already next" names a command that works in every mode (`cancel queue`).
+
+**New**
+
+- A help page for every statistic, resource, skill, technique and combat state: `help <name>`, made from the definitions, with the reader's own numbers. `techniques <name>` shows the same page. [docs/HELP.md](docs/HELP.md#pages-for-everything-in-the-game-1036)
+- Basic attacks every round beside techniques, for a rounds mode that asks for them: `basic_attacks`, in a pack's mode or as `combat.basic_attacks`. Off by default. [docs/COMBAT.md](docs/COMBAT.md#basic-attacks-beside-techniques-1036)
+- For packs: `presentation_theme ..., default: true`, the look of a game for everyone who chose none; `help_topic ..., reference:`; an action's `does:`; a shop's `delivery`, the room its vehicles wait in.
+
+Better here than in 1.0.36: a statistic's page also knows the rounds mode a server's configuration chose, and every technique of the bundled packs has a line of its own.
+
+**Upgrading from 1.1.0:** `update import YamiMUD-Engine-v1.1.1.zip`, `update validate 1.1.1`, `update hotboot 1.1.1`. The data format and your configuration stay as they are.
+
+## 1.1.0 — The standalone engine
+
+The engine and its 24 bundled packs, without any one game: everything 1.0.1 to 1.0.35 changed in them is here, and Ashen Dominion, developed beside it, is a project of its own.
+
+**Updates from your own machine**
+
+- `update import` stages a release from a folder, `.zip`, `.tar.gz` or `.tar` in the inbox or another approved folder (`deployment.local_sources`). A repository on GitHub is optional and off by default. [How](docs/DEPLOYMENT.md#local-releases)
+- ZIP archives are read by the engine itself, with the limits and refusals tarballs have.
+- `update rollback` says that the game runs the newer release until the next restart or `copyover`, and that `--hotboot` does both at once.
+- `update validate 1.1.0` finds the release called `v1.1.0`.
+- Fixed: `update fetch --local` ignored `--sha256`. A checksum now counts, also one lying beside the archive.
+- Fixed: a link inside the inbox could lead an import to a folder outside it.
+- Fixed: a folder was copied before its size and links were looked at.
+
+**Checks on your own machine**
+
+- `rake validate` replaces the GitHub workflows: syntax, configuration, all packs, references, the suite on both reactors, and the release archives. `rake release` makes the archives. [How](docs/DEVELOPMENT.md#validating-a-release)
+
+**Also fixed**
+
+- **A rollback under the supervisor's sandbox never finished.** The link moved, but the server then tried to write a record only the supervisor may write: `--hotboot` didn't reboot (and once it did, waited forever for a confirmation), nothing was told, and every later update was refused as "still in progress". The supervisor writes it now, and a rollback ends when the older release is healthy.
+- A staged release that lacks a pack this server runs says so at once, not only when it is applied.
+- `saveall`, `backup` and the scheduled backup could miss what was written on boards and in journals in the last five seconds, and wear from a fight still going on: those systems keep their own files and were not asked. They are now, and one that can't save is reported instead of "Saved."
+
+**Neutral again**
+
+- The defaults of 1.0.0: the example world, the name YamiMUD, coins, no public address, no repository.
+- Combat is as in 1.0.0 unless you choose rounds: `combat: { mode: rounds }`.
+
+**Upgrading from 1.0.0:** [the steps](docs/OPERATIONS.md#upgrading-from-100). The data format is the same.
+
 ## 1.0.42 — The whole roster, weighed
 
 All 396 attacking techniques and every kind of weapon were measured in fights, and every technique that could be was used once to see what it charges. Costs and cooldowns were always charged as listed. What they bought was not always fair, and some things did not do what they said.

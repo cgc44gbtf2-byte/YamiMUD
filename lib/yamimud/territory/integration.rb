@@ -333,6 +333,8 @@ module YamiMUD
       # -- money at borders and in markets ----------------------------------------------------------
 
       def entry_tolls(actor, from, to, how)
+        return [] if to.nil? || at(to).empty? # (most rooms: asked for every way of a route)
+
         who, = mover(actor)
         return [] unless who && to
 

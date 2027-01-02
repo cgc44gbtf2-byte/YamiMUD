@@ -71,19 +71,19 @@ module YamiMUD
         defs = @s.defs
         return @index if @index_for.equal?(defs)
 
-        exits = Hash.new { |h, k| h[k] = [] }
-        rooms = Hash.new { |h, k| h[k] = [] }
+        exits = {}
+        rooms = {}
         defs.all(:toll).each_value do |t|
           next if t["enabled"] == false
 
-          Array(t["exits"]).each { |e| exits[e.to_s] << t }
-          Array(t["rooms"]).each { |r| rooms[r.to_s] << t }
+          Array(t["exits"]).each { |e| (exits[e.to_s] ||= []) << t }
+          Array(t["rooms"]).each { |r| (rooms[r.to_s] ||= []) << t }
         end
         @index_for = defs
         @index = [exits, rooms]
       end
 
-      # (1.0.0) Other systems' tolls (a territory's entry fee):
+      # Other systems' tolls (a territory's entry fee):
       #   register_toll_source(:territory) { |actor, from, to, how| [toll, ...] }
       # A toll answers id, name and [] ("amount", "currency", "treasury",
       # "per", "npcs"); whom it spares is the source's to decide.
@@ -105,14 +105,19 @@ module YamiMUD
         return [] unless on? && from && to
 
         exits, rooms = index
-        list = exits["#{from.id}:#{dir}"].dup
-        rooms[to.id].each { |t| list << t unless Array(t["rooms"]).include?(from.id) } # (entering, not moving about inside)
+        list = []
+        list.concat(exits["#{from.id}:#{dir}"] || []) unless exits.empty?
+        rooms[to.id]&.each { |t| list << t unless Array(t["rooms"]).include?(from.id) } # (entering, not moving about inside)
         if actor && !toll_sources.empty?
           toll_sources.each do |name, blk|
             more = YamiMUD.best_effort("toll source #{name}") { blk.call(actor, from, to, how) }
+            next if more.nil? || more.empty?
+
             Array(more).each { |t| list << t if t.respond_to?(:id) && t.respond_to?(:[]) }
           end
         end
+        return list if list.empty?
+
         list.uniq.select { |t| [how, "both"].include?(t["per"] || "person") }
       end
 
@@ -172,7 +177,8 @@ module YamiMUD
 
         v = e[:vehicle]
         plan = e[:plan]
-        driver = e[:by].is_a?(Actor) ? e[:by] : nil
+        # (whoever steers, or sent it with "travel" and allowed what it costs)
+        driver = [e[:by], e[:ordered_by]].find { |x| x.is_a?(Actor) }
         # (autopilot, remote control: the owner pays, if in the game)
         driver ||= @s.engine.vehicles.owners(v).find { |o| o.start_with?("c:") }&.then { |o| @s.world.character(o.delete_prefix("c:")) }
         list = due(plan.from, plan.exit&.direction, plan.to, "vehicle", actor: driver)

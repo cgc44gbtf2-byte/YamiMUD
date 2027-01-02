@@ -30,7 +30,7 @@ module YamiMUD
             describe(ctx)
           end
 
-          r.register("visible", category: "character", help: "What others can see of you right now: your description, what shows of your equipment, and what is hidden.") do |ctx|
+          r.register("visible", category: "character", help: "Shows what other people see when they look at you, and what is hidden.") do |ctx|
             need!(ctx)
             visible(ctx)
           end
@@ -42,7 +42,7 @@ module YamiMUD
           end
 
           r.register("remember", category: "communication", usage: "remember <someone> as <name>",
-                                 help: "Remember someone you see by a name of your choosing.") do |ctx|
+                                 help: "Give someone you see a name that only you see.") do |ctx|
             need!(ctx)
             m = ctx.args.match(/\A(.+?)\s+as\s+(.+)\z/i) or ctx.usage!
             target = ctx.find_target(m[1], where: %i[room]) or ctx.fail!("You don't see them here.")
@@ -54,7 +54,7 @@ module YamiMUD
             ctx.fail!(e.message)
           end
 
-          r.register("forget", category: "communication", usage: "forget <name>", help: "Forget the name you knew someone by.") do |ctx|
+          r.register("forget", category: "communication", usage: "forget <name>", help: "Forget the name of someone you know.") do |ctx|
             need!(ctx)
             ctx.require_args!
             name = sys(ctx).forget(ctx.actor, ctx.args, ctx.room ? ctx.room.actors.reject { |a| a.equal?(ctx.actor) } : [])
@@ -64,7 +64,7 @@ module YamiMUD
           end
 
           r.register("recognize", aliases: %w[recognise], category: "communication", usage: "recognize <someone>",
-                                  help: "Study someone closely: do you know them, whatever they look like today?") do |ctx|
+                                  help: "Look closely at someone to find out whether you know them.") do |ctx|
             need!(ctx)
             ctx.require_args!
             target = ctx.find_target(ctx.args, where: %i[room]) or ctx.fail!("You don't see them here.")

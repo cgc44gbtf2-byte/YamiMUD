@@ -204,6 +204,16 @@ module ADSurvival
     nil
   end
 
+  # (1.2.0) A character as they are, apart from where they stand: for what
+  # is decided once, such as the first abilities. A sandstorm over the
+  # starting place must not cost anybody one of them.
+  def apart_from_weather(entity, api)
+    api.rpg.remove_modifiers(entity, source: SOURCE)
+    yield
+  ensure
+    refresh(entity, api)
+  end
+
   def penalty(entity, api, name, source: SOURCE)
     Hash(SV.dig("penalties", name)).each do |stat, pct|
       api.rpg.apply_modifier(entity, stat: stat, op: "percent", value: pct.to_f, source: source, category: "environment",

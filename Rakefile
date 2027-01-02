@@ -25,6 +25,35 @@ end
 
 task default: :test
 
+ALL_PACKS = %w[example worldkit rpg resources equipment combat vehicles economy advancement appearance effects ranks skills
+               skill_combat ascension companions parties notes extraction territory property warfare construction achievements].freeze
+
+# -- validation on this machine (1.1.0, docs/DEVELOPMENT.md#validating-a-release) --------------------
+
+desc "Everything a release must pass, on this machine: syntax, configuration, packs, references, the suite on both reactors, the archive"
+task "validate", [:workers] => "validate:quick" do |_t, args|
+  w = args[:workers] || ENV["TEST_WORKERS"]
+  sh({ "YAMIMUD_TEST_SELECTOR" => nil }, RbConfig.ruby, "-S", "rake", "test:parallel[#{w}]")
+  sh({ "YAMIMUD_TEST_SELECTOR" => "select" }, RbConfig.ruby, "-S", "rake", "test:parallel[#{w}]")
+  Rake::Task["release"].invoke
+  puts "Validated."
+end
+
+desc "The quick part of validate: syntax, configuration, every pack strictly, generated references up to date"
+task "validate:quick" do
+  ruby "contrib/validate/check_syntax.rb"
+  ruby "bin/yamimud", "--check-config"
+  ruby "bin/yamimud", "--check-content", "--strict"
+  ruby "bin/yamimud", "--check-content=#{ALL_PACKS.join(',')}", "--strict"
+  ruby "-Ilib", "-Itest", "test/unit/test_public_api.rb"
+  ruby "-Ilib", "-Itest", "test/unit/test_docs.rb"
+end
+
+desc "The release archives, built and checked, in dist/ (nothing is sent anywhere)"
+task "release" do
+  ruby "contrib/validate/release_archive.rb", "dist"
+end
+
 desc "Regenerate docs/COMMANDS.md from the command registry"
 task "docs:commands" do
   ruby "bin/gen-command-docs"
@@ -166,7 +195,7 @@ task "content:check" do
   args = ["--check-content"]
   args[0] = "--check-content=#{ENV['PACKS']}" if ENV["PACKS"]
   args << "--strict" if ENV["STRICT"]
-  args += ["--config", ENV["CONFIG"]] if ENV["CONFIG"] # (1.0.9: e.g. CONFIG=config/ashen_dominion.yml, all 25 packs)
+  args += ["--config", ENV["CONFIG"]] if ENV["CONFIG"] # (1.0.9: e.g. CONFIG=config/mygame.yml)
   ruby "bin/yamimud", *args
 end
 
@@ -204,8 +233,10 @@ end
 
 desc "Known vulnerabilities in the locked gems (needs bundler-audit and the internet; UPDATE=0 uses the list already here)"
 task :audit do
-  abort "no Gemfile.lock here (a release has none: docs/DEVELOPMENT.md)" unless File.file?("Gemfile.lock")
-  cmd = %w[bundle-audit check]
+  gems = ENV["BUNDLE_GEMFILE"] || "contrib/dev/Gemfile"
+  abort "no #{gems}.lock: run bundle install first (docs/DEVELOPMENT.md)" unless File.file?("#{gems}.lock")
+  # (lock file and .bundler-audit.yml are looked for in the folder it is given, not where bundler has them)
+  cmd = ["bundle-audit", "check", File.dirname(gems), "--gemfile-lock", "#{File.basename(gems)}.lock", "--config", File.expand_path(".bundler-audit.yml")]
   cmd << "--update" unless ENV["UPDATE"] == "0"
   sh "bundle", "exec", *cmd do |ok, status|
     abort(status.exitstatus == 127 ? "bundler-audit is not installed: bundle install" : "see docs/DEVELOPMENT.md#auditing-gems for what to do") unless ok

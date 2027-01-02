@@ -82,7 +82,7 @@ module YamiMUD
 
       def rpg_hooks = (@rpg_hooks ||= HOOK_KINDS.to_h { |k| [k, []] }.merge(conditions: {}, skill_sources: {}, practice_events: {}, source_labels: {}))
 
-      # (1.0.11) How players see a modifier source of this pack's
+      # How players see a modifier source of this pack's
       # (Presentation::Sources): the block gets the source, the modifier's
       # id, the entity and the api, and answers words (nil: the default).
       #   modifier_source_label(:my_blessings) { |source, mod_id, entity, api| "the Saint's blessing" }
@@ -92,7 +92,7 @@ module YamiMUD
         rpg_hooks[:source_labels][prefix.to_s] = block
       end
 
-      # (1.0.0) Skills (docs/SKILLS.md). A skill is a statistic of scope
+      # Skills (docs/SKILLS.md). A skill is a statistic of scope
       # "skill"; its own fields go in "skill":
       #
       #   skill_category :combat, name: "Combat"
@@ -127,7 +127,13 @@ module YamiMUD
         end
 
         def respond_to_missing?(_name, _private = false) = true
-        def prereq(skill, min) = (@skill["prereqs"] ||= {})[skill.to_s] = min
+        # (nil instead of a value: configure_rpg_skill takes the skill's
+        # requirements away, all but those it names anew; 1.2.0)
+        def prereq(skill, min)
+          list = (@skill["prereqs"] ||= {})
+          min.nil? ? list.delete(skill.to_s) : list[skill.to_s] = min
+        end
+
         # (Object#methods otherwise: the acquisition methods a skill allows)
         def methods(*list) = list.empty? ? super() : (@skill["methods"] = Skills.json(list.flatten))
         def stats(**h) = @skill["stats"] = Skills.json(h)

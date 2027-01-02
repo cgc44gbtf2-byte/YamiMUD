@@ -143,6 +143,7 @@ module YamiMUD
       def enqueue(npc, at)
         @due[npc] = at
         @queue.push(at + (@seq += 1) * 1e-12, Entry.new(at, @seq, npc))
+        @queue.trim { |e| @due[e.npc] == e.due }
       end
 
       # Moves an NPC's next decision earlier (never later).

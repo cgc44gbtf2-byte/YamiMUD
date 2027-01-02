@@ -11,8 +11,10 @@ module YamiMUD
           r.register("say", priority: 60, category: "communication", usage: "say <message>  (or ' <message>)",
                             help: "Speak to everyone in the room.") do |ctx|
             ctx.require_args!
-            ctx.reply("{yellow}You say, '#{ctx.args}'{x}")
-            ctx.room.broadcast("{yellow}#{ctx.actor.pn} says, '#{ctx.args}'{x}", except: ctx.actor)
+            hear(ctx, "say") do
+              ctx.reply("{yellow}You say, '#{ctx.args}'{x}")
+              ctx.room.broadcast("{yellow}#{ctx.actor.pn} says, '#{ctx.args}'{x}", except: ctx.actor)
+            end
             ctx.room.characters.each do |c|
               line = c.equal?(ctx.actor) ? "You say, '#{ctx.args}'" : "#{ctx.actor.pn} says, '#{ctx.args}'"
               ctx.engine.gmcp_channel_text(c, "say", ctx.actor.pn, line)
@@ -21,11 +23,15 @@ module YamiMUD
           end
 
           r.register("emote", aliases: %w[me], category: "communication", usage: "emote <action>  (or : <action>)",
-                              help: "Perform a free-form action, e.g. ': waves.'") do |ctx|
+                              help: "Show what your character does, for example ': waves.'") do |ctx|
             ctx.require_args!
             text = "#{ctx.actor.pn} #{ctx.args}"
-            ctx.reply(text)
-            ctx.room.broadcast(text, except: ctx.actor)
+            hear(ctx, "emote") do
+              ctx.reply(text)
+              ctx.room.broadcast(text, except: ctx.actor)
+            end
+            # (a channel of the web client's: other clients have no "emote")
+            ctx.room.characters.each { |c| ctx.engine.gmcp_channel_text(c, "emote", ctx.actor.pn, text) if c.web_client? }
             ctx.engine.events.publish(:emoted, actor: ctx.actor, room: ctx.room, message: ctx.args)
           end
 
@@ -64,14 +70,22 @@ module YamiMUD
           end
         end
 
+        # Everyone here is told what the block says as a line of `channel`
+        # (Session#tagged; only web clients notice).
+        def hear(ctx, channel, &)
+          tag = { "c" => "chat", "ch" => channel }
+          ctx.room.characters.select(&:web_client?).reduce(-> { yield }) { |inner, c| -> { c.tagged(tag, &inner) } }.call
+        end
+
         def tell(ctx, name, message)
           target = ctx.world.character(name)
           ctx.fail!("No player named '#{name}' is online.") unless target&.online?
           ctx.fail!("Talking to yourself?") if target.equal?(ctx.actor)
 
-          target.send_text("{magenta}#{ctx.actor.name} tells you, '#{message}'{x}")
+          tag = { "c" => "chat", "ch" => "tell" }
+          target.tagged(tag) { target.send_text("{magenta}#{ctx.actor.name} tells you, '#{message}'{x}") }
           target.reply_to = ctx.actor.name
-          ctx.reply("{magenta}You tell #{target.name}, '#{message}'{x}")
+          ctx.actor.tagged(tag) { ctx.reply("{magenta}You tell #{target.name}, '#{message}'{x}") }
           ctx.engine.gmcp_channel_text(target, "tell", ctx.actor.name, "#{ctx.actor.name} tells you, '#{message}'")
           ctx.engine.gmcp_channel_text(ctx.actor, "tell", ctx.actor.name, "You tell #{target.name}, '#{message}'")
           ctx.engine.events.publish(:told, actor: ctx.actor, target: target, message: message)

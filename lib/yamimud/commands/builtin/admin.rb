@@ -105,7 +105,7 @@ module YamiMUD
             ctx.fail!("Copyover is only available when the server was started with bin/yamimud.") unless co&.available?
             jobs = ctx.engine.jobs
             ctx.fail!("A copyover is already being checked.") if jobs.names.include?("copyover preflight")
-            # (1.0.13) The checks (every pack, the configuration, pending world
+            # The checks (every pack, the configuration, pending world
             # expansions) are unchanged, but run as a sliced job: with large
             # content they take seconds, and players are served meanwhile.
             # The reboot happens only if every check passes.
@@ -196,7 +196,7 @@ module YamiMUD
 
           r.register("saveall", **opts, help: "Save all players and the world.") do |ctx|
             ctx.reply("Saving...")
-            ctx.engine.snapshot(reason: "saveall by #{ctx.actor.name}", full: true) do |error|
+            ctx.engine.snapshot_everything(reason: "saveall by #{ctx.actor.name}") do |error|
               ctx.reply(error ? "{red}Save FAILED: #{ANSI.escape(error.message)}{x}" : "Saved.")
             end
           end
@@ -204,7 +204,7 @@ module YamiMUD
           r.register("backup", **opts, help: "Save everything and take a backup snapshot now.") do |ctx|
             ctx.reply("Saving and backing up...")
             engine = ctx.engine
-            engine.snapshot(reason: "backup by #{ctx.actor.name}", full: true) do |error|
+            engine.snapshot_everything(reason: "backup by #{ctx.actor.name}") do |error|
               next ctx.reply("{red}Save FAILED; no backup taken.{x}") if error
 
               path = nil

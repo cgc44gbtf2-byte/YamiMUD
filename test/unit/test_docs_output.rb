@@ -114,8 +114,8 @@ class TestDocsOutput < Minitest::Test
     assert run.(nil, pub)
     assert run.("0", pub), "0 is not private"
     assert run.("1", priv)
-    refute File.exist?(File.join(pub, "games"))
-    assert File.file?(File.join(priv, "games", "ASHEN_DOMINION.html"))
+    refute File.exist?(File.join(pub, "reports"))
+    assert File.file?(File.join(priv, "reports", "1.0.0-stable.html"))
     assert_includes File.read(File.join(priv, "index.html")), "Private: not for publishing"
     refute_includes File.read(File.join(pub, "index.html")), "Private: not for publishing"
     refute run.("1", pub), "not over the public pages"

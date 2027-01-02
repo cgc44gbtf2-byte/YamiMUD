@@ -149,7 +149,7 @@ module YamiMUD
         trap_signals
         adopt_orphan
         if (dep = unfinished_completion)
-          # (1.0.3) verified (last known good names it) but the supervisor
+          # verified (last known good names it) but the supervisor
           # stopped before it finished: finish it (whether the server is
           # still running or not), never roll it back. (1.0.5) Decided by
           # the records (confirmed, not marked complete), not by the phase

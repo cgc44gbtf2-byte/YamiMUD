@@ -9,10 +9,14 @@ module YamiMUD
     class Registry
       BUILTIN_KINDS = %i[
         race character_class trait skill ability transformation quest
-        behavior chargen_step who_detail score_section help_topic help_category presentation_theme message_template combat_narration
+        behavior chargen_step who_detail score_section help_topic help_details help_category presentation_theme message_template combat_narration
+        web_theme web_client
         terrain climate calendar room_flag exit_condition exit_resolver movement_rule
         generator world_action record_type
         personality need activity occupation dialogue mechanism resource condition_type
+        map_space map_layer map_marker_type map_marker map_overlay map_sketch transport_service world_level
+        environment_type atmosphere gravity_profile movement_capability exposure environment_trait hull_profile life_support_system
+        vehicle_drive combat_environment environment_policy environs_change
       ].freeze
 
       def initialize

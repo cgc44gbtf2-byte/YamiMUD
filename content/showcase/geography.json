@@ -1,0 +1,22 @@
+{
+  "zones": [
+    {
+      "key": "tidelands",
+      "level": "world",
+      "name": "The Tidelands",
+      "description": "The world of the mapping demonstration."
+    },
+    {
+      "key": "sunset_coast",
+      "level": "continent",
+      "name": "The Sunset Coast",
+      "parent": "tidelands"
+    },
+    {
+      "key": "tidegate_bay",
+      "level": "region",
+      "name": "Tidegate Bay",
+      "parent": "sunset_coast"
+    }
+  ]
+}

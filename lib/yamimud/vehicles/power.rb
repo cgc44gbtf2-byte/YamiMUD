@@ -19,7 +19,8 @@ module YamiMUD
     # second, last a while and then become another state.
     module Power
       def power_def(v) = @defs.power(spec(v)&.[]("power"))
-      def powered?(v) = biological?(v) || vd(v)["on"] == true
+      # (oars and sails need nobody to start them: a hull_profile's engine: false)
+      def powered?(v) = biological?(v) || vd(v)["on"] == true || (@engine.environs.hull_of(v)&.[]("engine") == false && !destroyed?(v))
 
       # -- states ---------------------------------------------------------------------------
 
@@ -100,6 +101,8 @@ module YamiMUD
         cap = cap.to_s
         active_states(v).each do |id|
           d = @defs.state(id) or next
+          next if id == "powered_off" && powered?(v) # (it never had to be started: powered?)
+
           r = Array(d["restricts"])
           return d.name.downcase if r.include?("all") || r.include?(cap) || (cap == "steer" && r.include?("move"))
         end
@@ -245,6 +248,7 @@ module YamiMUD
               dh = (e["heat"] * (moving?(v) ? 1.0 : 0.4) - e["cooling"]) * seconds / 10.0
               dh.positive? ? on.restore(heat, dh) : on.consume(heat, -dh, partial: true)
             end
+            recharge_shield(v, on, seconds)
             active_states(v).each do |id|
               (@defs.state(id)&.[]("drain") || {}).each do |r, n|
                 next unless rpg.block(v).has_resource?(r)
@@ -341,6 +345,12 @@ module YamiMUD
           if !vd(v)["nav"] && (state?(v, "moving") || vd(v)["spd"].to_f.positive?)
             clear_state(v, "moving", quiet: true)
             vd(v)["spd"] = 0.0
+            dirty(v, soft: true)
+          end
+          # (a journey of a player's goes on when they say so: Mapping::Travel)
+          if vd(v).dig("nav", "journey")
+            vd(v).delete("nav")
+            clear_state(v, "moving", quiet: true)
             dirty(v, soft: true)
           end
           resume_route(v) if vd(v)["nav"]

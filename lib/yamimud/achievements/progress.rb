@@ -435,7 +435,7 @@ module YamiMUD
         entry
       end
 
-      # (1.0.12) What earning says (titles given, rewards, the
+      # What earning says (titles given, rewards, the
       # announcement) waits while the character is in a fight, and comes
       # after it, in order: never lost, never in the middle of a boss's
       # telegraph. Out of a fight: at once, as before.

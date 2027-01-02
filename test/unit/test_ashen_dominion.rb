@@ -236,6 +236,21 @@ class TestAshenDominion < Minitest::Test
     end
   end
 
+  # A sandstorm blinds whoever stands in it; who is made in one starts with
+  # the same abilities as anybody else, and is blinded no less for it.
+  def test_the_weather_has_no_say_in_the_first_abilities
+    ad_boot
+    %w[clear sandstorm].each do |sky|
+      @engine.environment.define_singleton_method(:weather) { |*_| sky }
+      c = ad_char("In#{sky}", profs: %w[sniper_mastery hacking], stats: { "perception" => 3, "durability" => 9, "strength" => 8 })
+      assert_includes ad_state(c)["abilities"], "ad_marked_target", "#{sky}: it asks for a Perception of 12"
+      next if sky == "clear" || Array(ad_state(c)["passives"]).include?("sandwalker")
+
+      @g.worn_items(c).each_key.to_a.each { |i| @g.unequip(c, i) }
+      assert(@rpg.block(c).modifiers("perception").any? { |m| m.id.to_s.start_with?("ad_env.sandblind") }, "without a suit the storm blinds them")
+    end
+  end
+
   def test_starting_abilities_are_four_and_follow_statistics_and_proficiencies
     ad_boot
     # strong statistics: all four from the two proficiencies
@@ -247,8 +262,15 @@ class TestAshenDominion < Minitest::Test
     abilities = ad_state(b)["abilities"]
     assert_equal 4, abilities.size
     starters = ad_data("proficiencies")["ranged"]["sniper_mastery"]["abilities"] + ad_data("proficiencies")["technology"]["hacking"]["abilities"]
+    # (chosen from the character's own statistics and passives: what an
+    # heirloom, a companion or the weather adds or takes is another matter)
+    own = lambda do |st|
+      block = @rpg.block(b)
+      mods = block.modifiers(st).select { |m| m.id.to_s.start_with?("ad_passive.") }
+      YamiMUD::RPG::Calculator.effective(@rpg.defs.stat(st), block.natural(st), mods, @rpg.defs)
+    end
     starters.select { |x| x["starter"] }.each do |x|
-      met = Hash(x["requires"]).all? { |st, min| @rpg.value(b, st).to_f >= min }
+      met = Hash(x["requires"]).all? { |st, min| own.(st) >= min }
       assert_equal met, abilities.include?(x["id"]), "#{x['id']}: learned exactly when its statistics are met"
     end
     assert(abilities.any? { |t| %w[ad_second_wind ad_brace ad_desert_sprint ad_field_dressing ad_sand_toss].include?(t) })

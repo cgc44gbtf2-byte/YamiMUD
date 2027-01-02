@@ -43,6 +43,21 @@ module YamiMUD
         end
       end
 
+      # A full snapshot for whoever is about to be told "Saved.", or
+      # a backup taken from it: the systems that keep their own files (notes,
+      # parties, rankings) or batch changes write them first, as before a
+      # restart, and one that couldn't is a failure. The callback is
+      # snapshot's.
+      def snapshot_everything(reason:, &callback)
+        @writer&.flush
+        safely("before saving") { @events.publish(:saving_all, full: true) }
+        snapshot(reason: reason, full: true) do |error|
+          unsaved = error ? [] : system_save_failures
+          error ||= StorageError.new("saved the world, but not #{unsaved.map { |name, why| "#{name} (#{why})" }.join(', ')}") unless unsaved.empty?
+          callback&.call(error)
+        end
+      end
+
       # -- durable acknowledgement ------------------------------------------
       #
       # Work is processed in units (one command, the task phase, a batch of
@@ -149,7 +164,7 @@ module YamiMUD
         @server.connections.each_value do |c|
           next unless c.held_bytes.positive?
 
-          c.urgent_write(ANSI.render("\n#{text}\n", mode: c.session&.color_mode || :ansi))
+          c.urgent_write(ANSI.render("\n#{text}\n", mode: c.session&.color_mode || :ansi, palette: c.session&.palette))
         end
       end
 

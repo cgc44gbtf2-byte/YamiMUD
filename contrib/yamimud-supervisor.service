@@ -1,4 +1,4 @@
-# systemd unit for YamiMUD with GitHub-integrated deployments
+# systemd unit for YamiMUD with in-game updates
 # (docs/DEPLOYMENT.md). Use this instead of yamimud.service when
 # deployment.enabled is true: systemd runs the deployment supervisor, and
 # the supervisor runs (and watches) the server from /opt/yamimud/current.

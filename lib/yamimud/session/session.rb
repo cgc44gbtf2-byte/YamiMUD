@@ -15,11 +15,13 @@ module YamiMUD
     attr_accessor :draft_cursor
     # Geography edits (zones, terrains, global records) go to the geography draft.
     attr_accessor :draft_geo
+    # What a web client was last sent (WebUI::System::State); nil for others.
+    attr_accessor :web_ui
     # While true (waiting for a password hash or a save), further input stays
     # queued instead of racing the pending result.
     attr_reader :busy
 
-    # (1.0.30) A pack that greets a new character itself says so, and this
+    # A pack that greets a new character itself says so, and this
     # login goes without the message of the day (Engine#enter_game).
     def skip_motd! = @skip_motd = true
     def take_motd_skip = @skip_motd.tap { @skip_motd = false }
@@ -37,7 +39,7 @@ module YamiMUD
       @skip_motd = false
       @at_prompt = false
       @needs_prompt = false
-      @asked = false # (1.0.14) input since the last prompt: the reply is prompted at once
+      @asked = false # input since the last prompt: the reply is prompted at once
       @quiet_since = nil
       @held_since = nil
       # Engine-wide set of sessions that may need a prompt this iteration,
@@ -74,7 +76,7 @@ module YamiMUD
              when "truecolor" then :truecolor
              else protocols ? protocols.color_depth : :ansi
              end
-      # (1.0.0) a theme without colour (monochrome): attributes only, for
+      # a theme without colour (monochrome): attributes only, for
       # everything this player sees, whatever wrote the colour
       mode == :none || !character || !colourless_theme? ? mode : :mono
     end
@@ -84,6 +86,16 @@ module YamiMUD
       p.theme_of(character)["style.colour"] == "none"
     rescue StandardError
       false
+    end
+
+    # What the plain colours look like in this player's theme (nil: as their
+    # client has them). The web client's own theme says that for itself.
+    def palette
+      return nil if @web_ui
+
+      engine&.presentation&.theme_of(character)&.[]("palette")
+    rescue StandardError
+      nil
     end
 
     def mxp? = !!protocols&.mxp?
@@ -156,8 +168,10 @@ module YamiMUD
 
       text = text.to_s
       text = appearance_resolver.resolve(text, character) if text.include?(Appearance::MARK_OPEN) && appearance_resolver
-      text = "\n#{text}" if @at_prompt
-      connection.write(ANSI.render(text, mode: color_mode, mxp: mxp?))
+      # (a web client shows the prompt in a place of its own)
+      text = "\n#{text}" if @at_prompt && !@web_ui
+      gmcp("Yami.UI.Line", @line_tag) if @line_tag && @web_ui
+      connection.write(ANSI.render(text, mode: color_mode, mxp: mxp?, palette: palette))
       @at_prompt = false
       unless text.empty?
         @output_since_prompt = true
@@ -168,6 +182,21 @@ module YamiMUD
     end
 
     def send_line(text = "") = write("#{text}\n")
+
+    # What is written inside the block is of one kind ({"c" => "combat",
+    # "k" => "you_hit"}): a web client is told so before each text, so that
+    # it can sort and style lines without reading them. Nothing for others.
+    def tagged(tag)
+      return yield unless @web_ui
+
+      was = @line_tag
+      @line_tag = tag
+      begin
+        yield
+      ensure
+        @line_tag = was
+      end
+    end
 
     # Person references in text resolve for this session's character (or,
     # before one is chosen, to plain names).
@@ -180,7 +209,7 @@ module YamiMUD
 
     def needs_prompt? = @needs_prompt
 
-    # (1.0.14) Output nobody asked for (a fight, a tell, the weather) that
+    # Output nobody asked for (a fight, a tell, the weather) that
     # comes in a run shares one prompt: it follows once the run has been
     # quiet for `server.prompt_quiet` seconds (default 0.8), and at least
     # every `server.prompt_hold` (default 3) while it goes on. Before, every
@@ -189,7 +218,7 @@ module YamiMUD
     def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
     def prompt_wait
-      # (1.0.34) nothing to wait for before the game: the login screen and
+      # nothing to wait for before the game: the login screen and
       # its "Account name:" arrive together
       return 0 if @asked || !@quiet_since || @character.nil?
 
@@ -219,7 +248,11 @@ module YamiMUD
       text = "\n#{text}" if asked && @output_since_prompt && handler.respond_to?(:prompt_gap?) && handler.prompt_gap?(self)
       @output_since_prompt = false
 
-      connection.write(ANSI.render(text, mode: color_mode, mxp: mxp?))
+      # The prompt of the game has a place of its own in the web client, which
+      # shows the same in its panels. What anything else asks (a new account's
+      # password, a name, an editor's next line) has to be read.
+      gmcp("Yami.UI.Line", { "c" => handler.is_a?(Handlers::Playing) ? "prompt" : "ask" }) if @web_ui
+      connection.write(ANSI.render(text, mode: color_mode, mxp: mxp?, palette: palette))
       protocols&.prompt_end
       @at_prompt = true
     rescue StandardError => e
@@ -231,6 +264,7 @@ module YamiMUD
 
     def close(message = nil)
       send_line(message) if message
+      engine.webui.closing(self, message) if @web_ui
       connection.close("session closed")
     end
 

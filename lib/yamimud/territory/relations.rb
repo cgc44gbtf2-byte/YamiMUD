@@ -41,7 +41,7 @@ module YamiMUD
 
       def faction_entry(id) = YamiMUD.best_effort("territory: faction") { @engine.gameplay&.factions&.get(id) }
 
-      # (1.0.0) Faction warfare, when it runs: its factions' members, ranks,
+      # Faction warfare, when it runs: its factions' members, ranks,
       # diplomacy and agreements count here too (docs/WARFARE.md).
       def warfare
         w = @engine.respond_to?(:warfare) ? @engine.warfare : nil

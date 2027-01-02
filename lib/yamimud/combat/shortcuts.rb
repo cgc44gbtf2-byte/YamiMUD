@@ -2,7 +2,7 @@
 
 module YamiMUD
   module Combat
-    # (1.0.16) Technique shortcuts: type a short word ("tf bandit") or a
+    # Technique shortcuts: type a short word ("tf bandit") or a
     # technique's name ("twin fang bandit") instead of "perform twin fang
     # bandit".
     #

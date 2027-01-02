@@ -14,7 +14,7 @@ module YamiMUD
       # proxy: {...}}. proxy is for those who hear through the combatant (a
       # companion's owner, a mech's pilot): told as an onlooker, in their
       # companion colour. {@role} tags take each reader's theme.
-      # (1.0.12) Variants may also carry "cinematic"; side: (:mine,
+      # Variants may also carry "cinematic"; side: (:mine,
       # :theirs, :others), cat: (a filter: :miss, :ticks, :healing...),
       # important: (never filtered), ctx: (the exchange, for condensing
       # and for each reader's relation to its maker), party: (variants for
@@ -45,7 +45,8 @@ module YamiMUD
         end
         return if t.nil? || t.empty?
 
-        # (1.0.12) names as this reader knows them before the layout, so a
+        tag = line_tag(listener, t)
+        # names as this reader knows them before the layout, so a
         # line is wrapped at the width it really has ("a tall, silver-haired
         # woman" is not the length of her reference)
         t = resolve_names(listener, t)
@@ -53,12 +54,29 @@ module YamiMUD
         blank = lines.first == "" ? "\n" : "" # (a blank line before: part of the same message)
         body = blank.empty? ? lines : lines.drop(1)
         body = [first_cap(body.first.to_s), *body.drop(1)] unless body.empty?
-        # (1.0.35) the round it happens in, before its first line
+        # the round it happens in, before its first line
         if listener.is_a?(Character) && (head = round_header(listener, r))
-          listener.send_text(themed(listener, resolve_names(listener, head)))
+          say = -> { listener.send_text(themed(listener, resolve_names(listener, head))) }
+          tag ? listener.tagged({ "c" => "combat", "k" => "round" }, &say) : say.call
           blank = ""
         end
-        listener.send_text(blank + cap(themed(listener, ::YamiMUD::Presentation::CombatText.glyphs(body.join("\n"), r))))
+        say = -> { listener.send_text(blank + cap(themed(listener, ::YamiMUD::Presentation::CombatText.glyphs(body.join("\n"), r)))) }
+        tag ? listener.tagged(tag, &say) : say.call
+      end
+
+      LINE_ROLE = /\{@([a-z_]+)\}/
+
+      # What a line of a fight is, for a web client (Session#tagged): the
+      # role it is written in (you_hit, hit_you, companion, heal, dodge...),
+      # and whether the blow was critical. Nil for everyone else.
+      def line_tag(listener, text)
+        return nil unless listener.is_a?(Character) && listener.web_client?
+
+        out = { "c" => "combat" }
+        role = text[LINE_ROLE, 1]
+        out["k"] = role if role
+        out["crit"] = true if text.include?("{!crit}")
+        out
       end
 
       def resolve_names(listener, t)
@@ -71,7 +89,7 @@ module YamiMUD
         t
       end
 
-      # (1.0.12) The variants a reader is given (a companion's owner, a
+      # The variants a reader is given (a companion's owner, a
       # proxy): their block and heading marks, for the layout.
       def variant_meta(listener, h, subject)
         return h unless h.is_a?(Hash)
@@ -107,7 +125,7 @@ module YamiMUD
         return nil if t == false
         return t unless t && rel && t.include?("{@others}")
 
-        # (1.0.12) onlookers' lines in the colour of who is acting, to them
+        # onlookers' lines in the colour of who is acting, to them
         role = { party: "ally", ally: "ally", enemy: "hostile" }[rel]
         role ? t.gsub("{@others}", "{@#{role}}") : t
       end
@@ -123,7 +141,7 @@ module YamiMUD
       # Sentences start with a capital, after any colour code.
       def cap(text) = text.sub(/\A((?:\{[a-z_#0-9]+\})*)([a-z])/) { "#{Regexp.last_match(1)}#{Regexp.last_match(2).upcase}" }
 
-      # (1.0.12) The first letter of a line laid out: past its indent, its
+      # The first letter of a line laid out: past its indent, its
       # marks and its colour tags ("  ◦ A bulwark hound's...").
       def first_cap(line) = line.sub(/\A((?: |\{[!@]?[a-z_#0-9]+\}\s?)*)([a-z])/) { "#{Regexp.last_match(1)}#{Regexp.last_match(2).upcase}" }
 
@@ -240,7 +258,7 @@ module YamiMUD
       # The three tellings of an exchange (attacker, defender, onlookers),
       # named or, when `remote`, anonymous.
       #
-      # (1.0.12) In the standard, cinematic and detailed modes a sentence
+      # In the standard, cinematic and detailed modes a sentence
       # narrates what happened (Presentation::Narration, or the message
       # templates a builder has replaced), and those involved get its
       # result on a line of its own: "  ↳ 27 slashing damage [CRITICAL]".
@@ -324,14 +342,13 @@ module YamiMUD
         cmine, ctheirs, cothers = cine ? tell3.("cinematic") : [mine, theirs, others]
         detailed = modes.key?("detailed") || modes.key?("technical")
         mine = cmine = nil if remote && !visible_in?(controller_of(attacker), d, o.rooms.to_i) # (how a shot ended out of sight)
-        crit = o.crit && kind == :hit ? " {@critical}#{msg.fill('combat.critical')}{x}" : ""
         result = { hit: amount ? "-#{amount}#{o.crit ? '!' : ''}" : "hit", avoid: o.contact, miss: "miss", cover: "cover" }[kind] || "-"
         cv = v.merge(attacker: remote ? (thing || "attack") : attacker.pn, result: result)
         # onlookers learn no numbers, in compact form either
         ov = cv.merge(result: kind == :hit ? (o.crit ? "hit!" : "hit") : result)
         roles = { hit: %w[you_hit hit_you], avoid: [avoid_role(o), avoid_role(o)], miss: %w[miss miss] }[kind] || %w[others others]
         others_role = kind == :miss ? "miss" : "others"
-        # (1.0.12) a machine's attacks (a mech, a tank) marked as such for onlookers
+        # a machine's attacks (a mech, a tank) marked as such for onlookers
         mech = mechanical?(attacker)
         if mech && others
           others = "{!vehicle} #{others}"
@@ -355,7 +372,7 @@ module YamiMUD
             r = nil
           end
           tag = who == :defender && opening ? " {@good}[#{term('opening')}]{x}" : ""
-          # (1.0.12) a critical blow and a companion's own blow are marked in
+          # a critical blow and a companion's own blow are marked in
           # every mode, not only in colour
           mark = o.crit && kind == :hit ? "{!crit} " : (role == "companion" ? "{!companion} " : "")
           std = "{@#{role}}#{mark}#{text}{x}#{tag}"
@@ -372,7 +389,7 @@ module YamiMUD
         base_ctx = { attacker: attacker, label: attacker.pn, amount: o.final.to_f,
                      basic: (basic_action?(a.defn) || companion?(attacker)) && !o.crit && !important,
                      companion: companion?(attacker) }
-        # (1.0.12) one area attack's blows on others, gathered for onlookers
+        # one area attack's blows on others, gathered for onlookers
         # into one line (a quake through eight players and their companions
         # was sixteen); a blow that kills is told by itself
         if area_action?(a) && !remote && !(d.world && !alive?(d))
@@ -383,7 +400,7 @@ module YamiMUD
         if others_v
           others_v.merge!(side: :others, ctx: base_ctx, important: important, cat: kind == :miss ? :miss : nil)
           if amount && !remote
-            # (1.0.12) the maker's party sees their side's numbers
+            # the maker's party sees their side's numbers
             party = line.(others, cothers, "ally", msg.fill("combat.compact.others", cv), :attacker, "ally")
             others_v[:party] = party.merge("detailed" => party["standard"], "technical" => party["standard"], side: :others, ctx: base_ctx) if party
           end
@@ -408,7 +425,7 @@ module YamiMUD
           owners.delete(nil)
           others_v[:owners] = owners.to_a unless owners.empty? || others_v.nil?
         end
-        # (1.0.12) which action each line belongs to: its lines are laid
+        # which action each line belongs to: its lines are laid
         # out as one block under the action's heading
         [mine_v, theirs_v, others_v, others_v&.[](:party), mine_v&.[](:proxy), theirs_v&.[](:proxy)].compact.each { |h| h[:block_of] = a.id }
         Array(others_v&.[](:owners)).each { |_, h| h[:block_of] = a.id if h }
@@ -450,7 +467,7 @@ module YamiMUD
         ""
       end
 
-      # (1.0.35) A blow of an action told by its stages, with its damage in
+      # A blow of an action told by its stages, with its damage in
       # the sentence: "..., dealing 32 piercing damage."
       def told_with_damage(text, o, who)
         comps = Array(o.components).select { |c| c.is_a?(Hash) }
@@ -475,7 +492,7 @@ module YamiMUD
         "  {!result} {@#{role}}#{words} #{term('damage')}{x}#{crit}#{block}#{abs}#{inj}"
       end
 
-      # (1.0.12) The detailed modes' breakdown, from what the resolution
+      # The detailed modes' breakdown, from what the resolution
       # recorded: the attacker's base damage, statistic bonus, critical and
       # other multipliers, and how much was prevented in all; the
       # defender's incoming damage and what prevented it, source by source.
@@ -535,7 +552,7 @@ module YamiMUD
         n.empty? ? "" : " {@dim}[#{n}]{x}"
       end
 
-      # (1.0.0) The technical mode's note: the detailed one, plus what else
+      # The technical mode's note: the detailed one, plus what else
       # the reader's own side of the exchange may know. Both sides: the body
       # part and the damage dealt by type (from the resolved components).
       # The attacker: their critical chance and how much was prevented in
@@ -710,7 +727,7 @@ module YamiMUD
         out.compact
       end
 
-      # (1.0.12) The combat HUD's structured part of Char.Combat: a boss's
+      # The combat HUD's structured part of Char.Combat: a boss's
       # health, phase and target (bosses and elites only: other foes are
       # shown by a condition word, never a number), and the reader's own
       # effects with their time left and stacks. Clients draw these; they
@@ -734,7 +751,7 @@ module YamiMUD
         Log.exception(e, "combat: HUD payload")
       end
 
-      # (1.0.12) The combat line above a Telnet prompt (display: combat_hud
+      # The combat line above a Telnet prompt (display: combat_hud
       # on): the fight, the boss, your effects and cooldowns, in a line.
       def hud_line(char, f)
         cb = combatant_of(char)
@@ -877,7 +894,7 @@ module YamiMUD
         list.each do |c|
           s = c.session or next
           send_combat(s)
-          # (1.0.16) the automatic techniques' statuses, when they change
+          # the automatic techniques' statuses, when they change
           if @engine.respond_to?(:autotech) && c["autotech"].is_a?(Hash) && c["autotech"]["on"]
             YamiMUD.best_effort("autotech protocol") { @engine.autotech.send_protocol(c) }
           end

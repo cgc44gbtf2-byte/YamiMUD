@@ -23,6 +23,8 @@ module YamiMUD
           ["POST", "/api/deployment/reset_attempts", :deployment_reset_attempts, true],
           ["POST", "/api/deployment/check", :deployment_check, true],
           ["POST", "/api/deployment/fetch", :deployment_fetch, true],
+          ["GET", "/api/deployment/local", :deployment_local],
+          ["POST", "/api/deployment/import", :deployment_import, true],
           ["POST", "/api/deployment/validate", :deployment_validate, true],
           ["POST", "/api/deployment/schedule", :deployment_schedule, true],
           ["POST", "/api/deployment/cancel", :deployment_cancel, true],
@@ -38,7 +40,7 @@ module YamiMUD
           deployment_sys.status
         end
 
-        # (1.0.1) GitHub, downloads, extraction, hashing and tests run in
+        # GitHub, downloads, extraction, hashing and tests run in
         # background workers: these return the operation; poll
         # /api/deployment/operation?id= for progress and the result.
         def deployment_versions(ctx, p)
@@ -102,6 +104,18 @@ module YamiMUD
           ctx.require!("admin")
           { "operation" => deployment_sys.fetch_async(ref: p["ref"], by: "Studio:#{ctx.account&.name}",
                                                       expected_sha256: p["expected_sha256"], local_source: p["local_source"]) }
+        end
+
+        # releases on the server's own machine
+        def deployment_local(ctx, _p)
+          ctx.require!("admin")
+          { "directories" => deployment_sys.local_source_dirs, "releases" => deployment_sys.local_releases }
+        end
+
+        def deployment_import(ctx, p)
+          ctx.require!("admin")
+          { "operation" => deployment_sys.import_async(p["source"].to_s, by: "Studio:#{ctx.account&.name}", as: p["release_id"],
+                                                       expected_sha256: p["expected_sha256"]) }
         end
 
         def deployment_validate(ctx, p)

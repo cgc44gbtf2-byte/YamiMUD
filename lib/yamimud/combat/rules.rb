@@ -16,7 +16,7 @@ module YamiMUD
         return "You can't attack yourself." if target.equal?(cb) || target.equal?(controller)
         return "#{target.pn} can't be attacked." unless Combatant.valid?(target)
         return "#{target.pn} can't be attacked." if protected?(target)
-        # (1.0.26) a practice target may be struck in a safe room (and may answer)
+        # a practice target may be struck in a safe room (and may answer)
         unless practice_target?(target) || practice_target?(cb)
           return "This is a safe place." if safe_room?(cb.room) || safe_room?(target.room)
         end
@@ -32,7 +32,7 @@ module YamiMUD
           return "You can't attack your own companion." if controller.equal?(tc) && cb.equal?(controller) && !target.equal?(controller)
         end
         if Combatant.player?(controller) && Combatant.player?(tc) && !controller.equal?(tc)
-          # (1.0.0) an extension may lift the default rule for these two
+          # an extension may lift the default rule for these two
           # (faction warfare between players at war); nopvp and safe rooms
           # are its to respect
           unless pvp_allowed?(cb.room, target.room) || consented?(controller, tc) ||
@@ -40,7 +40,7 @@ module YamiMUD
             return "You can't attack other players here."
           end
         end
-        # (1.0.0) an extension's own rule (a party without friendly fire)
+        # an extension's own rule (a party without friendly fire)
         if !@extensions.empty? && (why = ext_value(:attack_restriction, controller, tc, cb, target))
           return why.to_s
         end
@@ -51,7 +51,7 @@ module YamiMUD
         nil
       end
 
-      # (1.0.26) A target to train on (a prototype's combat "practice":
+      # A target to train on (a prototype's combat "practice":
       # true: a post, a range target, a sparring frame): struck in a safe
       # room too, and worth nothing: no skill practice, no records, no
       # rewards (docs/COMBAT.md#practice-targets-1026). An entity's own
@@ -144,7 +144,7 @@ module YamiMUD
       def ally?(a, b)
         return true if a.equal?(b)
         return false if hostile?(a, b)
-        # (1.0.0) an extension's allies (members of the same party)
+        # an extension's allies (members of the same party)
         return true if !@extensions.empty? && ext_value(:ally?, a, b) == true
 
         pa = proto_combat(a)

@@ -11,8 +11,14 @@
 server:
   name: "Ashen Dominion"
   pulse: 0.1                 # max seconds the loop sleeps between wake-ups
-  banner_file: content/ashen_dominion/banner.txt  # text shown before login (%{name}, %{version}, %{online}); null: a plain line
+  prompt_quiet: 0.8          # output nobody typed for (a fight) shares one prompt, once quiet this long (0: a prompt after every line)
+  prompt_hold: 3             # ...and at least this often while it goes on
+  banner_file: content/ashen_dominion/banner.txt  # text shown before login (%{name}, %{version}, %{online}, %{logo}); null: the greeting below
+  banner_art: true           # greet with the YamiMUD logo in text while the name above begins with YamiMUD; false, or another name: one line
   motd_file: content/ashen_dominion/motd.txt      # text shown after entering the game; null: none
+  policy_file: null          # the policies and terms of service that 'policies' shows; null: docs/POLICIES.md, while the name above begins with YamiMUD
+  policy_contact: null       # whom to ask about personal data, e.g. "privacy@example.org"; shown in their section on privacy
+  policy_retention: null     # how long which data are kept, in a sentence; shown there too
 
 network:
   host: "0.0.0.0"
@@ -47,7 +53,7 @@ storage:
   fallback_dir: "data-fallback_ashen_dominion" # (per universe) second write-ahead journal used when the data
                              # directory fails. Put it on ANOTHER disk/filesystem; null disables. Inside it the
                              # universe also has a dedicated directory named after its data directory and id.
-  legacy_fallback_dirs: ["data-fallback"] # (1.0.9) where 1.0.6-1.0.8 journalled (shared with the default world):
+  legacy_fallback_dirs: ["data-fallback"] # where 1.0.6-1.0.8 journalled (shared with the default world):
                              # pending transactions there with no recorded owner block the boot until an
                              # administrator adopts them (--fallback-status, --adopt-fallback FILE)
   snapshot_delay: 0.25       # group-commit delay when durable_ack is off
@@ -96,24 +102,25 @@ metrics:
 game:
   start_room: "ad_meridian:hab_ring"   # never used in play: every character starts in their civilization's capital
   content_dir: "auto"        # auto: the current release's content under bin/yamimud-supervisor, else content/
-  content_packs:             # all 24 bundled packs, in their documented order, then the game
+  # The 24 engine packs, in their documented order, then the game.
+  content_packs:
     - example
-    - worldkit
-    - rpg
-    - resources
-    - equipment
-    - combat
-    - vehicles
+    - worldkit               # generic terrains, calendar, climates for world building (see docs/WORLD_BUILDING.md)
+    - rpg                    # the eight default statistics (Universal RPG Library, docs/RPG.md)
+    - resources              # Health, Stamina, Energy (Universal Resource System, docs/RESOURCES.md)
+    - equipment              # equipment, crafting, item sets (docs/EQUIPMENT.md)
+    - combat                 # combat and projectiles (docs/COMBAT.md)
+    - vehicles               # mounts, vehicles, mechs, ships, drones (docs/VEHICLES.md); after the packs above
     - economy
     - advancement
-    - appearance
+    - appearance             # looks, descriptions, introductions, disguises (docs/APPEARANCE.md)
     - effects
     - ranks
     - skills
     - skill_combat
     - ascension
     - companions
-    - parties
+    - parties                # parties: grouping, party chat, moving, rewards and loot together (docs/PARTIES.md)
     - notes
     - extraction
     - territory
@@ -121,11 +128,11 @@ game:
     - warfare
     - construction
     - achievements
-    - ashen_dominion         # Ashen Dominion (content/ashen_dominion), always last
+    - ashen_dominion         # Ashen Dominion (content/ashen_dominion, docs/games/ASHEN_DOMINION.md), always last
   strict_content: false      # true = refuse to boot if any pack fails to load
   content_pinning: "auto"    # auto: if data/content.lock exists, refuse changed packs (bin/yamimud --pin-content)
                              # required: refuse any unpinned pack; off: never check
-  suggestions: true          # (1.0.26) a mistyped command or name is answered with near ones ("Did you mean 'equipment'?"); never run
+  suggestions: true          # a mistyped command or name is answered with near ones ("Did you mean 'equipment'?"); never run
 
 appearance:                  # appearance, descriptions and identity (docs/APPEARANCE.md); dormant unless a pack declares them
   enabled: true              # false: keep the definitions but show everyone by name, as before 0.22
@@ -191,11 +198,11 @@ gear:                        # equipment, crafting and item sets (docs/EQUIPMENT
     revert: revert
     revert_aliases: [unascend]
 
-localization:                # (1.0.30) the game's language (docs/LOCALIZATION.md)
+localization:                # the game's language (docs/LOCALIZATION.md)
   locale: en                 # en, or a language there are files for (es, pt-BR); others need the i18n gem, English fills the gaps
 
 presentation:                # how the game is shown (docs/PRESENTATION.md): defaults of players' 'prefs'
-  theme: default             # default (the game's own: with the Ashen Dominion, ashen), or ashen, classic, modern_dark, minimal, high_contrast, monochrome, muted, plain, or a pack's or the Studio's
+  theme: default             # default (the game's own if a pack names one, else yamimud while the game is called YamiMUD, else classic), yamimud (the logo's colours), classic, modern_dark, minimal, high_contrast, monochrome, muted, plain, or a pack's or the Studio's
   width: auto                # auto (the client's window, else 80) or 40-250 columns
   detail: standard           # compact | standard | detailed
   prompt: classic            # off | classic (rpg.prompt) | minimal | standard | detailed | custom
@@ -205,14 +212,14 @@ presentation:                # how the game is shown (docs/PRESENTATION.md): def
   screenreader: auto         # auto (the client says, MTTS) | on | off
   autolook: "on"             # the room when arriving
   brief: "off"               # arriving shows rooms without their description
-  hud: "off"                 # (1.0.0) a status line above the prompt: off | compact | full
-  map: "off"                 # (1.0.0) a small map with the room: off | on
-  bars: theme                # (1.0.0) progress bars: theme | blocks | shades | dots | ascii | brackets
-  slots: filled              # (1.0.0) equipment shows filled | all slots
-  notices: theme             # (1.0.0) success/warning/error marks: theme | symbols | words | brackets
-  room: classic              # (1.0.0) rooms: classic lines | sections (grouped by kind)
-  gap: "on"                  # (1.0.0) a blank line between output and the prompt: on | off
-  fallback_width: 80         # (1.0.0) columns when the client doesn't report its size
+  hud: "off"                 # a status line above the prompt: off | compact | full
+  map: "off"                 # a small map with the room: off | on
+  bars: theme                # progress bars: theme | blocks | shades | dots | ascii | brackets
+  slots: filled              # equipment shows filled | all slots
+  notices: theme             # success/warning/error marks: theme | symbols | words | brackets
+  room: classic              # rooms: classic lines | sections (grouped by kind)
+  gap: "on"                  # a blank line between output and the prompt: on | off
+  fallback_width: 80         # columns when the client doesn't report its size
 
 rpg:                         # Universal RPG Library (docs/RPG.md); dormant unless a pack declares statistics
   enabled: true              # master switch
@@ -237,7 +244,7 @@ rpg:                         # Universal RPG Library (docs/RPG.md); dormant unle
   prompt_resources: [health, stamina, energy]
   bar_width: 10
   unrestricted_commands: [look, quit, help, resources, stats, score, who, save, stand, rest, sleep, sit]
-  # (1.0.0) skills' players' commands (docs/SKILLS.md): their names and aliases
+  # skills' players' commands (docs/SKILLS.md): their names and aliases
   skill_commands:
     skills: skills
     skills_aliases: []
@@ -289,7 +296,8 @@ env:
   max_active: 5000
 
 world:
-  hierarchy: [universe, world, continent, region]  # zone levels above areas, outermost first
+  # zone levels above areas, outermost first: use those the game needs. Packs add their own with world_level.
+  hierarchy: [universe, galaxy, star_system, world, planet, continent, region, zone]
   defaults:                  # environment attributes before any zone sets them (e.g. temperature: 15)
     lighting: null           # null: rooms are lit unless a zone, area or room says otherwise
   time_scale: 12             # default calendar: game seconds per real second (12 = a game day every 2 hours)
@@ -301,8 +309,44 @@ world:
   background_rooms: 1000     # copying/publishing areas this large runs in slices; the game never pauses
   slice_ms: 4                # loop time per iteration given to background jobs
   npc_step_seconds: 3        # default NPC walking pace; prototype "speed" overrides
-  currency: drams            # name of the money unit for shops and quest rewards
+  currency: drams            # name of the money unit for shops and quest rewards (Ashen Dominion's drams)
   gameplay: true             # engine runs shops, factions and quests from records (false: data only)
+
+mapping:                     # maps, routes and automatic travel (docs/MAPPING.md)
+  travel: true               # may players travel automatically ('travel')? Routes are shown either way
+  travel_pace: 0.5           # seconds between the steps of automatic travel, at least; terrain and speed add theirs
+  route_rooms: 20000         # a search for a route looks at no more rooms than this
+  max_searches: 32           # routes being looked for at one time
+  gmcp: true                 # Yami.Map for Mudlet and other clients
+  requests_per_second: 5     # Yami.Map.* requests a client may make
+  max_marks: 100             # what each character may keep: markers of their own,
+  max_notes: 100             # notes about places,
+  max_bookmarks: 100         # bookmarks
+  max_routes: 30             # and saved routes
+
+environments:                # what places do to people and vehicles (docs/ENVIRONMENTS.md). Needs the pack "environments"
+  enabled: true              # false: attributes such as gravity are shown on maps and do nothing
+  aquatic: true              # swimming, diving, currents, waves
+  aviation: true             # flying, falling, height limits, wind
+  space: true                # weightlessness, orbit, drives
+  oxygen: true               # breath, air supplies, drowning, suffocation
+  atmosphere: true           # poisonous and corrosive air or water
+  gravity: true              # weight, effort, falls and blows by gravity
+  radiation: true
+  pressure: true             # the deep, thin air, vacuum, depth limits of hulls
+  temperature: true          # cold and heat
+  buoyancy: true             # what floats and what sinks
+  flooding: true             # water in damaged hulls
+  vehicle_damage: true       # breaches, crushing, crashes
+  life_support: true         # air, warmth and gravity aboard, and what they use
+  combat: true               # weapons under water and without weight
+  severity: death            # how far places may harm anyone: warn, penalty, damage (never the last point) or death
+  sinking: wreck             # a sinking vessel, unless its hull says: event, strand, wreck (lies on the bottom) or destroy
+  npcs: companions           # who besides players is affected: companions, all or none
+  offline: false             # does exposure go on for someone whose connection is lost?
+  interval: 2.0              # seconds between looks at someone who is exposed; nobody else is looked at
+  vehicle_interval: 4.0      # the same for a vessel with a leak, a fire in its life support or people breathing its air
+  gmcp: true                 # Char.Environment
 
 tls:
   enabled: true              # second listener for encrypted connections (Mudlet "Secure" checkbox)
@@ -325,9 +369,20 @@ websocket:
   max_frame: 65536           # largest WebSocket frame accepted (bytes)
   max_message: 262144        # largest reassembled message (bytes)
   serve_client: true         # a plain GET on the port serves the built-in web client
-  client_file: null          # another web client to serve instead of public/webclient.html
+  client_file: null          # another web client (one HTML file) to serve instead of the engine's
   trusted_proxies: []        # honour X-Forwarded-For from these addresses
   public_url: "ws://yamimud.duckdns.org:5080/" # (per universe: the port above, or the proxy's) advertised to MUD listings via MSSP, e.g. wss://mud.example.org:4080/
+
+# The web client (docs/WEB_CLIENT.md). Content packs give a game its look and
+# words (web_client, web_theme); what is set here comes before them.
+webclient:
+  title: null                # shown at the top of the client; null: server.name
+  tagline: null              # a line under the title on the sign-in screen
+  theme: null                # the theme for players who chose none, e.g. minimalist, or a pack's
+  terms: {}                  # this game's words for panels, e.g. {inventory: Pack, party: Fellowship}
+  refresh: 1.0               # seconds between looks at what changed around a player (at least 0.25)
+  requests_per_second: 5     # maps, routes and searches one client may ask for
+  resume_minutes: 15         # after a lost connection, come back without the password for this long; 0: never
 
 # Client protocols offered during Telnet negotiation. Disable any you don't want.
 protocols:
@@ -379,13 +434,15 @@ logging:
   stdout: true
 
 # GitHub-integrated live update and deployment system (docs/DEPLOYMENT.md).
-# (1.0.23) On in every release: staff can 'update check', 'update fetch' and
-# apply from this game's repository. Nothing happens on its own: auto_check and
-# automatic_deploy stay off. Never put tokens in this file (use token_env or a
-# 0600 token_file).
+# Updates (docs/DEPLOYMENT.md). On in every release of this game: staff can
+# 'update check', 'update fetch' from its repository, 'update import' a release
+# from this machine (a folder, .zip, .tar.gz or .tar), validate, apply and roll
+# back. Nothing happens on its own: auto_check and automatic_deploy stay off.
+# Never put tokens in this file (use token_env or a 0600 token_file).
 deployment:
   enabled: true
-  repository: "cgc44gbtf2-byte/YamiMUD"
+  local_sources: []            # folders besides deployment/engine/inbox that 'update import' may read, e.g. ["/srv/releases"]
+  repository: "cgc44gbtf2-byte/YamiMUD" # optional: a GitHub repository for 'update check' and 'update fetch'; null: updates from this machine only
   branch: "main"
   channel: "stable"            # stable | development
   auto_check: false
@@ -469,9 +526,10 @@ deployment:
 # Round-based combat (docs/COMBAT.md#rounds-1035). The Ashen Dominion
 # chooses it itself; uncomment to change something for this server.
 #combat:
-#  mode: ad_rounds           # hybrid: as before 1.0.35
+#  mode: ad_rounds           # hybrid: timed actions, as in 1.0.0
 #  round_seconds: 2
 #  queue_limit: 1
 #  reactions: true
 #  interruptions: true
 #  show_round_headers: true
+#  basic_attacks: true       # ordinary attacks go on every round beside techniques (docs/COMBAT.md)

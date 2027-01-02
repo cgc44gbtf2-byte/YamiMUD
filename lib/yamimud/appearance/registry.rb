@@ -29,7 +29,7 @@ module YamiMUD
         @overridden = {}
         raw = KINDS.keys.to_h { |k| [k, {}] }
         policy = {}
-        @origins = {} # (1.0.11) kind => {id => the pack that defined it}
+        @origins = {} # kind => {id => the pack that defined it}
         ops.each do |pack, (kind, verb, id, attrs)|
           (@origins[kind] ||= {})[id.to_s] = pack if verb == :define
           next unless KINDS.key?(kind)
@@ -79,7 +79,7 @@ module YamiMUD
       def pronoun_set(key) = PRONOUNS[key.to_s] || PRONOUNS["they"]
 
       # Resolves a word (id, name, prefix) within a kind.
-      # (1.0.11) Content::Names: exact ids, namespaced ids (pack:id),
+      # Content::Names: exact ids, namespaced ids (pack:id),
       # names; across packs the current context's, else Ambiguous.
       def find(kind, word)
         Content::Names.pick(@defs.fetch(kind), word, origins: origins_of(kind), what: kind.to_s)

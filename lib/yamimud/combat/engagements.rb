@@ -111,7 +111,7 @@ module YamiMUD
         keep.distance.merge!(gone.distance) { |_, k, _| k }
         gone.threat.each { |x, t| t.each { |y, v| keep.add_threat(x, y, v) } }
         gone.damage.each { |v, d| d.each { |att, n| keep.note_damage(v, att, n) } if v.world }
-        # (1.0.11) support given in either engagement is kept (1.0.10 lost it here)
+        # support given in either engagement is kept (1.0.10 lost it here)
         gone.support.each { |who, allies| allies.each { |ally, kinds| kinds.each { |k, n| keep.note_support(who, ally, n, k) } } }
         gone.ended = true
         @engagements.delete(gone.id)
@@ -140,7 +140,7 @@ module YamiMUD
         check_end(eng)
       end
 
-      # (1.0.11) A fight broken off and taken up again (the foe fled a room,
+      # A fight broken off and taken up again (the foe fled a room,
       # everyone stepped back, a connection dropped) is the same encounter:
       # for CARRY_SECONDS, what was done to and by a combatant in the fight
       # it left (damage it took and dealt, support given to those who
@@ -298,13 +298,13 @@ module YamiMUD
         Log.debug("combat stats for #{actor.id}: #{e.message}")
       end
 
-      # (1.0.10) Support given in a fight (healing, protection, help an
+      # Support given in a fight (healing, protection, help an
       # ally's effect gave): credited to `actor` on the ally's side of the
       # ally's engagement, for reward policies that count support. Helping
       # oneself, or someone not fighting, isn't support.
-      # (1.0.10) Support given to an ally in a fight: healing (kind "heal",
+      # Support given to an ally in a fight: healing (kind "heal",
       # the amount restored) or a buff or protection (kind "aid").
-      # (1.0.11) Counted only when it means something: the ally is fighting
+      # Counted only when it means something: the ally is fighting
       # (in an engagement, with someone hostile to it), the supporter is on
       # its side (allies by the combat rules: a party, a companion and its
       # owner, the same foes) and hostile to neither it nor its side, and

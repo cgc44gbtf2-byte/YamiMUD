@@ -15,29 +15,29 @@ module YamiMUD
         module_function
 
         COMMANDS = {
-          "attack" => [%w[kill k hit], "attack <who> [part] | attack <who> <dir>", "Start fighting someone (or switch to them), here or in sight along a direction."],
-          "target" => [%w[tar], "target [<who> [dir]]", "Choose whom your attacks go to, here or in sight along a direction; alone, who you are fighting."],
+          "attack" => [%w[kill k hit], "attack <who> [part] | attack <who> <dir>", "Start a fight with someone, or attack someone else in the same fight. Add a direction to attack someone in another room."],
+          "target" => [%w[tar], "target [<who> [dir]]", "Choose whom you attack. Without a name, it shows whom you are fighting."],
           "assist" => [%w[], "assist <ally>", "Join an ally's fight against the one they are fighting."],
           "defend" => [%w[stance], "defend dodge|block|parry|guard|none | defend <ally>", "Choose how you defend (kept until changed), or guard an ally (intercept)."],
           "block" => [%w[], "block", "Block the attack coming at you (needs a shield)."],
           "parry" => [%w[], "parry", "Parry the attack coming at you (needs a weapon that parries)."],
           "dodge" => [%w[], "dodge", "Dodge the attack coming at you."],
-          "counter" => [%w[riposte], "counter", "Strike back through the opening a parry or dodge gave you."],
-          "grapple" => [%w[grab], "grapple <who>", "Seize someone close to you."],
-          "escape" => [%w[struggle], "escape", "Break free of a hold (or let go of one)."],
-          "approach" => [%w[advance], "approach [who]", "Close the distance to your target."],
-          "retreat" => [%w[backoff], "retreat [who]", "Back away from your target."],
-          "flee" => [%w[], "flee [dir]", "Run from the fight through an exit."],
-          "disengage" => [%w[], "disengage", "Stop fighting without leaving, if no one is on top of you."],
-          "scan" => [%w[], "scan [dir] [rooms]", "Look along directions for who you can see."],
-          "aim" => [%w[], "aim <who> [dir] [part]", "Take careful aim: the next shot or blow at them is more accurate."],
-          "shoot" => [%w[], "shoot <who> [dir]", "Shoot at someone, here or in sight along a direction."],
-          "fire" => [%w[], "fire <dir>", "Shoot along a direction at whatever is in the way."],
+          "counter" => [%w[riposte], "counter", "Hit back right after you parry or dodge an attack."],
+          "grapple" => [%w[grab], "grapple <who>", "Grab someone who is close to you and hold them."],
+          "escape" => [%w[struggle], "escape", "Get free when someone is holding you, or let go of someone you hold."],
+          "approach" => [%w[advance], "approach [who]", "Move closer to your opponent."],
+          "retreat" => [%w[backoff], "retreat [who]", "Move away from your opponent."],
+          "flee" => [%w[], "flee [dir]", "Run away from a fight through an exit."],
+          "disengage" => [%w[], "disengage", "Stop fighting without leaving the room, if no opponent is close to you."],
+          "scan" => [%w[], "scan [dir] [rooms]", "Look into the rooms around you to see who is there."],
+          "aim" => [%w[], "aim <who> [dir] [part]", "Aim carefully, so that your next attack on them is more accurate."],
+          "shoot" => [%w[], "shoot <who> [dir]", "Shoot at someone here, or add a direction to shoot at someone in another room."],
+          "fire" => [%w[], "fire <dir>", "Shoot in a direction at whoever is there."],
           "throw" => [%w[], "throw <item> [at] <who|dir>", "Throw a weapon at someone or along a direction."],
           # ("reload" is the staff command that reloads content packs; a game can
           # still name this one "reload" for players through combat.commands.)
           "load" => [%w[reloadweapon], "load", "Load (reload) a weapon with a magazine. One that fires straight from the ammunition you carry needs none, and says so."],
-          "takecover" => [%w[cover], "takecover", "Use cover where you are."],
+          "takecover" => [%w[cover], "takecover", "Hide behind something in the room to be harder to hit."],
           "surrender" => [%w[yield], "surrender", "Give up the fight."],
           "perform" => [%w[pf technique], "perform <action> [who] [dir]", "Use a combat action by name (heavy, quick, kick, firebolt...)."],
           "combat" => [%w[cstatus fight], "combat [history|actions|settings|compact|standard|cinematic|detailed|spacing auto|tight|normal|roomy|filter [<what> <how>]|summary [on|off|boss]|hud [on|off]|effects|cooldowns]",
@@ -47,8 +47,8 @@ module YamiMUD
           "cancel" => [%w[], "cancel [action | queue]", "Break off what you are preparing (what you paid is lost), or forget what is next."],
           # (1.0.12)
           "cooldowns" => [%w[cds], "cooldowns", "Your abilities on cooldown, and those ready."],
-          "affects" => [%w[buffs], "affects", "What is on you: effects, states, injuries, with time left and stacks."],
-          "consider" => [%w[con], "consider <who>", "Size up someone: what you can see of their condition and gear."],
+          "affects" => [%w[buffs], "affects", "Shows the effects, states and injuries you have, and how long they last."],
+          "consider" => [%w[con], "consider <who>", "Look at someone to see how strong, how armed and how hurt they are."],
           "injuries" => [%w[wounds], "injuries [who]", "Your injuries (or what you can see of someone else's)."],
           "duel" => [%w[], "duel <player>", "Challenge a player to a duel, or accept their challenge."],
           "spar" => [%w[], "spar <player>", "Challenge a player to a friendly spar, or accept."]
@@ -315,7 +315,7 @@ module YamiMUD
           s.act(me, d, target: t)
         end
 
-        # (1.0.11) The action named by the longest run of leading words
+        # The action named by the longest run of leading words
         # ("perform rampart stance bandit": Rampart Stance, at the bandit),
         # by its display name or id, among the actions the actor may use
         # (so no internal id is needed); any action by id as before. Returns [definition, the
@@ -328,7 +328,7 @@ module YamiMUD
             under = phrase.tr(" ", "_")
             d = mine.find { |x| x.name.downcase == phrase || x.id == under }
             unless d
-              # (1.0.16) the start of a name only when it is one action's: a
+              # the start of a name only when it is one action's: a
               # partial name never runs the wrong technique
               # (among everything they know, usable now or not: "twin" with
               # Twin Storm cooling must not throw Twin Fang)
@@ -354,7 +354,7 @@ module YamiMUD
           [nil, words.drop(1)]
         end
 
-        # (1.0.35) What to do next.
+        # What to do next.
         def cmd_queue(ctx, s, me)
           cb = s.combatant_of(me)
           q = s.fighter(cb).queue
@@ -397,7 +397,7 @@ module YamiMUD
 
             ctx.reply(list.map { |e| history_line(s, e, cb) }.join("\n"))
           when "actions"
-            # (1.0.11) what you can use, by name, ready or not
+            # what you can use, by name, ready or not
             ready = s.available_actions(cb).map(&:id)
             list = s.usable_actions(cb).map do |d|
               left = s.cooldown_left(cb, d)
@@ -409,7 +409,7 @@ module YamiMUD
             ctx.require!("build")
             s.set_mode(eng, ctx.arg(1).to_s)
             ctx.reply("This fight is now #{s.defs.mode(eng.mode).name.downcase}.")
-          # (1.0.12) how fights are told to you
+          # how fights are told to you
           when "settings", "options" then ctx.reply(combat_settings(ctx, s, me))
           when "compact", "standard", "cinematic", "detailed", "technical", "minimal"
             set_combat_pref(ctx, me, "combat", ctx.arg(0).downcase == "minimal" ? "compact" : ctx.arg(0).downcase)

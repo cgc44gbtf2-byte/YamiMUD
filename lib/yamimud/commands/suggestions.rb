@@ -2,7 +2,7 @@
 
 module YamiMUD
   module Commands
-    # (1.0.26) What a mistyped line probably meant: near spellings of the
+    # What a mistyped line probably meant: near spellings of the
     # commands, techniques, exits, help topics, items and people the player
     # could have named (docs/HELP.md#mistyped-commands-1026). Only ever
     # words: nothing suggested is run. Candidates come from the same

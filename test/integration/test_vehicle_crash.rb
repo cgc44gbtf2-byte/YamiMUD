@@ -267,7 +267,7 @@ class TestVehicleCrash < TestCrash
     a = owner
     sleep 2 # (anything that would build it again has had its chance)
     list = vlist(a)
-    assert_match(/1 vehicles/, list)
+    assert_match(/\b1 vehicle\b/, list)
     assert_match(/aren't building/, a.cmd("construct status", /building|stage \d.*\)/))
     a.cmd("drop ingot", "You drop") # the one left over is free
     assert_match(/World integrity OK/, a.cmd("integrity", /World integrity \w+/))
@@ -275,7 +275,7 @@ class TestVehicleCrash < TestCrash
 
   # The whole staff list (up to the prompt after it).
   # (other news, such as a construction finishing, may arrive between the list and the prompt)
-  def vlist(c) = c.cmd("vehicleadmin list", /\d+ vehicles\s*\n(?:\s+v-[^\n]*\n)+(?:[^\n]*\n)*?\s*<HP/)
+  def vlist(c) = c.cmd("vehicleadmin list", /\d+ vehicles?\s*\n(?:\s+v-[^\n]*\n)+(?:[^\n]*\n)*?\s*<HP/)
 
   def wait_until(seconds)
     deadline = Time.now + seconds

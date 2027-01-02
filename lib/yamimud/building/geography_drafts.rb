@@ -127,7 +127,7 @@ module YamiMUD
         (nz.keys - oz.keys).sort.each { |k| lines << "+ #{nz[k]['level']} #{k} (#{nz[k]['name']})" }
         (oz.keys - nz.keys).sort.each { |k| lines << "- #{oz[k]['level']} #{k}" }
         (oz.keys & nz.keys).sort.each do |k|
-          changed = (oz[k].keys | nz[k].keys).reject { |f| oz[k][f] == nz[k][f] }
+          changed = Attributes.changed_fields(oz[k], nz[k])
           lines << "~ zone #{k}: #{changed.join(', ')}" unless changed.empty?
         end
         (new.terrains.keys - old.terrains.keys).sort.each { |id| lines << "+ terrain #{id}" }

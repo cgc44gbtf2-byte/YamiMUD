@@ -15,7 +15,7 @@ module YamiMUD
         install_signal_handlers if @install_signals
         Log.info("YamiMUD #{VERSION} booting (Ruby #{RUBY_VERSION}, root #{config.root})")
         File.umask(0o077) if config["security.restrict_permissions"]
-        # (1.0.1) a supervised server says it is booting before anything slow
+        # a supervised server says it is booting before anything slow
         @boot_beat_id = Deployment::Health.boot_beat!(config) if ENV["YAMIMUD_SUPERVISOR_PID"].to_i.positive?
         apply_sandbox
         # Fork hash workers first, before any listener or data file is open.
@@ -28,7 +28,7 @@ module YamiMUD
           Log.info("resuming after copyover from pid #{@copyover_state['pid']}")
         end
         @data_dir = config.path_for("storage.data_dir")
-        # (1.0.0) The maintenance lock, from before the data directory is
+        # The maintenance lock, from before the data directory is
         # opened (or created) until the server holds its own data lock: no
         # restore can swap the directory meanwhile, and a restore in
         # progress stops the start (MaintenanceLock). A restore cut off
@@ -52,7 +52,7 @@ module YamiMUD
         crash_recovery if File.exist?(marker_path) && !@copyover_state
         replayed = @store.recover!
         Log.info("journal: replayed #{replayed} committed transaction(s)") if replayed.positive?
-        # (1.0.1) unfinished migrations and content transactions, before
+        # unfinished migrations and content transactions, before
         # any migration or pack load (Deployment::Recovery)
         Deployment::Recovery.pre_boot!(self)
         Faults.delay_point!("boot:recovered")
@@ -76,6 +76,8 @@ module YamiMUD
         install_protocol_hooks
         @loader = Content::Loader.new(self)
         @loader.load_all(config["game.content_packs"], strict: config["game.strict_content"])
+        # (the packs' levels are among them: Mapping::Spaces.levels)
+        @world.hierarchy = Mapping::Spaces.levels(config["world.hierarchy"], @content)
         @loader.seed_worlds!
         @world.load!
         @world.ensure_bootstrap!(config["game.start_room"])
@@ -312,7 +314,7 @@ module YamiMUD
         audit = config["storage.fragment_audit_per_second"].to_i
         @scheduler.every(1.0, name: "fragment audit") { @world.audit_fragments(audit) } if audit.positive?
         @scheduler.every(config["storage.backup_interval"], name: "backup") do
-          snapshot(reason: "pre-backup", full: true) do |error|
+          snapshot_everything(reason: "pre-backup") do |error|
             next if error
 
             @writer.enqueue(label: "backup",

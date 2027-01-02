@@ -55,7 +55,7 @@ module YamiMUD
         @custom = types.to_h { |name, fields| [name.to_s, fields.to_h { |k, v| [k.to_s, v.to_sym] }] }.freeze
       end
 
-      def types = BUILTIN.merge(RPG::RECORD_TYPES).merge(Gear::RECORD_TYPES).merge(Combat::RECORD_TYPES).merge(Vehicles::RECORD_TYPES).merge(Economy::RECORD_TYPES).merge(Appearance::RECORD_TYPES).merge(Companions::RECORD_TYPES).merge(Parties::RECORD_TYPES).merge(Notes::RECORD_TYPES).merge(Extraction::RECORD_TYPES).merge(Territory::RECORD_TYPES).merge(Property::RECORD_TYPES).merge(Warfare::RECORD_TYPES).merge(Construction::RECORD_TYPES).merge(Achievements::RECORD_TYPES).merge(Presentation::RECORD_TYPES).merge(@custom)
+      def types = BUILTIN.merge(RPG::RECORD_TYPES).merge(Gear::RECORD_TYPES).merge(Combat::RECORD_TYPES).merge(Vehicles::RECORD_TYPES).merge(Economy::RECORD_TYPES).merge(Appearance::RECORD_TYPES).merge(Companions::RECORD_TYPES).merge(Parties::RECORD_TYPES).merge(Notes::RECORD_TYPES).merge(Extraction::RECORD_TYPES).merge(Territory::RECORD_TYPES).merge(Property::RECORD_TYPES).merge(Warfare::RECORD_TYPES).merge(Construction::RECORD_TYPES).merge(Achievements::RECORD_TYPES).merge(Presentation::RECORD_TYPES).merge(Mapping::Schema::RECORD_TYPES).merge(Environs::RECORD_TYPES).merge(@custom)
       def type?(type) = types.key?(type.to_s)
       def fields(type) = types.fetch(type.to_s) { raise ValidationError, "unknown record type '#{type}' (#{types.keys.join(', ')})" }
 
@@ -84,6 +84,8 @@ module YamiMUD
         return Warfare.check_record(type.to_s, out) if Warfare::RECORD_TYPES.key?(type.to_s)
         return Construction.check_record(type.to_s, out) if Construction::RECORD_TYPES.key?(type.to_s)
         return Achievements.check_record(type.to_s, out) if Achievements::RECORD_TYPES.key?(type.to_s)
+        return Mapping::Schema.check_record(type.to_s, out) if Mapping::Schema::RECORD_TYPES.key?(type.to_s)
+        return Environs.check_record(type.to_s, out) if Environs::RECORD_TYPES.key?(type.to_s)
 
         BUILTIN.key?(type.to_s) ? Gameplay::Rules.check_record(type.to_s, out) : out
       end
@@ -180,13 +182,14 @@ module YamiMUD
     FIELDS = {
       "name" => :string, "symbol" => :symbol, "color" => :id, "movement_cost" => :num, "travel_time" => :num,
       "lighting" => :int, "visibility" => :int, "cover" => :int, "temperature" => :num, "indoors" => :bool,
-      "hazards" => :list, "requires" => :list, "flags" => :list, "description" => :text
+      "hazards" => :list, "requires" => :list, "flags" => :list, "description" => :text,
+      "layer" => :layer # (the map layer of rooms of this terrain: docs/MAPPING.md)
     }.freeze
     DEFAULT = { "name" => "Default", "symbol" => ".", "movement_cost" => 1, "travel_time" => 0 }.freeze
     COLORS = %w[red green yellow blue magenta cyan white black bred bgreen byellow bblue bmagenta bcyan bwhite dim].freeze
 
     Info = Struct.new(:id, :name, :symbol, :color, :movement_cost, :travel_time, :lighting, :visibility, :cover,
-                      :temperature, :indoors, :hazards, :requires, :flags, :description, :definition,
+                      :temperature, :indoors, :hazards, :requires, :flags, :description, :layer, :definition,
                       keyword_init: true)
 
     module_function
@@ -205,6 +208,11 @@ module YamiMUD
       when :symbol
         s = v.to_s
         raise ValidationError, "symbol must be one printable character" unless s.size == 1 && s.match?(/[[:print:]]/) && s != "{"
+
+        s
+      when :layer
+        s = v.to_s.downcase
+        raise ValidationError, "layer must be an identifier" unless Attributes::ID.match?(s)
 
         s
       when :id
@@ -239,7 +247,7 @@ module YamiMUD
                movement_cost: d["movement_cost"] || 1, travel_time: d["travel_time"] || 0,
                lighting: d["lighting"], visibility: d["visibility"], cover: d["cover"],
                temperature: d["temperature"], indoors: d["indoors"], hazards: d["hazards"] || [],
-               requires: d["requires"] || [], flags: d["flags"] || [], description: d["description"],
+               requires: d["requires"] || [], flags: d["flags"] || [], description: d["description"], layer: d["layer"],
                definition: defn).freeze
     end
   end

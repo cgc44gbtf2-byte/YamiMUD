@@ -38,7 +38,7 @@ module YamiMUD
         if (why = unmet(actor, nil, bp["requires"]))
           raise ValidationError, "You can't build #{bp.name}: it needs #{why}."
         end
-        raise ValidationError, "You can't build that here: you need a #{bp['station']}." if bp["station"] && !station_here?(actor, bp["station"])
+        raise ValidationError, "You can't build that here: you need #{Appearance::Grammar.with_article(bp['station'].to_s.tr('_', ' '))}." if bp["station"] && !station_here?(actor, bp["station"])
         raise ValidationError, "You are already building something ('construct cancel' to stop)." if active_project(actor)
         if (why = blueprint_problem(bp))
           raise ValidationError, "#{bp.name} can't be built as designed: #{why}."

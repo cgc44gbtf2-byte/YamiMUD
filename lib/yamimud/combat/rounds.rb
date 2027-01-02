@@ -409,11 +409,18 @@ module YamiMUD
       end
 
       # A choice accepted because its cooldown would be over by its turn, whose
-      # turn came sooner (what was under way was broken off).
+      # turn came sooner (what was under way was broken off). Outside rounds, one
+      # queued before the same action began its cooldown (1.1.2: several of one
+      # action queued in advance skipped it).
       def ready_in_time!(a)
         f = a.actor.fighter
-        d = rounds_def(f&.engagement) or return
+        d = rounds_def(f&.engagement)
         left = cooldown_left(a.actor, a.defn, a.channel)
+        if d.nil?
+          raise ValidationError, "#{a.name} isn't ready yet (#{left.round(1)}s)." if left > 1e-6
+
+          return
+        end
         wait = [beat_at(f.engagement, d, open_beat(f.engagement, d)) - clock_now, 0].max
         raise ValidationError, "#{a.name} isn't ready yet (#{left.round(1)}s)." if left > wait + 0.05
       end

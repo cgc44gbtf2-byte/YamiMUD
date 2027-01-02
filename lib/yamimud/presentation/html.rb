@@ -12,15 +12,20 @@ module YamiMUD
 
       module_function
 
-      # (1.0.0) mode: :truecolor, or :mono for themes without colour (as the
+      # mode: :truecolor, or :mono for themes without colour (as the
       # game sends them): previews show what players get.
-      def from_tags(text, mode: :truecolor) = from_ansi(ANSI.render(text.to_s, mode: mode))
+      def from_tags(text, mode: :truecolor, palette: nil) = from_ansi(ANSI.render(text.to_s, mode: mode, palette: palette))
 
       # The mode a format's theme renders in: :mono when its style says
       # colour none (monochrome), otherwise full colour.
-      def mode_for(f)
+      def mode_for(f) = theme_in(f)["style.colour"] == "none" ? :mono : :truecolor
+
+      # What the plain colours look like in a format's theme (1.1.3).
+      def palette_for(f) = theme_in(f)["palette"]
+
+      def theme_in(f)
         theme = f.respond_to?(:style) && f.style.respond_to?(:theme) ? f.style.theme : nil
-        theme.is_a?(Hash) && theme["style.colour"] == "none" ? :mono : :truecolor
+        theme.is_a?(Hash) ? theme : {}
       end
 
       def from_ansi(text)
@@ -29,10 +34,10 @@ module YamiMUD
 
       # [[text, css or nil], ...]: for pages that build their own nodes (the
       # Studio never inserts HTML).
-      def segments(text, mode: :truecolor) = segments_of(ANSI.render(text.to_s, mode: mode))
+      def segments(text, mode: :truecolor, palette: nil) = segments_of(ANSI.render(text.to_s, mode: mode, palette: palette))
 
       def segments_of(ansi)
-        st = { fg: nil, bg: nil, bold: false, under: false }
+        st = { fg: nil, bg: nil, bold: false, dim: false, under: false }
         out = []
         ansi.to_s.split(SGR, -1).each_with_index do |part, i|
           if i.odd?
@@ -56,6 +61,7 @@ module YamiMUD
         css << "color:#{css_colour(fg)}" if fg
         css << "background:#{css_colour(st[:bg])}" if st[:bg]
         css << "font-weight:bold" if st[:bold]
+        css << "opacity:0.66" if st[:dim]
         css << "text-decoration:underline" if st[:under]
         css.empty? ? nil : css.join(";")
       end
@@ -73,10 +79,11 @@ module YamiMUD
         until list.empty?
           c = list.shift
           case c
-          when 0 then st.merge!(fg: nil, bg: nil, bold: false, under: false)
+          when 0 then st.merge!(fg: nil, bg: nil, bold: false, dim: false, under: false)
           when 1 then st[:bold] = true
+          when 2 then st[:dim] = true
           when 4 then st[:under] = true
-          when 22 then st[:bold] = false
+          when 22 then st[:bold] = st[:dim] = false
           when 24 then st[:under] = false
           when 30..37 then st[:fg] = c - 30
           when 39 then st[:fg] = nil

@@ -21,6 +21,7 @@ module YamiMUD
             lines << "Type 'new' for a new character, 'password' to change it, or 'quit'."
           end
           session.send_line(lines.join("\n"))
+          session.engine.webui.characters(session) if session.web_ui
         end
 
         def prompt(_session) = "Choice: "

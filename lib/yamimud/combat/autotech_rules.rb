@@ -134,7 +134,7 @@ module YamiMUD
             bands = c.defs.respond_to?(:bands) ? c.defs.bands : []
             melee = idx && bands[idx.to_i] && bands[idx.to_i]["melee"]
             dist = c.distance_rooms(char, current)
-            return false if dist.nil? # (1.0.18) unreachable: neither in melee nor at range
+            return false if dist.nil? # unreachable: neither in melee nor at range
 
             melee = dist.zero? && idx.to_i.zero? if melee.nil?
             melee == a["v"]

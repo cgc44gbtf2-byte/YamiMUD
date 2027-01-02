@@ -75,4 +75,27 @@ class TestUpgrades < Minitest::Test
     pia.cmd("say and again", "You say")
     assert_pia_whole("after a restart on the upgraded data")
   end
+
+  # (1.1.0) A 1.0.0 save has this format already: nothing is migrated, no
+  # backup is needed, and everything is there, also after this engine's own
+  # save and a hot start on it.
+  def test_a_1_0_0_save_opens_as_it_is
+    before = JSON.parse(File.read(File.join(FIXTURES, "1.0.0", "data", "meta.json")))["schema"]
+    assert_equal YamiMUD::Migrator::CURRENT, before, "the same data schema"
+    boot_copy_of("1.0.0")
+    refute(@engine.backups.list.any? { |b| b.include?("pre-migration") })
+    pia = login("Pia", "Pia")
+    pia.cmd("say back again", "You say")
+    assert_pia_whole("opened by this engine")
+    pia.cmd("score", /Character overview/)
+    pia.send_line("quit")
+    wait_until(10) { on_loop { @engine.world.players.none? { |c| c.name == "Pia" } } }
+    stop_engine
+    findings = YamiMUD::Fsck.new(YamiMUD::Store.new(File.join(@root, "data"), fsync: false)).run.findings
+    assert_empty findings.select { |f| f.severity == :error }, "fsck: #{findings.map(&:to_a).inspect}"
+    start_engine(@root, config)
+    pia = login("Pia", "Pia")
+    pia.cmd("say and again", "You say")
+    assert_pia_whole("after a restart")
+  end
 end
