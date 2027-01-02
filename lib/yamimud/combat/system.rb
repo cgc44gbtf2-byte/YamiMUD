@@ -388,7 +388,10 @@ module YamiMUD
         @launch_slots&.delete(entity)
         @offers.delete_if { |(a, b), _| a.equal?(entity) || b.equal?(entity) } unless @offers.empty?
         forget_corpse(entity) if entity.is_a?(Item)
-        return unless entity.respond_to?(:fighter) && entity.fighter
+        unless entity.respond_to?(:fighter) && entity.fighter
+          @tallies&.delete(entity)
+          return
+        end
 
         leave(entity, reason: :left) if entity.fighter.engagement
         # (what it had queued outside a fight, a flee typed after the fight
@@ -400,6 +403,7 @@ module YamiMUD
         end
         @active.delete(entity)
         @projectiles.each_value { |p| p[:target] = nil if p[:target].equal?(entity) }
+        @tallies&.delete(entity)
         entity.fighter = nil
       end
 

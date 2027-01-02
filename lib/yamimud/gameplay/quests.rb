@@ -145,7 +145,7 @@ module YamiMUD
         unmet = requirements(quest).reject { |r| met?(actor, r) }
         return nil if unmet.empty?
 
-        "You are not ready for #{quest.name} (#{unmet.map { |r| describe_requirement(r) }.join('; ')})."
+        "You are not ready for #{quest.name} (#{unmet.map { |r| describe_requirement(r, actor) }.join('; ')})."
       end
 
       # Seconds until a repeatable quest with a reset period can be taken again.
@@ -170,6 +170,7 @@ module YamiMUD
         end
 
         case req.kind
+        when "when" then @engine.conditions.met?(req.ref, actor: actor)
         when "quest"
           q = get(req.ref)
           q ? completions(actor, q).positive? : actor.quest_log["completed"][req.ref].to_i.positive?
@@ -186,7 +187,11 @@ module YamiMUD
         end
       end
 
-      def describe_requirement(req)
+      def describe_requirement(req, actor = nil)
+        if req.kind == "when"
+          r = @engine.conditions.ask(req.ref, actor: actor)
+          return r.quiet || r.need.to_s.empty? ? "something else comes first" : r.need
+        end
         if req.negated
           inner = req.dup.tap { |r| r.negated = false }
           return case req.kind
@@ -322,7 +327,7 @@ module YamiMUD
         end
         broken = requirements(quest).select(&:negated).reject { |r| met?(actor, r) }
         unless broken.empty?
-          raise ValidationError, "You can't complete #{quest.name} (#{broken.map { |r| describe_requirement(r) }.join('; ')})."
+          raise ValidationError, "You can't complete #{quest.name} (#{broken.map { |r| describe_requirement(r, actor) }.join('; ')})."
         end
 
         missing = status(actor, quest).reject(&:done)

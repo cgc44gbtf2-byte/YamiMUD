@@ -133,6 +133,10 @@ module YamiMUD
       elsif entity.is_a?(Item)
         interactions&.detach(entity)
       end
+      if entity.is_a?(Actor)
+        interactions&.forget_user(entity)
+        @travelling&.delete(entity) # (the walk itself is a task of theirs, and ends below)
+      end
       vehicle_index&.detach(entity) unless entity.is_a?(Item) || entity.is_a?(Room)
       @scheduler.cancel_owner(entity)
       if entity.is_a?(Room) # (a room removed by publishing: its saved fragment and dirty mark go too)

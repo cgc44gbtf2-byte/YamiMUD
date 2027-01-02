@@ -1426,7 +1426,7 @@ module YamiMUD
            YamiMUD.best_effort("skills: in combat") { cb.engaged?(e) }
           return cb.hold_notices(e, [text]) || true
         end
-        YamiMUD.best_effort("skills: tell") { e.send_text(text) }
+        YamiMUD.best_effort("skills: tell") { Presentation::Categories.about("quest") { e.send_text(text) } }
       end
 
       def num(v) = v.to_f == v.to_f.round ? v.to_f.round.to_s : v.to_f.round(2).to_s

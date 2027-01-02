@@ -23,6 +23,8 @@ Contents:
 
 ---
 
+*(1.3.0)* What happens by itself when somebody comes, touches, fights or waits is made with [triggers](TRIGGERS.md) and [timers](TIMERS.md); every `requires` list takes any [condition](CONDITIONS.md). Areas travel as [files](PORTABLE.md).
+
 ## 1. Architecture
 
 | Piece | File | Responsibility |

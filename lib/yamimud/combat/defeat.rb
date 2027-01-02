@@ -420,7 +420,7 @@ module YamiMUD
             @engine.gameplay&.quests&.note_kill(c, victim.proto_id, op: "#{@op_prefix}:#{defeat_id}")
           end
           got = given[c] || {}
-          tell(c, "{green}You receive #{got.map { |cur, n| eco.fmt(cur, n) }.join(', ')}.{x}") unless got.empty?
+          ::YamiMUD::Presentation::Categories.about("loot") { tell(c, "{green}You receive #{got.map { |cur, n| eco.fmt(cur, n) }.join(', ')}.{x}") } unless got.empty?
         end
         @stats[:rewards] += 1
         publish(:combat_reward_distributed, victim: victim, defeat: defeat_id, shares: weights.transform_keys(&:id),

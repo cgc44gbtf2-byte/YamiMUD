@@ -1025,6 +1025,11 @@ module YamiMUD
         flush_summaries
         flush_notices
         flush_layout
+        unless @ally_counts.nil? || @ally_counts.empty? # (a count is good for five seconds)
+          now = clock_now
+          @ally_counts.delete_if { |_, (_, at, _)| now - at > 5.0 }
+        end
+        forget_past_fights unless @remembered.empty? || clock_now - @remembered_looked.to_f < 30
       end
 
       # A reader's layout is kept only while they read: gone from the world,

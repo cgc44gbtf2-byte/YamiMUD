@@ -95,6 +95,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [achievements](reference/CONFIGURATION.md#achievements) · Configuration Reference
 - [Acquisition](COMPANIONS.md#acquisition) · Companions, pets and summons
 - [Acquisition](SKILLS.md#acquisition) · Skills
+- [Actions](TRIGGERS.md#actions) · Triggers
 - [Actions and timing](COMBAT.md#actions-and-timing) · Universal Combat and Projectile System (0.14.0)
 - [Activation modes](DEPLOYMENT.md#activation-modes) · Updating a server
 - [Adding a system](guides/ENGINE_DEVELOPMENT.md#adding-a-system) · Engine Development
@@ -233,6 +234,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Concord Crossing](games/ASHEN_DOMINION.md#concord-crossing) · Ashen Dominion
 - [Conditions](AUTOMATION.md#conditions) · Technique shortcuts and automatic techniques (1.0.16)
 - [Conditions](EFFECTS.md#conditions) · Appearance effects
+- [Conditions with a name](CONDITIONS.md#conditions-with-a-name) · Conditions
 - [Configuration](ACHIEVEMENTS.md#configuration) · Achievements, titles, records and leaderboards
 - [Configuration](CONSTRUCTION.md#configuration) · Player construction and base building
 - [Configuration](DEPLOYMENT.md#configuration) · Updating a server
@@ -246,11 +248,14 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Configuration](WARFARE.md#configuration) · Faction Warfare
 - [Configuration](guides/SERVER_ADMINISTRATION.md#configuration) · Server Administration
 - [Connecting](guides/PLAYER_GUIDE.md#connecting) · Player Guide
+- [Connections that misbehave](PROTOCOLS.md#connections-that-misbehave) · Client protocols
+- [Connections: netdiag](DIAGNOSTICS.md#connections-netdiag) · Diagnostics
 - [Consistency](OPERATIONS.md#consistency) · Running a server
 - [Construction](VEHICLES.md#construction) · Mounts, Vehicles and Mechanical Entities (0.15.0)
 - [Construction](games/ASHEN_DOMINION.md#construction) · Ashen Dominion
 - [construction](reference/CONFIGURATION.md#construction) · Configuration Reference
 - [Content](ECONOMY.md#content) · Economy
+- [Content as a file, diagnostics (admin) (1.3.0)](STUDIO.md#content-as-a-file-diagnostics-admin-130) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Content packs](HARDENING.md#content-packs) · YamiMUD Milestone 2: Engine Hardening Report
 - [Content transactions](DEPLOYMENT.md#content-transactions) · Updating a server
 - [Content-pack DSL](COMBAT.md#content-pack-dsl) · Universal Combat and Projectile System (0.14.0)
@@ -379,12 +384,14 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Events](PROPERTY.md#events) · Property ownership and real estate
 - [Events](SKILLS.md#events) · Skills
 - [Events](TERRITORY.md#events) · Territorial claims and sovereignty
+- [Events](TRIGGERS.md#events) · Triggers
 - [Events](WARFARE.md#events) · Faction Warfare
 - [Events](reference/API_REFERENCE.md#events) · API Reference
 - [Events and transactions](EFFECTS.md#events-and-transactions) · Appearance effects
 - [Events, hooks and logs](COMBAT.md#events-hooks-and-logs) · Universal Combat and Projectile System (0.14.0)
 - [Every day](DEVELOPMENT.md#every-day) · Development tools
 - [Evolution, rebirth and ascension](COMPANIONS.md#evolution-rebirth-and-ascension) · Companions, pets and summons
+- [Examples](TRIGGERS.md#examples) · Triggers
 - [Execution](EQUIPMENT.md#execution) · Equipment, Crafting and Item Sets (0.13.0)
 - [Exit codes](RECOVERY.md#exit-codes) · Deployment Recovery and Migrations
 - [Expanding an existing world](games/ASHEN_DOMINION.md#expanding-an-existing-world) · Ashen Dominion
@@ -412,6 +419,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [For builders](AUTOMATION.md#for-builders) · Technique shortcuts and automatic techniques (1.0.16)
 - [For client authors](AUTOMATION.md#for-client-authors) · Technique shortcuts and automatic techniques (1.0.16)
 - [For content packs](SCORE.md#for-content-packs) · The score sheet (1.0.19)
+- [For packs and tools](DIAGNOSTICS.md#for-packs-and-tools) · Diagnostics
 - [For players](ACHIEVEMENTS.md#for-players) · Achievements, titles, records and leaderboards
 - [For players](AUTOMATION.md#for-players) · Technique shortcuts and automatic techniques (1.0.16)
 - [For players](CONSTRUCTION.md#for-players) · Player construction and base building
@@ -450,6 +458,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [GMCP, MSDP, web client](COMBAT.md#gmcp-msdp-web-client) · Universal Combat and Projectile System (0.14.0)
 - [GMCP, MSDP, web client](EQUIPMENT.md#gmcp-msdp-web-client) · Equipment, Crafting and Item Sets (0.13.0)
 - [GMCP, MSDP, web client](VEHICLES.md#gmcp-msdp-web-client) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [Going back to an earlier release](CONDITIONS.md#going-back-to-an-earlier-release) · Conditions
 - [Guides](README.md#guides) · Documentation
 
 ## H
@@ -481,6 +490,10 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 - [Identity and recognition](APPEARANCE.md#identity-and-recognition) · Appearance and Identity
 - [In a pack](LOCALIZATION.md#in-a-pack) · Translations
+- [In a pack](TIMERS.md#in-a-pack) · Timers
+- [In a pack](TRIGGERS.md#in-a-pack) · Triggers
+- [In the Studio](DIAGNOSTICS.md#in-the-studio) · Diagnostics
+- [In the Studio](PORTABLE.md#in-the-studio) · World content as a file
 - [In-game help](CONTENT_PACKS.md#in-game-help) · Content packs and the DSL
 - [Inheritance](WORLD_BUILDING.md#inheritance) · YamiMUD World Building (0.8.0)
 - [Install](INSTALL.md#install) · Installing on a fresh server
@@ -497,6 +510,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Inventory and economy](EXTRACTION.md#inventory-and-economy) · Resource extraction and regeneration
 - [Inventory, containers, stacks and encumbrance](EQUIPMENT.md#inventory-containers-stacks-and-encumbrance) · Equipment, Crafting and Item Sets (0.13.0)
 - [Invitations, joining and recruitment](PARTIES.md#invitations-joining-and-recruitment) · Parties
+- [Is something growing?](DIAGNOSTICS.md#is-something-growing) · Diagnostics
 - [Item sets](EQUIPMENT.md#item-sets) · Equipment, Crafting and Item Sets (0.13.0)
 - [Items](EQUIPMENT.md#items) · Equipment, Crafting and Item Sets (0.13.0)
 
@@ -506,6 +520,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 
 ## K
 
+- [Kept](TIMERS.md#kept) · Timers
+- [Kinds of a pack's own](CONDITIONS.md#kinds-of-a-packs-own) · Conditions
 - [Known limitations](DEPLOYMENT.md#known-limitations) · Updating a server
 
 ## L
@@ -552,6 +568,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [logging](reference/CONFIGURATION.md#logging) · Configuration Reference
 - [Logistics](WARFARE.md#logistics) · Faction Warfare
 - [Long ways](ENVIRONMENTS.md#long-ways) · Environments: water, air and space
+- [Looking inside](OPERATIONS.md#looking-inside) · Running a server
 - [Loot](PARTIES.md#loot) · Parties
 - [Loot and item generation](EQUIPMENT.md#loot-and-item-generation) · Equipment, Crafting and Item Sets (0.13.0)
 
@@ -572,6 +589,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Marketplaces and auctions](ECONOMY.md#marketplaces-and-auctions) · Economy
 - [Mastery and specialization](SKILLS.md#mastery-and-specialization) · Skills
 - [Materials, quality, rarity, condition](EQUIPMENT.md#materials-quality-rarity-condition) · Equipment, Crafting and Item Sets (0.13.0)
+- [Measured](TRIGGERS.md#measured) · Triggers
 - [Measurements](HARDENING.md#measurements) · YamiMUD Milestone 2: Engine Hardening Report
 - [Measurements](STUDIO.md#measurements) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Measuring](COMBAT.md#measuring) · Universal Combat and Projectile System (0.14.0)
@@ -631,6 +649,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Operations and transactions](RESOURCES.md#operations-and-transactions) · Universal Resource System (0.12.0)
 - [Optimization history](CAPACITY.md#optimization-history) · YamiMUD Capacity
 - [Optional game systems](README.md#optional-game-systems) · Documentation
+- [Order of things](TRIGGERS.md#order-of-things) · Triggers
 - [Other 0.10.0 changes](STUDIO.md#other-0100-changes) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [Outcomes](EQUIPMENT.md#outcomes) · Equipment, Crafting and Item Sets (0.13.0)
 - [Output](guides/ENGINE_DEVELOPMENT.md#output) · Engine Development
@@ -655,6 +674,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Pages for everything in the game (1.0.36)](HELP.md#pages-for-everything-in-the-game-1036) · The help system
 - [parties](reference/CONFIGURATION.md#parties) · Configuration Reference
 - [Parties and members](PARTIES.md#parties-and-members) · Parties
+- [Parts](TIMERS.md#parts) · Timers
+- [Parts](TRIGGERS.md#parts) · Triggers
 - [Party and companions](MAPPING.md#party-and-companions) · Maps and navigation (1.1.4)
 - [Party combat](PRESENTATION.md#party-combat) · Presentation
 - [Passive effects](SKILLS.md#passive-effects) · Skills
@@ -773,6 +794,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Ranged combat across rooms](COMBAT.md#ranged-combat-across-rooms) · Universal Combat and Projectile System (0.14.0)
 - [Ranks](RPG.md#ranks) · Universal RPG Library: statistics (0.11.0)
 - [Reading](NOTES.md#reading) · Notes and boards
+- [Reading one in](PORTABLE.md#reading-one-in) · World content as a file
 - [Reading the numbers](CAPACITY.md#reading-the-numbers) · YamiMUD Capacity
 - [Real estate](PROPERTY.md#real-estate) · Property ownership and real estate
 - [Records](ACHIEVEMENTS.md#records) · Achievements, titles, records and leaderboards
@@ -784,6 +806,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Regions](ECONOMY.md#regions) · Economy
 - [Registering packages](PROTOCOLS.md#registering-packages) · Client protocols
 - [Relationships: owner, controller, combatant, crew](VEHICLES.md#relationships-owner-controller-combatant-crew) · Mounts, Vehicles and Mechanical Entities (0.15.0)
+- [Reloading some of a pack](CONTENT_PACKS.md#reloading-some-of-a-pack) · Content packs and the DSL
 - [Remaining concerns addressed in 0.5.0](HARDENING.md#remaining-concerns-addressed-in-050) · YamiMUD Milestone 2: Engine Hardening Report
 - [Remodelling](PROPERTY.md#remodelling) · Property ownership and real estate
 - [Representations](ECONOMY.md#representations) · Economy
@@ -948,6 +971,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Territory capture](WARFARE.md#territory-capture) · Faction Warfare
 - [Test results](HARDENING.md#test-results) · YamiMUD Milestone 2: Engine Hardening Report
 - [Testing](STUDIO.md#testing) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
+- [Testing clients](DIAGNOSTICS.md#testing-clients) · Diagnostics
 - [Testing recovery](RECOVERY.md#testing-recovery) · Deployment Recovery and Migrations
 - [Tests](ACHIEVEMENTS.md#tests) · Achievements, titles, records and leaderboards
 - [Tests](ADVANCEMENT.md#tests) · Equipment Advancement (0.23.0)
@@ -975,6 +999,8 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Text, display modes and accessibility](EFFECTS.md#text-display-modes-and-accessibility) · Appearance effects
 - [The atlas in the browser](MAPPING.md#the-atlas-in-the-browser) · Maps and navigation (1.1.4)
 - [The campaign and encounters (1.0.10)](games/ASHEN_DOMINION.md#the-campaign-and-encounters-1010) · Ashen Dominion
+- [The command](CONDITIONS.md#the-command) · Conditions
+- [The command](TIMERS.md#the-command) · Timers
 - [The default resources](RESOURCES.md#the-default-resources) · Universal Resource System (0.12.0)
 - [The demonstration areas](ENVIRONMENTS.md#the-demonstration-areas) · Environments: water, air and space
 - [The deployment, step by step](DEPLOYMENT.md#the-deployment-step-by-step) · Updating a server
@@ -995,6 +1021,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [The map](MAPPING.md#the-map) · Maps and navigation (1.1.4)
 - [The principles](RECOVERY.md#the-principles) · Deployment Recovery and Migrations
 - [The progression framework (1.0.13)](games/ASHEN_DOMINION.md#the-progression-framework-1013) · Ashen Dominion
+- [The server: sysdiag](DIAGNOSTICS.md#the-server-sysdiag) · Diagnostics
 - [The Studio](ACHIEVEMENTS.md#the-studio) · Achievements, titles, records and leaderboards
 - [The Studio](CONSTRUCTION.md#the-studio) · Player construction and base building
 - [The Studio](PRESENTATION.md#the-studio) · Presentation
@@ -1006,6 +1033,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [The world](games/ASHEN_DOMINION.md#the-world) · Ashen Dominion
 - [The world](guides/BUILDER_GUIDE.md#the-world) · Builder Guide
 - [Themes](PRESENTATION.md#themes) · Presentation
+- [Things that happen by themselves (1.3.0)](games/ASHEN_DOMINION.md#things-that-happen-by-themselves-130) · Ashen Dominion
 - [Threads and processes](HARDENING.md#threads-and-processes) · YamiMUD Milestone 2: Engine Hardening Report
 - [Thresholds, exhaustion and costs](RESOURCES.md#thresholds-exhaustion-and-costs) · Universal Resource System (0.12.0)
 - [Tiers and schemas](ADVANCEMENT.md#tiers-and-schemas) · Equipment Advancement (0.23.0)
@@ -1025,6 +1053,9 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Transformations](APPEARANCE.md#transformations) · Appearance and Identity
 - [Translating](LOCALIZATION.md#translating) · Translations
 - [Transport services](MAPPING.md#transport-services) · Maps and navigation (1.1.4)
+- [Triggers, timers, conditions (1.3.0)](STUDIO.md#triggers-timers-conditions-130) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
+- [Trust](PORTABLE.md#trust) · World content as a file
+- [Trying and watching](TRIGGERS.md#trying-and-watching) · Triggers
 - [Turning it on](APPEARANCE.md#turning-it-on) · Appearance and Identity
 - [Typical players: one command every 10 s](CAPACITY.md#typical-players-one-command-every-10-s) · YamiMUD Capacity
 
@@ -1080,8 +1111,12 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [webclient](reference/CONFIGURATION.md#webclient) · Configuration Reference
 - [websocket](reference/CONFIGURATION.md#websocket) · Configuration Reference
 - [WebSocket listener](HARDENING.md#websocket-listener) · YamiMUD Milestone 2: Engine Hardening Report
+- [What a line is about](PRESENTATION.md#what-a-line-is-about) · Presentation
+- [What a line is about](PROTOCOLS.md#what-a-line-is-about) · Client protocols
+- [What can be asked](CONDITIONS.md#what-can-be-asked) · Conditions
 - [What changed in 0.8.0](WORLD_BUILDING.md#what-changed-in-080) · YamiMUD World Building (0.8.0)
 - [What is backed up, and when](OPERATIONS.md#what-is-backed-up-and-when) · Running a server
+- [What is in it](PORTABLE.md#what-is-in-it) · World content as a file
 - [What is kept](ENVIRONMENTS.md#what-is-kept) · Environments: water, air and space
 - [What is not done yet](ECONOMY.md#what-is-not-done-yet) · Economy
 - [What is not public](STABILITY.md#what-is-not-public) · Stability (1.0)
@@ -1092,15 +1127,19 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [What is recovered automatically](RECOVERY.md#what-is-recovered-automatically) · Deployment Recovery and Migrations
 - [What it does](STUDIO.md#what-it-does) · YamiMUD Studio (0.10.0; Statistics Designer 0.11.0)
 - [What it does not do](WEB_CLIENT.md#what-it-does-not-do) · The web client
+- [What keeps them safe](TRIGGERS.md#what-keeps-them-safe) · Triggers
 - [What members see of each other](PARTIES.md#what-members-see-of-each-other) · Parties
 - [What places do](ENVIRONMENTS.md#what-places-do) · Environments: water, air and space
+- [What should be gone: sysdiag leaks](DIAGNOSTICS.md#what-should-be-gone-sysdiag-leaks) · Diagnostics
 - [What takes a place in the rounds](COMBAT.md#what-takes-a-place-in-the-rounds) · Universal Combat and Projectile System (0.14.0)
 - [What the server sends](WEB_CLIENT.md#what-the-server-sends) · The web client
 - [What the server supports](PROTOCOLS.md#what-the-server-supports) · Client protocols
+- [When the server was down](TIMERS.md#when-the-server-was-down) · Timers
 - [When the system stops for you](RECOVERY.md#when-the-system-stops-for-you) · Deployment Recovery and Migrations
 - [When things end](COMBAT.md#when-things-end) · Universal Combat and Projectile System (0.14.0)
 - [Where an item's effects come from](EFFECTS.md#where-an-items-effects-come-from) · Appearance effects
 - [Where automation may land (1.0.18)](COMBAT.md#where-automation-may-land-1018) · Universal Combat and Projectile System (0.14.0)
+- [Where conditions are used](CONDITIONS.md#where-conditions-are-used) · Conditions
 - [Where to build](guides/BUILDER_GUIDE.md#where-to-build) · Builder Guide
 - [Who may do what aboard](ENVIRONMENTS.md#who-may-do-what-aboard) · Environments: water, air and space
 - [Who may use an action](COMBAT.md#who-may-use-an-action) · Universal Combat and Projectile System (0.14.0)
@@ -1118,6 +1157,7 @@ Every section of the documentation, A to Z (search this page). Where to start: [
 - [Write-ahead journal (format 3)](HARDENING.md#write-ahead-journal-format-3) · YamiMUD Milestone 2: Engine Hardening Report
 - [Writing a pack](CONTENT_PACKS.md#writing-a-pack) · Content packs and the DSL
 - [Writing help files](HELP.md#writing-help-files) · The help system
+- [Writing one](CONDITIONS.md#writing-one) · Conditions
 - [Written items](NOTES.md#written-items) · Notes and boards
 
 ## Y

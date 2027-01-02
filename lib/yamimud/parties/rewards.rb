@@ -236,6 +236,13 @@ module YamiMUD
 
       # -- sharing a defeat ----------------------------------------------------------------------
 
+      # Shares are kept for the last thousands of defeats (the same one is
+      # asked about again for its loot): not with everyone who ever had one.
+      def forget_shares(char)
+        @weighted.each_value { |shares| shares.delete(char) } # (an empty one stays: it says that nobody gets anything)
+        true
+      end
+
       # Combat extension: the shares of a defeat's rewards, with each
       # party's part (the sum of its members' shares as combat worked them
       # out) shared among its eligible members by the party's method.

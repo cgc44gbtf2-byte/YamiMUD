@@ -170,7 +170,7 @@ module YamiMUD
       text = appearance_resolver.resolve(text, character) if text.include?(Appearance::MARK_OPEN) && appearance_resolver
       # (a web client shows the prompt in a place of its own)
       text = "\n#{text}" if @at_prompt && !@web_ui
-      gmcp("Yami.UI.Line", @line_tag) if @line_tag && @web_ui
+      label_line if line_labels?
       connection.write(ANSI.render(text, mode: color_mode, mxp: mxp?, palette: palette))
       @at_prompt = false
       unless text.empty?
@@ -183,11 +183,24 @@ module YamiMUD
 
     def send_line(text = "") = write("#{text}\n")
 
+    # Does this client want to know what a line is about before it comes? The
+    # web client always; others when they say so (GMCP "Yami.Line 1").
+    def line_labels? = !@web_ui.nil? || protocols&.line_labels? == true
+
+    def label_line
+      tag = @line_tag || Presentation::Categories.tag_for(character)
+      if @web_ui then tag && gmcp("Yami.UI.Line", tag)
+      elsif tag || @labelled # (an unlabelled line after labelled ones says so)
+        @labelled = !tag.nil?
+        gmcp("Yami.Line", tag ? Presentation::Categories.gmcp(tag) : { "category" => "" })
+      end
+    end
+
     # What is written inside the block is of one kind ({"c" => "combat",
     # "k" => "you_hit"}): a web client is told so before each text, so that
     # it can sort and style lines without reading them. Nothing for others.
     def tagged(tag)
-      return yield unless @web_ui
+      return yield unless line_labels?
 
       was = @line_tag
       @line_tag = tag

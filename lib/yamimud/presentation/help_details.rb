@@ -65,6 +65,7 @@ module YamiMUD
         "companionadmin" => "Look a companion up with 'list' and 'show' before changing it. 'recover' brings back one that was lost through an error, with its level and bond, and every change is logged under your name.",
         "compare" => "It lists every difference between them, such as damage, weight and the statistics they change. It does not tell you which one is better, because that depends on how you fight.",
         "components" => "Each part takes room, weighs something, draws power and makes heat, and a machine that lacks any of these runs badly or not at all. 'install' and 'uninstall' change them at a workshop.",
+        "condition" => "Write it as you would say it: 'item:town:card and not time:night'. 'condition test' tells you part by part what holds for you now, and 'condition kinds' lists everything that can be asked. Give one a name when several places need the same.",
         "consider" => "It also tells you whether they are stronger or weaker than you. It is not an attack, and nobody will be angry with you for it. Use it before you start a fight.",
         "consign" => "The shop shows it with its own goods, and you are paid when somebody buys it. Until then it stays yours and you can take it back. The money waits for you at 'collect'.",
         "construct" => "It takes parts, time and usually a workshop, and you can stop and go on later with what has been done so far. 'construct list' shows the blueprints and what each of them needs.",
@@ -91,6 +92,9 @@ module YamiMUD
         "dock" => "The carrier must be here, have a free bay large enough and be willing to take you in. Docked, you travel wherever it goes and can step out into it; 'undock' leaves again.",
         "dodge" => "You move out of the way of one attack that you can see coming. It depends on your Reflexes and Speed, and is harder when you carry a lot. Use 'defend dodge' to dodge by yourself every time you can.",
         "down" => WALK, "east" => WALK, "north" => WALK, "northeast" => WALK, "northwest" => WALK, "south" => WALK, "southeast" => WALK,
+        "export" => "The file goes to data/exports on the server. Accounts, characters, owners and what players built are left out. It is for moving or sharing parts of a world; to keep the whole game safe, use 'backup'.",
+        "import" => "Without 'apply' it only tells you what would change, so start with that. If anything is wrong, nothing at all is brought in. 'as' brings an area in under a new name, which is also how you copy a region.",
+        "netdiag" => "Use it when somebody has trouble with their client: it shows what their client can do, how wide their window is and whether text is waiting to reach them. It never shows what they type or read.",
         "policies" => "They say how people treat one another here, what counts as fair play, what staff may and may not do, and what happens to accounts and data. Without a number you get the list of sections; 'policies 3' or 'policies fair play' opens one. You can also read them before you have an account, by typing 'policies' instead of an account name.",
         "route" => "It shows how many rooms away the place is, how long the way takes, what tolls it costs and which directions to take. You do not move. " \
                    "Only rooms and exits you know are used, and only those you may enter. 'route' looks for the shortest way unless you name another kind: safe, fast or economical. " \
@@ -198,7 +202,7 @@ module YamiMUD
         "records" => "These are your own best results, such as your strongest hit or your biggest catch. They are saved by themselves. Use 'leaderboards' to compare yourself with other players.",
         "redit" => "Without 'set' it shows every field with its value and where it comes from. What a room doesn't say itself it takes from its area, so set only what is different here.",
         "refuel" => "At a station you pay for what goes in; a can has to be of the right kind of fuel. Switch the engine off first. 'vehicle status' shows how much is left and how far that will take you.",
-        "reload" => "Players notice nothing except the changes. The new files are checked completely before anything is replaced, so a mistake in them leaves the running version as it was and is told to you.",
+        "reload" => "Players notice nothing except the changes. The new files are checked completely before anything is replaced, so a mistake in them leaves the running version as it was and is told to you. 'check' shows what would change; with only conditions, triggers or timers the rest goes on untouched.",
         "remember" => "Only you see it: to everybody else they are who they were. It helps with people who never told you their name, or whose name you don't believe. 'identities' lists everyone.",
         "remote" => "It needs a remote link, you need permission to use it, and the link breaks when it goes out of range. Your own body stays where it is and can do little, so go to a safe place first.",
         "remove" => "It goes back into your pack. You lose what it gave you at once, including set bonuses. A cursed or locked item may not come off. Changing armor in a fight takes time.",
@@ -252,6 +256,7 @@ module YamiMUD
         "storage" => "Look here if players report that saving is slow, or after a full disk. While output is held back nothing is lost: it is sent as soon as everything it depends on is safely written.",
         "structures" => "You see who owns a building, what state it is in and what it does. Structures wear out and can be damaged, so look in on your own now and then and have them repaired.",
         "surrender" => "Your opponents stop treating you as an enemy, the action you were preparing is canceled, and you cannot attack anyone for a while. People who were not in this fight can still attack you.",
+        "sysdiag" => "Most of it only reads counters and costs nothing. To find out whether something grows, type 'sysdiag snapshot' now and 'sysdiag compare' some hours later. 'sysdiag leaks' looks at every object in memory and holds the game up for a moment, so use it when few people are on.",
         "takecover" => "It protects you from arrows, bullets and other attacks from a distance, but not from someone next to you. It takes a moment, and some rooms have no cover. You lose it when you move or attack up close.",
         "takeoff" => "The vehicle has to be running and able to fly, with open sky above it. Flying uses more fuel than driving. Use 'land' to come down again.",
         "talk" => "People greet you, offer quests and answer questions; if you are given a choice, type its number. What they say can depend on your standing, on the time of day and on what you have done.",
@@ -264,6 +269,7 @@ module YamiMUD
         "theme" => "Each is shown with a sample of its colors. It changes only how things look to you. There are themes for light backgrounds, for high contrast and for people who see colors differently.",
         "throw" => "You need an item that is made for throwing, such as a knife or a spear. It lands where your target is, whether it hits or not, so you have to pick it up again. Strength adds to the damage.",
         "time" => "The world has a calendar of its own, and its days pass faster than yours. Shops close at night, some creatures come out only then, and the season changes the weather and what grows.",
+        "timer" => "It goes on after a restart, and 'downtime' says what happens with the time in between. 'timer show' lists everything a timer runs on and when it is due. A mistake in an action is told at once; 'timer stop' ends one.",
         "title" => "It is shown with your name wherever people see it, one at a time. 'titles' lists the ones you hold. Most are yours for good; a few belong to whoever holds a record now.",
         "titles" => "With 'all' you also see what the others ask for. They come from achievements, ranks, records and seasons. Wear one with 'title equip <name>'.",
         "tls" => "It shows which certificate is in use and until when it is valid. Reload after renewing it: nobody is disconnected, and if the new one can't be read the old one stays in use.",
@@ -275,6 +281,7 @@ module YamiMUD
         "travel" => "You walk one room at a time, at walking speed, with the same moves you would type yourself. Terrain, stamina, doors and tolls count as they always do. " \
                     "You stop when a fight starts, when a way is closed, and when you move by hand. 'travel resume' continues and 'travel stop' ends the journey. " \
                     "Tolls and fares are paid only if you add 'pay'. In a vehicle you control, its autopilot drives the route.",
+        "trigger" => "Make one with 'create', give it conditions with 'set' and things to do with 'add'. 'trigger test' tells you what would happen without doing it, and 'trigger trace' shows it while it happens. Ideas and examples are in docs/TRIGGERS.md.",
         "unban" => "The account can log in again straight away with its old password, and its characters are as they were. The audit log keeps both the ban and its end.",
         "undisguise" => "People see who you are again. Anyone who is watching learns who was behind the disguise, so go somewhere private first. Without anything after it, it takes off everything.",
         "undock" => "You come out where the carrier is now, which may be far from where you went in. Start your engine first, and look at the 'sensors' if you don't know what is waiting outside.",

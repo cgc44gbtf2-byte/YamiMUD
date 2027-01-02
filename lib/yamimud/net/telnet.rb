@@ -52,6 +52,17 @@ module YamiMUD
 
     attr_accessor :delegate
 
+    # What went wrong or was turned down in talking options over, counted by
+    # kind (never what was sent): for `netdiag`.
+    def trouble = (@trouble ||= Hash.new(0))
+    def note_trouble(kind) = trouble[kind] += 1
+
+    # Options asked for that the client has not answered yet.
+    def unanswered
+      name = ->(h) { h.select { |_, v| v }.keys.map { |o| NAMES[o] || o.to_s } }
+      { local: name.(@pending_local), remote: name.(@pending_remote) }
+    end
+
     def self.escape(bytes)
       b = bytes.b
       b.include?("\xFF".b) ? b.gsub("\xFF".b, "\xFF\xFF".b) : b
@@ -87,6 +98,9 @@ module YamiMUD
             @state = :sb_iac
           elsif @sb.bytesize < MAX_SUBNEG
             @sb << b
+          elsif !@sb_cut
+            @sb_cut = true
+            note_trouble("message too long, cut")
           end
         when :sb_iac
           if b == SE
@@ -96,6 +110,7 @@ module YamiMUD
             @sb << IAC if @sb.bytesize < MAX_SUBNEG
             @state = :sb
           else
+            note_trouble("message broken off")
             @state = :data
           end
         end
@@ -182,6 +197,7 @@ module YamiMUD
         @state = :opt
       when SB
         @sb = String.new(encoding: Encoding::BINARY)
+        @sb_cut = false
         @state = :sb
       when AYT then @sender.call("\r\n[yes]\r\n".b)
       end
@@ -201,10 +217,12 @@ module YamiMUD
           send_cmd(DO, opt)
           notify(:remote, opt, true)
         else
+          note_trouble("option #{NAMES[opt] || opt} not accepted")
           send_cmd(DONT, opt)
         end
       when WONT
         if @pending_remote.key?(opt)
+          note_trouble("client refuses #{NAMES[opt] || opt}")
           @pending_remote.delete(opt)
           @remote[opt] = false
         elsif @remote[opt]
@@ -226,10 +244,12 @@ module YamiMUD
           send_cmd(WILL, opt)
           notify(:local, opt, true)
         else
+          note_trouble("option #{NAMES[opt] || opt} not offered")
           send_cmd(WONT, opt)
         end
       when DONT
         if @pending_local.key?(opt)
+          note_trouble("client refuses #{NAMES[opt] || opt}") if @pending_local[opt]
           @pending_local.delete(opt)
           @local[opt] = false
           offer(opt) if @queued_local.delete(opt)

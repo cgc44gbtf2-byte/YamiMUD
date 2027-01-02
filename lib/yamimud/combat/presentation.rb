@@ -70,7 +70,7 @@ module YamiMUD
       # role it is written in (you_hit, hit_you, companion, heal, dodge...),
       # and whether the blow was critical. Nil for everyone else.
       def line_tag(listener, text)
-        return nil unless listener.is_a?(Character) && listener.web_client?
+        return nil unless listener.is_a?(Character) && listener.line_labels?
 
         out = { "c" => "combat" }
         role = text[LINE_ROLE, 1]

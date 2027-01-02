@@ -95,7 +95,7 @@ const DEFAULTS = {
     hidden: ["techniques", "wallet"], closed: ["journal"], heights: {}, leftWidth: 256, rightWidth: 288, chatHeight: 148, chat: true, events: false, leftOpen: true, rightOpen: true },
   play: { echo: true, prompt: false, scrollback: 3000, keysWhenEmpty: false, moveKeys: "off", movePad: "auto", combatText: "", combatMarks: true, percent: false, emptySlots: false, warnAt: 25,
     speak: "all", chatInTerminal: true, targetSelected: true },
-  chat: { tab: "all", times: true, pins: ["all", "general", "tells", "party"], tabs: {}, notify: { tells: true, party: true, mentions: true, warnings: true, desktop: false } },
+  chat: { tab: "all", times: true, pins: ["all", "general", "tells", "party"], tabs: {}, routes: {}, notify: { tells: true, party: true, mentions: true, warnings: true, desktop: false } },
   bars: { quick: [], pages: [], page: 0, touched: false, shown: true, keys: {} },
   words: { aliases: {}, shortcuts: {} },
   map: { follow: true, zoom: 1, names: true, legend: false, points: {}, notes: {}, colors: {} },

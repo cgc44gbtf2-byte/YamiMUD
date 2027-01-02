@@ -364,22 +364,22 @@ async function showZone(key) {
 // Every system, grouped; searchable, with favourites and recently opened
 // editors. TABS keeps the order and labels every older caller knows.
 const TABS = [["map", "Map"], ["objects", "Objects"], ["npcs", "NPCs"], ["dialogue", "Dialogue"], ["quests", "Quests"],
-  ["mechanisms", "Mechanisms"], ["environment", "Environment"], ["statistics", "Statistics"], ["skills", "Skills"],
+  ["mechanisms", "Mechanisms"], ["triggers", "Triggers & Timers"], ["environment", "Environment"], ["statistics", "Statistics"], ["skills", "Skills"],
   ["resources", "Resources"], ["equipment", "Equipment"], ["combat", "Combat"], ["vehicles", "Vehicles & Mounts"], ["environs", "Water, Air & Space"], ["economy", "Economy"],
-  ["appearance", "Appearance"], ["companions", "Companions"], ["parties", "Parties"], ["notes", "Notes & Boards"], ["extraction", "Extraction"], ["territory", "Territory"], ["property", "Property"], ["warfare", "Faction Warfare"], ["construction", "Construction"], ["achievements", "Achievements & Rankings"], ["presentation", "Presentation"], ["drafts", "Drafts"], ["deployment", "Updates & Deployment"]];
+  ["appearance", "Appearance"], ["companions", "Companions"], ["parties", "Parties"], ["notes", "Notes & Boards"], ["extraction", "Extraction"], ["territory", "Territory"], ["property", "Property"], ["warfare", "Faction Warfare"], ["construction", "Construction"], ["achievements", "Achievements & Rankings"], ["presentation", "Presentation"], ["drafts", "Drafts"], ["deployment", "Updates & Deployment"], ["files", "Import & Export"], ["diagnostics", "Diagnostics"]];
 const VIEWS = { map: () => viewMap(), objects: () => viewObjects(), npcs: () => viewNpcs(), dialogue: () => viewDialogue(), quests: () => viewQuests(),
-  mechanisms: () => viewMechanisms(), environment: () => viewEnvironment(), statistics: () => viewStatistics(), skills: () => viewSkills(), resources: () => viewResources(),
+  mechanisms: () => viewMechanisms(), triggers: () => viewTriggers(), diagnostics: () => viewDiagnostics(), files: () => viewFiles(), environment: () => viewEnvironment(), statistics: () => viewStatistics(), skills: () => viewSkills(), resources: () => viewResources(),
   equipment: () => viewEquipment(), combat: () => viewCombat(), vehicles: () => viewVehicles(), environs: () => viewEnvirons(), economy: () => viewEconomy(),
   appearance: () => viewAppearance(), companions: () => viewCompanions(), parties: () => viewParties(), notes: () => viewNotes(), extraction: () => viewExtraction(), territory: () => viewTerritory(), property: () => viewProperty(), warfare: () => viewWarfare(), construction: () => viewConstruction(), achievements: () => viewAchievements(), presentation: () => viewPresentation(), drafts: () => viewDrafts(), deployment: () => viewDeployment() };
 const NAV = [
-  ["World building", [["map", "◫", "Rooms, exits and placements on the map"], ["environment", "☁", "Terrains, climates, calendars"], ["mechanisms", "⚙", "Doors, levers, traps and machines"]]],
+  ["World building", [["map", "◫", "Rooms, exits and placements on the map"], ["environment", "☁", "Terrains, climates, calendars"], ["mechanisms", "⚙", "Doors, levers, traps and machines"], ["triggers", "⚡", "Things that happen by themselves: triggers, timers, conditions"]]],
   ["Content creation", [["objects", "◇", "Object prototypes"], ["npcs", "☺", "NPC prototypes and live NPCs"], ["dialogue", "❝", "Conversation trees"], ["quests", "✦", "Quest definitions"], ["notes", "✎", "Notes, boards and moderation"]]],
   ["Character systems", [["statistics", "Σ", "Statistics, ranks and modifiers"], ["skills", "⚔", "Skills, techniques, trainers and progression"], ["appearance", "☻", "Appearance, effects and scenes"], ["companions", "♞", "Companions, bonds and growth"], ["parties", "⚇", "Parties and shared rewards"], ["achievements", "★", "Achievements, titles, records, leaderboards and seasons"]]],
   ["Combat and gameplay", [["combat", "⚔", "Attacks, defences and simulation"], ["equipment", "⛨", "Equipment, sets, upgrades and loot"], ["vehicles", "⛵", "Vehicles and mounts"], ["environs", "≈", "What places do to people; hulls, air, gravity and older areas"]]],
   ["Economy and resources", [["economy", "¤", "Currencies, shops and markets"], ["resources", "♦", "Resources and pools"], ["extraction", "⛏", "Deposits, gathering and yields"]]],
   ["Organizations and warfare", [["territory", "⚑", "Territories, claims and objectives"], ["property", "⌂", "Properties, estates and permissions"], ["warfare", "⚔", "Factions, diplomacy, wars, objectives and supplies"], ["construction", "⌂", "Blueprints, projects, structures and their owners"]]],
   ["Presentation", [["presentation", "▣", "Themes, messages, help, prompts and previews"]]],
-  ["Administration", [["drafts", "⇪", "Drafts, review, publishing and history"], ["deployment", "↻", "GitHub live updates, staged validation, copyover and rollback"]]]
+  ["Administration", [["drafts", "⇪", "Drafts, review, publishing and history"], ["deployment", "↻", "GitHub live updates, staged validation, copyover and rollback"], ["files", "⇄", "Export and import world content"], ["diagnostics", "◍", "Memory, entities, timers, saving and connections"]]]
 ];
 const TAB_LABEL = Object.fromEntries(TABS);
 // A symbol as a letter: iPhones, iPads and Macs draw some of them as colored
@@ -1573,6 +1573,129 @@ function duplicateRecord(type, id, where, data) {
     await api("/api/record/create", { type, id: v.id, where: v.where, data });
     toast(`${type} ${v.id} created`); refreshBadge(); editRecord(type, v.id, v.where);
   }, { submit: "Duplicate", help: "Every field is copied; change what differs afterwards." });
+}
+
+// ---------------------------------------------------------------- triggers, timers and conditions
+// Definitions are records (drafts, publishing and permissions as for any
+// other); here one sees them at work, tries them out and switches them.
+const ago = (t) => { if (!t) return "never"; const s = Math.max(0, Math.round(Date.now() / 1000 - t)); return s < 60 ? `${s} s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago`; };
+const inTime = (s) => (s === undefined || s === null ? "" : s < 60 ? `in ${s} s` : s < 3600 ? `in ${Math.round(s / 60)} min` : `in ${Math.round(s / 360) / 10} h`);
+async function viewTriggers() {
+  const v = clear($("view"));
+  const [list, timers, watch] = await Promise.all([get("/api/triggers", { limit: 500 }), get("/api/timers", { limit: 500 }), get("/api/trigger/trace")]);
+  const open = (r) => (r.record ? editRecord("trigger", r.record.id, r.record.where) : inspectTrigger(r));
+  v.append(el("p", { class: "muted" }, "When something happens on or near a thing, and a condition holds, these do what they are told. Content packs bring their own; yours are records in an area, a zone or the whole world."),
+    el("div", { class: "toolbar" },
+      el("button", { class: "primary", onclick: () => newRecordDialog("trigger", [], (id, where) => editRecord("trigger", id, where)) }, "+ New trigger"),
+      el("button", { onclick: () => newRecordDialog("timer", [], (id, where) => editRecord("timer", id, where)) }, "+ New timer"),
+      el("button", { onclick: () => newRecordDialog("condition", [], (id, where) => editRecord("condition", id, where)) }, "+ New named condition"),
+      el("button", { onclick: conditionDialog }, "Try a condition"), el("button", { onclick: wordsDialog }, "Events, actions and conditions")),
+    UI.section("Triggers", UI.table([{ key: "id", label: "Id" }, { key: "on", label: "When" }, { key: "target", label: "On" }, { key: "order", label: "Order" },
+      { key: "state", label: "State", render: (r) => el("span", { class: r.state === "on" ? "good" : "error", title: r.error || r.off_by || "" }, r.state) },
+      { key: "ran", label: "Ran" }, { key: "refused", label: "Refused" }, { key: "errors", label: "Errors" }, { key: "last", label: "Last", render: (r) => ago(r.last) }],
+    { id: "triggers", rows: list.items, onOpen: inspectTrigger, searchPlaceholder: "Search triggers", empty: "No triggers in your areas yet.",
+      filters: [{ key: "state", label: "State", options: [["on", "on"], ["off", "off"], ["broken", "broken"]] }],
+      actions: (r) => [{ label: "See it at work", run: () => inspectTrigger(r) }, ...(r.record ? [{ label: "Edit", run: () => open(r) }] : []),
+        { label: r.state === "on" ? "Switch off" : "Switch on", run: () => api("/api/trigger/switch", { id: r.id, on: r.state !== "on" }).then(viewTriggers) }] }), { id: "triggers:list" }),
+    UI.section("Timers", UI.table([{ key: "id", label: "Id" }, { key: "target", label: "On" }, { key: "every", label: "When", sort: (r) => r.seconds, render: (r) => `${r.repeats ? "every" : "once after"} ${r.seconds} s` },
+      { key: "count", label: "Running on", render: (r) => String(r.on.length ? `${r.count} (${r.on.filter((e) => e.held !== undefined).length} held)` : r.error ? "broken" : "nothing") },
+      { key: "next", label: "Next", sort: (r) => Math.min(...r.on.map((e) => (e.in === undefined ? 1e12 : e.in))), render: (r) => { const t = r.on.map((e) => e.in).filter((x) => x !== undefined); return t.length ? inTime(Math.min(...t)) : ""; } },
+      { key: "downtime", label: "After downtime" }],
+    { id: "timers", rows: timers.items, onOpen: inspectTimer, searchPlaceholder: "Search timers", empty: "No timers in your areas yet." }), { id: "triggers:timers" }),
+    UI.section("Watching", watchBox(watch), { id: "triggers:watch", open: watch.watching }));
+}
+function inspectTrigger(r) {
+  showInspectorPanel();
+  const box = inspector("record", r.name || r.id, { state: r.state, sub: `${r.on} · ${r.target} · ${r.where}` });
+  const out = el("pre", { class: "preview" });
+  const who = el("input", { placeholder: "a player in the game (admins)", "aria-label": "As whom" });
+  box.append(r.error ? el("p", { class: "error" }, r.error) : el("p", { class: "muted" }, `Ran ${r.ran}, refused ${r.refused}, skipped ${r.skipped}, errors ${r.errors}; last ${ago(r.last)}${r.last ? `, ${r.ms} ms (most ${r.most_ms})` : ""}. Owner: ${r.owner}.`),
+    r.last_error ? el("p", { class: "error" }, `${r.last_error.text} (incident ${r.last_error.incident})`) : "",
+    el("div", { class: "row" }, r.record ? el("button", { class: "primary", onclick: () => editRecord("trigger", r.record.id, r.record.where) }, "Edit") : el("span", { class: "muted" }, "From a content pack; a record of the same id replaces it."),
+      el("button", { onclick: () => api("/api/trigger/switch", { id: r.id, on: r.state !== "on" }).then((x) => { toast(`${r.id} is ${x.state}`); viewTriggers(); inspectTrigger(x); }) }, r.state === "on" ? "Switch off" : "Switch on"),
+      el("button", { onclick: () => api("/api/trigger/trace", { trigger: r.id }).then(() => { toast(`Watching ${r.id} for 10 minutes`); viewTriggers(); }) }, "Watch"),
+      el("button", { class: "ghost", onclick: async () => { if (await UI.confirm(`Forget how often ${r.id} has run?`, "Limits and cooldowns begin anew, for everyone.", { confirm: "Forget" })) { const x = await api("/api/trigger/reset", { id: r.id }); toast(`${x.forgotten} forgotten`); } } }, "Reset limits")),
+    UI.section("What would happen", el("div", {}, el("div", { class: "row" }, who, el("button", { onclick: async () => { const x = await api("/api/trigger/preview", { id: r.id, player: who.value.trim() || undefined }); out.textContent = x.lines.join("\n"); } }, "Preview")), el("p", { class: "muted" }, "Nothing is changed, and nobody is told."), out), { id: "trigger:preview" }));
+}
+function inspectTimer(r) {
+  showInspectorPanel();
+  const box = inspector("record", r.name || r.id, { state: r.error ? "broken" : "live", sub: `${r.target || "whatever starts it"} · ${r.where}` });
+  const act = (verb, owner) => api("/api/timer/run", { id: r.id, verb, owner }).then((x) => { toast(x.done ? `${r.id}: ${verb}` : `${r.id} is not running there`); viewTriggers(); });
+  box.append(r.error ? el("p", { class: "error" }, r.error) : "", el("div", { class: "row" }, r.record ? el("button", { class: "primary", onclick: () => editRecord("timer", r.record.id, r.record.where) }, "Edit") : el("span", { class: "muted" }, "From a content pack."),
+    r.target ? el("button", { onclick: () => act("start") }, "Start now") : ""),
+  el("table", {}, el("tr", {}, ...["on", "next", "ran", ""].map((h) => el("th", {}, h))), ...r.on.map((e) => el("tr", {}, el("td", {}, e.owner), el("td", {}, e.ended ? "ended" : e.held !== undefined ? `held, ${e.held} s left` : inTime(e.in)), el("td", {}, String(e.ran)),
+    el("td", {}, e.ended ? "" : el("button", { onclick: () => act(e.held !== undefined ? "resume" : "pause", e.owner) }, e.held !== undefined ? "Go on" : "Hold"), e.ended ? "" : el("button", { class: "danger", onclick: () => act("stop", e.owner) }, "End"))))));
+}
+function watchBox(w) {
+  const what = el("select", { "aria-label": "What to watch" }, ...[["event", "an event"], ["room", "a room"], ...(S.me.admin ? [["player", "a player"], ["all", "everything"]] : [])].map(([k, l]) => el("option", { value: k }, l)));
+  const which = el("input", { placeholder: "after_enter, town:gate, ...", "aria-label": "Which" });
+  return el("div", {}, el("p", { class: "muted" }, w.watching ? `Watching ${w.what} for another ${Math.ceil(w.left / 60)} min.${w.dropped ? ` ${w.dropped} older lines are gone.` : ""}` : "Nobody's words are ever shown: only which trigger looked at what, and why it did or did not run. It ends by itself."),
+    el("div", { class: "row" }, what, which, el("button", { onclick: () => api("/api/trigger/trace", { [what.value]: what.value === "all" ? true : which.value.trim() }).then(viewTriggers) }, "Watch for 10 minutes"),
+      w.watching ? el("button", { onclick: viewTriggers }, "Refresh") : "", w.watching ? el("button", { onclick: () => api("/api/trigger/trace", { stop: true }).then(viewTriggers) }, "Stop") : ""),
+    el("pre", {}, w.lines.slice(-100).map((l) => `${new Date(l.at * 1000).toLocaleTimeString()} ${l.text}`).join("\n")));
+}
+function conditionDialog() {
+  const text = el("textarea", { "aria-label": "Condition", placeholder: "item:town:card and skill:hacking>=40 or faction:guild>=200" });
+  const who = el("input", { placeholder: "a player in the game (admins)", "aria-label": "For whom" }); const out = el("pre", { class: "preview" });
+  const draw = (n, d = 0) => [`${"  ".repeat(d)}${n.error ? "error" : n.met ? "yes" : "no "} ${n.op === "and" ? "all of these:" : n.op === "or" ? "any of these:" : n.op === "not" ? "not:" : n.text + (n.need || n.error ? ` (${n.error || n.need})` : "")}`, ...(n.parts || []).flatMap((x) => draw(x, d + 1))];
+  UI.openModal([el("h2", {}, "Try a condition"), el("p", { class: "muted" }, "and, or, not and brackets; 'and' binds before 'or'."), text, who, out,
+    el("div", { class: "actions" }, el("button", { onclick: closeModal }, "Close"), el("button", { class: "primary", onclick: async () => {
+      try { const r = await api("/api/condition/preview", { when: text.value, player: who.value.trim() || undefined }); out.textContent = [r.text, ...(r.parts ? draw(r.parts) : ["It reads well. Name a player to see whether it holds."]), ...(r.told ? [`A player would read: ${r.told}`] : [])].join("\n"); } catch (e) { out.textContent = e.message; }
+    } }, "Try"))], { label: "Try a condition" });
+}
+async function wordsDialog() {
+  const w = await get("/api/trigger/words");
+  const rows = (l) => el("table", {}, ...l.map(([a, b]) => el("tr", {}, el("td", {}, a), el("td", {}, b))));
+  UI.openModal([el("h2", {}, "Events, actions and conditions"), UI.section("Events", rows(w.events.map((e) => [e.id, `${e.help}${e.match.length ? ` (match: ${e.match.join(", ")})` : ""}${e.before ? "; may still be refused" : ""}`])), { id: "words:events" }),
+    UI.section("Actions", rows(w.actions.map((a) => [a.usage, a.help])), { id: "words:actions" }), UI.section("Conditions", rows(w.conditions.map((c) => [c.usage, `${c.help}${c.quiet ? " (players are not told)" : ""}`])), { id: "words:conditions" }),
+    el("div", { class: "actions" }, el("button", { onclick: closeModal }, "Close"))], { label: "Events, actions and conditions" });
+}
+
+// ---------------------------------------------------------------- diagnostics, and content as a file (administrators)
+async function viewDiagnostics() {
+  const v = clear($("view"));
+  if (!S.me || !S.me.admin) { v.append(el("p", { class: "muted" }, "Diagnostics are for administrators.")); return; }
+  const [d, conns] = await Promise.all([get("/api/diagnostics"), get("/api/diagnostics/connections", { limit: 200 })]);
+  const show = (x) => (x && typeof x === "object" ? (Array.isArray(x) ? x.join(", ") || "none" : Object.entries(x).slice(0, 14).map(([k, y]) => `${k} ${y && typeof y === "object" ? Object.keys(y).length : y}`).join(", ")) : String(x));
+  const facts = (h) => el("table", {}, ...Object.entries(h).map(([k, x]) => el("tr", {}, el("td", {}, k.replace(/_/g, " ")), el("td", {}, show(x)))));
+  const out = el("div", { "aria-live": "polite" });
+  const from = el("select", { "aria-label": "Since" }, ...d.snapshots.map((s) => el("option", { value: s.name }, `${s.name} (${ago(s.at)})`)));
+  v.append(el("div", { class: "toolbar" }, el("button", { onclick: () => api("/api/diagnostics/snapshot", {}).then((r) => { toast(`Kept as ${r.name}`); viewDiagnostics(); }) }, "Keep these numbers"),
+    d.snapshots.length ? from : "", d.snapshots.length ? el("button", { onclick: async () => { const r = await get("/api/diagnostics/compare", { from: from.value }); clear(out).append(el("h3", {}, `Since ${from.value} (${r.seconds} s)`), r.rows.length ? el("table", {}, el("tr", {}, ...["what", "before", "now", "change"].map((h) => el("th", {}, h))), ...r.rows.slice(0, 60).map((x) => el("tr", {}, ...x.map((c, i) => el("td", {}, i === 3 && c > 0 ? `+${c}` : String(c)))))) : el("p", {}, "Nothing has changed.")); } }, "What has changed since") : "",
+    el("button", { class: "danger", onclick: async () => {
+      if (!(await UI.confirm("Look for what should be gone?", "This looks at every object in memory and holds the game up for a moment, for everyone.", { confirm: "Look" }))) return;
+      const r = await api("/api/diagnostics/leaks", {}); clear(out).append(el("h3", {}, `Still in memory (${r.took_ms} ms)`), r.found.length ? el("table", {}, ...r.found.map((f) => el("tr", {}, el("td", {}, String(f.count)), el("td", {}, f.what), el("td", {}, f.names.join(", ")), el("td", {}, f.note || "")))) : el("p", {}, "Nothing that should be gone."), facts(r.objects));
+    } }, "Look for leaks")), out);
+  for (const [k, label] of [["memory", "Memory"], ["garbage", "Garbage collection"], ["entities", "Entities"], ["activity", "Going on"], ["tasks", "Waiting tasks"], ["listeners", "Event listeners"], ["packs", "Content packs"], ["saving", "Saving"], ["network", "Network"]]) v.append(UI.section(label, facts(d[k]), { id: `diag:${k}`, open: ["memory", "entities", "network"].includes(k) }));
+  v.append(UI.section("Longest lists the engine keeps", facts(Object.fromEntries(d.tables)), { id: "diag:tables", open: false }),
+    UI.section("Connections", UI.table([{ key: "id", label: "Id" }, { key: "who", label: "Who" }, { key: "client", label: "Client" }, { key: "transport", label: "Over" }, { key: "state", label: "State" }, { key: "size", label: "Size" }, { key: "gmcp", label: "GMCP", render: (r) => (r.gmcp ? String(r.gmcp_packages) : "no") },
+      { key: "waiting", label: "Waiting", sort: (r) => r.traffic.waiting, render: (r) => `${r.traffic.waiting} B` }, { key: "trouble", label: "Trouble", sort: (r) => Object.values(r.trouble).reduce((a, b) => a + b, 0), render: (r) => show(r.trouble) }],
+    { id: "connections", rows: conns.items, empty: "Nobody is connected.", onOpen: (r) => { showInspectorPanel(); inspector("record", `Connection ${r.id}`, { state: r.state, sub: r.who || "" }).append(facts(r)); } }), { id: "diag:connections", open: false }));
+}
+async function viewFiles() {
+  const v = clear($("view"));
+  if (!S.me || !S.me.admin) { v.append(el("p", { class: "muted" }, "Exporting and importing content is for administrators.")); return; }
+  const what = el("input", { value: S.area ? `area:${S.area}` : "", placeholder: "area:town zone:hills records:faction", "aria-label": "What to export", style: "width:22em" });
+  const parts = el("input", { placeholder: "everything, or: rooms, npcs, items, quest, trigger...", "aria-label": "Only these parts", style: "width:22em" });
+  const format = el("select", { "aria-label": "Format" }, el("option", { value: "json" }, "JSON"), el("option", { value: "yaml" }, "YAML"));
+  const save = (name, text) => { const a = el("a", { download: name, href: URL.createObjectURL(new Blob([text], { type: "text/plain" })) }); document.body.append(a); a.click(); a.remove(); };
+  const text = el("textarea", { "aria-label": "Content file", placeholder: "Paste an exported file here, or choose one" }); if (text.style) text.style.minHeight = "12em";
+  const file = el("input", { type: "file", accept: ".json,.yml,.yaml", "aria-label": "Choose a file", onchange: async () => { if (file.files[0]) text.value = await file.files[0].text(); } });
+  const mode = el("select", { "aria-label": "What differs" }, el("option", { value: "new" }, "refuse if anything differs"), el("option", { value: "skip" }, "leave what differs as it is"), el("option", { value: "replace" }, "take the file's version"));
+  const as = el("input", { placeholder: "area key: keep", "aria-label": "Bring it in under another area key" });
+  const out = el("div", { "aria-live": "polite" });
+  const asked = () => { const names = {}; if (as.value.trim()) { const m = text.value.match(/"?key"?:\s*"?([a-z0-9_]+)/); if (m) names[m[1]] = as.value.trim(); } return { text: text.value, mode: mode.value, rename: names }; };
+  const look = async () => {
+    const p = await api("/api/import/plan", asked());
+    clear(out).append(el("p", {}, `${p.new} new, ${p.same} the same, ${p.differs} different.`), ...p.errors.slice(0, 20).map((e) => el("p", { class: "error" }, e)), ...p.warnings.slice(0, 20).map((w) => el("p", { class: "muted" }, w)),
+      el("table", {}, ...p.changes.slice(0, 200).map((c) => el("tr", {}, el("td", {}, c.state === "new" ? "+" : "~"), el("td", {}, `${c.what} ${c.id}`), el("td", {}, c.detail || "")))),
+      p.ok ? el("button", { class: "primary", onclick: async () => {
+        if (!(await UI.confirm("Bring this into the game?", "All of it or nothing. Each area keeps a revision of how it was.", { confirm: "Import" }))) return;
+        const r = await api("/api/import/apply", asked()); toast(`In the game: ${r.new} new, ${r.replaced} replaced`); clear(out); loadTree();
+      } }, "Import") : el("p", { class: "muted" }, p.errors.length ? "It cannot be brought in as it is." : "Choose what to do with what differs."));
+  };
+  v.append(UI.section("Export", el("div", {}, el("p", { class: "muted" }, "Areas, zones and records as one file. Accounts, characters, who builds or owns what and what players built are never in it."), el("div", { class: "row" }, what, parts, format, el("button", { class: "primary", onclick: async () => { const r = await get("/api/export", { what: what.value, parts: parts.value, format: format.value }); save(r.name, r.text); toast(`${r.name} written`); } }, "Export"))), { id: "files:export" }),
+    UI.section("Import", el("div", {}, file, text, el("div", { class: "row" }, el("label", {}, "If something differs", mode), el("label", {}, "As", as), el("button", { class: "primary", onclick: () => look().catch((e) => { clear(out).append(el("p", { class: "error" }, e.message)); }) }, "See what it would change")), out), { id: "files:import" }));
 }
 
 // ---------------------------------------------------------------- statistics designer

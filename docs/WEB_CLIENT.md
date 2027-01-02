@@ -36,7 +36,7 @@ A panel is there when it has something to show: effects, party, target, companio
 
 **Map.** It fills in as you explore. Choose a room to go there, mark it, bookmark it or write a note; *Places* has your markers, bookmarks, notes and saved routes, and searches the rooms you know. *Go there* is the game's `travel`: one ordinary step at a time over rooms you know, paused by a fight, a closed way, or a move of your own. Alt+M, or the button in the panel, opens the *atlas* over the whole window: local, area, region, world, transport and territories, floors, layers and map spaces, overlays, a legend, drag, wheel and pinch. More: [Maps and navigation](MAPPING.md).
 
-**Talk.** The tabs you use most stay in the row, the others are under *More*.
+**Talk.** The tabs you use most stay in the row, the others are under *More*. *(1.3.0)* Besides channels there are tabs for quests, companions, vehicles, loot, money, factions and war (*World*) and what characters of the game say. They show what was said about that, and it stays in the main text, too. *Settings → Communication* can take quests, loot, companions, vehicles, money, factions and dialogue out of the main text, each by itself; nothing is taken out unless you say so. Answers to your own commands always stay where you typed them, and fights, survival, the weather and the server's messages can't be taken out.
 
 **Settings** are kept in your browser, for each game and character: the YamiMUD theme and five neutral ones besides the game's own (the game's text, help pages too, takes the colours of the theme), every colour, percentages on bars, fonts, sizes and spacing, how fights are told, communication tabs and notices, logs, and *Accessibility*. *Reset to default* undoes all of it.
 
@@ -141,7 +141,7 @@ The client uses the packages every GMCP client can have ([Protocols](PROTOCOLS.m
 | `Characters` | the account's characters, at the menu |
 | `Character` | a character is entering: forget the one before |
 | `Commands`, `Controls` | the commands this account may use, for completion and for buttons |
-| `Line` | what the next text frame is: `{"c": "combat", "k": "you_hit", "crit": true}`, `{"c": "chat", "ch": "say"}`, `prompt`, `system`, `staff` |
+| `Line` | what the next text frame is: `{"c": "combat", "k": "you_hit", "crit": true}`, `{"c": "chat", "ch": "say"}`, `prompt`, `system`, `staff`; *(1.3.0)* `quest`, `loot`, `companion`, `vehicle`, `economy`, `faction`, `dialogue`, `environment`, `survival`, with `"r": true` on answers to one's own commands ([what a line is about](PRESENTATION.md#what-a-line-is-about)) |
 | `Room` | who and what is here, each with a reference, its kind and commands that suit it |
 | `Items` | details of what is carried and worn: `set` (new or changed) and `del` |
 | `Effects`, `Techniques`, `Vehicle`, `Quests` | effects with the moment they end; costs and why not; a machine's or mount's own statistics; objectives and progress |

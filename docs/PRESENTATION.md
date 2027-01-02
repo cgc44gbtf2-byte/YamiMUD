@@ -642,6 +642,39 @@ presentation_theme :ember, roles: { telegraph: "{bold}{#f2a65a}", boss: "{bold}{
 - Screen readers get no frame or alignment: `Condition: Pristine — 300/300`, `Damage: Slash 5–11, Thrust 3–10`, and each part titled.
 - Packs reach it through `api.format(player).card(...)`.
 
+## What a line is about
+
+*(1.3.0)* The server knows what each line of text is about, and tells clients that can sort lines. **The text itself never changes**: everyone reads the same lines in the same order, and a Telnet client sees nothing of this.
+
+| Category | |
+|---|---|
+| `combat` | fights |
+| `dialogue` | what characters of the game say |
+| `environment` | weather, places and what happens in them |
+| `survival` | hunger, thirst, heat and what they do to you |
+| `quest` | quests, achievements and progress |
+| `loot` | what you find, win and gather |
+| `companion` | companions and pets |
+| `vehicle` | mounts and vehicles |
+| `economy` | trade, money and businesses |
+| `faction` | factions, territories and wars |
+| `communication` | what people say, with its channel |
+| `system` | the server itself |
+
+A line nobody labelled is a line like any other. Who gets the labels:
+
+- the [web client](WEB_CLIENT.md), which shows them as tabs and can take some out of the running text;
+- a GMCP client that declares `Yami.Line 1` ([Protocols](PROTOCOLS.md#what-a-line-is-about));
+- a WebSocket client without GMCP, and Telnet: nobody is told, nothing is lost.
+
+Packs label their own:
+
+```ruby
+api.about("survival") { api.tell(c, "Your mouth is dry.") }
+```
+
+Triggers have `about` on an action. Answers to a command are marked as answers, so that a client shows them where they were asked for. `combat`, `environment`, `survival` and `system` are never taken out of the running text: one may have to act on them.
+
 ## Message templates
 
 `Presentation::Messages::DEFAULTS` holds the engine's wording for combat exchanges, help and preferences; `engine.presentation.messages.ids` lists them. Override any in a pack or as a Studio record (a record's id is the template's with underscores for dots: `combat_hit_you`):

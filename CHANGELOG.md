@@ -2,6 +2,59 @@
 
 Each system has its own document in [docs/](docs/README.md), with its design, configuration, measured performance and tests.
 
+## 1.3.0 — Things that happen by themselves
+
+Builders can say what happens when somebody comes, touches, fights or waits, without a line of Ruby, and see what it does before and while it does it. The ideas were sharpened by a look at TeensyMUD (a small Ruby MUD with triggers that builders make in the game); no code, world or text of it is used. Worlds, characters, settings and the data format stay as they are; from 1.2.0 it hot-boots.
+
+**For builders**
+
+- **Triggers** (`trigger`): *when this happens here, if that holds, do these things*, on rooms, exits, NPCs, things, companions, mounts, vehicles, structures, territories, deposits, quests, areas and zones. 39 events, 31 actions. `trigger test` says what would happen and does nothing; `trigger trace` shows it as it happens. [Triggers](docs/TRIGGERS.md)
+- **Conditions** (`condition`): `(item:town:red_card and skill:hacking>=200) or faction:wardens>=150`, in triggers, exits, mechanisms, quests, dialogue, equipment and territories. 48 things can be asked. One used often gets a name. Everything written before works as it did. [Conditions](docs/CONDITIONS.md)
+- **Timers** (`timer`) that outlive restarts, hot reboots and crashes, each with its own rule for the time the server was down. [Timers](docs/TIMERS.md)
+- **World content as a file** (`export`, `import`; administrators): areas, zones and records, without accounts, owners or what players built. An import is looked at first, and is all or nothing. [Files](docs/PORTABLE.md)
+- The Studio has pages for all of it.
+
+**For administrators**
+
+- **`sysdiag`**: memory, entities, fights, tasks, listeners, packs, saving, connections; `sysdiag snapshot` and `sysdiag compare` show what grows; `sysdiag leaks` looks for what should be gone (it holds the game up for a moment, so only when asked, and at most once a minute). **`netdiag`**: how each connection is doing, without a word of what anyone writes. [Diagnostics](docs/DIAGNOSTICS.md)
+- **`reload <pack> check`** says what a reload would change. `reload <pack> triggers` (or `timers`, `conditions`) takes up only those, `reload <pack> undo` puts the old ones back.
+
+**For players**
+
+- The web client has tabs for quests, companions, vehicles, loot, money, the world and what characters of the game say. They show a copy; *Settings → Communication* can take them out of the main text. Telnet and Mudlet read the same lines in the same order as ever. GMCP clients that ask for `Yami.Line` are told what each line is about.
+
+**Ashen Dominion**
+
+- **The Sealed Works**, five rooms under the Survey Station in the Aetherite Fields: a hatch for those with a works card and some skill at hacking (or the Meridian Collective's trust), a checkpoint that knows its own, a terminal that can be talked round, a lockdown, condensers that never stopped, and a moisture trap to take home. Every world gets them at its next start.
+- A watch tower under attack sounds its horn; a fight at the Redline Outpost sounds the siren.
+
+**For packs**
+
+- `condition`, `condition_kind`, `trigger` and `timer` *(DSL)*; `api.meets?`, `api.start_timer`, `api.stop_timer`, `api.timer_running?`, `api.about`; the event `:examined`.
+
+**Hardening**
+
+Long runs with many real connections that come, play, drop and come back, and tens of thousands of random commands, then the question who still knows somebody that has left. These faults were there before 1.3.0:
+
+- **A bed or chair stayed taken by whoever logged out in it**, until the server's next start, and after a few such nights nobody could lie down there. Who rested on the ground was kept in memory the same way, with all they carried.
+- Who had walked about in their own homestead or property, had an open combat tally, or logged out on a long walk stayed in memory.
+- Creatures and things that no longer exist stayed in memory until the rolling check of saved objects (250 a second) had gone round once more: up to a minute in a large world.
+- NPCs kept the players they had last fought; ended fights, cancelled combat events, a party's shares of past victories and effects of hours or days kept everyone they were about, once for each login.
+- New tests hold all of it: after a session with a little of everything no part of the engine may know who has left (`test_leaving.rb`), and no command may fail with an error of the engine's, whatever six players type.
+
+**Corrected**
+
+- `reload <pack>` forgot the weather, the time set by staff and place conditions (flooded, alarmed, ...) that had changed since the world was last saved.
+- The web client told the server how many characters fit on a line before its typeface had arrived, and never again: over a slow connection, pages were laid out a few columns too narrow or too wide.
+- A quest's requirement of more than 120 characters was cut off there without a word, and could then ask for something else. It is kept whole, up to 1,000.
+- The Studio's check of a conversation called a quest that exists only in the draft unknown when it was named with its area.
+
+**Settings**
+
+- The bundled configurations name the repository by its new name, `cgc44gbtf2-byte/YamiMUD-Ashen-Dominion`. A server keeps its own file; the old name there works as long as GitHub sends it on.
+
+**Going back to 1.2.0** works: triggers and timers rest, and what asks for a combined condition stays shut ([what to know](docs/CONDITIONS.md#going-back-to-an-earlier-release)).
+
 ## 1.2.0 — Ashen Dominion on the new engine
 
 The engine line 1.1.0 to 1.1.7 and Ashen Dominion 1.0.42 are one again. The game has the web client, the maps, the fuller help and every correction of 1.1.x, and everything it had itself. What 1.1.x brought is in the sections below. Worlds, characters, settings and the data format stay as they are; from 1.0.42 it hot-boots, without anyone being disconnected.

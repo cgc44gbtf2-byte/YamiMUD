@@ -23,6 +23,7 @@ module YamiMUD
       def subscribe!
         ev = @engine.events
         o = :construction
+        ev.subscribe(:character_logout, owner: o) { |e| @cleared&.delete(e[:character]) }
         ev.subscribe(:before_move, owner: o, priority: -55) { |e| guarded("construction move") { on_move(e) } }
         ev.subscribe(:actor_entered, owner: o) { |e| guarded("construction entered") { on_entered(e) } }
         ev.subscribe(:before_door, owner: o, priority: -55) { |e| guarded("construction door") { on_door(e) } }
@@ -97,10 +98,10 @@ module YamiMUD
         room = e[:room]
         return unless c.is_a?(Character)
 
+        mark = @cleared&.delete(c)
         st = structure_at(room)
         from = e[:from]
         if st && !property_of(st) && !(from && structure_at(from)&.[]("id") == st["id"])
-          mark = (@cleared ||= {}.compare_by_identity).delete(c)
           checked = mark && mark[0] == room.id && now - mark[1].to_f < 5
           if !checked && !can?(c, st, "enter") && (back = site_of(st)) && !back.equal?(room)
             world.move_actor(c, back, silent: true)

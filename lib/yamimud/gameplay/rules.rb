@@ -18,7 +18,8 @@ module YamiMUD
     #   requires    quest:<quest id>  flag:<name>  faction:<id><op><n>
     #               (op one of >= <= > < =); (1.0.10) any of them negated
     #               with a leading "!" (!quest:<id>: not completed, so a
-    #               branch closes once the other one is taken; !flag:<name>)
+    #               branch closes once the other one is taken; !flag:<name>);
+    #               (1.3.0) or anything docs/CONDITIONS.md describes
     #   rewards     {"coins": 25, "items": ["town:lamp"], "reputation": {"guild": 50},
     #                "flags": ["guild_member"]}
     #   ranks       Name:threshold (faction ranks, e.g. "Friend:200")
@@ -76,6 +77,8 @@ module YamiMUD
 
       def requirement(text)
         text = text.to_s.strip.downcase
+        return combined(text) if Conditions::Expression.compound?(text.delete_prefix("!")) || !REQUIREMENTS.include?(text[/\A!?([a-z_]+)/, 1])
+
         if text.start_with?("!")
           req = requirement(text[1..])
           req.negated = true
@@ -100,6 +103,13 @@ module YamiMUD
 
           Requirement.new(kind: kind, ref: rest, text: text)
         end
+      end
+
+      # A condition of any other kind, or several together.
+      def combined(text)
+        Requirement.new(kind: "when", ref: Conditions.compile(text), text: text)
+      rescue ValidationError => e
+        raise ValidationError, "requirement '#{text}': #{e.message}"
       end
 
       # [name, threshold] pairs sorted by threshold.
@@ -153,6 +163,12 @@ module YamiMUD
           Array(rec["allies"]).each { |a| raise ValidationError, "allies are faction ids" unless Attributes::ID.match?(a) }
           Array(rec["rivals"]).each { |a| raise ValidationError, "rivals are faction ids" unless Attributes::ID.match?(a) }
         when "dialogue" then Dialogue.check!(rec)
+        when "condition" then Conditions.check!(rec["when"]) if rec["when"]
+        when "trigger"
+          raise ValidationError, "on: there is no event '#{rec['on']}' (#{Triggers::Events::LIST.keys.join(', ')})" if rec["on"] && !Triggers::Events.known?(rec["on"])
+          %w[if require].each { |k| Conditions.check!(rec[k]) if rec[k] }
+        when "timer"
+          Conditions.check!(rec["if"]) if rec["if"]
         when "shop"
           %w[markup markdown].each do |k|
             raise ValidationError, "#{k} is a factor from 0 to 100 (e.g. 1.25)" if rec[k] && !rec[k].to_f.between?(0, 100)

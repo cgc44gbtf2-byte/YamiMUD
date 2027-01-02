@@ -136,6 +136,9 @@ Sorting and filtering run in the browser over at most the 500 rows a request ret
 | **Appearance: Equipment effects (0.24.0)** | A view of the Appearance tab. Effect categories, effects and appearance scores as global records with summaries (drafts, publishing, rollback, validation; admins edit). **One effect:** every text in every display mode with chosen colours or style, on an item, with why it does or doesn't show. **Fully equipped:** an NPC, mount, vehicle or mech with what it spawns with plus items at chosen advancement levels and effects: description, room line, each item's effects, sources, scores and tags, combined wearer effects, each display mode and the GMCP an observer gets, lit, dim or dark, live or draft. Routes `POST /api/appearance/effect_preview`, and `POST /api/appearance/preview` with `equipped` and item specs. See [EFFECTS.md](EFFECTS.md#studio). |
 | **Appearance (0.22.1)** | Three views. **Designer:** attributes, templates (as written and as resolved), anatomical features, disguises, transformations, modifications, visible conditions and the recognition policy, as global records in the geography draft (admins edit; builders read). **NPCs, mounts, vehicles, items:** each prototype's `appearance` field (look, coverage, cosmetics) in a JSON editor, saved to its area's draft. **Preview:** text from a stranger's, an acquaintance's and a discerning acquaintance's point of view, with unsaved changes, items worn in layers, disguises, transformations and lit, dim or dark rooms, against live or draft definitions, built from throwaway objects never put in the world. Routes `GET /api/appearance/defs`, `POST /api/appearance/preview`. See [APPEARANCE.md](APPEARANCE.md#studio). |
 | **Economy (0.20.0)** | Designer for every economy definition (currencies, banks, economic regions, tax policies, marketplaces, production facilities, warehouses, trade routes, economy policy) as global records in the geography draft, with the economy's own checks. Definitions are kept apart from balances: publishing or rolling back never changes an account, listing, shipment or escrow. Preview: a shop's buy and sell quote with its taxes and price factors, and how a currency formats and parses amounts, against live or draft definitions. Admins: live supply, treasuries, listings, businesses, facilities, shipments and audit problems. Routes `GET /api/economy/defs`, `POST /api/economy/preview`, `GET /api/economy/live`. See [ECONOMY.md](ECONOMY.md#studio). |
+| **Triggers & Timers (1.3.0)** | Every trigger with its target, event, state and counts; one opened says in words what it waits for, asks and does, with its records (edited as any record: drafts, publishing, rollback, validation). *What would happen* tries it on somebody who is online, or on nobody, and does nothing. Switching on and off, forgetting cooldowns and limits. A trace: what triggers do as they do it, bounded in time and lines. Timers with each clock, start, stop, hold and go on. A condition tried part by part, and the lists of events, actions and conditions. See [TRIGGERS.md](TRIGGERS.md), [TIMERS.md](TIMERS.md), [CONDITIONS.md](CONDITIONS.md). |
+| **Import & Export (1.3.0)** | Areas, zones and records as a file, without accounts, owners or what players built; reading one: what it would change first, then all or nothing. Admins. See [PORTABLE.md](PORTABLE.md). |
+| **Diagnostics (1.3.0)** | Memory, entities, fights, tasks, listeners, packs, saving and connections; the numbers kept and compared; a search for what should be gone, by a button only. Admins. See [DIAGNOSTICS.md](DIAGNOSTICS.md). |
 | **Presentation (1.0.0)** | Help files (every entry your role may read, with its category, kind, source and permission; write or override one with a live page preview), help categories, colour themes (edit roles and watch a sample screen change), message templates (try wording with sample values), *(1.0.12)* combat presentation (the feed previewed in every mode, narration templates and the settings record), a prompt designer and an output preview of any read-only screen, each in a chosen theme, width, character set, detail and screen-reader mode, rendered by the server as a truecolor client shows it. Help files, categories, themes and messages are global records in the geography draft (admins edit). Routes `GET /api/presentation/defs`, `POST /api/presentation/preview`. Help files, here and through the general record routes, are shown only to roles that may read them ([HELP.md](HELP.md#permissions)). See [PRESENTATION.md](PRESENTATION.md#the-studio). |
 | **Drafts and publishing** | Every edit goes to a draft: the area's draft, or the geography draft for zones and global/zone records. The top bar says LIVE or DRAFT, with the editors and whether the live area changed since. **Undo/redo** per builder (Ctrl+Z / Ctrl+Y). **Review & publish (1.0.0):** counts of what is added, changed and removed, errors and warnings; the changes as a table (filter by change and kind) where each opens the live and draft versions side by side, field by field, or the entity in its editor; validation errors and warnings; live-change detection and occupants who would be moved; publishing only after a confirmation that shows the summary, validation and message (with "overwrite live changes" when the live area changed since); discarding after a confirmation. **History:** revisions with diffs and rollback (confirmed; recorded as a new revision). Editing a field never publishes. |
 
@@ -353,6 +356,36 @@ All endpoints are under `/api/`. GET parameters go in the query string; POST bod
 | POST | `/api/environment/weather` | `region`, `state` | sets the weather (admin) |
 | POST | `/api/environment/time` | `calendar`, `hour`, `day`, `month` | sets the time (admin) |
 | POST | `/api/environment/event` | `id` | fires a world event now (admin) |
+
+### Triggers, timers, conditions *(1.3.0)*
+
+Their definitions are records (`/api/record`, types `trigger`, `timer`, `condition`). These are about them as they run.
+
+| Method | Path | Parameters | Result |
+| --- | --- | --- | --- |
+| GET | `/api/triggers` | `q` (part of an id or target, or an event), page | triggers with target, event, state, counts and times |
+| GET | `/api/trigger/words` | – | every event with its facts, action, condition, target and rule for downtime |
+| POST | `/api/trigger/preview` | `id`, `player` (someone online) | what it would do now, part by part; nothing is done |
+| POST | `/api/trigger/switch` | `id`, `on` | switches it on or off |
+| POST | `/api/trigger/reset` | `id`, `player` | forgets its cooldowns and limits (for one player) |
+| GET | `/api/trigger/trace` | – | the lines of your trace so far |
+| POST | `/api/trigger/trace` | `trigger`, `event`, `room`, `player` or `all`, and `minutes`; or `stop` | starts or ends it |
+| GET | `/api/timers` | `q`, page | timers with every clock: on what, due when, held, how often |
+| POST | `/api/timer/run` | `id`, `owner`, `verb` (`start`, `stop`, `pause`, `resume`) | does that |
+| POST | `/api/condition/preview` | `when`, `player`, `room` | each part of it, whether it holds, and what a player would be told |
+
+### Content as a file, diagnostics (admin) *(1.3.0)*
+
+| Method | Path | Parameters | Result |
+| --- | --- | --- | --- |
+| GET | `/api/export` | `what`, `parts`, `format` (`json`, `yaml`) | `name`, `text`, `needs` |
+| POST | `/api/import/plan` | `text`, `mode` (`new`, `skip`, `replace`), `rename` | errors, warnings, what is missing and what would change |
+| POST | `/api/import/apply` | the same | does it, all or nothing |
+| GET | `/api/diagnostics` | – | everything `sysdiag` shows, with history and the longest lists |
+| POST | `/api/diagnostics/snapshot` | `name` | keeps the numbers |
+| GET | `/api/diagnostics/compare` | `from`, `to` | what changed |
+| GET | `/api/diagnostics/connections` | page | every connection as `netdiag` shows it |
+| POST | `/api/diagnostics/leaks` | – | looks for what should be gone (at most once a minute) |
 
 ### Drafts and revisions
 

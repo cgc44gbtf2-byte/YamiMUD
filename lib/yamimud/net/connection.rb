@@ -51,6 +51,9 @@ module YamiMUD
       @skip_lf = false
       @overlong = false
       @dropped_lines = 0
+      @received = @sent = 0 # bytes, for `netdiag`
+      @most_waiting = 0
+      @stuck_since = nil
       @ascii_only = false
       @zstream = nil
       @queued_total = 0
@@ -132,6 +135,7 @@ module YamiMUD
           close("remote closed")
           return
         else
+          @received += chunk.bytesize
           @ws ? ws_ingest(chunk) : ingest(chunk)
           return if @closed
         end

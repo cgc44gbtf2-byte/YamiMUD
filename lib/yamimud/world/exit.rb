@@ -45,6 +45,9 @@ module YamiMUD
     attr_accessor :direction, :to, :description, :door_name, :key, :cost, :duration, :expires_at,
                   :durability, :damage, :mode, :leave_msg, :arrive_msg
     attr_reader :flags, :requires, :targets, :vehicle
+    # What the room is told when a temporary exit ends (nil: the usual words,
+    # "": nothing). Not saved.
+    attr_accessor :parting
 
     VEHICLE_KEYS = %w[max_scale max_mass modes deny_modes categories].freeze
 
@@ -83,7 +86,10 @@ module YamiMUD
     def self.from_h(h)
       ex = new(direction: h.fetch("direction"), to: h.fetch("to"), description: h["description"] || "",
                door_name: h["door_name"], key: h["key"], flags: h["flags"] || [])
-      ex.requires = h["requires"] if h["requires"]
+      ex.requires = h["asks"] || h["requires"] if h["asks"] || h["requires"]
+      if ex.requires.include?(LATER)
+        Log.warn("exit #{h['direction']} to #{h['to']}: what it asked for was lost when a release before 1.3.0 saved it; it stays shut until a builder sets 'requires' again")
+      end
       ex.cost = h["cost"]
       ex.duration = h["duration"]
       ex.expires_at = h["expires_at"]
@@ -124,11 +130,14 @@ module YamiMUD
     def clear_flag(f) = @flags.delete(f.to_s)
 
     def requires=(list)
+      # (a combined condition, "item:a:card and skill:b>=20", is one entry)
+      list = [list] if list.is_a?(String) && Conditions::Expression.compound?(list)
       list = list.is_a?(Array) ? list : list.to_s.split(/[\s,]+/)
-      list = list.map { |c| c.to_s.downcase }.reject(&:empty?).uniq
+      list = list.map { |c| c.to_s.downcase.strip }.reject(&:empty?).uniq
       raise ValidationError, "at most #{MAX_REQUIRES} conditions" if list.size > MAX_REQUIRES
 
-      bad = list.reject { |c| CONDITION.match?(c) }
+      list.each { |c| Conditions.check!(c) if Exit.combined?(c) }
+      bad = list.reject { |c| Exit.plain(c) || Exit.combined?(c) }
       unless bad.empty?
         raise ValidationError, "bad condition #{bad.join(', ')}: use kind:value with kind one of " \
                                "time, season, weather, item, flag, role, light, condition, terrain, rule, state (prefix value with ! to negate)"
@@ -143,6 +152,24 @@ module YamiMUD
       raise ValidationError, "targets must be room ids (area:key)" unless list.all? { |t| ID.ref?(t) }
 
       @targets = list.freeze
+    end
+
+    # Releases before 1.3.0 refuse a world with a condition they can't read.
+    # So that one can still be rolled back, such conditions are saved apart
+    # ("asks"), and among the others stands one that nobody meets there: the
+    # way is shut in the older release, not open.
+    LATER = "flag:needs_yamimud_1_3"
+
+    # One plain kind:value of the exits' own kinds (its match), or nil.
+    def self.plain(text)
+      m = CONDITION.match(text.to_s) or return nil
+      m[:kind] == "item" && m[:value].match?(/[<>=]/) ? nil : m
+    end
+
+    # Anything else that docs/CONDITIONS.md knows: several of them together,
+    # or a kind exits did not have.
+    def self.combined?(text)
+      plain(text).nil? && (Conditions::Expression.compound?(text) || !Conditions.kind(text[/\A[a-z_]+/].to_s).nil?)
     end
 
     def self.check_mode(mode)
@@ -186,7 +213,9 @@ module YamiMUD
         "expires_at" => expires_at, "durability" => durability, "mode" => mode,
         "leave_msg" => leave_msg, "arrive_msg" => arrive_msg }.each { |k, v| h[k] = v unless v.nil? }
       h["damage"] = damage if damage.to_i.positive?
-      h["requires"] = requires unless requires.empty?
+      later = requires.reject { |c| Exit.plain(c) }
+      h["requires"] = later.empty? ? requires : (requires - later) + [LATER] unless requires.empty?
+      h["asks"] = requires unless later.empty?
       h["targets"] = targets unless targets.empty?
       h["vehicle"] = vehicle if vehicle
       h

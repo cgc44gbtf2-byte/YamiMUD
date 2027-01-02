@@ -414,7 +414,7 @@ module YamiMUD
         return if key && t && t.told[key]
 
         t.told[key] = true if key && t
-        e.send_text(text.include?("{") ? text : "{yellow}#{text}{x}")
+        Presentation::Categories.about("survival") { e.send_text(text.include?("{") ? text : "{yellow}#{text}{x}") }
       end
     end
   end

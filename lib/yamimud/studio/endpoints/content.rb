@@ -202,6 +202,11 @@ module YamiMUD
               when "quest"
                 target = resolve.(rq.ref)
                 target ? edges << [target, key] : problems << { "quest" => key, "severity" => "error", "problem" => "requires unknown quest #{rq.ref}" }
+              when "when" # a combined condition: any of its quests may do
+                condition_parts(req).grep(/\Aquest:/).each do |part|
+                  id = part.delete_prefix("quest:")
+                  problems << { "quest" => key, "severity" => "error", "problem" => "asks for unknown quest #{id}" } unless resolve.(id)
+                end
               when "faction"
                 problems << { "quest" => key, "severity" => "warning", "problem" => "unknown faction #{rq.ref}" } unless factions[rq.ref]
                 impossible = (rq.op.start_with?(">") && rq.value > Character::REPUTATION_LIMIT) || (rq.op.start_with?("<") && rq.value < -Character::REPUTATION_LIMIT)
@@ -287,6 +292,17 @@ module YamiMUD
         def room_exists?(ref) = !world.room(ref).nil? || ws.draft(ref.split(":").first)&.area&.rooms&.key?(ref)
         def proto_exists?(ref) = !world.prototype(ref).nil? || ws.draft(ref.split(":").first)&.area&.prototypes&.key?(ref)
 
+        # "item:a:card and flag:x" -> ["item:a:card", "flag:x"]; anything else as it is.
+        def condition_parts(text)
+          return [text] unless Conditions::Expression.compound?(text.delete_prefix("!"))
+
+          out = []
+          Conditions::Expression.each_term(Conditions::Expression.parse(text)) { |t| out << Conditions::Expression.term(t) if t[0] == "is" }
+          out
+        rescue ValidationError
+          [] # (said where the whole of it is checked)
+        end
+
         # -- dialogue -------------------------------------------------------------------------------
 
         def dialogue_data(ctx, p)
@@ -329,12 +345,12 @@ module YamiMUD
           (nodes.keys - seen.keys).each { |nname| problems << { "node" => nname, "problem" => "no path from #{start} reaches it" } }
           nodes.each do |nname, n|
             refs = (Array(n["do"]) + Array(n["choices"]).flat_map { |c| Array(c["do"]) + Array(c["if"]) } + Array(n["redirect"]).flat_map { |r| Array(r["if"]) })
-            refs.grep(String).each do |r|
+            refs.grep(String).flat_map { |r| condition_parts(r) }.each do |r|
               kind, val = r.delete_prefix("!").split(":", 2)
               case kind
-              when "give", "take", "item" then problems << { "node" => nname, "problem" => "#{r}: no such prototype" } unless proto_exists?(val.to_s)
+              when "give", "take", "item" then problems << { "node" => nname, "problem" => "#{r}: no such prototype" } unless proto_exists?(val.to_s.split(/[<>=]/, 2).first.to_s)
               when "accept", "complete", "quest", "quest_active", "quest_available"
-                known = @engine.gameplay&.quests&.get(val) || record_sources(ctx).any? { |_, recs| recs.dig("quest", val) }
+                known = @engine.gameplay&.quests&.get(val) || record_sources(ctx).any? { |where, recs| recs.dig("quest", val.to_s.delete_prefix("#{where}:")) }
                 problems << { "node" => nname, "problem" => "#{r}: no such quest" } unless known
               end
             end

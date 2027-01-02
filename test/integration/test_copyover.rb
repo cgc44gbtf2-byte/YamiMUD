@@ -210,6 +210,44 @@ class TestCopyover < Minitest::Test
     end
   end
 
+  # (1.3.0) A timer that is running when the server starts again goes on with
+  # what was left, and does once what it was to do; a trigger's limit and a
+  # pass still hold.
+  def test_timers_and_triggers_go_on_through_a_hot_reboot
+    alice = create("Alice", "Aria")
+    alice.cmd("trigger create bell after_enter room:sanctum:garden", "Trigger bell is made")
+    alice.cmd("trigger add bell message A bell rings.", "complete")
+    alice.cmd("trigger set bell limit 1", "limit = 1")
+    alice.cmd("trigger set bell per actor", "per = actor")
+    alice.cmd("timer create fuse after 9 room:sanctum:hall", "Timer fuse is made")
+    alice.cmd("timer set fuse start manual", "manual")
+    alice.cmd("timer add fuse message The fuse burns out.", "complete")
+    alice.cmd("timer create drip every 5 room:sanctum:hall", "Timer drip is made")
+    alice.cmd("timer add drip message Drip.", "complete")
+    alice.cmd("e", "A bell rings.")
+    alice.cmd("w", "Hall of Arrival")
+    from = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    alice.cmd("timer start fuse", /start/i)
+    alice.send_line("copyover")
+    alice.expect("Hot reboot complete.", timeout: 30)
+    said = ->(text) { alice.log.gsub("\r", "").scan(/^(?:<[^>\n]*>)?[> ]*#{Regexp.escape(text)}/).size } # (not in the answers to commands)
+    alice.expect("The fuse burns out.", timeout: 30)
+    took = Process.clock_gettime(Process::CLOCK_MONOTONIC) - from
+    assert_operator took, :>=, 8, "not before its time, and not from the beginning"
+    assert_operator took, :<=, 16
+    alice.cmd("e", "Walled Garden")
+    alice.cmd("timer show fuse", /fuse/)
+    sleep 1
+    assert_equal 1, said.("The fuse burns out."), "once"
+    assert_equal 1, said.("A bell rings."), "its limit still holds"
+    alice.cmd("w", "Hall of Arrival")
+    n = said.("Drip.")
+    sleep 11
+    alice.cmd("timer show drip", /on         room:sanctum:hall/) # (and reads what has come)
+    assert_includes (1..3), said.("Drip.") - n, "one clock, not two"
+    assert_empty File.readlines(@log).grep(/ERROR|FATAL/)
+  end
+
   def test_failed_preflight_keeps_server_running
     alice = create("Alice", "Aria")
     File.open(File.join(@root, "content", "example", "pack.rb"), "a") { |f| f.puts "this is not ruby do" }

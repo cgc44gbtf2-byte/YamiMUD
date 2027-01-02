@@ -36,6 +36,7 @@ ruby -Ilib -Itest test/unit/test_ashen_dominion.rb             # the game's regr
 - [Factions, territory and warfare](#factions-territory-and-warfare)
 - [Construction](#construction)
 - [Maps and the web client](#maps-and-the-web-client-120)
+- [Things that happen by themselves](#things-that-happen-by-themselves-130)
 - [Starter settlements](#starter-settlements)
 - [The Frontier Survival Handbook](#the-frontier-survival-handbook)
 - [PvE, protection and progression](#pve-protection-and-progression)
@@ -63,6 +64,7 @@ ruby -Ilib -Itest test/unit/test_ashen_dominion.rb             # the game's regr
 | `data/world_expansion.yml` | (1.0.9) The 125 rooms added, the links from original rooms to them, and their NPCs, shops, quests and dialogues. |
 | `data/companions_frontier.yml` | (1.0.9) Six companions anyone may have. |
 | `lib/frontier.rb` | (1.0.9) The expansion's systems: the Prism Lock, deposits and machines, Concord Crossing, warehouses, properties, boards, a trainer. |
+| `data/triggers.yml`, `data/works.yml` | (1.3.0) Conditions, triggers and timers; the Sealed Works. |
 | `lib/*.rb` | How the data becomes engine content, one file per system. |
 | `world/*.json` | Generated seed areas (nine areas plus `ad_catalog`, a room-less area of shared prototypes and the faction records). |
 | `world/expansions/1.0.9.json` | (1.0.9) Generated: what 1.0.9 adds to a world seeded by an earlier release (the current seeds minus `contrib/ashen_dominion/seed_1.0.8.json`). |
@@ -84,6 +86,8 @@ Nine areas and exactly 200 authored rooms (1.0.9; 75 in seven areas before). Eve
 | The Contested Reach (`ad_contested`) | 15 (6 + 9) | The war's objectives; open PvP; the Reaver Warlord. |
 | The Underground Caverns (`ad_caverns`) | 20 (new) | Water, rails of the old world, voidstone; the Lithovore. |
 | Concord Crossing (`ad_frontier`) | 20 (new) | The neutral town at the crossroads: no fighting anywhere in it. |
+
+(1.3.0) [The Sealed Works](#things-that-happen-by-themselves-130), five rooms under the Survey Station, are not among the 200.
 
 Every capital has trainers, merchants, a bank, storage, a medical facility with a station, crafting stations, water, a companion keeper and a home to wake in. Kharn and Meridian have vehicle dealers and garages. Capital rooms are flagged `safe` (no fighting at all), except one training hall in Kharn and one in Meridian (practice posts). Their areas are flagged `nopvp`. Rooms carry `danger` 0–5, which rises with distance; the tests check that average distance rises with danger. Rooms may also carry `aether` (exposure per second), `hazards` (`toxic_fumes`) and a water source.
 
@@ -968,6 +972,26 @@ The game uses the engine's maps ([MAPPING.md](../MAPPING.md)) and its web client
 **The web client** (`lib/web.rb`) has the game's name, its words and the theme *Ashen*, in the colours of rust, sand and aether. Food, canteens, shelter kits and the heirloom offer their own commands in the inventory.
 
 **Not used:** the engine's packs for water, air and space ([ENVIRONMENTS.md](../ENVIRONMENTS.md)). The game has its own survival (heat, thirst, aether, fumes: [Survival](#survival)), and two systems for the same would contradict each other.
+
+## Things that happen by themselves (1.3.0)
+
+The engine's [conditions](../CONDITIONS.md), [triggers](../TRIGGERS.md) and [timers](../TIMERS.md) at work, in `data/triggers.yml`: a small collection to play with and to copy from, with no Ruby in it. `trigger show ad_checkpoint`, `timer show ad_condensate` and `condition show ad_works_entry` show them in the game.
+
+**The Sealed Works** (`data/works.yml`): five rooms under the Survey Station in the Aetherite Fields, where machines have gone on without anyone. An area of its own that every world gets at its next start; no room that was there is changed.
+
+| What | How it is made |
+|---|---|
+| **The floor hatch** in the Survey Station opens for a works card *and* 10 in Hacking, *or* for anyone the Meridian Collective trusts (150). The card lies in the Abandoned Rigworks. The way down stays open for 90 seconds; going up is always possible | condition `ad_works_entry`, trigger `ad_hatch_opens` (`passage`), timer `ad_hatch_closes` |
+| **Checkpoint Nine** lets the Collective's friends (50) pass, and whoever is on the rota | trigger `ad_checkpoint` on an exit, condition `ad_works_staff` |
+| **The data terminal** puts anyone with 5 in Hacking, or who uses a hacking technique on it, on the rota for ten minutes. A wrong guess raises the alarm | triggers `ad_terminal_*`, passes |
+| **The lockdown:** nobody passes, a security drone comes, and after two minutes it is over. Also when the server was down meanwhile | trigger and timer on a signal |
+| **The condensers** fill a water cell every half hour, and keep three. What they made while the server was down is there, as far as the trough holds it | timer `ad_condensate`, `downtime catch_up` |
+| **The frosted crate** holds one *moisture trap* for each character, once | trigger `ad_works_crate`, `limit 1 per actor` |
+| **The moisture trap** is set down at home and switched on: a water cell an hour, until two are waiting | timer on a kind of thing |
+
+**Alarms.** A watch tower that is attacked sounds its horn for the whole area, at most every three minutes (wind and weather don't count). A fight at the Redline Outpost sounds the siren of the Contested Reach.
+
+Cells, trap and standing (5) are small next to what the game gives elsewhere: water for three, where the next well is a walk away.
 
 ## Starter settlements
 

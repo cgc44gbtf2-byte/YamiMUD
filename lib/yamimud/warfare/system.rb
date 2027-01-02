@@ -93,7 +93,7 @@ module YamiMUD
       def online(cid) = online_index[cid.to_s]
 
       def tell(c, text)
-        c.send_text(text) if c.respond_to?(:send_text)
+        Presentation::Categories.about("faction") { c.send_text(text) } if c.respond_to?(:send_text)
       end
 
       # The first refusal a pack's hooks give (a String; false means no).

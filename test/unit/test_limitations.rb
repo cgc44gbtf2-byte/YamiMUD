@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
+require "open3"
+require "rbconfig"
 require "timeout"
 
 # Regression tests for the limitations removed after the hardening milestone.
@@ -191,17 +193,35 @@ class TestLimitations < Minitest::Test
 
   # -- Ractor hashing (platforms without fork) ----------------------------------
 
+  # In a process of its own: once a Ractor has run, Ruby hides the process's
+  # objects from ObjectSpace.each_object, and with them every leak from the
+  # tests that come after.
   def test_ractor_hash_backend
-    c = Completions.new
-    pool = Security::HashPool.new(size: 1, completions: c, backend: :ractor).start
-    assert_equal :ractor, pool.backend
-    policy = Password::Policy.new(algorithm: "scrypt", scrypt_n: 1024, scrypt_r: 8, scrypt_p: 1, pbkdf2_iterations: 1)
-    digest = nil
-    pool.hash("pw123456", policy) { |d| digest = d }
-    Timeout.timeout(10) { (c.io.wait_readable(0.2) && c.drain) until digest }
-    assert Password.verify("pw123456", digest)
-  ensure
-    pool&.stop
+    script = <<~'RUBY'
+      require "yamimud"; require "timeout"
+      include YamiMUD
+      c = Completions.new
+      pool = Security::HashPool.new(size: 1, completions: c, backend: :ractor).start
+      policy = Password::Policy.new(algorithm: "scrypt", scrypt_n: 1024, scrypt_r: 8, scrypt_p: 1, pbkdf2_iterations: 1)
+      digest = nil
+      pool.hash("pw123456", policy) { |d| digest = d }
+      Timeout.timeout(30) { (c.io.wait_readable(0.2) && c.drain) until digest }
+      world = World.allocate
+      leaks = Object.new.extend(Diagnostics::Leaks)
+      puts pool.backend, Password.verify("pw123456", digest), leaks.searchable?
+      begin
+        leaks.leak_scan
+      rescue ValidationError => e
+        puts e.message
+      end
+      pool.stop
+      world.hash
+    RUBY
+    out, err, st = Open3.capture3(RbConfig.ruby, "-I#{File.join(YamiMUD::ROOT, 'lib')}", "-e", script)
+    assert st.success?, err
+    backend, verified, searchable, said = out.lines.map(&:chomp)
+    assert_equal %w[ractor true false], [backend, verified, searchable]
+    assert_match(/shows this search nothing/, said, "the search for leaks says that it cannot look, not that there is nothing")
   end
 
   # -- fsck ---------------------------------------------------------------------

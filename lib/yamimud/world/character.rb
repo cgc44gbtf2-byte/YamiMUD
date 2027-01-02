@@ -69,6 +69,12 @@ module YamiMUD
       now
     end
 
+    # Puts every standing back as it was (a change that failed half way).
+    def restore_reputation(was)
+      @reputation = was.dup
+      world&.mark_dirty(self)
+    end
+
     def quests_changed! = world&.mark_dirty(self)
 
     # Exploration history (rooms visited) and discovered secret exits
@@ -131,7 +137,10 @@ module YamiMUD
     end
 
     # What they are told inside the block is of one kind (Session#tagged).
-    def tagged(tag, &) = web_client? ? session.tagged(tag, &) : yield
+    def tagged(tag, &) = session.respond_to?(:tagged) ? session.tagged(tag, &) : yield
+
+    # Does their client sort lines by what they are about?
+    def line_labels? = session.respond_to?(:line_labels?) && session.line_labels?
 
     # Are they playing in the web client (WebUI::System)?
     def web_client? = session.respond_to?(:web_ui) && !session.web_ui.nil?

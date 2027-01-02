@@ -6,7 +6,7 @@ A modular, content-agnostic MUD engine in pure Ruby.
 
 YamiMUD keeps the live world in memory, serves many players from a single non-blocking event loop, and persists everything to flat JSON files through a write-ahead journal. The engine itself ships with **no gameplay**: statistics, resources, equipment, combat and vehicles are optional systems switched on by content packs written in a Ruby DSL, so one engine can host very different universes.
 
-- **Version:** 1.2.0: the engine of 1.1.7 (a full web client, maps and navigation, water, air and space) with Ashen Dominion 1.0.42 and its look in all of it ([changelog](CHANGELOG.md); how the engine's part was checked: [1.1.7](docs/reports/1.1.7-release.md), [1.1.5](docs/reports/1.1.5-release.md)). The pack DSL, script API, events, GMCP, settings, commands and data format are kept through 1.x ([stability](docs/STABILITY.md))
+- **Version:** 1.3.0: conditions, triggers and timers for builders, diagnostics, world content as files, and messages that clients can sort, on 1.2.0 (the engine of 1.1.7 with Ashen Dominion 1.0.42) ([changelog](CHANGELOG.md))
 - **The game:** [Ashen Dominion](docs/games/ASHEN_DOMINION.md), in `content/ashen_dominion`
 - **Requires:** Ruby 3.1+ and its standard library only. No database, no gems ([some are used for development](docs/DEVELOPMENT.md)).
 - **Clients:** any Telnet MUD client (Mudlet gets GMCP, maps and auto-login), TLS, WebSocket, and a full [web client](docs/WEB_CLIENT.md) for computers and phones, served by the engine itself.
@@ -40,6 +40,9 @@ More: [installing on a fresh server](docs/INSTALL.md); [running a server](docs/O
 | **Security** | scrypt in worker processes, rate limits, roles, a Landlock sandbox, content pinning, no in-game code execution | [Security](docs/SECURITY.md), [Hardening](docs/HARDENING.md) |
 | **World building** | geography and inheritance, terrain, rich exits, time and weather, maps, NPC routines, drafts, revisions, generation, shops, factions, quests | [World building](docs/WORLD_BUILDING.md) |
 | **Autonomous world** | NPCs with needs, personalities, memory and occupations; dialogue; economy; mechanisms; resources and spreading conditions | [Autonomy](docs/AUTONOMY.md) |
+| **Conditions, triggers, timers** (1.3.0) | one way to ask, everywhere, with *and*, *or* and *not*; what happens when somebody comes, touches, fights or waits, as data, with previews and traces; timers that outlive the server | [Conditions](docs/CONDITIONS.md), [Triggers](docs/TRIGGERS.md), [Timers](docs/TIMERS.md) |
+| **Content as files** (1.3.0) | areas, zones and records exported without anything about people, and imported all or nothing | [Files](docs/PORTABLE.md) |
+| **Diagnostics** (1.3.0) | what the server holds, what grows, what should be gone, how each connection is doing | [Diagnostics](docs/DIAGNOSTICS.md) |
 | **Studio** | browser-based editor and administration tool for builders | [Studio](docs/STUDIO.md) |
 | **Statistics** (pack `rpg`) | eight independent, configurable statistics; modifiers; ranks | [RPG](docs/RPG.md) |
 | **Resources** (pack `resources`) | Health, Stamina, Energy and any others; recovery, thresholds, transactions | [Resources](docs/RESOURCES.md) |

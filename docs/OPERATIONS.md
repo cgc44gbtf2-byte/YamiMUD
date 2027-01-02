@@ -74,6 +74,10 @@ Without a `banner_file`, a game that goes by the engine's name greets with the Y
 
 **Staff tools (1.0.14).** `goto` takes builders and admins to a room by id or name, a player (or the start of a name), an NPC or an object (`goto npc sentry`, `goto 2.sentry`). Rooms have no numbers: when several things match, the list is numbered and `goto #2` goes to the second. `where` shows where everyone online is, or every player, NPC and object of a name; `rooms <words | area>` searches rooms. Admins: `restore <player | here | all>` refills every resource, heals injuries, clears combat states and every cooldown (1.0.15), for them and their companions, audited; a pack clears its own timers on the `staff_restored` event. Ashen Dominion adds `max` and `profset` (`help ashen_staff`).
 
+## Looking inside
+
+*(1.3.0)* `sysdiag` shows what the server holds, `sysdiag snapshot` and `sysdiag compare` what grows, `sysdiag leaks` what should be gone, and `netdiag` how each connection is doing: [DIAGNOSTICS.md](DIAGNOSTICS.md). `reload <pack> check` tells what a reload would change, and `reload <pack> triggers` (or `timers`, `conditions`) takes up only those: [CONTENT_PACKS.md](CONTENT_PACKS.md#reloading-some-of-a-pack).
+
 ## Hot reboot (copyover)
 
 `copyover` (admin) restarts the server process with fresh code, config and content packs **without disconnecting players**:

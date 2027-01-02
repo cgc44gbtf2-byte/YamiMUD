@@ -467,7 +467,7 @@ module YamiMUD
 
         # Where a record lives: an area (default: current; draft-aware), a
         # zone, or global.
-        def record_container(ctx, where, _type)
+        def record_container(ctx, where, type)
           geo = geo(ctx)
           if where == "global"
             ctx.require!("admin")
@@ -480,7 +480,10 @@ module YamiMUD
           s = scope(ctx, where || current_area_key(ctx))
           [s.area.records, s.label, lambda {
             s.changed!(:meta)
-            ctx.engine.world_definitions_changed unless s.draft?
+            next if s.draft?
+
+            # (nobody else keeps anything of these: a hundredth of the work)
+            %w[trigger timer condition].include?(type) ? ctx.engine.triggers_changed : ctx.engine.world_definitions_changed
           }]
         end
 

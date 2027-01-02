@@ -1,0 +1,118 @@
+# (1.3.0) The Sealed Works: five rooms under the Survey Station, and things
+# that show what conditions, triggers and timers can do (data/triggers.yml).
+# A seed area of its own (world/ad_works.json, written by
+# contrib/ashen_dominion/build_world.rb): no expansion names it, so a world
+# seeded by any earlier release gets it at its next start, and no room that
+# is already there is changed. The way down opens for a while (`passage`).
+
+area: { key: ad_works, name: "The Sealed Works" }
+
+rooms:
+  lock:
+    name: The Works Lock
+    description: >-
+      A concrete lock the size of a cargo crate, its walls scored by old
+      cutting torches. Someone wanted in, or out. A ladder climbs to the
+      station's floor.
+    terrain: building
+    props: { danger: 2 }
+    exits: { up: { to: "ad_fields:survey_station", flags: [one_way] }, east: checkpoint }
+  checkpoint:
+    name: Checkpoint Nine
+    description: >-
+      A scanner arch spans the way north, amber lamps sweeping the dust. A
+      guard's desk still holds a data terminal, and its screen is awake. To
+      the east something large breathes and drips.
+    terrain: building
+    props: { danger: 3 }
+    exits: { west: lock, north: control, east: condensers }
+  control:
+    name: The Works Control Room
+    description: >-
+      Rows of dead consoles face a wall of glass. One board still shows the
+      Works: two condensers running, one vault sealed, no staff on shift for
+      longer than the counter can show.
+    terrain: building
+    props: { danger: 3 }
+    exits: { south: checkpoint, east: vault }
+  condensers:
+    name: The Condenser Hall
+    description: >-
+      Two condensers taller than houses sweat into a steel trough. Nobody has
+      told them that the people they work for are gone, so they fill a cell
+      now and then, and seal it, and begin again.
+    terrain: building
+    props: { danger: 2 }
+    exits: { west: checkpoint }
+  vault:
+    name: The Cold Store
+    description: >-
+      Frost furs the racks of a long, low store. Most were emptied in a
+      hurry. One crate was too heavy, or too well locked, to take.
+    terrain: building
+    props: { danger: 2 }
+    exits: { west: control }
+
+items:
+  hatch:
+    name: a steel floor hatch
+    keywords: [hatch, floor, steel, plate]
+    description: >-
+      A round steel hatch, painted over so often that it looks like part of
+      the floor. Its card reader blinks. Whoever wired it left the service
+      port open: with a works card and some skill at hacking it might be
+      talked into opening. The Collective's own surveyors just walk up to it.
+      ('use hatch')
+    flags: [no_take]
+    gear: { category: misc, weight: 400 }
+    mechanism:
+      states: [shut, open]
+      actions:
+        use: { from: [shut], to: open, requires: ["condition:ad_works_entry"], message: "$n works at the hatch until it gives a heavy click." }
+  works_card:
+    name: a scorched works card
+    keywords: [card, works, scorched]
+    description: "A key card, half melted. What is left reads: WORKS, LEVEL 9. SURVEY ACCESS."
+    gear: { category: misc, weight: 0.1 }
+  terminal:
+    name: a data terminal
+    keywords: [terminal, data, screen, desk]
+    description: >-
+      The screen asks for a shift number. It has asked for a very long time
+      and is not choosy any more: anyone with a little skill at hacking could
+      write themselves into the rota. ('use terminal')
+    flags: [no_take]
+    gear: { category: misc, weight: 60 }
+    mechanism:
+      states: [awake]
+      actions: { use: { from: [awake] } }
+  crate:
+    name: a frosted crate
+    keywords: [crate, frosted, chest]
+    description: "A crate stencilled FIELD UNITS, ONE EACH. The lid is loose. ('use crate')"
+    flags: [no_take]
+    gear: { category: misc, weight: 200 }
+    mechanism:
+      states: [loose]
+      actions: { use: { from: [loose] } }
+  moisture_trap:
+    name: a moisture trap
+    keywords: [trap, moisture, device]
+    description: >-
+      A folding frame of vanes with a cell socket at its foot. Set it down
+      where you live and switch it on ('use trap'): it drinks the night air
+      and fills a water cell about once an hour, until two are waiting.
+      ('press trap' switches it off.)
+    gear: { category: tool, weight: 6 }
+    mechanism:
+      states: ["off", "on"]
+      actions:
+        use: { from: ["off"], to: "on", message: "$n switches on $o. Its vanes begin to turn." }
+        press: { from: ["on"], to: "off", message: "$n switches off $o." }
+
+# what lies where (the engine puts it back if it is gone)
+places:
+  hatch: "ad_fields:survey_station"
+  works_card: "ad_fields:abandoned_rigworks"
+  terminal: "ad_works:checkpoint"
+  crate: "ad_works:vault"

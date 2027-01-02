@@ -68,9 +68,11 @@ module YamiMUD
         preflight! if command.nil?
         Log.info("COPYOVER started by #{by} (target: #{exec_cmd[1] || exec_cmd[0]})")
         @engine.announce("{byellow}Hot reboot in progress. Please wait a moment...{x}")
+        @engine.timers.closing!("hotboot")
         begin
           @engine.save_all!
         rescue StandardError => e
+          @engine.timers.staying!
           # nothing unsaved is ever carried into an exec: the reboot stops here
           Log.exception(e, "copyover save")
           @engine.announce("{byellow}Hot reboot cancelled: the game could not be saved. Play on.{x}")
@@ -87,6 +89,7 @@ module YamiMUD
         Log.info("COPYOVER exec with #{state['sessions'].size} session(s) -> #{exec_cmd[1] || exec_cmd[0]}")
         Security::Guard.privileged { exec(*exec_cmd, "--copyover", state_path, fds.to_h { |fd| [fd, fd] }) }
       rescue SystemCallError => e
+        @engine.timers.staying!
         rollback(e)
         raise Error, "copyover failed: #{e.message}"
       end

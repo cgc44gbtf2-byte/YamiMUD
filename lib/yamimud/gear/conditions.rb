@@ -12,7 +12,8 @@ module YamiMUD
     #   {"quest": "dragon", "state": "completed"}            completed | active
     #   {"permission": "build"}                              the player's role allows it
     #   {"terrain": "forest"} {"indoors": true} {"room_flag": "forge"} {"time": "8-18"}
-    #   {"condition": "blessed"}                             a content pack's regen/requirement condition
+    #   {"condition": "blessed"}                             a content pack's regen/requirement condition, or a named one
+    #   {"when": "item:a:card and skill:b>=20 or flag:c"}    docs/CONDITIONS.md
     #   {"all": [...]} {"any": [...]} {"not": {...}}
     #
     # Any other key is an extension point: a content pack's
@@ -148,6 +149,7 @@ module YamiMUD
           ach = engine.respond_to?(:achievements) ? engine.achievements : nil
           ok = ach&.enabled? && YamiMUD.best_effort("condition: achievement") { ach.earned?(entity, val.to_s) }
           ok ? [true, nil] : [false, "the achievement #{ach&.defs&.achievement(val.to_s)&.name || val}"]
+        when "when" then combined(engine, entity, val, room) # (1.3.0) text, docs/CONDITIONS.md
         when "permission"
           role = entity.is_a?(Character) && engine.world.role_of ? engine.world.role_of.call(entity) : nil
           Permissions.allowed?(role || "player", val) ? [true, nil] : [false, "permission to #{val}"]
@@ -164,6 +166,7 @@ module YamiMUD
           !env || !room || env.time_matches?(room, val.to_s) ? [true, nil] : [false, "the time #{val}"]
         when "condition"
           hook = engine.gear.conditions[val.to_s] || engine.rpg.conditions[val.to_s]
+          return combined(engine, entity, "condition:#{val}", room) if hook.nil? && engine.conditions.find(val, near: room)
           return [false, "#{val} (no such condition)"] unless hook
 
           ok = engine.rpg.guarded("condition #{val}") { hook.call(entity, engine.api) }
@@ -183,6 +186,12 @@ module YamiMUD
           else [false, "#{key} #{val}"]
           end
         end
+      end
+
+      # A condition of docs/CONDITIONS.md: [met, what is missing].
+      def combined(engine, entity, source, room)
+        r = engine.conditions.ask(source, actor: entity, room: room)
+        [r.met, r.met ? nil : (r.quiet || r.need.to_s.empty? ? "something is missing" : r.need)]
       end
 
       def fmt(v) = v.to_f == v.to_f.round ? v.to_f.round.to_s : v.to_f.round(2).to_s
@@ -205,6 +214,7 @@ module YamiMUD
             when "quest" then "quest #{v} #{cond['state'] || 'completed'}"
             when "achievement" then "the achievement #{v}"
             when "skill" then v.is_a?(Hash) ? v.map { |a, b| "#{a} #{b}" }.join(", ") : "#{v}#{" #{cond['min']}" if cond['min']}"
+            when "when" then v.to_s
             when "knows" then "knowing #{Array(v).join(', ')}"
             when "wielding" then "#{Array(v).join(' or ')} in hand"
             when *MODIFIER_KEYS then nil

@@ -49,10 +49,10 @@ const Terminal = {
     const t = Date.now();
     const k = kind === "combat" ? str(tag.k, 20) : "";
     const known = k && Object.prototype.hasOwnProperty.call(COMBAT_KINDS, k) ? k : k === "dmg_out" ? "you_hit" : k === "dmg_in" ? "hit_you" : k === "avoid" ? "dodge" : "";
-    for (const pieces of lines) this.waiting.push({ pieces, kind, k: known, crit: !!(tag && tag.crit), ch: tag ? str(tag.ch, 40) : "", staff: kind === "staff" || !!(tag && tag.staff), t });
+    for (const pieces of lines) this.waiting.push({ pieces, kind, k: known, crit: !!(tag && tag.crit), ch: tag ? str(tag.ch, 40) : "", staff: kind === "staff" || !!(tag && tag.staff), apart: apart(kind) && !tag.r, t });
     // (a hidden tab with a great deal waiting keeps only what will be shown)
     if (this.waiting.length > Settings.data.play.scrollback + 500) this.waiting.splice(0, this.waiting.length - Settings.data.play.scrollback);
-    for (const pieces of lines) Bus.emit("line", { plain: Ansi.plain(pieces), pieces, kind, k: known, ch: tag ? str(tag.ch, 40) : "", staff: kind === "staff" || !!(tag && tag.staff), t });
+    for (const pieces of lines) Bus.emit("line", { plain: Ansi.plain(pieces), pieces, kind, k: known, ch: tag ? str(tag.ch, 40) : "", staff: kind === "staff" || !!(tag && tag.staff), reply: !!(tag && tag.r), t });
     Frame.ask("terminal", () => this.draw());
   },
 
@@ -69,6 +69,7 @@ const Terminal = {
     let shown = 0;
     for (const l of list) {
       if (l.kind === "chat" && !Settings.data.play.chatInTerminal) continue;
+      if (l.apart) continue; // (the player has it in a tab of its own)
       // blank lines never pile up
       if (!l.pieces.length) { if (this.blank) continue; this.blank = true; } else this.blank = false;
       const el = h("div", { class: ["ln", l.kind && `c-${l.kind.replace(/[^a-z]/g, "")}`, l.k && `k-${l.k}`, l.crit && "crit", l.cls].filter(Boolean).join(" ") });

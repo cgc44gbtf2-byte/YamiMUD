@@ -212,6 +212,7 @@ module YamiMUD
         Log.info("shutting down: #{reason}")
         Log.audit("SHUTDOWN (#{reason})")
         @events.publish(:shutdown, reason: reason)
+        safely("timers") { timers.closing!("shutdown") }
         saved = safely("final save") { save_all! }
         @sessions.each_value do |s|
           s.send_line(saved ? "{bred}*** The server is shutting down. Your character has been saved. ***{x}" :
@@ -241,6 +242,7 @@ module YamiMUD
       def emergency_save!
         return unless @store && @world
 
+        safely("timers") { timers.closing!("shutdown") }
         safely("emergency save") { save_all! }
       end
 
@@ -262,9 +264,9 @@ module YamiMUD
 
       def register_core
         [Commands::Builtin::General, Commands::Builtin::Interface, Commands::Builtin::Movement, Commands::Builtin::Objects,
-         Commands::Builtin::Communication, Commands::Builtin::Building, Commands::Builtin::StaffTools, Commands::Builtin::Admin,
+         Commands::Builtin::Communication, Commands::Builtin::Building, Commands::Builtin::StaffTools, Commands::Builtin::Admin, Commands::Builtin::DiagnosticsCommands,
          Commands::Builtin::DeploymentCommands,
-         Commands::Builtin::WorldBuilding, Commands::Builtin::Mapping].each do |mod|
+         Commands::Builtin::WorldBuilding, Commands::Builtin::TriggerCommands, Commands::Builtin::PortableCommands, Commands::Builtin::Mapping].each do |mod|
           mod.register(@commands)
         end
         Commands::Builtin::GameplayCommands.register(@commands) unless config["world.gameplay"] == false

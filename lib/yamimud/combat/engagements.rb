@@ -127,7 +127,7 @@ module YamiMUD
         remember_fight(actor, eng)
         eng.remove(actor)
         f.engagement = nil
-        f.target = nil
+        f.forget_foes!
         f.clear_inherited!
         f.grapple && release_grapple(actor, quiet: true)
         f.stance = nil unless reason == :moved
@@ -151,11 +151,25 @@ module YamiMUD
 
       def remember_fight(actor, eng)
         now = clock_now
-        # (nothing kept for the fallen, the departed or the long past)
-        @remembered.delete_if { |a, (at, _)| now - at > CARRY_SECONDS || a.world.nil? || !alive?(a) }
+        forget_past_fights(now)
         return if actor.world.nil? || !alive?(actor)
 
         @remembered[actor] = [now, eng]
+      end
+
+      # Nothing is kept for the fallen, the departed or the long past. (Also
+      # when no other fight follows: a fight keeps everyone who was in it.)
+      def forget_past_fights(now = clock_now)
+        @remembered_looked = now
+        @remembered.delete_if { |a, (at, eng)| now - at > CARRY_SECONDS || a.world.nil? || !alive?(a) || nobody_left?(eng, a) }
+      end
+
+      # Is everyone gone who hurt them in that fight, or whom they hurt, or
+      # who helped there?
+      def nobody_left?(eng, actor)
+        eng.damage[actor].to_a.none? { |x, _| x.world } &&
+          eng.damage.none? { |victim, by| !victim.equal?(actor) && victim.world && by.key?(actor) } &&
+          eng.support.none? { |who, allies| who.world && allies.any? { |x, _| x.world } }
       end
 
       def resume_contribution(actor, eng)
@@ -204,7 +218,7 @@ module YamiMUD
           cancel_all(a, reason: :ended)
           if (f = a.fighter)
             f.engagement = nil
-            f.target = nil
+            f.forget_foes!
             f.clear_inherited!
             release_grapple(a, quiet: true) if f.grapple
           end

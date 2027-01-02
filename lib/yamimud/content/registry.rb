@@ -17,6 +17,7 @@ module YamiMUD
         map_space map_layer map_marker_type map_marker map_overlay map_sketch transport_service world_level
         environment_type atmosphere gravity_profile movement_capability exposure environment_trait hull_profile life_support_system
         vehicle_drive combat_environment environment_policy environs_change
+        condition condition_kind trigger timer
       ].freeze
 
       def initialize
@@ -54,6 +55,15 @@ module YamiMUD
       def fetch(kind, id) = get(kind, id) || raise(ContentError, "no #{kind} named #{id}")
       def all(kind) = @defs[kind.to_sym].values
       def ids(kind) = @defs[kind.to_sym].keys
+
+      # One pack's definitions of some kinds, all at once replaced by others.
+      def replace_definitions(pack, kinds, list)
+        taken = list.find { |d| (x = @defs[d.kind][d.id]) && x.pack != pack }
+        raise ContentError, "#{taken} is already defined by another pack" if taken
+
+        kinds.each { |k| @defs[k].delete_if { |_, d| d.pack == pack } }
+        list.each { |d| @defs[d.kind][d.id] = d }
+      end
 
       def remove_pack(pack)
         @defs.each_value { |h| h.delete_if { |_, d| d.pack == pack } }

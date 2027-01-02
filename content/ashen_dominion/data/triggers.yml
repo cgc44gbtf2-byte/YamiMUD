@@ -1,0 +1,163 @@
+# (1.3.0) What happens by itself in the Ashen Dominion: conditions with a
+# name, triggers and timers (docs/CONDITIONS.md, TRIGGERS.md, TIMERS.md).
+# lib/triggers.rb makes the pack's definitions of them. `trigger show <id>`,
+# `timer show <id>` and `condition show <id>` show them in the game; a record
+# of the same id in the world replaces one. ("on" is quoted: YAML reads the
+# bare word as true.)
+
+conditions:
+  # A reinforced bunker: the card and the skill to use it, or leave from
+  # whoever runs the place.
+  ad_works_entry:
+    when: "(item:ad_works:works_card and skill:hacking>=10) or faction:meridian_collective>=150"
+  # Who may pass the scanner: the Collective's friends, or anyone who wrote
+  # themselves into the rota a short while ago.
+  ad_works_staff:
+    when: "faction:meridian_collective>=50 or pass:ad_works_rota"
+
+triggers:
+  # -- the hatch in the Survey Station --------------------------------------------------
+  ad_hatch_opens:
+    target: "item:ad_works:hatch"
+    "on": mechanism
+    match: { state: open }
+    who: anyone
+    do:
+      - "message The hatch sinks a hand's breadth and slides aside. A ladder leads down."
+      - "passage ad_fields:survey_station/down ad_works:lock 90"
+      - "start ad_hatch_closes"
+  ad_lock_lights:
+    target: "room:ad_works:lock"
+    "on": after_enter
+    cooldown: 60
+    do: "message Strip lights stutter awake, one after another, down the passage to the east."
+
+  # -- a checkpoint that knows its own -----------------------------------------------------
+  ad_checkpoint:
+    target: "exit:ad_works:checkpoint/north"
+    "on": before_pass
+    priority: 20
+    require: "condition:ad_works_staff"
+    deny: "The arch flashes red. 'Not on the rota,' says a voice with no one behind it. (The Collective's friends may pass. So may anyone the terminal believes.)"
+  ad_checkpoint_locked:
+    target: "exit:ad_works:checkpoint/north"
+    "on": before_pass
+    priority: 30
+    if: "state:lockdown"
+    deny: "A shutter has dropped across the arch. It will lift when the lockdown is over."
+
+  # -- a terminal that can be talked round ----------------------------------------------------
+  ad_terminal_hacked:
+    target: "item:ad_works:terminal"
+    "on": interact
+    priority: 20
+    if: "skill:hacking>=5 and not state:lockdown"
+    do:
+      - "tell The terminal thinks it over, and adds you to tonight's rota. You have about ten minutes before the shift changes."
+      - "pass ad_works_rota 600"
+  ad_terminal_refuses:
+    target: "item:ad_works:terminal"
+    "on": interact
+    priority: 10
+    if: "not skill:hacking>=5 and not state:lockdown"
+    do:
+      - "tell You guess at a shift number. The screen turns red."
+      - "signal ad_works_alarm"
+  ad_terminal_cracked: # a hacking technique used at the desk does as well
+    target: "room:ad_works:checkpoint"
+    "on": technique
+    match: { technique: [ad_system_crash, ad_hijack, ad_backdoor, ad_data_spike, ad_total_control] }
+    if: "not pass:ad_works_rota"
+    do:
+      - "tell The terminal catches the edge of it and reboots with your name on the rota. Ten minutes, perhaps."
+      - "pass ad_works_rota 600"
+
+  # -- security that stands down by itself -------------------------------------------------------
+  ad_works_alarm:
+    target: "area:ad_works"
+    "on": signal
+    match: { name: ad_works_alarm }
+    who: anyone
+    cooldown: 30
+    do:
+      - "announce A klaxon stutters to life. 'Lockdown,' says the voice. 'Please remain where you are.'"
+      - "condition lockdown 120"
+      - "spawn ad_catalog:derelict_drone 1"
+      - "start ad_lockdown_ends"
+  ad_works_fight: # a fight at the desk is noticed, too
+    target: "room:ad_works:checkpoint"
+    "on": combat_start
+    if: "not state:lockdown"
+    do: "signal ad_works_alarm"
+
+  # -- one crate, one unit each ------------------------------------------------------------------------
+  ad_works_crate:
+    target: "item:ad_works:crate"
+    "on": interact
+    limit: 1
+    per: actor
+    do:
+      - "give ad_works:moisture_trap 1"
+      - "standing meridian_collective 5"
+      - "flag ad_works_unit"
+      - "tell Under the frost lies a folding frame of vanes, still in its wrapping: a moisture trap. The label says ONE EACH, and you find that you mind what it says."
+
+  ad_works_crate_empty: # (asked before the other, so not on the first time)
+    target: "item:ad_works:crate"
+    "on": interact
+    priority: 20
+    if: "flag:ad_works_unit"
+    do: "tell The rest are for other people. The labels are quite firm about it."
+
+  # -- settlements under attack ------------------------------------------------------------------------------
+  ad_tower_horn:
+    target: "structure:ad_watch_tower"
+    "on": damaged
+    match: { type: [siege, physical] } # (not wind and weather)
+    who: anyone
+    cooldown: 180
+    per: entity
+    do: "announce A horn sounds from the watch tower, two short, one long: the settlement is under attack!"
+  ad_redline_siren:
+    target: "room:ad_contested:redline_outpost"
+    "on": combat_start
+    who: anyone
+    cooldown: 300
+    do: "announce A siren winds up on the mast of the Redline Outpost: fighting at the crossing!"
+
+timers:
+  ad_hatch_closes:
+    target: "room:ad_fields:survey_station"
+    after: 90
+    start: manual
+    downtime: catch_up # (the way is gone by then, so the hatch is shut too)
+    do:
+      - "state ad_works:hatch shut"
+      - "message The floor hatch slides back into place and locks itself."
+  ad_lockdown_ends:
+    target: "room:ad_works:checkpoint"
+    after: 120
+    start: manual
+    downtime: catch_up
+    do:
+      - "remove ad_catalog:derelict_drone"
+      - "clear lockdown"
+      - "announce The klaxon winds down. 'Thank you for your patience,' says the voice."
+  # Two condensers that never stopped: a sealed cell every half hour, and no
+  # more than three waiting. What they made while the server was down is
+  # there too, as far as the trough holds it.
+  ad_condensate:
+    target: "room:ad_works:condensers"
+    every: 1800
+    downtime: catch_up
+    catch_up: 3
+    do:
+      - "spawn ad_catalog:water_cell 3"
+      - "message One of the condensers shudders, and a sealed cell drops into the trough."
+  # A device of one's own: each trap that is set down and switched on.
+  ad_moisture_trap:
+    target: "item:ad_works:moisture_trap"
+    every: 3600
+    downtime: resume
+    if: "here:ad_works:moisture_trap and mechanism:ad_works:moisture_trap=on"
+    do: "spawn ad_catalog:water_cell 2"

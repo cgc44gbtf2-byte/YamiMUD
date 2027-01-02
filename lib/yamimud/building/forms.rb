@@ -38,6 +38,30 @@ module YamiMUD
         end
       end
 
+      # The same for conditions (docs/CONDITIONS.md): a combined one, with
+      # its spaces and brackets, is one entry. "+ <condition>" and
+      # "- <condition>" add and remove it.
+      def edit_conditions(current, input)
+        input = input.to_s.strip.sub(/\A=\s+/, "").gsub(/\s*(>=|<=|!=|=|>|<)\s*/, '\1').gsub(/\s+/, " ")
+        sign, one = input.match(/\A([+-])?\s*(.*)\z/m).captures
+        return edit_list(current, input) unless Conditions::Expression.compound?(one)
+
+        one = one.downcase
+        case sign
+        when "+" then current | [one]
+        when "-" then current - [one]
+        else [one]
+        end
+      end
+
+      # As it is shown and may be written back: several of them, one of them
+      # combined, as one.
+      def conditions(list)
+        return list if list.size < 2 || list.none? { |c| Conditions::Expression.compound?(c) }
+
+        [list.map { |c| Conditions::Expression.compound?(c) ? "(#{c})" : c }.join(" and ")]
+      end
+
       # Appearance (docs/APPEARANCE.md): NPCs, mounts and vehicles (template,
       # attributes, features, descriptions, known, enclosure, services) and
       # worn items (look, layer, coverage, transparency, colours, disguise).
@@ -187,8 +211,8 @@ module YamiMUD
                     set: ->(e, v, _c) { e.door_name = none?(v) ? nil : text(v, 40) }),
           Field.new(name: "key", help: "item prototype id that locks/unlocks it", get: ->(e) { e.key },
                     set: ->(e, v, c) { e.key = none?(v) ? nil : ID.qualify(v.to_s.downcase, c.scope.area.key) }),
-          Field.new(name: "requires", help: "conditions, e.g. time:night season:!winter item:keep:badge flag:flying",
-                    get: ->(e) { e.requires }, set: ->(e, v, _c) { e.requires = none?(v) ? [] : edit_list(e.requires, v) }),
+          Field.new(name: "requires", help: "conditions, e.g. time:night season:!winter item:keep:badge, or a combined one: item:keep:badge or role:builder",
+                    get: ->(e) { conditions(e.requires) }, set: ->(e, v, _c) { e.requires = none?(v) ? [] : edit_conditions(e.requires, v) }),
           Field.new(name: "cost", help: "extra movement cost", get: ->(e) { e.cost },
                     set: ->(e, v, _c) { e.cost = none?(v) ? nil : num(v, 0, 1000) }),
           Field.new(name: "duration", help: "extra travel seconds (0..60)", get: ->(e) { e.duration },

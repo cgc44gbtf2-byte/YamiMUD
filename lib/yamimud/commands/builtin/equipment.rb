@@ -184,10 +184,14 @@ module YamiMUD
           ctx.require_args!
           item = ctx.find_target(ctx.args) or ctx.fail!("You don't see that here.")
           # (a person or a vehicle: looked over closely, as Appearance allows)
-          return ctx.reply(Views.entity(item, ctx.actor, detail: :examine)) if !item.is_a?(Item) && ctx.engine.appearance.active?
+          if !item.is_a?(Item) && ctx.engine.appearance.active?
+            ctx.reply(Views.entity(item, ctx.actor, detail: :examine))
+            return General.examined(ctx, item)
+          end
           g = sys(ctx)
           ctx.fail!("That is not an item.") unless item.is_a?(Item)
           ctx.reply(describe(g, item, ctx.actor))
+          General.examined(ctx, item)
         end
 
         # An item as a card: at the top its rarity and quality, its

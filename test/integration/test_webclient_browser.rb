@@ -44,6 +44,7 @@ class TestWebclientBrowser < Minitest::Test
     check_places
     check_injection
     check_fights
+    check_feeds
     check_dragging_and_other_browsers
     check_command_line
     check_map
@@ -61,6 +62,9 @@ class TestWebclientBrowser < Minitest::Test
   def check_signing_in
     assert_operator @r["cols"], :>, 60, "how wide its text area is"
     assert_equal [true, true], @r["cols_fit"], "exactly so many characters fit on a line"
+    l = @r["late"]
+    assert_operator l["files"], :>=, 1, "the typeface was held back"
+    assert_equal [true, true], l["fit"], "told again once the typeface is there: #{l}"
     refute_match(/\A(rgba\(0, 0, 0, 0\)|transparent)\z/, @r["send_back"], "a theme without a button color still has buttons")
     b = @r["brand"]
     assert_equal({ "logo" => true, "gem" => true, "theme" => "yamimud", "icon" => true }, b["own"].except("title"))
@@ -131,6 +135,18 @@ class TestWebclientBrowser < Minitest::Test
     assert_equal ["perform heavy strike"], @r["hot_click"]
     assert_equal ["perform heavy strike @aaaaaaaaaaaa"], @r["aimed"]
     refute @r["fight_after"]
+  end
+
+  # (1.3.0) What a line is about: tabs, and the running text.
+  def check_feeds
+    f = @r["feeds"]
+    assert_equal [true, true, true], f["both"], "at first everything is in the text, as it was"
+    assert_equal ["The quest log turns a page."], f["quests"]
+    assert_equal ["Rain begins to fall."], f["world"]
+    assert_equal ["The quest log turns a page.", "Rain begins to fall.", "Plain words."], f["gameplay"]
+    assert_equal [false, true, true], f["apart"], "quests only in their tab; an answer to one's own command and the weather are always in the text"
+    assert_equal ["The quest log turns a page.", "A second page.", "Your quests: none."], f["quests_after"]
+    assert_equal "1", f["unread"]
   end
 
   # (1.1.5) The same with a mouse in Chromium, as DuckDuckGo's app has it on

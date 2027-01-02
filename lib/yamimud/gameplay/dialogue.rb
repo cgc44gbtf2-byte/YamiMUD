@@ -117,9 +117,22 @@ module YamiMUD
       def self.check_condition!(c)
         return if c.respond_to?(:call)
 
-        m = CONDITION.match(c.to_s) or raise ValidationError, "condition '#{c}': kinds are flag, quest, quest_active, quest_available, faction, affinity, familiarity, memory, seen, item, money, phase"
+        m = Dialogue.own_condition(c)
+        unless m
+          begin
+            return Conditions.check!(c)
+          rescue ValidationError => e
+            raise ValidationError, "condition '#{c}': #{e.message}"
+          end
+        end
         Rules.requirement("faction:#{m[:value]}") if m[:kind] == "faction"
         raise ValidationError, "condition '#{c}': write #{m[:kind]}>=<n>" if %w[affinity familiarity money].include?(m[:kind]) && !m[:value].match?(/\A(>=|<=|>|<|=)-?\d+\z/)
+      end
+
+      # One of the conversation's own plain kinds (with "!" before it to
+      # negate); anything else is read as docs/CONDITIONS.md says.
+      def self.own_condition(c)
+        c.is_a?(Hash) || Conditions::Expression.compound?(c.to_s.delete_prefix("!")) ? nil : CONDITION.match(c.to_s)
       end
 
       def self.check_effect!(e, nodes)
@@ -215,7 +228,10 @@ module YamiMUD
       def met?(turn, cond)
         return cond.call(turn) ? true : false if cond.respond_to?(:call)
 
-        m = CONDITION.match(cond.to_s) or return false
+        m = Dialogue.own_condition(cond)
+        unless m
+          return @engine.conditions.met?(cond, actor: turn.player, npc: turn.npc, entity: turn.npc, room: turn.player.room, dialogue: turn.dialogue)
+        end
         ok = check(turn, m[:kind], m[:value])
         m[:neg] ? !ok : ok
       end

@@ -19,7 +19,10 @@ module YamiMUD
       BUILTIN_ROOM_FLAGS = %w[dark safe private solitary no_npc no_teleport no_recall no_map no_weather no_build
                               indoors no_entry isolated vehicle_interior].freeze
 
-      def initialize(engine)
+      # also: areas that come along with the one checked (an import), which
+      # it may refer to though the game does not have them yet.
+      def initialize(engine, also: [])
+        @also = also
         @engine = engine
         @world = engine.world
         @content = engine.content
@@ -44,6 +47,7 @@ module YamiMUD
         @warnings = []
         @infos = []
         @area = area
+        @known = nil
         limit = (@engine.config["world.max_draft_rooms"] || 5000).to_i
         @errors << "#{area.rooms.size} rooms exceed world.max_draft_rooms (#{limit})" if area.rooms.size > limit
         @errors << "parent zone '#{area.parent}' does not exist" if area.parent && !@world.geography.key?(area.parent)
@@ -85,6 +89,7 @@ module YamiMUD
         @warnings = []
         @geo = geo
         @area = Area.new(key: "geography", name: "geography") # record checks look up prototypes here
+        @known = nil
         geo.zones.each_value do |z|
           @errors << "zone #{z.key}: unknown level '#{z.level}' (levels: #{geo.levels.join(', ')})" unless geo.level_index(z.level)
           check_env(z.env, "zone #{z.key}")
@@ -191,11 +196,28 @@ module YamiMUD
             end
           end
           Array(rec.dig("rewards", "items")).each { |r| @warnings << "#{label}: reward #{r} is not a known prototype" unless proto?(r) }
+        when "trigger", "timer"
+          own = where ? nil : @area # (a zone's or a global one may name anything)
+          defn = type == "trigger" ? Triggers.check(rec, area: own&.key) : Timers.check(rec, area: own&.key)
+          Triggers::Checks.references(defn, known).each { |w| @warnings << "#{label}: #{w}" } if @engine
+        when "condition"
+          c = Conditions.compile(rec["when"].to_s)
+          Triggers::Checks.condition(c, known).each { |w| @warnings << "#{label}: #{w}" } if @engine
         end
       end
 
-      def room?(ref) = @area.rooms.key?(ref) || !@world.room(ref).nil?
-      def proto?(ref) = @area.prototypes.key?(ref) || !@world.prototype(ref).nil?
+      # "item:keep:badge or role:builder": what each part of it names.
+      def check_combined(text, where)
+        Triggers::Checks.condition(Conditions.compile(text), known).each { |w| @warnings << "#{where}: requires #{w}" }
+      rescue ValidationError => e
+        @errors << "#{where}: requires #{text}: #{e.message}"
+      end
+
+      # What the area checked may refer to (see Triggers::Checks).
+      def known = @known ||= Triggers::Checks.known_in(@engine, area: @area, also: @also)
+
+      def room?(ref) = @area.rooms.key?(ref) || !@world.room(ref).nil? || @also.any? { |a| a.rooms.key?(ref) }
+      def proto?(ref) = @area.prototypes.key?(ref) || !@world.prototype(ref).nil? || @also.any? { |a| a.prototypes.key?(ref) }
 
       def check_env(env, where)
         if (t = env["terrain"]) && !terrain?(t)
@@ -235,10 +257,12 @@ module YamiMUD
         @warnings << "#{where}: destructible exits should be doors" if ex.destructible? && !ex.door?
         @warnings << "#{where}: temporary exit has already expired" if ex.expired?
         ex.requires.each do |c|
+          next check_combined(c, where) if Exit.combined?(c)
+
           kind, value = c.delete_prefix("!").split(":", 2)
           value = value.delete_prefix("!")
           case kind
-          when "condition" then @warnings << "#{where}: no exit_condition '#{value}' is defined" unless @content.get(:exit_condition, value)
+          when "condition" then @warnings << "#{where}: no condition '#{value}' is defined" unless @content.get(:exit_condition, value) || known.condition.(value)
           when "item" then @warnings << "#{where}: requires unknown prototype #{value}" unless proto?(value)
           when "role" then @errors << "#{where}: unknown role #{value}" unless Permissions.valid_role?(value)
           end

@@ -74,7 +74,7 @@ module YamiMUD
         # (Session#tagged; only web clients notice).
         def hear(ctx, channel, &)
           tag = { "c" => "chat", "ch" => channel }
-          ctx.room.characters.select(&:web_client?).reduce(-> { yield }) { |inner, c| -> { c.tagged(tag, &inner) } }.call
+          ctx.room.characters.select(&:line_labels?).reduce(-> { yield }) { |inner, c| -> { c.tagged(tag, &inner) } }.call
         end
 
         def tell(ctx, name, message)

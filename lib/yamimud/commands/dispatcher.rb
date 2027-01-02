@@ -78,7 +78,11 @@ module YamiMUD
           run = -> { Targeting.as(ctx.actor) { Security::Guard.section("command #{ctx.command.name}") { ctx.command.call(ctx) } } }
           # (what staff commands say is marked: a web client keeps it out of logs)
           staff = ctx.command.capability.to_s != "play" && ctx.actor.respond_to?(:tagged)
-          staff ? ctx.actor.tagged({ "c" => "staff" }, &run) : run.call
+          about = staff ? nil : Presentation::Categories.of_command(ctx.command)
+          if staff then ctx.actor.tagged({ "c" => "staff" }, &run)
+          elsif about then Presentation::Categories.about(about, reply_to: ctx.actor, &run)
+          else run.call
+          end
         end
         # it did what was asked (:command comes before it runs)
         after(:command_completed, ctx)

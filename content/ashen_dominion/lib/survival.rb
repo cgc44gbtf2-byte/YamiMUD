@@ -21,7 +21,7 @@ SV = ADLib.setting(:survival)
 terrain(:dunes)        { name "Dunes";        symbol "~"; color "byellow"; movement_cost 2; temperature 6;  hazards :heat; visibility 90 }
 terrain(:salt_flat)    { name "Salt flat";    symbol "_"; color "bwhite";  movement_cost 1; temperature 8;  hazards :heat; visibility 100 }
 terrain(:badlands)     { name "Badlands";     symbol "%"; color "yellow";  movement_cost 2; temperature 4;  hazards :heat; visibility 70 }
-terrain(:canyon)       { name "Canyon";       symbol "v"; color "red";     movement_cost 2; temperature -2; visibility 60 }
+terrain(:canyon)       { name "Canyon";       symbol "v"; color "red";     movement_cost 2; temperature(-2); visibility 60 }
 terrain(:ruins)        { name "Ruins";        symbol "#"; color "white";   movement_cost 2; temperature 0;  visibility 50 }
 terrain(:aether_field) { name "Aether field"; symbol "*"; color "bcyan";   movement_cost 2; temperature 4;  hazards :aether; visibility 70 }
 

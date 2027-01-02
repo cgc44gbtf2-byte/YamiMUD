@@ -44,6 +44,14 @@ module YamiMUD
       def channels = (@channels ||= {})
       def channel_busy?(ch) = !channels[ch].nil?
       def engaged? = !@engagement.nil?
+
+      # The fight is over: who it was with is no longer known here. (An NPC
+      # lives for weeks, and kept every player it had last fought.)
+      def forget_foes!
+        @target = @counter_against = nil
+        @recent_defenses.clear
+        @last_known.clear
+      end
     end
 
     # One engagement: the fighters in it, who is hostile to whom, distances

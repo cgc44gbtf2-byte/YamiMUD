@@ -120,7 +120,7 @@ class TestAshenDominion < Minitest::Test
   def test_the_generated_world_files_match_the_data
     assert_empty AshenWorld.run(check: true), "run contrib/ashen_dominion/build_world.rb"
     built = AshenWorld.build
-    assert_equal (AREAS.keys + %w[ad_catalog ad_dugout ad_outfitters ad_welcome]).sort, built.keys.sort
+    assert_equal (AREAS.keys + %w[ad_catalog ad_dugout ad_outfitters ad_welcome ad_works]).sort, built.keys.sort
     assert_empty built["ad_catalog"]["rooms"], "the catalog has no rooms"
   end
 

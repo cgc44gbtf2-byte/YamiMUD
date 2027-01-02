@@ -56,6 +56,13 @@ module YamiMUD
       # or for someone without a connection.
       def tell(character, message) = character&.send_text(message)
 
+      # Says what the text sent inside the block is about, for clients that
+      # sort it (Presentation::Categories::LIST: "survival", "quest", ...).
+      # The text itself stays as it is, and goes to everyone as before.
+      #
+      #   api.about("survival") { api.tell(c, "Your mouth is dry.") }
+      def about(category, &) = Presentation::Categories.about(category, &)
+
       # Sends text to everyone in a room.
       #
       # except:: one character, or several, who don't get it.
@@ -335,7 +342,30 @@ module YamiMUD
       # How strong a condition is in a place; 0 when it isn't there.
       def condition_intensity(scope, name) = @engine.dynamics.intensity(scope, name)
 
+      # Does this condition hold for them, where they are (or in `room`)?
+      # Anything docs/CONDITIONS.md names, with and, or, not and brackets.
+      #
+      #   api.meets?(c, "item:town:red_card or faction:wardens>=150")
+      #
+      # What cannot be asked does not hold, and is in the log.
+      def meets?(actor, condition, room: nil) = @engine.conditions.met?(condition, actor: actor, room: room)
+
       # -- timing ------------------------------------------------------------
+
+      # Starts a saved timer (docs/TIMERS.md), again if it is running.
+      #
+      # on::      the room or thing it is to be on, when its definition names a
+      #           kind of thing or nothing.
+      # seconds:: instead of the time in its definition.
+      #
+      # Raises ValidationError for a timer there isn't.
+      def start_timer(id, on: nil, seconds: nil) = @engine.timers.start_timer(id.to_s, owner: on, seconds: seconds)
+
+      # Ends a saved timer without what it would have done. False if none ran.
+      def stop_timer(id, on: nil) = @engine.timers.stop_timer(id.to_s, owner: on)
+
+      # Is a saved timer running?
+      def timer_running?(id, on: nil) = @engine.timers.running?(id.to_s, on)
 
       # Runs the block once, after so many seconds. Not saved: a restart forgets
       # it, a hot reboot too. Returns the task; engine.scheduler.cancel(task)

@@ -184,7 +184,9 @@ const Prefs = {
     const save = () => Settings.save("chat"); const n = S.chat.notify; const tabs = TABS.slice(1);
     const chans = [...new Set([...State.me.channels.map((c) => c.name), ...Object.keys(Settings.welcome.tabs)])];
     return [this.check("Times", S.chat.times, (v) => { S.chat.times = v; save(); }), h("fieldset", {}, h("legend", {}, "Tabs always in the row"), tabs.map(([k, t]) => this.check(t, S.chat.pins.includes(k), (v) => { S.chat.pins = v ? [...S.chat.pins, k] : S.chat.pins.filter((x) => x !== k); save(); }))), h("p", { class: "k" }, "The others are under More, and come into the row when something is said there."),
-      h("fieldset", {}, h("legend", {}, "Where each channel goes"), chans.map((c) => this.pick(cap(c), Chat.tabOf(c), tabs.filter(([k]) => !["gameplay", "combat"].includes(k)), (v) => { S.chat.tabs[c] = v; save(); }))),
+      h("fieldset", {}, h("legend", {}, "Where each channel goes"), chans.map((c) => this.pick(cap(c), Chat.tabOf(c), tabs.filter(([k]) => !["gameplay", "combat", "quests", "companions", "vehicles", "loot", "money", "world", "dialogue"].includes(k)), (v) => { S.chat.tabs[c] = v; save(); }))),
+      h("fieldset", {}, h("legend", {}, "The game's own text"), h("p", { class: "k" }, "Each has a tab. What you choose to have only there is left out of the running text; answers to what you type are always shown."),
+        Object.entries(MOVABLE).map(([k, t]) => this.pick(t, S.chat.routes[k] === "feed" ? "feed" : "both", [["both", "In the text, and in its tab"], ["feed", "Only in its tab"]], (v) => { if (v === "feed") S.chat.routes[k] = v; else delete S.chat.routes[k]; save(); }))),
       h("fieldset", {}, h("legend", {}, "Notices"), this.check("Tells", n.tells, (v) => { n.tells = v; save(); }), this.check("Party invitations", n.party, (v) => { n.party = v; save(); }), this.check("When my name is said", n.mentions, (v) => { n.mentions = v; save(); }), this.check("Warnings in fights and low resources", n.warnings, (v) => { n.warnings = v; save(); }),
         "Notification" in window ? this.check("On my desktop, when this page is in the background", n.desktop, (v) => { n.desktop = v; save(); if (v) Notification.requestPermission(); }) : null)];
   },
@@ -224,8 +226,10 @@ function begin() {
   Settings.load("game", "");
   Terminal.start(); Input.start(); Chat.start(); Atlas.start(); Panels.start(); Hotbar.start(); Keys.start(); Strip.start(); Fight.start(); EventLog.start(); Top.start(); SignIn.start(); Small.start();
   Bus.emit("settings"); Bus.emit("state", "all");
-  // (letters of another width once the typefaces are here)
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { Atlas.paint(); if (Terminal.stuck) Terminal.bottom(); Input.size(); });
+  // Letters of another width once the typefaces are here, and another number
+  // of them on a line, which the server lays its pages out for.
+  const typefaces = () => { Atlas.paint(); if (Terminal.stuck) Terminal.bottom(); Input.size(); Net.resized(); };
+  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(typefaces); document.fonts.addEventListener("loadingdone", typefaces); }
   setTimeout(() => document.documentElement.removeAttribute("data-starting"), 1500);
   Net.connect();
 }

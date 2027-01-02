@@ -1,0 +1,385 @@
+{
+  "format": 2,
+  "key": "ad_works",
+  "name": "The Sealed Works",
+  "builders": [
+
+  ],
+  "reset_interval": 600,
+  "flags": [
+
+  ],
+  "props": {
+  },
+  "env": {
+  },
+  "rooms": [
+    {
+      "kind": "room",
+      "id": "ad_works:lock",
+      "name": "The Works Lock",
+      "description": "A concrete lock the size of a cargo crate, its walls scored by old cutting torches. Someone wanted in, or out. A ladder climbs to the station's floor.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "up",
+          "to": "ad_fields:survey_station",
+          "flags": [
+            "one_way"
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_works:checkpoint",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_works:checkpoint",
+      "name": "Checkpoint Nine",
+      "description": "A scanner arch spans the way north, amber lamps sweeping the dust. A guard's desk still holds a data terminal, and its screen is awake. To the east something large breathes and drips.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_works:lock",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "north",
+          "to": "ad_works:control",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_works:condensers",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_works:control",
+      "name": "The Works Control Room",
+      "description": "Rows of dead consoles face a wall of glass. One board still shows the Works: two condensers running, one vault sealed, no staff on shift for longer than the counter can show.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 3
+      },
+      "exits": [
+        {
+          "direction": "south",
+          "to": "ad_works:checkpoint",
+          "flags": [
+
+          ]
+        },
+        {
+          "direction": "east",
+          "to": "ad_works:vault",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_works:condensers",
+      "name": "The Condenser Hall",
+      "description": "Two condensers taller than houses sweat into a steel trough. Nobody has told them that the people they work for are gone, so they fill a cell now and then, and seal it, and begin again.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_works:checkpoint",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    },
+    {
+      "kind": "room",
+      "id": "ad_works:vault",
+      "name": "The Cold Store",
+      "description": "Frost furs the racks of a long, low store. Most were emptied in a hurry. One crate was too heavy, or too well locked, to take.",
+      "keywords": [
+
+      ],
+      "flags": [
+
+      ],
+      "props": {
+        "danger": 2
+      },
+      "exits": [
+        {
+          "direction": "west",
+          "to": "ad_works:control",
+          "flags": [
+
+          ]
+        }
+      ],
+      "attrs": {
+        "terrain": "building",
+        "indoors": true
+      }
+    }
+  ],
+  "prototypes": [
+    {
+      "id": "ad_works:hatch",
+      "kind": "item",
+      "data": {
+        "name": "a steel floor hatch",
+        "keywords": [
+          "hatch",
+          "floor",
+          "steel",
+          "plate"
+        ],
+        "description": "A round steel hatch, painted over so often that it looks like part of the floor. Its card reader blinks. Whoever wired it left the service port open: with a works card and some skill at hacking it might be talked into opening. The Collective's own surveyors just walk up to it. ('use hatch')",
+        "value": 0,
+        "gear": {
+          "category": "misc",
+          "weight": 400
+        },
+        "flags": [
+          "no_take"
+        ],
+        "mechanism": {
+          "states": [
+            "shut",
+            "open"
+          ],
+          "actions": {
+            "use": {
+              "from": [
+                "shut"
+              ],
+              "to": "open",
+              "requires": [
+                "condition:ad_works_entry"
+              ],
+              "message": "$n works at the hatch until it gives a heavy click."
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_works:works_card",
+      "kind": "item",
+      "data": {
+        "name": "a scorched works card",
+        "keywords": [
+          "card",
+          "works",
+          "scorched"
+        ],
+        "description": "A key card, half melted. What is left reads: WORKS, LEVEL 9. SURVEY ACCESS.",
+        "value": 0,
+        "gear": {
+          "category": "misc",
+          "weight": 0.1
+        }
+      }
+    },
+    {
+      "id": "ad_works:terminal",
+      "kind": "item",
+      "data": {
+        "name": "a data terminal",
+        "keywords": [
+          "terminal",
+          "data",
+          "screen",
+          "desk"
+        ],
+        "description": "The screen asks for a shift number. It has asked for a very long time and is not choosy any more: anyone with a little skill at hacking could write themselves into the rota. ('use terminal')",
+        "value": 0,
+        "gear": {
+          "category": "misc",
+          "weight": 60
+        },
+        "flags": [
+          "no_take"
+        ],
+        "mechanism": {
+          "states": [
+            "awake"
+          ],
+          "actions": {
+            "use": {
+              "from": [
+                "awake"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_works:crate",
+      "kind": "item",
+      "data": {
+        "name": "a frosted crate",
+        "keywords": [
+          "crate",
+          "frosted",
+          "chest"
+        ],
+        "description": "A crate stencilled FIELD UNITS, ONE EACH. The lid is loose. ('use crate')",
+        "value": 0,
+        "gear": {
+          "category": "misc",
+          "weight": 200
+        },
+        "flags": [
+          "no_take"
+        ],
+        "mechanism": {
+          "states": [
+            "loose"
+          ],
+          "actions": {
+            "use": {
+              "from": [
+                "loose"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "ad_works:moisture_trap",
+      "kind": "item",
+      "data": {
+        "name": "a moisture trap",
+        "keywords": [
+          "trap",
+          "moisture",
+          "device"
+        ],
+        "description": "A folding frame of vanes with a cell socket at its foot. Set it down where you live and switch it on ('use trap'): it drinks the night air and fills a water cell about once an hour, until two are waiting. ('press trap' switches it off.)",
+        "value": 0,
+        "gear": {
+          "category": "tool",
+          "weight": 6
+        },
+        "mechanism": {
+          "states": [
+            "off",
+            "on"
+          ],
+          "actions": {
+            "use": {
+              "from": [
+                "off"
+              ],
+              "to": "on",
+              "message": "$n switches on $o. Its vanes begin to turn."
+            },
+            "press": {
+              "from": [
+                "on"
+              ],
+              "to": "off",
+              "message": "$n switches off $o."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "resets": [
+    {
+      "id": "hatch",
+      "type": "item",
+      "proto": "ad_works:hatch",
+      "room": "ad_fields:survey_station",
+      "limit": 1
+    },
+    {
+      "id": "works_card",
+      "type": "item",
+      "proto": "ad_works:works_card",
+      "room": "ad_fields:abandoned_rigworks",
+      "limit": 1
+    },
+    {
+      "id": "terminal",
+      "type": "item",
+      "proto": "ad_works:terminal",
+      "room": "ad_works:checkpoint",
+      "limit": 1
+    },
+    {
+      "id": "crate",
+      "type": "item",
+      "proto": "ad_works:crate",
+      "room": "ad_works:vault",
+      "limit": 1
+    }
+  ],
+  "records": {
+  }
+}

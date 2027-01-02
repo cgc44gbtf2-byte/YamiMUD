@@ -76,11 +76,11 @@ A pack's packages go when it is unloaded and are replaced when it is reloaded. T
 
 Names cover the messages under them: `Char.Login` is `Char.Login.Default`, `.Credentials` and `.Result`. `Core` (`Hello`, `Supports`, `Ping`, `Goodbye`) is always there and isn't listed.
 
-With every bundled pack loaded, 60:
+With every bundled pack loaded, 61:
 
 | From | Packages (all version 1) |
 |---|---|
-| Engine | `Char.Name`, `Char.Login`, `Room.Info`, `Comm.Channel`, `Yami.Input` and `Yami.UI` (GMCP WebSocket only, so 57 over Telnet) |
+| Engine | `Char.Name`, `Char.Login`, `Room.Info`, `Comm.Channel`, `Yami.Line` ([what a line is about](#what-a-line-is-about), *1.3.0*), `Yami.Input` and `Yami.UI` (GMCP WebSocket only, so 58 over Telnet) |
 | Maps | `Yami.Map` ([Maps and navigation](MAPPING.md#gmcp)) |
 | Statistics, resources, skills | `Char.Stats`, `Char.Vitals`, `Char.Resources`, `Char.Skills` |
 | Combat | `Char.Combat`, `Char.Techniques`, `Char.Autotech` |
@@ -101,6 +101,25 @@ With every bundled pack loaded, 60:
 `Yami.UI` is the [web client's](WEB_CLIENT.md#what-the-server-sends): sent only to a client that asks for it.
 
 Listed only when configured under `mudlet:`: `Client.GUI` (`gui_url`), `Client.Map` (`map_url`), `Client.Media` (`media_url`), `External.Discord` (`discord_invite`, `discord_application_id` or `discord_status`). A pack that plays sounds without `media_url` registers `Client.Media` itself. A system switched off, without content, or with its `gmcp`/`protocol` setting off is left out.
+
+## What a line is about
+
+*(1.3.0)* A client that declares `Yami.Line 1` (`Core.Supports.Add ["Yami.Line 1"]`) is told what each line of text is about, just before the line:
+
+```
+Yami.Line {"category": "quest"}
+Yami.Line {"category": "communication", "channel": "say"}
+Yami.Line {"category": "economy", "reply": true}
+Yami.Line {"category": ""}
+```
+
+It holds for everything that follows, until the next one; an empty category is a line about nothing in particular. `reply` marks the answer to something this player typed: show it where they typed it. `channel` is the channel of `communication`. The [categories](PRESENTATION.md#what-a-line-is-about) are the same everywhere. The text is sent as ever, in order and only once, so a script that fails to understand loses nothing. Clients that do not declare it get no messages.
+
+In Mudlet: `sendGMCP('Core.Supports.Add ["Yami.Line 1"]')`, then an event handler for `gmcp.Yami.Line` that notes `gmcp.Yami.Line.category`, and a trigger for every line that copies it to a miniconsole of that name.
+
+## Connections that misbehave
+
+`netdiag` *(1.3.0)* shows each connection's client, agreed options, options asked for and never answered, buffers and protocol errors: [Diagnostics](DIAGNOSTICS.md#connections-netdiag).
 
 ## Watching GMCP
 

@@ -1,5 +1,5 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "schema": 10,
   "pack_dsl": [
     "achievement",
@@ -636,6 +636,7 @@
     "writing_material"
   ],
   "script_api": [
+    "about",
     "achievements",
     "adjust_affinity",
     "adjust_standing",
@@ -673,6 +674,7 @@
     "media_load",
     "media_play",
     "media_stop",
+    "meets?",
     "mind",
     "move",
     "msdp_update",
@@ -696,10 +698,13 @@
     "set_mechanism",
     "spawn",
     "standing",
+    "start_timer",
+    "stop_timer",
     "t",
     "tell",
     "territories",
     "think",
+    "timer_running?",
     "vehicles",
     "wander",
     "warfare",
@@ -1100,6 +1105,7 @@
     "equipment_rank_changed",
     "equipment_reverted",
     "equipment_visibility_changed",
+    "examined",
     "exit_destroyed",
     "exit_expired",
     "exited",
@@ -1322,6 +1328,7 @@
     "territory_upkeep_paid",
     "throttled",
     "time_phase",
+    "timer_finished",
     "title_equipped",
     "title_granted",
     "title_revoked",
@@ -1337,6 +1344,7 @@
     "travel_paused",
     "travel_started",
     "travel_stopped",
+    "trigger_signal",
     "undocked",
     "vehicle_boarding",
     "vehicle_crashed",
@@ -1472,6 +1480,7 @@
     "War.Status",
     "War.Territory",
     "Yami.Input",
+    "Yami.Line",
     "Yami.Map",
     "Yami.Map.Area",
     "Yami.Map.Areas",
@@ -2085,6 +2094,9 @@
     "components": [
       "loadout"
     ],
+    "condition": [
+      "conditions"
+    ],
     "consider": [
       "con"
     ],
@@ -2229,6 +2241,9 @@
     "exits": [
 
     ],
+    "export": [
+
+    ],
     "extract": [
 
     ],
@@ -2313,6 +2328,9 @@
 
     ],
     "identities": [
+
+    ],
+    "import": [
 
     ],
     "injuries": [
@@ -2412,6 +2430,9 @@
     ],
     "navigate": [
       "autopilot"
+    ],
+    "netdiag": [
+
     ],
     "north": [
       "n"
@@ -2796,6 +2817,9 @@
     "survey": [
 
     ],
+    "sysdiag": [
+
+    ],
     "takecover": [
       "cover"
     ],
@@ -2841,6 +2865,9 @@
     "time": [
 
     ],
+    "timer": [
+      "timers"
+    ],
     "title": [
 
     ],
@@ -2867,6 +2894,9 @@
     ],
     "travel": [
       "walkto"
+    ],
+    "trigger": [
+      "triggers"
     ],
     "turn": [
 

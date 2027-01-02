@@ -23,7 +23,7 @@ module YamiMUD
           case line.strip.downcase
           when /\A\d+\z/
             lines, next_conv = dialogue.choose(ch, @conv, line.to_i)
-            lines.each { |l| session.send_line(l) }
+            Presentation::Categories.about("dialogue", reply_to: ch) { lines.each { |l| session.send_line(l) } }
             next_conv ? @conv = next_conv : session.pop_handler
           when "bye", "goodbye", "leave", "q"
             session.send_line("You end the conversation.")

@@ -2,7 +2,7 @@
 
 # Configuration Reference
 
-Every setting of YamiMUD 1.2.0, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
+Every setting of YamiMUD 1.3.0, from the annotated [config/yamimud.yml](../../config/yamimud.yml) (copy it, or set only what you change: everything has a default). Running a server: [Server Administration](../guides/SERVER_ADMINISTRATION.md), [OPERATIONS.md](../OPERATIONS.md#configuration).
 
 [server](#server) · [network](#network) · [storage](#storage) · [security](#security) · [scripts](#scripts) · [metrics](#metrics) · [game](#game) · [appearance](#appearance) · [vehicles](#vehicles) · [parties](#parties) · [extraction](#extraction) · [territory](#territory) · [warfare](#warfare) · [achievements](#achievements) · [construction](#construction) · [property](#property) · [notes](#notes) · [gear](#gear) · [localization](#localization) · [presentation](#presentation) · [rpg](#rpg) · [studio](#studio) · [ai](#ai) · [env](#env) · [world](#world) · [mapping](#mapping) · [environments](#environments) · [tls](#tls) · [websocket](#websocket) · [webclient](#webclient) · [protocols](#protocols) · [mssp](#mssp) · [mudlet](#mudlet) · [logging](#logging) · [deployment](#deployment)
 
@@ -504,7 +504,7 @@ GitHub-integrated live update and deployment system (docs/DEPLOYMENT.md). Update
 |---|---|---|
 | `deployment.enabled` | `true` |  |
 | `deployment.local_sources` | `[]` | folders besides deployment/engine/inbox that 'update import' may read, e.g. ["/srv/releases"] |
-| `deployment.repository` | `"cgc44gbtf2-byte/YamiMUD"` | optional: a GitHub repository for 'update check' and 'update fetch'; null: updates from this machine only |
+| `deployment.repository` | `"cgc44gbtf2-byte/YamiMUD-Ashen-Dominion"` | optional: a GitHub repository for 'update check' and 'update fetch'; null: updates from this machine only |
 | `deployment.branch` | `"main"` |  |
 | `deployment.channel` | `"stable"` | stable \| development |
 | `deployment.auto_check` | `false` |  |

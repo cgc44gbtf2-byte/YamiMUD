@@ -13,7 +13,7 @@ module YamiMUD
   #
   # Records live in an area (id "area:key") or a zone, or globally.
   module Records
-    FIELD_TYPES = %i[string text id ref list bool int num enum hash refs json].freeze
+    FIELD_TYPES = %i[string text id ref list bool int num enum hash refs json actions].freeze
 
     BUILTIN = {
       "shop" => { "name" => :string, "keeper" => :ref, "room" => :ref, "sells" => :refs, "buys" => :list,
@@ -41,7 +41,15 @@ module YamiMUD
                             "min_spread" => :num, "grows_with" => :list, "suppressed_by" => :list, "interaction" => :num,
                             "blocked_by" => :list, "recovery" => :id, "recovery_seconds" => :num, "danger" => :num,
                             "notes" => :text },
-      "dialogue" => { "name" => :string, "start" => :id, "nodes" => :hash, "notes" => :text, "layout" => :hash }
+      "dialogue" => { "name" => :string, "start" => :id, "nodes" => :hash, "notes" => :text, "layout" => :hash },
+      # (1.3.0) docs/CONDITIONS.md, docs/TRIGGERS.md, docs/TIMERS.md
+      "condition" => { "name" => :string, "when" => :text, "message" => :text, "hidden" => :bool, "notes" => :text },
+      "trigger" => { "name" => :string, "target" => :string, "on" => :id, "match" => :hash, "who" => :string, "if" => :text,
+                     "require" => :text, "deny" => :text, "do" => :actions, "priority" => :int, "chance" => :num,
+                     "cooldown" => :num, "limit" => :int, "per" => :string, "enabled" => :bool, "owner" => :string, "notes" => :text },
+      "timer" => { "name" => :string, "target" => :string, "after" => :num, "every" => :num, "times" => :int, "jitter" => :num,
+                   "start" => :string, "if" => :text, "do" => :actions, "downtime" => :string, "catch_up" => :int,
+                   "enabled" => :bool, "owner" => :string, "notes" => :text }
     }.freeze
 
     MAX_TEXT = 4000
@@ -116,7 +124,13 @@ module YamiMUD
           list
         when :list_text
           list = v.is_a?(Array) ? v : v.to_s.split("|")
-          list.map { |x| x.to_s.strip[0, MAX_STRING] }.reject(&:empty?).first(MAX_LIST)
+          long = name.to_s == "requires" && list.find { |x| x.to_s.strip.length > Conditions::Expression::MAX_LENGTH }
+          raise ValidationError, "#{name}: a condition is longer than #{Conditions::Expression::MAX_LENGTH} characters" if long
+
+          # (a condition cut short would ask something else)
+          list.map { |x| x.to_s.strip[0, name.to_s == "requires" ? Conditions::Expression::MAX_LENGTH : MAX_STRING] }.reject(&:empty?).first(MAX_LIST)
+        when :actions # what triggers and timers do: kept as text, one each
+          Triggers::Actions.parse(v, area: :any).map { |h| Triggers::Actions.write(h) }
         when :bool then Attributes.check("indoors", v) # same yes/no parsing
         when :int
           Integer(v.to_s, exception: false) || raise(ValidationError, "#{name} must be a whole number")

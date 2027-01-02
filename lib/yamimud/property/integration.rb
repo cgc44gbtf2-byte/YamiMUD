@@ -25,6 +25,7 @@ module YamiMUD
       def subscribe!
         ev = @engine.events
         o = :property
+        ev.subscribe(:character_logout, owner: o) { |e| cleared.delete(e[:character]) }
         ev.subscribe(:before_move, owner: o, priority: -60) { |e| guarded("property move") { on_move(e) } }
         ev.subscribe(:vehicle_departing, owner: o, priority: -60) { |e| guarded("property vehicle") { on_vehicle(e) } }
         ev.subscribe(:actor_entered, owner: o) { |e| guarded("property entered") { on_entered(e) } }
@@ -35,7 +36,7 @@ module YamiMUD
         ev.subscribe(:before_craft, owner: o, priority: -60) { |e| guarded("property craft") { veto(e, e[:actor], "craft") } }
         ev.subscribe(:before_harvest, owner: o, priority: -60) { |e| guarded("property harvest") { veto(e, e[:actor], "extract") } }
         ev.subscribe(:before_extract, owner: o, priority: 5) { |e| guarded("property extraction") { on_extract(e) } }
-        ev.subscribe(:entity_destroyed, owner: o) { |e| guarded("property destroyed") { forget_furniture(e[:entity]) if e[:entity].is_a?(Item) } }
+        ev.subscribe(:entity_destroyed, owner: o) { |e| cleared.delete(e[:entity]) || guarded("property destroyed") { forget_furniture(e[:entity]) if e[:entity].is_a?(Item) } }
         biz = YamiMUD.best_effort("property: businesses") { @engine.economy.businesses }
         biz&.register_premises_check { |actor, room| premises_refusal(actor, room) } if biz.respond_to?(:register_premises_check)
         world.room_annotators << self unless world.room_annotators.include?(self)
@@ -210,12 +211,12 @@ module YamiMUD
       def on_entered(e)
         actor = e[:actor]
         to = e[:room]
+        mark = cleared.delete(actor)
         p = at(to)
         from = e[:from]
         came_from_outside = p && !(from && at(from).equal?(p))
         if p && came_from_outside
           who, extra = mover(actor)
-          mark = cleared.delete(actor)
           checked = mark && mark[0] == to.id && now - mark[1].to_f < 5
           if who && !checked && !teleport_allowed?(p) && (why = entry_refusal(who, nil, to, Array(extra)))
             back = from && !at(from) ? from : exterior(p)

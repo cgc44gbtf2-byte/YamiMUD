@@ -154,15 +154,8 @@ module YamiMUD
           ex = r.get_exit(dir) or return
           door(r, ex, e["do"])
         elsif e["signal"]
-          return if depth >= MAX_SIGNAL_DEPTH
-
-          @channels[e["signal"]].keys.each do |other|
-            next if other.equal?(item)
-
-            ospec = mech_spec(other) or next
-            target = ospec.dig("listen", e["value"].to_s) || (ospec["states"].include?(e["value"].to_s) ? e["value"].to_s : nil)
-            set_state(other, target, actor: actor, depth: depth + 1) if target && !broken?(other)
-          end
+          signal(e["signal"], e["value"].to_s, actor: actor, except: item, depth: depth)
+          @engine.events.publish(:trigger_signal, name: e["signal"], value: e["value"], room: room, actor: actor, from: item)
         elsif e["condition"]
           scope = e["condition"] == "here" ? "room:#{room&.id}" : e["condition"]
           @engine.environment.set_condition(scope, e["name"], (e["intensity"] || true), seconds: e["seconds"])
@@ -179,6 +172,20 @@ module YamiMUD
         target&.broadcast(e["message"]) if e["message"]
       rescue ValidationError => err
         Log.warn("mechanism #{item.id} effect #{e.inspect}: #{err.message}")
+      end
+
+      # Every mechanism on a channel moves to the state its `listen` gives
+      # for the value, or to the state of that name.
+      def signal(channel, value, actor: nil, except: nil, depth: 0)
+        return if depth >= MAX_SIGNAL_DEPTH || !@channels.key?(channel)
+
+        @channels[channel].keys.each do |other|
+          next if other.equal?(except)
+
+          ospec = mech_spec(other) or next
+          target = ospec.dig("listen", value) || (ospec["states"].include?(value) ? value : nil)
+          set_state(other, target, actor: actor, depth: depth + 1) if target && !broken?(other)
+        end
       end
 
       def door(room, ex, what)
@@ -314,6 +321,13 @@ module YamiMUD
         @engine.events.publish(:furniture_left, actor: actor, item: was[0], position: was[1]) if was[0]
         @engine.events.publish(:posture_changed, actor: actor, item: nil, position: nil, from: was[1])
         was
+      end
+
+      # Gone from the world (logged out, destroyed) while sitting or asleep:
+      # the place is free again, and nothing keeps them. (Until 1.3.0 a bed
+      # stayed taken by whoever had logged out in it.)
+      def forget_user(actor)
+        @users.delete(actor)
       end
 
       def get_up(actor, text = nil)

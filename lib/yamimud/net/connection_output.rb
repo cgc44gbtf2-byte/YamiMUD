@@ -17,7 +17,9 @@ module YamiMUD
         @activity&.output!(self)
         @out_buf << bytes
         @queued_total += bytes.bytesize
-        if @out_buf.bytesize + @wire.bytesize > @max_output
+        waiting = @out_buf.bytesize + @wire.bytesize
+        @most_waiting = waiting if waiting > @most_waiting
+        if waiting > @max_output
           @out_buf.clear
           @wire.clear
           close("output buffer overflow")
@@ -75,6 +77,15 @@ module YamiMUD
 
       # Bytes covered by a pending barrier (and everything after them) wait;
       # only output released by committed snapshots may be sent.
+      # Numbers about the traffic, for `netdiag`: bytes in and out, what
+      # waits to go out (and the most that ever did), since when the client
+      # has taken nothing of it.
+      def traffic
+        { "received" => @received, "sent" => @sent, "waiting" => @out_buf.bytesize + @wire.bytesize, "most_waiting" => @most_waiting,
+          "held" => held_bytes, "input_waiting" => @in_buf.bytesize, "lines_waiting" => @lines.size, "dropped_lines" => @dropped_lines,
+          "stuck_for" => @stuck_since ? (Time.now - @stuck_since).round(1) : 0 }
+      end
+
       def sendable_bytes
         return @out_buf.bytesize if @barriers.empty?
 
@@ -107,8 +118,13 @@ module YamiMUD
         return if @wire.empty?
 
         n = @stream.write_nonblock(@wire, exception: false)
-        return if n == :wait_writable || n == :wait_readable
+        if n == :wait_writable || n == :wait_readable
+          @stuck_since ||= Time.now
+          return
+        end
 
+        @sent += n
+        @stuck_since = nil
         @wire = @wire.byteslice(n..) || String.new(encoding: Encoding::BINARY)
         close(@close_after_flush) if @close_after_flush && @wire.empty? && sendable_bytes.zero? # (1.0.12: all of it out, then closed)
       rescue IOError, SystemCallError, OpenSSL::SSL::SSLError => e

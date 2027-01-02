@@ -188,7 +188,7 @@ module YamiMUD
         dp = policy("defense")
         spec = dp[kind] || {}
         f = fighter(defender)
-        f.recent_defenses << [clock_now, a.actor]
+        f.recent_defenses << [clock_now, a.actor.id] # (who, not the person: an arrow may land after the fight)
         # Is there time? Reaction (the target side's reaction statistics),
         # then execution (the target combatant's speed).
         window = via ? via[:window].to_f : (a.data.dig(:timing, :exec) || 0.5).to_f
@@ -233,7 +233,7 @@ module YamiMUD
         end
         # Several attackers at once are harder to fend off (one opponent's
         # successive blows are not "several attacks").
-        others = f.recent_defenses.map(&:last).uniq.count { |x| !x.equal?(a.actor) }
+        others = f.recent_defenses.map(&:last).uniq.count { |x| x != a.actor.id }
         base -= dp["extra_attack"].to_f * others
         c = Formulas.chance(base, Formulas.ratio(mine, theirs, ref), 0.6, 0.01, dp["max"])
         c = Combat.num(formula(:defense, c, ctx), 0.0, 1.0)

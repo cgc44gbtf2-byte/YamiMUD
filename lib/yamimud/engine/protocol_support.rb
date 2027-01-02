@@ -8,6 +8,7 @@ module YamiMUD
     #
     # GMCP sent by the engine (all content-neutral):
     #   Char.Name, Room.Info, Comm.Channel.List, Comm.Channel.Text, Core.Goodbye,
+    #   Yami.Line (what the next text is about; only to clients that ask for it),
     #   Char.Login.Default / Char.Login.Result (Mudlet GMCP authentication),
     #   Client.GUI, Client.Map, Client.Media.Default, External.Discord.Info/Status
     # Content packs send their own (e.g. Char.Vitals) with api.gmcp.
@@ -135,7 +136,7 @@ module YamiMUD
       # list. Client.Media also counts when a pack that plays sounds
       # registers it.
       def register_core_gmcp
-        %w[Char.Name Room.Info Comm.Channel].each { |n| register_gmcp_package(n) }
+        %w[Char.Name Room.Info Comm.Channel Yami.Line].each { |n| register_gmcp_package(n) }
         register_gmcp_package("Char.Login", requires: "mudlet.gmcp_login")
         register_gmcp_package("Client.GUI", requires: "mudlet.gui_url")
         register_gmcp_package("Client.Map", requires: "mudlet.map_url")

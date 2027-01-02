@@ -128,7 +128,11 @@ module YamiMUD
       # unmet requirement, or nil. Used by resources and mechanisms.
       def unmet_requirement(list, actor, room)
         Array(list).each do |cond|
-          m = Exit::CONDITION.match(cond.to_s) or return cond.to_s
+          m = Exit.plain(cond)
+          if m.nil? || (m[:kind] == "condition" && named_condition?(m[:value], room))
+            why = combined_unmet(cond, actor, room) and return why
+            next
+          end
           met = condition_met?(m[:kind], m[:value], actor, room, nil)
           met = !met if m[:neg]
           return cond.to_s unless met
@@ -137,8 +141,15 @@ module YamiMUD
       end
 
       def self.check_requirements!(list)
+        list = [list] if list.is_a?(String)
         Array(list).each do |c|
-          raise ValidationError, "requirement '#{c}': write kind:value (time, season, weather, item, flag, role, light, terrain, rule, state, condition)" unless Exit::CONDITION.match?(c.to_s)
+          next if Exit.plain(c)
+
+          begin
+            Conditions.check!(c.to_s)
+          rescue ValidationError => e
+            raise ValidationError, "requirement '#{c}': #{e.message}"
+          end
         end
         Array(list).map(&:to_s)
       end
@@ -146,7 +157,13 @@ module YamiMUD
       # First unmet condition's message, or nil.
       def failed_condition(ex, actor, room)
         ex.requires.each do |cond|
-          m = Exit::CONDITION.match(cond)
+          m = Exit.plain(cond)
+          if m.nil? || (m[:kind] == "condition" && named_condition?(m[:value], room))
+            why = combined_unmet(cond, actor, room, ex, words: false)
+            next if why.nil?
+
+            return why == true ? "Something prevents you from going that way." : why
+          end
           met = condition_met?(m[:kind], m[:value], actor, room, ex)
           met = !met if m[:neg]
           next if met
@@ -155,6 +172,29 @@ module YamiMUD
           return defn&.[](:message) || "Something prevents you from going that way."
         end
         nil
+      end
+
+      # engine.conditions (set by the engine; absent in tools).
+      attr_accessor :conditions
+
+      # A condition with a name (docs/CONDITIONS.md), unless a pack has an
+      # exit_condition of that name.
+      def named_condition?(id, room = nil)
+        !@conditions.nil? && @content&.get(:exit_condition, id).nil? && !@conditions.find(id, near: room).nil?
+      end
+
+      # nil when a combined condition holds; what is missing, in words, when
+      # not (true: it may not be told; words: false asks for that).
+      def combined_unmet(cond, actor, room, ex = nil, words: true)
+        return words ? "something is missing" : true unless @conditions
+
+        r = @conditions.ask(cond, actor: actor, room: room, exit: ex)
+        return nil if r.met
+
+        told = @conditions.refusal(r)
+        return told || true unless words
+
+        r.quiet || r.need.to_s.empty? ? "something is missing" : r.need
       end
 
       def condition_met?(kind, value, actor, room, ex)
@@ -211,7 +251,8 @@ module YamiMUD
         @hard_dirty = true
         @mutations += 1
         geo_changed!
-        room.broadcast("The way #{ex.direction} fades away.")
+        text = ex.parting || "The way #{ex.direction} fades away."
+        room.broadcast(text) unless text.empty?
         @events.publish(:exit_expired, room: room, exit: ex)
       end
 

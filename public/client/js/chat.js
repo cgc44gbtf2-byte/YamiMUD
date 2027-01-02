@@ -1,8 +1,17 @@
 // Communication tabs, notifications and the player's own logs.
 
 const TABS = [["all", "All"], ["gameplay", "Gameplay"], ["combat", "Combat"], ["general", "General"], ["tells", "Tells"], ["party", "Party"], ["faction", "Faction"],
-  ["trade", "Trade"], ["roleplay", "Roleplay"], ["system", "System"]];
+  ["trade", "Trade"], ["roleplay", "Roleplay"], ["system", "System"], ["quests", "Quests"], ["companions", "Companions"], ["vehicles", "Vehicles"], ["loot", "Loot"],
+  ["money", "Money"], ["world", "World"], ["dialogue", "Conversations"]];
 const TAB_IDS = TABS.map((t) => t[0]);
+// What a line is about (as the server says) and the tab that gathers it.
+const FEEDS = { combat: "combat", system: "system", quest: "quests", companion: "companions", vehicle: "vehicles", loot: "loot", economy: "money", faction: "faction",
+  environment: "world", survival: "world", dialogue: "dialogue" };
+// Those a player may take out of the running text. What one may have to act
+// on at once (fights, weather and places, hunger and heat, the server) stays.
+const MOVABLE = { quest: "Quests and progress", companion: "Companions", vehicle: "Mounts and vehicles", loot: "Loot", economy: "Money and trade", faction: "Factions and territories" };
+// Only in its tab? An answer to one's own command is always in the text too.
+const apart = (kind) => Object.prototype.hasOwnProperty.call(MOVABLE, kind) && Settings.data.chat.routes[kind] === "feed";
 const LOGS = { gameplay: "Gameplay", combat: "Combat", communications: "Communications", roleplay: "Roleplay", system: "System messages" };
 
 const Chat = {
@@ -54,9 +63,10 @@ const Chat = {
   line(l) {
     if (!l.plain.trim() || l.kind === "chat") return; // (what is said comes by itself)
     if (!State.me.playing) return;
-    const tab = l.kind === "combat" ? "combat" : l.kind === "system" ? "system" : "gameplay";
-    this.put({ tabs: [tab], text: l.plain, who: "", ch: "", k: l.k, quiet: true });
-    Logs.add(tab, l.plain, l.staff);
+    const own = Object.prototype.hasOwnProperty.call(FEEDS, l.kind) ? FEEDS[l.kind] : "gameplay";
+    const tabs = ["combat", "system", "gameplay"].includes(own) ? [own] : [own, "gameplay"];
+    this.put({ tabs, text: l.plain, who: "", ch: "", k: l.k, quiet: !apart(l.kind) || l.reply });
+    Logs.add(tabs[tabs.length - 1], l.plain, l.staff);
     if (l.k === "telegraph" && Settings.data.chat.notify.warnings) Toasts.show({ text: l.plain, kind: "warn", title: "Warning" });
   },
 
@@ -65,12 +75,12 @@ const Chat = {
     const now = this.tab();
     for (const t of ["all", ...m.tabs]) {
       // ("All" is all that is said: the game's own text is in the terminal)
-      if (t === "all" && m.quiet) continue;
+      if (t === "all" && (m.quiet || m.tabs.includes("gameplay"))) continue;
       const list = this.lists[t];
       list.push(m);
       if (list.length > this.KEEP) list.splice(0, list.length - this.KEEP);
       if (t === now) this.fresh = (this.fresh || []).concat(m);
-      else if (!m.mine && !m.quiet && t !== "all" && t !== "system") this.unread[t] = (this.unread[t] || 0) + 1;
+      else if (!m.mine && !m.quiet && t !== "all" && t !== "system" && t !== "gameplay") this.unread[t] = (this.unread[t] || 0) + 1;
     }
     Frame.ask("chat", () => { this.append(); this.drawTabs(); });
   },

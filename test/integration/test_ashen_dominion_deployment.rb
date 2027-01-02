@@ -159,7 +159,7 @@ class TestAshenDominionDeployment < Minitest::Test
 
     # the expanded world, and everything the player had
     pending.each { |p| assert_equal "applied", ledger.dig(p, "state"), "#{p}: #{ledger[p].inspect}" }
-    assert_equal 200, seed_rooms, "all 200 rooms"
+    assert_equal 205, seed_rooms, "all 200 rooms, and the Sealed Works (1.3.0)"
     assert_operator quests, :>, before_quests if pending.include?("ashen_dominion:1.0.10") # (the campaign)
     assert_operator quests, :>=, 125
     # (1.0.11) the storylines' opposing paths are branch groups
@@ -197,7 +197,7 @@ class TestAshenDominionDeployment < Minitest::Test
     out = back.cmd("update rollback #{baseline}", /refused|incompatible|ERR/) + back.drain(0.5)
     assert_match(/expanded by .*#{Regexp.escape(pending.last)}.*content packs that would be put back/m, out)
     assert_equal "v#{NEW}", layout.current_release_id, "still the expanded release"
-    assert_equal 200, seed_rooms
+    assert_equal 205, seed_rooms
   end
 
   def test_a_1_0_8_universe_upgrades_through_maintenance

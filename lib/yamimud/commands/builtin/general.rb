@@ -40,6 +40,7 @@ module YamiMUD
             ctx.require_args!
             target = ctx.find_target(ctx.args) or ctx.fail!("You don't see that here.")
             ctx.reply(Views.entity(target, ctx.actor, detail: :examine))
+            examined(ctx, target)
           end
 
           r.register("exits", priority: 20, help: "List the exits from this room.") do |ctx|
@@ -174,10 +175,14 @@ module YamiMUD
           if (m = a.match(/\A(?:in|inside)\s+(.+)\z/i))
             target = ctx.find_target(m[1]) or ctx.fail!("You don't see that here.")
             ctx.fail!("That is not a container.") unless target.is_a?(Item) && target.container?
-            return ctx.reply(Views.entity(target, ctx.actor))
+            ctx.reply(Views.entity(target, ctx.actor))
+            return examined(ctx, target)
           end
           target = ctx.find_target(a)
-          return ctx.reply(Views.entity(target, ctx.actor)) if target
+          if target
+            ctx.reply(Views.entity(target, ctx.actor))
+            return examined(ctx, target)
+          end
 
           # From inside a vehicle (a ship's bridge, a carrier's bay): the
           # room it is in.
@@ -190,6 +195,12 @@ module YamiMUD
           text = ex.description.empty? ? "You see nothing special that way." : ex.description
           text += "\nThe #{ex.name} is #{ex.closed? ? 'closed' : 'open'}." if ex.door?
           ctx.reply(text)
+          examined(ctx, ex)
+        end
+
+        # Someone has had a closer look at something (or through an exit).
+        def examined(ctx, target)
+          ctx.engine.events.publish(:examined, actor: ctx.actor, target: target, room: ctx.room)
         end
       end
     end

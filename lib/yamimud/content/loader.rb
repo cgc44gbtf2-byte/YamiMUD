@@ -101,10 +101,74 @@ module YamiMUD
           raise ContentError, "reload of #{name} failed while registering (#{e.class}: #{e.message}); previous version restored"
         end
         @loaded[name] = ctx
+        @replaced&.delete(name)
         @engine.behavior_runner.reattach_all
         missing = @engine.world.npcs.flat_map(&:behaviors).uniq.reject { |b| @engine.content.get(:behavior, b) }
         Log.warn("after reloading #{name}, NPCs reference missing behaviours: #{missing.join(', ')}") unless missing.empty?
         ctx
+      end
+
+      # Kinds of definition that can be replaced by themselves (everything
+      # that reads them reads the registry each time).
+      RELOADABLE = { "conditions" => %i[condition condition_kind], "triggers" => %i[trigger], "timers" => %i[timer] }.freeze
+
+      # Replaces only those definitions of a running pack with what its files
+      # say now: the whole pack is read and checked as for a full reload
+      # (pinning included), but commands, hooks, tasks and every other
+      # definition stay as they run. What was there before is kept for
+      # #undo_definitions. If the new ones cannot be taken up, the old ones
+      # are back before this returns.
+      def reload_definitions(name, parts)
+        old = @loaded[name] or raise ContentError, "content pack #{name} is not loaded"
+        kinds = parts.flat_map { |x| RELOADABLE.fetch(x.to_s) { raise ContentError, "#{x} cannot be reloaded by themselves (#{RELOADABLE.keys.join(', ')})" } }
+        ctx = build(name)
+        validate!(ctx)
+        before = old.definitions.select { |d| kinds.include?(d.kind) }
+        fresh = ctx.definitions.select { |d| kinds.include?(d.kind) }
+        swap_definitions(old, kinds, before, fresh)
+        (@replaced ||= {})[name] = { kinds: kinds, definitions: before }
+        changes(before, fresh)
+      end
+
+      # The definitions from before the last #reload_definitions again.
+      def undo_definitions(name)
+        old = @loaded[name] or raise ContentError, "content pack #{name} is not loaded"
+        was = @replaced&.delete(name) or raise ContentError, "nothing of #{name} has been reloaded by itself since it was loaded"
+        now = old.definitions.select { |d| was[:kinds].include?(d.kind) }
+        swap_definitions(old, was[:kinds], now, was[:definitions])
+        changes(now, was[:definitions])
+      end
+
+      def swap_definitions(ctx, kinds, from, to)
+        put = lambda do |list|
+          @engine.content.replace_definitions(ctx.pack_name, kinds, list.each { |d| d.finalize! unless d.frozen? })
+          ctx.definitions.reject! { |d| kinds.include?(d.kind) }
+          ctx.definitions.concat(list)
+          @engine.rebuild_triggers
+        end
+        put.call(to)
+      rescue StandardError, ScriptError => e
+        put.call(from)
+        raise ContentError, "#{ctx.pack_name}: #{e.message}; the definitions from before are back"
+      end
+
+      # What a reload of a pack would change, without changing anything:
+      # definitions, commands and hooks that come, go or differ.
+      def preview(name)
+        old = @loaded[name] or raise ContentError, "content pack #{name} is not loaded"
+        ctx = build(name)
+        validate!(ctx)
+        names = ->(c) { c.commands.map { |n, _, _| n.to_s } }
+        { "definitions" => changes(old.definitions, ctx.definitions), "commands" => { "new" => names.(ctx) - names.(old), "gone" => names.(old) - names.(ctx) },
+          "hooks" => [old.hooks.size, ctx.hooks.size], "tasks" => [old.timers.size, ctx.timers.size] }
+      end
+
+      # {"new" => [...], "gone" => [...], "changed" => [...]} by kind and id.
+      def changes(from, to)
+        a = from.to_h { |d| [d.to_s, d] }
+        b = to.to_h { |d| [d.to_s, d] }
+        says = ->(d) { [d.attributes.inspect.gsub(/0x\h+/, ""), d.hooks.transform_values { |h| h.respond_to?(:source_location) ? h.source_location&.last : nil }] }
+        { "new" => b.keys - a.keys, "gone" => a.keys - b.keys, "changed" => (a.keys & b.keys).reject { |k| says.(a[k]) == says.(b[k]) } }
       end
 
       # Evaluates and validates a pack without registering anything
@@ -149,6 +213,7 @@ module YamiMUD
             problems << "#{d}: timer interval must be >= 0.1s" unless t[:interval].to_f >= 0.1
           end
         end
+        problems.concat(definition_problems(ctx))
         ctx.commands.each do |cname, opts, block|
           cname = cname.to_s.downcase
           problems << "command '#{cname}': invalid name" unless Commands::Registry::NAME_PATTERN.match?(cname)
@@ -193,6 +258,23 @@ module YamiMUD
         return true if problems.empty?
 
         raise ContentError, "content pack #{name} failed validation:\n  #{problems.join("\n  ")}"
+      end
+
+      # Conditions, triggers and timers a pack defines (the kinds of
+      # condition it brings itself are known to them).
+      def definition_problems(ctx)
+        known = ctx.definitions.select { |d| d.kind == :condition_kind }.map { |d| d.id.to_s }
+        ctx.definitions.filter_map do |d|
+          case d.kind
+          when :condition then Conditions.check!(Conditions.data_of(d)["when"].to_s, known: known)
+          when :condition_kind then raise ValidationError, "needs a met block: met { |c, value| ... }" unless d.hook?(:met)
+          when :trigger then Triggers.check(Conditions.data_of(d), known: known)
+          when :timer then Timers.check(Conditions.data_of(d), known: known)
+          end
+          nil
+        rescue ValidationError => e
+          "#{d.kind} #{d.id}: #{e.message}"
+        end
       end
 
       def unload(name)

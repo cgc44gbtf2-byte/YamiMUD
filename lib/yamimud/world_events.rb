@@ -151,7 +151,7 @@ module YamiMUD
       params = rec["params"] || {}
       @fired[entry.id] += 1
       case rec["action"].to_s
-      when "message" then announce(entry.scope, rec["message"].to_s, outdoors: params["outdoors"])
+      when "message" then Presentation::Categories.about("environment") { announce(entry.scope, rec["message"].to_s, outdoors: params["outdoors"]) }
       when "condition"
         @engine.environment.set_condition(params["scope"] || entry.scope || raise(ValidationError, "condition needs a scope"),
                                           params["name"], params.fetch("value", true), seconds: params["seconds"])

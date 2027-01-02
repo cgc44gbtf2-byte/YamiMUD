@@ -40,6 +40,7 @@ Start with the guide for what you are doing; each links to the detailed document
 | [INSTALL.md](INSTALL.md) | from an empty server to a running game: installing, starting by itself, ports, becoming owner, updating |
 | [OPERATIONS.md](OPERATIONS.md) | starting, launcher options, configuration, hot reboot, benchmarks, backups and restores, upgrading |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | GitHub-integrated live updates, isolated release directories, staged validation, copyover deployment, Studio panel, and rollback |
+| [DIAGNOSTICS.md](DIAGNOSTICS.md) | what the server holds, what grows, what should be gone, and how connections are doing (1.3.0) |
 | [PROTOCOLS.md](PROTOCOLS.md) | client protocols, Mudlet, MUD directories |
 | [SECURITY.md](SECURITY.md) | the security model in brief |
 | [HARDENING.md](HARDENING.md) | the hardening report: threats, defences, failure handling |
@@ -53,6 +54,10 @@ Start with the guide for what you are doing; each links to the detailed document
 | [SHOWCASE.md](SHOWCASE.md) | the optional pack that joins the demonstration areas, and its settings |
 | [WORLD_BUILDING.md](WORLD_BUILDING.md) | geography, terrain, exits, time and weather, routines, drafts and revisions, generation, shops, factions, quests |
 | [AUTONOMY.md](AUTONOMY.md) | autonomous NPCs, dialogue, economy, mechanisms, resources and conditions |
+| [CONDITIONS.md](CONDITIONS.md) | conditions: one way to ask, everywhere, with *and*, *or* and *not* (1.3.0) |
+| [TRIGGERS.md](TRIGGERS.md) | triggers: when this happens here, do these things; events, actions, testing and tracing (1.3.0) |
+| [TIMERS.md](TIMERS.md) | timers that outlive the server (1.3.0) |
+| [PORTABLE.md](PORTABLE.md) | areas, zones and records as a file, and reading them in (1.3.0) |
 | [STUDIO.md](STUDIO.md) | the World Building Studio |
 
 ## Optional game systems

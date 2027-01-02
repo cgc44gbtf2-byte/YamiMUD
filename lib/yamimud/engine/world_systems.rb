@@ -51,6 +51,14 @@ module YamiMUD
       def environs = (@environs ||= Environs::System.new(self))
       # What the web client needs besides GMCP (WebUI::System).
       def webui = (@webui ||= WebUI::System.new(self))
+      # Conditions that can be combined, and named (Conditions::System).
+      def conditions = (@conditions ||= Conditions::System.new(self))
+      # "When this happens here, do that", as data (Triggers::System).
+      def triggers = (@triggers ||= Triggers::System.new(self))
+      # Timers that outlive the server (Timers::System).
+      def timers = (@timers ||= Timers::System.new(self))
+      # What the server holds and does, for administrators (Diagnostics::System).
+      def diagnostics = (@diagnostics ||= Diagnostics::System.new(self))
       # live updates and deployments (Deployment::System).
       def deployment = (@deployment ||= Deployment::System.new(self))
 
@@ -76,7 +84,10 @@ module YamiMUD
         environs.rebuild!
         @gameplay&.records_changed! # record types may have changed
         @presentation&.records_changed!
-        @world_systems_ready && restart_world_systems
+        return conditions.rebuild! unless @world_systems_ready
+
+        restart_world_systems
+        rebuild_triggers
       end
 
       def record_fields(defn)
@@ -94,6 +105,7 @@ module YamiMUD
         @environment = Environment.new(self)
         @world.environment = @environment
         @world.script_api = api
+        @world.conditions = conditions
         @world.role_of = ->(char) { @accounts.find(char.account_name)&.role }
         @world.schedule_all_exit_expiries
         @world.jobs = @jobs
@@ -130,6 +142,24 @@ module YamiMUD
         @world_systems_ready = true
         restart_world_systems
         @world.routine_runner = @routines if config["world.routines"] != false
+        conditions.rebuild!
+        triggers.start
+        timers.start
+        diagnostics.start
+      end
+
+      # After definitions changed: conditions first, the others read them.
+      def rebuild_triggers
+        conditions.rebuild!
+        triggers.rebuild!
+        timers.rebuild!
+      end
+
+      # After a trigger, a timer or a named condition was edited, and nothing else.
+      def triggers_changed
+        @gameplay&.records_changed!
+        @presentation&.records_changed!
+        rebuild_triggers if @world_systems_ready
       end
 
       # (Re)reads calendars and climates from content and restarts the
@@ -171,6 +201,7 @@ module YamiMUD
         @interactions&.definitions_changed!
         @dynamics&.load_types
         @brain && @world.npcs.each { |n| @brain.attach(n) }
+        rebuild_triggers
       end
     end
   end

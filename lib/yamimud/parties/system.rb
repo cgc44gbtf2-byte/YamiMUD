@@ -186,7 +186,7 @@ module YamiMUD
         ev = @engine.events
         o = :parties
         %i[character_login character_restored character_reconnect].each { |n| ev.subscribe(n, owner: o) { |e| logged_in(e[:character]) } }
-        ev.subscribe(:character_logout, owner: o) { |e| logged_out(e[:character]) }
+        ev.subscribe(:character_logout, owner: o) { |e| forget_shares(e[:character]) && logged_out(e[:character]) }
         ev.subscribe(:character_linkdead, owner: o) { |e| logged_out(e[:character], linkdead: true) }
         ev.subscribe(:saving_all, owner: o) { save(force: true) }
         ev.subscribe(:after_move, owner: o) do |e|

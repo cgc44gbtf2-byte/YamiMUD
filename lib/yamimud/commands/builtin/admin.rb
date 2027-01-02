@@ -215,20 +215,50 @@ module YamiMUD
             end
           end
 
-          r.register("reload", capability: "owner", category: "admin", usage: "reload <pack>",
-                               help: "Hot-reload a content pack from disk. The old version stays if the new one fails.") do |ctx|
+          r.register("reload", capability: "owner", category: "admin", usage: "reload <pack> [check | conditions | triggers | timers | undo]",
+                               help: "Hot-reload a content pack from disk, or only some of its definitions. 'check' shows what would change. " \
+                                     "The old version stays if the new one fails.") do |ctx|
             ctx.require_args!
-            name = ctx.arg(0)
-            ctx.fail!("Pack #{name} is not loaded.") unless ctx.engine.loader.loaded.key?(name)
-            begin
-              ctx.engine.loader.reload(name)
-              Log.audit("RELOAD #{name} by #{ctx.actor.name}")
-              ctx.reply("Content pack #{name} reloaded.")
-            rescue StandardError, ScriptError => e
-              incident = Log.exception(e, "reloading #{name}")
-              ctx.reply("{red}Reload failed; the previous version is still active (incident #{incident}).{x}\n#{ANSI.escape(e.message)}")
-            end
+            reload(ctx)
           end
+        end
+
+        def reload(ctx)
+          name, *parts = ctx.argv
+          loader = ctx.engine.loader
+          ctx.fail!("Pack #{name} is not loaded.") unless loader.loaded.key?(name)
+          known = Content::Loader::RELOADABLE.keys
+          parts = parts.map(&:downcase).uniq
+          ctx.usage! unless parts.empty? || parts == %w[check] || parts == %w[undo] || (parts - known).empty?
+          begin
+            case parts.first
+            when nil
+              loader.reload(name)
+              said = "Content pack #{name} reloaded."
+            when "check" then return ctx.reply("{bwhite}#{name}: nothing is wrong with its files{x}\n#{reload_preview(loader.preview(name))}")
+            when "undo" then said = "#{name}: the definitions from before are back. #{change_words(loader.undo_definitions(name))}"
+            else said = "#{name}: #{parts.join(' and ')} reloaded, and nothing else. #{change_words(loader.reload_definitions(name, parts))} ('reload #{name} undo' puts the old ones back.)"
+            end
+            Log.audit("RELOAD #{ctx.argv.join(' ')} by #{ctx.actor.name}")
+            ctx.reply(said)
+          rescue StandardError, ScriptError => e
+            raise if e.is_a?(CommandError)
+
+            incident = Log.exception(e, "reloading #{name}")
+            ctx.reply("{red}Reload failed; the previous version is still active (incident #{incident}).{x}\n#{ANSI.escape(e.message)}")
+          end
+        end
+
+        def change_words(c)
+          words = c.filter_map { |k, l| "#{l.size} #{k}#{" (#{l.first(6).join(', ')}#{', ...' if l.size > 6})" unless l.empty?}" unless l.empty? }
+          words.empty? ? "Nothing is different." : "#{words.join('; ')}."
+        end
+
+        def reload_preview(r)
+          out = ["  definitions  #{change_words(r['definitions'])}", "  commands     #{change_words(r['commands'])}"]
+          out << "  hooks        #{r['hooks'].join(' now, ')} then" if r["hooks"].uniq.size > 1
+          out << "  tasks        #{r['tasks'].join(' now, ')} then" if r["tasks"].uniq.size > 1
+          (out << "Nothing has been changed. 'reload <pack>' takes it up.").join("\n")
         end
 
         # -- gmcp (1.0.29): docs/PROTOCOLS.md#watching-gmcp ---------------------------------------

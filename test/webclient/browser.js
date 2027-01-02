@@ -35,9 +35,10 @@ const { KIND, ENGINE, launch, context } = require("./browsers.js");
     const p = await ctx.newPage(); const s = { p, ctx, socks: [], got: [], errors: [], opened: 0 };
     p.on("pageerror", (e) => s.errors.push(String(e))); p.on("console", (m) => { if (m.type() === "error" && !/Viewport argument key .* ignored/.test(m.text())) s.errors.push(m.text()); }); // (WebKit does not know one word that is for Android's keyboard)
     p.on("request", (r) => { if (!r.url().startsWith(url) && !/^(data|blob):/.test(r.url())) s.errors.push(`outside request: ${r.url()}`); });
+    if (options.lettersAfter) await p.route(/JetBrainsMono/, async (route) => { await new Promise((r) => setTimeout(r, options.lettersAfter)); s.late = (s.late || 0) + 1; await route.continue(); });
     await p.routeWebSocket(/.*/, (ws) => { s.opened += 1; s.ws = ws; ws.onMessage((m) => s.got.push(typeof m === "string" ? m : `> ${m.toString().replace(/\n$/, "")}`)); if (options.greet) options.greet(s); });
     // (the client keeps its parts to itself: the test asks for three of them by the end of the script)
-    await p.route(/client\/client\.js/, async (route) => { const r = await route.fetch(); const text = await r.text(); await route.fulfill({ response: r, body: text.replace(/\}\)\(\);\s*$/, "window.parts = { Atlas, Big, $ };\n})();\n") }); });
+    await p.route(/client\/client\.js/, async (route) => { const r = await route.fetch(); const text = await r.text(); await route.fulfill({ response: r, body: text.replace(/\}\)\(\);\s*$/, "window.parts = { Atlas, Big, Chat, Settings, $ };\n})();\n") }); });
     s.g = (n, d) => s.ws.send(`${n} ${JSON.stringify(d)}`);
     s.line = (t, tag) => { if (tag) s.g("Yami.UI.Line", tag); s.ws.send(Buffer.from(`${t}\r\n`)); };
     s.text = (sel) => p.$eval(sel, (e) => e.innerText.replace(/\s*\n\s*/g, " | ").trim());
@@ -48,6 +49,13 @@ const { KIND, ENGINE, launch, context } = require("./browsers.js");
     return s;
   };
 
+  // Does just so many characters fit on a line of the terminal as the server was told last?
+  const told = (s) => JSON.parse(s.got.filter((x) => /^Yami\.UI\.(Hello|Size) /.test(x) && /"cols"/.test(x)).pop().replace(/^\S+ /, "")).cols;
+  const fits = async (s) => {
+    await s.p.evaluate(() => document.fonts.ready.then(() => 0)); await s.wait(400);
+    return s.p.evaluate((n) => { const l = document.createElement("div"); l.className = "ln"; l.textContent = "0".repeat(n); const one = document.createElement("div"); one.className = "ln"; one.textContent = "0"; document.querySelector("#out").append(l, one); const same = l.getBoundingClientRect().height === one.getBoundingClientRect().height; l.textContent += "0"; const more = l.getBoundingClientRect().height > one.getBoundingClientRect().height; l.remove(); one.remove(); return [same, more]; }, told(s));
+  };
+
   // -- signing in ------------------------------------------------------------------------------
   {
     const s = await fresh(); const { p } = s;
@@ -55,7 +63,8 @@ const { KIND, ENGINE, launch, context } = require("./browsers.js");
     const look = () => p.evaluate(() => ({ logo: !!document.querySelector("#signin .logo.word").getClientRects().length, gem: !!document.querySelector("#signin .logo.mark").getClientRects().length, theme: document.documentElement.dataset.theme, icon: document.querySelector("link[rel=icon]").href.length > 100 }));
     out.brand = {}; s.g("Char.Login.Default", {}); for (const [k, w] of [["own", { game: "YamiMUD", logo: "full", theme: "yamimud" }], ["longer", { game: "YamiMUD II", logo: "mark", theme: "yamimud" }], ["game", { game: "Test Game" }]]) { s.g("Yami.UI.Welcome", { v: 1, key: "test", ...w }); await s.wait(80); out.brand[k] = { ...await look(), title: await s.text("#signin-title") }; }
     s.g("Yami.UI.Welcome", { v: 1, game: "Test Game", key: "test", login: { new: true } }); s.g("Char.Login.Default", { type: ["password-credentials"] }); await s.wait(150);
-    { const said = JSON.parse(s.got.find((x) => x.startsWith("Yami.UI.Hello")).replace(/^\S+ /, "")); out.cols = said.cols; out.cols_fit = await p.evaluate((n) => { const l = document.createElement("div"); l.className = "ln"; l.textContent = "0".repeat(n); const one = document.createElement("div"); one.className = "ln"; one.textContent = "0"; document.querySelector("#out").append(l, one); const same = l.getBoundingClientRect().height === one.getBoundingClientRect().height; l.textContent += "0"; const more = l.getBoundingClientRect().height > one.getBoundingClientRect().height; l.remove(); one.remove(); return [same, more]; }, said.cols); out.send_back = await p.evaluate(() => getComputedStyle(document.querySelector("#signin-form button[type=submit]")).backgroundColor); } out.signin_shown = await p.isVisible("#signin-form"); out.signin_focus = await p.evaluate(() => document.activeElement.id);
+    out.cols = JSON.parse(s.got.find((x) => x.startsWith("Yami.UI.Hello")).replace(/^\S+ /, "")).cols; out.cols_fit = await fits(s);
+    { out.send_back = await p.evaluate(() => getComputedStyle(document.querySelector("#signin-form button[type=submit]")).backgroundColor); } out.signin_shown = await p.isVisible("#signin-form"); out.signin_focus = await p.evaluate(() => document.activeElement.id);
     await p.keyboard.type("mira"); await p.keyboard.press("Tab"); await p.keyboard.type("hunter22"); await p.keyboard.press("Enter"); await s.wait(150);
     out.credentials = s.got.find((x) => x.startsWith("Char.Login.Credentials")); out.pass_left = await p.inputValue("#si-pass");
     s.g("Char.Login.Result", { success: false, message: "Invalid credentials" }); await s.wait(100); out.signin_error = await s.text("#signin-note");
@@ -68,6 +77,13 @@ const { KIND, ENGINE, launch, context } = require("./browsers.js");
     await p.fill("#cmd", "password old new"); await p.press("#cmd", "Enter"); await s.wait(100);
     out.after_mask = { text: /topsecret1|hunter22|password old/.test(await p.evaluate(() => document.body.innerText)), stored: /topsecret1|hunter22|password old/.test(await p.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))) };
     out.signin_errors = s.errors; await s.ctx.close();
+  }
+
+  // -- the typeface arrives long after the connection: its letters have another width ---------------
+  {
+    const s = await fresh({ lettersAfter: 1500 });
+    const first = told(s); await s.wait(1700); const fit = await fits(s);
+    out.late = { first, then: told(s), fit, files: s.late || 0 }; out.late_errors = s.errors; await s.ctx.close();
   }
 
   // -- what is shown, and what can't be done through it -------------------------------------------
@@ -103,6 +119,12 @@ const { KIND, ENGINE, launch, context } = require("./browsers.js");
     n = s.got.length; await p.click("#hotbar .hot >> nth=0"); await s.wait(60); out.hot_click = s.sent(n);
     // out of a fight, an attack goes at whoever is selected
     s.g("Char.Combat", { engaged: false }); await s.wait(150); out.fight_after = await p.isVisible("#fight"); await p.click("#body-occupants .person"); await p.keyboard.press("Escape"); await p.evaluate(() => document.activeElement.blur()); n = s.got.length; await p.keyboard.press("1"); await s.wait(60); out.aimed = s.sent(n);
+    // what a line is about: a tab for each, out of the running text only if asked, answers always there
+    { s.line("The quest log turns a page.", { c: "quest" }); s.line("Rain begins to fall.", { c: "environment" }); s.line("Plain words."); await s.wait(120); const tab = (t) => p.evaluate((x) => { const { Chat } = window.parts; Chat.show(x); return [...document.querySelectorAll("#chat-list .msg .said")].map((e) => e.textContent); }, t);
+      const shown = async (w) => (await s.text("#out")).includes(w); out.feeds = { both: [await shown("turns a page"), await shown("Rain begins"), await shown("Plain words")], quests: await tab("quests"), world: await tab("world"), gameplay: (await tab("gameplay")).slice(-3) };
+      await p.evaluate(() => { const { Settings } = window.parts; Settings.data.chat.routes.quest = "feed"; Settings.data.chat.routes.environment = "feed"; Settings.save("chat"); });
+      s.line("A second page.", { c: "quest" }); s.line("Your quests: none.", { c: "quest", r: true }); s.line("Thunder rolls.", { c: "environment" }); await s.wait(150);
+      out.feeds.apart = [await shown("A second page"), await shown("Your quests: none"), await shown("Thunder rolls")]; out.feeds.quests_after = await tab("quests"); await tab("all"); s.line("A third page.", { c: "quest" }); await s.wait(120); out.feeds.unread = await p.evaluate(() => document.querySelector("#tab-quests .count") && document.querySelector("#tab-quests .count").textContent); }
     out.fight_errors = s.errors.slice(); await s.ctx.close();
   }
 

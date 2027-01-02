@@ -71,6 +71,7 @@ class TestWorldBuildingIntegration < Minitest::Test
     a.cmd("redit set capacity lots", "capacity must be a number")
     a.cmd("xedit east set requires flag:flying", "requires = flag:flying")
     a.cmd("e", "Something prevents you")
+    a.cmd("xedit east set requires (flag:flying and player) or flag:clerk", "requires = (flag:flying and player) or flag:clerk")
     a.cmd("xedit east set requires none", "requires = (none)")
     a.cmd("medit crier create", "Created npc prototype sanctum:crier")
     a.cmd(%(medit crier set routine [{"at":"06:00","goto":"sanctum:garden","say":"Morning!"}]), "routine = ")

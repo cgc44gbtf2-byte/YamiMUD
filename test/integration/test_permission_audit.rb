@@ -28,12 +28,12 @@ class PermissionAuditTest < Minitest::Test
   # -- commands --------------------------------------------------------------------------------------------
 
   COMMANDS = {
-    "build" => %w[aedit alist asave aset buildnet bulk clone combatadmin dig draft eedit envcond envinfo envset eset fedit gear
+    "build" => %w[aedit alist asave aset buildnet bulk clone combatadmin condition dig draft eedit envcond envinfo envset eset fedit gear
                   generate goto link mech medit mind oedit pcreate plist pset pshow purge qedit rcreate recedit reclist redit
-                  reset revision rlist rooms rpgres rpgstat rset sedit shopstate simstat spawn stat tedit template unlink vehicleadmin
+                  reset revision rlist rooms rpgres rpgstat rset sedit shopstate simstat spawn stat tedit template timer trigger unlink vehicleadmin
                   wevent where xedit zcreate zedit zlist], # (1.0.14: rooms and where only show places, as goto already reaches them)
-    "admin" => %w[achadmin acreate adminnet announce backup ban boardadmin buildadmin companionadmin copyover depositadmin gmcp grant integrity kick ledger metrics notemod repset
-                  propertyadmin restore saveall setrole shutdown storage territoryadmin tls transfer unban update users waradmin zdelete],
+    "admin" => %w[achadmin acreate adminnet announce backup ban boardadmin buildadmin companionadmin copyover depositadmin export gmcp grant import integrity kick ledger metrics netdiag notemod repset
+                  propertyadmin restore saveall setrole shutdown storage sysdiag territoryadmin tls transfer unban update users waradmin zdelete],
     "owner" => %w[reload]
   }.freeze
 
@@ -305,6 +305,14 @@ class PermissionAuditTest < Minitest::Test
     npc = croom("stable").npcs.find { |n| n.proto_id == "companions:stablemaster" }
     wolf = @world.spawn("companions:wolf_cub", into: croom("den"))
     pia = owner("Pia", "stable")
+    # (1.3.0) a trigger and a timer of the area's own, and one of nobody's
+    recs = @world.areas["companions"].records
+    (recs["trigger"] ||= {})["audit"] = YamiMUD::Records.check("trigger", { "target" => "room:stable", "on" => "after_enter", "do" => ["message Hm."] })
+    (recs["timer"] ||= {})["audit"] = YamiMUD::Records.check("timer", { "target" => "room:stable", "every" => 600, "do" => ["message Hm."] })
+    (@world.geography.records["trigger"] ||= {})["audit_all"] = YamiMUD::Records.check("trigger", { "target" => "world", "on" => "phase", "do" => ["run nothing"] })
+    @engine.world_definitions_changed
+    timer = { "id" => "companions:audit", "owner" => "room:companions:stable" }
+    content = JSON.generate(YamiMUD::Building::Portable.new(@engine).export(["area:sanctum"]))
     pup = @cs.grant!(pia, "wolf_pup") # (in the companions area, which Bob builds; but Pia's: admins', 0.27.1)
     [
       ["GET /api/npc", :admin, { "id" => pup.id }],
@@ -314,6 +322,19 @@ class PermissionAuditTest < Minitest::Test
       ["POST /api/resources/entity", :admin, { "id" => pup.id, "changes" => [{ "op" => "set", "resource" => "health", "value" => 10 }] }],
       ["GET /api/gear/entity", :admin, { "id" => pup.id }],
       ["POST /api/gear/entity", :admin, { "id" => pup.id, "changes" => [{ "op" => "give", "proto" => "companions:leather_collar" }] }],
+      ["GET /api/triggers", :any, {}], ["GET /api/trigger/words", :any, {}], ["GET /api/timers", :any, {}],
+      ["POST /api/trigger/preview", :area, { "id" => "companions:audit" }], ["POST /api/trigger/preview", :admin, { "id" => "companions:audit", "player" => "Pia" }],
+      ["POST /api/trigger/preview", :admin, { "id" => "audit_all" }],
+      ["POST /api/trigger/switch", :area, { "id" => "companions:audit", "on" => false }], ["POST /api/trigger/switch", :admin, { "id" => "audit_all", "on" => false }],
+      ["POST /api/trigger/reset", :area, { "id" => "companions:audit" }],
+      ["POST /api/trigger/trace", :area, { "trigger" => "companions:audit", "minutes" => 1 }], ["POST /api/trigger/trace", :admin, { "all" => true }],
+      ["POST /api/trigger/trace", :admin, { "player" => "Pia" }], ["GET /api/trigger/trace", :any, {}],
+      ["POST /api/timer/run", :area, timer.merge("verb" => "pause")], ["POST /api/timer/run", :area, timer.merge("verb" => "resume")],
+      ["POST /api/condition/preview", :any, { "when" => "time:night" }], ["POST /api/condition/preview", :admin, { "when" => "item:companions:raw_meat", "player" => "Pia" }],
+      ["GET /api/export", :admin, { "what" => "area:companions" }],
+      ["POST /api/import/plan", :admin, { "text" => content }], ["POST /api/import/apply", :admin, { "text" => content }],
+      ["GET /api/diagnostics", :admin, {}], ["POST /api/diagnostics/snapshot", :admin, { "name" => "audit" }],
+      ["GET /api/diagnostics/compare", :admin, { "from" => "audit" }], ["GET /api/diagnostics/connections", :admin, {}], ["POST /api/diagnostics/leaks", :admin, {}],
       ["GET /api/session", :any, {}], ["GET /api/tree", :any, {}], ["GET /api/terrains", :any, {}],
       ["GET /api/search", :any, { "q" => "stable" }],
       ["GET /api/area", :area, { "area" => "companions" }], ["GET /api/rooms", :area, { "area" => "companions" }],

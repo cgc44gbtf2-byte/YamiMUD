@@ -13,8 +13,10 @@ module LeakSupport
   # 10,000 and emptied whenever the hour or the weather changes, so its size
   # between rounds depends on when the game clock last ticked (seen once:
   # 0 -> 8 rooms, the memo emptied just before the first measurement).
+  # (1.3.0) the hourly numbers of `sysdiag history`: 48 of them, and the
+  # rounds are not two days long (held in test_diagnostics_reports.rb).
   BOUNDED = [/\Aengine\.@metrics\./, /\Aengine\.@combat\.@archive/, /\Aengine\.@combat\.@rewarded\z/,
-             /\Aengine\.@appearance\.@light_memo/].freeze
+             /\Aengine\.@appearance\.@light_memo/, /\Aengine\.@diagnostics\.@history/].freeze
 
   WARMUP = 4
   ROUNDS = (ENV["LEAK_ROUNDS"] || 12).to_i
@@ -72,6 +74,44 @@ module LeakSupport
 
   # Runs the scenario; `round` returns the objects the round created and
   # removed again (they must be collected).
+  # Every way from the engine's own parts (and the NPCs' fighting state) to
+  # an object that should be gone: ["engine.@rpg.@sent{key}", ...].
+  def who_holds(root, *targets, max_nodes: 1_500_000)
+    want = {}.compare_by_identity
+    targets.each { |t| want[t] = true }
+    out = []
+    seen = {}.compare_by_identity
+    queue = [[root, "engine"]]
+    i = 0
+    while i < queue.size && i < max_nodes
+      obj, path = queue[i]
+      queue[i] = nil
+      i += 1
+      if want.key?(obj)
+        out << path
+        next
+      end
+      next if seen[obj]
+
+      seen[obj] = true
+      add = ->(v, step) { queue << [v, "#{path}#{step}"] if v.is_a?(Proc) || !leaf?(v) }
+      case obj
+      when Hash
+        obj.each do |k, v|
+          add.(v, "[#{k.is_a?(Symbol) || k.is_a?(String) ? k.to_s[0, 30] : k.class.name.split('::').last}]")
+          add.(k, "{key}")
+        end
+      when Array, Set then obj.each { |v| add.(v, "[]") }
+      when Proc
+        b = obj.binding
+        b.local_variables.each { |n| add.(b.local_variable_get(n), "(#{obj.source_location&.join(':').to_s.split('/').last} #{n})") }
+      when Struct then obj.each_pair { |n, v| add.(v, ".#{n}") }
+      end
+      obj.instance_variables.each { |iv| add.(obj.instance_variable_get(iv), ".#{iv}") } unless obj.is_a?(Module) || obj.is_a?(Thread)
+    end
+    out.uniq
+  end
+
   def check_leaks(name, ignore: [], &round)
     WARMUP.times { |i| Thread.new { round.call(i) }.join }
     refs = []

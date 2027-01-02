@@ -133,7 +133,10 @@ module YamiMUD
     def start
       @calendars.each_key { |id| @engine.scheduler.cancel_owner([self, id]) }
       load_calendars
-      load_state
+      # (once: when a content pack is reloaded, what has happened since the
+      # last save is here and not in the file yet)
+      load_state unless @loaded
+      @loaded = true
       @engine.scheduler.cancel_owner(self)
       @calendars.each_key { |id| schedule_tick(id) }
       @conditions.each { |scope, h| h.each { |name, c| schedule_condition_expiry(scope, name, c["until"]) } }
@@ -488,7 +491,7 @@ module YamiMUD
         next if p.session.nil? || @world.env(room)["indoors"] || room.flag?("no_weather") || !simulated?(room)
         next unless calendar_for(room).id == cal_id
 
-        p.send_text("{dim}#{text}{x}")
+        Presentation::Categories.about("environment") { p.send_text("{dim}#{text}{x}") }
       end
     end
 
@@ -498,7 +501,7 @@ module YamiMUD
         next if p.session.nil? || @world.env(room)["indoors"] || room.flag?("no_weather")
         next unless weather_scope(room) == scope
 
-        p.send_text("{dim}#{text}{x}")
+        Presentation::Categories.about("environment") { p.send_text("{dim}#{text}{x}") }
       end
     end
 

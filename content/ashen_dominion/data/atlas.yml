@@ -190,6 +190,12 @@ rooms:
     turbine_hall: [4, 1, 0]
     prism_lock: [5, 2, 0]
     throne_of_ammar: [6, 2, 0]
+  ad_works:
+    lock: [0, 0, 0]
+    checkpoint: [1, 0, 0]
+    control: [1, 1, 0]
+    condensers: [2, 0, 0]
+    vault: [2, 1, 0]
   ad_wastes:
     crossroads: [2, 4, 0]
     caravan_way: [2, 8, 0]

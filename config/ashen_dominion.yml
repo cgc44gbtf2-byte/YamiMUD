@@ -442,7 +442,7 @@ logging:
 deployment:
   enabled: true
   local_sources: []            # folders besides deployment/engine/inbox that 'update import' may read, e.g. ["/srv/releases"]
-  repository: "cgc44gbtf2-byte/YamiMUD" # optional: a GitHub repository for 'update check' and 'update fetch'; null: updates from this machine only
+  repository: "cgc44gbtf2-byte/YamiMUD-Ashen-Dominion" # optional: a GitHub repository for 'update check' and 'update fetch'; null: updates from this machine only
   branch: "main"
   channel: "stable"            # stable | development
   auto_check: false

@@ -56,8 +56,8 @@ class TestAshenDominionSettlements < Minitest::Test
     end
     assert_equal 3, starts.values.uniq.size, "each civilization's frontier is its own"
     authored?("x")
-    assert_equal 200, @authored.size, "the authored world"
-    assert_operator (@world.rooms.map(&:id).count { |id| id.start_with?("ad_") } - 200), :>=, 3 * 2 + 3, "settlement rooms are counted apart"
+    assert_equal 205, @authored.size, "the authored world: 200, and the five of the Sealed Works"
+    assert_operator (@world.rooms.map(&:id).count { |id| id.start_with?("ad_") } - 205), :>=, 3 * 2 + 3, "settlement rooms are counted apart"
   end
 
   def test_rows_grow_and_homesteads_spread_over_both_trailheads

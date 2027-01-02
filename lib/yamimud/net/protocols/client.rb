@@ -192,6 +192,10 @@ module YamiMUD
         (1..parts.size).any? { |n| @gmcp_supports.key?(parts.first(n).join(".")) }
       end
 
+      # Has the client asked for labels on lines ("Yami.Line 1")? Asked for
+      # by name only: a client that declares nothing is not sent them.
+      def line_labels? = gmcp? && @gmcp_supports.key?("yami.line")
+
       def msdp_send(pairs)
         return false unless msdp?
 
@@ -379,13 +383,18 @@ module YamiMUD
       def handle_gmcp(data)
         raw = text(data)
         package, json = raw.split(/\s+/, 2)
-        return unless package&.match?(GMCP_PACKAGE)
+        unless package&.match?(GMCP_PACKAGE)
+          @telnet.note_trouble("GMCP message without a package name")
+          return
+        end
 
         payload = nil
         if json && !json.strip.empty?
           payload = begin
             JSON.parse(json, max_nesting: 16)
           rescue JSON::ParserError
+            # (a bare word is allowed by custom; what begins like JSON is broken JSON)
+            @telnet.note_trouble("GMCP message that is not valid JSON") if json.lstrip.start_with?("{", "[", '"')
             json.strip
           end
         end
