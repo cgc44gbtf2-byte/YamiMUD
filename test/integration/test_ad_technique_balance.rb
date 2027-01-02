@@ -163,7 +163,9 @@ class TestAdTechniqueBalance < Minitest::Test
   end
 
   def weapon_for(a)
-    w = a["wielding"] || (a["type"] == "shot" ? "pistol" : (%w[strike area].include?(a["type"]) && !a["damage"] ? "sword" : nil))
+    # (for any of several kinds: the first. Bare hands were measured before,
+    # and two thirds of what the technique does.)
+    w = Array(a["wielding"]).first || (a["type"] == "shot" ? "pistol" : (%w[strike area].include?(a["type"]) && !a["damage"] ? "sword" : nil))
     w = "heavy_gun" if a["type"] == "shot" && a["wielding"].nil? && a["prof"] == "heavy_weapons"
     w
   end

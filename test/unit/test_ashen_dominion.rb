@@ -247,6 +247,9 @@ class TestAshenDominion < Minitest::Test
     abilities = ad_state(b)["abilities"]
     assert_equal 4, abilities.size
     starters = ad_data("proficiencies")["ranged"]["sniper_mastery"]["abilities"] + ad_data("proficiencies")["technology"]["hacking"]["abilities"]
+    # (they were chosen before the character was given anything: what an
+    # heirloom of a good quality adds to a statistic came after)
+    @g.worn_items(b).each_key.to_a.each { |i| @g.unequip(b, i) }
     starters.select { |x| x["starter"] }.each do |x|
       met = Hash(x["requires"]).all? { |st, min| @rpg.value(b, st).to_f >= min }
       assert_equal met, abilities.include?(x["id"]), "#{x['id']}: learned exactly when its statistics are met"
