@@ -36,7 +36,10 @@ module YamiMUD
           room = world.create_room(area, room_key(st, key, seq), r["name"].to_s.strip, description: r["description"].to_s)
           eco.on_rollback { world.room(room.id) && world.remove_room(area, room, site) } if in_unit?
           dress_room!(room, r)
-          room.coords = coords[key] if coords && coords[key] && !world.room_at(world.map_space(area), coords[key])
+          # (on the map of its site: part of an area may lie in another space)
+          space = world.room_space(site)
+          room.set_attr("map_space", space) if room.attrs["map_space"].nil? && space != world.map_space(area)
+          room.coords = coords[key] if coords && coords[key] && !world.room_at(space, coords[key])
           made[key] = room
           (st["rooms"] ||= []) << room.id
           (st["room_keys"] ||= {})[key] = room.id

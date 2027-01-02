@@ -255,7 +255,7 @@ module YamiMUD
 
         return nil unless entity.stats.is_a?(StatBlock)
 
-        # (0.28.0) the same answer as thresholds_of(...).find, in the same
+        # the same answer as thresholds_of(...).find, in the same
         # order, but values are worked out only for a resource with a
         # threshold that restricts this activity: most commands, most
         # resources, none (was ~60 µs on every command with all packs)
@@ -380,7 +380,7 @@ module YamiMUD
         f
       end
 
-      # (1.0.33) The ground gives half of what furniture adds, unless there
+      # The ground gives half of what furniture adds, unless there
       # is a bed in the room (flag "bed").
       GROUND_SHARE = 0.5
       def ground_factor(entity, room, x)
@@ -513,7 +513,7 @@ module YamiMUD
         if entered && th.message && entity.is_a?(Character)
           c = @engine.combat
           if !th.below && c.respond_to?(:engaged?) && c.enabled? && c.engaged?(entity)
-            # (1.0.12) recovering in a fight: a regeneration line players may filter (combat_regen)
+            # recovering in a fight: a regeneration line players may filter (combat_regen)
             c.tell(entity, { "standard" => "{#{d.color}}#{th.message}{x}", cat: :regen })
           else
             entity.send_text("{#{d.color}}#{th.message}{x}")
@@ -589,7 +589,7 @@ module YamiMUD
           { "id" => r["id"], "name" => r["name"], "abbrev" => r["abbrev"], "color" => r["color"],
             "value" => round_res(d, r["value"]), "max" => round_res(d, r["max"]), "min" => r["min"],
             "reserved" => round_res(d, r["reserved"]), "per_second" => r["regen"]["per_second"].round(3),
-            "thresholds" => r["thresholds"], "modifiers" => r["modifiers"].size }
+            "thresholds" => r["thresholds"], "modifiers" => r["modifiers"].size, "load" => (true if d.start.to_s == "0") }.compact
         end }
       end
 
@@ -599,7 +599,7 @@ module YamiMUD
       # values); Char.Resources (everything else) follows actual changes.
       def send_vitals(session, force: false, periodic: false)
         return unless session && config("gmcp", true) && session.character && resources?
-        # (0.28.0) nothing is built for a client that would drop it
+        # nothing is built for a client that would drop it
         return unless Session.wants_gmcp?(session, "Char.Vitals") || Session.wants_gmcp?(session, "Char.Resources")
 
         char = session.character
@@ -787,7 +787,7 @@ module YamiMUD
       def pay_move(e)
         return if @move_costs.empty?
 
-        # (0.28.0) soft, like the move it pays for: saved with the next
+        # soft, like the move it pays for: saved with the next
         # snapshot, never holding the player's output for a disk write.
         # Before, every step with a stamina cost was a hard change: a durable
         # commit, an fsync, and the mover's output held until it was done.

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "support"
+require_relative "webui_support"
 require "rbconfig"
 require "timeout"
 
@@ -15,10 +15,12 @@ class TestCopyover < Minitest::Test
     FileUtils.cp_r(File.join(YamiMUD::ROOT, "content"), @root)
     @port = free_port
     @tls_port = free_port
+    @web_port = free_port
     @log = File.join(@root, "server.log")
     cfg = {
       "network" => { "host" => "127.0.0.1", "port" => @port, "linkdead_timeout" => 60 },
       "tls" => { "enabled" => true, "host" => "127.0.0.1", "port" => @tls_port },
+      "websocket" => { "enabled" => true, "host" => "127.0.0.1", "port" => @web_port },
       "storage" => { "fsync" => false },
       "security" => { "pbkdf2_iterations" => 1000, "scrypt_n" => 1024, "min_password_length" => 6,
                       "dev_first_account_owner" => true, "connections_per_minute" => 1000 },
@@ -146,6 +148,34 @@ class TestCopyover < Minitest::Test
   # (1.0.34) The hash workers of the new process started with the players'
   # sockets open in them: `quit` closed the server's copy and the client
   # stayed connected to a game that had said goodbye.
+  # The web client stays connected through a hot reboot, is told of its
+  # character anew once, and is given a key that works afterwards.
+  def test_a_web_client_goes_on_through_a_hot_reboot
+    c = WebTestClient.new(@web_port)
+    @clients << c
+    c.create("Webby", "Webby")
+    c.cmd("east", "Walled Garden")
+    old = c.last("Yami.UI.Resume")["key"]
+    from = c.mark
+    c.line("copyover")
+    c.message("Yami.UI.Character", since: from, timeout: 30)
+    c.message("Yami.UI.Room", since: from, timeout: 10)
+    c.settle(0.5)
+    assert_equal 1, c.events.drop(from).count { |_, n, _| n == "Yami.UI.Character" }
+    assert_equal "Walled Garden", c.last("Yami.UI.Here")["room"]
+    key = c.last("Yami.UI.Resume")["key"]
+    refute_equal old, key
+    from = c.mark
+    c.cmd("say still here", "You say, 'still here'")
+    assert_equal 1, c.events.drop(from).count { |k, n, d| k == :gmcp && n == "Comm.Channel.Text" && d["channel"] == "say" }
+    c.drop!
+    sleep 0.3
+    back = WebTestClient.new(@web_port, hello: { "resume" => key })
+    @clients << back
+    assert_equal true, back.message("Yami.UI.Resumed")["ok"]
+    assert_equal "Walled Garden", back.message("Yami.UI.Here")["room"]
+  end
+
   def test_quit_disconnects_after_a_hot_reboot
     alice = create("Alice", "Aria")
     bob = create("Bobby", "Brom")
@@ -178,6 +208,44 @@ class TestCopyover < Minitest::Test
     rescue SystemCallError
       nil # (gone since)
     end
+  end
+
+  # (1.3.0) A timer that is running when the server starts again goes on with
+  # what was left, and does once what it was to do; a trigger's limit and a
+  # pass still hold.
+  def test_timers_and_triggers_go_on_through_a_hot_reboot
+    alice = create("Alice", "Aria")
+    alice.cmd("trigger create bell after_enter room:sanctum:garden", "Trigger bell is made")
+    alice.cmd("trigger add bell message A bell rings.", "complete")
+    alice.cmd("trigger set bell limit 1", "limit = 1")
+    alice.cmd("trigger set bell per actor", "per = actor")
+    alice.cmd("timer create fuse after 9 room:sanctum:hall", "Timer fuse is made")
+    alice.cmd("timer set fuse start manual", "manual")
+    alice.cmd("timer add fuse message The fuse burns out.", "complete")
+    alice.cmd("timer create drip every 5 room:sanctum:hall", "Timer drip is made")
+    alice.cmd("timer add drip message Drip.", "complete")
+    alice.cmd("e", "A bell rings.")
+    alice.cmd("w", "Hall of Arrival")
+    from = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    alice.cmd("timer start fuse", /start/i)
+    alice.send_line("copyover")
+    alice.expect("Hot reboot complete.", timeout: 30)
+    said = ->(text) { alice.log.gsub("\r", "").scan(/^(?:<[^>\n]*>)?[> ]*#{Regexp.escape(text)}/).size } # (not in the answers to commands)
+    alice.expect("The fuse burns out.", timeout: 30)
+    took = Process.clock_gettime(Process::CLOCK_MONOTONIC) - from
+    assert_operator took, :>=, 8, "not before its time, and not from the beginning"
+    assert_operator took, :<=, 16
+    alice.cmd("e", "Walled Garden")
+    alice.cmd("timer show fuse", /fuse/)
+    sleep 1
+    assert_equal 1, said.("The fuse burns out."), "once"
+    assert_equal 1, said.("A bell rings."), "its limit still holds"
+    alice.cmd("w", "Hall of Arrival")
+    n = said.("Drip.")
+    sleep 11
+    alice.cmd("timer show drip", /on         room:sanctum:hall/) # (and reads what has come)
+    assert_includes (1..3), said.("Drip.") - n, "one clock, not two"
+    assert_empty File.readlines(@log).grep(/ERROR|FATAL/)
   end
 
   def test_failed_preflight_keeps_server_running

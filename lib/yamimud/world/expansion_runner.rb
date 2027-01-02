@@ -7,7 +7,7 @@ require "yaml"
 
 module YamiMUD
   class World
-    # (1.0.10) The administrator's and the deployment system's way to
+    # The administrator's and the deployment system's way to
     # preview, apply and verify world expansions (SeedExpansion) on a
     # configured universe. bin/yamimud --expand-seeds and the deployment
     # supervisor's maintenance both use it.

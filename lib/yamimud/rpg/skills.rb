@@ -30,7 +30,7 @@ module YamiMUD
       PRACTICE_ON = %w[combat_hit combat_defense craft extract harvest treat explore technique custom].freeze
       PRACTICE_KEYS = %w[on xp fail_xp cooldown when event].freeze
       WHEN_KEYS = %w[weapon_categories weapon_tags weapon_classes action_kinds action_categories uses disciplines recipes
-                     resources deposits terrains ranged defense techniques].freeze
+                     resources deposits categories terrains ranged defense techniques].freeze
       TEMP_PROGRESS = %w[none accumulate learn].freeze
       DEFAULT_POLICY = { "ladder" => nil, "max" => 1000.0, "multiplier" => 1.0, "temporary_progress" => "none",
                          "practice_cooldown" => 2.0, "practice_daily" => 500.0, "repeat_window" => 300.0, "repeat_decay" => 0.5,

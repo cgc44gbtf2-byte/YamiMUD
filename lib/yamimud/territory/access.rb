@@ -84,7 +84,8 @@ module YamiMUD
             f, min = rest.split(":", 2)
             c.respond_to?(:standing) && c.standing(f).to_f >= min.to_f
           when "condition"
-            hook = @defs.hooks[:conditions][rest] or return false
+            hook = @defs.hooks[:conditions][rest] or
+              return @engine.conditions.find(rest, near: c.respond_to?(:room) ? c.room : nil) ? @engine.conditions.met?("condition:#{rest}", actor: c) : false
             v = guarded("territory_condition #{rest}") { hook.call(c, h, topic.to_s, api) }
             v == true
           when "faction"

@@ -235,8 +235,8 @@ module YamiMUD
           rescue ValidationError
             next # this interval's blood is already spilt
           end
-          # (1.0.12) damage over time: a line players may filter (combat_ticks); the amount to those who bleed
-          # (1.0.13) an injury's bleed may say what it is ("text": "You burn.",
+          # damage over time: a line players may filter (combat_ticks); the amount to those who bleed
+          # an injury's bleed may say what it is ("text": "You burn.",
           # "short": "burn", "proxy": "%s burns."); bleeding by default
           you = b["text"] || "You bleed."
           short = b["short"] || "bleed"

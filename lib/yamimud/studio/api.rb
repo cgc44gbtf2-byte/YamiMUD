@@ -65,6 +65,7 @@ module YamiMUD
     # workspace, publishing and permission checks as the building commands.
     class API
       include Endpoints::World
+      include Endpoints::Mapping
       include Endpoints::Content
       include Endpoints::Live
       include Endpoints::Drafts
@@ -73,6 +74,7 @@ module YamiMUD
       include Endpoints::Gear
       include Endpoints::Combat
       include Endpoints::Vehicles
+      include Endpoints::Environs
       include Endpoints::Economy
       include Endpoints::Appearance
       include Endpoints::Companions
@@ -86,6 +88,8 @@ module YamiMUD
       include Endpoints::Achievements
       include Endpoints::Presentation
       include Endpoints::Deployment
+      include Endpoints::Triggers
+      include Endpoints::Diagnostics
 
       WB = Commands::Builtin::WorldBuilding
       ROUTES = {}
@@ -94,9 +98,9 @@ module YamiMUD
         ROUTES["#{verb} #{path}"] = [method, write]
       end
 
-      [Endpoints::World, Endpoints::Content, Endpoints::Live, Endpoints::Drafts, Endpoints::Stats, Endpoints::Resources, Endpoints::Gear,
-       Endpoints::Combat, Endpoints::Vehicles, Endpoints::Economy, Endpoints::Appearance,
-       Endpoints::Companions, Endpoints::Parties, Endpoints::Notes, Endpoints::Extraction, Endpoints::Territory, Endpoints::Property, Endpoints::Warfare, Endpoints::Construction, Endpoints::Achievements, Endpoints::Presentation, Endpoints::Deployment].each do |m|
+      [Endpoints::World, Endpoints::Mapping, Endpoints::Content, Endpoints::Live, Endpoints::Drafts, Endpoints::Stats, Endpoints::Resources, Endpoints::Gear,
+       Endpoints::Combat, Endpoints::Vehicles, Endpoints::Environs, Endpoints::Economy, Endpoints::Appearance,
+       Endpoints::Companions, Endpoints::Parties, Endpoints::Notes, Endpoints::Extraction, Endpoints::Territory, Endpoints::Property, Endpoints::Warfare, Endpoints::Construction, Endpoints::Achievements, Endpoints::Presentation, Endpoints::Deployment, Endpoints::Triggers, Endpoints::Diagnostics].each do |m|
         m::ROUTES.each { |verb, path, method, write| route(verb, path, method, write: write ? true : false) }
       end
 
@@ -301,7 +305,7 @@ module YamiMUD
         end
       end
 
-      # (1.0.0) Structured values travel as JSON beside the text "value"
+      # Structured values travel as JSON beside the text "value"
       # (kept as it was for older clients), so an editor never has to
       # reparse display text: nested lists and objects (modifiers,
       # requirements, conditions, effects) and lists of phrases round-trip.
@@ -316,7 +320,7 @@ module YamiMUD
         nil
       end
 
-      # (1.0.0) How an editor may show a field: "kind" (string, text, int,
+      # How an editor may show a field: "kind" (string, text, int,
       # num, bool, enum, id, ref, list, refs, flags, coords, hash, json),
       # "options" where the choices are known, "range" for bounded numbers,
       # "group" for the inspector's sections. Taken from the engine's own
@@ -327,6 +331,7 @@ module YamiMUD
         spec = f.respond_to?(:kind) && f.kind ? nil : WorldAttrs::SCHEMA[name]
         kind = (f.kind if f.respond_to?(:kind)) || ATTR_KINDS[spec&.dig(:type)] || NAMED_KINDS[name] || value_kind(raw)
         kind = kind.to_s
+        kind = "list_text" if kind == "actions" # (one action to a line)
         ui = { "kind" => kind, "group" => FIELD_GROUPS[name] || (spec ? "Environment" : "Details") }
         ui["range"] = [spec[:range].min, spec[:range].max] if spec && spec[:range]
         options = field_options(target, name, spec)
@@ -357,6 +362,9 @@ module YamiMUD
 
       def field_options(target, name, spec)
         obj = target.object
+        type = target.fields.find { |f| f.name.to_s == name }&.help.to_s[/\A(trigger|timer) /, 1]
+        return RECORD_CHOICES.dig(type, name) if type && RECORD_CHOICES.dig(type, name)
+
         if name == "flags"
           return YamiMUD::Exit::FLAGS if obj.is_a?(YamiMUD::Exit)
           return Building::Validator.room_flags(@engine.content, @engine) if obj.is_a?(YamiMUD::Room)
@@ -366,6 +374,11 @@ module YamiMUD
 
         nil
       end
+
+      RECORD_CHOICES = {
+        "trigger" => { "on" => Triggers::Events::LIST.keys, "who" => Triggers::WHO, "per" => Triggers::PER },
+        "timer" => { "start" => Timers::START, "downtime" => Timers::DOWNTIME.keys }
+      }.freeze
 
       # A field value in full, as an editor shows it (the terminal
       # formatter shortens values and adds colour codes).

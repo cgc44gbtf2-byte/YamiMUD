@@ -2,7 +2,7 @@
 
 module YamiMUD
   module Deployment
-    # (1.0.3) Content for a rollback past completed deployments.
+    # Content for a rollback past completed deployments.
     #
     # A rollback moves `current` back to an older release. The content
     # that goes with it is not only a matter of the link: copy-mode packs
@@ -37,6 +37,15 @@ module YamiMUD
         cd = content_dir(config)
         link = File.expand_path(layout.current_link)
         cd == link || cd.start_with?("#{link}/") ? "release" : "copy"
+      end
+
+      # Configured packs that a release does not have: with them it would not
+      # start. (In copy mode packs do not come with the release.) (1.1.5)
+      def packs_missing(config, layout, release_id)
+        return [] unless mode(config, layout) == "release"
+
+        dir = content_dir(config).sub(File.expand_path(layout.current_link)) { File.expand_path(layout.release_path(release_id)) }
+        Array(config["game.content_packs"]).map(&:to_s).reject { |n| File.file?(File.join(dir, n, "pack.rb")) }
       end
 
       # As Content::Transaction#pins_enforced?: required, or auto with a lock.
@@ -204,6 +213,12 @@ module YamiMUD
         # (no deployment id: a rollback is not a verified deployment)
         activator.record_last_known_good!(release_id: target, version: f["version"], commit: reg["commit"], schema: f["schema"])
         "last known good is #{target} again (verified before)"
+      rescue Errno::EACCES, Errno::EPERM
+        # A sandboxed server may not write the supervisor's records;
+        # the supervisor recorded it when it moved the link (Activator#handle).
+        # Failing here left the rollback unfinished and every later
+        # deployment refused.
+        "last known good is the supervisor's to record (now #{activator.last_known_good&.dig('release_id') || '-'})"
       end
 
       # The rollback took effect: its content transaction is committed and

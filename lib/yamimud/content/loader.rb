@@ -15,7 +15,10 @@ module YamiMUD
 
       attr_reader :loaded
 
-      # (1.0.11) The content pack whose seed files define an area (nil for
+      # Areas the last seeding brought into the world: {key => pack}.
+      def newly_seeded = @newly_seeded || {}
+
+      # The content pack whose seed files define an area (nil for
       # areas builders made): the context in which names resolve
       # (Content::Names).
       def area_pack(key) = key && (@area_packs || {})[key.to_s]
@@ -98,10 +101,74 @@ module YamiMUD
           raise ContentError, "reload of #{name} failed while registering (#{e.class}: #{e.message}); previous version restored"
         end
         @loaded[name] = ctx
+        @replaced&.delete(name)
         @engine.behavior_runner.reattach_all
         missing = @engine.world.npcs.flat_map(&:behaviors).uniq.reject { |b| @engine.content.get(:behavior, b) }
         Log.warn("after reloading #{name}, NPCs reference missing behaviours: #{missing.join(', ')}") unless missing.empty?
         ctx
+      end
+
+      # Kinds of definition that can be replaced by themselves (everything
+      # that reads them reads the registry each time).
+      RELOADABLE = { "conditions" => %i[condition condition_kind], "triggers" => %i[trigger], "timers" => %i[timer] }.freeze
+
+      # Replaces only those definitions of a running pack with what its files
+      # say now: the whole pack is read and checked as for a full reload
+      # (pinning included), but commands, hooks, tasks and every other
+      # definition stay as they run. What was there before is kept for
+      # #undo_definitions. If the new ones cannot be taken up, the old ones
+      # are back before this returns.
+      def reload_definitions(name, parts)
+        old = @loaded[name] or raise ContentError, "content pack #{name} is not loaded"
+        kinds = parts.flat_map { |x| RELOADABLE.fetch(x.to_s) { raise ContentError, "#{x} cannot be reloaded by themselves (#{RELOADABLE.keys.join(', ')})" } }
+        ctx = build(name)
+        validate!(ctx)
+        before = old.definitions.select { |d| kinds.include?(d.kind) }
+        fresh = ctx.definitions.select { |d| kinds.include?(d.kind) }
+        swap_definitions(old, kinds, before, fresh)
+        (@replaced ||= {})[name] = { kinds: kinds, definitions: before }
+        changes(before, fresh)
+      end
+
+      # The definitions from before the last #reload_definitions again.
+      def undo_definitions(name)
+        old = @loaded[name] or raise ContentError, "content pack #{name} is not loaded"
+        was = @replaced&.delete(name) or raise ContentError, "nothing of #{name} has been reloaded by itself since it was loaded"
+        now = old.definitions.select { |d| was[:kinds].include?(d.kind) }
+        swap_definitions(old, was[:kinds], now, was[:definitions])
+        changes(now, was[:definitions])
+      end
+
+      def swap_definitions(ctx, kinds, from, to)
+        put = lambda do |list|
+          @engine.content.replace_definitions(ctx.pack_name, kinds, list.each { |d| d.finalize! unless d.frozen? })
+          ctx.definitions.reject! { |d| kinds.include?(d.kind) }
+          ctx.definitions.concat(list)
+          @engine.rebuild_triggers
+        end
+        put.call(to)
+      rescue StandardError, ScriptError => e
+        put.call(from)
+        raise ContentError, "#{ctx.pack_name}: #{e.message}; the definitions from before are back"
+      end
+
+      # What a reload of a pack would change, without changing anything:
+      # definitions, commands and hooks that come, go or differ.
+      def preview(name)
+        old = @loaded[name] or raise ContentError, "content pack #{name} is not loaded"
+        ctx = build(name)
+        validate!(ctx)
+        names = ->(c) { c.commands.map { |n, _, _| n.to_s } }
+        { "definitions" => changes(old.definitions, ctx.definitions), "commands" => { "new" => names.(ctx) - names.(old), "gone" => names.(old) - names.(ctx) },
+          "hooks" => [old.hooks.size, ctx.hooks.size], "tasks" => [old.timers.size, ctx.timers.size] }
+      end
+
+      # {"new" => [...], "gone" => [...], "changed" => [...]} by kind and id.
+      def changes(from, to)
+        a = from.to_h { |d| [d.to_s, d] }
+        b = to.to_h { |d| [d.to_s, d] }
+        says = ->(d) { [d.attributes.inspect.gsub(/0x\h+/, ""), d.hooks.transform_values { |h| h.respond_to?(:source_location) ? h.source_location&.last : nil }] }
+        { "new" => b.keys - a.keys, "gone" => a.keys - b.keys, "changed" => (a.keys & b.keys).reject { |k| says.(a[k]) == says.(b[k]) } }
       end
 
       # Evaluates and validates a pack without registering anything
@@ -117,7 +184,7 @@ module YamiMUD
       def check_dir(name, dir)
         raise ContentError, "invalid content pack name #{name.inspect}" unless NAME_PATTERN.match?(name.to_s)
 
-        ctx = PackContext.new(name, File.realpath(dir))
+        ctx = PackContext.new(name, File.realpath(dir), earlier_packs(name))
         file = File.join(ctx.root, "pack.rb")
         ctx.instance_eval(File.read(file, encoding: "UTF-8"), file, 1)
         validate!(ctx)
@@ -146,12 +213,13 @@ module YamiMUD
             problems << "#{d}: timer interval must be >= 0.1s" unless t[:interval].to_f >= 0.1
           end
         end
+        problems.concat(definition_problems(ctx))
         ctx.commands.each do |cname, opts, block|
           cname = cname.to_s.downcase
           problems << "command '#{cname}': invalid name" unless Commands::Registry::NAME_PATTERN.match?(cname)
           problems << "command '#{cname}': no handler" unless block
           existing = @engine.commands.find(cname)
-          if existing && existing.owner != owner && !opts[:override]
+          if existing && existing.owner != owner && !opts[:override] && !Commands::Registry::YIELDING.include?(existing.owner)
             problems << "command '#{cname}' already registered by #{existing.owner} (use override: true)"
           end
           unknown = opts.keys - %i[aliases capability category usage help priority abbrev hidden override]
@@ -192,6 +260,23 @@ module YamiMUD
         raise ContentError, "content pack #{name} failed validation:\n  #{problems.join("\n  ")}"
       end
 
+      # Conditions, triggers and timers a pack defines (the kinds of
+      # condition it brings itself are known to them).
+      def definition_problems(ctx)
+        known = ctx.definitions.select { |d| d.kind == :condition_kind }.map { |d| d.id.to_s }
+        ctx.definitions.filter_map do |d|
+          case d.kind
+          when :condition then Conditions.check!(Conditions.data_of(d)["when"].to_s, known: known)
+          when :condition_kind then raise ValidationError, "needs a met block: met { |c, value| ... }" unless d.hook?(:met)
+          when :trigger then Triggers.check(Conditions.data_of(d), known: known)
+          when :timer then Timers.check(Conditions.data_of(d), known: known)
+          end
+          nil
+        rescue ValidationError => e
+          "#{d.kind} #{d.id}: #{e.message}"
+        end
+      end
+
       def unload(name)
         owner = owner_for(name)
         @engine.unregister_msdp_owner(owner)
@@ -224,7 +309,7 @@ module YamiMUD
       def owner_for(name) = "pack:#{name}"
 
       # Copies seed area files from packs into the data directory once.
-      # (1.0.9) A pack's world expansions (World::SeedExpansion): in a world
+      # A pack's world expansions (World::SeedExpansion): in a world
       # that has none of the pack's areas yet, everything is seeded and its
       # expansions count as applied; in a world seeded by an older release,
       # areas an unapplied expansion adds are left for the administrator's
@@ -235,7 +320,9 @@ module YamiMUD
         applied = store.read_json(World::SeedExpansion::APPLIED_FILE) || {}
         changed = false
         expansions_changed = false
+        @newly_seeded = {}
         @loaded.each_key do |name|
+          changed = true if seed_zones(name, store, seeded)
           dir = File.join(pack_dir(name), "world")
           next unless File.directory?(dir)
 
@@ -261,8 +348,10 @@ module YamiMUD
             next if deferred.include?(key)
 
             target = "#{World::AREA_DIR}/#{key}.json"
+            doc = doc.except("parent") if doc["parent"] && !zone_stored?(store, doc["parent"])
             store.write_json(target, doc) unless store.exist?(target)
             seeded[key] = { "pack" => name, "at" => Time.now.utc.iso8601 }
+            @newly_seeded[key] = name
             changed = true
             Log.info("seeded area #{key} from content pack #{name}")
           end
@@ -289,10 +378,52 @@ module YamiMUD
 
       private
 
+      # (1.1.4) Zones a pack brings for its areas: content/<pack>/geography.json,
+      # {"zones": [{"key", "level", "name", "parent", ...}]}. Put into the
+      # world's geography once, like areas: what builders change or remove
+      # afterwards stays so. A zone of a level the game does not have, or
+      # inside one it does not have, is left out.
+      def seed_zones(name, store, seeded)
+        file = File.join(pack_dir(name), "geography.json")
+        return false unless File.file?(file)
+
+        list = Array(JSON.parse(File.read(file, encoding: "UTF-8"), max_nesting: 64)["zones"])
+        fresh = list.select { |z| ID.key?(z["key"].to_s) && !seeded.key?("zone:#{z['key']}") }
+        return false if fresh.empty?
+
+        geo = store.read_json(Geography::FILE) || { "format" => Geography::FORMAT, "zones" => [] }
+        have = Array(geo["zones"])
+        levels = @engine.world.hierarchy || Geography::DEFAULT_LEVELS
+        fresh.each do |z|
+          seeded["zone:#{z['key']}"] = { "pack" => name, "at" => Time.now.utc.iso8601 }
+          next if have.any? { |x| x["key"] == z["key"] }
+          next Log.warn("content pack #{name}: zone #{z['key']} left out: world.hierarchy has no level #{z['level']}") unless levels.include?(z["level"])
+          next Log.warn("content pack #{name}: zone #{z['key']} left out: there is no zone #{z['parent']}") if z["parent"] && have.none? { |x| x["key"] == z["parent"] }
+
+          have << Zone.from_h(z).to_h
+          Log.info("seeded zone #{z['key']} from content pack #{name}")
+        end
+        store.write_json(Geography::FILE, geo.merge("zones" => have))
+        true
+      rescue JSON::ParserError, ValidationError => e
+        Log.error("content pack #{name}: geography.json: #{e.message}")
+        false
+      end
+
+      def zone_stored?(store, key) = Array((store.read_json(Geography::FILE) || {})["zones"]).any? { |z| z["key"] == key }
+
+      # The loaded packs that come before this one (PackContext#pack?): by the
+      # configured order, which a reload doesn't change.
+      def earlier_packs(name)
+        order = Array(@engine.config["game.content_packs"]).map(&:to_s)
+        before = order.include?(name.to_s) ? order.take_while { |n| n != name.to_s } : @loaded.keys.map(&:to_s)
+        before & @loaded.keys.map(&:to_s)
+      end
+
       def build(name, dir: nil)
         dir = dir ? File.realpath(dir) : pack_dir(name)
         Pinning.verify!(@engine.config, name, dir)
-        ctx = PackContext.new(name, dir)
+        ctx = PackContext.new(name, dir, earlier_packs(name))
         file = File.join(dir, "pack.rb")
         ctx.instance_eval(File.read(file, encoding: "UTF-8"), file, 1) # (packs may name things in any script: "₵")
         ctx

@@ -22,7 +22,7 @@ module YamiMUD
         @overridden = {}
         raw = KINDS.keys.to_h { |k| [k, {}] }
         policy = {}
-        @origins = {} # (1.0.11) kind => {id => the pack that defined it}
+        @origins = {} # kind => {id => the pack that defined it}
         ops.each do |pack, (kind, verb, id, attrs)|
           (@origins[kind] ||= {})[id.to_s] = pack if verb == :define
           next unless KINDS.key?(kind)
@@ -73,7 +73,7 @@ module YamiMUD
       end
 
       # Resolves a word (id, name, prefix) within a kind.
-      # (1.0.11) Content::Names: exact ids, namespaced ids (pack:id),
+      # Content::Names: exact ids, namespaced ids (pack:id),
       # names; across packs the current context's, else Ambiguous.
       def find(kind, word)
         Content::Names.pick(@defs.fetch(kind), word, origins: origins_of(kind), what: kind.to_s)
@@ -528,11 +528,11 @@ module YamiMUD
         n = number(p[k], "#{what}.#{k}")
         raise ValidationError, "#{what}.#{k} cannot be negative" if n.negative?
       end
-      if p.key?("stats") # (1.0.39) what its damage grows with, in place of the damage category's: {"perception": 1.5}
+      if p.key?("stats") # what its damage grows with, in place of the damage category's: {"perception": 1.5}
         ok = p["stats"].is_a?(Hash) && !p["stats"].empty? && p["stats"].all? { |k, n| k.to_s.match?(/\A[a-z][a-z0-9_.]*\z/) && n.is_a?(Numeric) && n.between?(0, 100) }
         raise ValidationError, "#{what}.stats names statistics and their weight, e.g. {\"perception\": 1.5}" unless ok
       end
-      if p["rounds"] # (1.0.35) [preparation, execution, recovery] in a rounds mode
+      if p["rounds"] # [preparation, execution, recovery] in a rounds mode
         ok = p["rounds"].is_a?(Array) && p["rounds"].size.between?(1, 3) && p["rounds"].all? { |n| n.is_a?(Integer) && n.between?(0, 10) }
         raise ValidationError, "#{what}.rounds is [preparation, execution, recovery], whole rounds from 0 to 10" unless ok
       end

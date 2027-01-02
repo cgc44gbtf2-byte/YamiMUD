@@ -154,7 +154,7 @@ module YamiMUD
           @attempts.delete(target)
           @stats[:tamed] += 1
           tell(actor, a[:method] == "capture" ? "You have captured #{target.name}!" : "#{target.name} accepts you. It is yours now.")
-          actor.room.broadcast("#{actor.name} has won over #{target.name}.", except: actor) if actor.room.respond_to?(:broadcast)
+          actor.room.broadcast("#{actor.pn} has won over #{target.name}.", except: actor) if actor.room.respond_to?(:broadcast)
         elsif success
           tell(actor, "#{target.name} trusts you a little more.")
         else

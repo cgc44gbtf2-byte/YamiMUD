@@ -148,7 +148,7 @@ module YamiMUD
           "content_packs" => Array(config["game.content_packs"]).map(&:to_s),
           "content_files" => content_stat(config),
           "content_pinning" => config["game.content_pinning"].to_s,
-          # (1.0.10) the world's expansion ledger: an expansion applied
+          # the world's expansion ledger: an expansion applied
           # after validation invalidates it
           "expansions_sha256" => sha.(config.path_for("storage.data_dir") && File.join(config.path_for("storage.data_dir"), World::SeedExpansion::APPLIED_FILE)) }
       end
@@ -383,7 +383,7 @@ module YamiMUD
         Manifest.remove_tree!(scratch) if scratch && File.directory?(scratch) && !@config["deployment.validation.keep_scratch"]
       end
 
-      # (1.0.10) World expansions the candidate's packs bring that the
+      # World expansions the candidate's packs bring that the
       # production world hasn't applied: previewed (read-only, by this
       # engine: the manifests and seeds are only read) against the isolated
       # copy of the production data, then applied to that copy by the
@@ -554,7 +554,7 @@ module YamiMUD
       def run_staged_tests(staged_dir, cancel: nil)
         timeout = (@config["deployment.test_timeout"] || 120).to_i.clamp(5, 3600)
         selector = Array(@config["deployment.test_files"]).map(&:to_s).reject(&:empty?)
-        # (1.0.27) none configured: the release's own short list. Its whole
+        # none configured: the release's own short list. Its whole
         # unit suite takes far longer than any sensible time limit here; it
         # is run before a release is made (docs/TESTING.md).
         list = File.join(staged_dir, TEST_LIST)

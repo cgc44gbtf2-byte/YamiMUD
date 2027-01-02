@@ -5,7 +5,7 @@ module YamiMUD
     # One technique or ability in full (1.0.36; part of Reference): what it
     # does, how to use it, what it costs and how long it takes, the
     # statistics behind it, what it gains as its skill grows, and whether
-    # you have it or how to get it. 'help riving cut', 'techniques rc'.
+    # you have it or how to get it. 'help crescent strike', 'techniques cs'.
     class Reference
       def technique(f, t, actor)
         d = combat && t.action ? combat.defs.get(:action, t.action.to_s) : nil
@@ -19,14 +19,14 @@ module YamiMUD
           of = Hash(t.skills).map { |k, r| "#{rpg.defs.skill(k)&.name || k}#{" #{r}" unless r.to_s.empty?}" }
           out << f.c(:label, of.join(" + "))
         end
-        out << f.wrap(t.description.to_s) unless t.description.to_s.strip.empty?
+        out << about(f, "technique", t.id, t.description)
         out += ["", *use_lines(f, t, d, actor)]
         rows = technique_rows(t, d, act, actor)
         out += ["", f.kv(rows)] unless rows.empty?
         out += part(f, "What it does", bullets(f, technique_does(t, d, act, actor)))
-        out += part(f, "Statistics", bullets(f, technique_statistics(t, d, act)))
-        out += part(f, "As you master it", growth_lines(f, t, d, act, actor, sid, rank))
-        out + part(f, "You", bullets(f, technique_standing(f, t, status, why, actor)))
+        out += part(f, "Which statistics help", bullets(f, technique_statistics(t, d, act)))
+        out += part(f, "What each rank adds", growth_lines(f, t, d, act, actor, sid, rank))
+        out + part(f, "Can you use it?", bullets(f, technique_standing(f, t, status, why, actor)))
       rescue ValidationError
         [f.header(t.name, t.kind.to_s.capitalize), f.wrap(t.description.to_s)]
       end
@@ -85,9 +85,9 @@ module YamiMUD
         who = d["kind"] == "attack" ? " [target]" : (Array(t.effects).any? { |x| x.transform_keys(&:to_s)["to"].to_s == "target" } ? " [ally]" : "")
         cd = d["cooldown"].to_f
         word = keys.first || t.name.downcase
-        line = "Use: #{f.command("#{word}#{who}")}#{f.c(:dim, "  (every #{seconds(cd)})") if cd.positive?}"
+        line = "Use: #{f.command("#{word}#{who}")}#{f.c(:dim, "  (wait #{seconds(cd)} before you use it again)") if cd.positive?}"
         more = keys.empty? ? [] : ["or its name: #{t.name.downcase}#{who}"]
-        more << "on its own: at whoever you are fighting" if who == " [target]"
+        more << "without a target: at the opponent you are fighting" if who == " [target]"
         [line, (f.wrap(f.c(:dim, more.join("; ")), indent: 5) unless more.empty?)].compact
       end
 
@@ -138,7 +138,7 @@ module YamiMUD
         p, e, r = c.base_rounds(act, m)
         p, r = c.with_stats(act, m, p, r)
         n = ->(x) { x == 1 ? "a round" : "#{x} rounds" }
-        out = p.zero? ? "prepared and used in the same round" : "#{n.(p)} to prepare, #{n.(e)} to use"
+        out = p.zero? ? "one round" : "#{n.(p)} to prepare, #{n.(e)} to use"
         r.zero? ? out : "#{out}, #{n.(r)} to recover"
       rescue StandardError
         nil
@@ -146,7 +146,7 @@ module YamiMUD
 
       def reach_words(d)
         rooms = Hash(d["range"])["rooms"].to_i
-        area = { "room" => "everyone against you here", "blast" => "everyone near the one you aim at", "cone" => "everyone in front of you", "line" => "everyone in a line" }
+        area = { "room" => "everyone here who is not on your side", "blast" => "everyone near your target", "cone" => "everyone in front of you", "line" => "everyone in a line" }
         at = d["pattern"] ? area[d["pattern"].to_s] || "everyone in its area" : "one target"
         far = rooms.positive? ? ", up to #{rooms == 1 ? 'a room' : "#{rooms} rooms"} away" : ""
         "#{at}#{far}"
@@ -170,24 +170,24 @@ module YamiMUD
         each = hits > 1 ? " each" : ""
         kinds = dmg ? join(dmg.map { |x| x[:type] }.uniq) : nil
         out << if dmg && dmg.sum { |x| x[:hi] } >= 1
-                 "Strikes#{" #{times}" if hits > 1} for about #{[dmg.sum { |x| x[:lo] }.round, dmg.sum { |x| x[:hi] }.round].uniq.join(' to ')} #{kinds} damage#{each} from you now, before their armour."
+                 "Hits#{" #{times}" if hits > 1} for about #{[dmg.sum { |x| x[:lo] }.round, dmg.sum { |x| x[:hi] }.round].uniq.join(' to ')} #{kinds} damage#{each} at your level, before the opponent's armor."
                elsif d["uses"].to_s == "weapon" || d["uses"].to_s == "ranged"
-                 "Strikes#{" #{times}" if hits > 1} with your weapon, harder than a basic attack."
+                 "Hits#{" #{times}" if hits > 1} with your weapon."
                else
-                 "Strikes#{" #{times}" if hits > 1}."
+                 "Hits#{" #{times}" if hits > 1}."
                end
-        out << "Answers a blow you have just dodged or parried: it needs that opening." if d["category"].to_s == "counter"
-        out << "#{pct(d['stagger'].to_f)} likely to stagger whoever it hits, which can break off what they prepare." if d["stagger"].to_f.positive?
-        out << "Easier to land than most: #{pct(d['flat_accuracy'].to_f)} more likely to hit." if d["flat_accuracy"].to_f.positive?
-        out << "Harder to land: #{pct(-d['flat_accuracy'].to_f)} less likely to hit." if d["flat_accuracy"].to_f.negative?
+        out << "You can only use it right after you dodge or parry an attack." if d["category"].to_s == "counter"
+        out << "#{pct(d['stagger'].to_f)} chance to stagger the opponent, which can stop what they are preparing." if d["stagger"].to_f.positive?
+        out << "#{pct(d['flat_accuracy'].to_f)} more likely to hit than a normal attack." if d["flat_accuracy"].to_f.positive?
+        out << "#{pct(-d['flat_accuracy'].to_f)} less likely to hit than a normal attack." if d["flat_accuracy"].to_f.negative?
         out << "#{pct(d['crit'].to_f)} more likely to be a critical hit." if d["crit"].to_f.positive?
-        out << "Hard to break off once you are preparing it." if d["interrupt_resist"].to_f >= 0.15
+        out << "It is hard to interrupt while you prepare it." if d["interrupt_resist"].to_f >= 0.15
         out
       end
 
       def defense_words(d)
         s = d["sets_state"] && combat.defs.state(d["sets_state"])
-        s ? ["You are #{s.name.to_s.downcase} for #{seconds(s['duration'] || d['window'] || 3)}: blows are likelier to be turned."] : []
+        s ? ["You are #{s.name.to_s.downcase} for #{seconds(s['duration'] || d['window'] || 3)}: attacks against you fail more often."] : []
       end
 
       def effect_words(x, actor)
@@ -247,15 +247,15 @@ module YamiMUD
         out = []
         if d && d["kind"] == "attack"
           c = combat
-          out << "#{names(d['accuracy'].is_a?(Hash) ? d['accuracy'] : c.policy('accuracy')['attack'])} to hit."
+          out << "#{names(d['accuracy'].is_a?(Hash) ? d['accuracy'] : c.policy('accuracy')['attack'])} make it more likely to hit."
           w = Array(d["damage"]).map { |x| Hash(x)["stat"] }.compact.first ||
               Array(act&.profile&.[]("components")).map { |x| x["stat"] || Hash(c.policy("damage_stats"))[c.send(:damage_category, x["type"])] }.compact.first ||
               needed_weapon_stats(t, d) || Hash(c.policy("damage_stats"))["physical"]
           w = Hash(w).select { |_, x| x.to_f >= 0.02 } # (what makes a difference)
-          out << "#{names(w)} for damage." unless w.empty?
+          out << "#{names(w)} #{w.count { |_, x| x.to_f.positive? } == 1 ? 'adds' : 'add'} to the damage." unless w.empty?
         end
         sc = Array(t.effects).flat_map { |x| Hash(x.transform_keys(&:to_s)["scale"]).keys }.uniq
-        out << "#{join(sc.map { |k| stat_name(k) })} for how much." unless sc.empty?
+        out << "#{join(sc.map { |k| stat_name(k) })} #{sc.one? ? 'makes' : 'make'} it stronger." unless sc.empty?
         out
       end
 
@@ -288,11 +288,11 @@ module YamiMUD
         ladder.ranks.drop(start).each_with_index.flat_map do |(name, at), i|
           gain = base && base.positive? ? (strength_at(t, d, act, sid, at) / base) - 1.0 : 0.0
           text = []
-          text << "It opens to you." if i.zero? && start.positive?
+          text << "You can learn it from here on." if i.zero? && start.positive?
           text << "#{gain >= 0.995 ? "#{num((gain + 1).round(1))} times the" : "#{pct(gain)} more"} #{d && d['kind'] == 'attack' ? 'damage' : 'effect'} #{gain >= 0.995 ? 'it has' : 'than'} at #{ladder.ranks[start][0]}." if gain >= 0.01
           text += Array(s.skill["passives"]).select { |x| rank_at?(ladder, x["at"], name, at) }.map { |x| "#{gift_words(x)}." }
           more = rpg.defs.techniques.values.select { |x| x.id != t.id && Hash(x.skills).keys.first == sid && rank_at?(ladder, x.skills[sid], name, at) }
-          text << "Opens #{listed(more.sort_by { |x| [x.order.to_i, x.name] }.map(&:name), 3)}." if i.positive? && more.any?
+          text << "You can also learn #{listed(more.sort_by { |x| [x.order.to_i, x.name] }.map(&:name), 3)}." if i.positive? && more.any?
           next [] if text.empty?
 
           after = ladder.ranks[start + i + 1]
@@ -339,14 +339,14 @@ module YamiMUD
         hint = t.hint || rpg.mode_words(t.mode)
         case status&.to_sym
         when :learned
-          lines = [why.empty? ? f.c(:success, "You know it.") : "You know it, but now it needs #{needs_words(why)}."]
-          lines << "#{f.command("autotech add #{t.name.downcase}")} has it used for you in a fight." if actor.is_a?(Character) && @engine.respond_to?(:autotech) && t.action
+          lines = [why.empty? ? f.c(:success, "You know it.") : "You know it, but to use it you need #{needs_words(why)}."]
+          lines << "#{f.command("autotech add #{t.name.downcase}")} makes your character use it automatically in fights." if actor.is_a?(Character) && @engine.respond_to?(:autotech) && t.action
           lines
-        when :access then ["It is yours while you have the equipment."]
-        when :lent then ["You can use it while your lent skill lasts."]
+        when :access then ["You can use it as long as you have the right equipment."]
+        when :lent then ["You can use it until the skill you were lent ends."]
         when :available
-          ["You can learn it now: #{hint.to_s.delete_prefix('learned ')}.", ("#{f.command("train #{t.name.downcase}")} with one of them in the room." if hint.to_s.include?("trainer") || hint.to_s.include?("instructor"))]
-        when :locked then ["Not yet: it needs #{needs_words(why)}.", ("Then it is #{'learned ' unless hint.to_s.start_with?('usable', 'learned')}#{hint}." unless hint.to_s.empty?)]
+          ["You can learn it now: #{hint.to_s.delete_prefix('learned ')}.", ("#{f.command("train #{t.name.downcase}")} when one of them is in the room." if hint.to_s.include?("trainer") || hint.to_s.include?("instructor"))]
+        when :locked then ["Not yet. You need #{needs_words(why)}.", ("After that it is #{'learned ' unless hint.to_s.start_with?('usable', 'learned')}#{hint}." unless hint.to_s.empty?)]
         else [hint.to_s.start_with?("usable") ? "#{hint.to_s.capitalize}." : "Learned #{hint.to_s.delete_prefix('learned ')}."]
         end
       end

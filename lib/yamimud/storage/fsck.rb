@@ -71,7 +71,7 @@ module YamiMUD
       nil
     end
 
-    # (1.0.0) A document that must be a JSON object: one that is null, a
+    # A document that must be a JSON object: one that is null, a
     # list, a string or a number is an error (reported, never a crash, never
     # skipped as if missing). A missing file is nil, as before.
     def read_object(rel)

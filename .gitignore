@@ -3,6 +3,8 @@
 /log/
 /data_ashen_dominion/
 /backups_ashen_dominion/
+/data_showcase/
+/backups_showcase/
 # (1.0.23) a running server's deployment state, per universe
 /releases*/
 /shared*/
@@ -12,5 +14,7 @@
 /.bundle/
 /vendor/bundle/
 /coverage/
+/dist/
 /docs/generated/
 /tmp/
+/results/

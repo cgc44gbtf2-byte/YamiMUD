@@ -1,12 +1,10 @@
 # frozen_string_literal: true
 
-# Gems for working ON YamiMUD (docs/DEVELOPMENT.md). Running it needs none:
-# the server is Ruby's standard library alone, and starts, reloads, reboots
-# hot and updates without Bundler.
-#
-# Neither this file nor Gemfile.lock is in a release a server downloads
-# (.gitattributes, export-ignore): a server's update validation asks for
-# every locked gem to be installed, and it needs none of these.
+# Gems for working ON YamiMUD (docs/DEVELOPMENT.md): bundle with
+# BUNDLE_GEMFILE=contrib/dev/Gemfile. Running it needs none: the server is
+# Ruby and its standard library alone, and starts, reloads, reboots hot and
+# updates without Bundler. They are named here, out of a server's way: an update
+# checks that the gems of a Gemfile in the release's own folder are installed.
 source "https://rubygems.org"
 
 ruby ">= 3.1"

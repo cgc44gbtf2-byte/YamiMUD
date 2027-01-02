@@ -154,7 +154,7 @@ module YamiMUD
           rescue StandardError
             nil
           end
-          # (1.0.20) What name lookups and TLS read, wherever it really is:
+          # What name lookups and TLS read, wherever it really is:
           # /etc/resolv.conf is often a link into /run (systemd-resolved) and
           # the certificate store links into /usr/share/ca-certificates.
           # Landlock checks the target, so /etc alone isn't enough (a
@@ -164,7 +164,7 @@ module YamiMUD
           network_files.each(&read)
           cert_link_dirs.each(&read)
           extra_read.each(&read)
-          # (1.0.9) where earlier versions journalled: read at boot to find
+          # where earlier versions journalled: read at boot to find
           # unowned pending transactions (adoption is an offline tool)
           config.paths_for("storage.legacy_fallback_dirs").each { |p| read.(p) if File.directory?(p) }
           # Writable: data, logs, backups, fallback journal.
@@ -201,6 +201,7 @@ module YamiMUD
             read.(layout.deployment_dir)
             read.(layout.shared_dir)
             read.(layout.current_release_path) if layout.current_release_path
+            layout.local_source_dirs.each { |d| read.(d) if File.directory?(d) } # (1.1.0: update import)
             write.(layout.engine_dir)
           end
           # Executable: only the interpreter (copyover) and its loader.

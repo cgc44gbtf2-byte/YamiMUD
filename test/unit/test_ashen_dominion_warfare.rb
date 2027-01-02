@@ -204,6 +204,9 @@ class TestAshenDominionWarfare < Minitest::Test
     took = take(d, oid, "saltborn", limit: 300)
     assert_equal "ashwalkers", objective(oid)["owner"], "not taken while it stands and its holders defend it (#{took} s)"
     left = []
+    a.heard.clear
+    @engine.events.publish(:construction_damaged, structure: tower["id"], amount: 1, type: "weather", durability: 329, by: nil, source: "decay")
+    refute_match(/horn sounds/, a.heard.join, "wind and weather are no attack")
     6.times do
       act(d, "war siege watch tower charge")
       left << tower["durability"]
@@ -211,6 +214,7 @@ class TestAshenDominionWarfare < Minitest::Test
     end
     assert_equal left.sort.reverse, left, "the siege progresses: #{left}"
     assert_equal 0, left.last, "breached"
+    assert_equal 1, a.heard.join("\n").scan(/horn sounds from the watch tower/).size, "its alarm (1.3.0), once in three minutes"
     refute(d.items.any? { |i| i.proto_id == "ad_catalog:breaching_charge" }, "each charge is spent")
     # its defender gone, the breach is taken: the tower is Saltborn's objective now
     go(a, "ad_contested:supply_depot")

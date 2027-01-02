@@ -82,6 +82,18 @@ module YamiMUD
           from = world.room("#{key}:#{rkey}")
           (r["exits"] || {}).each { |dir, to| world.link(from, dir, "#{key}:#{to}") }
         end
+        # Doors aboard: {"fore": {"name": "bulkhead", "closed": true}}, on both sides of the way.
+        d["rooms"].each do |rkey, r|
+          from = world.room("#{key}:#{rkey}")
+          (r["doors"] || {}).each do |dir, spec|
+            ex = from.get_exit(dir) or next
+            [ex, world.reverse_exit(from, ex) || world.room(ex.to)&.exits&.each_value&.find { |b| b.to == from.id }].compact.each do |side|
+              side.set_flag("door")
+              side.set_flag("closed") if spec["closed"] != false
+              side.door_name = (spec["name"] || "bulkhead").to_s
+            end
+          end
+        end
         vd(v)["int"] = key
         @interiors[key] = v.id
         dirty(v)
@@ -128,8 +140,10 @@ module YamiMUD
         reachable!(actor, v)
         hatch = hatch_room(v) or raise ValidationError, "#{v.name} has no way in."
         check_access!(actor, v, "board")
-        raise ValidationError, "#{v.name} is wrecked." if destroyed?(v) && !staff?(actor)
+        raise ValidationError, "#{v.name} is wrecked." if destroyed?(v) && !staff?(actor) && !@engine.environs.open_wreck?(v)
         raise ValidationError, "#{v.name}'s hatch is sealed." if state?(v, "sealed") && !owner?(actor, v)
+
+        @engine.environs.check_hatch!(actor, v, :in, force: staff?(actor))
 
         ev = events.publish(:vehicle_boarding, actor: actor, vehicle: v, position: nil)
         raise ValidationError, (ev.cancel_reason || "You can't board #{v.name}.") if ev.cancelled?
@@ -153,6 +167,7 @@ module YamiMUD
         if docked_in_space?(v) && !force
           raise ValidationError, "There is nothing out there but #{world.terrain_of(out).name.downcase}."
         end
+        @engine.environs.check_hatch!(actor, v, :out, force: force)
         leave(actor, reason: :exited, out: false, silent: true) if @aboard[actor]
         actor.room.broadcast("#{actor.pn} leaves #{v.name}.", except: actor)
         world.move_actor(actor, out, silent: true)

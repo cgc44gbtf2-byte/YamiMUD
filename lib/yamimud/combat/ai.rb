@@ -129,7 +129,7 @@ module YamiMUD
         kick_auto(actor)
       end
 
-      # (1.0.35) In a rounds fight a creature decides every round; elsewhere
+      # In a rounds fight a creature decides every round; elsewhere
       # only when it happened to be idle, which was seldom. Running, ducking
       # and backing away are for some of those rounds, or it did little else.
       def now_and_then?(actor, f, key)
@@ -196,7 +196,7 @@ module YamiMUD
 
       # Which action an automatic attack uses: the NPC's own list, a ranged
       # shot at a target elsewhere, else the basic attack.
-      # (1.0.36) basic: never one of its special attacks; special: only those.
+      # basic: never one of its special attacks; special: only those.
       def ai_basic_action(actor, t, basic: false, special: false)
         if !t.room.equal?(actor.room)
           return nil if special
@@ -206,7 +206,7 @@ module YamiMUD
           return nil
         end
         # Only a ranged weapon in hand: shoot, even at close quarters.
-        # (1.0.14) With nothing to shoot, fists: an empty gun used to stop a
+        # With nothing to shoot, fists: an empty gun used to stop a
         # fighter attacking at all ("You have no pistol rounds." and nothing)
         if !special && !melee_ready?(actor) && ranged_ready?(actor) && Array(proto_combat(actor)["actions"]).empty? && (@extensions.empty? || Array(ext_value(:extra_actions, actor)).empty?)
           return @defs.actions_in("ranged_attack").first&.id if (why = ammo_missing(actor)).nil?

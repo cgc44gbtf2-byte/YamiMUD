@@ -2,20 +2,20 @@
 
 module YamiMUD
   module Content
-    # (1.0.11) Resolving the names players and builders type for content
+    # Resolving the names players and builders type for content
     # definitions (blueprints, recipes, items' sets and enhancements,
     # skills and techniques, companions, vehicles, and every other kind a
     # registry's `find` looks up), when several content packs define the
     # same name.
     #
     # Before 1.0.11 a name was matched against every definition and the
-    # first one found was used: in the Ashen Dominion, "build plan watch
+    # first one found was used: in a game with a tower of its own, "build plan watch
     # tower" planned the bundled construction pack's tower (built of
     # timber nobody there can get) instead of the game's own.
     #
     # Resolution, in order:
-    #   1. an exact id ("ad_watch_tower"), or an explicit namespaced one:
-    #      "<pack>:<id or name>" ("ashen_dominion:watch tower",
+    #   1. an exact id ("my_watch_tower"), or an explicit namespaced one:
+    #      "<pack>:<id or name>" ("mygame:watch tower",
     #      "construction:watch_tower"), looked up in that pack's definitions;
     #   2. exact names, else names and ids beginning with the words;
     #   3. matches all from one pack: as before (the first, in that pack's
@@ -76,7 +76,7 @@ module YamiMUD
           return own if own
         else
           # an id, unless it is also a name other packs use ("watch tower"
-          # is the bundled tower's id and the Ashen Dominion's tower's name)
+          # is the bundled tower's id and a game's own tower's name)
           return defs[w] if defs[w] && !typed? # (an id given by code, exactly)
 
           exact = defs[w] || defs[w.tr(" ", "_")]

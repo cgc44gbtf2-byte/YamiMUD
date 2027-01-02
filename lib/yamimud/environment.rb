@@ -133,7 +133,10 @@ module YamiMUD
     def start
       @calendars.each_key { |id| @engine.scheduler.cancel_owner([self, id]) }
       load_calendars
-      load_state
+      # (once: when a content pack is reloaded, what has happened since the
+      # last save is here and not in the file yet)
+      load_state unless @loaded
+      @loaded = true
       @engine.scheduler.cancel_owner(self)
       @calendars.each_key { |id| schedule_tick(id) }
       @conditions.each { |scope, h| h.each { |name, c| schedule_condition_expiry(scope, name, c["until"]) } }
@@ -168,7 +171,7 @@ module YamiMUD
 
     # -- time ------------------------------------------------------------------
 
-    # (1.0.6) Systems that start before the environment (companions put
+    # Systems that start before the environment (companions put
     # away at boot, and the appearance effects that watch them) may ask the
     # time already: the calendars are read then, ahead of start.
     def calendar(id)
@@ -268,7 +271,7 @@ module YamiMUD
                 AMBIENT.fetch(phase(room), 60) + WEATHER_LIGHT.fetch(weather(room), 0)
               end
       level += e["light_modifier"].to_i unless e["lighting"]
-      level = 0 if room.flag?("dark")
+      level = 0 if room.flag?("dark") || level.negative? # no darker than dark: a lamp helps on the sea floor at night too
       level += 50 if light_source?(room)
       level.clamp(0, 100)
     end
@@ -312,7 +315,7 @@ module YamiMUD
       ["It is #{c.phase == 'day' ? 'daytime' : c.phase}.", sky].compact.join(" ")
     end
 
-    # (1.0.12) A weather description, or one per time of day ({ day:,
+    # A weather description, or one per time of day ({ day:,
     # night:, dawn:, dusk:, default: }): "blotting out the sun" by day,
     # "the stars" by night. Dawn and dusk fall back to day, then default.
     def sky_text(v, phase)
@@ -488,7 +491,7 @@ module YamiMUD
         next if p.session.nil? || @world.env(room)["indoors"] || room.flag?("no_weather") || !simulated?(room)
         next unless calendar_for(room).id == cal_id
 
-        p.send_text("{dim}#{text}{x}")
+        Presentation::Categories.about("environment") { p.send_text("{dim}#{text}{x}") }
       end
     end
 
@@ -498,7 +501,7 @@ module YamiMUD
         next if p.session.nil? || @world.env(room)["indoors"] || room.flag?("no_weather")
         next unless weather_scope(room) == scope
 
-        p.send_text("{dim}#{text}{x}")
+        Presentation::Categories.about("environment") { p.send_text("{dim}#{text}{x}") }
       end
     end
 

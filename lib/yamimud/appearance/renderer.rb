@@ -408,7 +408,7 @@ module YamiMUD
         parts.join("\n")
       end
 
-      # (1.0.12) Under a description: a divider, then what the observer
+      # Under a description: a divider, then what the observer
       # perceives of its effects, a line each in its own colour (at most
       # max_effect_lines; 'examine' shows them all).
       def effect_block(e, observer, look, level)
@@ -521,7 +521,7 @@ module YamiMUD
         skip = with.map(&:first)
         np = short_lead(e, look, cov, hidden, skip)
         known = observer && !observer.equal?(e) && name !~ /\A(?:a|an|the|some)\s/i && name != "someone"
-        # (1.0.12) a creature told by its own description, with nothing of
+        # a creature told by its own description, with nothing of
         # its look set, is not "a person" first ("A bulwark hound / You see
         # a person. / A heavy-shouldered war hound...")
         return out if !e.is_a?(Character) && np.to_s.match?(/\A(?:person|figure|creature)\z/) && with.empty? &&
@@ -617,7 +617,7 @@ module YamiMUD
       RARITY_COLORS = { "common" => "white", "uncommon" => "bgreen", "rare" => "bblue", "epic" => "bmagenta",
                         "legendary" => "byellow", "mythic" => "bred" }.freeze
 
-      # (1.0.12) The badges under an item's name: its rarity, its
+      # The badges under an item's name: its rarity, its
       # ascension, the levels of its other enhancements ("[Epic]
       # [Ascension III] [Refinement 15]"). Words in colour, never colour alone.
       def item_badges(item)

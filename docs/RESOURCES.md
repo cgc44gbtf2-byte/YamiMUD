@@ -350,7 +350,7 @@ These are the interfaces future systems use:
 - **GMCP**, to the player's own client only:
   - `Char.Vitals {"health": 80, "health_max": 100, ...}` (`rpg.vitals`,
     `rpg.vitals_all`);
-  - `Char.Resources {"resources": [{id, name, abbrev, color, value, max, min, reserved, per_second, thresholds, modifiers}]}`.
+  - `Char.Resources {"resources": [{id, name, abbrev, color, value, max, min, reserved, per_second, thresholds, modifiers, load}]}`. `load` (true) is there for a resource that starts empty, such as heat: it is well when it is low *(1.2.0)*.
   - Both are sent on login and after a change, and only when they differ
     from the last ones sent.
   - While values recover or decay, only `Char.Vitals` is refreshed, at
@@ -361,7 +361,7 @@ These are the interfaces future systems use:
     no connection.
 - **MSDP**: `HEALTH`, `HEALTH_MAX`, `STAMINA`, ... (one pair per
   resource), and `RESOURCES` (`{ABBREV: {NAME, VALUE, MAX}}`).
-- **Web client** (`public/webclient.html`) draws a bar per resource from
+- **Classic web client** (`/classic`; the [new one](WEB_CLIENT.md) has a panel) draws a bar per resource from
   `Char.Resources` (colour, value/max, reserved part hatched, ↑/↓ while
   recovering or decaying).
 

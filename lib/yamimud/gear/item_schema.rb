@@ -41,10 +41,10 @@ module YamiMUD
       # "tracks": [...] / "exclude": [...] (which tracks it takes),
       # "resonance": {"attunement": 3} (special points), "transfer": false}
       "advancement" => { type: :hash },
-      # (1.0.0) ascension (docs/ASCENSION.md): {"tracks": [...], "exclude": [...],
+      # ascension (docs/ASCENSION.md): {"tracks": [...], "exclude": [...],
       # "capacity": {"attributes": 5}, "tiers": {"2": {bonuses}}, "specializations": [...]}
       "ascension" => { type: :hash },
-      # (1.0.0) skills (docs/SKILLS.md): "skills" {"swordsmanship": 100} access
+      # skills (docs/SKILLS.md): "skills" {"swordsmanship": 100} access
       # while worn and working; "teaches_skill" {"skill", "technique", "xp",
       # "start", "kind": book|scroll, "consume", "requires"}; "training"
       # {"skills": {"swordsmanship": 5}} (training equipment for 'practice')

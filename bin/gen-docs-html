@@ -37,6 +37,8 @@ end
 files = Dir[File.join(ROOT, "docs", "**", "*.md"), File.join(ROOT, "{README,CHANGELOG}.md")].map { |f| f.delete_prefix("#{ROOT}/") }.sort
 files.reject! { |f| f.start_with?("docs/generated/") || (!PRIVATE && f.start_with?("docs/games/", "docs/reports/")) }
 page = files.to_h { |f| [f, f == "docs/README.md" ? "index.html" : f.delete_prefix("docs/").sub(/\.md\z/, ".html").sub("README", "about")] }
+# The documents' pictures go along.
+pictures = Dir[File.join(ROOT, "docs", "images", "*")].to_h { |f| f.delete_prefix("#{ROOT}/").then { |p| [p, p.delete_prefix("docs/")] } }
 
 STYLE = <<~CSS
   :root { color-scheme: light dark; --edge: #8886; }
@@ -49,14 +51,19 @@ CSS
 
 DocsOutput.prepare!(OUT, kind: KIND, root: ROOT)
 File.write(File.join(OUT, "style.css"), STYLE + MD.stylesheet)
+pictures.each do |from, to|
+  FileUtils.mkdir_p(File.dirname(File.join(OUT, to)))
+  FileUtils.cp(File.join(ROOT, from), File.join(OUT, to))
+end
 files.each do |f|
   to = page[f]
   up = "../" * to.count("/")
+  file = ->(path) { File.expand_path(File.join(File.dirname(f), path), "/").delete_prefix("/") }
   links = lambda do |url|
     path, anchor = url.split("#", 2)
     next url if path.to_s.empty?
 
-    target = page[File.join(File.dirname(f), path).then { |p| File.expand_path(p, "/").delete_prefix("/") }]
+    target = page[file.(path)] || pictures[file.(path)]
     # (a link to source code, or to a page that is left out, goes nowhere from here)
     target ? "#{up}#{target}#{"##{anchor}" if anchor}" : "#"
   end
@@ -74,6 +81,7 @@ files.each do |f|
     %(<h#{level} id="#{CGI.escapeHTML(n.zero? ? id : "#{id}-#{n}")}">#{inner}</h#{level}>)
   end
   body = body.gsub("<table", %(<div class="scroll"><table)).gsub("</table>", "</table></div>")
+  body = body.gsub(/(<img\b[^>]*?\bsrc=")([^"]+)"/) { (p = pictures[file.(Regexp.last_match(2))]) ? %(#{Regexp.last_match(1)}#{up}#{p}") : Regexp.last_match(0) }
   FileUtils.mkdir_p(File.dirname(File.join(OUT, to)))
   File.write(File.join(OUT, to), <<~HTML)
     <!DOCTYPE html>

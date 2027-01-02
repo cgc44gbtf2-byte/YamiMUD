@@ -31,7 +31,7 @@ module YamiMUD
         def to_s = format("%-7s %-24s %s", severity, where, message)
       end
 
-      SYSTEMS = %i[rpg combat gear economy appearance vehicles companions parties notes extraction territories properties].freeze
+      SYSTEMS = %i[rpg combat gear economy appearance vehicles companions parties notes extraction territories properties mapping environs].freeze
 
       attr_reader :findings, :packs, :areas
 
@@ -98,7 +98,7 @@ module YamiMUD
                                    "logging" => { "enabled" => false },
                                    "tls" => { "enabled" => false }, "websocket" => { "enabled" => false },
                                    "studio" => { "enabled" => false },
-                                   # (1.0.30) no release copied into the throwaway directory: it is
+                                   # no release copied into the throwaway directory: it is
                                    # read-only there, and only root could remove it afterwards
                                    "deployment" => { "enabled" => false },
                                    "metrics" => { "http" => { "enabled" => false } }
@@ -115,7 +115,7 @@ module YamiMUD
           list = defs.respond_to?(:problems) ? defs.problems : (defs.respond_to?(:to_h) ? defs.to_h["problems"] : nil)
           Array(list).each { |p| add("error", name, p) }
         end
-        # (1.0.16) technique shortcuts: badly formed, a command's or two actions'
+        # technique shortcuts: badly formed, a command's or two actions'
         Array(YamiMUD.best_effort("aliases") { engine.shortcuts.problems }).each { |p| add("error", "aliases", p) } if engine.respond_to?(:shortcuts)
         world = engine.world
         validator = Building::Validator.new(engine)
@@ -124,17 +124,22 @@ module YamiMUD
           r = validator.validate(area)
           r.errors.each { |m| add("error", "area #{area.key}", m) }
           r.warnings.each { |m| add("warning", "area #{area.key}", m) }
+          r.infos.each { |m| add("note", "area #{area.key}", m) }
         end
         if validator.respond_to?(:validate_geography)
           r = validator.validate_geography(world.geography)
           Array(r&.errors).each { |m| add("error", "geography", m) }
           Array(r&.warnings).each { |m| add("warning", "geography", m) }
+          Array(r&.infos).each { |m| add("note", "geography", m) }
         end
+        # what packs declare for maps (the areas' own records are done above)
+        Mapping::Checks.new(world, engine.mapping.defs).definitions.each { |sev, m| add(sev, "maps", m) if m.start_with?("pack:") }
+        Environs::Checks.new(engine).definitions.each { |sev, m| add(sev, "environs", m) }
         report = world.integrity_report
         Array(report.is_a?(Hash) ? report.values.flatten : report).each { |m| add("error", "world", m) if m.is_a?(String) }
         missing = world.npcs.flat_map(&:behaviors).uniq.reject { |b| engine.content.get(:behavior, b) }
         missing.each { |b| add("error", "behaviours", "NPCs use behaviour #{b}, which no pack defines") }
-        # (1.0.11) names several packs define: a warning where no place
+        # names several packs define: a warning where no place
         # tells them apart, a note (listed, not counted) where each pack's
         # areas do
         Names.ambiguities(engine).each { |c| add(c[:contextual] ? "note" : "warning", "names", Names.describe(c)) }

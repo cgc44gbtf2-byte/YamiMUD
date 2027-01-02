@@ -371,7 +371,7 @@ supernatural:
     kit: [ad_catalog:focus_crystal]
     abilities:
       - { id: ad_mind_spike, name: Mind Spike, type: blast, starter: true, rank: Novice, cooldown: 5, prep: 0.5,
-          damage: [{ type: psychic, base: [21, 38], stat: { ability_output: 0.5, psychic_manipulation: 0.004 } }],
+          damage: [{ type: psychic, base: [19, 35], stat: { ability_output: 0.5, psychic_manipulation: 0.004 } }],
           accuracy: { energy_control: 0.6, intelligence: 0.4 }, costs: { energy: 3 }, requires: { energy_control: 10 },
           description: "A needle of thought driven behind the eyes." }
       - { id: ad_dread_whisper, name: Dread Whisper, type: debuff, starter: true, rank: Novice, cooldown: 14, prep: 0.6,

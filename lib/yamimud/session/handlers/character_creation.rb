@@ -41,7 +41,7 @@ module YamiMUD
 
         def say(session, key, english, **vars) = session.engine.localization.t("yamimud.creation.#{key}", english, **vars)
 
-        # (1.0.30) Within the client's window, when it is known (the space
+        # Within the client's window, when it is known (the space
         # after the question stays). (1.0.31) A line that starts at the
         # margin goes on at the margin; an indented one under its indent.
         def fitted(session, text)

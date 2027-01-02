@@ -91,8 +91,11 @@ module YamiMUD
       def met?(cond)
         return true if !cond.is_a?(String) # a lambda: cannot be previewed; assumed true
 
+        plain = cond.delete_prefix("!")
+        return combined?(cond) if Conditions::Expression.compound?(plain)
+
         neg = cond.start_with?("!")
-        kind, value = cond.delete_prefix("!").split(":", 2)
+        kind, value = plain.split(":", 2)
         if value.nil? && (m = cond.delete_prefix("!").match(/\A(affinity|familiarity|money)(.+)\z/))
           kind, value = m[1], m[2]
         end
@@ -114,6 +117,23 @@ module YamiMUD
              else false
              end
         neg ? !ok : ok
+      end
+
+      # "flag:a and not item:b:c" (docs/CONDITIONS.md): each part as above.
+      def combined?(text)
+        holds?(Conditions::Expression.parse(text))
+      rescue ValidationError
+        false
+      end
+
+      def holds?(tree)
+        case tree[0]
+        when "and" then tree[1].all? { |t| holds?(t) }
+        when "or" then tree[1].any? { |t| holds?(t) }
+        when "not" then !holds?(tree[1])
+        when "is" then met?(Conditions::Expression.term(tree))
+        else true # (equipment's kind of condition: cannot be previewed; assumed true)
+        end
       end
 
       def compare(a, op, b) = { ">=" => a >= b, "<=" => a <= b, ">" => a > b, "<" => a < b, "=" => a == b }[op]

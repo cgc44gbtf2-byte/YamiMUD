@@ -13,7 +13,7 @@ module YamiMUD
   #
   # Records live in an area (id "area:key") or a zone, or globally.
   module Records
-    FIELD_TYPES = %i[string text id ref list bool int num enum hash refs json].freeze
+    FIELD_TYPES = %i[string text id ref list bool int num enum hash refs json actions].freeze
 
     BUILTIN = {
       "shop" => { "name" => :string, "keeper" => :ref, "room" => :ref, "sells" => :refs, "buys" => :list,
@@ -41,7 +41,15 @@ module YamiMUD
                             "min_spread" => :num, "grows_with" => :list, "suppressed_by" => :list, "interaction" => :num,
                             "blocked_by" => :list, "recovery" => :id, "recovery_seconds" => :num, "danger" => :num,
                             "notes" => :text },
-      "dialogue" => { "name" => :string, "start" => :id, "nodes" => :hash, "notes" => :text, "layout" => :hash }
+      "dialogue" => { "name" => :string, "start" => :id, "nodes" => :hash, "notes" => :text, "layout" => :hash },
+      # (1.3.0) docs/CONDITIONS.md, docs/TRIGGERS.md, docs/TIMERS.md
+      "condition" => { "name" => :string, "when" => :text, "message" => :text, "hidden" => :bool, "notes" => :text },
+      "trigger" => { "name" => :string, "target" => :string, "on" => :id, "match" => :hash, "who" => :string, "if" => :text,
+                     "require" => :text, "deny" => :text, "do" => :actions, "priority" => :int, "chance" => :num,
+                     "cooldown" => :num, "limit" => :int, "per" => :string, "enabled" => :bool, "owner" => :string, "notes" => :text },
+      "timer" => { "name" => :string, "target" => :string, "after" => :num, "every" => :num, "times" => :int, "jitter" => :num,
+                   "start" => :string, "if" => :text, "do" => :actions, "downtime" => :string, "catch_up" => :int,
+                   "enabled" => :bool, "owner" => :string, "notes" => :text }
     }.freeze
 
     MAX_TEXT = 4000
@@ -55,7 +63,7 @@ module YamiMUD
         @custom = types.to_h { |name, fields| [name.to_s, fields.to_h { |k, v| [k.to_s, v.to_sym] }] }.freeze
       end
 
-      def types = BUILTIN.merge(RPG::RECORD_TYPES).merge(Gear::RECORD_TYPES).merge(Combat::RECORD_TYPES).merge(Vehicles::RECORD_TYPES).merge(Economy::RECORD_TYPES).merge(Appearance::RECORD_TYPES).merge(Companions::RECORD_TYPES).merge(Parties::RECORD_TYPES).merge(Notes::RECORD_TYPES).merge(Extraction::RECORD_TYPES).merge(Territory::RECORD_TYPES).merge(Property::RECORD_TYPES).merge(Warfare::RECORD_TYPES).merge(Construction::RECORD_TYPES).merge(Achievements::RECORD_TYPES).merge(Presentation::RECORD_TYPES).merge(@custom)
+      def types = BUILTIN.merge(RPG::RECORD_TYPES).merge(Gear::RECORD_TYPES).merge(Combat::RECORD_TYPES).merge(Vehicles::RECORD_TYPES).merge(Economy::RECORD_TYPES).merge(Appearance::RECORD_TYPES).merge(Companions::RECORD_TYPES).merge(Parties::RECORD_TYPES).merge(Notes::RECORD_TYPES).merge(Extraction::RECORD_TYPES).merge(Territory::RECORD_TYPES).merge(Property::RECORD_TYPES).merge(Warfare::RECORD_TYPES).merge(Construction::RECORD_TYPES).merge(Achievements::RECORD_TYPES).merge(Presentation::RECORD_TYPES).merge(Mapping::Schema::RECORD_TYPES).merge(Environs::RECORD_TYPES).merge(@custom)
       def type?(type) = types.key?(type.to_s)
       def fields(type) = types.fetch(type.to_s) { raise ValidationError, "unknown record type '#{type}' (#{types.keys.join(', ')})" }
 
@@ -84,6 +92,8 @@ module YamiMUD
         return Warfare.check_record(type.to_s, out) if Warfare::RECORD_TYPES.key?(type.to_s)
         return Construction.check_record(type.to_s, out) if Construction::RECORD_TYPES.key?(type.to_s)
         return Achievements.check_record(type.to_s, out) if Achievements::RECORD_TYPES.key?(type.to_s)
+        return Mapping::Schema.check_record(type.to_s, out) if Mapping::Schema::RECORD_TYPES.key?(type.to_s)
+        return Environs.check_record(type.to_s, out) if Environs::RECORD_TYPES.key?(type.to_s)
 
         BUILTIN.key?(type.to_s) ? Gameplay::Rules.check_record(type.to_s, out) : out
       end
@@ -114,7 +124,13 @@ module YamiMUD
           list
         when :list_text
           list = v.is_a?(Array) ? v : v.to_s.split("|")
-          list.map { |x| x.to_s.strip[0, MAX_STRING] }.reject(&:empty?).first(MAX_LIST)
+          long = name.to_s == "requires" && list.find { |x| x.to_s.strip.length > Conditions::Expression::MAX_LENGTH }
+          raise ValidationError, "#{name}: a condition is longer than #{Conditions::Expression::MAX_LENGTH} characters" if long
+
+          # (a condition cut short would ask something else)
+          list.map { |x| x.to_s.strip[0, name.to_s == "requires" ? Conditions::Expression::MAX_LENGTH : MAX_STRING] }.reject(&:empty?).first(MAX_LIST)
+        when :actions # what triggers and timers do: kept as text, one each
+          Triggers::Actions.parse(v, area: :any).map { |h| Triggers::Actions.write(h) }
         when :bool then Attributes.check("indoors", v) # same yes/no parsing
         when :int
           Integer(v.to_s, exception: false) || raise(ValidationError, "#{name} must be a whole number")
@@ -180,13 +196,14 @@ module YamiMUD
     FIELDS = {
       "name" => :string, "symbol" => :symbol, "color" => :id, "movement_cost" => :num, "travel_time" => :num,
       "lighting" => :int, "visibility" => :int, "cover" => :int, "temperature" => :num, "indoors" => :bool,
-      "hazards" => :list, "requires" => :list, "flags" => :list, "description" => :text
+      "hazards" => :list, "requires" => :list, "flags" => :list, "description" => :text,
+      "layer" => :layer # (the map layer of rooms of this terrain: docs/MAPPING.md)
     }.freeze
     DEFAULT = { "name" => "Default", "symbol" => ".", "movement_cost" => 1, "travel_time" => 0 }.freeze
     COLORS = %w[red green yellow blue magenta cyan white black bred bgreen byellow bblue bmagenta bcyan bwhite dim].freeze
 
     Info = Struct.new(:id, :name, :symbol, :color, :movement_cost, :travel_time, :lighting, :visibility, :cover,
-                      :temperature, :indoors, :hazards, :requires, :flags, :description, :definition,
+                      :temperature, :indoors, :hazards, :requires, :flags, :description, :layer, :definition,
                       keyword_init: true)
 
     module_function
@@ -205,6 +222,11 @@ module YamiMUD
       when :symbol
         s = v.to_s
         raise ValidationError, "symbol must be one printable character" unless s.size == 1 && s.match?(/[[:print:]]/) && s != "{"
+
+        s
+      when :layer
+        s = v.to_s.downcase
+        raise ValidationError, "layer must be an identifier" unless Attributes::ID.match?(s)
 
         s
       when :id
@@ -239,7 +261,7 @@ module YamiMUD
                movement_cost: d["movement_cost"] || 1, travel_time: d["travel_time"] || 0,
                lighting: d["lighting"], visibility: d["visibility"], cover: d["cover"],
                temperature: d["temperature"], indoors: d["indoors"], hazards: d["hazards"] || [],
-               requires: d["requires"] || [], flags: d["flags"] || [], description: d["description"],
+               requires: d["requires"] || [], flags: d["flags"] || [], description: d["description"], layer: d["layer"],
                definition: defn).freeze
     end
   end

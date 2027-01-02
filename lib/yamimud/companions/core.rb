@@ -324,7 +324,7 @@ module YamiMUD
 
       def timers_of(c) = (@timers&.[](c.id) || {}).keys
 
-      def tell(e, text) = e.respond_to?(:send_text) && e.send_text(text)
+      def tell(e, text) = e.respond_to?(:send_text) && Presentation::Categories.about("companion") { e.send_text(text) }
       def dirty(c) = world.mark_dirty(c)
 
       def history!(c, how, to = nil)

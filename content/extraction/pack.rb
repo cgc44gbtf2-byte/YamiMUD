@@ -56,25 +56,29 @@ extraction_activity :mining, name: "Mining", command: :mine, verb: "mine", categ
                              skill: :strength, seconds: 6, repeat: 10, costs: { stamina: 6 }, wear: 1,
                              advance: { stat: :strength, amount: 0.05 }, vehicle: true,
                              message: "You set to work on $d with your pick.", room_message: "$n starts mining.",
-                             help: "mine <vein> [x<times>] with a pick in hand"
+                             help: "dig ore or gems out of a vein here"
 extraction_activity :quarrying, name: "Quarrying", command: :quarry, verb: "quarry", categories: %w[stone], tools: %w[pick],
-                                skill: :strength, seconds: 8, repeat: 10, costs: { stamina: 8 }
+                                skill: :strength, seconds: 8, repeat: 10, costs: { stamina: 8 },
+                                help: "cut stone out of a rock face here"
 extraction_activity :logging, name: "Logging", command: :chop, verb: "chop", categories: %w[wood], tools: %w[axe],
-                              skill: :strength, seconds: 8, repeat: 10, costs: { stamina: 8 }, mounted: true
+                              skill: :strength, seconds: 8, repeat: 10, costs: { stamina: 8 }, mounted: true,
+                              help: "cut down trees here for timber"
 extraction_activity :fishing, name: "Fishing", command: :fish, verb: "fish", categories: %w[fish], tools: %w[rod], skill: :perception,
                               seconds: 10, repeat: 20, consumes: { "wilds:bait" => 1 }, wear: 0.5,
-                              message: "You cast your line into the water."
+                              message: "You cast your line into the water.", help: "catch fish here"
 extraction_activity :foraging, name: "Foraging", command: :gather, aliases: %w[harvest forage], verb: "gather",
-                               categories: %w[plant], skill: :perception, seconds: 4, repeat: 10, costs: { stamina: 2 }
+                               categories: %w[plant], skill: :perception, seconds: 4, repeat: 10, costs: { stamina: 2 },
+                               help: "pick plants here"
 extraction_activity :salvaging, name: "Salvaging", command: :salvage, verb: "salvage", categories: %w[scrap], tools: %w[pry],
-                                skill: :intelligence, seconds: 6, repeat: 10, costs: { stamina: 4 }
+                                skill: :intelligence, seconds: 6, repeat: 10, costs: { stamina: 4 },
+                                help: "take scrap apart here for metal and parts"
 extraction_activity :replanting, name: "Replanting", command: :replant, aliases: %w[plant], verb: "replant", mode: :restore,
                                  tools: %w[shovel], seconds: 6, restores: [10, 20], consumes: { "wilds:sapling" => 1 },
-                                 message: "You dig in a sapling.", help: "replant <grove> with a spade and a sapling"
+                                 message: "You dig in a sapling.", help: "plant a sapling where trees were cut down"
 extraction_activity :surveying, name: "Surveying", command: :survey, verb: "survey", mode: :survey, skill: :perception, seconds: 3,
-                                help: "survey: judge what the deposits here hold"
+                                help: "find out how much is left in the deposits here"
 extraction_activity :prospecting, name: "Prospecting", command: :prospect, verb: "prospect", mode: :prospect, skill: :perception,
-                                  seconds: 8, costs: { stamina: 3 }, help: "prospect: search for hidden deposits"
+                                  seconds: 8, costs: { stamina: 3 }, help: "search for hidden deposits"
 
 # -- deposit types --------------------------------------------------------------------------
 deposit_type :iron_vein, name: "an iron vein", kind: :nonrenewable, resources: { iron_ore: 9, copper_ore: 1 }, capacity: 120,
@@ -141,3 +145,15 @@ help_topic :machines, summary: "Extraction machines: drills, pumps, harvesters."
   A machine works a deposit for you while it has fuel, room to store what
   it takes and something to take. It wears down as it goes.
 TEXT
+
+# -- the commands of the activities above, on their help pages ---------------------------------------
+help_details :command,
+             mine: "You need a pick in your hand and a vein here. Use 'resources' to see what there is. The ore goes into your pack, so leave room for it. A better pick lasts longer. Use 'stop' to end early.",
+             chop: "You need an axe and a place with trees. The timber goes into your pack and is heavy, so check how much you can carry. The trees grow back slowly. You can plant new ones with 'replant'.",
+             quarry: "You need a pick and a rock face. Blocks of stone are heavy, so check how much you can carry before you start. Use 'resources' to see what there is here.",
+             fish: "You need a fishing rod, bait and water with fish in it. What you catch depends on the place. If too many fish are caught in one place, you catch less until they come back.",
+             gather: "You pick herbs and other wild plants. You do not need a tool. If a place is picked empty, the plants need time to grow back, so leave some or go somewhere else.",
+             salvage: "You take wrecks and scrap apart to get metal and parts. You need a tool such as a crowbar. You may cut yourself on sharp metal while you work.",
+             prospect: "You search the ground for hidden deposits. Those you find are listed under 'resources' from then on. High Perception helps you to find them.",
+             survey: "You find out roughly how much is left in a deposit and how good it is, before you start working. The better your skill, the more exact the answer is. It does not use anything up.",
+             replant: "You need a sapling and a shovel. Each sapling gives back a part of what was cut, but it takes time to grow. It keeps a forest from running out of trees."

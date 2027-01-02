@@ -3,7 +3,7 @@
 require_relative "../test_helper"
 require_relative "../deployment_support"
 
-# Deployment reliability (1.0.1, docs/reports/1.0.1-deployment-reliability.md):
+# Deployment reliability (1.0.1):
 # consistent snapshots under concurrent writes, subprocess lifecycles
 # (descendants holding pipes, orphans, bounded output), candidate isolation
 # policies, archive and HTTP limits, stale and delayed supervisor requests,

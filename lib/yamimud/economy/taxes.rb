@@ -39,7 +39,7 @@ module YamiMUD
       def unregister_policy_source(name) = policy_sources.delete(name.to_s)
       def policy_sources = (@policy_sources ||= {})
 
-      # (1.0.0) A block taking more than the region is also given the room
+      # A block taking more than the region is also given the room
       # and the actor ({ |region, room, actor| ... }), for sources that
       # govern rooms rather than regions (territory). It may return a list
       # of policies, one per jurisdiction. A "treasury" in one receives its

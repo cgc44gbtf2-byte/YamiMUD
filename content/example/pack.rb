@@ -48,12 +48,12 @@ help_topic :shops, summary: "Shops, money, reputation and quests.",
   accordingly.
 TEXT
 
-help_topic :yamimud, summary: "About this server.",
+help_topic :yamimud, summary: "The engine this server runs on.",
                      examples: [["look", "the sanctum"], ["open chest", "a container"], ["get all from chest", "what's inside"], ["ponder", "a command this pack adds"]],
                      text: <<~TEXT
-  YamiMUD is a modular MUD engine. This server runs the "example" content
-  pack, a tiny sanctum that demonstrates rooms, doors, containers, NPC
-  behaviours and content-defined commands.
+  YamiMUD is a modular MUD engine: the world, its rules and its commands come
+  from content packs. The pack "example" is a tiny sanctum that demonstrates
+  rooms, doors, containers, NPC behaviours and content-defined commands.
 TEXT
 
 # An NPC behaviour reacting to room events. Builders attach it by name:
@@ -63,7 +63,8 @@ behavior :greeter do
   on(:actor_entered) do |npc, event, api|
     next unless event[:actor].is_a?(YamiMUD::Character)
 
-    api.say(npc, "Welcome, #{event[:actor].name}.")
+    # (everyone here hears it: no name where people are known by their looks)
+    api.say(npc, "Welcome, #{api.engine.appearance.active? ? 'traveller' : event[:actor].name}.")
   end
   on(:said) do |npc, event, api|
     api.emote(npc, "nods thoughtfully.") if event[:message].to_s.match?(/\bhello\b/i)
@@ -79,12 +80,19 @@ behavior :wanderer do
 end
 
 # A content-defined command.
-command "ponder", category: "example", help: "Ponder the nature of things." do |ctx|
+help_details :command, ponder: "Everyone in the room can see that you are lost in thought. It has no other effect. It is an example of how a content pack adds a command of its own with only a few lines."
+command "ponder", category: "example", help: "Show the others that you are thinking." do |ctx|
   ctx.reply("You ponder the nature of things.")
-  ctx.room.broadcast("#{ctx.actor.name} looks lost in thought.", except: ctx.actor)
+  ctx.room.broadcast("#{ctx.actor.pn} looks lost in thought.", except: ctx.actor)
 end
 
 # A global event hook. Hooks can read and write JSON-safe props.
 on :character_created do |event|
   event[:character][:example_joined] = Time.now.utc.strftime("%Y-%m-%d")
 end
+
+help_details :topic,
+             communication: "What you say stays in the room; what you tell somebody reaches only them; a channel reaches everybody who listens to it. Creatures hear you too, and some of them answer.",
+             movement: "A room lists its ways out; type the first letter of a direction to go there. Doors have to be opened, some are locked, and a few ways are hidden until you search for them.",
+             newbie: "You see a room, the ways out of it and who is there; type a word to do something and read what comes back. Nothing you try with these commands can harm you.",
+             shops: "'list' shows the goods and 'value' what the shop would pay you. Prices change with supply, and a shop that knows and likes you is cheaper. Some close at night."

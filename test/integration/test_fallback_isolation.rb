@@ -4,7 +4,7 @@ require_relative "support"
 
 # Fallback journal isolation between universes (1.0.9) and universe
 # identity (1.0.10). Two configurations (here "data_a" and "data_b", as the
-# default world and Ashen Dominion) share one fallback location; each has a
+# default world and a second game) share one fallback location; each has a
 # dedicated journal directory named after its complete universe id, and
 # nothing is ever replayed into another universe. Pending transactions whose
 # owner can't be confirmed block the boot until an administrator decides;
@@ -166,7 +166,7 @@ class TestFallbackIsolation < Minitest::Test
   end
 
   # A universe that once shared the default world's fallback location
-  # (Ashen Dominion before 1.0.9) names it in storage.legacy_fallback_dirs
+  # (a universe made before 1.0.9) names it in storage.legacy_fallback_dirs
   # and is blocked by unowned pending data there too.
   def test_a_legacy_location_is_checked
     old = File.join(@root, "data-fallback")

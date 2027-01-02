@@ -205,7 +205,11 @@ module YamiMUD
           b = resources? && e[:character].stats.is_a?(StatBlock) ? e[:character].stats : nil
           resources_moved(e[:character], b) if b
         end
-        @engine.events.subscribe(:character_logout, owner: :rpg) { |e| @changed_players.delete(e[:character]) }
+        @engine.events.subscribe(:character_logout, owner: :rpg) do |e|
+          @changed_players.delete(e[:character])
+          forget_expiries(e[:character])
+        end
+        @engine.events.subscribe(:entity_destroyed, owner: :rpg) { |e| forget_expiries(e[:entity]) if e[:entity].is_a?(Actor) }
         @engine.scheduler.every(config("expiry_tick", 0.25).to_f.clamp(0.1, 60), owner: :rpg, name: "stat expiries") do
           expire_due
         end
@@ -255,7 +259,7 @@ module YamiMUD
       def ensure_stats(entity, values = nil)
         return nil unless enabled? && entity
         b = block(entity)
-        # (1.0.6) A character's block can be opened empty before its first
+        # A character's block can be opened empty before its first
         # ensure (when NPCs get resources by default, reading any entity
         # opens one). A character with no base values of its own has never
         # been given its starting values: give them now.
@@ -277,7 +281,7 @@ module YamiMUD
       def starting_values(entity)
         out = {}
         if entity.is_a?(Character)
-          # (1.0.6) a character's own statistics: a profile-only one (a
+          # a character's own statistics: a profile-only one (a
           # vehicle's) is never a character's, and a skill starts when learned
           @defs.stats.each_value { |s| out[s.id] = s.start unless s.profile_only? || s.skill? }
         end
@@ -381,7 +385,7 @@ module YamiMUD
         entity.stats = b
         dirty(entity, soft: true) unless dropped.empty?
         start_resources(entity, b) if resources? && entity.world && !entity.is_a?(Character)
-        b.expiries.each { |exp, id| @expiry.push(exp, [exp, entity, id]) }
+        b.expiries.each { |exp, id| queue_expiry(exp, entity, id) }
         @stats[:wrapped] += 1
         b
       end
@@ -405,7 +409,7 @@ module YamiMUD
       end
 
       def commit(entity, block, tx, by:, reason:, soft:)
-        tx.new_expiries.each { |exp, id| @expiry.push(exp, [exp, entity, id]) }
+        tx.new_expiries.each { |exp, id| queue_expiry(exp, entity, id) }
         unless tx.touched.empty?
           # Players' statistics, and changes someone made (an admin, the
           # studio), are durable before the change is acknowledged; NPCs'
@@ -490,7 +494,7 @@ module YamiMUD
             next unless exp
 
             id = m["id"] || "#{m['def'] || m['cat']}:#{m['src']}:#{m['stat']}"
-            @expiry.push(exp, [exp, npc, id.to_s])
+            queue_expiry(exp, npc, id.to_s)
             n += 1
           end
         end
@@ -510,8 +514,9 @@ module YamiMUD
           break if removed.positive? && (removed & 31).zero? && Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
 
           @expiry.pop
-          _, entity, id = top
-          next unless entity.world # destroyed, or a player who logged out
+          _, ref, id = top
+          entity = ref[0]
+          next unless entity&.world # destroyed, or a player who logged out
 
           b = block(entity) or next
           m = b.modifier(id)
@@ -527,7 +532,23 @@ module YamiMUD
 
       def queued_expiries = @expiry.size
 
-      # (1.0.12) A player's timed effect from a technique or an item ended:
+      # An entry may wait for hours or days. It knows whom it is about only
+      # as long as they are there: who logs out is let go (an effect of a
+      # day kept everyone who had it, once for each login, until then).
+      def queue_expiry(exp, entity, id)
+        ref = entity.instance_variable_get(:@expiry_ref) || entity.instance_variable_set(:@expiry_ref, [entity])
+        @expiry.push(exp, [exp, ref, id])
+        @expiry.trim { |_, r, _| r[0] }
+      end
+
+      def forget_expiries(entity)
+        return unless entity&.instance_variable_defined?(:@expiry_ref)
+
+        entity.instance_variable_get(:@expiry_ref)&.clear
+        entity.instance_variable_set(:@expiry_ref, nil)
+      end
+
+      # A player's timed effect from a technique or an item ended:
       # told once (Combat::Feed gathers what ends together into one line),
       # when nothing else from the same source is left on them.
       def ended_effect(entity, m, b)
@@ -583,11 +604,11 @@ module YamiMUD
       # Players whose statistics changed: one Char.Stats each, only if what
       # they would see differs from what was last sent.
       def flush_protocols
+        @sent.delete_if { |s, _| s.closed? }
         return if @changed_players.empty?
 
         changed = @changed_players.keys
         @changed_players.clear
-        @sent.delete_if { |s, _| s.closed? }
         changed.each do |char|
           s = char.session or next
           send_gmcp(s)

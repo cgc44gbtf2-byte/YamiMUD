@@ -5,20 +5,34 @@ module YamiMUD
     # Connections becoming sessions, characters entering and leaving the
     # game, name reservation, link-dead handling and announcements.
     module SessionManagement
-      def banner
+      # What a connection reads first. The logo in text where the game goes by
+      # the engine's name (server.banner_art: false leaves it out); not for the
+      # browser, whose sign-in page has it already.
+      def banner(session = nil)
         file = config.path_for("server.banner_file")
         return banner_fill(File.read(file)) if file && File.file?(file)
 
-        "\n{bmagenta}#{config['server.name']}{x}  {dim}powered by YamiMUD #{VERSION}{x}\n" \
-          "Enter your account name, or a new name to create an account.\n"
+        name = config["server.name"].to_s
+        ask = "Enter your account name, or a new name to create an account.\n"
+        ask += "Type 'policies' to read the policies and terms of service first.\n" if presentation.policies.any?
+        about = "{dim}Version #{VERSION}  -  #{online_words}{x}"
+        browser = session&.connection.respond_to?(:websocket?) && session.connection.websocket?
+        unless browser || config["server.banner_art"] == false || Presentation::Brand.logo(name).nil?
+          return "\n#{Presentation::Brand.picture(name, config['webclient.tagline'] && "{white}#{ANSI.escape(config['webclient.tagline'].to_s)}{x}", about)}\n\n#{ask}"
+        end
+        "\n{bwhite}#{Presentation::Brand.name(name)}{x}  {dim}powered by YamiMUD #{VERSION}{x}\n#{ask}"
       end
 
-      # (1.0.14) A banner file may say %{name}, %{version} and %{online}
-      # (how many players are in the game).
+      # A banner file may say %{name}, %{version}, %{online} (how many players
+      # are in the game) and %{logo} (the engine's, in text).
       def banner_fill(text)
+        text.gsub("%{logo}") { Presentation::Brand.picture("YamiMUD") }
+            .gsub("%{name}", config["server.name"].to_s).gsub("%{version}", VERSION).gsub("%{online}", online_words)
+      end
+
+      def online_words
         n = @world.players.size
-        online = n.zero? ? "No one is online yet" : "#{n} player#{'s' unless n == 1} online"
-        text.gsub("%{name}", config["server.name"].to_s).gsub("%{version}", VERSION).gsub("%{online}", online)
+        n.zero? ? "No one is online yet" : "#{n} player#{'s' unless n == 1} online"
       end
 
       def motd
@@ -27,7 +41,7 @@ module YamiMUD
       end
 
       def announce(message)
-        @world.players.each { |c| c.send_text("{bwhite}[Announcement]{x} #{message}") }
+        @world.players.each { |c| c.tagged({ "c" => "system" }) { c.send_text("{bwhite}[Announcement]{x} #{message}") } }
       end
 
       def sessions_for_account(account) = @sessions.values.select { |s| s.account.equal?(account) }
@@ -76,9 +90,8 @@ module YamiMUD
         if char
           old = char.session
           if old && !old.equal?(session)
-            old.send_line("{yellow}This character has been taken over by another connection.{x}")
             old.character = nil
-            old.close
+            old.close("{yellow}This character has been taken over by another connection.{x}")
           end
           @scheduler.cancel(char.linkdead_task)
           char.linkdead_task = nil
@@ -105,7 +118,7 @@ module YamiMUD
         skip = session.take_motd_skip
         session.send_line(motd) if !skip && motd
         session.replace_handler(Session::Handlers::Playing.new)
-        # (1.0.16) GMCP Char.Techniques and Char.Autotech for clients that take them
+        # GMCP Char.Techniques and Char.Autotech for clients that take them
         YamiMUD.best_effort("techniques protocol") { autotech.send_techniques(char) && nil; autotech.send_protocol(char, force: true) } if combat.enabled?
         @events.publish(:actor_entered, actor: char, room: arrived, from: nil, direction: nil) if arrived
       rescue StorageError => e
@@ -135,6 +148,7 @@ module YamiMUD
         return unless session
 
         gmcp_watch.disconnected(session)
+        webui.disconnected(session)
         session.handler&.leave(session) if session.handler.respond_to?(:leave)
         char = session.character
         return unless char && char.session.equal?(session)
@@ -172,6 +186,7 @@ module YamiMUD
       def attach(session, char)
         char.session = session
         session.character = char
+        webui.entering(session, char)
       end
 
       def finish_create(session, account, char, error, callback)

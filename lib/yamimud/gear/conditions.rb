@@ -12,7 +12,8 @@ module YamiMUD
     #   {"quest": "dragon", "state": "completed"}            completed | active
     #   {"permission": "build"}                              the player's role allows it
     #   {"terrain": "forest"} {"indoors": true} {"room_flag": "forge"} {"time": "8-18"}
-    #   {"condition": "blessed"}                             a content pack's regen/requirement condition
+    #   {"condition": "blessed"}                             a content pack's regen/requirement condition, or a named one
+    #   {"when": "item:a:card and skill:b>=20 or flag:c"}    docs/CONDITIONS.md
     #   {"all": [...]} {"any": [...]} {"not": {...}}
     #
     # Any other key is an extension point: a content pack's
@@ -41,8 +42,8 @@ module YamiMUD
 
       def met?(engine, entity, cond, room: nil) = check(engine, entity, cond, room: room)[0]
 
-      # (1.0.13) A faction by its name, never its id: the faction's own name
-      # where the engine knows it, else the id in words ("iron dominion").
+      # A faction by its name, never its id: the faction's own name
+      # where the engine knows it, else the id in words ("iron league").
       def faction_name(engine, id)
         f = engine&.gameplay&.factions&.get(id.to_s) rescue nil # rubocop:disable Style/RescueModifier
         name = f.respond_to?(:name) ? f.name : (f.is_a?(Hash) ? f["name"] : nil)
@@ -118,7 +119,7 @@ module YamiMUD
           log = entity.respond_to?(:quest_log) ? entity.quest_log : { "active" => {}, "completed" => {} }
           state = (cond["state"] || "completed").to_s
           (log[state] || {}).key?(val.to_s) ? [true, nil] : [false, "quest #{val} #{state}"]
-        when "skill" # (1.0.0) {"skill": "swordsmanship", "min": 300} | {"skill": {"swordsmanship": 300, "archery": "Adept"}}
+        when "skill" # {"skill": "swordsmanship", "min": 300} | {"skill": {"swordsmanship": 300, "archery": "Adept"}}
           return [false, "skills are not enabled"] unless rpg.enabled? && rpg.respond_to?(:skills?) && rpg.skills?
 
           want = val.is_a?(Hash) ? val : { val.to_s => cond["min"] || 0 }
@@ -129,12 +130,12 @@ module YamiMUD
             return [false, v ? "#{st.name} #{min} (you have #{fmt(v)})" : st.name] if v.nil? || v + 1e-9 < need
           end
           [true, nil]
-        when "knows" # (1.0.0) a technique learned: {"knows": "quick_slash"} or a list (all of them)
+        when "knows" # a technique learned: {"knows": "quick_slash"} or a list (all of them)
           return [false, "skills are not enabled"] unless rpg.enabled? && rpg.respond_to?(:skills?) && rpg.skills?
 
           missing = Array(val).map(&:to_s).reject { |t| rpg.technique_known?(entity, t) }
           missing.empty? ? [true, nil] : [false, missing.map { |t| rpg.defs.technique(t)&.name || t }.join(", ")]
-        when "wielding" # (1.0.0) worn, working equipment of a weapon class, category or tag: {"wielding": "sword"} or a list (any)
+        when "wielding" # worn, working equipment of a weapon class, category or tag: {"wielding": "sword"} or a list (any)
           g = engine.gear
           return [false, "equipment is not enabled"] unless g.enabled? && Gear.holder?(entity)
 
@@ -144,10 +145,11 @@ module YamiMUD
             want.include?(v.weapon&.[]("class").to_s) || !(want & v.categories).empty? || !(want & v.tags).empty?
           end
           ok ? [true, nil] : [false, "#{want.join(' or ')} in hand"]
-        when "achievement" # (1.0.0) {"achievement": "dragonslayer"}
+        when "achievement" # {"achievement": "dragonslayer"}
           ach = engine.respond_to?(:achievements) ? engine.achievements : nil
           ok = ach&.enabled? && YamiMUD.best_effort("condition: achievement") { ach.earned?(entity, val.to_s) }
           ok ? [true, nil] : [false, "the achievement #{ach&.defs&.achievement(val.to_s)&.name || val}"]
+        when "when" then combined(engine, entity, val, room) # (1.3.0) text, docs/CONDITIONS.md
         when "permission"
           role = entity.is_a?(Character) && engine.world.role_of ? engine.world.role_of.call(entity) : nil
           Permissions.allowed?(role || "player", val) ? [true, nil] : [false, "permission to #{val}"]
@@ -164,11 +166,16 @@ module YamiMUD
           !env || !room || env.time_matches?(room, val.to_s) ? [true, nil] : [false, "the time #{val}"]
         when "condition"
           hook = engine.gear.conditions[val.to_s] || engine.rpg.conditions[val.to_s]
+          return combined(engine, entity, "condition:#{val}", room) if hook.nil? && engine.conditions.find(val, near: room)
           return [false, "#{val} (no such condition)"] unless hook
 
           ok = engine.rpg.guarded("condition #{val}") { hook.call(entity, engine.api) }
           ok ? [true, nil] : [false, val.to_s.tr("_", " ")]
         else
+          # (where one is and what one can do there: Environs::Links)
+          known = engine.respond_to?(:environs) && engine.environs.condition(entity, key, val, room)
+          return known if known
+
           hook = engine.gear.requirement_types[key]
           return [false, "#{key} #{val} (not available in this game yet)"] unless hook
 
@@ -179,6 +186,12 @@ module YamiMUD
           else [false, "#{key} #{val}"]
           end
         end
+      end
+
+      # A condition of docs/CONDITIONS.md: [met, what is missing].
+      def combined(engine, entity, source, room)
+        r = engine.conditions.ask(source, actor: entity, room: room)
+        [r.met, r.met ? nil : (r.quiet || r.need.to_s.empty? ? "something is missing" : r.need)]
       end
 
       def fmt(v) = v.to_f == v.to_f.round ? v.to_f.round.to_s : v.to_f.round(2).to_s
@@ -201,6 +214,7 @@ module YamiMUD
             when "quest" then "quest #{v} #{cond['state'] || 'completed'}"
             when "achievement" then "the achievement #{v}"
             when "skill" then v.is_a?(Hash) ? v.map { |a, b| "#{a} #{b}" }.join(", ") : "#{v}#{" #{cond['min']}" if cond['min']}"
+            when "when" then v.to_s
             when "knows" then "knowing #{Array(v).join(', ')}"
             when "wielding" then "#{Array(v).join(' or ')} in hand"
             when *MODIFIER_KEYS then nil

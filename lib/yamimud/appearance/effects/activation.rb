@@ -220,7 +220,7 @@ module YamiMUD
         end
       end
 
-      # (1.0.12) Who reads a weapon's flourish, by their combat display:
+      # Who reads a weapon's flourish, by their combat display:
       # their own weapon's in every mode but compact; others' only in the
       # cinematic mode (a party of seven flaming blades was a line a blow).
       def flourish_for?(reader, own)

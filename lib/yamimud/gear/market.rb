@@ -76,7 +76,7 @@ module YamiMUD
           "unlocks" => st.unlocks || [] }.merge(ranks_payload(char))
       end
 
-      # (1.0.0) {"ranks": {track: {name, measures, score, rank, rank_name, next, next_name, next_at, weapons}}}:
+      # {"ranks": {track: {name, measures, score, rank, rank_name, next, next_name, next_at, weapons}}}:
       # nothing when the game has no equipment ranks
       def ranks_payload(actor)
         info = ranks(actor)
@@ -91,7 +91,7 @@ module YamiMUD
         end.to_h }
       end
 
-      # (1.0.0) An item's ascension for Char.Equipment: {"tier", "name",
+      # An item's ascension for Char.Equipment: {"tier", "name",
       # "track", "specializations", "capacity", "used"}; nil when it has none.
       def ascension_payload(item)
         a = gear?(item) ? view(item).ascension : nil

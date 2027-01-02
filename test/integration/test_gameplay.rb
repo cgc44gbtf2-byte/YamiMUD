@@ -16,7 +16,7 @@ class TestGameplay < Minitest::Test
     alice = new_player("Alice", "Aria")
     alice.cmd("look", /Hall of Arrival.*Exits: \[north\] east.*the keeper is here/m)
     alice.cmd("who", /Aria \[owner\].*1 player online/m)
-    alice.cmd("help ponder", "Ponder the nature")
+    alice.cmd("help ponder", "Show the others that you are thinking")
     alice.cmd("ponder", "You ponder")
     alice.cmd("help yamimud", "modular MUD engine")
   end

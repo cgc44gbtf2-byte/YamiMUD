@@ -57,7 +57,7 @@ class TestDeploymentFirstUpdate < Minitest::Test
   end
 
   def test_the_bundled_configurations_use_it
-    %w[yamimud ashen_dominion].each do |n|
+    %w[yamimud].each do |n|
       c = YAML.safe_load(File.read(File.join(YamiMUD::ROOT, "config", "#{n}.yml")))
       assert_equal "auto", c.dig("game", "content_dir"), n
       assert_equal [], c.dig("deployment", "test_files"), n

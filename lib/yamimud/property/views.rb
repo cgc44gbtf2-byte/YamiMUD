@@ -57,7 +57,7 @@ module YamiMUD
 
       def inspect_text(c, p)
         settle!(p)
-        lines = ["{bwhite}#{p.name}{x} — a #{p.type.name.downcase}#{(t = current_tier(p)) ? " (#{t.name})" : ''}"]
+        lines = ["{bwhite}#{p.name}{x} — #{Appearance::Grammar.with_article(p.type.name.downcase)}#{(t = current_tier(p)) ? " (#{t.name})" : ''}"]
         lines << p.description unless p.description.empty?
         lines << "Owned by: #{owners_text(p)}"
         if (l = p.st["lease"])

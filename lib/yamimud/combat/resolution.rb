@@ -144,7 +144,7 @@ module YamiMUD
         dp = policy("defense")
         now = clock_now
         if f
-          # (1.0.35) fewer, weightier blows in rounds: as many of them count
+          # fewer, weightier blows in rounds: as many of them count
           span = dp["per_seconds"].to_f
           rd = rounds_def(f.engagement)
           span *= round_opt(rd, "defense_span").to_f if rd
@@ -188,7 +188,7 @@ module YamiMUD
         dp = policy("defense")
         spec = dp[kind] || {}
         f = fighter(defender)
-        f.recent_defenses << [clock_now, a.actor]
+        f.recent_defenses << [clock_now, a.actor.id] # (who, not the person: an arrow may land after the fight)
         # Is there time? Reaction (the target side's reaction statistics),
         # then execution (the target combatant's speed).
         window = via ? via[:window].to_f : (a.data.dig(:timing, :exec) || 0.5).to_f
@@ -226,14 +226,14 @@ module YamiMUD
           o.blocked_by = w
         end
         base += dp["guard"].to_f if has_state?(defender, "guarding") || f.stance == kind
-        # (1.0.35) a reaction chosen for this blow, twice as good against
+        # a reaction chosen for this blow, twice as good against
         # one seen coming
         if a.data[:answered].equal?(defender) && (rd = rounds_def(engagement_of(defender)))
           base += round_opt(rd, "reaction_bonus").to_f * (a.data.dig(:timing, :rounds)&.first.to_i.positive? ? 2 : 1)
         end
         # Several attackers at once are harder to fend off (one opponent's
         # successive blows are not "several attacks").
-        others = f.recent_defenses.map(&:last).uniq.count { |x| !x.equal?(a.actor) }
+        others = f.recent_defenses.map(&:last).uniq.count { |x| x != a.actor.id }
         base -= dp["extra_attack"].to_f * others
         c = Formulas.chance(base, Formulas.ratio(mine, theirs, ref), 0.6, 0.01, dp["max"])
         c = Combat.num(formula(:defense, c, ctx), 0.0, 1.0)
@@ -261,7 +261,7 @@ module YamiMUD
         costs = costs.select { |r, _| rpg.defs.resources.key?(r) }
         return true if costs.empty? || !rpg.block(defender)
 
-        # (1.0.36) in rounds with basic attacks: what they cost to keep off
+        # in rounds with basic attacks: what they cost to keep off
         spec = basics_def(rounds_def(defender.fighter&.engagement))
         costs = costs.transform_values { |n| n.to_f * spec["defense_cost"].to_f } if spec
         return true if costs.values.all? { |n| n.to_f <= 0 }
@@ -427,7 +427,7 @@ module YamiMUD
         immune = immunities(defender)
         natural = natural_resist(defender)
         layers = mp["layers"].to_f
-        # (1.0.35) armour and shields take from a round's blow what they
+        # armour and shields take from a round's blow what they
         # took from the blows it stands for
         tempo = mp["mode"] == "multiplicative" ? 1.0 : tempo_of(ctx.act)
         armor = 0.0
@@ -457,7 +457,7 @@ module YamiMUD
                   when "threshold" then v <= eff ? 0.0 : v
                   else [v - eff, 0.0].max
                   end
-          by = { "armor" => v - after } # (1.0.0) what each stage took, for the technical view only
+          by = { "armor" => v - after } # what each stage took, for the technical view only
           was = after
           after *= (1.0 - res)
           by["resistance"] = was - after

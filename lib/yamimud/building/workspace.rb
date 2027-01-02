@@ -479,9 +479,10 @@ module YamiMUD
         lines = []
         ob = (old_doc || {})
         nb = (new_doc || {})
-        %w[name parent description env rules restrictions builders reset_interval].each do |f|
+        %w[name parent description env env_map rules restrictions builders reset_interval].each do |f|
           lines << "~ area #{f}: #{ob[f].inspect} -> #{nb[f].inspect}" if ob[f] != nb[f]
         end
+        lines << "~ area environment" if Attributes.changed_fields(ob.slice("props"), nb.slice("props")).include?("environment")
         { "rooms" => "room", "prototypes" => "prototype" }.each do |coll, label|
           o = Array(ob[coll]).to_h { |h| [h["id"], h] }
           n = Array(nb[coll]).to_h { |h| [h["id"], h] }
@@ -489,7 +490,7 @@ module YamiMUD
           (o.keys - n.keys).sort.each { |id| lines << "- #{label} #{id}" }
           (o.keys & n.keys).sort.each_with_index do |id, i|
             Jobs.checkpoint if (i & 255).zero?
-            changed = (o[id].keys | n[id].keys).reject { |k| o[id][k] == n[id][k] }
+            changed = Attributes.changed_fields(o[id], n[id])
             lines << "~ #{label} #{id}: #{changed.join(', ')}" unless changed.empty?
           end
         end

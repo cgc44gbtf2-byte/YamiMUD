@@ -213,7 +213,7 @@ class TestAdStaff < Minitest::Test
       # repository, and nothing automatic, no token in the file
       dep = cfg["deployment"]
       assert_equal true, dep["enabled"], "#{f}: deployment on"
-      assert_equal "cgc44gbtf2-byte/YamiMUD", dep["repository"], f
+      assert_equal "cgc44gbtf2-byte/YamiMUD-Ashen-Dominion", dep["repository"], f # (renamed on GitHub, January 2027)
       assert_equal false, dep["auto_check"], f
       assert_equal false, dep["automatic_deploy"], f
       assert_nil dep["token"], f

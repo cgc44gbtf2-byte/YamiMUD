@@ -185,6 +185,27 @@ class TestCombat < Minitest::Test
     assert_equal started, @c.stats[:started], "queued actions wait for the current one"
   end
 
+  # (1.1.2) Several of one action queued in advance: only the first one goes,
+  # the cooldown it begins holds for the rest.
+  def test_queued_actions_cannot_skip_their_cooldown
+    pack("cool", "combat_action :zap, name: 'Zap', category: :special, kind: :attack, uses: :none, cooldown: 20, " \
+                 "damage: [{ type: 'fire', base: [1, 1] }]\n")
+    boot(PACKS + %w[cool])
+    a = char
+    s = npc("arena:dummy")
+    @c.engage(a, s)
+    a.fighter.auto = false
+    done = []
+    @engine.events.subscribe(:combat_action_completed) { |e| done << @t if e[:act].defn.id == "zap" }
+    3.times { @c.act(a, "zap", target: s) }
+    run_for(15)
+    assert_equal 1, done.size
+    run_for(8)
+    @c.act(a, "zap", target: s)
+    run_for(2)
+    assert_equal 2, done.size, "ready again once it is over"
+  end
+
   def test_interrupting_preparation_releases_reserved_resources
     boot
     a = char

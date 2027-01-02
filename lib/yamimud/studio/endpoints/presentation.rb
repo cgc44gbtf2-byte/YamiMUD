@@ -50,7 +50,7 @@ module YamiMUD
                 "permission" => e.permission.to_s, "summary" => e.summary.to_s }
             end,
             "roles" => YamiMUD::Presentation::Theme::ROLES,
-            # (1.0.0) what a theme lays out besides colour, and the sample screens
+            # what a theme lays out besides colour, and the sample screens
             "styles" => YamiMUD::Presentation::Theme::STYLE.transform_values { |x| { "values" => x[:values], "default" => x[:default], "help" => x[:help] }.compact },
             "samples" => YamiMUD::Presentation::Sample::SCREENS,
             "themes" => p.themes.transform_values(&:to_h),
@@ -67,7 +67,7 @@ module YamiMUD
           }
         end
 
-        # (1.0.12) Combat presentation: the narration templates in force and
+        # Combat presentation: the narration templates in force and
         # where each comes from, the merged settings (packs', then the
         # Studio's record), the feed's own words, modes and filters.
         def combat_presentation_defs
@@ -114,10 +114,11 @@ module YamiMUD
                  end
           text = text.to_s
           mode = YamiMUD::Presentation::HTML.mode_for(f) # (1.0.0: monochrome previews without colour, as players see them)
-          # (1.0.0) a client's colour depth: true colour, 256, 16 or none
+          palette = YamiMUD::Presentation::HTML.palette_for(f)
+          # a client's colour depth: true colour, 256, 16 or none
           mode = PREVIEW_COLOURS.fetch(p["color"].to_s, mode) if mode != :mono && p["color"]
-          { "text" => text, "plain" => ANSI.strip(text), "html" => YamiMUD::Presentation::HTML.from_tags(text, mode: mode),
-            "segments" => YamiMUD::Presentation::HTML.segments(text, mode: mode), "width" => f.width }
+          { "text" => text, "plain" => ANSI.strip(text), "html" => YamiMUD::Presentation::HTML.from_tags(text, mode: mode, palette: palette),
+            "segments" => YamiMUD::Presentation::HTML.segments(text, mode: mode, palette: palette), "width" => f.width }
         end
 
         PREVIEW_COLOURS = { "truecolor" => :truecolor, "256" => :xterm256, "16" => :ansi, "none" => :mono }.freeze
@@ -125,7 +126,7 @@ module YamiMUD
         def preview_format(p)
           base = pres.theme(str(p, "theme", required: false) || "default")
           theme = p["roles"].is_a?(Hash) ? base.merge(YamiMUD::Presentation::Theme.check!(p["roles"], "theme")) : base
-          # (1.0.0) a theme's layout, unsaved: header, borders, bars, spacing...
+          # a theme's layout, unsaved: header, borders, bars, spacing...
           theme = theme.merge(YamiMUD::Presentation::Theme.check_style!(p["style"], "theme")) if p["style"].is_a?(Hash)
           width = int(p, "width", 80).clamp(40, 250)
           YamiMUD::Presentation::Format.new(

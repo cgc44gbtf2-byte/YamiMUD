@@ -242,9 +242,9 @@ module YamiMUD
         end
         if policy("announce") && !came.empty? && actor.respond_to?(:send_text)
           h = came.last
-          actor.send_text("{dim}You enter #{h.name}#{h.controller ? ", held by #{controller_name(h.controller)}" : ''}.{x}")
+          Presentation::Categories.about("faction") { actor.send_text("{dim}You enter #{h.name}#{h.controller ? ", held by #{controller_name(h.controller)}" : ''}.{x}") }
         elsif policy("announce") && came.empty? && !left.empty? && after.empty? && actor.respond_to?(:send_text)
-          actor.send_text("{dim}You leave #{left.last.name}.{x}")
+          Presentation::Categories.about("faction") { actor.send_text("{dim}You leave #{left.last.name}.{x}") }
         end
         protocol(actor)
       end
@@ -333,6 +333,8 @@ module YamiMUD
       # -- money at borders and in markets ----------------------------------------------------------
 
       def entry_tolls(actor, from, to, how)
+        return [] if to.nil? || at(to).empty? # (most rooms: asked for every way of a route)
+
         who, = mover(actor)
         return [] unless who && to
 

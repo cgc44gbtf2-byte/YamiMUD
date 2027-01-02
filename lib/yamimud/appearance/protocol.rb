@@ -49,7 +49,7 @@ module YamiMUD
         room.actors.filter_map do |a|
           next if a.equal?(observer)
 
-          # (0.28.0) perception and recognition worked out once per entry
+          # perception and recognition worked out once per entry
           level = perception(observer, a)
           next if level == :none
 

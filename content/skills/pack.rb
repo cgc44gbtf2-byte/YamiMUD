@@ -18,8 +18,9 @@
 #               trainer, a book or a quest, or used only with a sword in
 #               hand); combinations of two skills (AND), or either of two
 #               (OR); spells and abilities as kinds of technique
-#   practice    weapons by their class in real fights, defending, crafting,
-#               extraction, gathering, treating injuries, exploring
+#   practice    weapons by their class in real fights, defending, each
+#               craft, mining, logging, fishing and gathering, treating
+#               injuries, exploring
 #   trainers    the Training Grounds (an area of this pack): a village
 #               swordsman, a guard captain, a travelling blade, a hermit,
 #               a physician; a training post; books and a scroll
@@ -90,29 +91,50 @@ SKILL_SCALING = {
 }.freeze
 
 # Practice: what the engine's own events give (a rule per skill; the
-# policy above limits it all).
+# policy above limits it all). Each skill with a rule and no trainer is begun
+# by doing it (SKILL_AUTO), or the rule could never give anything.
+WITH_WEAPON = ->(*classes) { [{ on: :combat_hit, xp: 4, when: { weapon_classes: classes } }] }
+BY_CRAFT = ->(*disciplines) { [{ on: :craft, xp: 6, fail_xp: 2, when: { disciplines: disciplines } }] }
 SKILL_PRACTICE = {
   weapon_mastery: [{ on: :combat_hit, xp: 2, when: { uses: %w[weapon] } }],
-  swordsmanship: [{ on: :combat_hit, xp: 4, when: { weapon_classes: %w[sword] } }],
-  spearmanship: [{ on: :combat_hit, xp: 4, when: { weapon_classes: %w[spear] } }],
-  dagger_mastery: [{ on: :combat_hit, xp: 4, when: { weapon_classes: %w[dagger] } }],
-  hammer_mastery: [{ on: :combat_hit, xp: 4, when: { weapon_classes: %w[hammer] } }],
-  archery: [{ on: :combat_hit, xp: 4, when: { weapon_classes: %w[bow] } }],
-  crossbow_mastery: [{ on: :combat_hit, xp: 4, when: { weapon_classes: %w[crossbow] } }],
+  swordsmanship: WITH_WEAPON.("sword"),
+  spearmanship: WITH_WEAPON.("spear", "polearm"),
+  staff_mastery: WITH_WEAPON.("staff"),
+  dagger_mastery: WITH_WEAPON.("dagger"),
+  axe_mastery: WITH_WEAPON.("axe"),
+  hammer_mastery: WITH_WEAPON.("hammer", "mace"),
+  whip_mastery: WITH_WEAPON.("whip"),
+  archery: WITH_WEAPON.("bow"),
+  crossbow_mastery: WITH_WEAPON.("crossbow"),
+  throwing_weapons: [{ on: :combat_hit, xp: 4, when: { uses: %w[throw] } }],
+  firearms: WITH_WEAPON.("firearm"),
   unarmed_combat: [{ on: :combat_hit, xp: 3, when: { uses: %w[unarmed] } }],
   evasion: [{ on: :combat_defense, xp: 3, when: { defense: %w[dodged evaded] } }],
   parrying: [{ on: :combat_defense, xp: 3, when: { defense: %w[parried] } }],
   blocking: [{ on: :combat_defense, xp: 3, when: { defense: %w[blocked] } }],
-  blacksmithing: [{ on: :craft, xp: 6, fail_xp: 2 }],
-  mining: [{ on: :extract, xp: 3 }],
-  herbalism: [{ on: :harvest, xp: 3 }],
-  medicine: [{ on: :treat, xp: 5 }],
+  # (metal of any kind teaches the smith; the finer arts only their own)
+  blacksmithing: BY_CRAFT.("blacksmithing", "weaponsmithing", "armorsmithing"),
+  weaponsmithing: BY_CRAFT.("weaponsmithing"),
+  armorsmithing: BY_CRAFT.("armorsmithing"),
+  leatherworking: BY_CRAFT.("leatherworking"),
+  tailoring: BY_CRAFT.("tailoring"),
+  jewelcrafting: BY_CRAFT.("jewelcrafting"),
+  alchemy: BY_CRAFT.("alchemy"),
+  cooking: BY_CRAFT.("cooking"),
+  carpentry: BY_CRAFT.("woodworking"),
+  engineering: BY_CRAFT.("engineering"),
+  mining: [{ on: :extract, xp: 3, when: { categories: %w[ore stone gem] } }],
+  logging: [{ on: :extract, xp: 3, when: { categories: %w[wood] } }],
+  fishing: [{ on: :extract, xp: 3, when: { categories: %w[fish] } }],
+  herbalism: [{ on: :harvest, xp: 3 }, { on: :extract, xp: 3, when: { categories: %w[plant] } }],
+  medicine: [{ on: :treat, xp: 5 }, *BY_CRAFT.("medicine")],
   restoration: [{ on: :technique, xp: 5, when: { techniques: %w[restorative_pulse regenerative_aura] } }],
   navigation: [{ on: :explore, xp: 1 }]
 }.freeze
 
-# Skills that are begun simply by doing them (the rest must be learned).
-SKILL_AUTO = %i[weapon_mastery unarmed_combat evasion mining herbalism navigation].freeze
+# Skills that are begun simply by doing them: all with a practice rule but
+# those a trainer begins.
+SKILL_AUTO = (SKILL_PRACTICE.keys - %i[swordsmanship medicine restoration]).freeze
 
 SKILL_TABLE.each do |cat, names, scaling|
   names.each_with_index do |name, i|
@@ -140,15 +162,15 @@ configure_rpg_skill :swordsmanship do
   milestone at: "Master", name: "Sword Master", message: "You have mastered the sword."
   mastery "Master"
   # Rank I-V opens these (the unlock is the technique; mode says how it is learned):
-  unlock :quick_slash, at: "Novice", mode: :auto, action: :quick_slash, description: "A fast, light cut."
-  unlock :basic_thrust, at: "Novice", mode: :auto, action: :basic_thrust, description: "A straight thrust."
-  unlock :sweeping_cut, at: "Apprentice", mode: :trainer, action: :sweeping_cut, description: "A wide cut at everyone in front of you."
-  unlock :defensive_stance, description: "A guard that gives nothing away.", at: "Apprentice", mode: :trainer, kind: :stance, action: :defensive_stance,
+  unlock :quick_slash, at: "Novice", mode: :auto, action: :quick_slash, description: "A fast, light cut with your sword."
+  unlock :basic_thrust, at: "Novice", mode: :auto, action: :basic_thrust, description: "A straight stab with your sword."
+  unlock :sweeping_cut, at: "Apprentice", mode: :trainer, action: :sweeping_cut, description: "A wide cut that hits several opponents."
+  unlock :defensive_stance, description: "You stand so that you are harder to hurt.", at: "Apprentice", mode: :trainer, kind: :stance, action: :defensive_stance,
                             effects: [{ modifier: { stat: :durability, op: :add, value: 4 }, duration: 20, message: "You settle into a defensive stance." }]
-  unlock :crescent_strike, description: "A rising, curved cut that carries all your weight.", at: "Adept", mode: :book, action: :crescent_strike
-  unlock :blade_counter, description: "Turn their missed blow into your cut.", at: "Adept", mode: :trainer, action: :blade_counter
-  unlock :phantom_cut, description: "A cut nobody sees until it has already landed.", at: "Expert", mode: :quest, quest: "skills:the_phantom_blade", action: :phantom_cut
-  unlock :sovereign_blade, description: "The master's cut: everything you know of the sword in one stroke.", at: "Master", mode: :trainer, action: :sovereign_blade
+  unlock :crescent_strike, description: "A strong, curved cut from below.", at: "Adept", mode: :book, action: :crescent_strike
+  unlock :blade_counter, description: "A cut right after you avoid an attack.", at: "Adept", mode: :trainer, action: :blade_counter
+  unlock :phantom_cut, description: "A cut that is too fast to see.", at: "Expert", mode: :quest, quest: "skills:the_phantom_blade", action: :phantom_cut
+  unlock :sovereign_blade, description: "One very strong cut that only a master can make.", at: "Master", mode: :trainer, action: :sovereign_blade
 end
 
 [["One-Handed Swordsmanship", 100], ["Two-Handed Swordsmanship", 100], ["Dual Swordsmanship", 200],
@@ -230,39 +252,52 @@ end
 # Combinations: two skills together (AND), with equipment in hand.
 # Spells: their healing and fire are effects and damage.
 
-skill_technique :shield_bash, name: "Shield Bash", skills: { swordsmanship: "Apprentice", shield_mastery: "Apprentice" }, mode: :trainer,
+skill_technique :shield_bash, name: "Shield Bash", description: "You hit your opponent with your shield.",
+                              skills: { swordsmanship: "Apprentice", shield_mastery: "Apprentice" }, mode: :trainer,
                               action: :shield_bash, equipment: { wielding: "shield" }
-skill_technique :guarded_counter, name: "Guarded Counter", skills: { swordsmanship: "Adept", shield_mastery: "Adept" }, mode: :trainer,
+skill_technique :guarded_counter, name: "Guarded Counter", description: "You stop an attack and hit back at once.",
+                                  skills: { swordsmanship: "Adept", shield_mastery: "Adept" }, mode: :trainer,
                                   action: :guarded_counter
-skill_technique :guardian_stance, name: "Guardian Stance", kind: :stance, skills: { swordsmanship: "Adept", shield_mastery: "Expert" },
+skill_technique :guardian_stance, name: "Guardian Stance", description: "You protect yourself and everyone on your side.",
+                                  kind: :stance, skills: { swordsmanship: "Adept", shield_mastery: "Expert" },
                                   mode: :trainer, action: :guardian_stance,
                                   effects: [{ modifier: { stat: :durability, op: :add, value: 6 }, duration: 20, to: :allies,
                                               message: "You stand guard over your companions." }]
-skill_technique :flame_infused_blade, name: "Flame-Infused Blade", skills: { swordsmanship: "Adept", fire_manipulation: "Adept" },
+skill_technique :flame_infused_blade, name: "Flame-Infused Blade", description: "An attack with a burning sword.",
+                                      skills: { swordsmanship: "Adept", fire_manipulation: "Adept" },
                                       mode: :equipment, equipment: { wielding: "sword" }, action: :flame_blade
-skill_technique :burning_crescent, name: "Burning Crescent", skills: { swordsmanship: "Adept", fire_manipulation: "Adept" }, mode: :trainer,
+skill_technique :burning_crescent, name: "Burning Crescent", description: "A strong, curved cut with a burning sword.",
+                                   skills: { swordsmanship: "Adept", fire_manipulation: "Adept" }, mode: :trainer,
                                    action: :burning_crescent
-skill_technique :crimson_blade_storm, name: "Crimson Blade Storm", skills: { swordsmanship: "Expert", fire_manipulation: "Expert" },
+skill_technique :crimson_blade_storm, name: "Crimson Blade Storm", description: "Many burning cuts in every direction.",
+                                      skills: { swordsmanship: "Expert", fire_manipulation: "Expert" },
                                       mode: :trainer, action: :crimson_blade_storm
-skill_technique :charged_arrow, name: "Charged Arrow", skills: { archery: "Apprentice", lightning_manipulation: "Apprentice" }, mode: :auto,
+skill_technique :charged_arrow, name: "Charged Arrow", description: "An arrow filled with lightning.",
+                                skills: { archery: "Apprentice", lightning_manipulation: "Apprentice" }, mode: :auto,
                                 action: :charged_arrow
-skill_technique :thunder_volley, name: "Thunder Volley", skills: { archery: "Expert", lightning_manipulation: "Adept" }, mode: :trainer,
+skill_technique :thunder_volley, name: "Thunder Volley", description: "Many arrows filled with lightning.",
+                                 skills: { archery: "Expert", lightning_manipulation: "Adept" }, mode: :trainer,
                                  action: :thunder_volley
-skill_technique :restorative_pulse, name: "Restorative Pulse", kind: :spell, skills: { restoration: "Apprentice" },
+skill_technique :restorative_pulse, name: "Restorative Pulse", description: "A spell that heals you and your allies at once.",
+                                    kind: :spell, skills: { restoration: "Apprentice" },
                                     requires: { stat: :energy_control, min: 20 }, mode: :trainer, action: :restorative_pulse,
                                     effects: [{ restore: :health, amount: 6, scale: { restoration: 0.02, ability_output: 0.2 }, to: :allies,
                                                 message: "A pulse of warmth closes wounds around you." }]
-skill_technique :regenerative_aura, name: "Regenerative Aura", kind: :spell, skills: { restoration: "Adept" },
+skill_technique :regenerative_aura, name: "Regenerative Aura", description: "A spell that heals you and your allies over time.",
+                                    kind: :spell, skills: { restoration: "Adept" },
                                     requires: { stat: :energy_control, min: 40 }, mode: :book, action: :regenerative_aura,
                                     effects: [{ restore: :health, amount: 4, scale: { restoration: 0.01 }, to: :allies },
                                               { modifier: { resource: :health, target: :regen, op: :percent, value: 50 }, duration: 30, to: :allies,
                                                 message: "A soft light lingers about you and yours." }]
-skill_technique :reinforced_strikes, name: "Reinforced Strikes", kind: :ability, mode: :auto, action: :reinforced_strike,
+skill_technique :reinforced_strikes, name: "Reinforced Strikes", description: "A bare-handed attack made stronger with energy.",
+                                     kind: :ability, mode: :auto, action: :reinforced_strike,
                                      skills: { unarmed_combat: "Apprentice", energy_reinforcement: "Novice" }
 # OR: either path opens it.
-skill_technique :steady_hands, name: "Steady Hands", kind: :ability, mode: :auto, action: :steady_aim,
+skill_technique :steady_hands, name: "Steady Hands", description: "You aim carefully before you shoot.",
+                               kind: :ability, mode: :auto, action: :steady_aim,
                                any_skills: [{ archery: "Adept" }, { crossbow_mastery: "Adept" }]
-skill_technique :flame_bolt, name: "Flame Bolt", kind: :spell, skills: { flame_projection: "Novice" }, mode: :book, action: :flame_bolt
+skill_technique :flame_bolt, name: "Flame Bolt", description: "You shoot a bolt of fire at an opponent.",
+                             kind: :spell, skills: { flame_projection: "Novice" }, mode: :book, action: :flame_bolt
 
 # -- trainers -------------------------------------------------------------------------------------
 # Each teaches some skills up to a point (max), for a fee (a formula of
@@ -298,7 +333,7 @@ skill_trainer :physician, name: "Physician", npcs: %w[skills:physician],
 # -- quests, achievements and other sources -------------------------------------------------------
 
 configure_rpg_skill(:history) { grant on: :quest, id: "skills:the_phantom_blade" }
-configure_rpg_skill(:monster_knowledge) { grant on: :achievement, id: "first_blood" }
+configure_rpg_skill(:monster_knowledge) { grant on: :achievement, id: "first_victory" }
 
 # Access lent by something the character has, for as long as it lasts
 # (titles here; transformations use their own "skills" field, worn items
@@ -318,3 +353,9 @@ world_action :swordsman_trains do
     player.send_text(e.message)
   end
 end
+
+# -- what each skill is, in a line --------------------------------------------------------------------
+include_file "descriptions.rb"
+SKILL_DESCRIPTIONS.each { |id, text| configure_rpg_skill(id) { description text } }
+
+include_file "help.rb"

@@ -65,7 +65,7 @@ module YamiMUD
       def tell_char(char, text)
         return unless char
 
-        after_commit { char.send_text(text) }
+        after_commit { Presentation::Categories.about("economy") { char.send_text(text) } }
       end
 
       # The character with this id if they are in the world (O(1)).

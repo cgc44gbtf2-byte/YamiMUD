@@ -338,3 +338,7 @@ loot_table :armory_chest do
   entry table: :bandit_pockets, weight: 3
   entry set: :shadowstalker, weight: 1
 end
+
+help_details :topic,
+             crafting: "What you make can turn out better or worse, depending on your skill, your tools and the quality of the materials. 'recipes' shows what you know and what is missing.",
+             equipment: "What you wear decides how you fight as much as your statistics do, so look at a new find with 'compare' before you put it on. Pieces of a set are worth more together."

@@ -1,0 +1,9 @@
+# ruby bench/triggers.rb on 2 vCPUs, Ruby 3.3.6, YamiMUD 1.3.0
+no triggers at all                                         59.1 us a step
+taking up 5000 triggers                                    263 ms
+5000 triggers on other events                              80.7 us a step
+2.5 on every room, their condition not met                 179.0 us a step
+one on every room that does something                      110.8 us a step
+none again                                                 49.7 us a step
+a condition with four questions                            23.6 us
+starting 10000 timers                                      337 ms, 6.1 MB

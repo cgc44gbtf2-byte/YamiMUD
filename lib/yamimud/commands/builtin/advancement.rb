@@ -29,7 +29,7 @@ module YamiMUD
                           HELP
         end
 
-        # (1.0.0) equipment ranks: docs/ADVANCEMENT.md#equipment-ranks
+        # equipment ranks: docs/ADVANCEMENT.md#equipment-ranks
         def register_ranks(r, names = {})
           rk = (names["ranks"] || "ranks").to_s
           r.register(rk, aliases: Array(names["ranks_aliases"]).map(&:to_s), priority: 30, category: "equipment",

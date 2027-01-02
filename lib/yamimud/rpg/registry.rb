@@ -84,7 +84,7 @@ module YamiMUD
         @resources = build_all(raw[:resource], :resource)
         @modifiers = build_all(raw[:modifier], :modifier)
         @profiles = build_all(raw[:profile], :profile)
-        # (1.0.0) skills (docs/SKILLS.md): statistics of scope "skill", their
+        # skills (docs/SKILLS.md): statistics of scope "skill", their
         # tree (no cycles), techniques and trainers
         Skills.check_graph!(@stats, @categories, @problems).then { |st| @stats = st }
         @skills = @stats.select { |_, st| st.skill? }.freeze
@@ -106,7 +106,7 @@ module YamiMUD
       def category(id) = @categories[id.to_s]
       def trainer(id) = @trainers[id.to_s]
 
-      # (1.0.11) Content::Names: exact ids, namespaced (pack:id), names;
+      # Content::Names: exact ids, namespaced (pack:id), names;
       # across packs the current context's, else Ambiguous.
       # (1.0.37) Skills a game has no use for, of those the bundled packs
       # bring (skill_policy out_of_play), aren't offered or explained.

@@ -27,7 +27,7 @@ module YamiMUD
             eco.gmcp(ctx.actor, "Economy.Shop", { "name" => shop.name, "keeper" => keeper&.name, "currency" => cur,
                                                   "items" => offers.each_with_index.map { |o, i| { "n" => i + 1, "name" => o.name, "item" => o.proto.id, "price" => o.price, "price_text" => eco.fmt(cur, o.price), "stock" => o.stock }.compact } })
             head = Views.heading(ctx.actor, shop.name, keeper&.name)
-            # (1.0.36) vehicles too: a dealer showed "Nothing for sale"
+            # vehicles too: a dealer showed "Nothing for sale"
             cars = vehicle_offers(ctx)
             unless cars.empty?
               table = Views.table(cars.each_with_index.map { |(p, price, _), i| [rows.size + i + 1, p.name, eco.fmt(cur, price)] }, %w[# vehicle price])
@@ -79,7 +79,7 @@ module YamiMUD
             ctx.fail!(e.message)
           end
 
-          r.register("haggle", **opts, help: "Try for a better price at the shop here.") do |ctx|
+          r.register("haggle", **opts, help: "Ask the shop here for a lower price.") do |ctx|
             shop, = shop!(ctx)
             pct = ctx.engine.economy.haggle(shop, ctx.actor)
             ctx.reply(pct.positive? ? "#{shop.name} agrees to #{pct.round(1).to_f}% off for a while." : "#{shop.name} won't come down.")
@@ -113,7 +113,7 @@ module YamiMUD
           end
 
           # -- reputation --------------------------------------------------------------
-          r.register("reputation", aliases: %w[factions], **opts, help: "Your standing with factions.") do |ctx|
+          r.register("reputation", aliases: %w[factions], **opts, help: "Shows what each faction thinks of you.") do |ctx|
             f = ctx.engine.gameplay.factions
             known = f.all.to_h { |e| [e.id, e] }
             ids = (ctx.actor.reputation.keys | known.keys).sort
@@ -249,7 +249,7 @@ module YamiMUD
           n, word = Targeting.parse(spec)
           return nil if n == :all || word.to_s.empty?
 
-          # (1.0.36) every word given, so a full name works, in the plural too:
+          # every word given, so a full name works, in the plural too:
           # "buy bone arrow", "buy 100 pistol rounds"
           want = word.downcase.split - %w[a an the of]
           want = word.downcase.split if want.empty?

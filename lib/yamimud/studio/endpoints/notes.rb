@@ -116,8 +116,9 @@ module YamiMUD
             end
           end
           mode = YamiMUD::Presentation::HTML.mode_for(f) # (1.0.0: monochrome previews without colour, as players see them)
-          { "text" => text, "plain" => ANSI.strip(text), "html" => YamiMUD::Presentation::HTML.from_tags(text, mode: mode),
-            "segments" => YamiMUD::Presentation::HTML.segments(text, mode: mode), "width" => f.width }
+          palette = YamiMUD::Presentation::HTML.palette_for(f)
+          { "text" => text, "plain" => ANSI.strip(text), "html" => YamiMUD::Presentation::HTML.from_tags(text, mode: mode, palette: palette),
+            "segments" => YamiMUD::Presentation::HTML.segments(text, mode: mode, palette: palette), "width" => f.width }
         end
 
         def sample_note(s, board, h)

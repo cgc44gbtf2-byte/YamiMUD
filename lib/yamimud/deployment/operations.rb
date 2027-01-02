@@ -303,7 +303,7 @@ module YamiMUD
         yield op if block_given?
       end
 
-      # (1.0.20) The error itself: Ruby writes it first and its backtrace
+      # The error itself: Ruby writes it first and its backtrace
       # ("from ...") after, so the last lines alone lost what went wrong.
       # The error line, and the last line when it says more.
       def err_tail(id)

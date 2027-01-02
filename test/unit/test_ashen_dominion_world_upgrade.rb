@@ -16,6 +16,8 @@ require_relative "../ad_world_versions"
 class TestAshenDominionWorldUpgrade < Minitest::Test
   include AshenDominionSupport
 
+  # (1.3.0) The Sealed Works: an area every world seeds by itself.
+  WORKS = 5
 
   def data_dir = File.join(@root, "data")
   def store = YamiMUD::Store.new(data_dir, fsync: false)
@@ -120,7 +122,7 @@ class TestAshenDominionWorldUpgrade < Minitest::Test
 
     # The expanded world boots clean (strict), with everything it had
     ad_boot
-    assert_equal 200, ad_room_count
+    assert_equal 200 + WORKS, ad_room_count
     assert_equal "the builders' reactor horror", @world.prototype("ad_catalog:reactor_horror").name, "a builder's prototype is kept"
     assert_includes Array(@world.prototype("ad_catalog:crater_hulk")["combat"]["actions"]), "ad_crush", "an unchanged one is improved"
     assert(@engine.gameplay.index.all("shop").any? { |sh| Array(sh["sells"]).include?("ad_catalog:glow_lantern") && sh["room"].to_s.start_with?("ad_kharn:") },
@@ -211,7 +213,7 @@ class TestAshenDominionWorldUpgrade < Minitest::Test
   # applied: there is nothing to expand.
   def test_a_new_world_has_everything_and_nothing_pending
     ad_boot
-    assert_equal 200, ad_room_count
+    assert_equal 200 + WORKS, ad_room_count
     applied = store.read_json("world/expansions.json")
     assert applied["ashen_dominion:1.0.9"], "recorded at seeding"
     assert_equal "applied", applied["ashen_dominion:1.0.10"]["state"]
@@ -239,7 +241,7 @@ class TestAshenDominionWorldUpgrade < Minitest::Test
     assert_empty plan.conflicts, exp.report(plan)
     exp.apply!(plan)
     ad_boot
-    assert_equal 200, ad_room_count
+    assert_equal 200 + WORKS, ad_room_count
     q = @engine.gameplay.quests.get("ad_kharn:kharn_ridge_raptors")
     assert q["repeatable"], "1.0.9's repeatable quest repaired"
     assert_equal 3600, q["reset"]
@@ -269,7 +271,7 @@ class TestAshenDominionWorldUpgrade < Minitest::Test
     assert_empty plan.conflicts, exp.report(plan)
     exp.apply!(plan)
     ad_boot
-    assert_equal 200, ad_room_count
+    assert_equal 200 + WORKS, ad_room_count
     %w[ad_catalog:leviathan_shell ad_catalog:juggernaut_cuirass ad_catalog:relic_cipher ad_catalog:ember_garnet].each { |p| refute_nil @world.prototype(p), p }
     assert_equal "the builders' reactor horror", @world.prototype("ad_catalog:reactor_horror").name, "a builder's edit stays"
     assert(@world.room("ad_kharn:rampart_walk").npcs.any? { |n| n.proto_id == "ad_kharn:panoply_warden" })
@@ -291,7 +293,7 @@ class TestAshenDominionWorldUpgrade < Minitest::Test
     assert_empty plan.conflicts, exp.report(plan)
     exp.apply!(plan)
     ad_boot
-    assert_equal 200, ad_room_count
+    assert_equal 200 + WORKS, ad_room_count
     %w[ad_catalog:scrap_scattergun ad_catalog:codex_world ad_catalog:ancient_data_core ad_catalog:summon_turret
        ad_catalog:summon_citadel ad_catalog:summon_sky_fortress ad_catalog:manual_vipers_kiss
        ad_catalog:cf_bulwark_hound_evolved ad_catalog:cf_bulwark_hound_skirmisher ad_catalog:cf_lens_drone_mystic

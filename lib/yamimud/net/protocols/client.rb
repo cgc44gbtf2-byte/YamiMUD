@@ -37,7 +37,7 @@ module YamiMUD
       attr_reader :client_name, :client_version, :terminal_type, :mtts, :width, :height, :environ,
                   :gmcp_supports, :charset, :ttype_values, :msdp_reported
 
-      # (1.0.29) Called with (:out or :in, package, data) for each GMCP
+      # Called with (:out or :in, package, data) for each GMCP
       # message while staff watch this connection (GmcpWatch); nil otherwise.
       attr_accessor :gmcp_tap
 
@@ -81,6 +81,13 @@ module YamiMUD
       end
 
       # -- capability queries ------------------------------------------------
+
+      # (1.2.0) The width of a window that is told of another way than NAWS
+      # (the web client's text area). Nothing narrower than 40 columns is laid
+      # out for: a narrower one is given that.
+      def columns=(n)
+        @width = n.to_i.clamp(40, 250)
+      end
 
       def gmcp? = ws_mode == :gmcp || @telnet.local_enabled?(T::GMCP)
       def msdp? = @telnet.local_enabled?(T::MSDP)
@@ -184,6 +191,10 @@ module YamiMUD
 
         (1..parts.size).any? { |n| @gmcp_supports.key?(parts.first(n).join(".")) }
       end
+
+      # Has the client asked for labels on lines ("Yami.Line 1")? Asked for
+      # by name only: a client that declares nothing is not sent them.
+      def line_labels? = gmcp? && @gmcp_supports.key?("yami.line")
 
       def msdp_send(pairs)
         return false unless msdp?
@@ -372,13 +383,18 @@ module YamiMUD
       def handle_gmcp(data)
         raw = text(data)
         package, json = raw.split(/\s+/, 2)
-        return unless package&.match?(GMCP_PACKAGE)
+        unless package&.match?(GMCP_PACKAGE)
+          @telnet.note_trouble("GMCP message without a package name")
+          return
+        end
 
         payload = nil
         if json && !json.strip.empty?
           payload = begin
             JSON.parse(json, max_nesting: 16)
           rescue JSON::ParserError
+            # (a bare word is allowed by custom; what begins like JSON is broken JSON)
+            @telnet.note_trouble("GMCP message that is not valid JSON") if json.lstrip.start_with?("{", "[", '"')
             json.strip
           end
         end

@@ -23,7 +23,7 @@ module YamiMUD
     #                            "repairs": {"prototypes": {id: [sha256...]}, "resets": {id: [...]},
     #                                        "records": {"<type>": {key: [...]}}}}}}
     #
-    # (1.0.10) A repair brings a newer definition of something the pack
+    # A repair brings a newer definition of something the pack
     # seeded earlier, and only where the world still has it exactly as one
     # of those releases seeded it (its digest, SeedExpansion.digest, is one
     # of the listed ones): a definition builders changed (or removed) is

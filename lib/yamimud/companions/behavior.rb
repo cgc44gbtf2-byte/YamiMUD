@@ -143,6 +143,9 @@ module YamiMUD
       def follow_through(owner, c, from, ex)
         plan = world.plan_move(c, from, ex)
         dest = plan.respond_to?(:to) ? plan.to : world.room(ex.to)
+        if (harm = @engine.environs.unsafe_for(c, dest))
+          return tell(owner, "#{c.name} stays behind: #{harm} would harm it there.")
+        end
         world.move_actor(c, dest, direction: ex.direction)
         settle_time_bond(c)
       rescue ValidationError => e

@@ -28,7 +28,9 @@ module YamiMUD
           prof["range"] = normalize_range(base.merge(d["range"] || {}), prof)
         end
         prof["reach"] = d["reach"] || prof["reach_band"] || reach_band(prof["reach_m"])
-        prof["projectile"] = d["projectile"] || prof["projectile"]
+        # (what a bow or a cannon shoots is the weapon's, or its ammunition's:
+        # Projectiles#projectile_def)
+        prof["projectile"] = d["projectile"] || prof["projectile"] unless uses == "ranged"
         prof["pattern"] = d["pattern"] || prof["pattern"]
         Gear.deep_freeze(prof.compact)
       end
@@ -337,7 +339,7 @@ module YamiMUD
         @stats[:ammo_used] += plan[:units]
       end
 
-      # (1.0.23) Why a reload can't happen, said when it is asked for rather
+      # Why a reload can't happen, said when it is asked for rather
       # than lost when it would have finished: nothing in hand that loads,
       # a weapon fed straight from what is carried (no magazine), already
       # full, or nothing to load it with. nil when it can. Given the weapon a

@@ -150,7 +150,13 @@ module YamiMUD
     # clock, so both run the same code in the same order.
     class Timeline
       Event = Struct.new(:at, :order, :priority, :key, :seq, :callable, :cancelled, :label) do
-        def cancel! = (self.cancelled = true)
+        # It lets go of its work at once: a cancelled one may lie in the heap
+        # until the next fight, and kept whoever it was about.
+        def cancel!
+          self.callable = nil
+          self.cancelled = true
+        end
+
         def <=>(other)
           c = at <=> other.at
           return c unless c.zero?

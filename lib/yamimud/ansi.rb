@@ -14,7 +14,7 @@ module YamiMUD
   #   {{                                       literal brace
   #
   # Render modes: :none, :ansi (16 colours), :xterm256, :truecolor, and
-  # (1.0.0) :mono: no colour at all, but bold, dim, italic, underline and
+  # :mono: no colour at all, but bold, dim, italic, underline and
   # reverse still shown (for themes such as monochrome). Richer
   # colours are converted down to what the client supports. Links become MXP
   # <send> tags when the client negotiated MXP, otherwise plain text.
@@ -65,22 +65,50 @@ module YamiMUD
 
     # Renders colour tags for a client's colour mode. Results are frozen and
     # cached: a room broadcast renders the same text for every recipient.
-    def render(text, enabled: true, mode: nil, mxp: false)
+    # palette: what the plain colour names look like to this reader
+    # ({"cyan" => "#c9a0a8"}, a theme's), so that everything written with
+    # them follows the theme. Its :basic names others of the sixteen, for
+    # clients that show no more ({"bcyan" => "bred"}).
+    def render(text, enabled: true, mode: nil, mxp: false, palette: nil)
       mode ||= enabled ? :ansi : :none
       text = text.to_s
       return text.frozen? ? text : text.dup.freeze unless text.include?("{")
-      return render_uncached(text, mode, mxp) if text.bytesize > RENDER_CACHE_TEXT
+      palette = (mode == :ansi ? palette[:basic] : nil) unless palette.nil? || RICH.include?(mode)
+      return render_uncached(repaint(text, palette), mode, mxp) if text.bytesize > RENDER_CACHE_TEXT
 
-      # (1.0.0) the key holds its own frozen copy: a caller that keeps
+      # the key holds its own frozen copy: a caller that keeps
       # appending to its string (word-wrapping builds lines that way) would
       # otherwise change a key already in the cache, and equal text later
       # found the stale result
-      key = [text.frozen? ? text : text.dup.freeze, mode, mxp]
+      key = [text.frozen? ? text : text.dup.freeze, mode, mxp, palette&.object_id]
       RENDER_LOCK.synchronize do
         RENDER_CACHE[key] ||= begin
           RENDER_CACHE.clear if RENDER_CACHE.size >= RENDER_CACHE_MAX
-          render_uncached(text, mode, mxp).freeze
+          render_uncached(repaint(text, palette), mode, mxp).freeze
         end
+      end
+    end
+
+    RICH = %i[truecolor xterm256].freeze
+    NAMED = /\{\{|\{(b?(?:#{BASE.join('|')}))\}/
+
+    # The plain colours of a text as the palette has them.
+    def repaint(text, palette)
+      return text if palette.nil? || palette.empty?
+
+      text.gsub(NAMED) { |m| (hex = palette[Regexp.last_match(1)]) ? "{#{hex}}" : m }
+    end
+
+    # Checked: the sixteen names, each "#rrggbb".
+    def check_palette!(hash, where = "palette")
+      raise ValidationError, "#{where}: palette must be { name => \"#rrggbb\" }" unless hash.is_a?(Hash)
+
+      names = BASE + BASE.map { |c| "b#{c}" }
+      hash.to_h do |k, v|
+        raise ValidationError, "#{where}: palette: unknown colour #{k} (#{names.join(', ')})" unless names.include?(k.to_s)
+        raise ValidationError, "#{where}: palette: #{k} must be like \"#c9a227\" (got #{v.inspect})" unless v.to_s.match?(/\A#\h{6}\z/)
+
+        [k.to_s, v.to_s.downcase]
       end
     end
 

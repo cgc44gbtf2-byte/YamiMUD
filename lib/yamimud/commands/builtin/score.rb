@@ -3,7 +3,7 @@
 module YamiMUD
   module Commands
     module Builtin
-      # (1.0.19) The character score sheet (Presentation::Score):
+      # The character score sheet (Presentation::Score):
       #
       #   score                         your overview: the sections you chose
       #   score full                    every section that applies

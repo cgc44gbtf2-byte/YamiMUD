@@ -82,6 +82,9 @@ module YamiMUD
 
     def size = @heap.size - @dead
 
+    # Every task that waits (diagnostics; not for the game itself).
+    def waiting = @heap.select(&:live?)
+
     def tasks_for(owner) = (@by_owner[owner] || []).select(&:live?)
 
     # Seconds until the next live task is due (0 if overdue), nil if idle.

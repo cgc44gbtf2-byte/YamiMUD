@@ -304,6 +304,11 @@ module YamiMUD
           f.fighter = nil
           rpg.ensure_stats(f)
           %w[injury state penalty].each { |cat| rpg.remove_modifiers(f, category: cat) }
+          # (1.2.0) and whatever would end by itself, such as a technique's
+          # weakening: the clock starts anew with each battle, so what was left
+          # of the last one never ended, and later battles were fought against
+          # a cripple
+          rpg.block(f)&.modifiers&.select(&:expires_at)&.each { |m| rpg.remove_modifier(f, m.id) }
           rpg.defs.resources.each_key do |r|
             next unless rpg.block(f)&.has_resource?(r)
 
@@ -523,7 +528,7 @@ module YamiMUD
           to_child, from_parent = IO.pipe
           from_child, to_parent = IO.pipe
           @pid = fork do
-            # (0.28.0) the engine's signal handlers only queue a signal for
+            # the engine's signal handlers only queue a signal for
             # the game loop, which this process doesn't run: with them a
             # TERM was never acted on, and shutdown waited for the whole
             # simulation (found by the hostile-input test's Studio fuzz)

@@ -51,7 +51,7 @@ appearance_effect :mythic_presence, name: "Mythic presence", category: :rank_mar
                                     room: "clad in armor of legend", vague: "Something about the dark there feels heavier.",
                                     activate: "Your armor settles about you like a held breath.", group: :armor_rank_look, priority: 30
 appearance_effect :honed_menace, name: "Honed menace", category: :rank_mark, scope: :entity, entities: %w[character npc companion],
-                                 colors: %w[silver], ansi: %w[bcyan], short: "carrying a deadly blade",
+                                 colors: %w[silver], ansi: %w[bwhite], short: "carrying a deadly blade",
                                  text: "{His} weapon is carried like a promise: well-kept, well-used, and close to hand.",
                                  room: "with a deadly weapon at hand", priority: 15
 appearance_effect :legendary_arms, name: "Legendary arms", category: :rank_mark, scope: :entity, visibility: :projected, entities: %w[character npc companion],

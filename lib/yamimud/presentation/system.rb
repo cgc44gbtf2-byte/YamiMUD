@@ -8,9 +8,9 @@ module YamiMUD
                         "syntax" => :list, "arguments" => :hash, "requirements" => :text, "examples" => :list,
                         "related" => :list, "keywords" => :list, "permission" => :id, "notes" => :text },
       "help_category" => { "title" => :string, "order" => :int, "description" => :text, "notes" => :text },
-      "presentation_theme" => { "base" => :id, "roles" => :hash, "style" => :hash, "description" => :text, "notes" => :text },
+      "presentation_theme" => { "base" => :id, "roles" => :hash, "style" => :hash, "palette" => :hash, "description" => :text, "notes" => :text },
       "message_template" => { "text" => :text, "notes" => :text },
-      # (1.0.12) combat presentation: narration templates, and labels,
+      # combat presentation: narration templates, and labels,
       # terms, display defaults, boss announcements and effect descriptions
       "combat_narration" => { "when" => :hash, "text" => :list, "notes" => :text },
       "combat_presentation" => { "labels" => :hash, "terms" => :hash, "defaults" => :hash, "bosses" => :hash, "effects" => :hash,
@@ -24,6 +24,7 @@ module YamiMUD
       when "presentation_theme"
         Theme.check!(rec["roles"] || {}, "theme")
         Theme.check_style!(rec["style"], "theme")
+        ANSI.check_palette!(rec["palette"], "theme") if rec["palette"]
       when "message_template" then Messages.check!(rec["text"].to_s)
       when "combat_narration" then Narration.check!(rec, "combat_narration")
       when "combat_presentation" then CombatText.check_config!(rec.reject { |k, _| k.to_s == "notes" }, "combat_presentation")
@@ -68,19 +69,22 @@ module YamiMUD
         return @themes[1] if @themes && @themes[0] == sig
 
         out = Theme::BUILTIN.dup
-        add = lambda do |id, base, roles, style|
+        add = lambda do |id, base, roles, style, palette|
           parent = out[base.to_s] || Theme::CLASSIC
           out[id.to_s.downcase] = parent.merge(Theme.check!(roles || {}, "theme #{id}"))
-                                        .merge(style.is_a?(Hash) && style.keys.all? { |k| k.to_s.start_with?("style.") } ? style : Theme.check_style!(style, "theme #{id}")).freeze
+                                        .merge(style.is_a?(Hash) && style.keys.all? { |k| k.to_s.start_with?("style.") } ? style : Theme.check_style!(style, "theme #{id}"))
+                                        .merge(palette ? { "palette" => (parent["palette"] || {}).merge(ANSI.check_palette!(palette, "theme #{id}")).freeze } : {}).freeze
         rescue ValidationError => e
           Log.warn("presentation: #{e.message}")
         end
-        @engine.content.all(:presentation_theme).each { |d| add.(d.id, d[:base] || "default", d[:roles], d[:style]) }
-        records.all("presentation_theme").each { |r| add.(r.id, r["base"] || "default", r["roles"], r["style"]) }
-        # (1.0.36) The game's own default (presentation_theme default: true;
-        # the last pack's). Set last: a theme's base "default" is the engine's.
-        own = @engine.content.all(:presentation_theme).reverse.find { |d| d[:default] }
-        out["default"] = out[own.id.to_s.downcase] || out["default"] if own
+        @engine.content.all(:presentation_theme).each { |d| add.(d.id, d[:base] || "default", d[:roles], d[:style], d[:palette]) }
+        records.all("presentation_theme").each { |r| add.(r.id, r["base"] || "default", r["roles"], r["style"], r["palette"]) }
+        # The game's own default (presentation_theme default: true;
+        # the last pack's), else the engine's colours while the game goes by
+        # its name. Set last: a theme's base "default" is the engine's.
+        own = @engine.content.all(:presentation_theme).reverse.find { |d| d[:default] }&.id
+        own ||= "yamimud" if WebUI::StateView.new(@engine).logo
+        out["default"] = out[own.to_s.downcase] || out["default"] if own
         @themes = [sig, out.freeze]
         out
       end
@@ -115,13 +119,15 @@ module YamiMUD
                   page: pref.("page").to_i, options: DISPLAY_OPTIONS.to_h { |k| [k, pref.(k)] })
       end
 
-      # (1.0.30) Whether the viewer's width is known (their client reported
+      # Whether the viewer's width is known (their client reported
       # its window, or they chose a number), not the server's fallback: only
       # then is prose wrapped that a client could wrap better itself.
       def width_known?(viewer)
         session = viewer.respond_to?(:connection) ? viewer : (viewer.respond_to?(:session) ? viewer.session : nil)
         char = viewer.respond_to?(:connection) ? (viewer.character if viewer.respond_to?(:character)) : viewer
         return true unless Prefs.get(@engine, char, "width") == "auto"
+        # (the web client wraps its own lines, whatever size it has by then)
+        return false if session.respond_to?(:web_ui) && session.web_ui
 
         proto = session.respond_to?(:protocols) ? session.protocols : nil
         proto.respond_to?(:width) && proto.width.to_i >= 40
@@ -144,14 +150,16 @@ module YamiMUD
       # -- messages ------------------------------------------------------------------------------------
 
       def messages = (@messages ||= Messages.new(self))
-      # (1.0.12) combat narration (Presentation::Narration)
+      # combat narration (Presentation::Narration)
       def narration = (@narration ||= Narration.new(self))
       def message(id, vars = {}) = messages.render(id, vars)
 
       # -- help and prompts ------------------------------------------------------------------------------
 
       def help = (@help ||= Help.new(self))
-      # (1.0.19) the character score sheet
+      # the game's policies and terms of service
+      def policies = (@policies ||= Policies.new(@engine))
+      # the character score sheet
       def score = (@score ||= Score.new(@engine))
       def prompt(session) = Prompt.new(self).render(session)
       def hud = (@hud ||= Hud.new(self))

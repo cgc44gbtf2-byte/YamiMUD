@@ -159,7 +159,7 @@ module YamiMUD
       attr_reader :content_digests
 
       def start_background_checks!
-        return unless enabled? && @config["deployment.auto_check"]
+        return unless enabled? && @config["deployment.auto_check"] && !@config["deployment.repository"].to_s.strip.empty?
         return if @check_task && !@check_task.cancelled?
 
         interval = (@config["deployment.check_interval"] || 3600).to_i.clamp(60, 86_400)
@@ -246,9 +246,45 @@ module YamiMUD
       def fetch_async(ref: nil, by: "system", expected_sha256: nil, local_source: nil, &done)
         require_enabled!
         refuse_while_in_flight!
-        local_source = inbox_path!(local_source) if local_source
+        local_source = local_source!(local_source) if local_source
         @operations.start("fetch", { "ref" => ref, "expected_sha256" => expected_sha256, "local_source" => local_source,
                                      "tls" => tls_facts }, by: by, &done)
+      end
+
+      # Stages a release from this machine: a directory or a .zip,
+      # .tar.gz, .tgz or .tar in the inbox or another approved directory
+      # (deployment.local_sources). Nothing is asked of any network. as: the
+      # release's id; without one, the version it holds ("v1.1.0").
+      def import_async(source, by: "system", as: nil, expected_sha256: nil, &done)
+        require_enabled!
+        refuse_while_in_flight!
+        path = local_source!(source)
+        raise ValidationError, "invalid release id: #{as}" unless as.nil? || @layout.valid_release_id?(as.to_s)
+
+        Log.audit("DEPLOYMENT IMPORT #{path} by #{by}")
+        @operations.start("fetch", { "ref" => as, "expected_sha256" => expected_sha256, "local_source" => path, "name_by_version" => true,
+                                     "tls" => tls_facts }, by: by, &done)
+      end
+
+      # The inbox, and the directories the operator approved.
+      def local_source_dirs = [@layout.inbox_dir, *@layout.local_source_dirs]
+
+      # What 'update import' could take: [{"name", "path", "kind", "bytes"}].
+      def local_releases
+        require_enabled!
+        @layout.ensure_engine_directories!
+        local_source_dirs.flat_map do |dir|
+          Dir.children(dir).sort.filter_map do |n|
+            path = File.join(dir, n)
+            next if n.start_with?(".") || File.symlink?(path)
+
+            if File.directory?(path) then File.file?(File.join(path, "lib", "yamimud", "version.rb")) ? { "name" => n, "path" => path, "kind" => "directory" } : nil
+            elsif n.match?(Pipeline::ARCHIVES) then { "name" => n, "path" => path, "kind" => "archive", "bytes" => File.size(path) }
+            end
+          end
+        rescue SystemCallError
+          []
+        end
       end
 
       # (blocking: tools and tests; the snapshot is taken right here)
@@ -458,6 +494,11 @@ module YamiMUD
           raise ValidationError, "Rollback to #{target} is incompatible: #{why}. Never automatically downgrading data#{note}: " \
                                  "stop the server and restore a matching backup offline (bin/yamimud --restore NAME), then start #{target}."
         end
+        gone = ContentUndo.packs_missing(@config, @layout, target)
+        unless gone.empty?
+          raise ValidationError, "#{target} does not have the content packs #{gone.join(', ')} and would not start with them. Take them out of " \
+                                 "game.content_packs, restart, and roll back then. What is saved of them stays in the data and is there again when they are."
+        end
         lock = @layout.acquire_lock(what: "rollback by #{by}")
         dep = "rb-#{Time.now.utc.strftime('%Y%m%d%H%M%S')}-#{SecureRandom.hex(3)}"
         @journal.start_transaction!(id: dep, target: { "release_id" => target, "schema" => Activator.release_facts(@layout.release_path(target))["schema"] },
@@ -471,7 +512,7 @@ module YamiMUD
           release_held_lock
           raise Error, "rollback refused: #{ct_detail}"
         end
-        # (1.0.3) past completed deployments: their content and pins go
+        # past completed deployments: their content and pins go
         # back with the code, or the rollback is refused (never old code
         # with new content, or packs that don't match their pins)
         undo = ContentUndo.plan(config: @config, layout: @layout, journal: @journal, from: cur, to: target)
@@ -482,7 +523,7 @@ module YamiMUD
           raise ValidationError, "Rollback to #{target} refused: #{detail}. Deploy #{target} again instead (update fetch/validate/apply, " \
                                  "approving its pins), or restore the packs and content.lock by hand."
         end
-        # (1.0.10) the packs put back must know every expansion the world
+        # the packs put back must know every expansion the world
         # has had (copy mode: the undo records' packs, not the release's)
         back = undo["packs"].to_h { |n, p| [n, p["dir"]] }.compact
         unknown = back.empty? ? [] : @activator.expansions_unknown_to(@layout.release_path(target), packs: back)
@@ -575,6 +616,11 @@ module YamiMUD
       def verification_done(state, report)
         j = @journal.current or return
         failed = report["checks"].reject { |c| c["ok"] }
+        # A rollback that rebooted into its target is over once the
+        # target is healthy: the supervisor confirms deployments, not
+        # rollbacks, so waiting for it never ended.
+        return rolled_back_healthy(j, report) if state == "healthy" && j["category"] == "rollback" && activation_mode == "supervisor"
+
         if state == "healthy" && activation_mode == "supervisor"
           # The supervisor has the last word: its own window (heartbeats
           # throughout) must end too. Until it records the release as last
@@ -597,6 +643,16 @@ module YamiMUD
         end
       end
 
+      def rolled_back_healthy(j, report)
+        target = j.dig("target", "release_id")
+        @journal.finalize!(outcome: "rolled_back", detail: "Rolled back from #{j['previous_release'] || 'unknown'} to #{target}; healthy for " \
+                                                           "#{@health.window_seconds}s", extra: { "health" => report })
+        Log.info("DEPLOYMENT rolled back: #{target} runs and is healthy (YamiMUD #{YamiMUD::VERSION})")
+        tell(j["by"], "Rolled back to #{target}: it runs and is healthy.")
+        release_held_lock
+        refresh_content_digests!
+      end
+
       def wait_for_supervisor!(j, report)
         task = nil
         task = @engine.scheduler.every(0.5, name: "deployment confirmation") do
@@ -610,7 +666,7 @@ module YamiMUD
         end
       end
 
-      # (1.0.4) The supervisor has not only recorded the deployment as last
+      # The supervisor has not only recorded the deployment as last
       # known good (its commit point) but finished everything after it:
       # its completion mark, and no open content transaction left for this
       # deployment. Until then the journal stays "confirming".
@@ -626,7 +682,7 @@ module YamiMUD
         unless confirmed
           ident = @health.running_identity
           lkg_id = j["live"] ? j.dig("target", "release_id") : @layout.running_release_id
-          # (1.0.3) the commit point first: once last known good names this
+          # the commit point first: once last known good names this
           # deployment it is complete, and an interruption anywhere after
           # this line is finished at the next start, never rolled back
           @activator.record_last_known_good!(release_id: lkg_id, version: ident["version"], commit: j.dig("target", "commit"),
@@ -698,7 +754,7 @@ module YamiMUD
           restart_now!("the previous content could not be restored in-process") if restart
           return "failed"
         end
-        # (1.0.3) back to the release this deployment replaced (its content
+        # back to the release this deployment replaced (its content
         # was just put back with it), else last known good
         prev = j["previous_release"]
         target = prev && prev != @layout.current_release_id && File.directory?(@layout.release_path(prev)) ? prev : nil
@@ -745,12 +801,12 @@ module YamiMUD
 
       # An in-flight deployment found at boot that this process isn't the
       # new release of: the activation or the copyover was interrupted.
-      # (1.0.3) A deployment whose verification passed and was recorded
+      # A deployment whose verification passed and was recorded
       # as last known good, but whose finalization was interrupted (a crash
       # between the commit point and the journal): finished, as healthy.
       def finish_confirmed!(j)
         if activation_mode == "supervisor" && !supervisor_finished?(j["id"])
-          # (1.0.4) the supervisor is still finishing it: wait, as a running
+          # the supervisor is still finishing it: wait, as a running
           # server would, rather than finalize ahead of it
           @journal.transition!("confirming", detail: "Confirmed as last known good; waiting for the supervisor to finish") unless j["state"] == "confirming"
           wait_for_supervisor!(j, j["health"] || {})
@@ -864,7 +920,7 @@ module YamiMUD
         nil
       end
 
-      # (1.0.10) World expansions: what the running packs bring that the
+      # World expansions: what the running packs bring that the
       # world hasn't applied, and what the staged release's validation found.
       def expansion_status(staged_id)
         packs = Array(@config["game.content_packs"]).map(&:to_s).filter_map do |n|
@@ -971,7 +1027,10 @@ module YamiMUD
           lines = ["#{r['name']} (#{r['commit'].to_s[0, 12]}): #{r['notes'].to_s.lines.first.to_s.strip[0, 200]}"]
           Array(r["commits"]).first(8).each { |c| lines << "  #{c['sha']} #{c['message']}" }
           lines.join("\n")
-        when %w[fetch done] then "Staged release #{r['release_id']} (#{r.dig('classification', 'category')}, tree #{r['digest'].to_s[0, 12]})."
+        when %w[fetch done]
+          gone = Array(r.dig("classification", "pack_changes", "configured_removed"))
+          "Staged release #{r['release_id']} (#{r.dig('classification', 'category')}, tree #{r['digest'].to_s[0, 12]})." \
+            "#{gone.empty? ? '' : " It lacks #{gone.join(', ')}, which this server runs, so it can't be applied here: add your own packs to the release first."}"
         when %w[validate done]
           "Validation of #{r['release_id']}: #{r['ok'] ? 'PASSED' : "FAILED (#{Array(r['errors']).first(3).join('; ')})"}."
         else
@@ -1000,12 +1059,26 @@ module YamiMUD
         raise Error, "deployment #{j['id']} is still #{j['state']}; wait for it to finish (or be rolled back)"
       end
 
-      def inbox_path!(src)
-        path = File.expand_path(src.to_s, @layout.inbox_dir)
-        raise ValidationError, "local sources must be placed in #{@layout.inbox_dir}" unless path.start_with?("#{File.expand_path(@layout.inbox_dir)}/")
-        raise ValidationError, "no such file in the inbox: #{File.basename(path)}" unless File.exist?(path)
+      # The real path of a local source, which must lie in an approved
+      # directory: a name is looked for in each; a path must be inside one,
+      # after every link on the way is followed.
+      def local_source!(src)
+        raise ValidationError, "name a file or directory" if src.to_s.strip.empty? || src.to_s.include?("\0")
 
-        path
+        roots = local_source_dirs.filter_map { |d| File.directory?(d) ? File.realpath(d) : nil }
+        inside = ->(p) { roots.any? { |r| p.start_with?("#{r}/") } }
+        tried = roots.map { |r| File.expand_path(src.to_s, r) }.uniq
+        lexical = tried.select { |p| inside.(p) || local_source_dirs.any? { |d| p.start_with?("#{File.expand_path(d)}/") } }
+        raise ValidationError, "local sources must be placed in #{local_source_dirs.join(' or ')}" if lexical.empty?
+
+        path = lexical.find { |p| File.exist?(p) || File.symlink?(p) } or
+          raise ValidationError, "no such file in #{local_source_dirs.join(' or ')}: #{File.basename(src.to_s)}"
+        raise ValidationError, "#{File.basename(path)} is a link: name the release itself" if File.symlink?(path)
+
+        real = File.realpath(path)
+        raise ValidationError, "local sources must be placed in #{local_source_dirs.join(' or ')}" unless inside.(real)
+
+        real
       end
 
       def config_fingerprint
@@ -1062,7 +1135,7 @@ module YamiMUD
 
       def automatic?(by) = by.to_s.start_with?("auto", "scheduled:auto")
 
-      # (1.0.3) CI is enforced wherever it is required: a missing, failed,
+      # CI is enforced wherever it is required: a missing, failed,
       # unavailable or mismatched CI record is never a pass. Automatic
       # deployments (including their scheduled apply) need it unless
       # deployment.ci.require_for_automatic is false; manual ones when
@@ -1087,7 +1160,7 @@ module YamiMUD
         raise ValidationError, "CI has not passed for #{id}: #{why}. #{setting} is on; fetch it again once its checks pass"
       end
 
-      # (1.0.3) A validation counts only if it ran under the isolation the
+      # A validation counts only if it ran under the isolation the
       # policy requires now: a candidate validated unisolated (or before
       # "required" was set) is validated again, never deployed.
       def isolation_gate!(id, val)
@@ -1134,7 +1207,7 @@ module YamiMUD
 
       def fingerprint = Validator.fingerprint(@config, @layout)
 
-      # (1.0.10) World expansions the release's packs bring that the
+      # World expansions the release's packs bring that the
       # production world hasn't applied (read from the manifests and the
       # world's ledger now, not trusted from the validation).
       def pending_expansions(meta)

@@ -51,7 +51,12 @@ class TestWeaponStats < Minitest::Test
     @c.kick_auto(foe)
     (rounds * 8).times do |i|
       # (now and again until it lands: a miss does no damage to look at)
-      lines.each { |l| @engine.dispatcher.dispatch(FakeSession.new(who, "player"), l) } if (i % 24).zero?
+      if (i % 24).zero?
+        # (and neither out of rounds nor crippled by then)
+        who.items.each { |x| @g.change_item(x) { |g| g["n"] = 40 } if x.proto_id.to_s.end_with?("_rounds") && Gear::ItemData.qty(x) < 20 }
+        @rpg.remove_modifiers(who, category: "injury")
+        lines.each { |l| @engine.dispatcher.dispatch(FakeSession.new(who, "player"), l) }
+      end
       [who, foe].each { |x| @rpg.set_resource(x, :health, @rpg.resource_max(x, :health)) if x.world }
       advance(0.25)
       @c.run_timeline
@@ -108,12 +113,12 @@ class TestWeaponStats < Minitest::Test
     c = armed(*AIMED["rifle"])
     out = ->(line) { s = FakeSession.new(c, "player"); @engine.dispatcher.dispatch(s, line); ANSI.strip(s.lines.join("\n")).gsub(/\s+/, " ") }
     assert_match(/Grows with +Perception/, out.call("inspect carbine"))
-    assert_match(/How hard you hit with a bow, pistol, rifle or sniper rifle\./, out.call("help perception"))
+    assert_match(/adds to your damage with a bow, pistol, rifle or sniper rifle\./, out.call("help perception"))
     assert_match(/physical damage, but not with a bow, pistol, rifle or sniper rifle\./, out.call("help strength"))
-    assert_match(/Perception for damage/, out.call("help steady shot"))
+    assert_match(/Perception adds to the damage/, out.call("help steady shot"))
     @g.worn_items(c).keys.select { |i| @g.view(i).weapon }.each { |i| @g.unequip(c, i) }
-    assert_match(/Perception for damage/, out.call("help steady shot"), "nor when it isn't in hand")
-    assert_match(/Strength for damage/, out.call("help braced fire"))
+    assert_match(/Perception adds to the damage/, out.call("help steady shot"), "nor when it isn't in hand")
+    assert_match(/Strength adds to the damage/, out.call("help braced fire"))
   end
 
   def test_the_field_is_checked_and_shared_by_every_type_of_damage

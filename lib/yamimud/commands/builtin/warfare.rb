@@ -203,7 +203,7 @@ module YamiMUD
           return ctx.reply("There are no factions.") if rows.empty?
 
           show(ctx, (["{bwhite}Factions{x}"] + rows.map do |f|
-            format("  %-26s %4d members  %-8s %s", f["name"], f["members"].size, f["origin"], f["open"] ? "open" : (f["npc"] ? "npc" : ""))
+            format("  %-26s %4d %-7s  %-8s %s", f["name"], f["members"].size, f["members"].size == 1 ? "member" : "members", f["origin"], f["open"] ? "open" : (f["npc"] ? "npc" : ""))
           end).join("\n"))
         end
 

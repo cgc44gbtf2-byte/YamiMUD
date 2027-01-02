@@ -11,14 +11,15 @@
 <script src="/studio.js" defer></script>
 </head>
 <body>
+<svg class="sr-only" aria-hidden="true"><symbol id="mark" viewBox="0 0 617 377"><path class="logo-ruby" d="M190 0 237 0 197 104 119 104zM261 0 358 0 395 104 221 104zM382 0 428 0 500 104 422 104zM120 128 197 128 292 361zM224 128 394 128 309 377zM421 128 500 128 327 361z"/><path class="logo-line" d="M102 86 102 134 53 176 104 220 104 268 0 176zM516 86 516 134 565 176 514 220 514 268 617 176z"/></symbol><symbol id="wordmark" viewBox="0 0 1037 183"><path class="logo-line" fill-rule="evenodd" d="M0 0 54 0 96 61 139 0 192 0 119 106 119 183 74 183 74 106zM183 41 266 41 291 67 291 183 180 183 154 157 154 118 180 93 252 93 252 82 245 75 164 75zM201 127 252 127 252 148 201 148 195 142 195 133zM306 42 456 42 482 68 482 183 443 183 443 87 437 81 414 81 414 183 375 183 375 81 346 81 346 183 306 183zM495 0 535 0 535 36 495 36zM495 48 535 48 535 183 495 183z"/><path class="logo-ruby" fill-rule="evenodd" d="M550 0 588 0 637 69 685 0 724 0 724 183 680 183 680 87 637 148 593 87 593 183 550 183zM739 0 782 0 782 132 791 141 828 141 837 132 837 0 880 0 880 154 851 183 768 183 739 154zM895 0 1001 0 1037 37 1037 148 1002 183 895 183zM938 43 983 43 994 55 994 130 983 141 938 141z"/></symbol></svg>
 <a class="skip" href="#view">Skip to the editor</a>
 <div id="login" class="login hidden">
   <form id="login-form" class="card login-card" aria-labelledby="login-title">
-    <div class="login-brand"><span class="login-mark" aria-hidden="true">闇</span>
-      <div><h1 id="login-title">YamiMUD Studio</h1><p class="muted">World building, drafts and publishing</p></div></div>
+    <div class="login-brand"><svg class="login-mark" viewBox="0 0 617 377" aria-hidden="true"><use href="#mark"/></svg>
+      <div><h1 id="login-title"><svg class="brand-word" viewBox="0 0 1037 183" aria-hidden="true"><use href="#wordmark"/></svg><span class="sr-only">YamiMUD</span> Studio</h1><p class="muted">World building, drafts and publishing</p></div></div>
     <label>Account <input id="login-account" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
     <label>Password <input id="login-password" type="password" autocomplete="current-password" required></label>
-    <button type="submit" id="login-submit" class="primary">Sign in</button>
+    <button type="submit" id="login-submit" class="primary" autocomplete="off">Sign in</button>
     <p id="login-error" class="error" role="alert"></p>
     <p class="login-foot muted">For builder, admin and owner accounts. Players sign in from the game.</p>
   </form>
@@ -26,13 +27,13 @@
 <div id="app" class="hidden">
   <header class="top" role="banner">
     <button id="btn-nav" class="icon ghost show-sm" aria-label="Show navigation" title="Navigation">☰</button>
-    <span class="brand">YamiMUD Studio<small id="version"></small></span>
+    <span class="brand"><svg class="brand-mark" viewBox="0 0 617 377" aria-hidden="true"><use href="#mark"/></svg><svg class="brand-word" viewBox="0 0 1037 183" aria-hidden="true"><use href="#wordmark"/></svg><span class="sr-only">YamiMUD</span> Studio<small id="version"></small></span>
     <nav id="crumbs" class="crumbs" aria-label="Breadcrumbs"></nav>
     <span class="spacer"></span>
     <span id="draft-badge" class="badge hidden" role="status" aria-live="polite"></span>
-    <button id="btn-undo" class="icon" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
-    <button id="btn-redo" class="icon" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
-    <button id="btn-preview" class="primary" title="Review the draft and publish (Ctrl+Shift+P)"><span class="hide-sm">Review &amp; </span>publish</button>
+    <button id="btn-undo" class="icon" autocomplete="off" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+    <button id="btn-redo" class="icon" autocomplete="off" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+    <button id="btn-preview" class="primary" autocomplete="off" title="Review the draft and publish (Ctrl+Shift+P)"><span class="hide-sm">Review &amp; </span>publish</button>
     <button id="btn-explorer" class="icon ghost" title="World explorer (Ctrl+E)" aria-label="Toggle the world explorer" aria-pressed="true">▤</button>
     <button id="btn-inspector" class="icon ghost" title="Inspector (Ctrl+I)" aria-label="Toggle the inspector" aria-pressed="true">◨</button>
     <button id="btn-activity" class="icon ghost" title="Activity and validation (Ctrl+J)" aria-label="Toggle activity and validation" aria-pressed="false">☷</button>

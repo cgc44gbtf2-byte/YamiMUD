@@ -531,7 +531,7 @@ module YamiMUD
         check_room_free!(room, h.type, except: h)
         check_contained!(h, room)
         if (max = h["max_rooms"].to_i).positive? && room_ids(h).size >= max
-          raise ValidationError, "#{h.name} is as large as a #{h.type.name.downcase} may be (#{max} places)."
+          raise ValidationError, "#{h.name} is as large as #{Appearance::Grammar.with_article(h.type.name.downcase)} may be (#{max} places)."
         end
         if h["contiguous"] && !neighbours(room.id).any? { |n| (r = world.room(n)) && includes?(h, r) }
           raise ValidationError, "#{room.name} doesn't border #{h.name}."

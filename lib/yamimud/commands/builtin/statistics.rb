@@ -179,7 +179,7 @@ module YamiMUD
         def n(v) = v.nil? ? "-" : (v.is_a?(Float) && v != v.round ? format("%.2f", v).sub(/0+\z/, "") : v.to_i.to_s)
         def signed(v) = v.to_f.negative? ? n(v) : "+#{n(v)}"
 
-        # (1.0.0) On the formatter: categories as the game defines them; per
+        # On the formatter: categories as the game defines them; per
         # statistic its abbreviation, name, effective value, rank (in its
         # tier's colour: the rank's place on its ladder), natural value and
         # the modifiers' total (signed, in the positive or negative
@@ -220,7 +220,7 @@ module YamiMUD
             end
           end
           parts << f.table(all, headers: headers, align: %i[l l r l r r r], wrap: false)
-          # (1.0.0) equipment ranks, where the game has them
+          # equipment ranks, where the game has them
           g = l.engine.gear
           ranks = g.enabled? && YamiMUD::Gear.holder?(entity) ? g.rank_lines(entity) : []
           parts += ["", f.subheader("Equipment"), *ranks.map { |x| "  #{x}" }] unless ranks.empty?

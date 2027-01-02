@@ -51,6 +51,9 @@ module YamiMUD
       @skip_lf = false
       @overlong = false
       @dropped_lines = 0
+      @received = @sent = 0 # bytes, for `netdiag`
+      @most_waiting = 0
+      @stuck_since = nil
       @ascii_only = false
       @zstream = nil
       @queued_total = 0
@@ -132,6 +135,7 @@ module YamiMUD
           close("remote closed")
           return
         else
+          @received += chunk.bytesize
           @ws ? ws_ingest(chunk) : ingest(chunk)
           return if @closed
         end
@@ -227,7 +231,7 @@ module YamiMUD
       rescue StandardError
         nil
       end
-      # (1.0.34) Ends the connection itself, not only this process's copy of
+      # Ends the connection itself, not only this process's copy of
       # it: whatever a child process still holds, the player is disconnected.
       begin
         @tcp.shutdown(Socket::SHUT_RDWR)
@@ -241,7 +245,7 @@ module YamiMUD
       end
     end
 
-    # (1.0.12) Closes once what is queued has gone out: a page larger than
+    # Closes once what is queued has gone out: a page larger than
     # one write (the web client over TLS: more than one 16 KB record) was
     # cut short by closing straight after it. A client that stops reading
     # is still dropped at the handshake deadline (#handshake_expired?).
@@ -272,6 +276,7 @@ module YamiMUD
       @ws.feed(chunk).each do |event, a, b|
         case event
         when :write then transmit(a)
+        when :page then @ws_options.on_page&.call(@remote_host)
         when :close then close_after_flush("websocket closed")
         when :open
           if @ws.forwarded_for && @ws_options.trusted_proxies.include?(@remote_host)

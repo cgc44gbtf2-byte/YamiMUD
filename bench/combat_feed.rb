@@ -1,24 +1,20 @@
 # frozen_string_literal: true
 
 # (1.0.12) What the combat feed costs: ten prepared players in one room
-# against Ashmaw for two minutes, every reader in the given modes, timing
+# against a boss for two minutes, every reader in the given modes, timing
 # Combat::Presentation#strike_messages (everything told for one strike, to
 # every reader) and the feed's own tick.
 #
 #   ruby -Ilib -Itest bench/combat_feed.rb [modes]   # e.g. "standard" or "compact standard cinematic detailed technical"
-#
-# Measured on 2 CPUs (docs/reports/1.0.12-combat-presentation.md): 1.0.11's
-# strike messages 476 µs a strike (all standard); 1.0.12, all standard
-# about 640 µs; all five modes at once 0.7-1.1 ms; the tick 30-50 µs.
 
 require "test_helper"
-require "ashen_dominion_support"
+require "bundled_support"
 
 MODES = (ARGV.first || "standard").split
 ARGV.clear
 
 class BenchCombatFeed < Minitest::Test
-  include AshenDominionSupport
+  include BundledSupport
 
   TIMES = Hash.new { |h, k| h[k] = [] }
 
@@ -35,9 +31,10 @@ class BenchCombatFeed < Minitest::Test
   end
 
   def test_feed_cost
-    ad_boot
-    room = @world.room("ad_wastes:old_highway")
-    ps = %w[Aria Brin Cato Dara Eli Fenn Gale Hale Ivo Jun].map { |n| prepare!(ad_char(n)) }
+    own_pack!
+    full_boot(%w[bundledtest])
+    room = @world.room("arena:yard")
+    ps = %w[Aria Brin Cato Dara Eli Fenn Gale Hale Ivo Jun].map { |n| prepare!(full_char(n)) }
     ps.each { |x| @world.place_character(x, room) }
     party = @engine.parties.create(ps.first)
     ps.drop(1).each { |x| @engine.parties.join!(party, x, via: "bench") }
@@ -57,7 +54,7 @@ class BenchCombatFeed < Minitest::Test
         TIMES[:tick] << Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0
       end
     end)
-    boss = @world.spawn("ad_catalog:ashmaw", into: room)
+    boss = @world.spawn("bundledtest:grimjaw", into: room)
     @rpg.ensure_stats(boss)
     ps.each { |x| @c.engage(x, boss) }
     120.times do

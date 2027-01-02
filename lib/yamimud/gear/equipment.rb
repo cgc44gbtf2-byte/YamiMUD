@@ -304,7 +304,7 @@ module YamiMUD
         resonance_changes(actor)
         rank_changes(actor)
         appearance_effects_check(actor)
-        # (1.0.0) skills that worn items, sets and ascension give access to
+        # skills that worn items, sets and ascension give access to
         rpg.refresh_skill_sources(actor) if rpg.enabled? && rpg.skills?
         @stats[:refreshes] += 1
         st
@@ -436,7 +436,7 @@ module YamiMUD
             unlocks.concat(Array(b["unlocks"]))
             effects.concat(Array(b["effects"]).map { |e| e.merge("source" => "set:#{sid}") })
           end
-          # (1.0.0) bonuses for its ascended pieces (docs/ASCENSION.md)
+          # bonuses for its ascended pieces (docs/ASCENSION.md)
           next unless (sa = s["ascension"]) && i["active"]
 
           ai = ascended_set_info(actor, s, sa, i, views)

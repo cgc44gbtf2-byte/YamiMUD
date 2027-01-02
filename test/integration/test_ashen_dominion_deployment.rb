@@ -159,7 +159,7 @@ class TestAshenDominionDeployment < Minitest::Test
 
     # the expanded world, and everything the player had
     pending.each { |p| assert_equal "applied", ledger.dig(p, "state"), "#{p}: #{ledger[p].inspect}" }
-    assert_equal 200, seed_rooms, "all 200 rooms"
+    assert_equal 205, seed_rooms, "all 200 rooms, and the Sealed Works (1.3.0)"
     assert_operator quests, :>, before_quests if pending.include?("ashen_dominion:1.0.10") # (the campaign)
     assert_operator quests, :>=, 125
     # (1.0.11) the storylines' opposing paths are branch groups
@@ -197,7 +197,7 @@ class TestAshenDominionDeployment < Minitest::Test
     out = back.cmd("update rollback #{baseline}", /refused|incompatible|ERR/) + back.drain(0.5)
     assert_match(/expanded by .*#{Regexp.escape(pending.last)}.*content packs that would be put back/m, out)
     assert_equal "v#{NEW}", layout.current_release_id, "still the expanded release"
-    assert_equal 200, seed_rooms
+    assert_equal 205, seed_rooms
   end
 
   def test_a_1_0_8_universe_upgrades_through_maintenance
@@ -256,7 +256,7 @@ class TestAshenDominionDeployment < Minitest::Test
     alice.send_line("update hotboot v#{NEW}")
     alice.expect("Hot reboot complete.", timeout: 90)
     assert_equal "v#{NEW}", layout.current_release_id
-    who = alice.cmd("who", /online\./, timeout: 20)
+    who = alice.cmd("who", /online[.,]/, timeout: 20)
     assert_match(/Aria\s+Iron Dominion\s+\S/, YamiMUD::ANSI.strip(who), "the new columns, for a character made before them")
     if release == "1.0.15"
       box = YamiMUD::ANSI.strip(alice.cmd("autotech", /AUTOMATIC TECHNIQUES/, timeout: 20) + alice.drain(0.5))

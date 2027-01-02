@@ -15,9 +15,9 @@ module YamiMUD
       def gear = (@gear ||= Gear::System.new(self))
       # Combat and projectiles (Combat::System); dormant without definitions.
       def combat = (@combat ||= Combat::System.new(self))
-      # (1.0.16) technique shortcuts (aliases, names as commands)
+      # technique shortcuts (aliases, names as commands)
       def shortcuts = (@shortcuts ||= Combat::Shortcuts.new(self))
-      # (1.0.16) automatic techniques
+      # automatic techniques
       def autotech = (@autotech ||= Combat::AutoTech.new(self))
       # Mounts, vehicles and mechanical entities (Vehicles::System); dormant without definitions.
       def vehicles = (@vehicles ||= Vehicles::System.new(self))
@@ -45,7 +45,21 @@ module YamiMUD
       def achievements = (@achievements ||= Achievements::System.new(self))
       # Themes, formatting, preferences, help, prompts and message templates (Presentation::System).
       def presentation = (@presentation ||= Presentation::System.new(self))
-      # GitHub-integrated live updates and deployments (Deployment::System).
+      # Maps, routes, markers and automatic travel (Mapping::System).
+      def mapping = (@mapping ||= Mapping::System.new(self))
+      # Environments, exposure, swimming, flying, hulls and life support (Environs::System); dormant without definitions.
+      def environs = (@environs ||= Environs::System.new(self))
+      # What the web client needs besides GMCP (WebUI::System).
+      def webui = (@webui ||= WebUI::System.new(self))
+      # Conditions that can be combined, and named (Conditions::System).
+      def conditions = (@conditions ||= Conditions::System.new(self))
+      # "When this happens here, do that", as data (Triggers::System).
+      def triggers = (@triggers ||= Triggers::System.new(self))
+      # Timers that outlive the server (Timers::System).
+      def timers = (@timers ||= Timers::System.new(self))
+      # What the server holds and does, for administrators (Diagnostics::System).
+      def diagnostics = (@diagnostics ||= Diagnostics::System.new(self))
+      # live updates and deployments (Deployment::System).
       def deployment = (@deployment ||= Deployment::System.new(self))
 
       def content_changed
@@ -66,9 +80,14 @@ module YamiMUD
         construction.rebuild!
         achievements.rebuild!
         @world&.geo_changed! # terrain definitions may have changed
+        mapping.rebuild!
+        environs.rebuild!
         @gameplay&.records_changed! # record types may have changed
         @presentation&.records_changed!
-        @world_systems_ready && restart_world_systems
+        return conditions.rebuild! unless @world_systems_ready
+
+        restart_world_systems
+        rebuild_triggers
       end
 
       def record_fields(defn)
@@ -86,6 +105,7 @@ module YamiMUD
         @environment = Environment.new(self)
         @world.environment = @environment
         @world.script_api = api
+        @world.conditions = conditions
         @world.role_of = ->(char) { @accounts.find(char.account_name)&.role }
         @world.schedule_all_exit_expiries
         @world.jobs = @jobs
@@ -117,9 +137,29 @@ module YamiMUD
         warfare.start
         construction.start
         achievements.start
+        mapping.start
+        environs.start
         @world_systems_ready = true
         restart_world_systems
         @world.routine_runner = @routines if config["world.routines"] != false
+        conditions.rebuild!
+        triggers.start
+        timers.start
+        diagnostics.start
+      end
+
+      # After definitions changed: conditions first, the others read them.
+      def rebuild_triggers
+        conditions.rebuild!
+        triggers.rebuild!
+        timers.rebuild!
+      end
+
+      # After a trigger, a timer or a named condition was edited, and nothing else.
+      def triggers_changed
+        @gameplay&.records_changed!
+        @presentation&.records_changed!
+        rebuild_triggers if @world_systems_ready
       end
 
       # (Re)reads calendars and climates from content and restarts the
@@ -152,6 +192,8 @@ module YamiMUD
         @warfare&.definitions_changed!
         @construction&.definitions_changed!
         @achievements&.definitions_changed!
+        @mapping&.definitions_changed!
+        @environs&.definitions_changed!
         return unless @world_systems_ready
 
         @world_events.start
@@ -159,6 +201,7 @@ module YamiMUD
         @interactions&.definitions_changed!
         @dynamics&.load_types
         @brain && @world.npcs.each { |n| @brain.attach(n) }
+        rebuild_triggers
       end
     end
   end

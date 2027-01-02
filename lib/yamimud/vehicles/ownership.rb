@@ -38,6 +38,9 @@ module YamiMUD
         false
       end
 
+      # The vehicles and mounts that are this character's own.
+      def owned_by(char) = (r = ref(char)) ? @vehicles.each_value.select { |v| owners(v).include?(r) } : []
+
       def renter?(actor, v)
         rent = own(v)["rent"] or return false
         if rent["until"].to_f <= wall_now

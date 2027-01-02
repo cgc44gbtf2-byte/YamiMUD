@@ -84,6 +84,7 @@ module YamiMUD
     end
 
     def subscribers(event) = (@subs[event.to_sym] || []).dup
+    def all_subscriptions = @subs.values.flatten # (diagnostics)
     def subscribed?(event) = !(@subs[event.to_sym] || EMPTY).empty?
     EMPTY = [].freeze
 

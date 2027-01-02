@@ -61,9 +61,9 @@ The Studio is one workspace for every system, built on the same API, with no fra
   - Below 760 px the navigation is a drawer too (☰), and Sign out moves into Settings.
 
 **Themes and accessibility.**
-- **Themes:** dark (default), light, high contrast, or follow the system; text size from small to larger (Settings, ⚙).
+- **Themes:** YamiMUD (the logo's black, ruby and white; default since 1.1.3), slate (the default before), light, high contrast, or follow the system; text size from small to larger (Settings, ⚙).
 - **Keyboard and focus:** every control has a label; focus is always visible; the navigation, tables, tree and map work from the keyboard.
-- **Motion and contrast:** reduced-motion preferences turn off animation, and a system preference for more contrast raises the dark theme's contrast.
+- **Motion and contrast:** reduced-motion preferences turn off animation, and a system preference for more contrast raises the default theme's contrast.
 
 **Keyboard** (? lists them):
 - **Ctrl+K:** go to a system, area or room.
@@ -72,7 +72,7 @@ The Studio is one workspace for every system, built on the same API, with no fra
 - **Ctrl+S:** save the field being edited.
 - **Ctrl+Shift+P:** review and publish.
 - **Escape:** closes dialogs and drawers.
-- **On the map:** F (fit), Z (zoom to the selection), Delete, Ctrl+A, arrows (pan), + and − (zoom), V, R and L (tools).
+- **On the map:** F (fit), Z (zoom to the selection), Delete, Ctrl+A, arrows (pan), + and − (zoom), V, R, L, P and M (tools: select, room, link, paint, marker).
 
 **Inspector.** One inspector shows whatever is selected: rooms, areas, zones, NPCs, objects and prototypes, equipment, quests, dialogue, shops, mechanisms, and records shown under their own kind (territories, properties, factions, vehicles, companions, resource deposits, warfare objectives).
 - **Header:** the kind, its name, live or draft, where it is, and its actions (duplicate, locate on the map).
@@ -116,6 +116,7 @@ Sorting and filtering run in the browser over at most the 500 rows a request ret
 | **Economy: Shops** (a view of the Economy tab since 0.22.1; before, a second Economy tab whose code was shadowed) | Every managed shop: stock, maximum, supply multiplier, current price, wallet, budget spent, restock schedule; restock now. Resource nodes grouped by area and yield (quantity/maximum, empty nodes). A live activity feed: purchases, sales, harvests, restocks and mechanism changes, kept as the last 500 events. Shop economics are edited as record fields. |
 | **Mechanism designer** | Mechanisms (prototypes with a `mechanism` spec) as a graph: signal links between them by channel, exit effects, condition effects. JSON spec editor and a behaviour preview. The preview follows an action from a state through its effects and the chain of linked mechanisms, using the definitions only. |
 | **Environment manager** | Calendars (time, date, season, phase, scale) with "set time" (admin); weather regions with "set weather" (admin); active conditions with intensity (set and clear, scoped to what the builder may build); condition-type and world-event records; events with fire counts and "fire now" (admin). |
+| **Water, Air & Space (1.1.5)** | A tab with five views. **Definitions:** kinds of environment, atmospheres, gravity profiles, movement capabilities, exposures, traits, hulls, life support, vessel drives and weapon rules, as global records in the geography draft (forms, validation, history, publishing, rollback; admins edit). **Places:** the rooms of an area as a table of their conditions; each value shows whether it comes from the room, its area or zone, its atmosphere or its kind, and is changed in the area's draft. **Equipment and vessels:** what items, NPCs and vehicles protect from, allow, breathe or are made of, edited on the prototype. **Preview:** a room and somebody with chosen equipment, skills and flags: whether they get in, what it does to them and when. From data only; nobody is sent there. **Live** (admins): who is exposed to what, vessels with their compartments, and the areas that are older than the environments ([Older areas](ENVIRONMENTS.md#older-areas)). Layers are painted, and depth, height, pressure or gravity shown, in the map editor |
 | **Combat (0.14.0)** | Designer for every combat definition (modes, range bands, projectile types, area patterns, anatomies, injuries, states, behaviours, death and reward policies, scenarios, actions, policy) as global records in the geography draft. Attack preview (two builds, an action, a defense, a distance; N trials through the real pipeline with timing, costs, defense and contact rates, damage before and after mitigation, a histogram and one traced strike), trajectory and area previews from a room, a simulator (batches, jobs up to 100,000 battles, exact replays, report export) in a separate worker process, and for admins live engagements with log export and ending a fight. See [COMBAT.md](COMBAT.md#world-building-studio). |
 | **Vehicles & Mounts (0.15.0)** | Designer for every vehicle definition (categories, scales, movement modes and profiles, crew roles, interiors, sensors, control, damage and power policies, states, blueprints, mount behaviours, autonomy profiles, policy) as global records in the geography draft, and the vehicle prototypes. Vehicle preview: effective statistics, resources, power budget, mass, heat, cargo, movement per mode, armour and scale, positions, free slots, weapon compatibility and what a pilot contributes, for a prototype with chosen components, against live or draft definitions, computed from data (nothing spawned). Admins: live vehicles and restoring one. Routes `GET /api/vehicles/defs`, `POST /api/vehicles/preview`, `GET /api/vehicles/live`, `POST /api/vehicles/restore`. See [VEHICLES.md](VEHICLES.md#world-building-studio). |
 | **Equipment: Advancement and Resonance (0.23.0)** | Two views of the Equipment tab. **Advancement:** an item from a prototype taken from one level of a track to another: each level's tier, chance, failure, materials, money, resources and service, the totals, and every attribute before and after. **Resonance:** items worn together with their levels and slots: each category's points, every item's share and weight, thresholds reached and their bonuses. Throwaway items only; live or draft definitions. Tracks, tier schemas, progression resources, services and resonance categories are global records in the geography draft (Definitions). Routes `POST /api/gear/preview/advancement`, `POST /api/gear/preview/resonance`. See [ADVANCEMENT.md](ADVANCEMENT.md#studio). |
@@ -135,6 +136,9 @@ Sorting and filtering run in the browser over at most the 500 rows a request ret
 | **Appearance: Equipment effects (0.24.0)** | A view of the Appearance tab. Effect categories, effects and appearance scores as global records with summaries (drafts, publishing, rollback, validation; admins edit). **One effect:** every text in every display mode with chosen colours or style, on an item, with why it does or doesn't show. **Fully equipped:** an NPC, mount, vehicle or mech with what it spawns with plus items at chosen advancement levels and effects: description, room line, each item's effects, sources, scores and tags, combined wearer effects, each display mode and the GMCP an observer gets, lit, dim or dark, live or draft. Routes `POST /api/appearance/effect_preview`, and `POST /api/appearance/preview` with `equipped` and item specs. See [EFFECTS.md](EFFECTS.md#studio). |
 | **Appearance (0.22.1)** | Three views. **Designer:** attributes, templates (as written and as resolved), anatomical features, disguises, transformations, modifications, visible conditions and the recognition policy, as global records in the geography draft (admins edit; builders read). **NPCs, mounts, vehicles, items:** each prototype's `appearance` field (look, coverage, cosmetics) in a JSON editor, saved to its area's draft. **Preview:** text from a stranger's, an acquaintance's and a discerning acquaintance's point of view, with unsaved changes, items worn in layers, disguises, transformations and lit, dim or dark rooms, against live or draft definitions, built from throwaway objects never put in the world. Routes `GET /api/appearance/defs`, `POST /api/appearance/preview`. See [APPEARANCE.md](APPEARANCE.md#studio). |
 | **Economy (0.20.0)** | Designer for every economy definition (currencies, banks, economic regions, tax policies, marketplaces, production facilities, warehouses, trade routes, economy policy) as global records in the geography draft, with the economy's own checks. Definitions are kept apart from balances: publishing or rolling back never changes an account, listing, shipment or escrow. Preview: a shop's buy and sell quote with its taxes and price factors, and how a currency formats and parses amounts, against live or draft definitions. Admins: live supply, treasuries, listings, businesses, facilities, shipments and audit problems. Routes `GET /api/economy/defs`, `POST /api/economy/preview`, `GET /api/economy/live`. See [ECONOMY.md](ECONOMY.md#studio). |
+| **Triggers & Timers (1.3.0)** | Every trigger with its target, event, state and counts; one opened says in words what it waits for, asks and does, with its records (edited as any record: drafts, publishing, rollback, validation). *What would happen* tries it on somebody who is online, or on nobody, and does nothing. Switching on and off, forgetting cooldowns and limits. A trace: what triggers do as they do it, bounded in time and lines. Timers with each clock, start, stop, hold and go on. A condition tried part by part, and the lists of events, actions and conditions. See [TRIGGERS.md](TRIGGERS.md), [TIMERS.md](TIMERS.md), [CONDITIONS.md](CONDITIONS.md). |
+| **Import & Export (1.3.0)** | Areas, zones and records as a file, without accounts, owners or what players built; reading one: what it would change first, then all or nothing. Admins. See [PORTABLE.md](PORTABLE.md). |
+| **Diagnostics (1.3.0)** | Memory, entities, fights, tasks, listeners, packs, saving and connections; the numbers kept and compared; a search for what should be gone, by a button only. Admins. See [DIAGNOSTICS.md](DIAGNOSTICS.md). |
 | **Presentation (1.0.0)** | Help files (every entry your role may read, with its category, kind, source and permission; write or override one with a live page preview), help categories, colour themes (edit roles and watch a sample screen change), message templates (try wording with sample values), *(1.0.12)* combat presentation (the feed previewed in every mode, narration templates and the settings record), a prompt designer and an output preview of any read-only screen, each in a chosen theme, width, character set, detail and screen-reader mode, rendered by the server as a truecolor client shows it. Help files, categories, themes and messages are global records in the geography draft (admins edit). Routes `GET /api/presentation/defs`, `POST /api/presentation/preview`. Help files, here and through the general record routes, are shown only to roles that may read them ([HELP.md](HELP.md#permissions)). See [PRESENTATION.md](PRESENTATION.md#the-studio). |
 | **Drafts and publishing** | Every edit goes to a draft: the area's draft, or the geography draft for zones and global/zone records. The top bar says LIVE or DRAFT, with the editors and whether the live area changed since. **Undo/redo** per builder (Ctrl+Z / Ctrl+Y). **Review & publish (1.0.0):** counts of what is added, changed and removed, errors and warnings; the changes as a table (filter by change and kind) where each opens the live and draft versions side by side, field by field, or the entity in its editor; validation errors and warnings; live-change detection and occupants who would be moved; publishing only after a confirmation that shows the summary, validation and message (with "overwrite live changes" when the live area changed since); discarding after a confirmation. **History:** revisions with diffs and rollback (confirmed; recorded as a new revision). Editing a field never publishes. |
 
@@ -145,8 +149,8 @@ The studio does **not** run Ruby. Content-pack definitions (personalities, needs
 **Laying out a new area.**
 1. In the explorer, **+ Area** creates `key` as a draft (in a zone if given).
 2. Open it. With **Add room**, click empty cells to create rooms at those coordinates.
-3. With **Link exit**, drag from one room to another. Neighbouring cells get the compass direction. Otherwise you are asked for a name: `door`, `portal`, `up`… The reverse exit is added when the direction has one.
-4. Select rooms (shift-click), then **Bulk edit selected** → `terrain` `forest`.
+3. With **Link exit**, drag from one room to another, or to an empty place for a new room there *(1.1.4)*. Neighbouring cells get the compass direction. Otherwise you are asked for a name: `door`, `portal`, `up`… The reverse exit is added when the direction has one.
+4. With **Paint**, drag over rooms to give them a terrain or a layer *(1.1.4)*; or select rooms (shift-click), then **Bulk edit…** → `terrain` `forest`. Dragging one of several selected rooms moves them all. **Map…** has the rest: moving the whole area, copying a floor, map spaces, ways into other areas, checking the map ([Maps](MAPPING.md#studio-tools)).
 5. **Review & publish** shows the diff and validation; **Publish**.
 
 **Generating and refining.**
@@ -223,7 +227,7 @@ The front end (1.0.0) has no framework and no third-party code. `studio-ui.js` h
 | **CSRF** | Changes must be POST with `Content-Type: application/json`, which a plain HTML form cannot send. They must also carry the session's CSRF token in `X-CSRF-Token` (compared in constant time) and, when the browser sends an `Origin`, come from the studio's own origin or one in `studio.allowed_origins`. The cookie is SameSite=Strict. |
 | **Malicious input** | Request line and headers: at most 16 KB, GET and POST only. Body: at most `studio.max_body_kb` (512 KB). A request must arrive within 10 s and its response be taken within 30 s. Ids and keys are checked against the identifier grammar (400 otherwise). Field values go through the editors' validators; JSON values are parsed and checked (`Records.check`, `AI::Spec`, `Interact::Specs`…). At most 64 connections at once. |
 | **Cross-site scripting** | The browser code inserts every server value as text (never as HTML), so names and descriptions cannot inject markup. Content Security Policy `default-src 'self'` with no inline script or style; `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `no-referrer`, `no-store`. |
-| **Path traversal** | Static files come from a fixed whitelist (`/`, `/studio.js`, `/studio.css`); no part of a request path ever reaches the filesystem. Data files are named by the workspace from validated keys only. |
+| **Path traversal** | Static files come from a fixed whitelist (`/`, `/studio.js`, `/studio-ui.js`, `/studio.css` and five typefaces under `/fonts/`, the web client's); no part of a request path ever reaches the filesystem. Data files are named by the workspace from validated keys only. |
 | **Arbitrary Ruby execution** | None through the studio. It edits data; content-pack code (hooks, resolvers, lambdas) is only listed. Dialogue and mechanism previews evaluate the built-in condition and effect grammar on a pretend state; content-defined code is reported as "not previewed". |
 | **Network exposure** | Listens on loopback by default. A non-loopback `studio.host` is refused unless `studio.allow_remote` is set, and should then sit behind TLS (`secure_cookie: true`). |
 | **Accountability** | Every write is logged to the audit log (`STUDIO <account> <path> <summary>`), as are publishes and rollbacks. |
@@ -266,7 +270,7 @@ All endpoints are under `/api/`. GET parameters go in the query string; POST bod
 | POST | `/api/area/create` | `key`, `name`, `zone` | a new area, as a draft |
 | POST | `/api/area/set` | `area`, `field`, `value` | edits a field in the draft |
 | GET | `/api/rooms` | `area`, `limit`, `offset` | a page of rooms |
-| GET | `/api/map` | `area`, `z`, `x0` `y0` `x1` `y1`, `overlays` | the rooms of one floor in a window, with position, terrain, symbol, colour, flags, placements and exits; `floors`, `bounds`, `truncated`. With `overlays=1` (1.0.0) each live room also has `overlay`: its territories (outermost first), its property (and whether it is an entrance), its number of resource deposits; rooms with none are left plain |
+| GET | `/api/map` | `area`, `space`, `z`, `x0` `y0` `x1` `y1`, `overlays` | the rooms of one floor in a window, with position, terrain, symbol, colour, flags, placements and exits; `floors`, `bounds`, `truncated`. With `overlays=1` (1.0.0) each live room also has `overlay`: its territories (outermost first), its property (and whether it is an entrance), its number of resource deposits; rooms with none are left plain |
 | GET | `/api/room` | `id` | fields, exits (with their fields), placements, live contents, `etag`. Every field list (rooms, exits, areas, zones, prototypes, records) also gives each field's `kind`, `group` and, where known, `options` and `range` (1.0.0). Structured fields (`hash`, `json`, `list_text`, and any nested list or object) also carry `json`, the value itself, beside the text `value`. A list holding objects or lists now shows as JSON in `value` too, where it used to show as Ruby text |
 | POST | `/api/room/set` | `id`, `field`, `value`, `etag` | edits a field |
 | POST | `/api/room/create` | `area`, `name`, `key`, `x` `y` `z`, `from`, `dir`, `back` | a new room, optionally linked from `from` |
@@ -276,6 +280,12 @@ All endpoints are under `/api/`. GET parameters go in the query string; POST bod
 | POST | `/api/exit/set` | `room`, `dir`, `field`, `value` | edits an exit (flags, requires, cost, duration, door, key, description…) |
 | POST | `/api/exit/delete` | `room`, `dir` | removes it |
 | POST | `/api/bulk` | `area`, `ids` (or `all`), `field`, `value` | one room field over many rooms (one undo step) |
+| GET | `/api/map/info` | `area` | map spaces with their floors, layers, kinds of marker, the area's markers, rooms on one place, how many rooms have no coordinates *(1.1.4)* |
+| GET | `/api/map/links` | `area` | ways out of the area and into it |
+| GET | `/api/map/check` | `area` | the map's part of validation: `severity`, `message`, `rooms` |
+| POST | `/api/map/move` | `area`, `ids` (or `all`), `dx` `dy` `dz`, `check` | moves rooms; rooms without coordinates that stay get the place where the map shows them, in the same step (`settled`, *1.1.7*); `check`: only which would land on another (`clashes`) |
+| POST | `/api/map/settle` | `area`, `ids`? | gives rooms without coordinates those the map shows them at |
+| POST | `/api/map/floor` | `area`, `space`, `z`, `to`, `link`, `ids`?, `force` | copies a floor, with the ways inside it; `link`: up and down between each room and its copy |
 | POST | `/api/reset/add` | `area`, `room`, `proto`, `limit` | places an NPC or object |
 | POST | `/api/reset/delete` | `area`, `id` | removes a placement |
 
@@ -300,6 +310,19 @@ All endpoints are under `/api/`. GET parameters go in the query string; POST bod
 | POST | `/api/generate/preview` | `type`, `params`, `seed` | the rooms the generator would make (≤ 4,000), nothing created |
 | POST | `/api/generate/create` | `type`, `params`, `seed`, `area`, `zone` | a generated area, as a draft |
 | POST | `/api/clone` | `kind` (room, proto, area), `source`, `key`, `area` | a copy in the draft (an area: a new draft) |
+
+### Environments *(1.1.5)*
+
+| Method | Path | Parameters | Result |
+| --- | --- | --- | --- |
+| GET | `/api/environs/defs` | – | every definition, live and (if there is one) in the geography draft, the fields of each kind, media, switches, policy |
+| GET | `/api/environs/areas` | – | areas one may build in, with what is unusual in them and whether they stay ordinary |
+| GET | `/api/environs/places` | `area` | its rooms (up to 2,000) with their conditions: value and origin |
+| GET | `/api/environs/protos` | `kind`, `all` | items, NPCs or vehicles with what they say of environments; `all=1`: the others too |
+| POST | `/api/environs/proto` | `id`, `environment`, `etag` | writes it into the area's draft |
+| POST | `/api/environs/preview` | `room`, `items`, `skills`, `flags`, `values`, `draft` | what the room does to such a person |
+| GET | `/api/environs/live` | – | exposed people, vessels, older areas (admin) |
+| POST | `/api/environs/switch` | `area` or `all`, `on` | applies environments to an older area, or not (admin) |
 
 ### Records, quests, dialogue and mechanisms
 
@@ -333,6 +356,36 @@ All endpoints are under `/api/`. GET parameters go in the query string; POST bod
 | POST | `/api/environment/weather` | `region`, `state` | sets the weather (admin) |
 | POST | `/api/environment/time` | `calendar`, `hour`, `day`, `month` | sets the time (admin) |
 | POST | `/api/environment/event` | `id` | fires a world event now (admin) |
+
+### Triggers, timers, conditions *(1.3.0)*
+
+Their definitions are records (`/api/record`, types `trigger`, `timer`, `condition`). These are about them as they run.
+
+| Method | Path | Parameters | Result |
+| --- | --- | --- | --- |
+| GET | `/api/triggers` | `q` (part of an id or target, or an event), page | triggers with target, event, state, counts and times |
+| GET | `/api/trigger/words` | – | every event with its facts, action, condition, target and rule for downtime |
+| POST | `/api/trigger/preview` | `id`, `player` (someone online) | what it would do now, part by part; nothing is done |
+| POST | `/api/trigger/switch` | `id`, `on` | switches it on or off |
+| POST | `/api/trigger/reset` | `id`, `player` | forgets its cooldowns and limits (for one player) |
+| GET | `/api/trigger/trace` | – | the lines of your trace so far |
+| POST | `/api/trigger/trace` | `trigger`, `event`, `room`, `player` or `all`, and `minutes`; or `stop` | starts or ends it |
+| GET | `/api/timers` | `q`, page | timers with every clock: on what, due when, held, how often |
+| POST | `/api/timer/run` | `id`, `owner`, `verb` (`start`, `stop`, `pause`, `resume`) | does that |
+| POST | `/api/condition/preview` | `when`, `player`, `room` | each part of it, whether it holds, and what a player would be told |
+
+### Content as a file, diagnostics (admin) *(1.3.0)*
+
+| Method | Path | Parameters | Result |
+| --- | --- | --- | --- |
+| GET | `/api/export` | `what`, `parts`, `format` (`json`, `yaml`) | `name`, `text`, `needs` |
+| POST | `/api/import/plan` | `text`, `mode` (`new`, `skip`, `replace`), `rename` | errors, warnings, what is missing and what would change |
+| POST | `/api/import/apply` | the same | does it, all or nothing |
+| GET | `/api/diagnostics` | – | everything `sysdiag` shows, with history and the longest lists |
+| POST | `/api/diagnostics/snapshot` | `name` | keeps the numbers |
+| GET | `/api/diagnostics/compare` | `from`, `to` | what changed |
+| GET | `/api/diagnostics/connections` | page | every connection as `netdiag` shows it |
+| POST | `/api/diagnostics/leaks` | – | looks for what should be gone (at most once a minute) |
 
 ### Drafts and revisions
 

@@ -1,17 +1,20 @@
 # Development tools
 
-*(1.0.30)* Running YamiMUD needs Ruby and nothing else. These are the gems and tasks for working on it.
+Running YamiMUD needs Ruby and nothing else. These are the gems and tasks for working on it.
 
 ## Every day
 
 | To | Type |
 |---|---|
-| install the gems | `bundle install` |
+| install the optional gems | `export BUNDLE_GEMFILE=contrib/dev/Gemfile; bundle install` |
 | run the tests | `rake test:parallel` (or `rake test`, `rake test:unit`, `rake test:integration`) |
 | run some of them | `FILES="test/unit/test_combat*.rb" rake test:parallel` |
 | run them on the other reactor | `YAMIMUD_TEST_SELECTOR=select rake test:parallel` (`epoll` is the default on Linux) |
 | see what the tests cover | `bundle exec rake test:coverage` |
+| check everything quickly (a minute) | `rake validate:quick` |
+| check everything before a release | `rake validate` |
 | check the content packs | `STRICT=1 rake content:check` |
+| make the release archives | `rake release` |
 | regenerate the command list and references | `rake docs` |
 | make the API pages | `rake docs:api` |
 | make everything, the web site included | `bundle exec rake docs:all` |
@@ -38,13 +41,13 @@ bundle config set --local with "presentation localization"
 bundle install
 ```
 
-`Gemfile.lock` works on Ruby 3.1, 3.2 and 3.3. Some gems compile when installed: on Ubuntu, `apt install build-essential libyaml-dev`.
+The versions are locked in `contrib/dev/Gemfile.lock`. Some gems compile when installed: on Ubuntu, `apt install build-essential libyaml-dev`.
 
 Without the gems everything still runs: tests that need one are skipped, `docs:api` uses the RDoc that comes with Ruby, and the measuring tools use Ruby's own counters and say so.
 
 ### Gems and servers
 
-A server never needs `bundle install`. Before it installs an update, it checks that every gem in the release's `Gemfile.lock` is on the machine, so `Gemfile` and `Gemfile.lock` are marked `export-ignore` in `.gitattributes`: GitHub leaves them out of what the server downloads. Keep those two lines.
+A server never needs `bundle install`. The list of development gems is in `contrib/dev/`, out of a server's way: before it installs an update, a server checks that every gem named by a `Gemfile` in the release's own folder is on the machine. Should you keep one there, `.gitattributes` keeps it out of the archives `rake release` makes.
 
 To use an optional gem on a server, install it for the Ruby that runs the game (`gem install i18n`) and restart.
 
@@ -66,6 +69,24 @@ The Markdown pages are safe for text people wrote: HTML in it is shown as text, 
 
 **Writing comments.** Say what a method is for and what it returns; then parameters as `name:: what`, what it raises, and an example indented by two spaces. A class says what holds for all its methods: threads, saving, permissions, and whether it is public ([ENGINE_API.md](ENGINE_API.md#what-is-public)).
 
+## Validating a release
+
+Everything runs on this machine; no outside service takes part and nothing is uploaded.
+
+1. `rake docs api:manifest` if commands, settings or the public API changed.
+2. `rake validate`. It stops at the first failure:
+   - every Ruby file compiles;
+   - the configuration loads;
+   - the default packs, then all 24, load strictly (no errors, no warnings);
+   - the public API and the documents match the code;
+   - the whole test suite, on epoll and again on `IO.select`, in parallel processes;
+   - `rake release`: the archives are made in `dist/`, extracted with the server's own extractor and compared with the tree byte for byte.
+3. The logs of the test workers are in `tmp/`. A skipped test says why: `ruby -Ilib -Itest <file> -v`.
+
+`rake validate:quick` is the first half, without the suite. On another Ruby: `ruby-3.1 -S rake validate`. The suite needs no gem; Node, when present, adds the Studio and browser client tests; Landlock tests need a kernel that has it.
+
+A game kept beside the engine brings its own tests: copy both into one folder and run its files with `FILES="test/unit/test_mygame*.rb" rake test:parallel`.
+
 ## Coverage
 
 `bundle exec rake test:coverage` runs the suite in parallel and puts the workers' results together in `coverage/index.html`, with a summary by system and the least covered files of the critical ones (saving, networking, permissions, economy, updates, pack APIs). There is no minimum to reach: it shows where tests are thin.
@@ -76,12 +97,12 @@ The Markdown pages are safe for text people wrote: HTML in it is shown as text, 
 
 ## Speed and memory
 
-Sixteen scenarios, from a typed command to loading a pack: `ruby bench/ips.rb --list`. They run the Ashen Dominion in a temporary folder, never in a live server.
+Sixteen scenarios, from a typed command to loading a pack: `ruby bench/ips.rb --list`. They run all the bundled packs in a temporary folder, never in a live server.
 
 ```sh
 bundle exec rake "bench:ips[combat gmcp]"
-SAVE=bench/results/ips-1.0.30.json bundle exec rake bench:ips
-COMPARE=bench/results/ips-1.0.30.json bundle exec rake bench:ips
+SAVE=bench/results/ips-1.1.0.json bundle exec rake bench:ips
+COMPARE=bench/results/ips-1.1.0.json bundle exec rake bench:ips
 bundle exec rake "bench:memory[npc_spawning]"      # with where it allocates
 SOAK=20000 bundle exec rake "bench:memory[combat]" # does it grow?
 ```
@@ -94,11 +115,11 @@ No test can reach it: `test/test_helper.rb` lets Ruby's HTTP connect to this mac
 
 ## Auditing gems
 
-`bundle exec rake audit` fetches the current list of known vulnerabilities (ruby-advisory-db) and checks `Gemfile.lock`. `UPDATE=0` uses the list fetched last time. GitHub runs it for every pull request and once a week.
+`bundle exec rake audit` fetches the current list of known vulnerabilities (ruby-advisory-db) and checks `contrib/dev/Gemfile.lock`. `UPDATE=0` uses the list fetched last time. It is the one task that needs the internet; run it when you like.
 
 When it finds something:
 
-1. `bundle update <gem> --conservative`, run the tests, and commit `Gemfile.lock`.
+1. `bundle update <gem> --conservative`, run the tests, and keep `Gemfile.lock`.
 2. No fixed version yet: see whether the way it is used here is affected. If not, add the advisory to `.bundler-audit.yml` with the reason and a date to look again. If it is, take the gem out until there is one; the server doesn't need it.
 
 Two advisories are passed over today, both for tools that never reach a server; `.bundler-audit.yml` has the details. simplecov 0.22 trusts the result files it reads: ours are written by our own test run a moment before. RDoc 6's documentation server has a fault on Windows: we only write files with it. simplecov's fix needs Ruby 3.3, and YamiMUD still supports 3.1.

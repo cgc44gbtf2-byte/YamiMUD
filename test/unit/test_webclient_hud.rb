@@ -22,12 +22,12 @@ class TestWebclientHud < Minitest::Test
 
   def test_the_combat_hud_draws_what_gmcp_says
     r = run_client([
-                     ["Char.Combat", { "engaged" => true, "target" => { "name" => "Ashmaw", "health" => 40 },
-                                       "boss" => { "name" => "Ashmaw", "label" => "WORLD BOSS", "health" => 40, "phase" => 2, "phase_label" => "Enraged",
+                     ["Char.Combat", { "engaged" => true, "target" => { "name" => "Grimjaw", "health" => 40 },
+                                       "boss" => { "name" => "Grimjaw", "label" => "WORLD BOSS", "health" => 40, "phase" => 2, "phase_label" => "Enraged",
                                                    "target" => "Kael", "notes" => ["Stronger: night"] },
                                        "effects" => [{ "name" => "Fortified", "kind" => "buff", "left" => 12 },
                                                      { "name" => "Deep cut", "kind" => "bleeding", "stacks" => 2 }],
-                                       "cooldowns" => { "ad_riving_cut" => 4 }, "cooldown_names" => { "ad_riving_cut" => "Riving Cut" } }],
+                                       "cooldowns" => { "crescent_strike" => 4 }, "cooldown_names" => { "crescent_strike" => "Crescent Strike" } }],
                      ["Party.Members", { "members" => [{ "name" => "Vex", "online" => true, "here" => true, "fighting" => true,
                                                          "resources" => [{ "id" => "health", "value" => 42, "max" => 60 }] }] }],
                      ["Companion.List", { "companions" => [{ "id" => "n-1", "name" => "a bulwark hound" }] }],
@@ -35,12 +35,12 @@ class TestWebclientHud < Minitest::Test
                    ])
     assert_empty r["errors"]
     t = r["combat_text"]
-    assert_includes t, "WORLD BOSS: Ashmaw 40% · Phase II — Enraged · Target Kael · Stronger: night"
+    assert_includes t, "WORLD BOSS: Grimjaw 40% · Phase II — Enraged · Target Kael · Stronger: night"
     assert_includes r["combat"], 'style="width:40%"', "the boss bar"
     assert_includes t, "Fortified 12s"
     assert_includes t, "Deep cut ×2"
-    assert_includes t, "Riving Cut 4s", "cooldowns by name, not id"
-    refute_includes t, "ad_riving_cut"
+    assert_includes t, "Crescent Strike 4s", "cooldowns by name, not id"
+    refute_includes t, "crescent_strike"
     assert_equal "Vex 70% ⚔ a bulwark hound 80%", r["party_text"]
     assert_equal "16px", r["font"], "text size: one step up, kept in the browser"
     assert_equal "16", r["stored"]["yami.font"]
@@ -65,11 +65,11 @@ class TestWebclientHud < Minitest::Test
                        { "name" => "Twin Fang", "priority" => 2, "enabled" => true, "status" => "ready", "status_text" => "Ready" }
                      ] }],
                      ["Char.Techniques", { "techniques" => [{ "name" => "Twin Fang", "aliases" => ["tf"], "ready" => true, "cooldown" => 0 },
-                                                            { "name" => "<b>Riving</b> Cut", "aliases" => ["rc"], "ready" => false, "cooldown" => 4 }] }]
+                                                            { "name" => "<b>Crescent</b> Strike", "aliases" => ["rc"], "ready" => false, "cooldown" => 4 }] }]
                    ])
     assert_empty r["errors"]
     assert_equal "Auto on | 1. Regenerative Surge: Conditions not met | 2. Twin Fang: Ready | TF | RC", r["techs_text"]
-    assert_includes r["techs_titles"], "<b>Riving</b> Cut (4s)", "names are text, never markup"
+    assert_includes r["techs_titles"], "<b>Crescent</b> Strike (4s)", "names are text, never markup"
     assert_equal ["autotech off\n"], r["clicked"], "the switch sends the command a text client types"
     r = run_client([])
     assert_equal "", r["techs_text"], "nothing until the game sends techniques"
@@ -79,20 +79,20 @@ class TestWebclientHud < Minitest::Test
   # technique that can't be used for another reason stays dimmed.
   def test_technique_buttons_count_down
     list = [["Char.Techniques", { "techniques" => [
-      { "name" => "Riving Cut", "aliases" => ["rc"], "usable" => true, "ready" => false, "cooldown" => 4 },
+      { "name" => "Crescent Strike", "aliases" => ["rc"], "usable" => true, "ready" => false, "cooldown" => 4 },
       { "name" => "Blade Dance", "aliases" => ["bd"], "usable" => false, "ready" => false, "cooldown" => 0 }
     ] }]]
     r = run_client(list)
-    assert_equal ["Riving Cut (4s)", "Blade Dance"], r["techs_titles"]
+    assert_equal ["Crescent Strike (4s)", "Blade Dance"], r["techs_titles"]
     assert_equal %w[cd cd], r["techs_classes"]
     r = run_client(list, 2)
     assert_empty r["errors"]
-    assert_equal "Riving Cut (2s)", r["techs_titles"].first, "two seconds later"
+    assert_equal "Crescent Strike (2s)", r["techs_titles"].first, "two seconds later"
     r = run_client(list, 5)
-    assert_equal ["Riving Cut", "Blade Dance"], r["techs_titles"]
+    assert_equal ["Crescent Strike", "Blade Dance"], r["techs_titles"]
     # (1.0.20) a tick that comes long after the cooldown (a background tab) still clears it
     r = run_client(list, 90)
-    assert_equal ["Riving Cut", "Blade Dance"], r["techs_titles"], "a late tick still redraws"
+    assert_equal ["Crescent Strike", "Blade Dance"], r["techs_titles"], "a late tick still redraws"
     assert_equal ["", "cd"], r["techs_classes"], "ready once it is over; the other still not usable"
   end
 

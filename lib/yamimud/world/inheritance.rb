@@ -4,7 +4,7 @@ module YamiMUD
   class World
     # Property inheritance down the geography:
     #
-    #   world.defaults < universe < world < continent < region < area
+    #   world.defaults < map space (its env, 1.1.4) < universe < world < continent < region < area
     #     < terrain defaults < room attributes
     #
     # Lists (hazards) accumulate; everything else is overridden by the more
@@ -20,6 +20,8 @@ module YamiMUD
                        "lighting" => "light_modifier", "temperature" => "temperature_modifier" }.freeze
 
       attr_accessor :content, :env_defaults
+      # ->(map space id) { its environment, or nil } (Mapping::System)
+      attr_accessor :space_env
       attr_reader :geo_version
 
       def geography = (@geography ||= Geography.new)
@@ -35,6 +37,7 @@ module YamiMUD
         @chain_cache = {}
         @terrain_cache = {}
         @restrictions_cache = {}
+        @space_cache = {}
       end
 
       # Zones above an area, nearest first.
@@ -55,7 +58,14 @@ module YamiMUD
         return {} unless room
 
         cache = (@env_cache ||= {})
-        cache[room.id] ||= compute_env(room)
+        hit = cache[room.id]
+        return hit[1] if hit && hit[0].equal?(room)
+
+        out = compute_env(room)
+        # (a draft's room has the id of the live one: it is worked out each
+        # time, and never kept in the live one's place)
+        cache[room.id] = [room, out] if self.room(room.id).equal?(room)
+        out
       end
 
       def terrain_of(room) = terrain(env(room)["terrain"] || "default")
@@ -95,12 +105,29 @@ module YamiMUD
         @areas.each_value.select { |a| zone_chain(a).any? { |z| z.key == zone_key.to_s } }
       end
 
-      # Coordinate space shared by rooms for mapping: the nearest "world"
-      # level zone (or the top zone), or the area itself when unplaced.
+      # Coordinate space shared by rooms for mapping: the map_space the area
+      # or a zone above it names (1.1.4), else the nearest zone that is a
+      # world (level "world" or "planet"; or the top zone), or the area itself
+      # when unplaced.
+      SPACE_LEVELS = %w[world planet].freeze
+
       def map_space(area)
-        chain = zone_chain(area)
-        (chain.find { |z| z.level == "world" } || chain.last)&.key || "area:#{area.key}"
+        return nil unless area
+
+        # (a draft of an area may say something else than the live one)
+        return find_map_space(area) unless @areas && @areas[area.key].equal?(area)
+
+        (@space_cache ||= {})[area.key] ||= find_map_space(area)
       end
+
+      def find_map_space(area)
+        chain = area.parent ? geography.ancestors(area.parent) : []
+        named = area.env["map_space"] || chain.filter_map { |z| z.env["map_space"] }.first
+        named || (chain.find { |z| SPACE_LEVELS.include?(z.level) } || chain.last)&.key || "area:#{area.key}"
+      end
+
+      # The map space of a room: its own map_space, or its area's.
+      def room_space(room) = room.attrs["map_space"] || map_space(room.area)
 
       # Build rights: admins everywhere; area builders; owners of any zone
       # above the area.
@@ -136,6 +163,9 @@ module YamiMUD
               out[k] = v
             end
           end
+        end
+        if @space_env && room.area && (h = @space_env.call(room_space(room)))
+          merge.(h)
         end
         zone_chain(room.area).reverse_each { |z| merge.(z.env) }
         merge.(room.area.env) if room.area

@@ -26,7 +26,7 @@ module YamiMUD
             words = ctx.argv
             operate(ctx, find_thing(ctx, words[0...-1].join(" ")), words.last.downcase)
           end
-          # (1.0.33) alone, or "on the ground": where one is
+          # alone, or "on the ground": where one is
           { "sit" => ["You sit down.", "sits down"], "rest" => ["You settle down to rest.", "settles down to rest"],
             "sleep" => ["You lie down and go to sleep.", "lies down and goes to sleep"] }.each do |pos, (mine, theirs)|
             r.register(pos, **opts, usage: "#{pos} [on <furniture>]", help: "#{pos.capitalize} on the ground, or on a bench, bed, chair, ... You recover faster.") do |ctx|
@@ -47,7 +47,7 @@ module YamiMUD
               ctx.fail!(e.message)
             end
           end
-          r.register("stand", aliases: %w[wake], **opts, help: "Get up again.") do |ctx|
+          r.register("stand", aliases: %w[wake], **opts, help: "Stand up.") do |ctx|
             was = sys(ctx).stand(ctx.actor) or ctx.fail!("You are already standing.")
             ctx.reply(was[1] == "sleep" ? "You wake and stand up." : "You stand up.")
             ctx.room.broadcast("#{ctx.actor.pn} stands up.", except: ctx.actor)

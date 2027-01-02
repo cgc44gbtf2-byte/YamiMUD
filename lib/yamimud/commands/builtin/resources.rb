@@ -187,7 +187,7 @@ module YamiMUD
               out << "  #{m['id'].split(':').last}: #{m['op']} #{num(m['value'])} from #{m['source']}#{left}" # (staff: the ids)
               next
             end
-            # (1.0.11) players: by name ("+20 from Second Heart"), not "ad_passive.second_heart.0: add 20 from ad_passive"
+            # players: by name ("+20 from Second Heart"), not "my_passive.second_heart.0: add 20 from my_passive"
             from = ANSI.escape(Presentation::Sources.label(l.engine, m["source"], entity: entity, modifier_id: m["id"]))
             src = l.config("show_sources", true) ? " from #{from}" : ""
             what = m["op"] == "add" ? (m["value"].to_f.negative? ? num(m["value"]) : "+#{num(m['value'])}") : "#{m['op']} #{num(m['value'])}"

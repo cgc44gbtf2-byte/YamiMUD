@@ -1,0 +1,249 @@
+{
+  "format": 2,
+  "key": "undertide",
+  "name": "The Undertide",
+  "parent": "tidegate_bay",
+  "description": "Smugglers' tunnels under Tidegate Harbor.",
+  "builders": [],
+  "reset_interval": 600,
+  "flags": [],
+  "props": {
+    "map": "irregular"
+  },
+  "env": {
+    "terrain": "harbor_cave",
+    "indoors": true
+  },
+  "env_map": {
+    "map_space": "undertide",
+    "map_layer": "subterranean"
+  },
+  "rooms": [
+    {
+      "kind": "room",
+      "id": "undertide:drain",
+      "name": "The Old Drain",
+      "description": "A brick tunnel, dry for years. West, a loose panel opens into the cellar of the inn.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "west",
+          "to": "tidegate:cellar",
+          "flags": []
+        },
+        {
+          "direction": "east",
+          "to": "undertide:hall",
+          "flags": []
+        }
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "undertide:hall",
+      "name": "The Smugglers' Hall",
+      "description": "A wide cave with old lamp hooks. Tunnels go north and south, a stair goes down into water, and the drain is west.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "west",
+          "to": "undertide:drain",
+          "flags": []
+        },
+        {
+          "direction": "north",
+          "to": "undertide:turn_one",
+          "flags": []
+        },
+        {
+          "direction": "south",
+          "to": "undertide:store",
+          "flags": []
+        },
+        {
+          "direction": "down",
+          "to": "undertide:stair",
+          "flags": []
+        }
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "undertide:turn_one",
+      "name": "The First Turn",
+      "description": "The tunnel bends so gently that you cannot say when it turned. It goes on east and west.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "south",
+          "to": "undertide:hall",
+          "flags": []
+        },
+        {
+          "direction": "east",
+          "to": "undertide:turn_two",
+          "flags": []
+        },
+        {
+          "direction": "west",
+          "to": "undertide:turn_three",
+          "flags": []
+        }
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "undertide:turn_two",
+      "name": "The Second Turn",
+      "description": "This looks much like the last bend. It goes on east and west.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "west",
+          "to": "undertide:turn_one",
+          "flags": []
+        },
+        {
+          "direction": "east",
+          "to": "undertide:turn_three",
+          "flags": []
+        },
+        {
+          "direction": "north",
+          "to": "undertide:blind",
+          "flags": []
+        }
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "undertide:turn_three",
+      "name": "The Third Turn",
+      "description": "The same stones again? It goes on east and west.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "west",
+          "to": "undertide:turn_two",
+          "flags": []
+        },
+        {
+          "direction": "east",
+          "to": "undertide:turn_one",
+          "flags": []
+        }
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "undertide:store",
+      "name": "The Contraband Store",
+      "description": "Empty racks. A polished wooden chute leaves through a hole in the wall. Things that slide down it do not come back.",
+      "keywords": [],
+      "flags": [
+        "storage"
+      ],
+      "props": {},
+      "exits": [
+        {
+          "direction": "north",
+          "to": "undertide:hall",
+          "flags": []
+        },
+        {
+          "direction": "chute",
+          "to": "tidegate:beach",
+          "flags": [
+            "one_way"
+          ],
+          "leave_msg": "slides down the chute.",
+          "arrive_msg": "slides out of the chute."
+        }
+      ]
+    },
+    {
+      "kind": "room",
+      "id": "undertide:stair",
+      "name": "The Flooded Stair",
+      "description": "Water up to your chest, and the steps go on down.",
+      "keywords": [],
+      "flags": [],
+      "props": {},
+      "exits": [
+        {
+          "direction": "up",
+          "to": "undertide:hall",
+          "flags": []
+        },
+        {
+          "direction": "down",
+          "to": "undertide:chamber",
+          "flags": []
+        }
+      ],
+      "attrs": {
+        "terrain": "harbor_flooded",
+        "hazards": [
+          "drowning"
+        ]
+      },
+      "map": {
+        "map_layer": "underwater",
+        "water_depth": 3,
+        "pressure": 1.3
+      }
+    },
+    {
+      "kind": "room",
+      "id": "undertide:chamber",
+      "name": "The Drowned King's Chamber",
+      "description": "An air pocket behind a stone door. An empty throne of shells stands at the far wall.",
+      "keywords": [],
+      "flags": [
+        "boss_lair"
+      ],
+      "props": {},
+      "exits": [
+        {
+          "direction": "up",
+          "to": "undertide:stair",
+          "flags": []
+        }
+      ],
+      "map": {
+        "water_depth": 8,
+        "pressure": 1.8
+      }
+    },
+    {
+      "kind": "room",
+      "id": "undertide:blind",
+      "name": "The Blind Passage",
+      "description": "There is no light and no echo here. No map helps you in this place.",
+      "keywords": [],
+      "flags": [
+        "no_map"
+      ],
+      "props": {},
+      "exits": [
+        {
+          "direction": "south",
+          "to": "undertide:turn_two",
+          "flags": []
+        }
+      ]
+    }
+  ],
+  "prototypes": [],
+  "resets": []
+}

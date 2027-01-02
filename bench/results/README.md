@@ -59,3 +59,6 @@ docs/ECONOMY.md#performance tabulates them.
 
 `ips-1.0.30.json` *(1.0.30)*: the sixteen scenarios of `bench/ips.rb`, measured by GitHub's machine in the Tooling workflow
 ([docs/DEVELOPMENT.md](../../docs/DEVELOPMENT.md#speed-and-memory)). Compare with it only on the same kind of machine.
+
+`triggers.txt` *(1.3.0)*: `ruby bench/triggers.rb`, what triggers, conditions and timers cost
+([docs/TRIGGERS.md](../../docs/TRIGGERS.md#measured)).

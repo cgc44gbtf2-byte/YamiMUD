@@ -24,7 +24,7 @@ module CoverageSetup
     "NPCs" => %r{/lib/yamimud/(ai|interact)}, "Persistence" => %r{/lib/yamimud/(storage/|engine/persistence|world/persistence)},
     "Networking" => %r{/lib/yamimud/net/}, "Permissions and security" => %r{/lib/yamimud/(security/|permissions|ownership|accounts/)},
     "Deployment" => %r{/lib/yamimud/deployment}, "Content-pack APIs" => %r{/lib/yamimud/content/},
-    "Ashen Dominion" => %r{/content/ashen_dominion/}, "Bundled packs" => %r{/content/(?!ashen_dominion)}
+    "Bundled packs" => %r{/content/}
   }.freeze
 
   # Most tests load the packs from a copy of content/ in a temporary

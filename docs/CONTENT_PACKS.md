@@ -29,6 +29,10 @@ List them in `game.content_packs` in this order (each builds on the ones before 
 | `property` | property ownership (1.0.0): switches the property system on and demonstrates it on Tanners' Lane: Rose Cottage (a two-room house with tiers and room to extend), the Corner Shop (business premises), the Old Warehouse, the Coach House (vehicles and mounts) and an empty plot, sold by the estate clerk; keys, codes, guests, furniture, weekly leases, taxes to the territory the lane is in, maintenance and insurance. Works with any other packs (best after `economy` and `territory`) | [PROPERTY.md](PROPERTY.md) |
 | `appearance` | attributes for people, beasts and vehicles; humanoid, human, elf, dwarf, beast, horse, wolf, vehicle and mech templates; wings, tails, horns, prosthetics and implants; masks, hoods, wigs, makeup, voice modulators and glamours; vampirism, wolf shape, demonic taint, mutation, cybernetic conversion and a polymorph; haircuts, dye, tattoos, piercings, scars and prosthetics; visible conditions; the `wardrobe` area with layered clothes and a barber | [APPEARANCE.md](APPEARANCE.md) |
 | `economy` | two example currencies (coins and credits), banks, regions, taxes, merchants (dynamic prices, a pawnbroker, a harbour), market boards and a credit exchange, premises for a business, a farm, mill and bakery production chain, a warehouse with insured freight, a fish-cart trade route paying a lane toll, the `market` area | [ECONOMY.md](ECONOMY.md) |
+| `environments` | places and what they do (1.1.5): kinds of environment, gravity, fourteen ways of moving, fourteen exposures from cold to radiation, traits, weapon rules, the resource Breath, six skills | [ENVIRONMENTS.md](ENVIRONMENTS.md) |
+| `aquatic` | water (1.1.5): terrains, eight skills, hulls from raft to deep-sea vessel, diving equipment, harpoon guns and torpedoes, an otter, pearls and wrecks, jetties and domes, a ferry, and Saltmere | [ENVIRONMENTS.md](ENVIRONMENTS.md) |
+| `aviation` | air (1.1.5): flight skills, planes, a glider, a helicopter, an airship, wings, parachutes, a hawk, gases of the upper air, hangars, and Skyfield | [ENVIRONMENTS.md](ENVIRONMENTS.md) |
+| `space` | space (1.1.5): six skills, spacecraft with reactor, life support, shields and drives, suits, magnetic boots and thrusters, survey drones, asteroids and derelicts, moon habitats, and the Starport | [ENVIRONMENTS.md](ENVIRONMENTS.md) |
 
 Each pack may ship seed areas in `content/<pack>/world/*.json`, copied into the data directory once; builders then edit them online.
 
@@ -69,6 +73,8 @@ include_file "skills.rb"
 
 Built-in kinds are `race`, `character_class`, `trait`, `skill`, `ability`, `transformation`, `quest`, `behavior`, `chargen_step`, `who_detail` (1.0.14), `score_section` (1.0.19: a section of the score sheet, or rows added to one; [docs/SCORE.md](SCORE.md#for-content-packs)) and `help_topic`. They are only names, except `who_detail`: a column of the `who` list (`who_detail :origin, order: 10 do heading "Origin"; text { |char, viewer, api| char["origin"] } end`; words or nil, columns nobody fills are left out). World-building kinds (0.7.0) are `terrain`, `climate`, `calendar`, `room_flag`, `exit_condition`, `exit_resolver`, `movement_rule`, `generator`, `world_action` and `record_type`; 0.9.0 adds `personality`, `need`, `activity`, `occupation`, `dialogue`, `mechanism`, `resource` and `condition_type` ([docs/AUTONOMY.md](AUTONOMY.md#9-content-pack-dsl-and-api)); see [docs/WORLD_BUILDING.md](WORLD_BUILDING.md#11-content-pack-dsl-reference). The economy (0.20.0) adds `currency`, `bank`, `economic_region`, `tax_policy`, `marketplace`, `production_facility`, `warehouse`, `trade_route`, `toll` and `economy_policy` (each with `configure_*` and `remove_*`), plus `economy_formula(stage)` for `price`, `sell_price`, `interest`, `fee`, `tax`, `exchange`, `haggle`, `production` and `freight`, `economy_requirement(kind)` for classless requirements and `on_economy_event`; see [docs/ECONOMY.md](ECONOMY.md#content). Appearance (0.22.0) adds `appearance_attribute`, `appearance_template`, `body_feature`, `disguise_template`, `appearance_transformation`, `appearance_mod`, `visible_condition` and `appearance_policy`, with the hooks `appearance_validator`, `appearance_condition(id)` and `detection_rule`; see [docs/APPEARANCE.md](APPEARANCE.md#definitions-builder-reference). *(1.0.12)* Combat presentation adds `combat_narration` (narration templates), `combat_presentation` (labels, terms, display defaults, boss announcements, effect descriptions), and the hooks `combat_rank` (elites and bosses) and `combat_boss_status` (a boss's phase); actions and states take `presentation:`, states `transform:`, and appearance transformations `combat_phrase` and `combat_announce`, all words only; see [docs/PRESENTATION.md](PRESENTATION.md#packs-and-builders). The bundled `worldkit` pack defines generic, setting-neutral terrains, a calendar and climates. [examples/dsl_reference.rb](../examples/dsl_reference.rb) is a complete, loadable tour, including the full list of engine events. Hooks receive a `ScriptAPI` (`say`, `emote`, `move`, `wander`, `tell`, `broadcast`, `spawn`, `destroy`, `after`, `every`, ...) as a stable facade over engine internals.
 
+*(1.3.0)* `condition`, `condition_kind`, `trigger` and `timer` are data that happens by itself: see [CONDITIONS.md](CONDITIONS.md), [TRIGGERS.md](TRIGGERS.md) and [TIMERS.md](TIMERS.md).
+
 Packs may also ship seed areas in `content/<pack>/world/*.json`. These are copied into the data directory once, then builders can edit them online.
 
 ## Checking packs before using them
@@ -105,11 +111,23 @@ warning area broken              1 room(s) nothing leads to: broken:b
 - **A skipped pack:** its world is checked once its code loads.
 - **The bundled packs** check clean with `--strict`, and `test/unit/test_content_checker.rb` keeps them so.
 
+## Reloading some of a pack
+
+*(1.3.0)* `reload <pack>` reads a pack's files again, all of them (owners). When only data has changed, less will do:
+
+| Command | |
+|---|---|
+| `reload mypack check` | reads and checks the files, says what is different, and changes nothing |
+| `reload mypack conditions`, `triggers`, `timers` | takes up only those definitions, or several of them together. Commands, hooks, tasks and everything else go on untouched; timers whose definition has not changed keep their clocks |
+| `reload mypack undo` | puts back the definitions from before the last such reload |
+
+The whole pack is read and checked first, by the rules of a full reload, pinning included. If anything is wrong, what runs stays as it is. Other kinds of definitions have links to each other and to running code, so they need the full reload.
+
 ## Names several packs define
 
-(1.0.11, `Content::Names`) Packs often define things with the same name: the bundled construction pack and the Ashen Dominion both have a "Watch Tower". Whatever a player or builder types for a definition (a blueprint, a recipe, a skill or technique, a companion, a vehicle, a set, an achievement... every registry's `find`) resolves the same way:
+(1.0.11, `Content::Names`) Packs often define things with the same name: the bundled construction pack and a game's own pack may both have a "Watch Tower". Whatever a player or builder types for a definition (a blueprint, a recipe, a skill or technique, a companion, a vehicle, a set, an achievement... every registry's `find`) resolves the same way:
 
-1. an exact id (`ad_watch_tower`), or a namespaced one, `<pack>:<id or name>` (`construction:watch_tower`, `ashen_dominion:watch tower`);
+1. an exact id (`my_watch_tower`), or a namespaced one, `<pack>:<id or name>` (`construction:watch_tower`, `mygame:watch tower`);
 2. exact names, else names and ids starting with the words;
 3. matches from one pack: as before;
 4. matches from several packs: the one from the pack whose area the player stands in;

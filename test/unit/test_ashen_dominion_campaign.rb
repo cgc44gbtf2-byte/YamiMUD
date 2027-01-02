@@ -43,7 +43,9 @@ class TestAshenDominionCampaign < Minitest::Test
 
   def test_the_campaign_meets_every_target
     ad_boot
-    assert_equal 200, @world.rooms.count { |r| r.id.start_with?("ad_") && !r.id.match?(/:s\d+_/) }, "the 200 rooms, no more"
+    rooms = @world.rooms.map(&:id).select { |id| id.start_with?("ad_") && !id.match?(/:s\d+_/) }
+    assert_equal 200, rooms.count { |id| !id.start_with?("ad_works:") }, "the 200 rooms, no more"
+    assert_equal 5, rooms.count { |id| id.start_with?("ad_works:") }, "and the Sealed Works (1.3.0)"
     by_area = quests.group_by { |q| q["giver"].split(":").first }.transform_values(&:size)
     QUEST_TARGETS.each { |area, n| assert_operator by_area[area].to_i, :>=, n, "#{area}: #{by_area[area]} quests" }
     assert_operator quests.size, :>=, 125

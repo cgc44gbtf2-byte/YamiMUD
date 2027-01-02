@@ -584,7 +584,9 @@ module ADSetup
   # own: up to two each, eight in all), then general abilities to make up
   # `minimum_abilities` if the statistics opened fewer. Nothing beyond the
   # introductory abilities: the rest come from trainers, practice and play.
-  def step_abilities(c, api, _rng)
+  def step_abilities(c, api, _rng) = ADSurvival.apart_from_weather(c, api) { choose_abilities(c, api) }
+
+  def choose_abilities(c, api)
     api.rpg.resolve_skill_unlocks(c)
     profs = Array(ADLib.state(c)["proficiencies"])
     known = profs.flat_map { |p| ADLib.starters(p).map { |a| a["id"] } }.uniq.select { |t| api.rpg.technique_known?(c, t) }

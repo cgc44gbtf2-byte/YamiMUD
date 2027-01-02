@@ -103,7 +103,7 @@ Subprotocols follow the mudstandards.org proposal (<https://mudstandards.org/web
 - `terminal.mudstandards.org`;
 - no subprotocol: plain text frames.
 
-MSSP advertises `WEBSOCKET` and `WEBSOCKET_SUBPROTOCOLS`. A plain GET serves `public/webclient.html`, a small browser client that renders 16, 256 and 24-bit colour, masks password input through the `Yami.Input` GMCP hint and shows `Room.Info`. Text is always inserted as text, never as HTML. Plain `ws://` connections survive copyover; `wss://` and TLS connections cannot.
+MSSP advertises `WEBSOCKET` and `WEBSOCKET_SUBPROTOCOLS`. A plain GET serves the [web client](WEB_CLIENT.md); the earlier one, at `/classic`, is `public/webclient.html`, a small browser client that renders 16, 256 and 24-bit colour, masks password input through the `Yami.Input` GMCP hint and shows `Room.Info`. Text is always inserted as text, never as HTML. Plain `ws://` connections survive copyover; `wss://` and TLS connections cannot.
 
 ### Metrics
 
@@ -241,7 +241,7 @@ After 0.4.0 the suite was green, but six architectural concerns were open. Each 
 
 *Inherent:* if the primary **and** the fallback are both unwritable and the operator chooses `release`, changes acknowledged in that window can be lost in a crash. That is the trade-off the policy names.
 
-**Universe isolation (1.0.9).** Several configurations (the default world and Ashen Dominion, say) may share a fallback location:
+**Universe isolation (1.0.9).** Several configurations (two games on one machine, say) may share a fallback location:
 - **Dedicated directories.** Each universe journals in its own directory inside the fallback location, `<data dir name>-<universe id>`. The universe id lives in `<data dir>/universe.json`, created at the first 1.0.9 boot, and the directory's `owner.json` records the id and the data directory.
 - **Tagged operations.** Every journalled operation carries the universe id. Nothing tagged with another universe is ever replayed, even from the universe's own directory.
 - **Unknown ownership blocks the boot.** These cases refuse to start, with a message naming the file:
@@ -250,8 +250,6 @@ After 0.4.0 the suite was green, but six architectural concerns were open. Each 
   - a journal with pending transactions whose data directory has moved.
   Nothing is replayed or deleted. `bin/yamimud --fallback-status` lists what the universe would read, read-only. `bin/yamimud --adopt-fallback FILE`, with the server stopped, is the administrator's decision that those transactions belong to this universe: they are copied into its journal and replayed at its next boot, and the source is kept, renamed. An empty journal follows a moved data directory without fuss.
 - **Offline tools.** `--fsck`, `--create-owner`, `--set-role` and `--migrate` now read the fallback journal as the server does, with the same blocking.
-
-`config/ashen_dominion.yml` also gives Ashen Dominion its own fallback location, logs, metrics file, deployment directories and ports, and lists the shared `data-fallback` as a legacy location.
 
 **Identity and recovery (1.0.10).** The 1.0.9 scheme named directories after the data directory's name and the first 8 characters of the id, so a renamed data directory lost its journal, and a copy could not be told from a move.
 

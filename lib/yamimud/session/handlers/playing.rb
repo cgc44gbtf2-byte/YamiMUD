@@ -25,7 +25,7 @@ module YamiMUD
         # resource values or bars of rpg.prompt.
         def prompt(session) = "#{session.engine.presentation.prompt(session)}{x}"
 
-        # (1.0.0) A blank line between output and the prompt ('display gap',
+        # A blank line between output and the prompt ('display gap',
         # on unless the player or the server turns it off). Only when output
         # came since the last prompt: pressing Enter alone adds no lines.
         def prompt_gap?(session)
@@ -34,6 +34,8 @@ module YamiMUD
 
         def handle(session, line)
           session.engine.dispatcher.dispatch(session, line)
+        ensure
+          session.web_ui&.dirty! # (its panels are brought up to date at once)
         end
       end
     end

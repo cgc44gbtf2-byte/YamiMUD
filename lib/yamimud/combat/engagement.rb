@@ -44,6 +44,14 @@ module YamiMUD
       def channels = (@channels ||= {})
       def channel_busy?(ch) = !channels[ch].nil?
       def engaged? = !@engagement.nil?
+
+      # The fight is over: who it was with is no longer known here. (An NPC
+      # lives for weeks, and kept every player it had last fought.)
+      def forget_foes!
+        @target = @counter_against = nil
+        @recent_defenses.clear
+        @last_known.clear
+      end
     end
 
     # One engagement: the fighters in it, who is hostile to whom, distances
@@ -64,7 +72,7 @@ module YamiMUD
         @distance = {}                     # "id|id" => band index (same room)
         @threat = {}.compare_by_identity   # actor => {actor => value}
         @damage = {}.compare_by_identity   # victim => {attacker => damage}
-        @support = {}.compare_by_identity  # (1.0.11) supporter => {ally => {"heal" => points, "aid" => points}}
+        @support = {}.compare_by_identity  # supporter => {ally => {"heal" => points, "aid" => points}}
         @log = []
         @rolls = 0
         @last_activity = started
@@ -103,7 +111,7 @@ module YamiMUD
         t[toward] = (t[toward] || 0.0) + amount.to_f
       end
 
-      # (1.0.11) Support is recorded per ally (1.0.10 recorded it per side,
+      # Support is recorded per ally (1.0.10 recorded it per side,
       # so it counted against every enemy of the engagement, and was lost
       # when engagements merged). kind: "heal" (restored, capped at the harm
       # the ally suffered when rewards are worked out) or "aid" (a buff or

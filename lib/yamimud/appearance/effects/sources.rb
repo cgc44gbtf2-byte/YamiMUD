@@ -146,7 +146,7 @@ module YamiMUD
         fx = e.appearance_data? ? e.appearance_data["fx"] : nil
         temp = fx && Array(fx["temp"]).map { |t| t["until"].to_f }.select { |u| u > wall_now }.min
         m = e.instance_variable_get(:@fx_wearer)
-        # (0.28.0) where the entity is counts only if the last build read it
+        # where the entity is counts only if the last build read it
         # (deps[:env]), as for items: everything else a build reads is in
         # the key, so a build that read no condition of the room, hour or
         # weather can't change with them. Before, every move of everyone
@@ -222,10 +222,10 @@ module YamiMUD
           Array(tv.is_a?(Hash) ? tv["fx"] : nil).each { |id| sources[id.to_s] << "template:#{tv['id']}" }
           live_transformations(e).each { |tid| Array(@defs.transformation(tid)&.[]("fx")).each { |id| sources[id.to_s] << "transformation:#{tid}" } }
         end
-        # (1.0.0) equipment ranks name effects for their holder
+        # equipment ranks name effects for their holder
         g = @engine.gear
         g.rank_effects(e).each { |id, tid| sources[id.to_s] << "#{Gear::Ranks::MOD_PREFIX}#{tid}" } if g.enabled? && Gear.holder?(e)
-        # (1.0.0) ascended sets' and resonance thresholds' looks
+        # ascended sets' and resonance thresholds' looks
         g.ascension_wearer_looks(e).each { |id, src| sources[id.to_s] << src } if g.enabled? && Gear.holder?(e)
         scores = fx_uses[:scores] ? entity_scores(e, deps) : {}
         deps[:entity_scores] = scores

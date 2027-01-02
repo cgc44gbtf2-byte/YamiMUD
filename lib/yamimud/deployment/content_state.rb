@@ -11,7 +11,7 @@ module YamiMUD
     #   deployment/engine/content_tx/<dep>/    the previous content.lock
     #   <content_dir>/<pack>.deploy-prev       previous pack files (copy mode)
     #
-    # (1.0.3) A commit keeps that material as the deployment's undo record
+    # A commit keeps that material as the deployment's undo record
     # (content_tx/<dep>/content.lock.prev, <content_dir>/.yamimud-undo/<dep>/
     # <pack>), so a later rollback past a completed deployment can put its
     # content and pins back too (ContentUndo). The newest UNDO_KEEP are kept.

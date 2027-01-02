@@ -51,7 +51,7 @@ combat_mode :turn_based, name: "Turn-based", turn_based: true, auto_attack: fals
 combat_mode :realtime, name: "Real-time", auto_attack: false, auto_defense: true, order: 5,
                        description: "Actions are chosen; timing, reactions and recovery decide."
 
-# (1.0.35) Everyone acts on the same two-second beat; an action takes whole
+# Everyone acts on the same two-second beat; an action takes whole
 # rounds (docs/COMBAT.md#rounds-1035). A game chooses it with
 # combat_policy default_mode: "rounds" (or a server with combat.mode).
 combat_mode :rounds, name: "Rounds", rounds: true, round_seconds: 2, auto_attack: true, auto_defense: false, manual_defense: true,
@@ -236,3 +236,15 @@ combat_scenario :obstructed, name: "Archers in cover against archers in the open
                                        behavior: "cautious", cover: true },
                                      { name: "Open", stats: { all: 20 }, weapon: "arena:short_bow", ammo: { proto: "arena:arrow", count: 40 },
                                        rooms: 1, behavior: "aggressive" }]
+
+# -- what the states mean, on their help pages -------------------------------------------------------
+help_details :state,
+             staggered: "You lost your balance. You cannot use heavy attacks or counters, but you can still defend yourself and make light attacks. It ends by itself after a moment, when you have your balance back.",
+             stunned: "You cannot do anything: no attacks, no techniques and no defense. It lasts only a few seconds and ends by itself. Someone on your side can protect you until you can act again.",
+             restrained: "Someone or something is holding you. You cannot walk away, flee, throw, shoot or use heavy weapons, but light attacks still work. Use 'escape' to get free. Each try costs stamina.",
+             guarding: "You are protecting yourself or the person next to you, and you take less damage while it lasts. It ends after a few seconds, so use it again if you still need it.",
+             in_cover: "You are behind something solid. You are much harder to hit from a distance, but not by someone next to you. You lose it when you move away, and it ends by itself after a while.",
+             surrendered: "You gave up the fight. Your opponents no longer treat you as an enemy, and you cannot attack anyone for half a minute. After that you can fight again, and others can attack you again too.",
+             incapacitated: "You are down and cannot do anything, not even defend yourself. It ends when someone treats you or after some time. What else happens depends on the kind of fight.",
+             unconscious: "You do not see or hear what happens around you, and you cannot act or defend yourself. It ends when someone treats you or when you wake up by yourself after a while. Until then you need others to protect you.",
+             hidden: "Nobody has noticed you. Nobody can aim at you, and your first attack is a surprise. It ends when you attack or after about a minute. Someone with high Perception may find you sooner."

@@ -18,7 +18,7 @@ module YamiMUD
     #   autolook      on | off: the room when you arrive
     #   brief         on | off: rooms you arrive in without their description
     #   (1.0.0, 'display') hud, map, bars, slots, notices, room, gap
-    #   (1.0.12) combat_summary, combat_hud, combat_<filter> (CombatText::FILTERS)
+    #   combat_summary, combat_hud, combat_<filter> (CombatText::FILTERS)
     module Prefs
       SPEC = {
         "theme" => { kind: :theme, default: "default", help: "colour theme" },
@@ -33,7 +33,7 @@ module YamiMUD
         "screenreader" => { kind: :choice, values: %w[auto on off], default: "auto", help: "output for screen readers" },
         "autolook" => { kind: :choice, values: %w[on off], default: "on", help: "see the room when you arrive" },
         "brief" => { kind: :choice, values: %w[on off], default: "off", help: "arriving shows rooms without their description" },
-        # (1.0.0) display: what else is shown, and how
+        # display: what else is shown, and how
         "hud" => { kind: :choice, values: %w[off compact full], default: "off", help: "a status line above your prompt (off, compact, full)" },
         "map" => { kind: :choice, values: %w[off on], default: "off", help: "a small map with the room when you look or arrive" },
         "bars" => { kind: :choice, values: %w[theme blocks shades dots ascii brackets], default: "theme", help: "progress bar style (theme: the theme's)" },
@@ -41,12 +41,12 @@ module YamiMUD
         "notices" => { kind: :choice, values: %w[theme symbols words brackets], default: "theme", help: "how success, warnings and errors are marked" },
         "room" => { kind: :choice, values: %w[classic sections], default: "classic", help: "rooms: classic lines, or grouped by kind" },
         "gap" => { kind: :choice, values: %w[on off], default: "on", help: "a blank line between output and your prompt" },
-        # (1.0.12) combat presentation: summaries, a combat line above the prompt, and filters
+        # combat presentation: summaries, a combat line above the prompt, and filters
         "combat_summary" => { kind: :choice, values: %w[off boss on], default: "boss",
                               help: "a summary when a fight ends: on, after bosses and elites only (boss), or off" },
         "combat_hud" => { kind: :choice, values: %w[off on], default: "off", help: "a combat line above your prompt while you fight" },
         "combat_rounds" => { kind: :choice, values: %w[on off], default: "on", help: "in round-based fights, a heading for each round" }, # (1.0.35)
-        # (1.0.12) spacing, apart from how much is told: tight (no blank
+        # spacing, apart from how much is told: tight (no blank
         # lines), normal (one before each ability, telegraph, phase and
         # victory), roomy (one before and after); auto: by the display mode
         "combat_spacing" => { kind: :choice, values: %w[auto tight normal roomy], default: "auto",

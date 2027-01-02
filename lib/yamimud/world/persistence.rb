@@ -195,19 +195,21 @@ module YamiMUD
       # up to `limit` cached item/NPC fragments, round-robin over all of
       # them, and repairs any that went stale (the room is then saved again
       # at the next snapshot). Returns how many were stale.
+      # (1.3.0) The round is a list of ids: one of the entities themselves
+      # kept whatever was destroyed meanwhile in memory until it was over.
       def audit_fragments(limit)
         cache = @fragments or return 0
         if @audit_list.nil? || @audit_at >= @audit_list.size
-          @audit_list = cache.keys
+          @audit_list = cache.each_key.map(&:id)
           @audit_at = 0
           [@state_bodies, @sorted_ids].each { |c| c&.select! { |k, _| @areas.key?(k) } } # removed areas
         end
         stale = 0
         stop = [@audit_at + limit, @audit_list.size].min
         while @audit_at < stop
-          e = @audit_list[@audit_at]
+          e = @entities[@audit_list[@audit_at]]
           @audit_at += 1
-          old = cache[e] or next
+          old = e && cache[e] or next
           fresh = JSON.generate(e.to_h)
           next if fresh == old
 

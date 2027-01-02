@@ -79,7 +79,7 @@ module YamiMUD
         end
         return nil if level == :none
         return nil if vis == "senses" && (Array(d["senses"]) & senses_of(observer)).empty?
-        # (1.0.0) What full sight would allow comes first: poor light can
+        # What full sight would allow comes first: poor light can
         # only make an effect vaguer, never show what coverage, concealment
         # or the equipment rule hides (an effect on a covered item, or a
         # rank mark whose gear is out of sight, has no vague glimpse either).
@@ -102,7 +102,7 @@ module YamiMUD
         end
       end
 
-      # (1.0.0) An entity effect borne by equipment: seen while the
+      # An entity effect borne by equipment: seen while the
       # equipment behind it is. For an equipment rank's effect, while what
       # the observer can see of the counted items reaches the rank that
       # brings it (seen_ranks: covered or concealed pieces count for

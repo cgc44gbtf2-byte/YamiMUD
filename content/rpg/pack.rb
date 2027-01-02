@@ -75,31 +75,17 @@ rank_ladder :levels do
 end
 
 {
-  strength: ["Strength", "STR", :physical,
-             "Physical force: attack power, lifting and carrying, grappling, throwing, breaking obstacles, " \
-             "overpowering. Not speed, reactions or resilience."],
-  speed: ["Speed", "SPD", :physical,
-          "How quickly physical actions are carried out once begun: movement, acceleration, attack execution, " \
-          "maneuvering, pursuit and escape. Not reaction time or awareness."],
-  durability: ["Durability", "DUR", :physical,
-               "Withstanding physical damage, impact, pressure and strain. Not health, stamina, regeneration or " \
-               "specialised resistances."],
-  reflexes: ["Reflexes", "REF", :sensory,
-             "How quickly a response to a detected stimulus begins: defending, countering, dodging, parrying. " \
-             "Cannot react to what is not perceived."],
-  perception: ["Perception", "PER", :sensory,
-               "Detecting and interpreting sensory information: awareness, tracking, noticing the concealed and " \
-               "subtle. Grants no senses a character lacks."],
-  energy_control: ["Energy Control", "ENC", :energy,
-                   "Efficiency, precision and stability in using energy; sustaining techniques and suppressing " \
-                   "signatures. Not reserves or raw potency."],
-  ability_output: ["Ability Output", "ABO", :energy,
-                   "Raw potency of special abilities: offensive power, healing, barriers, projection, enhancement. " \
-                   "Not reserves, mastery or physical strength."],
-  intelligence: ["Intelligence", "INT", :cognitive,
-                 "Learning, memory, problem solving, tactics, strategy, comprehension, invention, pattern " \
-                 "recognition. Not knowledge, experience or mastery."]
+  strength: ["Strength", "STR", :physical, "How strong you are: hitting, lifting, pushing and carrying."],
+  speed: ["Speed", "SPD", :physical, "How fast you move and act."],
+  durability: ["Durability", "DUR", :physical, "How well your body withstands damage."],
+  reflexes: ["Reflexes", "REF", :sensory, "How soon you react when something happens."],
+  perception: ["Perception", "PER", :sensory, "How well you see, hear and notice things."],
+  energy_control: ["Energy Control", "ENC", :energy, "How precisely you control your energy."],
+  ability_output: ["Ability Output", "ABO", :energy, "How strong your spells and special abilities are."],
+  intelligence: ["Intelligence", "INT", :cognitive, "How well you learn, think and plan."]
 }.each_with_index do |(id, (name, abbrev, category, description)), i|
   statistic id, name: name, abbrev: abbrev, category: category, description: description,
                 start: 10, min: 0, max: 1000, ranks: :letters, order: i + 1
 end
+
+include_file "help.rb"

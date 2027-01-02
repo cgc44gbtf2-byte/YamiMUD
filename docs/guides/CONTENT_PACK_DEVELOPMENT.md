@@ -5,6 +5,7 @@ A content pack is a folder of Ruby DSL (`pack.rb`) and data that adds a world, a
 Other guides: [Player](PLAYER_GUIDE.md) · [Builder](BUILDER_GUIDE.md) · [Engine](ENGINE_DEVELOPMENT.md) · [Server administration](SERVER_ADMINISTRATION.md) · [Index](../INDEX.md)
 
 - [Start here](#start-here)
+- [A game of its own](#a-game-of-its-own)
 - [The DSL](#the-dsl)
 - [Systems](#systems)
 - [Help, themes and messages](#help-themes-and-messages)
@@ -14,6 +15,24 @@ Other guides: [Player](PLAYER_GUIDE.md) · [Builder](BUILDER_GUIDE.md) · [Engin
 ## Start here
 
 [CONTENT_PACKS.md](../CONTENT_PACKS.md): the bundled packs, [writing a pack](../CONTENT_PACKS.md#writing-a-pack), multiple universes. The `example` and `worldkit` packs are small working references.
+
+## A game of its own
+
+A game is a pack, a configuration and nothing in the engine. Keep them in a folder beside it, laid out as the engine is, and copy it over a clean engine:
+
+```text
+mygame/
+  content/mygame/pack.rb          # what the game defines, loaded last
+  content/mygame/world/*.json     # its areas
+  config/mygame.yml               # its name, packs, start room, data folders and ports
+  test/unit/test_mygame*.rb       # its own tests
+```
+
+- Start it with `bin/yamimud --config config/mygame.yml`. Give each game its own `storage.data_dir`, `backup_dir`, `fallback_dir`, logs, ports and `deployment` folders, and several run side by side.
+- `game.content_packs` lists only the bundled packs it uses, then its own. None of them needs any game.
+- Choose the way of fighting in the pack (`combat_policy default_mode: "rounds"`) or leave it to `combat.mode`.
+- Names, colours and words are the pack's: `presentation_theme`, `combat_presentation`, `score_section`, `help_topic`, `who_detail`, `server.banner_file`.
+- Test it with everything on: `test/bundled_support.rb` boots all the bundled packs with yours after them.
 
 ## The DSL
 

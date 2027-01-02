@@ -69,7 +69,7 @@ module YamiMUD
       end
 
       def tell(c, text)
-        c.send_text(text) if c.respond_to?(:send_text)
+        Presentation::Categories.about("quest") { c.send_text(text) } if c.respond_to?(:send_text)
       end
 
       # The names the commands go by (config: achievements.commands).

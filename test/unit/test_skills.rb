@@ -116,8 +116,8 @@ class TestSkills < Minitest::Test
   def test_unlearned_skills_gain_nothing_and_auto_skills_begin_by_use
     sboot
     a = pupil
-    assert_equal 0.0, @rpg.award_skill_xp(a, "archery", 50)
-    refute @rpg.learned_skill?(a, "archery")
+    assert_equal 0.0, @rpg.award_skill_xp(a, "shield_mastery", 50)
+    refute @rpg.learned_skill?(a, "shield_mastery")
     assert_operator @rpg.award_skill_xp(a, "weapon_mastery", 20, practice: true), :>, 0, "weapon mastery is begun by use"
     assert @rpg.learned_skill?(a, "weapon_mastery")
   end
@@ -693,8 +693,15 @@ class TestSkills < Minitest::Test
     assert_in_delta 10 + (6 * @rpg.scaling_factor(a, @rpg.defs.skill("blacksmithing"))), v, 0.051
     @engine.events.publish(:item_crafted, actor: a, recipe: "steel_sword", outcome: :success, items: [], job: "j1")
     assert_equal v, sv(a, "blacksmithing", :natural), "the same job: once"
-    @engine.events.publish(:resource_extracted, character: a, deposit: "d1", resource: "iron", amount: 1)
+    @engine.events.publish(:resource_extracted, character: a, deposit: "d1", resource: "iron", category: "ore", amount: 1)
     assert @rpg.learned_skill?(a, "mining"), "mining is begun by use"
+    refute @rpg.learned_skill?(a, "logging"), "and only by mining"
+    @engine.events.publish(:resource_extracted, character: a, deposit: "d2", resource: "oak", category: "wood", amount: 1)
+    assert @rpg.learned_skill?(a, "logging")
+    refute @rpg.learned_skill?(a, "fishing")
+    # each craft raises its own skill
+    { "steel_sword" => "weaponsmithing", "leather_strip" => "leatherworking" }.each { |r, s| @engine.events.publish(:item_crafted, actor: a, recipe: r, outcome: :success, items: [], job: "x#{r}"); assert @rpg.learned_skill?(a, s), s }
+    refute @rpg.learned_skill?(a, "cooking")
     b = pupil("Bea")
     raise_skill(b, "medicine", 10)
     t = 5000.0
@@ -719,7 +726,7 @@ class TestSkills < Minitest::Test
     @engine.events.publish(:quest_completed, actor: a, quest: "skills:the_phantom_blade", record: {}, rewards: {})
     assert @rpg.technique_known?(a, "phantom_cut")
     assert @rpg.learned_skill?(a, "history")
-    @engine.events.publish(:achievement_earned, character: a, subject: a.id, achievement: "first_blood")
+    @engine.events.publish(:achievement_earned, character: a, subject: a.id, achievement: "first_victory")
     assert @rpg.learned_skill?(a, "monster_knowledge")
     dlg = @engine.gameplay.dialogue
     turn = Gameplay::Dialogue::Turn.new(player: a, npc: nil, dialogue: nil, node: nil, system: @engine.gameplay)

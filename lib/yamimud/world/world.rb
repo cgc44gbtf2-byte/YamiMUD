@@ -41,6 +41,7 @@ module YamiMUD
 
     include DirtyTracking
     include Persistence
+    include EarlierSaves
     include Inheritance
     include Spatial
     include Movement
@@ -113,7 +114,7 @@ module YamiMUD
     # Vehicles::System while vehicles are enabled: extra room-view lines.
     attr_accessor :view_extension
 
-    # (1.0.0) Systems that add a line under a room's title and description
+    # Systems that add a line under a room's title and description
     # (territory): objects answering room_annotation(room, viewer) with a
     # line or nil.
     def room_annotators = (@room_annotators ||= [])
@@ -131,6 +132,10 @@ module YamiMUD
         brain&.detach(entity)
       elsif entity.is_a?(Item)
         interactions&.detach(entity)
+      end
+      if entity.is_a?(Actor)
+        interactions&.forget_user(entity)
+        @travelling&.delete(entity) # (the walk itself is a task of theirs, and ends below)
       end
       vehicle_index&.detach(entity) unless entity.is_a?(Item) || entity.is_a?(Room)
       @scheduler.cancel_owner(entity)

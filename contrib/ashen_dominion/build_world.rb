@@ -412,6 +412,7 @@ module AshenWorld
     out[NEWCOMERS] = newcomers(by_id)
     out[DUGOUT] = dugout
     out[OUTFITTERS] = outfitters(by_id)
+    out[WORKS] = works(by_id)
     out
   end
 
@@ -501,6 +502,38 @@ module AshenWorld
       "env" => {}, "rooms" => [], "prototypes" => protos, "resets" => [], "records" => {} }
   end
 
+  # (1.3.0) The Sealed Works (data/works.yml), seeded the same way: rooms of
+  # its own, and the hatch and the card that lead there, placed by resets.
+  WORKS = "ad_works"
+
+  def works(by_id)
+    w = load("works")
+    area = w["area"]
+    place = ->(ref) { ref.include?(":") ? ref : "#{WORKS}:#{ref}" }
+    rooms = w["rooms"].map do |id, r|
+      exits = r["exits"].map do |dir, way|
+        way = { "to" => way } unless way.is_a?(Hash)
+        to = way["to"]
+        problem!("works: #{id} #{dir} leads to #{to}, which is no room") unless by_id[place.(to)] || w["rooms"].key?(to)
+        { "direction" => dir, "to" => place.(to), "flags" => Array(way["flags"]) }
+      end
+      { "kind" => "room", "id" => "#{WORKS}:#{id}", "name" => r["name"], "description" => r["description"].strip, "keywords" => [], "flags" => Array(r["flags"]),
+        "props" => r["props"] || {}, "exits" => exits, "attrs" => { "terrain" => r["terrain"], "indoors" => true } }
+    end
+    protos = w["items"].map do |id, it|
+      p = item_proto(id, it.merge("description" => it["description"].strip))
+      p["id"] = "#{WORKS}:#{id}"
+      p["data"]["mechanism"] = it["mechanism"] if it["mechanism"]
+      p
+    end
+    resets = w["places"].map do |id, room|
+      problem!("works: no room #{room}") unless by_id[room] || w["rooms"].key?(room.delete_prefix("#{WORKS}:"))
+      { "id" => id, "type" => "item", "proto" => "#{WORKS}:#{id}", "room" => room, "limit" => 1 }
+    end
+    { "format" => 2, "key" => WORKS, "name" => area["name"], "builders" => [], "reset_interval" => 600, "flags" => [], "props" => {},
+      "env" => {}, "rooms" => rooms, "prototypes" => protos, "resets" => resets, "records" => {} }
+  end
+
   def npc_area_for(w, npc)
     w["areas"].each { |k, a| return k if a["rooms"].values.any? { |r| Array(r["npcs"]).include?(npc) } }
     nil
@@ -561,7 +594,7 @@ module AshenWorld
     adds = {}
     new_areas = []
     built.each do |key, area|
-      next if [NEWCOMERS, DUGOUT, OUTFITTERS].include?(key) # (1.0.26, 1.0.33, 1.0.36: every world seeds them by itself)
+      next if [NEWCOMERS, DUGOUT, OUTFITTERS, WORKS].include?(key) # (1.0.26, 1.0.33, 1.0.36, 1.3.0: every world seeds them by itself)
 
       old = base[key]
       unless old

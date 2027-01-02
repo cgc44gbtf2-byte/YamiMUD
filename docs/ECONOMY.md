@@ -345,7 +345,7 @@ toll :city_gate, rooms: %w[city:gate], amount: 5          # entering the room fr
 ```
 
 - `exits` are `"area:room:direction"`, and `rooms` charge for entering from outside (not for moving about inside).
-- `per`: `person` (walking), `vehicle` (the driver pays once for the vehicle; on autopilot or remote control the owner pays, if in the game), or `both`.
+- `per`: `person` (walking), `vehicle` (the driver pays once for the vehicle; on a journey by `travel` the traveler pays; otherwise, on autopilot or remote control, the owner pays, if in the game), or `both`.
 - Characters pay; NPCs only with `npcs: true`.
 - `exempt` takes classless requirements (`flag:courier`, `role:builder`, or a pack's `economy_requirement` kinds): whoever meets them all passes free.
 - The toll is paid at the gate, as the move starts, into the `treasury` (or out of the economy without one), and the payer is told. A move that doesn't stop at the gate (fleeing or pursuing a fight) is charged on arrival instead; whoever can't pay slips through unpaid, told so, and the game hears of it (`economy_toll_evaded`: guards, a fine).

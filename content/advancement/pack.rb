@@ -94,3 +94,6 @@ resonance_category :attunement, name: "Attunement", description: "Advanced equip
                 effects: [{ kind: :triggered, on: :attack, id: :resonant_echo, chance: 0.1 }]
   progressive({ every: 20, mods: [{ stat: :durability, op: :add, value: 1 }], max_steps: 5 })
 end
+
+help_details :topic,
+             advancement: "Every item keeps its own history, and what you put into it stays with it. Look before you pay: each step shows what it needs and what it gives, and nothing is spent until you confirm. 'help resonance' and 'help ascension' go further."

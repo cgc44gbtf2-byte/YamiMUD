@@ -5,7 +5,8 @@ require "zlib"
 
 module YamiMUD
   module Deployment
-    # Bounded, streaming extraction of a release .tar.gz. Nothing is read
+    # Bounded, streaming extraction of a release: .tar.gz, and (1.1.0) .tar
+    # and .zip, told apart by their first bytes. Nothing is read
     # into memory whole: entries are checked from their headers in a first
     # pass (paths, types, sizes, depth, counts, duplicates), then copied in
     # fixed-size chunks in a second, where every limit is enforced again on
@@ -41,7 +42,8 @@ module YamiMUD
         @deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + @limits["timeout"]
         raise ValidationError, "staging directory #{dest_dir} already has files" if File.directory?(dest_dir) && !Dir.empty?(dest_dir)
 
-        verify_stream!(path)
+        @format = format_of(path)
+        verify_stream!(path) if @format == :gzip
         plan = scan(path)
         if expect_commit && plan[:wrapper]
           short = plan[:wrapper][/-([0-9a-f]{7,40})\z/, 1]
@@ -63,15 +65,27 @@ module YamiMUD
 
       private
 
-      def each_entry(path)
-        File.open(path, "rb") do |io|
-          Zlib::GzipReader.wrap(io) do |gz|
-            Gem::Package::TarReader.new(gz) do |tar|
-              tar.each do |entry|
-                tick!
-                yield entry
-              end
-            end
+      # :zip, :gzip or :tar.
+      def format_of(path)
+        head = File.binread(path, 512).to_s
+        return :zip if head.start_with?("PK\x03\x04".b, "PK\x05\x06".b)
+        return :gzip if head.start_with?("\x1f\x8b".b)
+        return :tar if head.byteslice(257, 5) == "ustar"
+
+        raise ValidationError, "corrupt release archive: neither a .zip, a .tar.gz nor a .tar"
+      end
+
+      def each_entry(path, &block)
+        each = lambda do |entry|
+          tick!
+          block.call(entry)
+        end
+        case @format
+        when :zip then ZipReader.each_entry(path, &each)
+        when :tar then File.open(path, "rb") { |io| Gem::Package::TarReader.new(io) { |tar| tar.each(&each) } }
+        else
+          File.open(path, "rb") do |io|
+            Zlib::GzipReader.wrap(io) { |gz| Gem::Package::TarReader.new(gz) { |tar| tar.each(&each) } }
           end
         end
       end
@@ -104,8 +118,15 @@ module YamiMUD
         files = 0
         bytes = 0
         entries = 0
+        # (a plain tar has nothing else that shows it was cut off)
+        there = @format == :tar ? File.size(path) : nil
+        needed = 0
         each_entry(path) do |e|
           h = e.header
+          if there
+            needed += 512 + (h.size.to_i.fdiv(512).ceil * 512)
+            raise ValidationError, "corrupt release archive: it is cut short" if needed > there
+          end
           entries += 1
           raise ValidationError, "archive has too many entries (> #{@limits['max_entries']}, directories and metadata included)" if entries > @limits["max_entries"]
           next if IGNORED_TYPES.include?(h.typeflag)
@@ -209,6 +230,8 @@ module YamiMUD
               tick!
             end
           end
+          raise ValidationError, "corrupt release archive: #{rel} is cut short" if size < h.size.to_i
+
           exec_bit = (h.mode.to_i & 0o111).positive? || rel.start_with?("bin/")
           File.chmod(exec_bit ? 0o755 : 0o644, target)
         end
