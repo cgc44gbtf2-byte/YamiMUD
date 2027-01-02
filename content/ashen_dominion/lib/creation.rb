@@ -276,7 +276,7 @@ module ADMigration
   end
 
   def step_abilities(c, api)
-    api.rpg.resolve_skill_unlocks(c)
+    ADSurvival.apart_from_weather(c, api) { api.rpg.resolve_skill_unlocks(c) }
     known = Array(ADLib.state(c)["proficiencies"]).flat_map { |p| ADLib.starters(p).map { |a| a["id"] } }.select { |t| api.rpg.technique_known?(c, t) }
     ADLib.update_state(c) { |s| s["abilities"] = (Array(s["abilities"]) | known) }
   end

@@ -24,6 +24,7 @@ The engine line 1.1.0 to 1.1.7 and Ashen Dominion 1.0.42 are one again. The game
 **Proficiencies**
 
 - **Pyrokinesis, Cryokinesis, Electrokinesis and Geokinesis can be learned from trainers.** They asked for 100 in Elemental Magic, which nobody in this world teaches. Only who chose one of them when making a character had it; everyone else was turned away.
+- **A sandstorm no longer costs a new character an ability.** The first abilities follow statistics, and a storm over the starting place lowered Perception by 30% at that very moment: a marksman began without *Marked Target*. They are chosen from what the character is, not from the weather.
 
 **Help**
 
